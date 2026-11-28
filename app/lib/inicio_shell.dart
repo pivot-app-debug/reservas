@@ -120,7 +120,7 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
       await Future<void>.delayed(const Duration(seconds: 2));
     }
     if (!mounted || Tour.activo) return;
-    // Notificaciones casi obligatorias (Victor, 2026-11-18): primero que todo.
+    // Sugerir notificaciones (Victor, 2026-11-28: ya no obligatorias; cada pocos días).
     // Solo a personas activas: quien no está Activx no recibe avisos de
     // eventos (Victor, 2026-11-20), así que no se le pide activarlos.
     final estado = '${widget.sesion.datos['estado_miembro'] ?? ''}'.trim();
@@ -180,7 +180,7 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
       // Al volver a la app: subir lo guardado sin señal.
       widget.repo.cola.sincronizar();
       // Por si activó o apagó las notificaciones en los ajustes del teléfono:
-      // si las apagó, vuelve la pantalla obligatoria (QA 2026-11-27).
+      // si las apagó, se sugiere de nuevo (respeta los días entre sugerencias).
       final est = '${widget.sesion.datos['estado_miembro'] ?? ''}'.trim();
       if (est.isEmpty || est == 'Activx') {
         PantallaAvisos.siCorresponde(context, widget.sesion.api);

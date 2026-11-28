@@ -2,6 +2,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api.dart';
 import '../core/tema.dart';
@@ -9,10 +10,11 @@ import 'aviso_web.dart';
 import '../core/instalar_web.dart' show esAppInstalada;
 import 'push.dart';
 
-/// Notificaciones "casi obligatorias" (Victor, 2026-11-18): ninguna app puede
-/// activarlas por la persona, así que al abrir Pivot con los avisos apagados se
-/// muestra una pantalla completa para activarlos (con "Ahora no"), queda un
-/// aviso fijo en Calendario y los Pivots ven en Equipo quién los tiene apagados.
+/// Notificaciones sugeridas (Victor, 2026-11-18; desde el 2026-11-28 ya no
+/// obligatorias): al abrir Pivot con los avisos apagados se sugiere activarlos
+/// con una pantalla completa que se puede cerrar («Ahora no») y vuelve cada
+/// pocos días; queda un aviso fijo en Calendario y los Pivots ven en Equipo
+/// quién los tiene apagados.
 ///
 /// Estados: 'activos', 'pendiente' (se puede pedir el permiso), 'bloqueados'
 /// (hay que ir a los ajustes), 'instalar' (iPhone sin agregar a inicio) y
@@ -168,14 +170,24 @@ class PantallaAvisos extends StatefulWidget {
   const PantallaAvisos({super.key, required this.api});
   final Api api;
 
-  /// La muestra si hace falta. No sale si se pospuso en esta apertura.
-  /// Obligatoria (QA 2026-11-27): sin «Ahora no» y sin poder volver atrás.
+  /// Sugerida, no obligatoria (Victor, 2026-11-28: había quejas de no poder
+  /// usar la app sin activarlas). Se cierra con «Ahora no» o volviendo atrás
+  /// y vuelve a aparecer cada [cadaDias] días mientras sigan apagadas.
+  /// Desde el aviso del Calendario (`forzar`) sale siempre.
   static bool _abierta = false;
+  static const cadaDias = 3;
+  static const _clave = 'avisos.sugerencia_en';
 
-  static Future<void> siCorresponde(BuildContext context, Api api) async {
+  static Future<void> siCorresponde(BuildContext context, Api api, {bool forzar = false}) async {
     if (_abierta) return;
     final e = await EstadoAvisos.revisar(api);
     if (e == 'activos' || !context.mounted || _abierta) return;
+    final pr = await SharedPreferences.getInstance();
+    final ultima = DateTime.tryParse(pr.getString(_clave) ?? '');
+    if (!forzar && ultima != null && DateTime.now().difference(ultima).inDays < cadaDias) return;
+    if (!context.mounted) return;
+    await pr.setString(_clave, DateTime.now().toIso8601String());
+    if (!context.mounted) return;
     _abierta = true;
     await Navigator.of(context, rootNavigator: true).push(
       PageRouteBuilder<void>(
@@ -242,107 +254,117 @@ class _PantallaAvisosState extends State<PantallaAvisos> with WidgetsBindingObse
     final p = context.pivot;
     final e = EstadoAvisos.actual.value;
     final pasos = EstadoAvisos.pasos(e);
-    return PopScope(
-      canPop: false,
-      child: Scaffold(
-        backgroundColor: p.fondo,
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(28, 24, 28, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Spacer(),
-                Center(
-                  child: Container(
-                    width: 96,
-                    height: 96,
-                    decoration: BoxDecoration(color: p.suave, shape: BoxShape.circle),
-                    child: Icon(Icons.notifications_active_outlined, size: 48, color: p.marcaTexto),
-                  ),
+    return Scaffold(
+      backgroundColor: p.fondo,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(28, 8, 28, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: IconButton(
+                  tooltip: 'Cerrar',
+                  icon: Icon(Icons.close_rounded, color: p.textoSecundario),
+                  onPressed: () => Navigator.of(context).pop(),
                 ),
-                const SizedBox(height: 28),
-                Text(
-                  'Activa las notificaciones',
+              ),
+              const Spacer(),
+              Center(
+                child: Container(
+                  width: 96,
+                  height: 96,
+                  decoration: BoxDecoration(color: p.suave, shape: BoxShape.circle),
+                  child: Icon(Icons.notifications_active_outlined, size: 48, color: p.marcaTexto),
+                ),
+              ),
+              const SizedBox(height: 28),
+              Text(
+                'Activa las notificaciones',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: p.texto),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Tu liga usa Pivot para avisar entrenamientos, cambios y pagos. Sin notificaciones te los puedes perder.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 15.5, height: 1.4, color: p.texto),
+              ),
+              const SizedBox(height: 16),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                child: Text(
+                  EstadoAvisos.texto(e),
+                  key: ValueKey(e),
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: p.texto),
+                  style: TextStyle(fontSize: 14, height: 1.4, color: p.textoSecundario),
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  'Tu liga usa Pivot para avisar entrenamientos, cambios y pagos. Sin notificaciones te los puedes perder.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 15.5, height: 1.4, color: p.texto),
-                ),
-                const SizedBox(height: 16),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 220),
-                  child: Text(
-                    EstadoAvisos.texto(e),
-                    key: ValueKey(e),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14, height: 1.4, color: p.textoSecundario),
-                  ),
-                ),
-                // Guía paso a paso según el navegador o el teléfono.
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 220),
-                  child: pasos.isEmpty
-                      ? const SizedBox(width: double.infinity)
-                      : Padding(
-                          padding: const EdgeInsets.only(top: 16),
-                          child: Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                for (final (i, t) in pasos.indexed)
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(vertical: 4),
-                                    child: Row(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Container(
-                                          width: 22,
-                                          height: 22,
-                                          alignment: Alignment.center,
-                                          decoration: BoxDecoration(color: p.suave, shape: BoxShape.circle),
-                                          child: Text(
-                                            '${i + 1}',
-                                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.sobreSuave),
-                                          ),
+              ),
+              // Guía paso a paso según el navegador o el teléfono.
+              AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                child: pasos.isEmpty
+                    ? const SizedBox(width: double.infinity)
+                    : Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (final (i, t) in pasos.indexed)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 4),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Container(
+                                        width: 22,
+                                        height: 22,
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(color: p.suave, shape: BoxShape.circle),
+                                        child: Text(
+                                          '${i + 1}',
+                                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.sobreSuave),
                                         ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: Text(t, style: TextStyle(fontSize: 14, height: 1.35, color: p.texto)),
-                                        ),
-                                      ],
-                                    ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(t, style: TextStyle(fontSize: 14, height: 1.35, color: p.texto)),
+                                      ),
+                                    ],
                                   ),
-                              ],
-                            ),
+                                ),
+                            ],
                           ),
                         ),
+                      ),
+              ),
+              const Spacer(flex: 2),
+              if (EstadoAvisos.puedeTocar(e))
+                FilledButton(
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                  onPressed: _pidiendo ? null : _activar,
+                  child: Text(e == 'bloqueados' ? 'Abrir ajustes' : 'Activar'),
+                )
+              else
+                FilledButton(
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                  onPressed: () => EstadoAvisos.revisar(widget.api),
+                  child: const Text('Ya las activé'),
                 ),
-                const Spacer(flex: 2),
-                if (EstadoAvisos.puedeTocar(e))
-                  FilledButton(
-                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                    onPressed: _pidiendo ? null : _activar,
-                    child: Text(e == 'bloqueados' ? 'Abrir ajustes' : 'Activar'),
-                  )
-                else
-                  FilledButton(
-                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                    onPressed: () => EstadoAvisos.revisar(widget.api),
-                    child: const Text('Ya las activé'),
-                  ),
-                if (EstadoAvisos.puedeTocar(e)) ...[
-                  const SizedBox(height: 8),
-                  TextButton(onPressed: () => EstadoAvisos.revisar(widget.api), child: const Text('Ya las activé')),
-                ],
+              if (EstadoAvisos.puedeTocar(e)) ...[
+                const SizedBox(height: 8),
+                TextButton(onPressed: () => EstadoAvisos.revisar(widget.api), child: const Text('Ya las activé')),
               ],
-            ),
+              // Sugerencia: se puede seguir sin activarlas.
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text('Ahora no', style: TextStyle(color: p.textoSecundario)),
+              ),
+            ],
           ),
         ),
       ),
@@ -375,7 +397,7 @@ class BannerAvisos extends StatelessWidget {
                     borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                     onTap: () {
                       EstadoAvisos.posponer = false;
-                      PantallaAvisos.siCorresponde(context, api);
+                      PantallaAvisos.siCorresponde(context, api, forzar: true);
                     },
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
