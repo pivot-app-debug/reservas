@@ -6,6 +6,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { AsyncLocalStorage } from 'node:async_hooks';
 // Evento social (Naviquinde, 2026-11-19): acciones social* en su propio módulo.
 import { procesarReglamento } from './reglamento.ts';
+import { compararWftda, copiaWftda, WFTDA_BASE, WFTDA_PAGINAS } from './wftda.ts';
 import { ACCIONES_SOCIAL, accionSocial, alcanceSocial, cronSocialPendientes, cronSocialRecordatorios, type DepsSocial, filtrarEventosSociales, socialPorAprobar } from './social.ts';
 function _depsSocial(): DepsSocial {
     return { db: supabase, validarToken: _validarToken, validarAdminToken: _validarAdminToken, ligaEnCurso: _ligaEnCurso, push: sendPush, pivots: _administradorxs, appUrl: APP_URL, areasDe: _areasDe };
@@ -5476,6 +5477,42 @@ async function _huellaWftda(): Promise<string> {
   return partes.join('#');
 }
 
+/** Baja el reglamento en inglés de WFTDA y guarda qué cambió (autónomo, Victor 2026-11-28). */
+async function _vigilarWftda(soloProbar = false): Promise<Record<string, any>> {
+  const htmls: string[] = [];
+  for (const pag of WFTDA_PAGINAS) {
+    const r = await fetch(WFTDA_BASE + pag);
+    if (!r.ok) return { error: `${pag}: ${r.status}` };
+    htmls.push(await r.text());
+  }
+  const copia = copiaWftda(htmls);
+  const claves = Object.keys(copia.secciones);
+  const cuenta = { edicion: copia.edicion, reglas: claves.filter((c) => c[0] === 'R').length, casos: claves.filter((c) => c[0] === 'C').length, glosario: claves.filter((c) => c[0] === 'G').length };
+  // Una lectura incompleta no es una versión nueva.
+  if (cuenta.reglas < 60 || cuenta.casos < 100) return { error: 'Lectura incompleta', cuenta };
+  const antes = await _contenido('wftda_en');
+  if (soloProbar) return { cuenta, cambios: antes?.valor ? compararWftda(antes.valor, copia).length : null };
+  if (!antes?.valor) {
+    await _guardarContenido('wftda_en', copia, copia.edicion);
+    return { base: true, cuenta };
+  }
+  const cambios = compararWftda(antes.valor, copia);
+  if (!cambios.length) {
+    if (antes.version !== copia.edicion) await _guardarContenido('wftda_en', copia, copia.edicion);
+    return { cambios: 0, cuenta };
+  }
+  const recorte = (t: string) => (t.length > 3000 ? t.slice(0, 3000) + '…' : t);
+  const version = {
+    id: `${_hoyEcuadorISO()}-${copia.edicion}`, fecha: _hoyEcuadorISO(), edicion: copia.edicion, edicionAnterior: antes.valor.edicion ?? '',
+    cambios: cambios.slice(0, 150).map((c) => ({ ...c, antes: recorte(c.antes), despues: recorte(c.despues) })), total: cambios.length,
+    traducido: false, avisadas: [] as string[],
+  };
+  const hist = (await _contenido('reglamento_cambios'))?.valor?.versiones ?? [];
+  await _guardarContenido('reglamento_cambios', { versiones: [version, ...hist].slice(0, 6) }, version.id);
+  await _guardarContenido('wftda_en', copia, copia.edicion);
+  return { cambios: cambios.length, cuenta };
+}
+
 // Una vez al día (la primera liga del cron hace la parte global); a cada liga
 // solo le toca avisar a quien es del equipo de Pivot.
 async function _cronReglamento(): Promise<void> {
@@ -5484,6 +5521,7 @@ async function _cronReglamento(): Promise<void> {
   if (rev?.valor?.dia !== hoy) {
     await _guardarContenido('reglamento_revision', { dia: hoy });
     try { await _actualizarReglamento(); } catch (e) { console.error('[reglamento] actualizar:', e); }
+    try { console.log('[reglamento] wftda:', JSON.stringify(await _vigilarWftda())); } catch (e) { console.error('[reglamento] wftda en:', e); }
     try {
       const huella = await _huellaWftda();
       const antes = await _contenido('wftda_huella');
@@ -5493,6 +5531,25 @@ async function _cronReglamento(): Promise<void> {
       }
     } catch (e) { console.error('[reglamento] wftda:', e); }
   }
+  // Versión nueva de WFTDA: aviso a toda la liga (solo roller derby), una vez.
+  try {
+    const rc = await _contenido('reglamento_cambios');
+    const v = rc?.valor?.versiones?.[0];
+    const liga0 = _ligaEnCurso();
+    if (v && !(v.avisadas ?? []).includes(liga0)) {
+      v.avisadas = [...(v.avisadas ?? []), liga0];
+      await _guardarContenido('reglamento_cambios', rc.valor, rc.version);
+      const { data: lg } = await supabaseServicio.from('ligas').select('deporte').eq('id', liga0).maybeSingle();
+      if ((lg?.deporte ?? 'roller_derby') === 'roller_derby') {
+        const reglas = (v.cambios ?? []).filter((c: any) => String(c.clave).startsWith('R:')).length;
+        await sendPush({
+          tipo: 'reglamento', broadcastEquipo: true, pantalla: 'reglamento',
+          headings: { es: '📏 Cambió el reglamento de WFTDA' },
+          contents: { es: `${v.total} ${v.total === 1 ? 'cambio' : 'cambios'}${reglas ? ` (${reglas} en las reglas)` : ''}. Mira qué cambió en Progreso › Reglamento.` },
+        });
+      }
+    }
+  } catch (e) { console.error('[reglamento] aviso cambios:', e); }
   const cambio = await _contenido('wftda_cambio');
   if (!cambio?.valor || cambio.valor.visto) return;
   const liga = _ligaEnCurso();
@@ -5520,9 +5577,13 @@ async function getReglamento(params: Record<string, any>): Promise<Record<string
     const cambio = duenx ? await _contenido('wftda_cambio') : null;
     if (cambio?.valor && !cambio.valor.visto) wftda = { fecha: cambio.valor.fecha };
   }
-  if (!c) return { exito: true, version: null, wftda };
-  if (String(params.version ?? '') === c.version) return { exito: true, version: c.version, igual: true, wftda };
-  return { exito: true, version: c.version, reglamento: c.valor, actualizado: c.actualizado_en, wftda };
+  const hace = new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10);
+  const cambios = ((await _contenido('reglamento_cambios'))?.valor?.versiones ?? [])
+    .filter((v: any) => String(v.fecha) >= hace)
+    .map((v: any) => ({ id: v.id, fecha: v.fecha, edicion: v.edicion, edicionAnterior: v.edicionAnterior, total: v.total, traducido: v.traducido === true, cambios: v.cambios }));
+  if (!c) return { exito: true, version: null, wftda, cambios };
+  if (String(params.version ?? '') === c.version) return { exito: true, version: c.version, igual: true, wftda, cambios };
+  return { exito: true, version: c.version, reglamento: c.valor, actualizado: c.actualizado_en, wftda, cambios };
 }
 
 // Solo el equipo de Pivot: leer el documento ahora o marcar como visto el
@@ -12379,6 +12440,7 @@ const CATALOGO_NOTIFICACIONES: CatalogoNotifEntry[] = [
   { clave: 'tarea_revisada', nombre: 'Revisión de tus tareas', descripcion: 'Cuando admins aprueban o devuelven una tarea que enviaste.', categoria: 'Tareas' },
     { clave: 'aviso_pivots', nombre: 'Avisos de los Pivots', descripcion: 'Mensajes que los Pivots envían al equipo.', categoria: 'Equipo' },
   { clave: 'social', nombre: 'Sociales y fiestas', descripcion: 'Amigo secreto listo, lo que te falta completar, tu evento aprobado o con cambios y mensajes para ti.', categoria: 'Equipo' },
+  { clave: 'reglamento', nombre: 'Cambios del reglamento', descripcion: 'Cuando WFTDA publica una versión nueva de las reglas de roller derby y cambia algo.', categoria: 'Equipo' },
   { clave: 'saludo_fin_anio', nombre: 'Saludos de fin de año', descripcion: 'Feliz Navidad en el último entrenamiento antes del 25 y las gracias al terminar el año.', categoria: 'Equipo', fijo: true },
   { clave: 'avisos_admin', nombre: 'Avisos para admins', descripcion: 'Resumen antes del entrenamiento, bajas de última hora, solicitudes pendientes y cambios de reservas.', categoria: 'Administración', soloAdmin: true },
 ];
@@ -15091,6 +15153,11 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
         const secretHeader = req.headers.get('x-cron-secret') ?? '';
         if (!CRON_SECRET || secretHeader !== CRON_SECRET) return json({ error: 'No autorizado.' }, 401);
         return json(await cronRecordatorio1Dia());
+      }
+      case 'cronProbarWftda': {
+        const secretHeader = req.headers.get('x-cron-secret') ?? '';
+        if (!CRON_SECRET || secretHeader !== CRON_SECRET) return json({ error: 'No autorizado.' }, 401);
+        return json(await _vigilarWftda(params.guardar !== true && params.guardar !== 'true'));
       }
       case 'cronAdminEvento': {
         const secretHeader = req.headers.get('x-cron-secret') ?? '';
