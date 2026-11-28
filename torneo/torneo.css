@@ -1,0 +1,22 @@
+/* Inscripción pública a un encuentro. Colores y radios de ../css/colors.css. */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'Be Vietnam Pro', system-ui, sans-serif; background: var(--bg); color: var(--text); }
+.tor { max-width: 520px; margin: 0 auto; padding: 32px 20px 48px; }
+.tor-oculto { display: none !important; }
+.tor-logo { width: 64px; height: 64px; border-radius: var(--radius-full); object-fit: cover; display: block; margin-bottom: 12px; }
+.tor-organiza { margin: 0; color: var(--muted); font-weight: 600; }
+h1 { margin: 4px 0 6px; font-size: 1.7rem; font-weight: 800; line-height: 1.2; }
+h2 { margin: 0 0 12px; font-size: 1.05rem; font-weight: 800; }
+.tor-datos { margin: 0 0 20px; color: var(--muted); line-height: 1.5; }
+.tor-tarjeta { background: var(--surface); border-radius: var(--radius-lg); padding: 18px; margin-bottom: 16px; animation: tor-entra .3s ease both; }
+.tor-tarjeta ul { margin: 0; padding-left: 18px; line-height: 1.7; }
+.tor-ok { border: 1.5px solid var(--brand); }
+label { display: block; font-weight: 600; font-size: .92rem; margin-bottom: 12px; }
+input, textarea { display: block; width: 100%; margin-top: 6px; padding: 12px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border-light); border-radius: var(--radius); }
+input:focus, textarea:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-focus); }
+button { width: 100%; padding: 14px; font: inherit; font-weight: 800; color: var(--bg); background: var(--brand); border: 0; border-radius: var(--radius-full); cursor: pointer; transition: opacity .2s; }
+button:disabled { opacity: .5; }
+.tor-error { color: var(--danger); margin: 10px 0 0; min-height: 1em; }
+.tor-nota { color: var(--muted); text-align: center; margin-top: 40px; }
+.tor-pie { color: var(--text-faint); text-align: center; font-size: .8rem; margin-top: 32px; }
+@keyframes tor-entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

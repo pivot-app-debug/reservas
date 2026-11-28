@@ -2,6 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../eventos/encuentro.dart' show TarjetaInvitacionesTorneo;
+
+import '../core/deporte.dart';
+
 import '../core/encabezado_seccion.dart';
 
 import '../coach/coach_screen.dart';
@@ -626,7 +630,13 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
               );
             }
           }
-          final arriba = <Widget>[...pagos, ...delEquipo, if (!repo.sesion.esCoach) TarjetasPorEvaluar(sesion: repo.sesion)];
+          final arriba = <Widget>[
+            // Invitaciones a torneos de otras ligas (parte 4, 2026-11-28; solo roller derby).
+            if (Deporte.esDerby && repo.sesion.adminToken != null) TarjetaInvitacionesTorneo(sesion: repo.sesion),
+            ...pagos,
+            ...delEquipo,
+            if (!repo.sesion.esCoach) TarjetasPorEvaluar(sesion: repo.sesion),
+          ];
           if (_vigentes.isNotEmpty) {
             hijos.add(_Encabezado(titulo: 'Excepciones vigentes', icono: Icons.event_repeat_rounded, cantidad: _vigentes.length));
             hijos.add(

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inscripción al encuentro — Pivot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="../css/colors.css">
+<link rel="stylesheet" href="torneo.css">
+</head>
+<body>
+<!-- Inscripción de equipos de ligas sin Pivot a un encuentro (parte 4,
+     Victor 2026-11-28). Lee ?torneo=<código> y llama a torneoPublico. -->
+<main class="tor">
+  <div id="tor-cargando" class="tor-nota">Cargando…</div>
+  <section id="tor-contenido" class="tor-oculto">
+    <img id="tor-logo" class="tor-logo tor-oculto" alt="">
+    <p id="tor-organiza" class="tor-organiza"></p>
+    <h1 id="tor-nombre"></h1>
+    <p id="tor-datos" class="tor-datos"></p>
+    <div id="tor-equipos" class="tor-tarjeta tor-oculto">
+      <h2>Equipos inscritos</h2>
+      <ul id="tor-lista"></ul>
+    </div>
+    <form id="tor-form" class="tor-tarjeta tor-oculto" autocomplete="on">
+      <h2>Inscribe a tu equipo</h2>
+      <label>Nombre del equipo<input name="equipo" required maxlength="80"></label>
+      <label>Liga<input name="liga" maxlength="80"></label>
+      <label>Contacto (correo o teléfono)<input name="contacto" required maxlength="160"></label>
+      <label>¿Cuántas personas van?<input name="personas" type="number" min="1" max="60"></label>
+      <label>Algo que debamos saber (opcional)<textarea name="nota" rows="3" maxlength="500"></textarea></label>
+      <button type="submit" id="tor-enviar">Inscribir</button>
+      <p id="tor-error" class="tor-error"></p>
+    </form>
+    <div id="tor-cerrada" class="tor-tarjeta tor-oculto"><p>La inscripción está cerrada.</p></div>
+    <div id="tor-listo" class="tor-tarjeta tor-ok tor-oculto">
+      <h2>¡Listo!</h2>
+      <p>Tu equipo quedó inscrito. La liga que organiza se va a poner en contacto contigo.</p>
+    </div>
+  </section>
+  <p id="tor-falla" class="tor-nota tor-oculto"></p>
+  <p class="tor-pie">Hecho con Pivot</p>
+</main>
+<script src="../js/config.js"></script>
+<script src="torneo.js"></script>
+</body>
+</html>

@@ -18,6 +18,7 @@ import 'eventos/eventos_repo.dart';
 import 'eventos/social/invitado_screen.dart';
 import 'inicio_shell.dart';
 import 'reglamento/reglamento_screen.dart' show ReglamentoScreen;
+import 'eventos/encuentro.dart' show InvitacionesTorneoScreen;
 import 'push/push.dart';
 import 'sesion/login_screen.dart';
 import 'sesion/sesion.dart';
@@ -250,6 +251,8 @@ class _RaizState extends State<_Raiz> {
       case 'inventario':
         // Avisos del inventario abren el inventario (QA 2026-11-27).
         _navegador.currentState?.push(MaterialPageRoute(builder: (_) => InventarioScreen(sesion: widget.sesion)));
+      case 'torneos':
+        _navegador.currentState?.push(MaterialPageRoute(builder: (_) => InvitacionesTorneoScreen(sesion: widget.sesion)));
       case 'reglamento':
         _navegador.currentState?.push(MaterialPageRoute(builder: (_) => ReglamentoScreen(sesion: widget.sesion)));
       case 'equipo':

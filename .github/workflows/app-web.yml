@@ -54,7 +54,7 @@ jobs:
       - name: Preparar sitio para Firebase
         if: ${{ env.FIREBASE_SA != '' }}
         run: |
-          for d in inscripcion registro-express activar css js shared vieja nueva; do
+          for d in inscripcion registro-express activar torneo css js shared vieja nueva; do
             [ -d "$d" ] && cp -r "$d" app/build/web/ || true
           done
 

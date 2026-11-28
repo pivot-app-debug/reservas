@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../ajustes/componentes.dart' show SubAjustes;
 import '../core/banner_ayuda.dart';
@@ -83,6 +84,16 @@ class AyudaEncuentro extends StatelessWidget {
         ),
       ],
     ),
+    'invitar' => const BannerAyuda(
+      clave: 'ayuda.encuentro.invitar',
+      titulo: '¿Cómo se invita a otras ligas?',
+      texto: 'Hay dos formas, según si la liga usa Pivot o no.',
+      pasos: [
+        (Icons.diversity_3_rounded, 'Si usa Pivot: elígela de la lista. A sus Pivots les llega el aviso, aceptan desde su app y ven el horario en vivo.'),
+        (Icons.link_rounded, 'Si no usa Pivot: abre la inscripción con enlace y compártelo. Se inscriben desde una página web y te llega el aviso.'),
+        (Icons.how_to_reg_rounded, 'Los equipos que aceptan o se inscriben quedan como «Inscrito» y entran al «Armar partidos».'),
+      ],
+    ),
     _ => const BannerAyuda(
       clave: 'ayuda.encuentro.caja',
       titulo: '¿Cómo funciona la caja?',
@@ -121,6 +132,9 @@ class DatosEncuentro {
   Map<String, String> get conceptos => {for (final e in ((r['conceptos'] as Map?) ?? const {}).entries) '${e.key}': '${(e.value as Map)['nombre']}'};
   String equipo(Object? id) => '${equipos.firstWhere((x) => x['id'] == id, orElse: () => const {'nombre': 'Por definir'})['nombre']}';
   DateTime? fecha(Object? v) => DateTime.tryParse('${v ?? ''}')?.toLocal();
+
+  String? get enlace => r['enlace'] as String?;
+  List<Map<String, dynamic>> get invitaciones => _lista('invitaciones');
 
   Map<String, dynamic>? get enJuego => partidos.where((x) => x['estado'] == 'en_juego').firstOrNull;
   Map<String, dynamic>? get proximo => partidos.where((x) => x['estado'] == 'pendiente').firstOrNull;
@@ -740,6 +754,9 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
                 [
                   if (e['propio'] == true) 'De nuestra liga' else if ('${e['liga'] ?? ''}'.isNotEmpty) '${e['liga']}',
                   _estadosEquipo['${e['estado']}'] ?? '',
+                  if (e['por_enlace'] == true) 'Por el enlace',
+                  if (e['personas'] != null) '${e['personas']} personas',
+                  if (d.puedeGestionar && '${e['nota'] ?? ''}'.isNotEmpty) '${e['nota']}',
                   if (d.puedeGestionar && '${e['contacto'] ?? ''}'.isNotEmpty) '${e['contacto']}',
                 ].where((x) => x.isNotEmpty).join(' · '),
               ),
@@ -756,9 +773,176 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
         if (d.puedeGestionar) ...[
           const SizedBox(height: 8),
           OutlinedButton.icon(onPressed: () => _editarEquipo(d, null), icon: const Icon(Icons.add_rounded), label: const Text('Agregar equipo')),
+          const SizedBox(height: 22),
+          Text('INVITAR A OTRAS LIGAS', style: _titulo(p)),
+          const SizedBox(height: 8),
+          const AyudaEncuentro('invitar'),
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              leading: Icon(Icons.diversity_3_rounded, color: p.marcaTexto),
+              title: const Text('Invitar a una liga que usa Pivot', style: TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: const Text('Les llega el aviso y aceptan desde su app'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _invitarLiga(d),
+            ),
+          ),
+          for (final i in d.invitaciones)
+            ListTile(
+              contentPadding: const EdgeInsets.only(left: 12),
+              dense: true,
+              leading: Icon(switch ('${i['estado']}') {
+                'aceptada' => Icons.check_circle_rounded,
+                'rechazada' => Icons.cancel_rounded,
+                _ => Icons.schedule_send_rounded,
+              }, color: p.marcaTexto),
+              title: Text('${i['liga']}'),
+              subtitle: Text(switch ('${i['estado']}') {
+                'aceptada' => 'Aceptó',
+                'rechazada' => 'No puede ir',
+                _ => 'Esperando respuesta',
+              }),
+              trailing: IconButton(
+                tooltip: 'Quitar invitación',
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () => _hacer('quitarInvitacion', {'id': i['id']}),
+              ),
+            ),
+          Card(
+            margin: const EdgeInsets.only(top: 8),
+            child: SwitchListTile(
+              secondary: Icon(Icons.link_rounded, color: p.marcaTexto),
+              title: const Text('Inscripción con enlace', style: TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(
+                d.e['inscripcion_abierta'] == true
+                    ? 'Abierta${d.e['cuota_inscripcion'] != null ? ' · cuota ${plata(num.parse('${d.e['cuota_inscripcion']}'))}' : ''}'
+                    : 'Para ligas que no usan Pivot',
+              ),
+              value: d.e['inscripcion_abierta'] == true,
+              onChanged: (v) => v ? _abrirInscripcion(d) : _hacer('inscripcion', {'abierta': false}),
+            ),
+          ),
+          if (d.e['inscripcion_abierta'] == true && d.enlace != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      d.enlace!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: p.textoSecundario),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () async {
+                      await Clipboard.setData(ClipboardData(text: d.enlace!));
+                      if (mounted) _avisar(context, 'Enlace copiado: compártelo con las ligas.');
+                    },
+                    icon: const Icon(Icons.copy_rounded),
+                    label: const Text('Copiar'),
+                  ),
+                ],
+              ),
+            ),
         ],
       ],
     );
+  }
+
+  Future<void> _abrirInscripcion(DatosEncuentro d) async {
+    final cuota = TextEditingController(text: d.e['cuota_inscripcion'] == null ? '' : '${d.e['cuota_inscripcion']}');
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (c) => Padding(
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Abrir la inscripción', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            Text(
+              'Te damos un enlace para compartir. Quien se inscribe queda como «Inscrito» y te llega el aviso.',
+              style: TextStyle(color: c.pivot.textoSecundario),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: cuota,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'Cuota de inscripción por equipo (opcional)'),
+            ),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Abrir y crear el enlace')),
+          ],
+        ),
+      ),
+    );
+    if (ok == true) await _hacer('inscripcion', {'abierta': true, 'cuota': cuota.text}, ok: 'Inscripción abierta: copia el enlace y compártelo.');
+  }
+
+  Future<void> _invitarLiga(DatosEncuentro d) async {
+    final err = await () async {
+      try {
+        final r = await s.api.post('adminEncuentro', {'accion': 'ligasPivot', 'id': widget.id, 'adminToken': s.adminToken});
+        return r;
+      } catch (_) {
+        return null;
+      }
+    }();
+    if (!mounted) return;
+    final ligas = [for (final x in ((err?['ligas'] as List?) ?? const [])) (x as Map).cast<String, dynamic>()];
+    final ya = {for (final i in d.invitaciones) '${i['liga_invitada']}'};
+    final elegida = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(c).height * 0.6,
+          child: ligas.isEmpty
+              ? Center(
+                  child: Text('Todavía no hay otras ligas de roller derby en Pivot.', style: TextStyle(color: c.pivot.textoSecundario)),
+                )
+              : ListView(
+                  children: [
+                    for (final l in ligas)
+                      ListTile(
+                        enabled: !ya.contains(l['id']),
+                        leading: CircleAvatar(
+                          backgroundImage: '${l['logo'] ?? ''}'.isEmpty ? null : NetworkImage('${l['logo']}'),
+                          child: '${l['logo'] ?? ''}'.isEmpty ? const Icon(Icons.groups_rounded) : null,
+                        ),
+                        title: Text('${l['nombre']}'),
+                        subtitle: Text(ya.contains(l['id']) ? 'Ya invitada' : [l['ciudad'], l['pais']].where((x) => '${x ?? ''}'.isNotEmpty).join(', ')),
+                        onTap: () => Navigator.pop(c, l),
+                      ),
+                  ],
+                ),
+        ),
+      ),
+    );
+    if (elegida == null || !mounted) return;
+    final mensaje = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Invitar a ${elegida['nombre']}'),
+        content: TextField(
+          controller: mensaje,
+          maxLines: 3,
+          decoration: const InputDecoration(labelText: 'Mensaje (opcional)', hintText: 'Ej. Nos encantaría tenerles en el torneo'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Invitar')),
+        ],
+      ),
+    );
+    if (ok == true) await _hacer('invitarLiga', {'ligaId': elegida['id'], 'mensaje': mensaje.text}, ok: 'Invitación enviada.');
   }
 
   Future<void> _editarEquipo(DatosEncuentro d, Map<String, dynamic>? e) async {
@@ -1338,4 +1522,262 @@ class CajaEncuentro extends StatelessWidget {
     );
     if (ok == true) await hacer('cerrarCaja', const {}, ok: 'Caja cerrada: los ingresos ya están en Finanzas.');
   }
+}
+
+/// Invitaciones a torneos de otras ligas (Pivots de la liga invitada).
+class TarjetaInvitacionesTorneo extends StatefulWidget {
+  const TarjetaInvitacionesTorneo({super.key, required this.sesion});
+  final Sesion sesion;
+
+  @override
+  State<TarjetaInvitacionesTorneo> createState() => _TarjetaInvitacionesTorneoState();
+}
+
+class _TarjetaInvitacionesTorneoState extends State<TarjetaInvitacionesTorneo> {
+  List<Map<String, dynamic>> _l = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _cargar();
+  }
+
+  Future<void> _cargar() async {
+    try {
+      final r = await widget.sesion.api.get('invitacionesTorneo', {'adminToken': widget.sesion.adminToken});
+      if (mounted) setState(() => _l = [for (final x in (r['invitaciones'] as List? ?? const [])) (x as Map).cast<String, dynamic>()]);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final pendientes = _l.where((x) => x['estado'] == 'pendiente').length;
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 240),
+      alignment: Alignment.topCenter,
+      child: _l.isEmpty
+          ? const SizedBox(width: double.infinity)
+          : Card(
+              margin: const EdgeInsets.only(bottom: 10),
+              color: pendientes > 0 ? p.suave : null,
+              child: ListTile(
+                leading: Icon(Icons.emoji_events_rounded, color: pendientes > 0 ? p.sobreSuave : p.marcaTexto),
+                title: Text(
+                  'Torneos de otras ligas',
+                  style: TextStyle(fontWeight: FontWeight.w700, color: pendientes > 0 ? p.sobreSuave : p.texto),
+                ),
+                subtitle: Text(
+                  pendientes > 0 ? '$pendientes ${pendientes == 1 ? 'invitación' : 'invitaciones'} por responder' : 'Horarios de los torneos a los que van',
+                  style: TextStyle(color: pendientes > 0 ? p.sobreSuave : p.textoSecundario),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () async {
+                  await SubAjustes.abrir<void>(context, InvitacionesTorneoScreen(sesion: widget.sesion));
+                  await _cargar();
+                },
+              ),
+            ),
+    );
+  }
+}
+
+class InvitacionesTorneoScreen extends StatefulWidget {
+  const InvitacionesTorneoScreen({super.key, required this.sesion});
+  final Sesion sesion;
+
+  @override
+  State<InvitacionesTorneoScreen> createState() => _InvitacionesTorneoScreenState();
+}
+
+class _InvitacionesTorneoScreenState extends State<InvitacionesTorneoScreen> {
+  List<Map<String, dynamic>>? _l;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargar();
+  }
+
+  Future<void> _cargar() async {
+    try {
+      final r = await widget.sesion.api.get('invitacionesTorneo', {'adminToken': widget.sesion.adminToken});
+      if (mounted) setState(() => _l = [for (final x in (r['invitaciones'] as List? ?? const [])) (x as Map).cast<String, dynamic>()]);
+    } catch (_) {
+      if (mounted) setState(() => _l = const []);
+    }
+  }
+
+  Future<void> _responder(Map<String, dynamic> i, bool acepta) async {
+    final equipo = TextEditingController();
+    final personas = TextEditingController();
+    if (acepta) {
+      final ok = await showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (c) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Aceptar: ${(i['encuentro'] as Map)['nombre']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 12),
+              TextField(
+                controller: equipo,
+                decoration: const InputDecoration(labelText: '¿Qué equipo va? (opcional)', hintText: 'Ej. A, B, Travel team'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: personas,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: '¿Cuántas personas van? (opcional)'),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Después crea el evento en tu calendario para que tu equipo se postule y armen el roster.',
+                style: TextStyle(fontSize: 13, color: c.pivot.textoSecundario),
+              ),
+              const SizedBox(height: 12),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Aceptar la invitación')),
+            ],
+          ),
+        ),
+      );
+      if (ok != true) return;
+    } else {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('¿Rechazar la invitación?'),
+          content: const Text('Le avisamos a la liga que organiza que no pueden ir.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Rechazar')),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
+    try {
+      final r = await widget.sesion.api.post('invitacionesTorneo', {
+        'accion': 'responder',
+        'id': i['id'],
+        'acepta': acepta,
+        'equipo': equipo.text,
+        'personas': personas.text,
+        'adminToken': widget.sesion.adminToken,
+      });
+      if (!mounted) return;
+      _avisar(context, r['exito'] == true ? (acepta ? '¡Listo! Ya figuran como inscritos.' : 'Invitación rechazada.') : '${r['error']}');
+      await _cargar();
+    } catch (_) {
+      if (mounted) _avisar(context, 'Sin conexión: intenta de nuevo.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final l = _l;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Torneos de otras ligas', style: TextStyle(fontWeight: FontWeight.w800)),
+      ),
+      body: l == null
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _cargar,
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
+                children: [
+                  if (l.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 40),
+                      child: Text(
+                        'No hay invitaciones.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: p.textoSecundario),
+                      ),
+                    ),
+                  for (final i in l) _tarjeta(i, p),
+                ],
+              ),
+            ),
+    );
+  }
+
+  Widget _tarjeta(Map<String, dynamic> i, PivotPaleta p) {
+    final e = (i['encuentro'] as Map?) ?? const {};
+    final inicio = DateTime.tryParse('${e['inicio'] ?? ''}')?.toLocal();
+    final partidos = [for (final x in (i['partidos'] as List? ?? const [])) x as Map];
+    final pendiente = i['estado'] == 'pendiente';
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Organiza ${i['organiza']}',
+              style: TextStyle(color: p.textoSecundario, fontWeight: FontWeight.w600),
+            ),
+            Text('${e['nombre']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            Text(
+              [
+                _formatos['${e['formato']}'] ?? '',
+                if (inicio != null) '${Fechas.corta(inicio)} a las ${Fechas.hora(inicio)}',
+                if ('${e['lugar'] ?? ''}'.isNotEmpty) '${e['lugar']}',
+                if (e['cuota'] != null) 'Inscripción ${plata(num.parse('${e['cuota']}'))}',
+              ].where((x) => x.isNotEmpty).join(' · '),
+              style: TextStyle(color: p.textoSecundario),
+            ),
+            if ('${i['mensaje'] ?? ''}'.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text('«${i['mensaje']}»', style: const TextStyle(fontStyle: FontStyle.italic)),
+            ],
+            if ((i['equipos'] as List? ?? const []).isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text('Equipos: ${(i['equipos'] as List).join(', ')}', style: TextStyle(fontSize: 13.5, color: p.textoSecundario)),
+            ],
+            if (partidos.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              for (final x in partidos)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    '${_horaDe(x['inicio'])}  ${x['a']} vs ${x['b']}'
+                    '${x['puntosA'] != null ? '  ${x['puntosA']} – ${x['puntosB']}' : ''}${x['estado'] == 'en_juego' ? '  · en juego' : ''}',
+                    style: TextStyle(fontWeight: x['estado'] == 'en_juego' ? FontWeight.w800 : FontWeight.w500),
+                  ),
+                ),
+            ],
+            const SizedBox(height: 10),
+            if (pendiente)
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(onPressed: () => _responder(i, false), child: const Text('No podemos')),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(onPressed: () => _responder(i, true), child: const Text('Aceptar')),
+                  ),
+                ],
+              )
+            else
+              Etiqueta(texto: 'Aceptaron', icono: Icons.check_circle_rounded),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _horaDe(Object? iso) {
+  final h = DateTime.tryParse('${iso ?? ''}');
+  return h == null ? '—' : Fechas.hora(h.toLocal());
 }
