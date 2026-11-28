@@ -9,7 +9,21 @@ import '../core/tema.dart';
 /// por nombre) y "Agregar un lugar". Debajo de cada lugar se dice si tiene
 /// ubicación en el mapa, no el tipo de evento con el que se creó.
 class ListaLugares extends StatefulWidget {
-  const ListaLugares({super.key, required this.lugares, required this.elegido, required this.alElegir, required this.alAgregar, this.error, this.alReintentar});
+  const ListaLugares({
+    super.key,
+    required this.lugares,
+    required this.elegido,
+    required this.alElegir,
+    required this.alAgregar,
+    this.error,
+    this.alReintentar,
+    this.alEditarElegido,
+    this.elegidoTieneMapa = true,
+  });
+
+  /// Editar el lugar elegido (nombre y ubicación en el mapa). null = no se ofrece.
+  final VoidCallback? alEditarElegido;
+  final bool elegidoTieneMapa;
 
   /// null = cargando.
   final List<Map<String, dynamic>>? lugares;
@@ -68,6 +82,16 @@ class _ListaLugaresState extends State<ListaLugares> {
           ),
           const SizedBox(height: 12),
         ],
+        if (widget.alEditarElegido != null && (widget.elegido ?? '').trim().isNotEmpty)
+          OpcionAsistente(
+            icono: Icons.edit_location_alt_outlined,
+            titulo: 'Editar «${widget.elegido!.trim()}»',
+            texto: widget.elegidoTieneMapa
+                ? 'Cambia el nombre o la ubicación en el mapa de este evento.'
+                : 'Todavía no tiene ubicación en el mapa: agrégala para que «Cómo llegar» funcione.',
+            activa: false,
+            alTocar: widget.alEditarElegido!,
+          ),
         OpcionAsistente(
           icono: Icons.add_location_alt_outlined,
           titulo: 'Agregar un lugar',

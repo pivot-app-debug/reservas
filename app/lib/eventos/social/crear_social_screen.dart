@@ -194,6 +194,26 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
     _elegirLugar(nuevo);
   }
 
+  /// Editar el lugar del evento (Victor, 2026-11-28): quien lo creó, un Pivot o
+  /// quien tiene el permiso «Fecha, hora y lugar». Se guarda con el evento.
+  Future<void> _editarLugar() async {
+    final antes = _lugar.text.trim();
+    final nuevo = await Navigator.of(context).push<Map<String, dynamic>>(
+      MaterialPageRoute(
+        builder: (_) => NuevoLugarScreen(repo: EventosRepo(widget.sesion), guardar: false, nombreInicial: antes, mapaInicial: _mapa.text.trim()),
+      ),
+    );
+    if (nuevo == null || !mounted) return;
+    setState(() {
+      _lugares = [
+        for (final v in _lugares ?? const <Map<String, dynamic>>[])
+          if ('${v['lugar'] ?? ''}'.trim().toLowerCase() != antes.toLowerCase()) v,
+        nuevo,
+      ];
+    });
+    _elegirLugar(nuevo);
+  }
+
   Future<void> _cargarEquipo() async {
     try {
       final e = await SocialRepo.equipo(widget.sesion.api, adminToken: widget.sesion.adminToken);
@@ -699,6 +719,8 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
     elegido: _lugar.text,
     alElegir: _elegirLugar,
     alAgregar: _agregarLugar,
+    alEditarElegido: _editarLugar,
+    elegidoTieneMapa: _mapa.text.trim().isNotEmpty,
   );
 
   Widget _pasoFecha(BuildContext context) {

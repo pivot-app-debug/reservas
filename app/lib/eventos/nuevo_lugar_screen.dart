@@ -15,9 +15,22 @@ enum _Paso { nombre, ubicacion, video }
 /// Con [guardar] en false (Social o fiesta) no se guarda en la lista: devuelve
 /// `{lugar, google_maps}` y el lugar se crea junto con el evento.
 class NuevoLugarScreen extends StatefulWidget {
-  const NuevoLugarScreen({super.key, required this.repo, this.guardar = true});
+  const NuevoLugarScreen({super.key, required this.repo, this.guardar = true, this.nombreInicial, this.mapaInicial});
   final EventosRepo repo;
   final bool guardar;
+
+  /// Para editar el lugar de un evento (Victor, 2026-11-28): nombre y enlace
+  /// de Google Maps actuales. Con esto el asistente se llama «Editar lugar».
+  final String? nombreInicial, mapaInicial;
+
+  /// Lee el punto de un enlace de Google Maps (query=, q=, ll= o @lat,lng).
+  static LatLng? puntoDe(String? enlace) {
+    final m = RegExp(r'(?:query=|q=|ll=|@)(-?\d+(?:\.\d+)?)(?:,|%2C)\s*(-?\d+(?:\.\d+)?)').firstMatch(enlace ?? '');
+    if (m == null) return null;
+    final lat = double.tryParse(m[1]!), lng = double.tryParse(m[2]!);
+    if (lat == null || lng == null || lat.abs() > 90 || lng.abs() > 180) return null;
+    return LatLng(lat, lng);
+  }
 
   @override
   State<NuevoLugarScreen> createState() => _NuevoLugarScreenState();
@@ -26,8 +39,9 @@ class NuevoLugarScreen extends StatefulWidget {
 class _NuevoLugarScreenState extends State<NuevoLugarScreen> {
   _Paso _paso = _Paso.nombre;
   bool _adelante = true;
-  final _nombre = TextEditingController();
-  LatLng? _pin;
+  late final _nombre = TextEditingController(text: widget.nombreInicial ?? '');
+  late LatLng? _pin = NuevoLugarScreen.puntoDe(widget.mapaInicial);
+  bool get _editando => widget.nombreInicial != null;
   final _video = TextEditingController();
   bool _guardando = false;
 
@@ -60,7 +74,13 @@ class _NuevoLugarScreenState extends State<NuevoLugarScreen> {
     });
   }
 
-  String get _mapa => _pin == null ? '' : SelectorUbicacion.enlaceGoogleMaps(_pin!);
+  // Al editar sin mover el pin se conserva el enlace que ya tenía.
+  String get _mapa {
+    if (_pin == null) return '';
+    final previo = widget.mapaInicial ?? '';
+    if (previo.isNotEmpty && NuevoLugarScreen.puntoDe(previo) == _pin) return previo;
+    return SelectorUbicacion.enlaceGoogleMaps(_pin!);
+  }
 
   Future<void> _guardar() async {
     if (!widget.guardar) {
@@ -83,7 +103,7 @@ class _NuevoLugarScreenState extends State<NuevoLugarScreen> {
   Widget build(BuildContext context) {
     final ultimo = _paso == _pasos.last;
     return Asistente(
-      titulo: 'Nuevo lugar',
+      titulo: _editando ? 'Editar lugar' : 'Nuevo lugar',
       indice: _pasos.indexOf(_paso),
       total: _pasos.length,
       tituloPaso: switch (_paso) {
@@ -107,7 +127,7 @@ class _NuevoLugarScreenState extends State<NuevoLugarScreen> {
       textoBoton: _paso == _Paso.ubicacion && _pin == null
           ? 'Seguir sin ubicación'
           : ultimo
-          ? (widget.guardar ? 'Crear lugar' : 'Usar este lugar')
+          ? (_editando ? 'Listo' : (widget.guardar ? 'Crear lugar' : 'Usar este lugar'))
           : 'Siguiente',
       alContinuar: !_valido ? null : (ultimo ? _guardar : () => _ir(1)),
       ocupado: _guardando,
