@@ -16,6 +16,12 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
 - Limpieza diaria `limpiar-historial-cron` (04:23 UTC): borra de `cron.job_run_details` lo de más de 7 días (llegó a ocupar 60 de 83 MB; migración `20261128150000_limpiar_historial_cron.sql`).
 - **Tablas nuevas (regla):** `liga_id` con su default, `create policy liga_aislada … for all to liga_api using (liga_id = liga_actual()) with check (liga_id = liga_actual())` y `grant … to liga_api`. Sin el grant, la Edge Function no puede leer la tabla y falla en silencio (pasó con `entrenamientos_legado`, 26/11).
 
+## Marcador oficial, parte 5, etapa 3: red local (2026-11-28)
+- `app/lib/marcador/red_local.dart` (import condicional: `red_local_io.dart` en la app, `red_local_stub.dart` en la web, donde `redLocalDisponible` es false porque una página https no puede hablar con http).
+- `ServidorMarcadorLocal` (anfitrión): `HttpServer` en `0.0.0.0:8787`, `POST /sync` con el mismo protocolo que el servidor (`desde`, `dispositivo`, `eventos`, más `codigo` de 4 cifras); guarda los eventos por uid con ids propios y cada 3 s sube a Pivot de a 50 lo que falta (y baja lo anotado desde otras redes). Muestra su IP privada del Wi-Fi.
+- `SyncMarcador`: `modo` nube/anfitrion/cliente, `serAnfitrion()`, `conectarA(host, codigo)`, `usarInternet()`. Al cambiar de destino, `_reenviarTodo()` vuelve a mandar todo lo que conoce el teléfono (el destino descarta duplicados por uid), así otro teléfono puede tomar el lugar del anfitrión sin perder nada. El partido (equipos, rosters, config) se guarda en `SharedPreferences` (`marcador.partido.<id>`) para abrir sin internet; hace falta haberlo abierto una vez con conexión.
+- App: tarjeta `RedLocalMarcador` en el hub del marcador (y en «Sin conexión»). Android: `usesCleartextTraffic="true"` y permisos INTERNET/ACCESS_NETWORK_STATE. Prueba en `test/red_local_test.dart`.
+
 ## Marcador oficial, parte 5, etapa 2 (2026-11-28)
 - Motor: `lineup` (equipo, jammer, pivot, blockers, sinPivot; durante el line-up queda en `EstadoMarcador.proximo` y pasa al jam siguiente en `jam_inicio`; durante el jam corrige el jam en curso), `pasada` (puntos de una pasada; suma al jam y al total; se guarda en `JamDatos.pasadas`), `pase_estrella` y `jam_fin` con `motivo: 'lesion'` (`JamDatos.lesion`). Modelo `Lineup`.
 - Mesa: los botones 0/+1…+4 anotan pasadas (−1 sigue como `puntos` delta), chips «Llamó el jam» y «Pase de estrella», «Terminar por lesión»; muestra jammer y pasadas del jam.

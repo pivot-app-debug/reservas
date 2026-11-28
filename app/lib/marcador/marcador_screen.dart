@@ -9,6 +9,7 @@ import '../core/tema.dart';
 import '../reglamento/reglamento_datos.dart';
 import '../sesion/sesion.dart';
 import 'motor.dart';
+import 'red_local.dart';
 import 'sync.dart';
 
 /// Marcador oficial (parte 5, Victor 2026-11-28; solo roller derby): pantalla
@@ -53,7 +54,16 @@ class _MarcadorScreenState extends State<MarcadorScreen> {
           title: Text(_s.partido['nombre']?.toString() ?? 'Marcador', style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
         body: _s.partido.isEmpty
-            ? Center(child: _s.conectado ? const CircularProgressIndicator() : const Text('Sin conexión. Reintentando…'))
+            ? (_s.conectado
+                  ? const Center(child: CircularProgressIndicator())
+                  : ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        const Text('Sin conexión. Reintentando…', textAlign: TextAlign.center),
+                        const SizedBox(height: 16),
+                        RedLocalMarcador(s: _s),
+                      ],
+                    ))
             : ListView(
                 padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
                 children: [
@@ -87,6 +97,8 @@ class _MarcadorScreenState extends State<MarcadorScreen> {
                       padding: const EdgeInsets.only(top: 8),
                       child: Text('Para anotar hay que ser Pivot, del equipo técnico u oficial de este encuentro.', style: TextStyle(color: p.textoSecundario)),
                     ),
+                  const SizedBox(height: 16),
+                  RedLocalMarcador(s: _s),
                 ],
               ),
       ),
@@ -1174,6 +1186,138 @@ class _LineupsMarcadorState extends State<LineupsMarcador> {
           );
         },
       ),
+    );
+  }
+}
+
+/// Sin internet en el lugar: un teléfono hace de anfitrión en el Wi-Fi y los
+/// demás se conectan a él. Al volver internet, el anfitrión sube todo.
+class RedLocalMarcador extends StatelessWidget {
+  const RedLocalMarcador({super.key, required this.s});
+  final SyncMarcador s;
+
+  Future<void> _conectar(BuildContext context) async {
+    final ip = TextEditingController(text: s.hostLocal ?? ''), codigo = TextEditingController(text: s.codigoLocal ?? '');
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (c) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewInsetsOf(c).bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Conectarme al anfitrión', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            const Text('Escribe la dirección y el código que aparecen en el teléfono anfitrión. Tienen que estar en el mismo Wi-Fi.'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: ip,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'Dirección (por ejemplo 192.168.1.20:8787)'),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: codigo,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Código'),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Conectarme')),
+          ],
+        ),
+      ),
+    );
+    if (ok == true && ip.text.trim().isNotEmpty) await s.conectarA(ip.text, codigo.text);
+  }
+
+  Future<void> _serAnfitrion(BuildContext context) async {
+    final error = await s.serAnfitrion();
+    if (error != null && context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return ListenableBuilder(
+      listenable: s,
+      builder: (context, _) {
+        final a = s.anfitrion;
+        final hijos = <Widget>[
+          Row(
+            children: [
+              Icon(Icons.wifi_tethering_rounded, color: p.sobreSuave),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text('Sin internet en el lugar', style: TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+        ];
+        if (!redLocalDisponible) {
+          hijos.add(
+            Text('La red local funciona en la app de Android. Desde la web, el marcador necesita internet.', style: TextStyle(color: p.textoSecundario)),
+          );
+        } else if (a != null) {
+          hijos.addAll([
+            const Text('Este teléfono es el anfitrión. En los demás, toca «Conectarme al anfitrión» y escribe:'),
+            const SizedBox(height: 8),
+            SelectableText(
+              'Dirección: ${a.ip ?? '¿sin Wi-Fi?'}:${a.puerto}\nCódigo: ${a.codigo}',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              a.nubeConectada
+                  ? 'Con internet: todo está subido a Pivot.'
+                  : 'Sin internet: ${a.sinSubir} acciones esperan para subir a Pivot. Deja esta pantalla abierta y el teléfono con la pantalla encendida.',
+              style: TextStyle(color: p.textoSecundario),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(onPressed: s.usarInternet, child: const Text('Dejar de ser anfitrión')),
+          ]);
+        } else if (s.modo == 'cliente') {
+          hijos.addAll([
+            Text(
+              s.errorLocal ?? (s.conectado ? 'Conectado al anfitrión ${s.hostLocal}.' : 'No llegamos al anfitrión ${s.hostLocal}. ¿Están en el mismo Wi-Fi?'),
+              style: TextStyle(color: s.errorLocal != null || !s.conectado ? PivotPaleta.marcadorAlerta : p.textoSecundario),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton(onPressed: () => _conectar(context), child: const Text('Cambiar de anfitrión')),
+                OutlinedButton(onPressed: () => _serAnfitrion(context), child: const Text('Ser el anfitrión')),
+                OutlinedButton(onPressed: s.usarInternet, child: const Text('Volver a internet')),
+              ],
+            ),
+          ]);
+        } else {
+          hijos.addAll([
+            Text(
+              'Si no hay internet, un teléfono con la app hace de anfitrión en el Wi-Fi del lugar (puede ser el punto de acceso de un teléfono) y los demás se conectan a él. Cuando vuelve internet, el anfitrión sube todo a Pivot. Si el anfitrión se queda sin batería, otro toma su lugar sin perder nada.',
+              style: TextStyle(color: p.textoSecundario),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.tonal(onPressed: () => _serAnfitrion(context), child: const Text('Ser el anfitrión')),
+                OutlinedButton(onPressed: () => _conectar(context), child: const Text('Conectarme al anfitrión')),
+              ],
+            ),
+          ]);
+        }
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: hijos),
+          ),
+        );
+      },
     );
   }
 }
