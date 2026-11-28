@@ -5450,6 +5450,12 @@ async function _guardarContenido(clave: string, valor: any, version: string | nu
   await supabaseServicio.from('contenido_pivot').upsert({ clave, valor, version, actualizado_en: new Date().toISOString() });
 }
 
+/** Todas las partes con lo mínimo (si falta una, la lectura salió mal). */
+function _reglamentoCompleto(r: any): boolean {
+  const de = (p: string) => (r?.secciones ?? []).filter((x: any) => x.parte === p).length;
+  return de('reglas') >= 40 && (r?.casos ?? []).length >= 100 && (r?.glosario ?? []).length >= 50 && (r?.faltas ?? []).length >= 10;
+}
+
 /** Lee el documento y guarda la versión nueva si cambió. */
 async function _actualizarReglamento(): Promise<{ cambio: boolean; version?: string; error?: string; cuenta?: Record<string, number> }> {
   const r = await fetch(`https://docs.google.com/document/d/${REGLAMENTO_DOC}/export?format=md`, { redirect: 'follow' });
@@ -5457,8 +5463,8 @@ async function _actualizarReglamento(): Promise<{ cambio: boolean; version?: str
   const md = await r.text();
   const regl = procesarReglamento(md);
   const cuenta = { secciones: regl.secciones.length, casos: regl.casos.length, glosario: regl.glosario.length, faltas: regl.faltas.length };
-  // Un documento casi vacío es un error de lectura, no una versión nueva.
-  if (regl.secciones.length < 50) return { cambio: false, error: 'El documento llegó incompleto; se mantiene la versión anterior.', cuenta };
+  // Un documento incompleto es un error de lectura, no una versión nueva.
+  if (!_reglamentoCompleto(regl)) return { cambio: false, error: 'El documento llegó incompleto; se mantiene la versión anterior.', cuenta };
   const ya = await _contenido('reglamento');
   if (ya?.version === regl.version) return { cambio: false, version: regl.version, cuenta };
   await _guardarContenido('reglamento', regl, regl.version);
@@ -5581,7 +5587,7 @@ async function getReglamento(params: Record<string, any>): Promise<Record<string
   const cambios = ((await _contenido('reglamento_cambios'))?.valor?.versiones ?? [])
     .filter((v: any) => String(v.fecha) >= hace)
     .map((v: any) => ({ id: v.id, fecha: v.fecha, edicion: v.edicion, edicionAnterior: v.edicionAnterior, total: v.total, traducido: v.traducido === true, cambios: v.cambios }));
-  if (!c) return { exito: true, version: null, wftda, cambios };
+  if (!c || !_reglamentoCompleto(c.valor)) return { exito: true, version: null, wftda, cambios };
   if (String(params.version ?? '') === c.version) return { exito: true, version: c.version, igual: true, wftda, cambios };
   return { exito: true, version: c.version, reglamento: c.valor, actualizado: c.actualizado_en, wftda, cambios };
 }

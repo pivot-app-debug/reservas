@@ -34,6 +34,14 @@ const PARTES: [string, string][] = [
 ];
 const FUERA = new Set(['statsbook']);
 
+// Otros títulos con los que empieza cada parte. La exportación del documento
+// a markdown no siempre trae el nombre de la pestaña: entonces la parte se
+// reconoce por el primer título de su texto.
+const OTROS_TITULOS: [string, string][] = [
+  ['reglas', 'Las Reglas en el Roller Derby en Pista Plana'],
+  ['glosario', 'Roller Derby en Pista Plana'],
+];
+
 // Sección de las reglas de cada código de falta de WFTDA (estable entre
 // versiones; se usa cuando el documento no trae el número exacto).
 const SECCION_FALTA: Record<string, string> = {
@@ -55,7 +63,7 @@ function parteDe(linea: string): string | null {
   const resto = linea.slice(2).trim();
   if (resto.startsWith('**')) return null; // encabezados en negrita son contenido, no partes
   const t = clave(titulo(linea).replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ]+/, ''));
-  for (const [id, nombre] of PARTES) if (t === clave(nombre)) return id;
+  for (const [id, nombre] of [...PARTES, ...OTROS_TITULOS]) if (t === clave(nombre)) return id;
   return null;
 }
 
