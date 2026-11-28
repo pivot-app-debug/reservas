@@ -5527,7 +5527,10 @@ async function _cronReglamento(): Promise<void> {
   if (rev?.valor?.dia !== hoy) {
     await _guardarContenido('reglamento_revision', { dia: hoy });
     try { await _actualizarReglamento(); } catch (e) { console.error('[reglamento] actualizar:', e); }
-    try { console.log('[reglamento] wftda:', JSON.stringify(await _vigilarWftda())); } catch (e) { console.error('[reglamento] wftda en:', e); }
+    // WFTDA, una vez al mes (Victor, 2026-11-28: no hace falta a diario).
+    if (hoy.slice(8, 10) === '01') {
+      try { console.log('[reglamento] wftda:', JSON.stringify(await _vigilarWftda())); } catch (e) { console.error('[reglamento] wftda en:', e); }
+    }
     try {
       const huella = await _huellaWftda();
       const antes = await _contenido('wftda_huella');
