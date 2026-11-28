@@ -15157,6 +15157,7 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
       case 'cronProbarWftda': {
         const secretHeader = req.headers.get('x-cron-secret') ?? '';
         if (!CRON_SECRET || secretHeader !== CRON_SECRET) return json({ error: 'No autorizado.' }, 401);
+        if (params.doc === true || params.doc === 'true') return json(await _actualizarReglamento());
         return json(await _vigilarWftda(params.guardar !== true && params.guardar !== 'true'));
       }
       case 'cronAdminEvento': {
