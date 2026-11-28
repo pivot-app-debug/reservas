@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../coach/coach_screen.dart';
 import '../core/api.dart';
+import '../core/deporte.dart';
 import '../core/fechas.dart';
 import '../core/moneda.dart';
 import '../core/navegacion.dart';
@@ -33,6 +34,7 @@ import 'social/social_vista.dart';
 import 'social/social_repo.dart' show SocialRepo;
 import 'tipos_evento.dart';
 import 'modelos.dart';
+import 'partido.dart' show PartidoEnEvento, partidosConPostulacion;
 import 'widgets_comunes.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
@@ -473,7 +475,15 @@ class _DetalleScreenState extends State<DetalleScreen> {
                   ),
                 ),
               // Pasado o cancelado (Victor, 2026-11-12): sin botones de respuesta.
-              if (!ev.finalizado && !ev.cancelado) KeyedSubtree(key: _kRespuesta, child: _tuAsistencia(context, ev)),
+              // Partido con postulación (Victor, 2026-11-28; solo roller derby): reemplaza a «Tu asistencia».
+              if (ev.tipo == 'Partido' && Deporte.esDerby && !ev.cancelado) PartidoEnEvento(repo: repo, evento: ev),
+              if (!ev.finalizado && !ev.cancelado)
+                ValueListenableBuilder<Set<String>>(
+                  valueListenable: partidosConPostulacion,
+                  builder: (_, conPostulacion, _) => conPostulacion.contains(ev.id) && Deporte.esDerby
+                      ? const SizedBox.shrink()
+                      : KeyedSubtree(key: _kRespuesta, child: _tuAsistencia(context, ev)),
+                ),
               // Evento social (Naviquinde): +1, amigo secreto, regalo robado y comida.
               if (ev.tipo == kTipoSocial && !ev.cancelado) SocialEnEvento(key: _kSocial, repo: repo, evento: ev),
               if (!ev.cancelado) _tuReserva(context, ev),

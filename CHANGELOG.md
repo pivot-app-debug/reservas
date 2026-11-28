@@ -2,6 +2,12 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-11-28 (partidos, parte 1)
+- En un evento «Partido», el equipo técnico (o un Pivot) abre la postulación: contra quién juegan, qué equipo juega, hasta cuándo postularse y el cupo del roster. Le llega el aviso al equipo.
+- Cada persona responde «Me postulo», «Quizás» o «No puedo» hasta la fecha límite; el día antes le llega un recordatorio a quien no respondió. Al cerrar, el equipo técnico recibe el aviso para armar el roster.
+- Armar roster: quién juega, en qué posiciones (Jammer, Blocker, Pivot) y quién va de suplente. Al anunciarlo, cada quien recibe su posición y queda con «Asistiré»; quien se postuló y no quedó también recibe el aviso.
+- El día después del partido, el roster queda con asistencia «A tiempo» (si nadie la tomó), así el partido cuenta como asistencia.
+
 ## 2026-11-28 (reglamento)
 - Progreso: nueva tarjeta «Reglamento» (solo en ligas de roller derby) con las reglas, el libro de casos, faltas y señales, procedimientos de arbitraje, formación para NSO, gestión de riesgos y glosario, todo desde el documento de Victor.
 - Buscador que entiende preguntas («¿puedo bloquear con el codo?»), términos en inglés y códigos de falta; accesos rápidos; términos del glosario subrayados con su definición; ejemplos del libro de casos dentro de cada regla; guardar secciones y seguir leyendo; «Ponte a prueba» con escenarios reales.

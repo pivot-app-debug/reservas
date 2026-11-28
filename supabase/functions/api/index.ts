@@ -5097,6 +5097,223 @@ async function esDuenxPivot(params: Record<string, any>): Promise<Record<string,
   return { exito: true, duenx: !!data };
 }
 
+// ─── Partidos del equipo, parte 1 (Victor, 2026-11-28) ──────────────────────
+// Un evento «Partido» con rival, equipo que juega y fecha límite. Cada persona
+// se postula («postulo» | «quizas» | «no»); el equipo técnico (o un Pivot)
+// arma el roster con posiciones y lo anuncia. Al día siguiente del partido el
+// roster queda con asistencia «A tiempo» (cuenta como asistencia).
+const POSICIONES_PARTIDO = ['Jammer', 'Blocker', 'Pivot'];
+
+/** Quién gestiona el partido: un Pivot o alguien del equipo técnico. */
+async function _gestorPartido(params: Record<string, any>): Promise<string | null> {
+  if (params.adminToken) {
+    const e = await _validarAdminToken(String(params.adminToken));
+    if (e) return e;
+  }
+  if (params.token) {
+    const c = await _coachDe(String(params.token));
+    if (c) return c.user;
+  }
+  return null;
+}
+
+async function _personasPartido(equipo: string | null): Promise<any[]> {
+  const gente = await _jugadorxsDe(equipo ? [equipo] : []);
+  const { data: personal } = await supabase.from('equipo').select('username').eq('personal_liga', true);
+  const fuera = new Set((personal ?? []).map((x: any) => String(x.username)));
+  return gente.filter((g: any) => !fuera.has(g.username) && g.estado_miembro !== 'Inactivx');
+}
+
+function _limitePartidoTexto(limite: string | null): string {
+  if (!limite) return '';
+  const d = new Date(new Date(limite).getTime() - 5 * 3600000);
+  const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  return `${dias[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
+}
+
+async function getPartido(params: Record<string, any>): Promise<Record<string, any>> {
+  const idEvento = String(params.idEvento ?? '').trim();
+  if (!idEvento) return { exito: false, error: 'Evento inválido.' };
+  const yo = params.token ? await _validarToken(String(params.token)) : null;
+  const gestor = await _gestorPartido(params);
+  const { data: p } = await supabase.from('partidos').select('*').eq('id_evento', idEvento).maybeSingle();
+  if (!p) return { exito: true, configurado: false, puedeGestionar: !!gestor, posiciones: POSICIONES_PARTIDO };
+  const { data: filas } = await supabase.from('partido_personas').select('*').eq('id_evento', idEvento);
+  const porUser: Record<string, any> = {};
+  (filas ?? []).forEach((f: any) => { porUser[f.username] = f; });
+  const gente = await _personasPartido(p.equipo);
+  const datos: Record<string, any> = {};
+  gente.forEach((g: any) => { datos[g.username] = g; });
+  // Quien está en el roster pero ya no en el equipo igual se muestra.
+  const faltan = (filas ?? []).filter((f: any) => !datos[f.username]).map((f: any) => f.username);
+  if (faltan.length) {
+    const { data: extra } = await supabase.from('equipo').select('username, nombre_derby, foto_perfil, categoria, estado_miembro').in('username', faltan);
+    (extra ?? []).forEach((g: any) => { datos[g.username] = g; });
+  }
+  const persona = (u: string) => {
+    const g = datos[u] ?? {};
+    const f = porUser[u] ?? {};
+    return {
+      username: u, nombre: g.nombre_derby || u, foto: g.foto_perfil ?? '', equipo: g.categoria ?? '',
+      respuesta: f.respuesta ?? null, nota: f.nota ?? '', enRoster: f.en_roster === true, posiciones: f.posiciones ?? [], suplente: f.suplente === true,
+    };
+  };
+  const anunciado = p.estado === 'anunciado';
+  const roster = Object.keys(porUser).filter((u) => porUser[u].en_roster).map(persona);
+  const conteo = { postulo: 0, quizas: 0, no: 0, sinResponder: 0 };
+  gente.forEach((g: any) => {
+    const r = porUser[g.username]?.respuesta;
+    if (r === 'postulo') conteo.postulo++; else if (r === 'quizas') conteo.quizas++; else if (r === 'no') conteo.no++; else conteo.sinResponder++;
+  });
+  const mia = yo ? persona(yo) : null;
+  if (mia && !anunciado && !gestor) { mia.enRoster = false; mia.posiciones = []; mia.suplente = false; }
+  const abierto = p.estado === 'abierto' && (!p.limite || new Date(p.limite).getTime() > Date.now());
+  return {
+    exito: true, configurado: true, puedeGestionar: !!gestor, posiciones: POSICIONES_PARTIDO,
+    partido: { rival: p.rival, equipo: p.equipo, limite: p.limite, cupo: p.cupo, estado: p.estado, anunciadoEn: p.anunciado_en, abierto },
+    puedoPostular: !!yo && !!datos[yo] && (gente.some((g: any) => g.username === yo)),
+    mia, conteo,
+    roster: anunciado || gestor ? roster : [],
+    personas: gestor ? [...new Set([...gente.map((g: any) => g.username), ...Object.keys(porUser)])].map(persona) : undefined,
+  };
+}
+
+async function partidoResponder(params: Record<string, any>): Promise<Record<string, any>> {
+  const yo = await _validarToken(String(params.token ?? ''));
+  if (!yo) return { exito: false, error: 'Tu sesión venció. Vuelve a iniciar sesión.' };
+  const idEvento = String(params.idEvento ?? '').trim();
+  const respuesta = String(params.respuesta ?? '');
+  if (!['postulo', 'quizas', 'no'].includes(respuesta)) return { exito: false, error: 'Respuesta inválida.' };
+  const { data: p } = await supabase.from('partidos').select('estado, limite, equipo').eq('id_evento', idEvento).maybeSingle();
+  if (!p) return { exito: false, error: 'Este partido todavía no abrió la postulación.' };
+  if (p.estado !== 'abierto' || (p.limite && new Date(p.limite).getTime() <= Date.now())) return { exito: false, error: 'La postulación ya cerró. Habla con el equipo técnico.' };
+  if (!(await _personasPartido(p.equipo)).some((g: any) => g.username === yo)) return { exito: false, error: 'Este partido es para otro equipo.' };
+  const { error } = await supabase.from('partido_personas').upsert(
+    { id_evento: idEvento, username: yo, respuesta, nota: String(params.nota ?? '').trim().slice(0, 200) || null, actualizado_en: new Date().toISOString() },
+    { onConflict: 'liga_id,id_evento,username' },
+  );
+  if (error) return { exito: false, error: 'No se pudo guardar: ' + error.message };
+  return { exito: true };
+}
+
+async function _avisarPartido(usuarios: string[], titulo: string, texto: string, idEvento: string): Promise<void> {
+  if (!usuarios.length) return;
+  await sendPush({ tipo: 'partidos', personal: true, include_external_user_ids: usuarios, headings: { es: titulo }, contents: { es: texto }, url: _urlEvento(idEvento), data: { evento_id: idEvento } });
+}
+
+async function adminPartido(params: Record<string, any>): Promise<Record<string, any>> {
+  const gestor = await _gestorPartido(params);
+  if (!gestor) return { exito: false, error: 'Solo el equipo técnico o un Pivot.' };
+  const idEvento = String(params.idEvento ?? '').trim();
+  const { data: ev } = await supabase.from('asistencias').select('id_evento, fecha, tipo_evento').eq('id_evento', idEvento).maybeSingle();
+  if (!ev) return { exito: false, error: 'No encontramos el evento.' };
+  const { data: p } = await supabase.from('partidos').select('*').eq('id_evento', idEvento).maybeSingle();
+  const accion = String(params.accion ?? '');
+  const datos = typeof params.datos === 'string' ? JSON.parse(params.datos || '{}') : (params.datos ?? {});
+
+  if (accion === 'guardar') {
+    const rival = String(datos.rival ?? '').trim().slice(0, 80);
+    if (!rival) return { exito: false, error: 'Escribe contra quién juegan.' };
+    const equipo = String(datos.equipo ?? '').trim() || null;
+    const limite = datos.limite ? new Date(String(datos.limite)).toISOString() : null;
+    const cupo = Math.max(1, Math.min(40, Number(datos.cupo) || 14));
+    const fila: Record<string, any> = { id_evento: idEvento, rival, equipo, limite, cupo };
+    if (!p) fila.creado_por = gestor;
+    // Si se corre la fecha límite hacia adelante, vuelve a abrir.
+    if (p && p.estado === 'cerrado' && limite && new Date(limite).getTime() > Date.now()) fila.estado = 'abierto';
+    const { error } = await supabase.from('partidos').upsert(fila, { onConflict: 'liga_id,id_evento' });
+    if (error) return { exito: false, error: 'No se pudo guardar: ' + error.message };
+    if (!p) {
+      const gente = (await _personasPartido(equipo)).map((g: any) => g.username);
+      const hasta = _limitePartidoTexto(limite);
+      await _avisarPartido(gente, `🛼 Partido contra ${rival}`, `¿Quieres jugar? Postúlate${hasta ? ' hasta el ' + hasta : ''}. El equipo técnico arma el roster.`, idEvento);
+    }
+    return { exito: true };
+  }
+  if (!p) return { exito: false, error: 'Primero guarda los datos del partido.' };
+
+  if (accion === 'roster') {
+    const lista = Array.isArray(datos.personas) ? datos.personas : [];
+    const ahora = new Date().toISOString();
+    const filas = lista.slice(0, 80).map((x: any) => ({
+      id_evento: idEvento, username: String(x.username), en_roster: x.enRoster === true,
+      posiciones: (Array.isArray(x.posiciones) ? x.posiciones : []).map(String).filter((y: string) => POSICIONES_PARTIDO.includes(y)),
+      suplente: x.suplente === true, actualizado_en: ahora,
+    }));
+    if (filas.length) {
+      const { error } = await supabase.from('partido_personas').upsert(filas, { onConflict: 'liga_id,id_evento,username' });
+      if (error) return { exito: false, error: 'No se pudo guardar: ' + error.message };
+    }
+    return { exito: true };
+  }
+
+  if (accion === 'cerrar' || accion === 'reabrir') {
+    const fila: Record<string, any> = { estado: accion === 'cerrar' ? 'cerrado' : 'abierto' };
+    if (accion === 'cerrar' && (!p.limite || new Date(p.limite).getTime() > Date.now())) fila.limite = new Date().toISOString();
+    if (accion === 'reabrir' && datos.limite) fila.limite = new Date(String(datos.limite)).toISOString();
+    if (accion === 'reabrir' && !datos.limite && p.limite && new Date(p.limite).getTime() <= Date.now()) return { exito: false, error: 'Elige una nueva fecha límite.' };
+    await supabase.from('partidos').update(fila).eq('id_evento', idEvento);
+    return { exito: true };
+  }
+
+  if (accion === 'anunciar') {
+    const { data: filas } = await supabase.from('partido_personas').select('username, respuesta, en_roster, posiciones, suplente').eq('id_evento', idEvento);
+    const roster = (filas ?? []).filter((f: any) => f.en_roster);
+    if (!roster.length) return { exito: false, error: 'El roster está vacío.' };
+    const repetido = p.estado === 'anunciado';
+    await supabase.from('partidos').update({ estado: 'anunciado', anunciado_en: new Date().toISOString(), limite: p.limite && new Date(p.limite).getTime() > Date.now() ? new Date().toISOString() : p.limite }).eq('id_evento', idEvento);
+    // Quien quedó marca Asistiré (aparece en el evento y en los recordatorios).
+    const ultimas = await _ultimaAsistenciaPorPersonaTodas([idEvento]);
+    const yaVa = new Set((ultimas[idEvento] ?? []).filter((a: any) => a.estado === 'Asistiré').map((a: any) => a.nombre));
+    for (const f of roster) if (!yaVa.has(f.username)) await _agregarFilaLogAsistencia(idEvento, f.username, 'Usuario', 'Asistiré');
+    for (const f of roster) {
+      const pos = (f.posiciones ?? []).join(' y ');
+      const texto = f.suplente ? `Vas como suplente${pos ? ' (' + pos + ')' : ''}.` : pos ? `Juegas como ${pos}.` : 'Ya puedes ver el roster completo.';
+      await _avisarPartido([f.username], repetido ? `🛼 Cambió el roster contra ${p.rival}` : `🎉 ¡Estás en el roster contra ${p.rival}!`, texto, idEvento);
+    }
+    if (!repetido) {
+      const fuera = (filas ?? []).filter((f: any) => !f.en_roster && (f.respuesta === 'postulo' || f.respuesta === 'quizas')).map((f: any) => f.username);
+      await _avisarPartido(fuera, `🛼 Ya está el roster contra ${p.rival}`, 'Esta vez no quedaste. Gracias por postularte; habla con el equipo técnico si tienes dudas.', idEvento);
+    }
+    return { exito: true, roster: roster.length };
+  }
+  return { exito: false, error: 'Acción desconocida.' };
+}
+
+/** Cierre de postulaciones, último día para postularse y asistencia del roster. */
+async function _cronPartidos(): Promise<void> {
+  const ahora = Date.now();
+  const { data: partidos } = await supabase.from('partidos').select('*').neq('estado', 'anunciado').not('limite', 'is', null);
+  for (const p of partidos ?? []) {
+    const lim = new Date(p.limite).getTime();
+    const { data: filas } = await supabase.from('partido_personas').select('username, respuesta').eq('id_evento', p.id_evento);
+    const respondieron = new Set((filas ?? []).filter((f: any) => f.respuesta).map((f: any) => f.username));
+    if (p.estado === 'abierto' && lim <= ahora) {
+      await supabase.from('partidos').update({ estado: 'cerrado' }).eq('id_evento', p.id_evento);
+      const { data: coaches } = await supabase.from('coaches').select('username, equipos').eq('estado', 'aprobado');
+      const tecnicos = (coaches ?? []).filter((c: any) => !p.equipo || !(c.equipos ?? []).length || (c.equipos ?? []).includes(p.equipo)).map((c: any) => c.username);
+      const n = (filas ?? []).filter((f: any) => f.respuesta === 'postulo').length;
+      await _avisarPartido(tecnicos, `🛼 Cerró la postulación contra ${p.rival}`, `${n === 1 ? 'Se postuló 1 persona' : `Se postularon ${n} personas`}. Arma el roster y anúncialo.`, p.id_evento);
+    } else if (p.estado === 'abierto' && lim - ahora <= 24 * 3600000) {
+      const pendientes = (await _personasPartido(p.equipo)).map((g: any) => g.username).filter((u: string) => !respondieron.has(u));
+      await _avisarPartido(pendientes, `⏰ Último día para postularte`, `El partido contra ${p.rival}: avisa si quieres jugar.`, p.id_evento);
+    }
+  }
+  // Asistencia: el día después del partido, el roster queda «A tiempo» (si nadie la tomó).
+  const { data: jugados } = await supabase.from('partidos').select('id_evento').eq('estado', 'anunciado').is('asistencia_en', null);
+  const hoy = _hoyEcuadorISO();
+  for (const p of jugados ?? []) {
+    const { data: ev } = await supabase.from('asistencias').select('fecha, estado').eq('id_evento', p.id_evento).maybeSingle();
+    if (!ev || String(ev.fecha).slice(0, 10) >= hoy) continue;
+    if (['Evento Cancelado', 'Eliminado'].includes(String(ev.estado ?? ''))) { await supabase.from('partidos').update({ asistencia_en: new Date().toISOString() }).eq('id_evento', p.id_evento); continue; }
+    const { data: roster } = await supabase.from('partido_personas').select('username').eq('id_evento', p.id_evento).eq('en_roster', true);
+    const { data: marcas } = await supabase.from('log_asistencias').select('nombre_usuario').eq('id_evento', p.id_evento).eq('origen', 'Admin');
+    const ya = new Set((marcas ?? []).map((m: any) => m.nombre_usuario));
+    for (const r of roster ?? []) if (!ya.has(r.username)) await _agregarFilaLogAsistencia(p.id_evento, r.username, 'Admin', 'A tiempo');
+    await supabase.from('partidos').update({ asistencia_en: new Date().toISOString() }).eq('id_evento', p.id_evento);
+  }
+}
+
 // ─── Reglamento de roller derby (Victor, 2026-11-28) ────────────────────────
 // Sale del Google Doc de Victor (público con enlace): cada día se vuelve a
 // leer y, si cambió, la app baja la versión nueva. Además se mira si WFTDA
@@ -12031,6 +12248,7 @@ const CATALOGO_NOTIFICACIONES: CatalogoNotifEntry[] = [
   { clave: 'solicitud_resuelta', nombre: 'Respuesta a tus solicitudes', descripcion: 'Cuando aprueban o rechazan tus pagos, reservas o excepciones de cuota.', categoria: 'Cuenta' },
   // Notificaciones de entrenador (Victor, 2026-11-26).
   { clave: 'aviso_entrenador', nombre: 'Avisos del equipo técnico', descripcion: 'Mensajes que te manda el equipo técnico.', categoria: 'Entrenamientos' },
+  { clave: 'partidos', nombre: 'Partidos', descripcion: 'Cuando hay un partido para postularte, el último día para hacerlo y cuando se anuncia el roster.', categoria: 'Entrenamientos' },
   { clave: 'logro_nivel', nombre: 'Logros de nivel', descripcion: 'Cuando completas un nivel de habilidades.', categoria: 'Entrenamientos' },
   { clave: 'novedades_progreso', nombre: 'Novedades en tu progreso', descripcion: 'Los lunes, si el equipo técnico dejó notas o resultados nuevos.', categoria: 'Entrenamientos' },
   { clave: 'coach_por_evaluar', nombre: 'Entrenamientos por evaluar', descripcion: 'El día siguiente a un entrenamiento, si falta evaluar a quienes vinieron.', categoria: 'Entrenamientos', soloCoach: true },
@@ -12771,8 +12989,12 @@ async function cronRecordatorio1Dia(): Promise<Record<string, any>> {
   const [asistPorEvento, yaEnviados, equiposPorEvento] = await Promise.all([_ultimaAsistenciaPorPersonaTodas(ids), _pushYaEnviados('recordatorio_1dia', ids), _equiposDeEventos(ids)]);
   if (!yaEnviados) return { exito: false, error: 'No se pudo leer push_enviados; no se envió nada.' };
   let enviados = 0;
+  // Partidos con postulación: no se pregunta «¿Vas?» (el roster ya marca Asistiré).
+  const { data: conPartido } = await supabase.from('partidos').select('id_evento').in('id_evento', ids);
+  const esPartido = new Set((conPartido ?? []).map((x: any) => String(x.id_evento)));
   for (const ev of enVentana) {
     const idEv = String(ev.id_evento);
+    if (esPartido.has(idEv)) continue;
     const respondieron = new Set((asistPorEvento[ev.id_evento] ?? []).map((a: any) => a.nombre));
     const pendientes = await _filtrarDestinatariosEvento({ idEvento: idEv, equipos: equiposPorEvento[idEv] ?? [] },
       todos.filter((u) => !respondieron.has(u) && !yaEnviados.has(idEv + '|' + u)), { filas: filasEquipo });
@@ -13512,6 +13734,7 @@ async function cronDiario(): Promise<Record<string, any>> {
     try { await _extenderExcepcionesIndefinidas(); } catch (e) { console.error('[excepciones] extender:', e); }
   try { await _avisarNovedadesFicha(); } catch (e) { console.error('[coach] novedades:', e); }
   try { await _avisosEntrenadorxs(); } catch (e) { console.error('[coach] recordatorios:', e); }
+  try { await _cronPartidos(); } catch (e) { console.error('[partidos] cron:', e); }
   // Puntos de asistencia del mes actual y el anterior (bug 2026-11-13: antes solo con botón manual).
   try {
     const h = _hoyEcuadorISO();
@@ -14628,6 +14851,9 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
       case 'superLigas':                      return json(await superLigas(params));
       case 'esDuenxPivot':                    return json(await esDuenxPivot(params));
       case 'getReglamento':                   return json(await getReglamento(params));
+      case 'getPartido':                      return json(await getPartido(params));
+      case 'partidoResponder':                return json(await partidoResponder(params));
+      case 'adminPartido':                    return json(await adminPartido(params));
       case 'superReglamento':                 return json(await superReglamento(params));
       case 'getMiCoach':                      return json(await getMiCoach(params));
       case 'adminCoaches':                    return json(await adminCoaches(params));
