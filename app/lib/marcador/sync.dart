@@ -105,7 +105,8 @@ class SyncMarcador extends ChangeNotifier {
   Future<void> _sincronizar() async {
     if (_enviando) return;
     _enviando = true;
-    final salen = [..._pendientes];
+    // El servidor guarda hasta 50 por vez; el resto sale en la próxima vuelta.
+    final salen = _pendientes.take(50).toList();
     final antes = DateTime.now().toUtc();
     try {
       final r = await sesion.api.post('marcador', {

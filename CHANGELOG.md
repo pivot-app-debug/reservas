@@ -2,6 +2,11 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-11-28 (marcador oficial, etapa 2)
+- Line-ups: una pantalla nueva para anotar jammer, pivot y blockers de cada equipo en cada jam (se cargan durante el line-up para el jam que viene).
+- Puntos por pasada: cada toque de 0 a +4 es una pasada; se anotan también quién llamó el jam, el pase de estrella y el fin por lesión.
+- Corregido: si se juntaban más de 50 acciones sin conexión, al volver se perdían las que pasaban de 50.
+
 ## 2026-11-28 (marcador oficial, etapa 1)
 - Cada partido de un encuentro tiene su marcador: pantalla grande para proyectar, mesa de control (jams, relojes de periodo, jam y line-up, tiempos muertos, revisiones oficiales, puntos y lead), faltas por número con el código de WFTDA y caja de penalizaciones con su tiempo. Varias personas a la vez, sincronizado; «Deshacer» anula la última acción sin borrar nada.
 - Una falta nunca se duplica: si la caja sienta a alguien antes de que Faltas la anote, se completa la misma falta.

@@ -81,4 +81,20 @@ void main() {
     expect(s2.periodo, 2);
     expect(s2.jam, 1);
   });
+
+  test('line-up para el jam que viene y pasadas', () {
+    final evs = [
+      ev(0, 'lineup', {'equipo': 0, 'jammer': '12', 'pivot': '7', 'blockers': ['3', '45', '9']}),
+      ev(5, 'jam_inicio'),
+      ev(30, 'pasada', {'equipo': 0, 'puntos': 4}),
+      ev(50, 'pasada', {'equipo': 0, 'puntos': 3}),
+      ev(60, 'lineup', {'equipo': 1, 'jammer': '88', 'blockers': ['1', '2', '3', '4'], 'sinPivot': true}),
+    ];
+    final s = reconstruir(evs, cfg);
+    final j = s.jamActual!;
+    expect(j.lineups[0]!.jammer, '12');
+    expect(j.lineups[1]!.sinPivot, isTrue);
+    expect(j.pasadas[0], [4, 3]);
+    expect(s.puntos, [7, 0]);
+  });
 }

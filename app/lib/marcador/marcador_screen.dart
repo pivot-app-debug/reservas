@@ -64,6 +64,7 @@ class _MarcadorScreenState extends State<MarcadorScreen> {
                     pasos: [
                       (Icons.tv_rounded, 'Pantalla: para proyectar en grande. Cualquiera de la liga la puede abrir.'),
                       (Icons.timer_rounded, 'Mesa: relojes, jams, tiempos muertos, puntos y lead (SBO y Scorekeepers).'),
+                      (Icons.groups_2_rounded, 'Line-ups: jammer, pivot y blockers de cada jam; se cargan durante el line-up para el jam que viene.'),
                       (Icons.front_hand_rounded, 'Faltas: el número de la persona y el código (Penalty Tracker).'),
                       (Icons.event_seat_rounded, 'Caja: quién entra y sale de la caja de penalizaciones, con su tiempo.'),
                       (Icons.undo_rounded, 'Si te equivocas, «Deshacer» anula tu última acción sin borrar nada.'),
@@ -77,6 +78,7 @@ class _MarcadorScreenState extends State<MarcadorScreen> {
                   _rol(p, Icons.tv_rounded, 'Pantalla', 'Para proyectar', () => _abrir(PantallaMarcador(sync: _s))),
                   if (_s.puedeAnotar) ...[
                     _rol(p, Icons.timer_rounded, 'Mesa', 'Relojes, jams, tiempos muertos, puntos y lead', () => _abrir(MesaMarcador(sync: _s))),
+                    _rol(p, Icons.groups_2_rounded, 'Line-ups', 'Quién entra en cada jam (Line-up Tracker)', () => _abrir(LineupsMarcador(sync: _s))),
                     _rol(p, Icons.front_hand_rounded, 'Faltas', 'Penalty Tracker', () => _abrir(FaltasMarcador(sync: _s))),
                     _rol(p, Icons.event_seat_rounded, 'Caja', 'Penalty Box', () => _abrir(CajaMarcador(sync: _s))),
                     _rol(p, Icons.groups_rounded, 'Equipos y rosters', 'Nombres y números de cada equipo', () => _abrir(RostersMarcador(sync: _s))),
@@ -514,6 +516,10 @@ class _MesaMarcadorState extends State<MesaMarcador> {
                     child: const Text('Terminar partido'),
                   ),
                   OutlinedButton(onPressed: e.periodo == 0 ? null : () => _ajustarPeriodo(e), child: const Text('Ajustar reloj')),
+                  OutlinedButton(
+                    onPressed: e.fase != Fase.jam ? null : () => _anotar('jam_fin', {'motivo': 'lesion'}),
+                    child: const Text('Terminar por lesión'),
+                  ),
                 ],
               ),
             ],
@@ -544,7 +550,11 @@ class _MesaMarcadorState extends State<MesaMarcador> {
             style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900),
           ),
           Text(
-            'Este jam: ${j?.puntos[i] ?? 0}',
+            [
+              'Este jam: ${j?.puntos[i] ?? 0}',
+              if (j?.lineups[i]?.jammer != null) 'jammer #${j!.lineups[i]!.jammer}',
+              if (j != null && j.pasadas[i].isNotEmpty) 'pasadas ${j.pasadas[i].join(' · ')}',
+            ].join(' · '),
             textAlign: TextAlign.center,
             style: TextStyle(color: p.textoSecundario),
           ),
@@ -557,11 +567,14 @@ class _MesaMarcadorState extends State<MesaMarcador> {
             crossAxisSpacing: 6,
             childAspectRatio: 1.4,
             children: [
-              for (final d in [1, 2, 3, 4, -1])
+              // Cada botón anota una pasada con esos puntos (Scorekeeper); −1 corrige.
+              for (final d in [0, 1, 2, 3, 4, -1])
                 FilledButton.tonal(
                   style: FilledButton.styleFrom(padding: EdgeInsets.zero),
-                  onPressed: j == null || (d < 0 && (j.puntos[i]) == 0) ? null : () => _anotar('puntos', {'equipo': i, 'delta': d}),
-                  child: Text(d > 0 ? '+$d' : '−1', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                  onPressed: j == null || (d < 0 && (j.puntos[i]) == 0)
+                      ? null
+                      : () => d < 0 ? _anotar('puntos', {'equipo': i, 'delta': -1}) : _anotar('pasada', {'equipo': i, 'puntos': d}),
+                  child: Text(d > 0 ? '+$d' : (d == 0 ? '0' : '−1'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
                 ),
             ],
           ),
@@ -575,6 +588,16 @@ class _MesaMarcadorState extends State<MesaMarcador> {
             label: const Text('Perdió el lead'),
             selected: j?.perdio[i] == true,
             onSelected: j == null ? null : (v) => _anotar('perdio_lead', {'equipo': i, if (!v) 'quitar': true}),
+          ),
+          FilterChip(
+            label: const Text('Llamó el jam'),
+            selected: j?.llamo == i,
+            onSelected: j == null || e.fase != Fase.jam ? null : (_) => _anotar('llamo', {'equipo': i}),
+          ),
+          FilterChip(
+            label: const Text('Pase de estrella'),
+            selected: j?.estrella[i] == true,
+            onSelected: j == null ? null : (v) => _anotar('pase_estrella', {'equipo': i, if (!v) 'quitar': true}),
           ),
         ],
       ),
@@ -1008,6 +1031,148 @@ class _RostersMarcadorState extends State<RostersMarcador> {
             Divider(color: p.bordeSuave, height: 32),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Line-ups (Line-up Tracker): jammer, pivot y blockers de cada equipo.
+class LineupsMarcador extends StatefulWidget {
+  const LineupsMarcador({super.key, required this.sync});
+  final SyncMarcador sync;
+
+  @override
+  State<LineupsMarcador> createState() => _LineupsMarcadorState();
+}
+
+class _LineupsMarcadorState extends State<LineupsMarcador> {
+  int _eq = 0;
+  String? _jammer, _pivot;
+  final _blockers = <String>[];
+  bool _sinPivot = false;
+  String _cargadoPara = '';
+  SyncMarcador get s => widget.sync;
+
+  // Trae lo ya anotado cuando cambia el jam o el equipo.
+  void _cargarDesde(EstadoMarcador e) {
+    final clave = '$_eq:${e.periodo}:${e.jam}:${e.fase == Fase.jam}';
+    if (clave == _cargadoPara) return;
+    _cargadoPara = clave;
+    final l = e.fase == Fase.jam ? e.jamActual?.lineups[_eq] : e.proximo[_eq];
+    _jammer = l?.jammer;
+    _pivot = l?.pivot;
+    _blockers
+      ..clear()
+      ..addAll(l?.blockers ?? const []);
+    _sinPivot = l?.sinPivot ?? false;
+  }
+
+  void _guardar() {
+    HapticFeedback.lightImpact();
+    s.anotar('lineup', {
+      'equipo': _eq,
+      'jammer': _jammer,
+      'pivot': _sinPivot ? null : _pivot,
+      'blockers': [..._blockers],
+      'sinPivot': _sinPivot,
+    });
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Line-up anotado.')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Line-ups', style: TextStyle(fontWeight: FontWeight.w800)),
+        actions: [
+          ListenableBuilder(
+            listenable: s,
+            builder: (_, _) => TextButton.icon(
+              onPressed: s.ultimaPropia == null ? null : () => s.deshacer(),
+              icon: const Icon(Icons.undo_rounded),
+              label: const Text('Deshacer'),
+            ),
+          ),
+        ],
+      ),
+      body: ListenableBuilder(
+        listenable: s,
+        builder: (context, _) {
+          final e = s.estado;
+          _cargarDesde(e);
+          final enCaja = {for (final c in e.caja.where((c) => c.equipo == _eq)) c.numero};
+          final numeros = _numeros(s, _eq);
+          final usados = {?_jammer, ?_pivot, ..._blockers};
+          final maxBlockers = _sinPivot ? 4 : 3;
+          Widget fila(String titulo, List<String> elegidos, void Function(String) tocar) => Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('$titulo${elegidos.isEmpty ? '' : ': ${elegidos.map((n) => '#$n').join(' ')}'}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final n in numeros)
+                      FilterChip(
+                        label: Text('#$n${enCaja.contains(n) ? ' (caja)' : ''}'),
+                        selected: elegidos.contains(n),
+                        onSelected: e.fuera(_eq, n) || (usados.contains(n) && !elegidos.contains(n)) ? null : (_) => setState(() => tocar(n)),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          );
+          final proximoJam = e.fase == Fase.antes || e.fase == Fase.intermedio ? 1 : e.jam + 1;
+          return ListView(
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 100 + MediaQuery.paddingOf(context).bottom),
+            children: [
+              _SelectorEquipo(s: s, valor: _eq, alCambiar: (v) => setState(() => _eq = v)),
+              const SizedBox(height: 8),
+              Text(
+                e.fase == Fase.jam ? 'Jam ${e.jam} en curso: corrige si hace falta.' : 'Para el jam $proximoJam.',
+                style: TextStyle(color: p.textoSecundario, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 12),
+              if (numeros.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text('Este equipo no tiene roster: cárgalo en «Equipos y rosters».', style: TextStyle(color: p.textoSecundario)),
+                ),
+              fila('★ Jammer', [?_jammer], (n) => _jammer = _jammer == n ? null : n),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Sin pivot (4 blockers)'),
+                value: _sinPivot,
+                onChanged: (v) => setState(() {
+                  _sinPivot = v;
+                  if (v) _pivot = null;
+                  while (_blockers.length > (v ? 4 : 3)) {
+                    _blockers.removeLast();
+                  }
+                }),
+              ),
+              if (!_sinPivot) fila('Pivot', [?_pivot], (n) => _pivot = _pivot == n ? null : n),
+              fila('Blockers', _blockers, (n) {
+                if (_blockers.contains(n)) {
+                  _blockers.remove(n);
+                } else if (_blockers.length < maxBlockers) {
+                  _blockers.add(n);
+                }
+              }),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                onPressed: _jammer == null && _blockers.isEmpty ? null : _guardar,
+                icon: const Icon(Icons.check_rounded),
+                label: const Text('Anotar line-up'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

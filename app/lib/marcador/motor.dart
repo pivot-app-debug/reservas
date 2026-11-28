@@ -82,6 +82,20 @@ class EnCaja {
   DateTime? corriendoDesde;
 }
 
+class Lineup {
+  Lineup({this.jammer, this.pivot, List<String>? blockers, this.sinPivot = false}) : blockers = blockers ?? [];
+  factory Lineup.desde(Map d) => Lineup(
+    jammer: d['jammer']?.toString(),
+    pivot: d['pivot']?.toString(),
+    blockers: [for (final b in (d['blockers'] as List? ?? const [])) '$b'],
+    sinPivot: d['sinPivot'] == true,
+  );
+  String? jammer, pivot;
+  List<String> blockers;
+  bool sinPivot;
+  List<String> get todos => [?jammer, ?pivot, ...blockers];
+}
+
 class JamDatos {
   JamDatos(this.periodo, this.numero);
   final int periodo, numero;
@@ -90,6 +104,12 @@ class JamDatos {
   final perdio = [false, false];
   int? llamo;
   String motivoFin = '';
+  final lineups = <Lineup?>[null, null];
+
+  /// Puntos de cada pasada después de la inicial (Scorekeeper).
+  final pasadas = <List<int>>[[], []];
+  final estrella = [false, false]; // pase de estrella
+  bool get lesion => motivoFin == 'lesion';
 }
 
 class EstadoMarcador {
@@ -103,6 +123,9 @@ class EstadoMarcador {
   final jams = <JamDatos>[];
   final faltas = <Falta>[];
   final caja = <EnCaja>[];
+
+  /// Line-up cargado durante el line-up, para el jam que viene.
+  final proximo = <Lineup?>[null, null];
 
   // Relojes: valor base y desde cuándo corre (null = detenido).
   Duration periodoBase = Duration.zero;
@@ -215,7 +238,12 @@ EstadoMarcador reconstruir(List<EventoMarcador> eventos, ConfigMarcador config) 
         detenerPeriodo(t);
         s.periodoDesde = t;
         s.jam += 1;
-        s.jams.add(JamDatos(s.periodo, s.jam));
+        final nuevo = JamDatos(s.periodo, s.jam);
+        for (final i in [0, 1]) {
+          nuevo.lineups[i] = s.proximo[i];
+          s.proximo[i] = null;
+        }
+        s.jams.add(nuevo);
         s.jamDesde = t;
         s.lineupDesde = null;
         s.tiempoDesde = null;
@@ -266,6 +294,24 @@ EstadoMarcador reconstruir(List<EventoMarcador> eventos, ConfigMarcador config) 
         if (j.puntos[eq] + delta < 0) break;
         j.puntos[eq] += delta;
         s.puntos[eq] += delta;
+      case 'pasada':
+        final j = _jamDe(s, d);
+        if (j == null) break;
+        final pts = ((d['puntos'] as num?)?.toInt() ?? 0).clamp(0, 9);
+        j.pasadas[eq].add(pts);
+        j.puntos[eq] += pts;
+        s.puntos[eq] += pts;
+      case 'lineup':
+        final l = Lineup.desde(d);
+        // Durante el jam se corrige el jam en curso; si no, es para el que viene.
+        if (s.fase == Fase.jam || d['jam'] != null) {
+          final j = _jamDe(s, d);
+          if (j != null) j.lineups[eq] = l;
+        } else {
+          s.proximo[eq] = l;
+        }
+      case 'pase_estrella':
+        _jamDe(s, d)?.estrella[eq] = d['quitar'] != true;
       case 'lead':
         final j = _jamDe(s, d);
         if (j != null && (j.lead == null || d['quitar'] == true)) j.lead = d['quitar'] == true ? null : eq;
