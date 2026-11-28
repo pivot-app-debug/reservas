@@ -26,6 +26,7 @@ class ComoFuncionaPartido extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const BannerAyuda(
+    clave: 'ayuda.partido',
     titulo: '¿Cómo funciona un partido?',
     texto: 'En un partido no se marca «Asistiré»: te postulas y el equipo técnico arma el roster.',
     pasos: [

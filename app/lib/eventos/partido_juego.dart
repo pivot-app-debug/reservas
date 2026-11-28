@@ -284,6 +284,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
       padding: EdgeInsets.fromLTRB(16, 12, 16, 40 + MediaQuery.paddingOf(context).bottom),
       children: [
         const BannerAyuda(
+          clave: 'ayuda.modoPartido',
           titulo: '¿Cómo se usa el modo partido?',
           texto: 'Todo el equipo técnico y el Bench pueden usarlo a la vez desde sus teléfonos; lo que anota cada quien les aparece a los demás en segundos.',
           pasos: [

@@ -14,6 +14,8 @@ import 'selector_fechas.dart';
 import '../core/config_liga.dart';
 import 'social/crear_social_screen.dart';
 import 'tipos_evento.dart';
+import '../core/deporte.dart';
+import 'encuentro.dart' show AyudaEncuentro;
 
 enum _Paso { tipo, lugar, detalles, frecuencia, fecha, hora, descanso }
 
@@ -655,6 +657,13 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
             for (final c in _categorias.where((c) => c != kTipoSocial))
               ChoiceChip(label: Text(etiquetaOpcionTipo(c)), selected: (_categoria ?? 'Entrenamiento') == c, onSelected: (_) => setState(() => _categoria = c)),
           ],
+        ),
+        // Partido o torneo (solo roller derby): cómo sigue después de crearlo.
+        AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          child: Deporte.esDerby && (_categoria == 'Partido' || _categoria == 'Torneo')
+              ? const Padding(padding: EdgeInsets.only(top: 12), child: AyudaEncuentro('crear'))
+              : const SizedBox(width: double.infinity),
         ),
         AnimatedSize(
           duration: const Duration(milliseconds: 200),

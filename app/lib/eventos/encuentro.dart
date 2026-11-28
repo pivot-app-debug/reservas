@@ -20,6 +20,83 @@ import 'widgets_comunes.dart' show Etiqueta;
 /// oficiales, tareas, equipamiento y la caja del evento, que al cerrarse pasa
 /// a Finanzas con la etiqueta del encuentro.
 
+/// Secciones explicativas plegables (estilo «¿Qué es un curso?», Victor
+/// 2026-11-28), recordadas por `clave`.
+class AyudaEncuentro extends StatelessWidget {
+  const AyudaEncuentro(this.tema, {super.key});
+
+  /// crear | que | equipos | oficiales | logistica | caja
+  final String tema;
+
+  @override
+  Widget build(BuildContext context) => switch (tema) {
+    'crear' => const BannerAyuda(
+      clave: 'ayuda.encuentro.crear',
+      titulo: '¿Cómo se arma un partido o un torneo?',
+      texto: 'Primero creas el evento en el calendario; después, en el evento, se organiza todo lo demás.',
+      pasos: [
+        (Icons.event_rounded, 'Elige «Partido» para un 1 vs 1 o «Torneo» para un triangular o un torneo, con su día, hora y lugar.'),
+        (Icons.how_to_reg_rounded, 'En un partido de tu equipo, el equipo técnico abre la postulación y arma el roster.'),
+        (Icons.emoji_events_rounded, 'Un Pivot toca «Organizar» en el evento: equipos, horario de partidos, oficiales, tareas, equipamiento y caja.'),
+      ],
+    ),
+    'que' => const BannerAyuda(
+      clave: 'ayuda.encuentro',
+      titulo: '¿Qué es un encuentro?',
+      texto: 'Lo que organiza la liga en un evento «Partido» o «Torneo»: un partido 1 vs 1, un triangular o un torneo. Lo gestionan los Pivots.',
+      pasos: [
+        (Icons.groups_rounded, 'Equipos: los de la liga y los invitados de fuera, con su inscripción.'),
+        (Icons.schedule_rounded, 'Partidos: los cruces salen solos y el horario se corre si hay atrasos.'),
+        (Icons.sports_rounded, 'Oficiales: SO y NSO con su rol, para cada partido o para todo el día.'),
+        (Icons.checklist_rounded, 'Logística: tareas para la liga y la lista de equipamiento técnico.'),
+        (Icons.point_of_sale_rounded, 'Caja: las ventas del día, que al cerrarse pasan a Finanzas con el nombre del evento.'),
+      ],
+    ),
+    'equipos' => const BannerAyuda(
+      clave: 'ayuda.encuentro.equipos',
+      titulo: '¿Cómo se cargan los equipos?',
+      texto: 'Agrega cada equipo que juega: los de la liga y los de otras ligas.',
+      pasos: [
+        (Icons.mail_outline_rounded, '«Invitado» mientras no confirma; «Inscrito» cuando confirma; «Pagó la inscripción» cuando pagó.'),
+        (Icons.auto_awesome_rounded, 'Solo los equipos inscritos o que pagaron entran al «Armar partidos».'),
+      ],
+    ),
+    'oficiales' => const BannerAyuda(
+      clave: 'ayuda.encuentro.oficiales',
+      titulo: '¿Cómo se suman oficiales?',
+      texto: 'Las personas que arbitran (SO) y las que llevan el marcador, las faltas y la caja de penalizaciones (NSO).',
+      pasos: [
+        (Icons.person_search_rounded, 'Elige a alguien de la liga (le llega un aviso) o escribe el nombre de alguien de fuera.'),
+        (Icons.badge_rounded, 'Ponle su rol (Head Referee, JR, PLT, SK, SBO…) y si es para un partido o para todo el encuentro.'),
+        (Icons.check_circle_outline_rounded, 'Marca «Confirmó» cuando te confirme.'),
+      ],
+    ),
+    'logistica' => const BannerAyuda(
+      clave: 'ayuda.encuentro.logistica',
+      titulo: '¿Cómo se organiza la logística?',
+      texto: 'Lo que hay que hacer y llevar para el día del evento.',
+      pasos: [
+        (Icons.task_alt_rounded, 'Las tareas aparecen en Tareas para que la liga las tome y sumen puntos.'),
+        (
+          Icons.inventory_2_rounded,
+          'En equipamiento anota lo técnico (computadoras, marcador, transmisión, cables) y quién lo lleva; márcalo cuando esté listo.',
+        ),
+      ],
+    ),
+    _ => const BannerAyuda(
+      clave: 'ayuda.encuentro.caja',
+      titulo: '¿Cómo funciona la caja?',
+      texto: 'Aquí se anota cada venta del día: entradas, inscripciones, buffet, merch u otras.',
+      pasos: [
+        (Icons.person_add_alt_rounded, 'Un Pivot elige quiénes manejan la caja; esas personas ven solo sus propias ventas.'),
+        (Icons.add_card_rounded, 'En cada venta: el concepto, el monto y si fue en efectivo o a qué cuenta de la liga.'),
+        (Icons.cancel_outlined, 'Si te equivocas, anula la venta: queda tachada y no pasa a Finanzas.'),
+        (Icons.lock_rounded, 'Al final, un Pivot cierra la caja y los ingresos pasan a Finanzas con la etiqueta del evento.'),
+      ],
+    ),
+  };
+}
+
 const _formatos = {'partido': 'Partido 1 vs 1', 'triangular': 'Triangular', 'torneo': 'Torneo'};
 const _estadosEquipo = {'invitado': 'Invitado', 'inscrito': 'Inscrito', 'pagado': 'Pagó la inscripción'};
 
@@ -132,13 +209,19 @@ class _EncuentroEnEventoState extends State<EncuentroEnEvento> {
             ? const SizedBox(width: double.infinity)
             : !d.existe
             ? (d.puedeGestionar
-                  ? TarjetaCrear(
-                      icono: Icons.emoji_events_rounded,
-                      titulo: 'Organiza el encuentro',
-                      texto: 'Equipos, horario de partidos, oficiales, tareas, equipamiento y la caja del evento.',
-                      boton: 'Organizar',
-                      alTocar: _crear,
-                      seccion: 'eventos',
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const AyudaEncuentro('que'),
+                        TarjetaCrear(
+                          icono: Icons.emoji_events_rounded,
+                          titulo: 'Organiza el encuentro',
+                          texto: 'Equipos, horario de partidos, oficiales, tareas, equipamiento y la caja del evento.',
+                          boton: 'Organizar',
+                          alTocar: _crear,
+                          seccion: 'eventos',
+                        ),
+                      ],
                     )
                   : const SizedBox(width: double.infinity))
             : Material(
@@ -308,8 +391,10 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
       child: ListView(
         padding: _relleno,
         children: [
+          const AyudaEncuentro('que'),
           if (d.puedeGestionar)
             const BannerAyuda(
+              clave: 'ayuda.encuentro.horario',
               titulo: '¿Cómo funciona el horario?',
               texto: 'Cada partido ocupa un bloque (duración más descanso) desde la hora de inicio.',
               pasos: [
@@ -641,6 +726,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
     return ListView(
       padding: _relleno,
       children: [
+        if (d.puedeGestionar) const AyudaEncuentro('equipos'),
         for (final e in d.equipos)
           Card(
             margin: const EdgeInsets.only(bottom: 8),
@@ -759,6 +845,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
     return ListView(
       padding: _relleno,
       children: [
+        if (d.puedeGestionar) const AyudaEncuentro('oficiales'),
         for (final rol in d.roles.where(porRol.containsKey)) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(2, 12, 2, 4),
@@ -893,6 +980,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
     return ListView(
       padding: _relleno,
       children: [
+        const AyudaEncuentro('logistica'),
         Row(
           children: [
             Expanded(child: Text('TAREAS', style: _titulo(p))),
@@ -1029,6 +1117,7 @@ class CajaEncuentro extends StatelessWidget {
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 12, 16, 100 + MediaQuery.paddingOf(context).bottom),
         children: [
+          const AyudaEncuentro('caja'),
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(gradient: PivotPaleta.degradadoNoche, borderRadius: BorderRadius.circular(PivotRadios.grande)),

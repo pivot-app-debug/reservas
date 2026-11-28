@@ -2,6 +2,9 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-11-28 (explicaciones de partidos y encuentros)
+- Secciones explicativas plegables (se recuerdan abiertas o cerradas): «¿Cómo se arma un partido o un torneo?» al elegir «Partido» o «Torneo» en Nuevo evento, «¿Qué es un encuentro?» en el evento y en Partidos, y una por pestaña del encuentro (equipos, oficiales, logística y caja). «¿Cómo funciona un partido?» y el modo partido también recuerdan si se cerraron.
+
 ## 2026-11-28 (partidos, parte 3: encuentros)
 - Nuevo tipo de evento «Torneo». En un evento «Partido» o «Torneo», los Pivots pueden organizar el encuentro: partido 1 vs 1, triangular o torneo.
 - Equipos propios y de fuera (invitado, inscrito o con la inscripción pagada). «Armar partidos» arma los cruces solo; cada partido tiene su bloque de horario y, si uno se atrasa, los siguientes se corren solos.
