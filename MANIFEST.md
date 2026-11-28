@@ -13,6 +13,7 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
 - Sin pronombres femeninos ni en la app ni en los chats: todo neutro, de preferencia sin pronombres (por ejemplo "admins", no "las admins").
 - Español neutro (sin voseo); se corrigieron textos con "debés", "podés", "tenés", "querés", "dejalo", "Escribilo", "elegí".
 
+- Limpieza diaria `limpiar-historial-cron` (04:23 UTC): borra de `cron.job_run_details` lo de más de 7 días (llegó a ocupar 60 de 83 MB; migración `20261128150000_limpiar_historial_cron.sql`).
 - **Tablas nuevas (regla):** `liga_id` con su default, `create policy liga_aislada … for all to liga_api using (liga_id = liga_actual()) with check (liga_id = liga_actual())` y `grant … to liga_api`. Sin el grant, la Edge Function no puede leer la tabla y falla en silencio (pasó con `entrenamientos_legado`, 26/11).
 
 ## Partidos, parte 2: coaching (2026-11-28)
