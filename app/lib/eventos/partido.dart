@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../ajustes/componentes.dart' show SubAjustes;
+import '../core/banner_ayuda.dart';
 import '../core/encabezado_seccion.dart' show TarjetaCrear;
 import '../core/fechas.dart';
 import '../core/tema.dart';
@@ -17,6 +18,24 @@ import 'widgets_comunes.dart' show AvatarPersona, Etiqueta;
 /// técnico arma el roster con posiciones y lo anuncia. Con la postulación
 /// abierta, el evento no muestra «Asistiré»: quien queda en el roster lo marca
 /// al anunciarse.
+
+/// «¿Cómo funciona un partido?», plegado, en el evento y al abrir la postulación.
+class ComoFuncionaPartido extends StatelessWidget {
+  const ComoFuncionaPartido({super.key});
+
+  @override
+  Widget build(BuildContext context) => const BannerAyuda(
+    titulo: '¿Cómo funciona un partido?',
+    texto: 'En un partido no se marca «Asistiré»: te postulas y el equipo técnico arma el roster.',
+    pasos: [
+      (Icons.how_to_reg_rounded, 'Responde «Me postulo» o «No puedo» antes de la fecha límite. Puedes cambiar tu respuesta mientras esté abierta.'),
+      (Icons.lock_clock_rounded, 'Al pasar la fecha límite se cierra la postulación y el equipo técnico elige quién juega.'),
+      (Icons.sports_rounded, 'El equipo técnico define la posición de cada persona (Jammer, Blocker o Pivot) y quién va de suplente.'),
+      (Icons.campaign_rounded, 'Cuando se anuncia el roster te llega un aviso con tu posición, o el aviso de que esta vez no quedaste.'),
+      (Icons.event_available_rounded, 'Jugar el partido cuenta como asistencia: al día siguiente quedas con «A tiempo».'),
+    ],
+  );
+}
 
 /// Eventos con postulación de partido (el detalle oculta «Tu asistencia»).
 final partidosConPostulacion = ValueNotifier<Set<String>>(const {});
@@ -225,6 +244,10 @@ class _PartidoEnEventoState extends State<PartidoEnEvento> {
         ? (d.limite == null ? 'Postulación abierta' : 'Hasta el ${Fechas.corta(d.limite!)}')
         : 'Postulación cerrada';
     final mia = d.mia;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const ComoFuncionaPartido(), _tarjeta(context, d, p, estado, mia)]);
+  }
+
+  Widget _tarjeta(BuildContext context, DatosPartido d, PivotPaleta p, String estado, PersonaPartido? mia) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.grande)),
@@ -278,7 +301,6 @@ class _PartidoEnEventoState extends State<PartidoEnEvento> {
                 emptySelectionAllowed: true,
                 segments: const [
                   ButtonSegment(value: 'postulo', label: Text('Me postulo')),
-                  ButtonSegment(value: 'quizas', label: Text('Quizás')),
                   ButtonSegment(value: 'no', label: Text('No puedo')),
                 ],
                 selected: {?mia?.respuesta},
@@ -305,7 +327,6 @@ class _PartidoEnEventoState extends State<PartidoEnEvento> {
             Text(
               [
                 '${d.conteo['postulo'] ?? 0} se postulan',
-                if ((d.conteo['quizas'] ?? 0) > 0) '${d.conteo['quizas']} quizás',
                 if ((d.conteo['sinResponder'] ?? 0) > 0) '${d.conteo['sinResponder']} sin responder',
                 '${d.roster.length} de ${d.cupo} en el roster',
               ].join(' · '),
@@ -354,9 +375,7 @@ class _PartidoEnEventoState extends State<PartidoEnEvento> {
     const blanco = PivotPaleta.sobreSeccion;
     if (!dentro) {
       return Text(
-        mia.respuesta == 'postulo' || mia.respuesta == 'quizas'
-            ? 'Esta vez no quedaste en el roster. Gracias por postularte.'
-            : 'No estás en el roster de este partido.',
+        mia.respuesta == 'postulo' ? 'Esta vez no quedaste en el roster. Gracias por postularte.' : 'No estás en el roster de este partido.',
         style: TextStyle(color: p.textoSecundario),
       );
     }
@@ -486,6 +505,7 @@ class _ConfigPartidoScreenState extends State<ConfigPartidoScreen> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 8, 16, 100 + MediaQuery.paddingOf(context).bottom),
         children: [
+          const ComoFuncionaPartido(),
           TextField(
             controller: _rival,
             textCapitalization: TextCapitalization.words,
@@ -568,7 +588,7 @@ class _RosterPartidoScreenState extends State<RosterPartidoScreen> {
     });
   }
 
-  static const _orden = {'postulo': 0, 'quizas': 1, null: 2, 'no': 3};
+  static const _orden = {'postulo': 0, null: 1, 'no': 2};
 
   Future<bool> _guardar() async {
     final d = _d;
@@ -648,7 +668,6 @@ class _RosterPartidoScreenState extends State<RosterPartidoScreen> {
   Widget _fila(PersonaPartido x, DatosPartido d, PivotPaleta p) {
     final respuesta = switch (x.respuesta) {
       'postulo' => 'Se postula',
-      'quizas' => 'Quizás',
       'no' => 'No puede',
       _ => 'Sin responder',
     };

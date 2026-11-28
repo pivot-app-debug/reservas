@@ -5099,7 +5099,7 @@ async function esDuenxPivot(params: Record<string, any>): Promise<Record<string,
 
 // ─── Partidos del equipo, parte 1 (Victor, 2026-11-28) ──────────────────────
 // Un evento «Partido» con rival, equipo que juega y fecha límite. Cada persona
-// se postula («postulo» | «quizas» | «no»); el equipo técnico (o un Pivot)
+// se postula («postulo» | «no»; sin «Quizás»); el equipo técnico (o un Pivot)
 // arma el roster con posiciones y lo anuncia. Al día siguiente del partido el
 // roster queda con asistencia «A tiempo» (cuenta como asistencia).
 const POSICIONES_PARTIDO = ['Jammer', 'Blocker', 'Pivot'];
@@ -5160,10 +5160,10 @@ async function getPartido(params: Record<string, any>): Promise<Record<string, a
   };
   const anunciado = p.estado === 'anunciado';
   const roster = Object.keys(porUser).filter((u) => porUser[u].en_roster).map(persona);
-  const conteo = { postulo: 0, quizas: 0, no: 0, sinResponder: 0 };
+  const conteo = { postulo: 0, no: 0, sinResponder: 0 };
   gente.forEach((g: any) => {
     const r = porUser[g.username]?.respuesta;
-    if (r === 'postulo') conteo.postulo++; else if (r === 'quizas') conteo.quizas++; else if (r === 'no') conteo.no++; else conteo.sinResponder++;
+    if (r === 'postulo') conteo.postulo++; else if (r === 'no') conteo.no++; else conteo.sinResponder++;
   });
   const mia = yo ? persona(yo) : null;
   if (mia && !anunciado && !gestor) { mia.enRoster = false; mia.posiciones = []; mia.suplente = false; }
@@ -5183,7 +5183,8 @@ async function partidoResponder(params: Record<string, any>): Promise<Record<str
   if (!yo) return { exito: false, error: 'Tu sesión venció. Vuelve a iniciar sesión.' };
   const idEvento = String(params.idEvento ?? '').trim();
   const respuesta = String(params.respuesta ?? '');
-  if (!['postulo', 'quizas', 'no'].includes(respuesta)) return { exito: false, error: 'Respuesta inválida.' };
+  // Sin «Quizás» (Victor, 2026-11-28): o te postulas o no puedes.
+  if (!['postulo', 'no'].includes(respuesta)) return { exito: false, error: 'Respuesta inválida.' };
   const { data: p } = await supabase.from('partidos').select('estado, limite, equipo').eq('id_evento', idEvento).maybeSingle();
   if (!p) return { exito: false, error: 'Este partido todavía no abrió la postulación.' };
   if (p.estado !== 'abierto' || (p.limite && new Date(p.limite).getTime() <= Date.now())) return { exito: false, error: 'La postulación ya cerró. Habla con el equipo técnico.' };
@@ -5272,7 +5273,7 @@ async function adminPartido(params: Record<string, any>): Promise<Record<string,
       await _avisarPartido([f.username], repetido ? `🛼 Cambió el roster contra ${p.rival}` : `🎉 ¡Estás en el roster contra ${p.rival}!`, texto, idEvento);
     }
     if (!repetido) {
-      const fuera = (filas ?? []).filter((f: any) => !f.en_roster && (f.respuesta === 'postulo' || f.respuesta === 'quizas')).map((f: any) => f.username);
+      const fuera = (filas ?? []).filter((f: any) => !f.en_roster && f.respuesta === 'postulo').map((f: any) => f.username);
       await _avisarPartido(fuera, `🛼 Ya está el roster contra ${p.rival}`, 'Esta vez no quedaste. Gracias por postularte; habla con el equipo técnico si tienes dudas.', idEvento);
     }
     return { exito: true, roster: roster.length };

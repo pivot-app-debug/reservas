@@ -4,7 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 ## 2026-11-28 (partidos, parte 1)
 - En un evento «Partido», el equipo técnico (o un Pivot) abre la postulación: contra quién juegan, qué equipo juega, hasta cuándo postularse y el cupo del roster. Le llega el aviso al equipo.
-- Cada persona responde «Me postulo», «Quizás» o «No puedo» hasta la fecha límite; el día antes le llega un recordatorio a quien no respondió. Al cerrar, el equipo técnico recibe el aviso para armar el roster.
+- Cada persona responde «Me postulo» o «No puedo» hasta la fecha límite (sin «Quizás»; «¿Cómo funciona un partido?» lo explica en el evento y al abrir la postulación); el día antes le llega un recordatorio a quien no respondió. Al cerrar, el equipo técnico recibe el aviso para armar el roster.
 - Armar roster: quién juega, en qué posiciones (Jammer, Blocker, Pivot) y quién va de suplente. Al anunciarlo, cada quien recibe su posición y queda con «Asistiré»; quien se postuló y no quedó también recibe el aviso.
 - El día después del partido, el roster queda con asistencia «A tiempo» (si nadie la tomó), así el partido cuenta como asistencia.
 
