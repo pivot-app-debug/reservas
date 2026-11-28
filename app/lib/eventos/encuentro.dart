@@ -1,0 +1,1252 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+
+import '../ajustes/componentes.dart' show SubAjustes;
+import '../core/banner_ayuda.dart';
+import '../core/encabezado_seccion.dart' show TarjetaCrear;
+import '../core/fechas.dart';
+import '../core/tema.dart';
+import '../finanzas/tesoreria_repo.dart' show plata;
+import '../finanzas/tesoreria_screen.dart' show elegirPersona;
+import '../sesion/sesion.dart';
+import 'modelos.dart' show Evento;
+import 'widgets_comunes.dart' show Etiqueta;
+
+/// Encuentros, parte 3 (Victor, 2026-11-28; solo roller derby): lo que
+/// organiza la liga en un evento «Partido» o «Torneo». Lo gestionan los
+/// Pivots: equipos, horario de partidos (se corre solo si hay atrasos),
+/// oficiales, tareas, equipamiento y la caja del evento, que al cerrarse pasa
+/// a Finanzas con la etiqueta del encuentro.
+
+const _formatos = {'partido': 'Partido 1 vs 1', 'triangular': 'Triangular', 'torneo': 'Torneo'};
+const _estadosEquipo = {'invitado': 'Invitado', 'inscrito': 'Inscrito', 'pagado': 'Pagó la inscripción'};
+
+class DatosEncuentro {
+  DatosEncuentro(this.r);
+  final Map<String, dynamic> r;
+  bool get existe => r['existe'] == true;
+  bool get puedeGestionar => r['puedeGestionar'] == true;
+  bool get puedoCaja => r['puedoCaja'] == true;
+  Map<String, dynamic> get e => (r['encuentro'] as Map?)?.cast<String, dynamic>() ?? const {};
+  String get id => '${e['id']}';
+  String get nombre => '${e['nombre'] ?? ''}';
+  String get formato => '${e['formato'] ?? 'partido'}';
+  List<Map<String, dynamic>> _lista(String k) => [for (final x in (r[k] as List? ?? const [])) (x as Map).cast<String, dynamic>()];
+  List<Map<String, dynamic>> get equipos => _lista('equipos');
+  List<Map<String, dynamic>> get partidos => _lista('partidos');
+  List<Map<String, dynamic>> get oficiales => _lista('oficiales');
+  List<Map<String, dynamic>> get equipamiento => _lista('equipamiento');
+  List<Map<String, dynamic>> get tareas => _lista('tareas');
+  List<String> get roles => [for (final x in (r['roles'] as List? ?? const [])) '$x'];
+  Map<String, dynamic>? get caja => (r['caja'] as Map?)?.cast<String, dynamic>();
+  Map<String, String> get conceptos => {for (final e in ((r['conceptos'] as Map?) ?? const {}).entries) '${e.key}': '${(e.value as Map)['nombre']}'};
+  String equipo(Object? id) => '${equipos.firstWhere((x) => x['id'] == id, orElse: () => const {'nombre': 'Por definir'})['nombre']}';
+  DateTime? fecha(Object? v) => DateTime.tryParse('${v ?? ''}')?.toLocal();
+
+  Map<String, dynamic>? get enJuego => partidos.where((x) => x['estado'] == 'en_juego').firstOrNull;
+  Map<String, dynamic>? get proximo => partidos.where((x) => x['estado'] == 'pendiente').firstOrNull;
+}
+
+Future<DatosEncuentro> _cargar(Sesion s, {String? idEvento, String? id}) async {
+  final r = await s.api.get('getEncuentro', {'idEvento': ?idEvento, 'id': ?id, 'adminToken': s.adminToken});
+  if (r['exito'] != true) throw Exception(r['error'] ?? 'No se pudo cargar.');
+  return DatosEncuentro(r);
+}
+
+Future<String?> _accion(Sesion s, String accion, {String? id, Map<String, Object?> datos = const {}}) async {
+  try {
+    final r = await s.api.post('adminEncuentro', {'accion': accion, 'id': ?id, 'adminToken': s.adminToken, 'datos': jsonEncode(datos)});
+    return r['exito'] == true ? null : '${r['error'] ?? 'No se pudo guardar.'}';
+  } catch (_) {
+    return 'Sin conexión: intenta de nuevo.';
+  }
+}
+
+void _avisar(BuildContext c, String t) => ScaffoldMessenger.of(c)
+  ..hideCurrentSnackBar()
+  ..showSnackBar(SnackBar(content: Text(t)));
+
+/// Tarjeta en el detalle del evento.
+class EncuentroEnEvento extends StatefulWidget {
+  const EncuentroEnEvento({super.key, required this.sesion, required this.evento});
+  final Sesion sesion;
+  final Evento evento;
+
+  @override
+  State<EncuentroEnEvento> createState() => _EncuentroEnEventoState();
+}
+
+class _EncuentroEnEventoState extends State<EncuentroEnEvento> {
+  DatosEncuentro? _d;
+
+  @override
+  void initState() {
+    super.initState();
+    _recargar();
+  }
+
+  Future<void> _recargar() async {
+    try {
+      final d = await _cargar(widget.sesion, idEvento: widget.evento.id);
+      if (mounted) setState(() => _d = d);
+    } catch (_) {}
+  }
+
+  Future<void> _crear() async {
+    final ev = widget.evento;
+    final err = await _accion(
+      widget.sesion,
+      'crear',
+      datos: {
+        'idEvento': ev.id,
+        'nombre': ev.titulo,
+        'formato': ev.tipo == 'Torneo' ? 'torneo' : 'partido',
+        'lugar': ev.lugar,
+        'inicio': ev.inicioUtc?.toIso8601String(),
+      },
+    );
+    if (!mounted) return;
+    if (err != null) return _avisar(context, err);
+    await _recargar();
+    if (mounted && _d?.existe == true) _abrir();
+  }
+
+  Future<void> _abrir([int pestana = 0]) async {
+    await SubAjustes.abrir<void>(context, EncuentroScreen(sesion: widget.sesion, id: _d!.id, pestana: pestana));
+    await _recargar();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final d = _d;
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        child: d == null
+            ? const SizedBox(width: double.infinity)
+            : !d.existe
+            ? (d.puedeGestionar
+                  ? TarjetaCrear(
+                      icono: Icons.emoji_events_rounded,
+                      titulo: 'Organiza el encuentro',
+                      texto: 'Equipos, horario de partidos, oficiales, tareas, equipamiento y la caja del evento.',
+                      boton: 'Organizar',
+                      alTocar: _crear,
+                      seccion: 'eventos',
+                    )
+                  : const SizedBox(width: double.infinity))
+            : Material(
+                color: p.tarjeta,
+                borderRadius: BorderRadius.circular(PivotRadios.grande),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: _abrir,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.emoji_events_rounded, color: p.marcaTexto),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                d.nombre,
+                                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.texto),
+                              ),
+                            ),
+                            Etiqueta(texto: _formatos[d.formato] ?? d.formato),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(_resumen(d), style: TextStyle(color: p.textoSecundario)),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(onPressed: _abrir, icon: const Icon(Icons.schedule_rounded), label: const Text('Ver el encuentro')),
+                            ),
+                            if (d.puedoCaja && d.caja?['cerrada'] != true) ...[
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: FilledButton.tonalIcon(
+                                  onPressed: () => _abrir(4),
+                                  icon: const Icon(Icons.point_of_sale_rounded),
+                                  label: const Text('Caja'),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+
+  String _resumen(DatosEncuentro d) {
+    final j = d.enJuego;
+    if (j != null) return 'En juego: ${d.equipo(j['equipo_a'])} contra ${d.equipo(j['equipo_b'])}';
+    final px = d.proximo;
+    if (px != null) {
+      final h = d.fecha(px['inicio_plan']);
+      return 'Próximo: ${d.equipo(px['equipo_a'])} contra ${d.equipo(px['equipo_b'])}${h == null ? '' : ' a las ${Fechas.hora(h)}'}';
+    }
+    if (d.partidos.isEmpty) return '${d.equipos.length} ${d.equipos.length == 1 ? 'equipo' : 'equipos'} · todavía sin partidos';
+    return 'Terminó: ${d.partidos.length} ${d.partidos.length == 1 ? 'partido' : 'partidos'}';
+  }
+}
+
+class EncuentroScreen extends StatefulWidget {
+  const EncuentroScreen({super.key, required this.sesion, required this.id, this.pestana = 0});
+  final Sesion sesion;
+  final String id;
+  final int pestana;
+
+  @override
+  State<EncuentroScreen> createState() => _EncuentroScreenState();
+}
+
+class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProviderStateMixin {
+  DatosEncuentro? _d;
+  TabController? _tabs;
+  Timer? _reloj;
+
+  Sesion get s => widget.sesion;
+
+  @override
+  void initState() {
+    super.initState();
+    _recargar();
+    // El horario se corre solo: se pone al día cada 15 segundos.
+    _reloj = Timer.periodic(const Duration(seconds: 15), (_) => _recargar());
+  }
+
+  @override
+  void dispose() {
+    _reloj?.cancel();
+    _tabs?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _recargar() async {
+    try {
+      final d = await _cargar(s, id: widget.id);
+      if (!mounted) return;
+      final n = d.puedoCaja ? 5 : 3;
+      if (_tabs == null || _tabs!.length != n) {
+        _tabs?.dispose();
+        _tabs = TabController(length: n, vsync: this, initialIndex: widget.pestana.clamp(0, n - 1));
+      }
+      setState(() => _d = d);
+    } catch (_) {}
+  }
+
+  Future<void> _hacer(String accion, Map<String, Object?> datos, {String? ok}) async {
+    final err = await _accion(s, accion, id: widget.id, datos: datos);
+    if (!mounted) return;
+    if (err != null) return _avisar(context, err);
+    if (ok != null) _avisar(context, ok);
+    await _recargar();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = _d;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(d?.nombre ?? 'Encuentro', style: const TextStyle(fontWeight: FontWeight.w800)),
+        bottom: _tabs == null || d == null
+            ? null
+            : TabBar(
+                controller: _tabs,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                tabs: [
+                  const Tab(text: 'Partidos'),
+                  const Tab(text: 'Equipos'),
+                  const Tab(text: 'Oficiales'),
+                  if (d.puedoCaja) ...[const Tab(text: 'Logística'), const Tab(text: 'Caja')],
+                ],
+              ),
+      ),
+      body: d == null || _tabs == null
+          ? const Center(child: CircularProgressIndicator())
+          : TabBarView(
+              controller: _tabs,
+              children: [
+                _partidos(d),
+                _equipos(d),
+                _oficiales(d),
+                if (d.puedoCaja) ...[_logistica(d), CajaEncuentro(sesion: s, datos: d, alCambiar: _recargar, hacer: _hacer)],
+              ],
+            ),
+    );
+  }
+
+  EdgeInsets get _relleno => EdgeInsets.fromLTRB(16, 12, 16, 100 + MediaQuery.paddingOf(context).bottom);
+  TextStyle _titulo(PivotPaleta p) => TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario);
+
+  // ─── Partidos ────────────────────────────────────────────────────────────
+
+  Widget _partidos(DatosEncuentro d) {
+    final p = context.pivot;
+    final inicio = d.fecha(d.e['inicio']);
+    final todosPendientes = d.partidos.every((x) => x['estado'] == 'pendiente');
+    return RefreshIndicator(
+      onRefresh: _recargar,
+      child: ListView(
+        padding: _relleno,
+        children: [
+          if (d.puedeGestionar)
+            const BannerAyuda(
+              titulo: '¿Cómo funciona el horario?',
+              texto: 'Cada partido ocupa un bloque (duración más descanso) desde la hora de inicio.',
+              pasos: [
+                (Icons.playlist_add_check_rounded, 'Inscribe los equipos y toca «Armar partidos»: los cruces salen solos según el formato.'),
+                (Icons.play_arrow_rounded, 'El día del evento toca «Empezar» y «Terminar» en cada partido.'),
+                (Icons.update_rounded, 'Si un partido se atrasa, los siguientes se corren solos y todos ven el horario nuevo.'),
+              ],
+            ),
+          Card(
+            margin: EdgeInsets.zero,
+            child: ListTile(
+              leading: Icon(Icons.event_rounded, color: p.marcaTexto),
+              title: Text(_formatos[d.formato] ?? d.formato, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(
+                [
+                  if (inicio != null) 'Desde las ${Fechas.hora(inicio)}',
+                  if ('${d.e['lugar'] ?? ''}'.isNotEmpty) '${d.e['lugar']}',
+                  'Partidos de ${d.e['duracion_min']} min y ${d.e['descanso_min']} min de descanso',
+                ].join(' · '),
+              ),
+              trailing: d.puedeGestionar ? const Icon(Icons.edit_rounded) : null,
+              onTap: d.puedeGestionar ? () => _editarDatos(d) : null,
+            ),
+          ),
+          const SizedBox(height: 14),
+          for (final x in d.partidos) _partido(d, x, p),
+          if (d.partidos.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Text(
+                d.puedeGestionar ? 'Inscribe los equipos y arma los partidos.' : 'Todavía no hay partidos.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: p.textoSecundario),
+              ),
+            ),
+          if (d.puedeGestionar) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                if (todosPendientes)
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () => _hacer('armarPartidos', const {}, ok: 'Partidos armados.'),
+                      icon: const Icon(Icons.auto_awesome_rounded),
+                      label: Text(d.partidos.isEmpty ? 'Armar partidos' : 'Volver a armar'),
+                    ),
+                  ),
+                if (todosPendientes) const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _editarPartido(d, null),
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Agregar partido'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _partido(DatosEncuentro d, Map<String, dynamic> x, PivotPaleta p) {
+    final plan = d.fecha(x['inicio_plan']);
+    final estado = '${x['estado']}';
+    final enJuego = estado == 'en_juego';
+    final res = x['puntos_a'] != null && x['puntos_b'] != null ? '${x['puntos_a']} – ${x['puntos_b']}' : null;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      color: enJuego ? p.suave : null,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 8, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                SizedBox(
+                  width: 54,
+                  child: Text(
+                    plan == null ? '—' : Fechas.hora(plan),
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: enJuego ? p.sobreSuave : p.marcaTexto),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    '${d.equipo(x['equipo_a'])}  vs  ${d.equipo(x['equipo_b'])}',
+                    style: TextStyle(fontWeight: FontWeight.w700, color: enJuego ? p.sobreSuave : p.texto),
+                  ),
+                ),
+                if (res != null) Text(res, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                if (d.puedeGestionar)
+                  PopupMenuButton<String>(
+                    tooltip: 'Opciones',
+                    onSelected: (v) => switch (v) {
+                      'editar' => _editarPartido(d, x),
+                      'deshacer' => _hacer('partido', {'id': x['id'], 'paso': 'deshacer'}),
+                      _ => _hacer('partido', {'id': x['id'], 'paso': 'borrar'}),
+                    },
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(value: 'editar', child: Text('Equipos y resultado')),
+                      if (estado != 'pendiente') const PopupMenuItem(value: 'deshacer', child: Text('Volver a pendiente')),
+                      const PopupMenuItem(value: 'borrar', child: Text('Quitar partido')),
+                    ],
+                  ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(left: 54, top: 2),
+              child: Text(switch (estado) {
+                'en_juego' => 'En juego',
+                'terminado' => 'Terminado',
+                _ => 'Pendiente',
+              }, style: TextStyle(fontSize: 13, color: enJuego ? p.sobreSuave : p.textoSecundario)),
+            ),
+            if (d.puedeGestionar && estado != 'terminado')
+              Align(
+                alignment: Alignment.centerRight,
+                child: estado == 'pendiente'
+                    ? TextButton.icon(
+                        onPressed: () => _hacer('partido', {'id': x['id'], 'paso': 'empezar'}),
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        label: const Text('Empezar'),
+                      )
+                    : FilledButton.icon(onPressed: () => _terminar(d, x), icon: const Icon(Icons.flag_rounded), label: const Text('Terminar')),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _terminar(DatosEncuentro d, Map<String, dynamic> x) async {
+    final a = TextEditingController(text: '${x['puntos_a'] ?? ''}');
+    final b = TextEditingController(text: '${x['puntos_b'] ?? ''}');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Resultado'),
+        content: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: a,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: d.equipo(x['equipo_a'])),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextField(
+                controller: b,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: d.equipo(x['equipo_b'])),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Terminar')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await _hacer('partido', {'id': x['id'], 'paso': 'terminar', 'puntosA': int.tryParse(a.text), 'puntosB': int.tryParse(b.text)});
+  }
+
+  Future<void> _editarPartido(DatosEncuentro d, Map<String, dynamic>? x) async {
+    String? ea = x?['equipo_a'] as String?, eb = x?['equipo_b'] as String?;
+    final a = TextEditingController(text: '${x?['puntos_a'] ?? ''}');
+    final b = TextEditingController(text: '${x?['puntos_b'] ?? ''}');
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(x == null ? 'Nuevo partido' : 'Partido', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 12),
+              for (final (lado, valor) in [('Equipo A', ea), ('Equipo B', eb)])
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: DropdownButtonFormField<String?>(
+                    initialValue: valor,
+                    decoration: InputDecoration(labelText: lado),
+                    items: [for (final e in d.equipos) DropdownMenuItem(value: '${e['id']}', child: Text('${e['nombre']}'))],
+                    onChanged: (v) => set(() => lado == 'Equipo A' ? ea = v : eb = v),
+                  ),
+                ),
+              if (x != null)
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: a,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Puntos A'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextField(
+                        controller: b,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Puntos B'),
+                      ),
+                    ),
+                  ],
+                ),
+              const SizedBox(height: 12),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Guardar')),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (ok != true) return;
+    await _hacer('partido', {
+      'id': x?['id'],
+      'paso': x == null ? 'nuevo' : 'editar',
+      'equipoA': ea,
+      'equipoB': eb,
+      if (x != null) 'puntosA': int.tryParse(a.text),
+      if (x != null) 'puntosB': int.tryParse(b.text),
+    });
+  }
+
+  Future<void> _editarDatos(DatosEncuentro d) async {
+    final nombre = TextEditingController(text: d.nombre);
+    final lugar = TextEditingController(text: '${d.e['lugar'] ?? ''}');
+    var formato = d.formato;
+    var dur = (d.e['duracion_min'] as num?)?.toInt() ?? 120, desc = (d.e['descanso_min'] as num?)?.toInt() ?? 30;
+    var inicio = d.fecha(d.e['inicio']);
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: nombre,
+                  decoration: const InputDecoration(labelText: 'Nombre del encuentro'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: lugar,
+                  decoration: const InputDecoration(labelText: 'Lugar'),
+                ),
+                const SizedBox(height: 12),
+                SegmentedButton<String>(
+                  segments: [for (final f in _formatos.entries) ButtonSegment(value: f.key, label: Text(f.key == 'partido' ? '1 vs 1' : f.value))],
+                  selected: {formato},
+                  onSelectionChanged: (v) => set(() => formato = v.first),
+                ),
+                const SizedBox(height: 8),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Hora de inicio'),
+                  subtitle: Text(inicio == null ? 'Sin definir' : '${Fechas.corta(inicio!)} a las ${Fechas.hora(inicio!)}'),
+                  trailing: const Icon(Icons.schedule_rounded),
+                  onTap: () async {
+                    final base = inicio ?? DateTime.now();
+                    final h = await showTimePicker(context: c, initialTime: TimeOfDay.fromDateTime(base));
+                    if (h != null) set(() => inicio = DateTime(base.year, base.month, base.day, h.hour, h.minute));
+                  },
+                ),
+                _contador(
+                  c,
+                  'Duración de cada partido',
+                  '$dur min',
+                  () => set(() => dur = (dur - 15).clamp(30, 600)),
+                  () => set(() => dur = (dur + 15).clamp(30, 600)),
+                ),
+                _contador(
+                  c,
+                  'Descanso entre partidos',
+                  '$desc min',
+                  () => set(() => desc = (desc - 5).clamp(0, 240)),
+                  () => set(() => desc = (desc + 5).clamp(0, 240)),
+                ),
+                const SizedBox(height: 12),
+                FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Guardar')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (ok != true) return;
+    await _hacer('datos', {
+      'nombre': nombre.text,
+      'lugar': lugar.text,
+      'formato': formato,
+      'duracionMin': dur,
+      'descansoMin': desc,
+      if (inicio != null) 'inicio': inicio!.toUtc().toIso8601String(),
+    });
+  }
+
+  Widget _contador(BuildContext c, String titulo, String valor, VoidCallback menos, VoidCallback mas) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    title: Text(titulo),
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(onPressed: menos, icon: const Icon(Icons.remove_rounded)),
+        Text(valor, style: const TextStyle(fontWeight: FontWeight.w800)),
+        IconButton(onPressed: mas, icon: const Icon(Icons.add_rounded)),
+      ],
+    ),
+  );
+
+  // ─── Equipos ─────────────────────────────────────────────────────────────
+
+  Widget _equipos(DatosEncuentro d) {
+    final p = context.pivot;
+    return ListView(
+      padding: _relleno,
+      children: [
+        for (final e in d.equipos)
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: p.suave,
+                child: Icon(e['propio'] == true ? Icons.home_rounded : Icons.groups_rounded, color: p.sobreSuave),
+              ),
+              title: Text('${e['nombre']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(
+                [
+                  if (e['propio'] == true) 'De nuestra liga' else if ('${e['liga'] ?? ''}'.isNotEmpty) '${e['liga']}',
+                  _estadosEquipo['${e['estado']}'] ?? '',
+                  if (d.puedeGestionar && '${e['contacto'] ?? ''}'.isNotEmpty) '${e['contacto']}',
+                ].where((x) => x.isNotEmpty).join(' · '),
+              ),
+              trailing: d.puedeGestionar ? const Icon(Icons.edit_rounded) : null,
+              onTap: d.puedeGestionar ? () => _editarEquipo(d, e) : null,
+            ),
+          ),
+        if (d.equipos.isEmpty)
+          Text(
+            'Todavía no hay equipos.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: p.textoSecundario),
+          ),
+        if (d.puedeGestionar) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(onPressed: () => _editarEquipo(d, null), icon: const Icon(Icons.add_rounded), label: const Text('Agregar equipo')),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _editarEquipo(DatosEncuentro d, Map<String, dynamic>? e) async {
+    final nombre = TextEditingController(text: '${e?['nombre'] ?? ''}');
+    final liga = TextEditingController(text: '${e?['liga'] ?? ''}');
+    final contacto = TextEditingController(text: '${e?['contacto'] ?? ''}');
+    var propio = e?['propio'] == true;
+    var estado = '${e?['estado'] ?? 'invitado'}';
+    final res = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: nombre,
+                  decoration: const InputDecoration(labelText: 'Nombre del equipo'),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Es de nuestra liga'),
+                  value: propio,
+                  onChanged: (v) => set(() => propio = v),
+                ),
+                if (!propio) ...[
+                  TextField(
+                    controller: liga,
+                    decoration: const InputDecoration(labelText: 'Liga'),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                TextField(
+                  controller: contacto,
+                  decoration: const InputDecoration(labelText: 'Contacto (opcional)'),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final x in _estadosEquipo.entries)
+                      ChoiceChip(label: Text(x.value), selected: estado == x.key, onSelected: (_) => set(() => estado = x.key)),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    if (e != null) TextButton(onPressed: () => Navigator.pop(c, 'quitar'), child: const Text('Quitar')),
+                    const Spacer(),
+                    FilledButton(onPressed: () => Navigator.pop(c, 'ok'), child: const Text('Guardar')),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (res == 'quitar') return _hacer('quitarEquipo', {'id': e?['id']});
+    if (res != 'ok') return;
+    await _hacer('equipo', {
+      'id': e?['id'],
+      'nombre': nombre.text,
+      'liga': propio ? null : liga.text,
+      'contacto': contacto.text,
+      'propio': propio,
+      'estado': estado,
+      'orden': e?['orden'] ?? d.equipos.length,
+    });
+  }
+
+  // ─── Oficiales ───────────────────────────────────────────────────────────
+
+  Widget _oficiales(DatosEncuentro d) {
+    final p = context.pivot;
+    final porRol = <String, List<Map<String, dynamic>>>{};
+    for (final o in d.oficiales) {
+      (porRol['${o['rol']}'] ??= []).add(o);
+    }
+    return ListView(
+      padding: _relleno,
+      children: [
+        for (final rol in d.roles.where(porRol.containsKey)) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 12, 2, 4),
+            child: Text(rol.toUpperCase(), style: _titulo(p)),
+          ),
+          for (final o in porRol[rol]!)
+            Card(
+              margin: const EdgeInsets.only(bottom: 6),
+              child: ListTile(
+                title: Text('${o['nombre']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(
+                  [
+                    o['estado'] == 'confirmado' ? 'Confirmó' : 'Invitado',
+                    if (o['partido_id'] != null)
+                      () {
+                        final x = d.partidos.where((x) => x['id'] == o['partido_id']).firstOrNull;
+                        return x == null ? '' : '${d.equipo(x['equipo_a'])} vs ${d.equipo(x['equipo_b'])}';
+                      }()
+                    else
+                      'Todo el encuentro',
+                    if (o['username'] == null && '${o['contacto'] ?? ''}'.isNotEmpty && d.puedeGestionar) '${o['contacto']}',
+                  ].where((x) => x.isNotEmpty).join(' · '),
+                ),
+                trailing: d.puedeGestionar ? const Icon(Icons.edit_rounded) : null,
+                onTap: d.puedeGestionar ? () => _editarOficial(d, o) : null,
+              ),
+            ),
+        ],
+        if (d.oficiales.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            child: Text(
+              'Todavía no hay oficiales.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: p.textoSecundario),
+            ),
+          ),
+        if (d.puedeGestionar) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(onPressed: () => _editarOficial(d, null), icon: const Icon(Icons.add_rounded), label: const Text('Agregar oficial')),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _editarOficial(DatosEncuentro d, Map<String, dynamic>? o) async {
+    String? username = o?['username'] as String?;
+    final nombre = TextEditingController(text: '${o?['nombre'] ?? ''}');
+    final contacto = TextEditingController(text: '${o?['contacto'] ?? ''}');
+    var rol = '${o?['rol'] ?? d.roles.first}';
+    String? partido = o?['partido_id'] as String?;
+    var confirmado = o?['estado'] == 'confirmado';
+    final res = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final x = await elegirPersona(c, s, titulo: '¿Quién de la liga?');
+                    if (x != null) set(() => (username = x.username, nombre.text = x.nombreMostrar));
+                  },
+                  icon: const Icon(Icons.person_search_rounded),
+                  label: Text(username == null ? 'Elegir de la liga' : 'De la liga: ${nombre.text}'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: nombre,
+                  onChanged: (_) => username = null,
+                  decoration: const InputDecoration(labelText: 'O escribe el nombre (oficial de fuera)'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: contacto,
+                  decoration: const InputDecoration(labelText: 'Contacto (opcional)'),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  initialValue: rol,
+                  decoration: const InputDecoration(labelText: 'Rol'),
+                  items: [for (final r in d.roles) DropdownMenuItem(value: r, child: Text(r))],
+                  onChanged: (v) => set(() => rol = v ?? rol),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String?>(
+                  initialValue: partido,
+                  decoration: const InputDecoration(labelText: 'Partido'),
+                  items: [
+                    const DropdownMenuItem<String?>(value: null, child: Text('Todo el encuentro')),
+                    for (final x in d.partidos)
+                      DropdownMenuItem<String?>(value: '${x['id']}', child: Text('${d.equipo(x['equipo_a'])} vs ${d.equipo(x['equipo_b'])}')),
+                  ],
+                  onChanged: (v) => set(() => partido = v),
+                ),
+                SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Confirmó'), value: confirmado, onChanged: (v) => set(() => confirmado = v)),
+                Row(
+                  children: [
+                    if (o != null) TextButton(onPressed: () => Navigator.pop(c, 'quitar'), child: const Text('Quitar')),
+                    const Spacer(),
+                    FilledButton(onPressed: () => Navigator.pop(c, 'ok'), child: const Text('Guardar')),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (res == 'quitar') return _hacer('quitarOficial', {'id': o?['id']});
+    if (res != 'ok') return;
+    await _hacer('oficial', {
+      'id': o?['id'],
+      'username': username,
+      'nombre': nombre.text,
+      'contacto': contacto.text,
+      'rol': rol,
+      'partidoId': partido,
+      'estado': confirmado ? 'confirmado' : 'invitado',
+    });
+  }
+
+  // ─── Logística: tareas y equipamiento ────────────────────────────────────
+
+  Widget _logistica(DatosEncuentro d) {
+    final p = context.pivot;
+    return ListView(
+      padding: _relleno,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text('TAREAS', style: _titulo(p))),
+            if (d.puedeGestionar) TextButton.icon(onPressed: _nuevaTarea, icon: const Icon(Icons.add_rounded), label: const Text('Agregar')),
+          ],
+        ),
+        for (final t in d.tareas)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon('${t['estado']}' == 'archivada' ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: p.marcaTexto),
+            title: Text('${t['titulo']}'),
+            subtitle: Text(switch ('${t['estado']}') {
+              'no_iniciada' => 'Nadie la tomó todavía',
+              'en_progreso' => 'En curso',
+              'archivada' => 'Lista',
+              _ => '${t['estado']}',
+            }),
+          ),
+        if (d.tareas.isEmpty) Text('Las tareas que agregues aparecen en Tareas para que la liga las tome.', style: TextStyle(color: p.textoSecundario)),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            Expanded(child: Text('EQUIPAMIENTO TÉCNICO', style: _titulo(p))),
+            if (d.puedeGestionar) TextButton.icon(onPressed: () => _nuevoEquipamiento(), icon: const Icon(Icons.add_rounded), label: const Text('Agregar')),
+          ],
+        ),
+        for (final x in d.equipamiento)
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            value: x['listo'] == true,
+            onChanged: d.puedeGestionar ? (v) => _hacer('equipamiento', {'id': x['id'], 'listo': v == true}) : null,
+            title: Text('${x['cantidad'] != 1 ? '${x['cantidad']} × ' : ''}${x['nombre']}'),
+            subtitle: '${x['responsable'] ?? ''}'.isEmpty ? null : Text('Lo lleva: ${x['responsable']}'),
+            secondary: d.puedeGestionar
+                ? IconButton(tooltip: 'Quitar', icon: const Icon(Icons.close_rounded), onPressed: () => _hacer('equipamiento', {'id': x['id'], 'quitar': true}))
+                : null,
+          ),
+        if (d.equipamiento.isEmpty)
+          Text('Computadoras, marcador, transmisión, cables… marca lo que ya está listo.', style: TextStyle(color: p.textoSecundario)),
+      ],
+    );
+  }
+
+  Future<void> _nuevaTarea() async {
+    final titulo = TextEditingController();
+    var puntos = 1, cupo = 1;
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: titulo,
+                decoration: const InputDecoration(labelText: 'Tarea', hintText: 'Ej. Marcar la pista'),
+              ),
+              _contador(c, 'Puntos', '$puntos', () => set(() => puntos = (puntos - 1).clamp(0, 50)), () => set(() => puntos = (puntos + 1).clamp(0, 50))),
+              _contador(c, 'Personas', '$cupo', () => set(() => cupo = (cupo - 1).clamp(1, 20)), () => set(() => cupo = (cupo + 1).clamp(1, 20))),
+              const SizedBox(height: 8),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Crear tarea')),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (ok == true) await _hacer('tarea', {'titulo': titulo.text, 'puntos': puntos, 'cupo': cupo}, ok: 'Tarea creada: ya aparece en Tareas.');
+  }
+
+  Future<void> _nuevoEquipamiento() async {
+    final nombre = TextEditingController(), responsable = TextEditingController();
+    var cantidad = 1;
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: nombre,
+                decoration: const InputDecoration(labelText: 'Qué hay que llevar'),
+              ),
+              _contador(c, 'Cantidad', '$cantidad', () => set(() => cantidad = (cantidad - 1).clamp(1, 999)), () => set(() => cantidad = cantidad + 1)),
+              TextField(
+                controller: responsable,
+                decoration: const InputDecoration(labelText: 'Quién lo lleva (opcional)'),
+              ),
+              const SizedBox(height: 12),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Agregar')),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (ok == true) await _hacer('equipamiento', {'nombre': nombre.text, 'cantidad': cantidad, 'responsable': responsable.text});
+  }
+}
+
+/// Caja del evento: quienes manejan la caja anotan cada venta con su concepto
+/// y dónde entró la plata; un Pivot la cierra y pasa todo a Finanzas.
+class CajaEncuentro extends StatelessWidget {
+  const CajaEncuentro({super.key, required this.sesion, required this.datos, required this.alCambiar, required this.hacer});
+  final Sesion sesion;
+  final DatosEncuentro datos;
+  final Future<void> Function() alCambiar;
+  final Future<void> Function(String, Map<String, Object?>, {String? ok}) hacer;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final d = datos;
+    final caja = d.caja ?? const {};
+    final cuentas = [for (final x in (caja['cuentas'] as List? ?? const [])) (x as Map).cast<String, dynamic>()];
+    String cuenta(Object? id) => '${cuentas.firstWhere((c) => c['id'] == id, orElse: () => const {'nombre': 'Cuenta'})['nombre']}';
+    final ventas = [for (final x in (caja['ventas'] as List? ?? const [])) (x as Map).cast<String, dynamic>()];
+    final porCuenta = (caja['porCuenta'] as Map?) ?? const {};
+    final porConcepto = (caja['porConcepto'] as Map?) ?? const {};
+    final cerrada = caja['cerrada'] == true;
+    final titulo = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario);
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      floatingActionButton: cerrada
+          ? null
+          : FloatingActionButton.extended(onPressed: () => _vender(context, cuentas), icon: const Icon(Icons.add_rounded), label: const Text('Anotar venta')),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(16, 12, 16, 100 + MediaQuery.paddingOf(context).bottom),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(gradient: PivotPaleta.degradadoNoche, borderRadius: BorderRadius.circular(PivotRadios.grande)),
+            child: Column(
+              children: [
+                Text(
+                  cerrada ? 'Caja cerrada' : 'En caja',
+                  style: const TextStyle(color: PivotPaleta.sobreNocheSecundario, fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  plata((caja['total'] as num?) ?? 0),
+                  style: const TextStyle(color: PivotPaleta.sobreNoche, fontSize: 36, fontWeight: FontWeight.w900),
+                ),
+                if (!d.puedeGestionar) const Text('Tus ventas', style: TextStyle(color: PivotPaleta.sobreNocheSecundario)),
+              ],
+            ),
+          ),
+          if (porCuenta.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Text('POR CUENTA', style: titulo),
+            for (final e in porCuenta.entries)
+              ListTile(contentPadding: EdgeInsets.zero, dense: true, title: Text(cuenta(e.key)), trailing: Text(plata(e.value as num))),
+            Text('POR CONCEPTO', style: titulo),
+            for (final e in porConcepto.entries)
+              ListTile(contentPadding: EdgeInsets.zero, dense: true, title: Text(d.conceptos[e.key] ?? '${e.key}'), trailing: Text(plata(e.value as num))),
+          ],
+          if (d.puedeGestionar) ...[
+            const SizedBox(height: 10),
+            Text('QUIÉNES MANEJAN LA CAJA', style: titulo),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final c in (d.e['cajerosNombres'] as List? ?? const []))
+                  InputChip(
+                    label: Text('${(c as Map)['nombre']}'),
+                    onDeleted: cerrada
+                        ? null
+                        : () => hacer('datos', {
+                            'cajeros': [
+                              for (final x in (d.e['cajeros'] as List? ?? const []))
+                                if (x != c['username']) x,
+                            ],
+                          }),
+                  ),
+                if (!cerrada)
+                  ActionChip(
+                    avatar: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('Agregar'),
+                    onPressed: () async {
+                      final x = await elegirPersona(context, sesion, titulo: '¿Quién maneja la caja?');
+                      if (x != null) {
+                        await hacer('datos', {
+                          'cajeros': [...(d.e['cajeros'] as List? ?? const []), x.username],
+                        });
+                      }
+                    },
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 14),
+          Text('VENTAS', style: titulo),
+          for (final v in ventas)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                '${d.conceptos[v['concepto']] ?? v['concepto']}${'${v['detalle'] ?? ''}'.isEmpty ? '' : ' · ${v['detalle']}'}',
+                style: TextStyle(decoration: v['anulada_en'] != null ? TextDecoration.lineThrough : null),
+              ),
+              subtitle: Text(
+                [
+                  cuenta(v['cuenta_id']),
+                  if (DateTime.tryParse('${v['creado_en']}') case final f?) Fechas.hora(f.toLocal()),
+                  if (d.puedeGestionar) '${v['registrado_por'] ?? ''}',
+                  if (v['anulada_en'] != null) 'Anulada',
+                ].where((x) => x.isNotEmpty).join(' · '),
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(plata((v['monto'] as num?) ?? num.parse('${v['monto']}')), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  if (!cerrada && v['anulada_en'] == null)
+                    IconButton(tooltip: 'Anular', icon: const Icon(Icons.close_rounded), onPressed: () => _anular(context, v)),
+                ],
+              ),
+            ),
+          if (ventas.isEmpty) Text('Todavía no hay ventas.', style: TextStyle(color: p.textoSecundario)),
+          if (d.puedeGestionar && !cerrada && ventas.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              onPressed: () => _cerrar(context, cuentas, porCuenta),
+              icon: const Icon(Icons.lock_rounded),
+              label: const Text('Cerrar la caja y pasar a Finanzas'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _vender(BuildContext context, List<Map<String, dynamic>> cuentas) async {
+    final monto = TextEditingController(), detalle = TextEditingController();
+    var concepto = 'entrada';
+    String? cuenta = cuentas.where((c) => c['tipo'] == 'efectivo').firstOrNull?['id'] as String? ?? cuentas.firstOrNull?['id'] as String?;
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text('Anotar venta', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final x in datos.conceptos.entries)
+                    ChoiceChip(label: Text(x.value), selected: concepto == x.key, onSelected: (_) => set(() => concepto = x.key)),
+                ],
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: monto,
+                autofocus: true,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+                decoration: const InputDecoration(labelText: 'Monto'),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                '¿Dónde entró la plata?',
+                style: TextStyle(fontWeight: FontWeight.w700, color: c.pivot.texto),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final x in cuentas)
+                    ChoiceChip(label: Text('${x['nombre']}'), selected: cuenta == x['id'], onSelected: (_) => set(() => cuenta = '${x['id']}')),
+                ],
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: detalle,
+                decoration: const InputDecoration(labelText: 'Detalle (opcional)', hintText: 'Ej. 2 camisetas talla M'),
+              ),
+              const SizedBox(height: 12),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Guardar')),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    try {
+      final r = await sesion.api.post('cajaEncuentro', {
+        'id': datos.id,
+        'accion': 'vender',
+        'adminToken': sesion.adminToken,
+        'datos': jsonEncode({'concepto': concepto, 'monto': monto.text, 'cuentaId': cuenta, 'detalle': detalle.text}),
+      });
+      if (!context.mounted) return;
+      if (r['exito'] != true) return _avisar(context, '${r['error'] ?? 'No se pudo guardar.'}');
+      _avisar(context, 'Venta anotada.');
+      await alCambiar();
+    } catch (_) {
+      if (context.mounted) _avisar(context, 'Sin conexión: la venta no se guardó.');
+    }
+  }
+
+  Future<void> _anular(BuildContext context, Map<String, dynamic> v) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('¿Anular esta venta?'),
+        content: const Text('Queda en la lista como anulada y no pasa a Finanzas.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Anular')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await sesion.api.post('cajaEncuentro', {
+      'id': datos.id,
+      'accion': 'anular',
+      'adminToken': sesion.adminToken,
+      'datos': jsonEncode({'id': v['id']}),
+    });
+    await alCambiar();
+  }
+
+  Future<void> _cerrar(BuildContext context, List<Map<String, dynamic>> cuentas, Map porCuenta) async {
+    String cuenta(Object? id) => '${cuentas.firstWhere((c) => c['id'] == id, orElse: () => const {'nombre': 'Cuenta'})['nombre']}';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('¿Cerrar la caja?'),
+        content: Text(
+          'Pasa a Finanzas como ingresos con la etiqueta «${datos.nombre}»:\n\n'
+          '${porCuenta.entries.map((e) => '• ${cuenta(e.key)}: ${plata(e.value as num)}').join('\n')}\n\n'
+          'Después no se pueden anotar más ventas.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Cerrar y pasar')),
+        ],
+      ),
+    );
+    if (ok == true) await hacer('cerrarCaja', const {}, ok: 'Caja cerrada: los ingresos ya están en Finanzas.');
+  }
+}

@@ -4113,6 +4113,7 @@ async function adminCrearTarea(params: Record<string, any>): Promise<any> {
     titulo: datos.titulo, notas: datos.notas ?? null, area: datos.area ?? null,
     puntos: datos.puntos ?? 1, max_asignados: datos.maxAsignados ?? 1,
     fecha_vencimiento: datos.fechaVencimiento ?? null, estado: 'no_iniciada', creado_por: datos.creadoPor ?? null,
+    encuentro_id: datos.encuentroId ?? null,
   }).select();
   if (error) return { exito: false, error: error.message };
   const tarea = creada[0];
@@ -5433,6 +5434,289 @@ async function _cronPartidos(): Promise<void> {
     for (const r of roster ?? []) if (!ya.has(r.username)) await _agregarFilaLogAsistencia(p.id_evento, r.username, 'Admin', 'A tiempo');
     await supabase.from('partidos').update({ asistencia_en: new Date().toISOString() }).eq('id_evento', p.id_evento);
   }
+}
+
+// ─── Encuentros, parte 3 (Victor, 2026-11-28; solo roller derby) ───────────
+// Lo que organiza la liga: partido 1 vs 1, triangular o torneo. Lo gestionan
+// los Pivots; quienes figuran en `cajeros` anotan las ventas de la caja del
+// evento, y al cerrarla un Pivot pasa todo a Finanzas con la etiqueta del
+// nombre del encuentro (un ingreso por cuenta y concepto).
+const CONCEPTOS_CAJA: Record<string, { nombre: string; categoria: string }> = {
+  entrada: { nombre: 'Entradas', categoria: 'evento' },
+  inscripcion: { nombre: 'Inscripciones', categoria: 'evento' },
+  buffet: { nombre: 'Buffet', categoria: 'evento' },
+  merch: { nombre: 'Merch', categoria: 'merch' },
+  otro: { nombre: 'Otros', categoria: 'otro' },
+};
+const ROLES_OFICIALES = ['Head Referee', 'IPR', 'OPR', 'JR', 'PLT', 'PBM', 'HNSO', 'JT', 'SK', 'PT', 'PW', 'IWB', 'PBT', 'SBO', 'LT', 'ALTO', 'Otro'];
+
+/** Cruces: partido (1), triangular (3) o torneo (todos contra todos, con descanso entre partidos de un mismo equipo). */
+function _crucesEncuentro(formato: string, ids: string[]): [string, string][] {
+  if (ids.length < 2) return [];
+  if (formato === 'partido') return [[ids[0], ids[1]]];
+  if (formato === 'triangular' && ids.length >= 3) return [[ids[0], ids[1]], [ids[2], ids[0]], [ids[1], ids[2]]];
+  // Método del círculo: rondas sin que nadie juegue dos veces en la misma ronda.
+  const eq: (string | null)[] = [...ids];
+  if (eq.length % 2) eq.push(null);
+  const n = eq.length, out: [string, string][] = [];
+  for (let r = 0; r < n - 1; r++) {
+    for (let i = 0; i < n / 2; i++) {
+      const a = eq[i], b = eq[n - 1 - i];
+      if (a && b) out.push(r % 2 ? [b, a] : [a, b]);
+    }
+    eq.splice(1, 0, eq.pop()!);
+  }
+  return out;
+}
+
+/** Horarios: cada partido arranca en su bloque o, si viene atrasado, al terminar el anterior más el descanso. */
+async function _recalcularHorarios(enc: any): Promise<void> {
+  if (!enc.inicio) return;
+  const { data: partidos } = await supabase.from('encuentro_partidos').select('*').eq('encuentro_id', enc.id).order('orden');
+  const dur = (Number(enc.duracion_min) || 120) * 60000, desc = (Number(enc.descanso_min) || 0) * 60000;
+  const base0 = new Date(enc.inicio).getTime();
+  let cursor = base0;
+  for (const [k, x] of (partidos ?? []).entries()) {
+    const base = base0 + k * (dur + desc);
+    let plan = Math.max(base, cursor);
+    if (x.inicio_real) plan = new Date(x.inicio_real).getTime();
+    cursor = x.fin_real ? new Date(x.fin_real).getTime() + desc : plan + dur + desc;
+    const iso = new Date(plan).toISOString();
+    if (!x.inicio_plan || new Date(x.inicio_plan).getTime() !== plan) await supabase.from('encuentro_partidos').update({ inicio_plan: iso }).eq('id', x.id);
+  }
+}
+
+async function _cuentasCaja(): Promise<any[]> {
+  const { data } = await supabase.from('tesoreria_cuentas').select('id, nombre, tipo').eq('activa', true).or('archivada.is.null,archivada.eq.false').order('orden');
+  return data ?? [];
+}
+
+async function getEncuentro(params: Record<string, any>): Promise<Record<string, any>> {
+  const yo = params.token ? await _validarToken(String(params.token)) : null;
+  const pivot = params.adminToken ? await _validarAdminToken(String(params.adminToken)) : null;
+  let q = supabase.from('encuentros').select('*');
+  q = params.id ? q.eq('id', String(params.id)) : q.eq('id_evento', String(params.idEvento ?? ''));
+  const { data: enc } = await q.maybeSingle();
+  if (!enc) return { exito: true, existe: false, puedeGestionar: !!pivot, roles: ROLES_OFICIALES };
+  const [{ data: equipos }, { data: partidos }, { data: oficiales }, { data: equipamiento }, { data: tareas }] = await Promise.all([
+    supabase.from('encuentro_equipos').select('*').eq('encuentro_id', enc.id).order('orden'),
+    supabase.from('encuentro_partidos').select('*').eq('encuentro_id', enc.id).order('orden'),
+    supabase.from('encuentro_oficiales').select('*').eq('encuentro_id', enc.id).order('rol'),
+    supabase.from('encuentro_equipamiento').select('*').eq('encuentro_id', enc.id).order('nombre'),
+    supabase.from('tareas').select('id, titulo, estado, fecha_vencimiento').eq('encuentro_id', enc.id).order('created_at'),
+  ]);
+  const cajero = !!yo && (enc.cajeros ?? []).includes(yo);
+  let caja: any = null;
+  if (pivot || cajero) {
+    const { data: ventas } = await supabase.from('encuentro_ventas').select('*').eq('encuentro_id', enc.id).order('creado_en', { ascending: false });
+    const cuentas = await _cuentasCaja();
+    const vivas = (ventas ?? []).filter((v: any) => !v.anulada_en);
+    const total = vivas.reduce((a: number, v: any) => a + Number(v.monto), 0);
+    const porCuenta: Record<string, number> = {}, porConcepto: Record<string, number> = {};
+    for (const v of vivas) {
+      porCuenta[v.cuenta_id] = (porCuenta[v.cuenta_id] ?? 0) + Number(v.monto);
+      porConcepto[v.concepto] = (porConcepto[v.concepto] ?? 0) + Number(v.monto);
+    }
+    // Quien maneja la caja ve solo sus propias ventas; los Pivots, todas.
+    caja = { cuentas, total, porCuenta, porConcepto, ventas: (ventas ?? []).filter((v: any) => pivot || v.registrado_por === yo).slice(0, 300), cerrada: !!enc.caja_cerrada_en, cerradaEn: enc.caja_cerrada_en };
+  }
+  const nombres: Record<string, string> = {};
+  const users = [...new Set([...(enc.cajeros ?? []), ...(oficiales ?? []).map((o: any) => o.username).filter(Boolean)])];
+  if (users.length) {
+    const { data: fichas } = await supabase.from('equipo').select('username, nombre_derby').in('username', users);
+    (fichas ?? []).forEach((f: any) => { nombres[f.username] = f.nombre_derby || f.username; });
+  }
+  return {
+    exito: true, existe: true, puedeGestionar: !!pivot, puedoCaja: cajero || !!pivot, roles: ROLES_OFICIALES, conceptos: CONCEPTOS_CAJA,
+    encuentro: { ...enc, cajerosNombres: (enc.cajeros ?? []).map((u: string) => ({ username: u, nombre: nombres[u] ?? u })) },
+    equipos: equipos ?? [], partidos: partidos ?? [], oficiales: (oficiales ?? []).map((o: any) => ({ ...o, nombre: o.username ? nombres[o.username] ?? o.nombre : o.nombre })),
+    equipamiento: pivot ? equipamiento ?? [] : [], tareas: tareas ?? [], caja,
+  };
+}
+
+async function adminEncuentro(params: Record<string, any>): Promise<Record<string, any>> {
+  const pivot = await _validarAdminToken(String(params.adminToken ?? ''));
+  if (!pivot) return { exito: false, error: 'Solo los Pivots organizan encuentros.' };
+  const accion = String(params.accion ?? '');
+  const d = typeof params.datos === 'string' ? JSON.parse(params.datos || '{}') : (params.datos ?? {});
+  const txt = (x: any, n = 120) => (x == null ? null : String(x).trim().slice(0, n) || null);
+  const ent = (x: any, def: number, min: number, max: number) => Math.max(min, Math.min(max, Number.isFinite(Number(x)) ? Math.trunc(Number(x)) : def));
+
+  if (accion === 'crear') {
+    const nombre = txt(d.nombre, 80);
+    if (!nombre) return { exito: false, error: 'Ponle un nombre al encuentro.' };
+    const formato = ['partido', 'triangular', 'torneo'].includes(d.formato) ? d.formato : 'partido';
+    const { data: ya } = d.idEvento ? await supabase.from('encuentros').select('id').eq('id_evento', String(d.idEvento)).maybeSingle() : { data: null };
+    if (ya) return { exito: true, id: ya.id };
+    const { data, error } = await supabase.from('encuentros').insert({
+      id_evento: txt(d.idEvento, 60), nombre, formato, lugar: txt(d.lugar), inicio: d.inicio ? new Date(String(d.inicio)).toISOString() : null,
+      duracion_min: ent(d.duracionMin, 120, 30, 600), descanso_min: ent(d.descansoMin, 30, 0, 240), creado_por: pivot,
+    }).select('id').single();
+    if (error) return { exito: false, error: 'No se pudo crear: ' + error.message };
+    // Nuestro equipo entra solo si el partido del calendario ya tiene equipo.
+    if (d.idEvento) {
+      const { data: pt } = await supabase.from('partidos').select('equipo, rival').eq('id_evento', String(d.idEvento)).maybeSingle();
+      if (pt) {
+        const { data: liga } = await supabaseServicio.from('ligas').select('nombre').eq('id', _ligaEnCurso()).maybeSingle();
+        await supabase.from('encuentro_equipos').insert([
+          { encuentro_id: data.id, nombre: pt.equipo || liga?.nombre || 'Nuestro equipo', propio: true, equipo: pt.equipo, estado: 'inscrito', orden: 0 },
+          ...(pt.rival ? [{ encuentro_id: data.id, nombre: pt.rival, propio: false, estado: 'inscrito', orden: 1 }] : []),
+        ]);
+      }
+    }
+    return { exito: true, id: data.id };
+  }
+
+  const id = String(params.id ?? d.encuentroId ?? '');
+  const { data: enc } = await supabase.from('encuentros').select('*').eq('id', id).maybeSingle();
+  if (!enc) return { exito: false, error: 'No encontramos el encuentro.' };
+  const ahora = new Date().toISOString();
+
+  switch (accion) {
+    case 'datos': {
+      const f: Record<string, any> = {};
+      if ('nombre' in d) f.nombre = txt(d.nombre, 80) ?? enc.nombre;
+      if ('lugar' in d) f.lugar = txt(d.lugar);
+      if ('inicio' in d) f.inicio = d.inicio ? new Date(String(d.inicio)).toISOString() : null;
+      if ('duracionMin' in d) f.duracion_min = ent(d.duracionMin, 120, 30, 600);
+      if ('descansoMin' in d) f.descanso_min = ent(d.descansoMin, 30, 0, 240);
+      if ('formato' in d && ['partido', 'triangular', 'torneo'].includes(d.formato)) f.formato = d.formato;
+      if (Array.isArray(d.cajeros)) f.cajeros = d.cajeros.map(String).slice(0, 20);
+      if ('estado' in d && ['preparando', 'en_curso', 'terminado'].includes(d.estado)) f.estado = d.estado;
+      await supabase.from('encuentros').update(f).eq('id', id);
+      await _recalcularHorarios({ ...enc, ...f });
+      return { exito: true };
+    }
+    case 'equipo': {
+      const f = { encuentro_id: id, nombre: txt(d.nombre, 80), liga: txt(d.liga), contacto: txt(d.contacto, 160), propio: d.propio === true, equipo: txt(d.equipo), estado: ['invitado', 'inscrito', 'pagado'].includes(d.estado) ? d.estado : 'invitado', orden: ent(d.orden, 0, 0, 99) };
+      if (!f.nombre) return { exito: false, error: 'Escribe el nombre del equipo.' };
+      const r = d.id ? await supabase.from('encuentro_equipos').update(f).eq('id', String(d.id)).eq('encuentro_id', id) : await supabase.from('encuentro_equipos').insert(f);
+      return r.error ? { exito: false, error: r.error.message } : { exito: true };
+    }
+    case 'quitarEquipo':
+      await supabase.from('encuentro_equipos').delete().eq('id', String(d.id)).eq('encuentro_id', id);
+      return { exito: true };
+    case 'armarPartidos': {
+      const { data: partidos } = await supabase.from('encuentro_partidos').select('id, estado').eq('encuentro_id', id);
+      if ((partidos ?? []).some((x: any) => x.estado !== 'pendiente')) return { exito: false, error: 'Ya empezó un partido: cambia los cruces a mano.' };
+      const { data: equipos } = await supabase.from('encuentro_equipos').select('id').eq('encuentro_id', id).neq('estado', 'invitado').order('orden');
+      const cruces = _crucesEncuentro(enc.formato, (equipos ?? []).map((e: any) => e.id));
+      if (!cruces.length) return { exito: false, error: 'Hacen falta al menos 2 equipos inscritos (y 3 para un triangular).' };
+      await supabase.from('encuentro_partidos').delete().eq('encuentro_id', id);
+      await supabase.from('encuentro_partidos').insert(cruces.map(([a, b], i) => ({ encuentro_id: id, orden: i, equipo_a: a, equipo_b: b })));
+      await _recalcularHorarios(enc);
+      return { exito: true, partidos: cruces.length };
+    }
+    case 'partido': {
+      const pid = String(d.id ?? '');
+      const f: Record<string, any> = {};
+      if (d.paso === 'empezar') { f.estado = 'en_juego'; f.inicio_real = ahora; if (enc.estado === 'preparando') await supabase.from('encuentros').update({ estado: 'en_curso' }).eq('id', id); }
+      if (d.paso === 'terminar') { f.estado = 'terminado'; f.fin_real = ahora; }
+      if (d.paso === 'deshacer') { f.estado = 'pendiente'; f.inicio_real = null; f.fin_real = null; }
+      if ('puntosA' in d) f.puntos_a = d.puntosA == null ? null : ent(d.puntosA, 0, 0, 999);
+      if ('puntosB' in d) f.puntos_b = d.puntosB == null ? null : ent(d.puntosB, 0, 0, 999);
+      if ('equipoA' in d) f.equipo_a = d.equipoA || null;
+      if ('equipoB' in d) f.equipo_b = d.equipoB || null;
+      if ('idEventoPartido' in d) f.id_evento_partido = txt(d.idEventoPartido, 60);
+      if (d.paso === 'nuevo') {
+        const { count } = await supabase.from('encuentro_partidos').select('id', { count: 'exact', head: true }).eq('encuentro_id', id);
+        await supabase.from('encuentro_partidos').insert({ encuentro_id: id, orden: count ?? 0, equipo_a: d.equipoA || null, equipo_b: d.equipoB || null });
+      } else if (d.paso === 'borrar') {
+        await supabase.from('encuentro_partidos').delete().eq('id', pid).eq('encuentro_id', id);
+      } else {
+        await supabase.from('encuentro_partidos').update(f).eq('id', pid).eq('encuentro_id', id);
+      }
+      await _recalcularHorarios(enc);
+      // Partido terminado: si era el último, el encuentro termina.
+      if (d.paso === 'terminar') {
+        const { data: resto } = await supabase.from('encuentro_partidos').select('id').eq('encuentro_id', id).neq('estado', 'terminado');
+        if (!(resto ?? []).length) await supabase.from('encuentros').update({ estado: 'terminado' }).eq('id', id);
+      }
+      return { exito: true };
+    }
+    case 'oficial': {
+      const rol = ROLES_OFICIALES.includes(d.rol) ? d.rol : 'Otro';
+      const f = { encuentro_id: id, username: txt(d.username, 60), nombre: txt(d.nombre, 80) ?? txt(d.username, 60), contacto: txt(d.contacto, 160), rol, partido_id: d.partidoId || null, estado: d.estado === 'confirmado' ? 'confirmado' : 'invitado' };
+      if (!f.nombre) return { exito: false, error: 'Falta el nombre.' };
+      const r = d.id ? await supabase.from('encuentro_oficiales').update(f).eq('id', String(d.id)).eq('encuentro_id', id) : await supabase.from('encuentro_oficiales').insert(f);
+      if (!r.error && !d.id && f.username) {
+        await sendPush({ tipo: 'partidos', personal: true, include_external_user_ids: [f.username], headings: { es: `🦓 Te sumaron como oficial: ${rol}` }, contents: { es: `${enc.nombre}. Confirma en el evento si puedes.` }, data: enc.id_evento ? { evento_id: enc.id_evento } : undefined });
+      }
+      return r.error ? { exito: false, error: r.error.message } : { exito: true };
+    }
+    case 'quitarOficial':
+      await supabase.from('encuentro_oficiales').delete().eq('id', String(d.id)).eq('encuentro_id', id);
+      return { exito: true };
+    case 'equipamiento': {
+      if (d.quitar) { await supabase.from('encuentro_equipamiento').delete().eq('id', String(d.id)).eq('encuentro_id', id); return { exito: true }; }
+      const f: Record<string, any> = { encuentro_id: id };
+      if ('nombre' in d) f.nombre = txt(d.nombre, 80);
+      if ('listaId' in d) f.lista_id = d.listaId || null;
+      if ('cantidad' in d) f.cantidad = ent(d.cantidad, 1, 1, 999);
+      if ('responsable' in d) f.responsable = txt(d.responsable, 80);
+      if ('listo' in d) f.listo = d.listo === true;
+      if (!d.id && !f.nombre) return { exito: false, error: 'Escribe qué hay que llevar.' };
+      const r = d.id ? await supabase.from('encuentro_equipamiento').update(f).eq('id', String(d.id)).eq('encuentro_id', id) : await supabase.from('encuentro_equipamiento').insert(f);
+      return r.error ? { exito: false, error: r.error.message } : { exito: true };
+    }
+    case 'tarea': {
+      const titulo = txt(d.titulo, 120);
+      if (!titulo || titulo.length < 3) return { exito: false, error: 'Escribe la tarea (3 caracteres o más).' };
+      const vence = /^\d{4}-\d{2}-\d{2}$/.test(String(d.fecha ?? '')) ? String(d.fecha) : (enc.inicio ? new Date(new Date(enc.inicio).getTime() - 5 * 3600000).toISOString().slice(0, 10) : null);
+      const { error } = await supabase.from('tareas').insert({ titulo, notas: txt(d.notas, 1000) ?? `Para ${enc.nombre}.`, area: 'Logística', puntos: ent(d.puntos, 1, 0, 50), max_asignados: ent(d.cupo, 1, 1, 20), fecha_vencimiento: vence, estado: 'no_iniciada', creado_por: pivot, encuentro_id: id });
+      return error ? { exito: false, error: error.message } : { exito: true };
+    }
+    case 'cerrarCaja': {
+      if (enc.caja_cerrada_en) return { exito: false, error: 'La caja ya está cerrada.' };
+      const { data: ventas } = await supabase.from('encuentro_ventas').select('*').eq('encuentro_id', id).is('anulada_en', null);
+      const grupos: Record<string, { cuenta: string; concepto: string; monto: number; n: number }> = {};
+      for (const v of ventas ?? []) {
+        const k = `${v.cuenta_id}:${v.concepto}`;
+        grupos[k] ??= { cuenta: v.cuenta_id, concepto: v.concepto, monto: 0, n: 0 };
+        grupos[k].monto += Number(v.monto);
+        grupos[k].n++;
+      }
+      const fecha = (enc.inicio ? new Date(new Date(enc.inicio).getTime() - 5 * 3600000).toISOString() : ahora).slice(0, 10);
+      let movimientos = 0;
+      for (const [k, g] of Object.entries(grupos)) {
+        const c = CONCEPTOS_CAJA[g.concepto] ?? CONCEPTOS_CAJA.otro;
+        const mid = await _registrarMovimiento({
+          fecha, tipo: 'ingreso', monto: Math.round(g.monto * 100) / 100, cuenta_id: g.cuenta, categoria: c.categoria,
+          descripcion: `${c.nombre} · ${enc.nombre} (${g.n} ${g.n === 1 ? 'venta' : 'ventas'})`, etiqueta: enc.nombre,
+          origen: 'encuentro', origen_id: `${id}:${k}`, registrado_por: pivot, anulado: false,
+        });
+        if (mid) movimientos++;
+      }
+      await supabase.from('encuentros').update({ caja_cerrada_en: ahora, caja_cerrada_por: pivot }).eq('id', id);
+      return { exito: true, movimientos };
+    }
+  }
+  return { exito: false, error: 'Acción desconocida.' };
+}
+
+/** Caja del evento: quienes manejan la caja (o un Pivot) anotan y anulan ventas. */
+async function cajaEncuentro(params: Record<string, any>): Promise<Record<string, any>> {
+  const yo = params.token ? await _validarToken(String(params.token)) : null;
+  const pivot = params.adminToken ? await _validarAdminToken(String(params.adminToken)) : null;
+  const { data: enc } = await supabase.from('encuentros').select('id, cajeros, caja_cerrada_en').eq('id', String(params.id ?? '')).maybeSingle();
+  if (!enc) return { exito: false, error: 'No encontramos el encuentro.' };
+  const quien = pivot ?? yo;
+  if (!pivot && !(yo && (enc.cajeros ?? []).includes(yo))) return { exito: false, error: 'No figuras en la caja de este evento.' };
+  if (enc.caja_cerrada_en) return { exito: false, error: 'La caja ya se cerró.' };
+  const d = typeof params.datos === 'string' ? JSON.parse(params.datos || '{}') : (params.datos ?? {});
+  if (params.accion === 'anular') {
+    let q = supabase.from('encuentro_ventas').update({ anulada_en: new Date().toISOString(), anulada_por: quien }).eq('id', String(d.id ?? '')).eq('encuentro_id', enc.id);
+    if (!pivot) q = q.eq('registrado_por', yo);
+    await q;
+    return { exito: true };
+  }
+  const monto = Math.round(Number(String(d.monto ?? '').replace(',', '.')) * 100) / 100;
+  if (!(monto > 0)) return { exito: false, error: 'Escribe un monto válido.' };
+  const concepto = CONCEPTOS_CAJA[d.concepto] ? d.concepto : 'otro';
+  const cuentas = await _cuentasCaja();
+  if (!cuentas.some((c: any) => c.id === d.cuentaId)) return { exito: false, error: 'Elige si fue en efectivo o a qué cuenta.' };
+  const { error } = await supabase.from('encuentro_ventas').insert({ encuentro_id: enc.id, concepto, detalle: d.detalle ? String(d.detalle).slice(0, 120) : null, monto, cuenta_id: d.cuentaId, registrado_por: quien });
+  return error ? { exito: false, error: 'No se pudo guardar: ' + error.message } : { exito: true };
 }
 
 // ─── Reglamento de roller derby (Victor, 2026-11-28) ────────────────────────
@@ -7997,7 +8281,7 @@ function _filaMovimiento(m: any, cuentas: Record<string, string>): Record<string
   return {
     id: m.id, fecha: m.fecha, tipo: m.tipo, monto: Number(m.monto), cuenta: cuentas[m.cuenta_id] ?? '', cuentaId: m.cuenta_id,
     cuentaDestino: m.cuenta_destino_id ? (cuentas[m.cuenta_destino_id] ?? '') : null, categoria: m.categoria, descripcion: m.descripcion ?? '',
-    persona: m.persona ?? null, personaNombre: m.persona_nombre ?? null, origen: m.origen, anulado: m.anulado, motivoAnulacion: m.motivo_anulacion ?? null,
+    persona: m.persona ?? null, personaNombre: m.persona_nombre ?? null, origen: m.origen, anulado: m.anulado, motivoAnulacion: m.motivo_anulacion ?? null, etiqueta: m.etiqueta ?? null,
     reemplazaId: m.reemplaza_id ?? null, creado: m.created_at,
   };
 }
@@ -15046,6 +15330,9 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
       case 'partidoResponder':                return json(await partidoResponder(params));
       case 'adminPartido':                    return json(await adminPartido(params));
       case 'partidoJuego':                    return json(await partidoJuego(params));
+      case 'getEncuentro':                    return json(await getEncuentro(params));
+      case 'adminEncuentro':                  return json(await adminEncuentro(params));
+      case 'cajaEncuentro':                   return json(await cajaEncuentro(params));
       case 'superReglamento':                 return json(await superReglamento(params));
       case 'getMiCoach':                      return json(await getMiCoach(params));
       case 'adminCoaches':                    return json(await adminCoaches(params));

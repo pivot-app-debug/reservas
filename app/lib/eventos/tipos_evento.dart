@@ -7,7 +7,7 @@
 /// asistente (`CrearSocialScreen`), abierto a cualquier persona de la liga.
 const kTipoSocial = 'Social';
 const kTipoReunion = 'Reunión de equipo';
-const kTiposEventoBase = ['Entrenamiento', 'Partido', kTipoReunion, kTipoSocial, 'Evento', 'Otro'];
+const kTiposEventoBase = ['Entrenamiento', 'Partido', 'Torneo', kTipoReunion, kTipoSocial, 'Evento', 'Otro'];
 
 /// Texto visible de un tipo guardado.
 String etiquetaTipoEvento(String valor) => switch (valor) {

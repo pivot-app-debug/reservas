@@ -34,6 +34,7 @@ import 'social/social_vista.dart';
 import 'social/social_repo.dart' show SocialRepo;
 import 'tipos_evento.dart';
 import 'modelos.dart';
+import 'encuentro.dart' show EncuentroEnEvento;
 import 'partido.dart' show PartidoEnEvento, partidosConPostulacion;
 import 'widgets_comunes.dart';
 import '../core/vidrio.dart';
@@ -477,6 +478,8 @@ class _DetalleScreenState extends State<DetalleScreen> {
               // Pasado o cancelado (Victor, 2026-11-12): sin botones de respuesta.
               // Partido con postulación (Victor, 2026-11-28; solo roller derby): reemplaza a «Tu asistencia».
               if (ev.tipo == 'Partido' && Deporte.esDerby && !ev.cancelado) PartidoEnEvento(repo: repo, evento: ev),
+              // Encuentro que organiza la liga (parte 3, 2026-11-28): partido, triangular o torneo.
+              if ((ev.tipo == 'Partido' || ev.tipo == 'Torneo') && Deporte.esDerby && !ev.cancelado) EncuentroEnEvento(sesion: repo.sesion, evento: ev),
               if (!ev.finalizado && !ev.cancelado)
                 ValueListenableBuilder<Set<String>>(
                   valueListenable: partidosConPostulacion,

@@ -839,6 +839,8 @@ class FilaMovimiento extends StatelessWidget {
       _corta('${m['fecha']}'),
       if (tipo == 'transferencia') '${m['cuenta']} → ${m['cuentaDestino']}' else '${m['cuenta']}',
       if (m['personaNombre'] != null) '${m['personaNombre']}',
+      // Etiqueta del evento (caja del encuentro, 2026-11-28).
+      if ('${m['etiqueta'] ?? ''}'.isNotEmpty) '#${m['etiqueta']}',
       if (anulado) 'Anulado${m['motivoAnulacion'] != null ? ': ${m['motivoAnulacion']}' : ''}',
     ].join(' · ');
     return ListTile(
@@ -893,6 +895,7 @@ Future<void> detalleMovimiento(
               [
                 categoriasTesoreria['${m['categoria']}'] ?? '',
                 '${m['descripcion'] ?? ''}',
+                if ('${m['etiqueta'] ?? ''}'.isNotEmpty) 'Evento: ${m['etiqueta']}',
                 if (m['origen'] != 'manual') 'Registrado automáticamente',
               ].where((x) => x.isNotEmpty).join(' · '),
             ),
