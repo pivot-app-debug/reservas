@@ -4,12 +4,19 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final t0 = DateTime.utc(2026, 12, 6, 15);
   var n = 0;
-  EventoMarcador ev(int seg, String tipo, [Map<String, dynamic> datos = const {}]) =>
-      EventoMarcador(uid: 'e${n++}', tipo: tipo, datos: datos, t: t0.add(Duration(seconds: seg)));
+  EventoMarcador ev(int seg, String tipo, [Map<String, dynamic> datos = const {}]) => EventoMarcador(
+    uid: 'e${n++}',
+    tipo: tipo,
+    datos: datos,
+    t: t0.add(Duration(seconds: seg)),
+  );
   const cfg = ConfigMarcador();
 
   test('relojes de periodo, jam y line-up', () {
-    final evs = [ev(0, 'jam_inicio'), ev(90, 'jam_fin', {'motivo': 'llamado'})];
+    final evs = [
+      ev(0, 'jam_inicio'),
+      ev(90, 'jam_fin', {'motivo': 'llamado'}),
+    ];
     final s = reconstruir(evs, cfg);
     expect(s.periodo, 1);
     expect(s.jam, 1);
@@ -41,7 +48,13 @@ void main() {
 
   test('puntos, lead y anular', () {
     final p = ev(10, 'puntos', {'equipo': 0, 'delta': 4});
-    final evs = [ev(0, 'jam_inicio'), ev(5, 'lead', {'equipo': 1}), p, ev(20, 'puntos', {'equipo': 1, 'delta': 3}), ev(25, 'anular', {'uid': p.uid})];
+    final evs = [
+      ev(0, 'jam_inicio'),
+      ev(5, 'lead', {'equipo': 1}),
+      p,
+      ev(20, 'puntos', {'equipo': 1, 'delta': 3}),
+      ev(25, 'anular', {'uid': p.uid}),
+    ];
     final s = reconstruir(evs, cfg);
     expect(s.puntos, [0, 3]);
     expect(s.jamActual!.lead, 1);
@@ -74,7 +87,11 @@ void main() {
   });
 
   test('periodo en cero termina el periodo al terminar el jam', () {
-    final evs = [ev(0, 'jam_inicio'), ev(1, 'ajuste_periodo', {'ms': 30000}), ev(60, 'jam_fin')];
+    final evs = [
+      ev(0, 'jam_inicio'),
+      ev(1, 'ajuste_periodo', {'ms': 30000}),
+      ev(60, 'jam_fin'),
+    ];
     final s = reconstruir(evs, cfg);
     expect(s.fase, Fase.intermedio);
     final s2 = reconstruir([...evs, ev(1000, 'jam_inicio')], cfg);
@@ -84,11 +101,21 @@ void main() {
 
   test('line-up para el jam que viene y pasadas', () {
     final evs = [
-      ev(0, 'lineup', {'equipo': 0, 'jammer': '12', 'pivot': '7', 'blockers': ['3', '45', '9']}),
+      ev(0, 'lineup', {
+        'equipo': 0,
+        'jammer': '12',
+        'pivot': '7',
+        'blockers': ['3', '45', '9'],
+      }),
       ev(5, 'jam_inicio'),
       ev(30, 'pasada', {'equipo': 0, 'puntos': 4}),
       ev(50, 'pasada', {'equipo': 0, 'puntos': 3}),
-      ev(60, 'lineup', {'equipo': 1, 'jammer': '88', 'blockers': ['1', '2', '3', '4'], 'sinPivot': true}),
+      ev(60, 'lineup', {
+        'equipo': 1,
+        'jammer': '88',
+        'blockers': ['1', '2', '3', '4'],
+        'sinPivot': true,
+      }),
     ];
     final s = reconstruir(evs, cfg);
     final j = s.jamActual!;

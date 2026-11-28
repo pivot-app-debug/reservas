@@ -5,11 +5,38 @@ void main() {
   test('paredes: la que deja menos puntos del rival va primero', () {
     final j = JuegoPartido({
       'partido': {'rival': 'Rival'},
-      'roster': [for (final u in ['a', 'b', 'c', 'd', 'e', 'f']) {'username': u, 'nombre': u.toUpperCase()}],
+      'roster': [
+        for (final u in ['a', 'b', 'c', 'd', 'e', 'f']) {'username': u, 'nombre': u.toUpperCase()},
+      ],
       'jams': [
-        {'periodo': 1, 'jam': 1, 'jammer': 'f', 'pivot': 'a', 'blockers': ['b', 'c'], 'puntos': 8, 'puntos_rival': 0, 'lead': 'nuestro'},
-        {'periodo': 1, 'jam': 2, 'jammer': 'f', 'pivot': 'd', 'blockers': ['e', 'c'], 'puntos': 0, 'puntos_rival': 12},
-        {'periodo': 1, 'jam': 3, 'jammer': 'e', 'pivot': 'b', 'blockers': ['a', 'c'], 'puntos': 4, 'puntos_rival': 2},
+        {
+          'periodo': 1,
+          'jam': 1,
+          'jammer': 'f',
+          'pivot': 'a',
+          'blockers': ['b', 'c'],
+          'puntos': 8,
+          'puntos_rival': 0,
+          'lead': 'nuestro',
+        },
+        {
+          'periodo': 1,
+          'jam': 2,
+          'jammer': 'f',
+          'pivot': 'd',
+          'blockers': ['e', 'c'],
+          'puntos': 0,
+          'puntos_rival': 12,
+        },
+        {
+          'periodo': 1,
+          'jam': 3,
+          'jammer': 'e',
+          'pivot': 'b',
+          'blockers': ['a', 'c'],
+          'puntos': 4,
+          'puntos_rival': 2,
+        },
       ],
       'faltas': [
         {'id': '1', 'periodo': 1, 'jam': 1, 'username': 'c', 'codigo': 'B'},

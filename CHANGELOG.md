@@ -2,6 +2,9 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-11-28 (marcador oficial, etapa 4: statsbook)
+- Statsbook de WFTDA: se sube una vez la plantilla en blanco y, al terminar el partido, Pivot la llena con rosters, faltas, puntos por pasada, line-ups y relojes para enviarla a los equipos o guardarla.
+
 ## 2026-11-28 (marcador oficial, etapa 3: sin internet)
 - Si no hay internet en el lugar, un teléfono con la app hace de anfitrión en el Wi-Fi (o en su punto de acceso) y los demás se conectan con su dirección y un código. Al volver internet, todo se sube a Pivot; si el anfitrión se apaga, otro toma su lugar sin perder nada.
 - El marcador abre sin conexión si ya se abrió antes con internet.

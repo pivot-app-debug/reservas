@@ -1,7 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ajustes/componentes.dart' show SubAjustes;
 import '../core/banner_ayuda.dart';
@@ -10,6 +14,7 @@ import '../reglamento/reglamento_datos.dart';
 import '../sesion/sesion.dart';
 import 'motor.dart';
 import 'red_local.dart';
+import 'statsbook.dart';
 import 'sync.dart';
 
 /// Marcador oficial (parte 5, Victor 2026-11-28; solo roller derby): pantalla
@@ -92,6 +97,7 @@ class _MarcadorScreenState extends State<MarcadorScreen> {
                     _rol(p, Icons.front_hand_rounded, 'Faltas', 'Penalty Tracker', () => _abrir(FaltasMarcador(sync: _s))),
                     _rol(p, Icons.event_seat_rounded, 'Caja', 'Penalty Box', () => _abrir(CajaMarcador(sync: _s))),
                     _rol(p, Icons.groups_rounded, 'Equipos y rosters', 'Nombres y números de cada equipo', () => _abrir(RostersMarcador(sync: _s))),
+                    _rol(p, Icons.table_view_rounded, 'Statsbook', 'El Excel de WFTDA lleno con el partido', () => _abrir(StatsbookMarcador(sync: _s))),
                   ] else
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
@@ -1318,6 +1324,140 @@ class RedLocalMarcador extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Statsbook de WFTDA (etapa 4): la liga sube una vez la plantilla en blanco
+/// (como en CRG) y Pivot la llena con lo anotado en el marcador.
+class StatsbookMarcador extends StatefulWidget {
+  const StatsbookMarcador({super.key, required this.sync});
+  final SyncMarcador sync;
+
+  @override
+  State<StatsbookMarcador> createState() => _StatsbookMarcadorState();
+}
+
+class _StatsbookMarcadorState extends State<StatsbookMarcador> {
+  static const _clave = 'marcador.statsbook.plantilla', _claveNombre = 'marcador.statsbook.nombre';
+  Uint8List? _plantilla;
+  String _nombre = '';
+  bool _cargando = true, _armando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _leer();
+  }
+
+  Future<void> _leer() async {
+    try {
+      final pr = await SharedPreferences.getInstance();
+      final t = pr.getString(_clave);
+      _plantilla = t == null ? null : base64Decode(t);
+      _nombre = pr.getString(_claveNombre) ?? '';
+    } catch (_) {}
+    if (mounted) setState(() => _cargando = false);
+  }
+
+  void _avisar(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+
+  Future<void> _subir() async {
+    final l = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: const ['xlsx']);
+    if (l.isEmpty) return;
+    final bytes = await l.first.readAsBytes();
+    final error = Statsbook.revisar(bytes);
+    if (error != null) return _avisar(error);
+    final pr = await SharedPreferences.getInstance();
+    await pr.setString(_clave, base64Encode(bytes));
+    await pr.setString(_claveNombre, l.first.name);
+    if (!mounted) return;
+    setState(() {
+      _plantilla = bytes;
+      _nombre = l.first.name;
+    });
+    _avisar('Plantilla guardada en este dispositivo.');
+  }
+
+  Future<void> _armar() async {
+    final s = widget.sync;
+    setState(() => _armando = true);
+    try {
+      final equipos = [
+        for (final e in (s.partido['equipos'] as List? ?? const []))
+          if (e is Map) e.cast<String, dynamic>(),
+      ];
+      final bytes = Statsbook.llenar(
+        _plantilla!,
+        s.estado,
+        equipos,
+        torneo: '${s.partido['encuentro'] ?? s.partido['nombre'] ?? ''}',
+        lugar: '${s.partido['lugar'] ?? ''}',
+      );
+      final nombre = 'statsbook-${'${s.partido['nombre'] ?? 'partido'}'.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-')}.xlsx';
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile.fromData(bytes, mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', name: nombre)],
+          fileNameOverrides: [nombre],
+          subject: 'Statsbook: ${s.partido['nombre'] ?? 'partido'}',
+        ),
+      );
+    } catch (e) {
+      _avisar(e is StateError ? e.message : 'No se pudo armar el statsbook: $e');
+    } finally {
+      if (mounted) setState(() => _armando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Statsbook', style: TextStyle(fontWeight: FontWeight.w800)),
+      ),
+      body: _cargando
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
+              children: [
+                const BannerAyuda(
+                  clave: 'ayuda.statsbook',
+                  titulo: '¿Cómo se arma el statsbook?',
+                  texto: 'Pivot llena el Excel oficial de WFTDA con lo que se anotó en el marcador, igual que el marcador de CRG.',
+                  pasos: [
+                    (Icons.download_rounded, 'Descarga el statsbook en blanco desde resources.wftda.org/stats (carta o A4, sin abrirlo en Google Sheets).'),
+                    (Icons.upload_file_rounded, 'Súbelo aquí una sola vez: queda guardado en este dispositivo para todos los partidos.'),
+                    (Icons.table_view_rounded, 'Al terminar el partido, toca «Armar el statsbook» y envíalo a los equipos o guárdalo.'),
+                    (Icons.fact_check_rounded, 'Revísalo en Excel antes de mandarlo a WFTDA: completa oficiales, firmas y lo que el marcador no anota.'),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Card(
+                  child: ListTile(
+                    leading: Icon(_plantilla == null ? Icons.upload_file_rounded : Icons.check_circle_rounded, color: p.sobreSuave),
+                    title: Text(_plantilla == null ? 'Sube la plantilla en blanco' : 'Plantilla lista'),
+                    subtitle: Text(_plantilla == null ? 'El statsbook de WFTDA, en .xlsx' : (_nombre.isEmpty ? 'Guardada en este dispositivo' : _nombre)),
+                    trailing: TextButton(onPressed: _subir, child: Text(_plantilla == null ? 'Subir' : 'Cambiar')),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                  onPressed: _plantilla == null || _armando ? null : _armar,
+                  icon: _armando
+                      ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.table_view_rounded),
+                  label: const Text('Armar el statsbook'),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Se llenan: equipos y rosters (IGRF), faltas con su jam (y FO a la séptima), puntos por pasada, lead, perdió el lead, llamó, lesión y pase de estrella (Score), line-ups con entradas a la caja (Lineups) y duración de cada jam con tiempos muertos y revisiones (Game Clock). '
+                  'Los nombres de oficiales, el lugar y las firmas se completan en Excel.',
+                  style: TextStyle(color: p.textoSecundario),
+                ),
+              ],
+            ),
     );
   }
 }

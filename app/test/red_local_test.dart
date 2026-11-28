@@ -14,9 +14,17 @@ void main() {
     )..puerto = 18787;
     await a.iniciar();
     final ev = {'uid': 'x1', 'tipo': 'jam_inicio', 'datos': {}, 't': '2026-11-28T00:00:00Z'};
-    final malo = await pedirLocal('127.0.0.1:18787', {'codigo': '0', 'desde': 0, 'eventos': [ev]});
+    final malo = await pedirLocal('127.0.0.1:18787', {
+      'codigo': '0',
+      'desde': 0,
+      'eventos': [ev],
+    });
     expect(malo['exito'], isFalse);
-    final r = await pedirLocal('127.0.0.1:18787', {'codigo': a.codigo, 'desde': 0, 'eventos': [ev, ev]});
+    final r = await pedirLocal('127.0.0.1:18787', {
+      'codigo': a.codigo,
+      'desde': 0,
+      'eventos': [ev, ev],
+    });
     expect(r['exito'], isTrue);
     expect((r['eventos'] as List).length, 1);
     expect(a.sinSubir, 1);

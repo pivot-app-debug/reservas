@@ -110,6 +110,14 @@ class JamDatos {
   final pasadas = <List<int>>[[], []];
   final estrella = [false, false]; // pase de estrella
   bool get lesion => motivoFin == 'lesion';
+  DateTime? inicio, fin;
+
+  /// Lo que pasó al terminar el jam (para el statsbook): TO, OR u OFF con su equipo.
+  final despues = <(String, int?)>[];
+
+  /// Números que entraron a la caja durante este jam (o que lo empezaron sentados).
+  final aCaja = <Set<String>>[{}, {}];
+  final empezaronEnCaja = <Set<String>>[{}, {}];
 }
 
 class EstadoMarcador {
@@ -204,6 +212,7 @@ EstadoMarcador reconstruir(List<EventoMarcador> eventos, ConfigMarcador config) 
 
   void terminarJam(DateTime t, String motivo) {
     s.jamActual?.motivoFin = motivo;
+    s.jamActual?.fin = t;
     s.jamDesde = null;
     pausarCaja(t);
     // Periodo en cero al terminar el jam: termina el periodo.
@@ -243,6 +252,10 @@ EstadoMarcador reconstruir(List<EventoMarcador> eventos, ConfigMarcador config) 
           nuevo.lineups[i] = s.proximo[i];
           s.proximo[i] = null;
         }
+        nuevo.inicio = t;
+        for (final c in s.caja) {
+          nuevo.empezaronEnCaja[c.equipo].add(c.numero);
+        }
         s.jams.add(nuevo);
         s.jamDesde = t;
         s.lineupDesde = null;
@@ -260,6 +273,14 @@ EstadoMarcador reconstruir(List<EventoMarcador> eventos, ConfigMarcador config) 
         s.tiempoEquipo = s.tiempoTipo == 'oficial' ? null : eq;
         if (s.tiempoTipo == 'equipo') s.tiempos[eq] += 1;
         if (s.tiempoTipo == 'revision') (s.revisiones[s.periodo] ??= [0, 0])[eq] += 1;
+        s.jamActual?.despues.add((
+          switch (s.tiempoTipo) {
+            'equipo' => 'TO',
+            'revision' => 'OR',
+            _ => 'OFF',
+          },
+          s.tiempoEquipo,
+        ));
         s.tiempoDesde = t;
         s.lineupDesde = null;
         if (s.fase != Fase.intermedio && s.fase != Fase.fin) s.fase = Fase.tiempoMuerto;
@@ -343,6 +364,7 @@ EstadoMarcador reconstruir(List<EventoMarcador> eventos, ConfigMarcador config) 
         final c = EnCaja(e.uid, eq, numero, t, sin.take(2).toList());
         if (s.fase == Fase.jam) c.corriendoDesde = t;
         s.caja.add(c);
+        if (s.fase == Fase.jam) s.jamActual?.aCaja[eq].add(numero);
       case 'caja_sale':
         final numero = '${d['numero']}';
         final c = s.caja.where((c) => c.equipo == eq && c.numero == numero).firstOrNull;
