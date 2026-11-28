@@ -5505,7 +5505,7 @@ async function getEncuentro(params: Record<string, any>): Promise<Record<string,
   if (!enc) return { exito: true, existe: false, puedeGestionar: !!pivot, roles: ROLES_OFICIALES };
   const [{ data: equipos }, { data: partidos }, { data: oficiales }, { data: equipamiento }, { data: tareas }] = await Promise.all([
     supabase.from('encuentro_equipos').select('*').eq('encuentro_id', enc.id).order('orden'),
-    supabase.from('encuentro_partidos').select('*').eq('encuentro_id', enc.id).order('orden'),
+    supabase.from('encuentro_partidos').select('*, marcador_partidos(id, estado)').eq('encuentro_id', enc.id).order('orden'),
     supabase.from('encuentro_oficiales').select('*').eq('encuentro_id', enc.id).order('rol'),
     supabase.from('encuentro_equipamiento').select('*').eq('encuentro_id', enc.id).order('nombre'),
     supabase.from('tareas').select('id, titulo, estado, fecha_vencimiento').eq('encuentro_id', enc.id).order('created_at'),
@@ -5855,6 +5855,100 @@ async function cajaEncuentro(params: Record<string, any>): Promise<Record<string
   if (!cuentas.some((c: any) => c.id === d.cuentaId)) return { exito: false, error: 'Elige si fue en efectivo o a qué cuenta.' };
   const { error } = await supabase.from('encuentro_ventas').insert({ encuentro_id: enc.id, concepto, detalle: d.detalle ? String(d.detalle).slice(0, 120) : null, monto, cuenta_id: d.cuentaId, registrado_por: quien });
   return error ? { exito: false, error: 'No se pudo guardar: ' + error.message } : { exito: true };
+}
+
+// ─── Marcador oficial, parte 5 (Victor, 2026-11-28; solo roller derby) ─────
+// Registro de eventos: cada pantalla manda sus acciones (con su uid, sin
+// repetirse) y recibe las nuevas desde el último id que vio, más la hora del
+// servidor para que todos los relojes coincidan. Anotan los Pivots, el equipo
+// técnico y los oficiales del encuentro; mirar puede cualquiera de la liga.
+async function marcador(params: Record<string, any>): Promise<Record<string, any>> {
+  const yo = params.token ? await _validarToken(String(params.token)) : null;
+  const pivot = params.adminToken ? await _validarAdminToken(String(params.adminToken)) : null;
+  if (!yo && !pivot) return { exito: false, error: 'Inicia sesión para ver el marcador.' };
+  const accion = String(params.accion ?? 'sync');
+  const d = typeof params.datos === 'string' ? JSON.parse(params.datos || '{}') : (params.datos ?? {});
+  const ahora = new Date().toISOString();
+
+  const puedeAnotar = async (p: any): Promise<boolean> => {
+    if (pivot) return true;
+    if (yo && (await _coachDe(String(params.token)))) return true;
+    if (!yo || !p?.encuentro_partido_id) return false;
+    const { data: ep } = await supabase.from('encuentro_partidos').select('encuentro_id').eq('id', p.encuentro_partido_id).maybeSingle();
+    if (!ep) return false;
+    const { data: of } = await supabase.from('encuentro_oficiales').select('id').eq('encuentro_id', ep.encuentro_id).eq('username', yo).limit(1);
+    return (of ?? []).length > 0;
+  };
+
+  if (accion === 'abrir') {
+    // Marcador de un partido del encuentro: lo crea la primera vez con los
+    // equipos y, si es nuestro equipo, con el roster de la postulación.
+    const epId = String(d.encuentroPartidoId ?? '');
+    const { data: ya } = await supabase.from('marcador_partidos').select('id').eq('encuentro_partido_id', epId).maybeSingle();
+    if (ya) return { exito: true, id: ya.id };
+    if (!(await puedeAnotar({ encuentro_partido_id: epId })) && !pivot) return { exito: false, error: 'Solo quienes organizan o arbitran.' };
+    const { data: ep } = await supabase.from('encuentro_partidos').select('*').eq('id', epId).maybeSingle();
+    if (!ep) return { exito: false, error: 'No encontramos el partido.' };
+    const { data: eqs } = await supabase.from('encuentro_equipos').select('*').in('id', [ep.equipo_a, ep.equipo_b].filter(Boolean));
+    const equipos = [];
+    for (const id of [ep.equipo_a, ep.equipo_b]) {
+      const e = (eqs ?? []).find((x: any) => x.id === id);
+      let roster: any[] = [];
+      if (e?.propio && ep.id_evento_partido) {
+        const { data: pp } = await supabase.from('partido_personas').select('username').eq('id_evento', ep.id_evento_partido).eq('en_roster', true);
+        const us = (pp ?? []).map((x: any) => x.username);
+        if (us.length) {
+          const { data: fs } = await supabase.from('equipo').select('username, nombre_derby, numero_derby').in('username', us);
+          roster = (fs ?? []).map((f: any) => ({ numero: String(f.numero_derby ?? '').trim(), nombre: f.nombre_derby || f.username, username: f.username }));
+        }
+      }
+      equipos.push({ nombre: e?.nombre ?? 'Por definir', color: '', roster });
+    }
+    const { data: nuevo, error } = await supabase.from('marcador_partidos').insert({ encuentro_partido_id: epId, nombre: `${equipos[0].nombre} vs ${equipos[1].nombre}`, equipos, creado_por: pivot ?? yo }).select('id').single();
+    if (error) return { exito: false, error: error.message };
+    return { exito: true, id: nuevo.id };
+  }
+
+  const id = String(params.id ?? d.id ?? '');
+  const { data: p } = await supabase.from('marcador_partidos').select('*').eq('id', id).maybeSingle();
+  if (!p) return { exito: false, error: 'No encontramos el marcador.' };
+  const anota = await puedeAnotar(p);
+
+  if (accion === 'datos') {
+    if (!anota) return { exito: false, error: 'Solo quienes organizan o arbitran.' };
+    const f: Record<string, any> = {};
+    if (Array.isArray(d.equipos) && d.equipos.length === 2) {
+      f.equipos = d.equipos.map((e: any) => ({
+        nombre: String(e?.nombre ?? '').slice(0, 60), color: String(e?.color ?? '').slice(0, 20),
+        roster: (Array.isArray(e?.roster) ? e.roster : []).slice(0, 30).map((r: any) => ({ numero: String(r?.numero ?? '').slice(0, 4), nombre: String(r?.nombre ?? '').slice(0, 60), username: r?.username ?? null })),
+      }));
+      f.nombre = `${f.equipos[0].nombre} vs ${f.equipos[1].nombre}`;
+    }
+    if (d.config && typeof d.config === 'object') f.config = d.config;
+    if (['preparando', 'en_curso', 'terminado'].includes(d.estado)) { f.estado = d.estado; if (d.estado === 'terminado') f.terminado_en = ahora; }
+    await supabase.from('marcador_partidos').update(f).eq('id', id);
+    return { exito: true };
+  }
+
+  // sync: guarda lo que llega y devuelve lo nuevo.
+  const llegan = Array.isArray(d.eventos) ? d.eventos.slice(0, 50) : [];
+  if (llegan.length) {
+    if (!anota) return { exito: false, error: 'Solo quienes organizan o arbitran pueden anotar.' };
+    const filas = llegan.map((e: any) => ({
+      partido_id: id, uid: String(e.uid).slice(0, 60), tipo: String(e.tipo).slice(0, 30), datos: e.datos ?? {},
+      t: e.t ? new Date(String(e.t)).toISOString() : ahora, dispositivo: String(d.dispositivo ?? '').slice(0, 40), autor: pivot ?? yo,
+    }));
+    const { error } = await supabase.from('marcador_eventos').upsert(filas, { onConflict: 'partido_id,uid', ignoreDuplicates: true });
+    if (error) return { exito: false, error: 'No se pudo guardar: ' + error.message };
+    if (p.estado === 'preparando') await supabase.from('marcador_partidos').update({ estado: 'en_curso' }).eq('id', id);
+  }
+  const desde = Number(d.desde) || 0;
+  const { data: evs } = await supabase.from('marcador_eventos').select('id, uid, tipo, datos, t, autor').eq('partido_id', id).gt('id', desde).order('id').limit(2000);
+  return {
+    exito: true, ahora: new Date().toISOString(), puedeAnotar: anota,
+    partido: desde === 0 || params.conPartido === 'true' ? { id: p.id, nombre: p.nombre, equipos: p.equipos, config: p.config, estado: p.estado } : undefined,
+    eventos: evs ?? [],
+  };
 }
 
 // ─── Reglamento de roller derby (Victor, 2026-11-28) ────────────────────────
@@ -15473,6 +15567,7 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
       case 'cajaEncuentro':                   return json(await cajaEncuentro(params));
       case 'invitacionesTorneo':              return json(await invitacionesTorneo(params));
       case 'torneoPublico':                   return json(await torneoPublico(params));
+      case 'marcador':                        return json(await marcador(params));
       case 'superReglamento':                 return json(await superReglamento(params));
       case 'getMiCoach':                      return json(await getMiCoach(params));
       case 'adminCoaches':                    return json(await adminCoaches(params));

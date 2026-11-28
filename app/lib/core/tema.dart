@@ -128,6 +128,10 @@ class PivotPaleta extends ThemeExtension<PivotPaleta> {
   static const nocheBorde = Color(0xFF6F8FD8);
   static const estrella = Color(0xFFFFF4CC);
 
+  // Marcador oficial (parte 5, 2026-11-28): un color por equipo sobre el fondo noche.
+  static const marcadorEquipos = [Color(0xFFFF6B6B), Color(0xFF8DB8FF)];
+  static const marcadorAlerta = Color(0xFFFFB74D);
+
   /// Eventos especiales tan llamativos como el offseason (Victor,
   /// 2026-11-22): fondo con degradado propio de cada festividad, texto y texto
   /// secundario encima y el borde de cuando está en curso.

@@ -12,6 +12,7 @@ import '../core/tema.dart';
 import '../finanzas/tesoreria_repo.dart' show plata;
 import '../finanzas/tesoreria_screen.dart' show elegirPersona;
 import '../sesion/sesion.dart';
+import '../marcador/marcador_screen.dart' show MarcadorScreen;
 import 'modelos.dart' show Evento;
 import 'widgets_comunes.dart' show Etiqueta;
 
@@ -525,6 +526,14 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
                 _ => 'Pendiente',
               }, style: TextStyle(fontSize: 13, color: enJuego ? p.sobreSuave : p.textoSecundario)),
             ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => _abrirMarcador(x),
+                icon: const Icon(Icons.scoreboard_rounded),
+                label: Text((x['marcador_partidos'] as List?)?.isNotEmpty == true ? 'Marcador' : 'Abrir el marcador'),
+              ),
+            ),
             if (d.puedeGestionar && estado != 'terminado')
               Align(
                 alignment: Alignment.centerRight,
@@ -540,6 +549,30 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
         ),
       ),
     );
+  }
+
+  Future<void> _abrirMarcador(Map<String, dynamic> x) async {
+    var id = ((x['marcador_partidos'] as List?)?.firstOrNull as Map?)?['id'] as String?;
+    if (id == null) {
+      try {
+        final r = await s.api.post('marcador', {
+          'accion': 'abrir',
+          'adminToken': s.adminToken,
+          'datos': jsonEncode({'encuentroPartidoId': x['id']}),
+        });
+        if (r['exito'] != true) {
+          if (mounted) _avisar(context, '${r['error'] ?? 'No se pudo abrir el marcador.'}');
+          return;
+        }
+        id = '${r['id']}';
+      } catch (_) {
+        if (mounted) _avisar(context, 'Sin conexión: intenta de nuevo.');
+        return;
+      }
+    }
+    if (!mounted) return;
+    await SubAjustes.abrir<void>(context, MarcadorScreen(sesion: s, id: id));
+    await _recargar();
   }
 
   Future<void> _terminar(DatosEncuentro d, Map<String, dynamic> x) async {

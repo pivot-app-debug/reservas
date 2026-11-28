@@ -1,0 +1,1014 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../ajustes/componentes.dart' show SubAjustes;
+import '../core/banner_ayuda.dart';
+import '../core/tema.dart';
+import '../reglamento/reglamento_datos.dart';
+import '../sesion/sesion.dart';
+import 'motor.dart';
+import 'sync.dart';
+
+/// Marcador oficial (parte 5, Victor 2026-11-28; solo roller derby): pantalla
+/// grande, mesa de control (relojes, tiempos muertos, puntos, lead), faltas y
+/// caja de penalizaciones. Varias pantallas a la vez sobre el mismo registro.
+
+const _codigosBase = ['B', 'A', 'L', 'H', 'F', 'E', 'C', 'D', 'M', 'P', 'X', 'N', 'I', 'G'];
+
+class MarcadorScreen extends StatefulWidget {
+  const MarcadorScreen({super.key, required this.sesion, required this.id});
+  final Sesion sesion;
+  final String id;
+
+  @override
+  State<MarcadorScreen> createState() => _MarcadorScreenState();
+}
+
+class _MarcadorScreenState extends State<MarcadorScreen> {
+  late final SyncMarcador _s = SyncMarcador(widget.sesion, widget.id)..empezar();
+
+  @override
+  void initState() {
+    super.initState();
+    ReglamentoRepo.cargar(widget.sesion);
+  }
+
+  @override
+  void dispose() {
+    _s.dispose();
+    super.dispose();
+  }
+
+  void _abrir(Widget w) => SubAjustes.abrir<void>(context, w);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return ListenableBuilder(
+      listenable: _s,
+      builder: (context, _) => Scaffold(
+        appBar: AppBar(
+          title: Text(_s.partido['nombre']?.toString() ?? 'Marcador', style: const TextStyle(fontWeight: FontWeight.w800)),
+        ),
+        body: _s.partido.isEmpty
+            ? Center(child: _s.conectado ? const CircularProgressIndicator() : const Text('Sin conexión. Reintentando…'))
+            : ListView(
+                padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
+                children: [
+                  const BannerAyuda(
+                    clave: 'ayuda.marcador',
+                    titulo: '¿Cómo se usa el marcador?',
+                    texto: 'Cada oficial abre su pantalla en su teléfono o computadora; todo se sincroniza en segundos.',
+                    pasos: [
+                      (Icons.tv_rounded, 'Pantalla: para proyectar en grande. Cualquiera de la liga la puede abrir.'),
+                      (Icons.timer_rounded, 'Mesa: relojes, jams, tiempos muertos, puntos y lead (SBO y Scorekeepers).'),
+                      (Icons.front_hand_rounded, 'Faltas: el número de la persona y el código (Penalty Tracker).'),
+                      (Icons.event_seat_rounded, 'Caja: quién entra y sale de la caja de penalizaciones, con su tiempo.'),
+                      (Icons.undo_rounded, 'Si te equivocas, «Deshacer» anula tu última acción sin borrar nada.'),
+                    ],
+                  ),
+                  _Reloj(
+                    sync: _s,
+                    builder: (_) => MiniMarcador(s: _s),
+                  ),
+                  const SizedBox(height: 16),
+                  _rol(p, Icons.tv_rounded, 'Pantalla', 'Para proyectar', () => _abrir(PantallaMarcador(sync: _s))),
+                  if (_s.puedeAnotar) ...[
+                    _rol(p, Icons.timer_rounded, 'Mesa', 'Relojes, jams, tiempos muertos, puntos y lead', () => _abrir(MesaMarcador(sync: _s))),
+                    _rol(p, Icons.front_hand_rounded, 'Faltas', 'Penalty Tracker', () => _abrir(FaltasMarcador(sync: _s))),
+                    _rol(p, Icons.event_seat_rounded, 'Caja', 'Penalty Box', () => _abrir(CajaMarcador(sync: _s))),
+                    _rol(p, Icons.groups_rounded, 'Equipos y rosters', 'Nombres y números de cada equipo', () => _abrir(RostersMarcador(sync: _s))),
+                  ] else
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text('Para anotar hay que ser Pivot, del equipo técnico u oficial de este encuentro.', style: TextStyle(color: p.textoSecundario)),
+                    ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Widget _rol(PivotPaleta p, IconData i, String t, String sub, VoidCallback f) => Card(
+    margin: const EdgeInsets.only(bottom: 8),
+    child: ListTile(
+      leading: CircleAvatar(
+        backgroundColor: p.suave,
+        child: Icon(i, color: p.sobreSuave),
+      ),
+      title: Text(t, style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: Text(sub),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: f,
+    ),
+  );
+}
+
+/// Vuelve a dibujar cada 100 ms (relojes) y cuando llegan acciones.
+class _Reloj extends StatefulWidget {
+  const _Reloj({required this.sync, required this.builder});
+  final SyncMarcador sync;
+  final WidgetBuilder builder;
+
+  @override
+  State<_Reloj> createState() => _RelojState();
+}
+
+class _RelojState extends State<_Reloj> {
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(milliseconds: 100), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(listenable: widget.sync, builder: (c, _) => widget.builder(c));
+}
+
+String _faseTexto(EstadoMarcador e) => switch (e.fase) {
+  Fase.antes => 'Antes del partido',
+  Fase.jam => 'Jam ${e.jam}',
+  Fase.lineup => 'Line-up',
+  Fase.tiempoMuerto => switch (e.tiempoTipo) {
+    'equipo' => 'Tiempo muerto de equipo',
+    'revision' => 'Revisión oficial',
+    _ => 'Tiempo oficial',
+  },
+  Fase.intermedio => 'Medio tiempo',
+  Fase.fin => 'Final',
+};
+
+/// Reloj grande según la fase: jam, line-up, tiempo muerto o medio tiempo.
+(String, String) _relojFase(EstadoMarcador e, DateTime ahora) => switch (e.fase) {
+  Fase.jam => ('JAM', reloj(e.jamRestante(ahora), decimas: true)),
+  Fase.lineup => ('LINE-UP', reloj(e.lineupTranscurrido(ahora))),
+  Fase.tiempoMuerto => (
+    e.tiempoTipo == 'equipo' ? 'TIEMPO' : 'OFICIAL',
+    reloj(e.tiempoTipo == 'equipo' ? e.tiempoRestante(ahora) : e.tiempoTranscurrido(ahora)),
+  ),
+  Fase.intermedio => ('MEDIO TIEMPO', reloj(e.intermedioRestante(ahora))),
+  _ => ('', ''),
+};
+
+class MiniMarcador extends StatelessWidget {
+  const MiniMarcador({super.key, required this.s});
+  final SyncMarcador s;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = s.estado;
+    final ahora = s.ahora;
+    final (etq, valor) = _relojFase(e, ahora);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(gradient: PivotPaleta.degradadoNoche, borderRadius: BorderRadius.circular(PivotRadios.grande)),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              for (final i in [0, 1]) ...[
+                Expanded(
+                  child: Column(
+                    children: [
+                      Text(
+                        s.nombreEquipo(i),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: PivotPaleta.marcadorEquipos[i], fontWeight: FontWeight.w800),
+                      ),
+                      Text(
+                        '${e.puntos[i]}',
+                        style: const TextStyle(color: PivotPaleta.sobreNoche, fontSize: 40, fontWeight: FontWeight.w900),
+                      ),
+                    ],
+                  ),
+                ),
+                if (i == 0)
+                  Column(
+                    children: [
+                      Text(e.periodo == 0 ? '' : 'P${e.periodo}', style: const TextStyle(color: PivotPaleta.sobreNocheSecundario)),
+                      Text(
+                        reloj(e.periodo == 0 ? s.config.periodo : e.periodoRestante(ahora)),
+                        style: const TextStyle(
+                          color: PivotPaleta.estrella,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            [_faseTexto(e), if (valor.isNotEmpty) '$etq $valor', if (!s.conectado) 'sin conexión', if (s.enCola > 0) '${s.enCola} por enviar'].join(' · '),
+            style: const TextStyle(color: PivotPaleta.sobreNocheSecundario),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pantalla grande para proyectar.
+class PantallaMarcador extends StatelessWidget {
+  const PantallaMarcador({super.key, required this.sync});
+  final SyncMarcador sync;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(gradient: PivotPaleta.degradadoNoche),
+        child: SafeArea(
+          child: _Reloj(
+            sync: sync,
+            builder: (context) {
+              final e = sync.estado;
+              final ahora = sync.ahora;
+              final (etq, valor) = _relojFase(e, ahora);
+              final j = e.jamActual;
+              return LayoutBuilder(
+                builder: (context, c) {
+                  final g = (c.maxWidth / 12).clamp(24.0, 120.0);
+                  return Stack(
+                    children: [
+                      Positioned(
+                        top: 4,
+                        left: 4,
+                        child: IconButton(
+                          tooltip: 'Salir',
+                          icon: const Icon(Icons.close_rounded, color: PivotPaleta.sobreNocheSecundario),
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                      ),
+                      Column(
+                        children: [
+                          SizedBox(height: g * 0.4),
+                          Expanded(
+                            child: Row(
+                              children: [
+                                for (final i in [0, 1]) ...[
+                                  Expanded(
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          sync.nombreEquipo(i).toUpperCase(),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(color: PivotPaleta.marcadorEquipos[i], fontSize: g * 0.45, fontWeight: FontWeight.w900),
+                                        ),
+                                        FittedBox(
+                                          child: Text(
+                                            '${e.puntos[i]}',
+                                            style: TextStyle(color: PivotPaleta.sobreNoche, fontSize: g * 2.6, fontWeight: FontWeight.w900, height: 1),
+                                          ),
+                                        ),
+                                        Text(
+                                          [if (j != null && e.fase == Fase.jam && j.lead == i) '★ LEAD', if (j != null) 'Jam: ${j.puntos[i]}'].join('   '),
+                                          style: TextStyle(color: PivotPaleta.estrella, fontSize: g * 0.35, fontWeight: FontWeight.w800),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            for (var k = 0; k < sync.config.tiemposPorEquipo; k++)
+                                              Container(
+                                                margin: const EdgeInsets.symmetric(horizontal: 4),
+                                                width: g * 0.3,
+                                                height: g * 0.3,
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  color: k < e.tiemposQuedan(i) ? PivotPaleta.marcadorEquipos[i] : null,
+                                                  border: Border.all(color: PivotPaleta.marcadorEquipos[i], width: 2),
+                                                ),
+                                              ),
+                                            SizedBox(width: g * 0.2),
+                                            Text(
+                                              e.revisionesQuedan(i) > 0 ? 'OR' : '',
+                                              style: TextStyle(color: PivotPaleta.marcadorEquipos[i], fontSize: g * 0.3, fontWeight: FontWeight.w900),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Wrap(
+                                          spacing: 8,
+                                          children: [
+                                            for (final cj in e.caja.where((x) => x.equipo == i))
+                                              Container(
+                                                padding: EdgeInsets.symmetric(horizontal: g * 0.15, vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  border: Border.all(color: PivotPaleta.marcadorAlerta),
+                                                  borderRadius: BorderRadius.circular(PivotRadios.chip),
+                                                ),
+                                                child: Text(
+                                                  '#${cj.numero} ${reloj(e.cajaRestante(cj, ahora))}',
+                                                  style: TextStyle(color: PivotPaleta.marcadorAlerta, fontSize: g * 0.3, fontWeight: FontWeight.w800),
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (i == 0)
+                                    Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          e.periodo == 0 ? 'PERIODO' : 'PERIODO ${e.periodo}',
+                                          style: TextStyle(color: PivotPaleta.sobreNocheSecundario, fontSize: g * 0.3, fontWeight: FontWeight.w700),
+                                        ),
+                                        Text(
+                                          reloj(e.periodo == 0 ? sync.config.periodo : e.periodoRestante(ahora)),
+                                          style: TextStyle(
+                                            color: PivotPaleta.sobreNoche,
+                                            fontSize: g * 1.1,
+                                            fontWeight: FontWeight.w900,
+                                            fontFeatures: const [FontFeature.tabularFigures()],
+                                          ),
+                                        ),
+                                        SizedBox(height: g * 0.3),
+                                        Text(
+                                          etq,
+                                          style: TextStyle(color: PivotPaleta.sobreNocheSecundario, fontSize: g * 0.3, fontWeight: FontWeight.w700),
+                                        ),
+                                        Text(
+                                          valor,
+                                          style: TextStyle(
+                                            color: PivotPaleta.estrella,
+                                            fontSize: g * 1.3,
+                                            fontWeight: FontWeight.w900,
+                                            fontFeatures: const [FontFeature.tabularFigures()],
+                                          ),
+                                        ),
+                                        Text(
+                                          e.fase == Fase.jam ? 'JAM ${e.jam}' : _faseTexto(e).toUpperCase(),
+                                          style: TextStyle(color: PivotPaleta.sobreNocheSecundario, fontSize: g * 0.3, fontWeight: FontWeight.w700),
+                                        ),
+                                      ],
+                                    ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Mesa de control (SBO y Scorekeepers).
+class MesaMarcador extends StatefulWidget {
+  const MesaMarcador({super.key, required this.sync});
+  final SyncMarcador sync;
+
+  @override
+  State<MesaMarcador> createState() => _MesaMarcadorState();
+}
+
+class _MesaMarcadorState extends State<MesaMarcador> {
+  SyncMarcador get s => widget.sync;
+  bool _finEnviado = false;
+
+  void _anotar(String tipo, [Map<String, dynamic> datos = const {}]) {
+    HapticFeedback.lightImpact();
+    s.anotar(tipo, datos);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Mesa', style: TextStyle(fontWeight: FontWeight.w800)),
+        actions: [
+          ListenableBuilder(
+            listenable: s,
+            builder: (_, _) => TextButton.icon(
+              onPressed: s.ultimaPropia == null ? null : () => s.deshacer(),
+              icon: const Icon(Icons.undo_rounded),
+              label: const Text('Deshacer'),
+            ),
+          ),
+        ],
+      ),
+      body: _Reloj(
+        sync: s,
+        builder: (context) {
+          final e = s.estado;
+          final ahora = s.ahora;
+          // El jam llega a 2:00: la mesa lo termina sola.
+          if (e.fase == Fase.jam && e.jamRestante(ahora) == Duration.zero) {
+            if (!_finEnviado) {
+              _finEnviado = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) => s.anotar('jam_fin', {'motivo': 'tiempo'}));
+            }
+          } else {
+            _finEnviado = false;
+          }
+          final enJuego = e.fase == Fase.jam;
+          return ListView(
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
+            children: [
+              MiniMarcador(s: s),
+              const SizedBox(height: 12),
+              // Jam.
+              SizedBox(
+                height: 64,
+                child: enJuego
+                    ? FilledButton.icon(
+                        onPressed: () => _anotar('jam_fin', {'motivo': 'llamado'}),
+                        icon: const Icon(Icons.stop_rounded, size: 30),
+                        label: const Text('Terminar jam', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                      )
+                    : FilledButton.icon(
+                        onPressed: e.fase == Fase.fin ? null : () => _anotar('jam_inicio'),
+                        icon: const Icon(Icons.play_arrow_rounded, size: 30),
+                        label: Text(
+                          e.fase == Fase.antes || e.fase == Fase.intermedio ? 'Empezar periodo ${e.periodo + 1}' : 'Empezar jam ${e.jam + 1}',
+                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+              ),
+              const SizedBox(height: 10),
+              // Tiempos muertos.
+              if (e.fase == Fase.tiempoMuerto)
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                  onPressed: () => _anotar('tiempo_fin'),
+                  icon: const Icon(Icons.play_circle_outline_rounded),
+                  label: const Text('Terminar tiempo muerto'),
+                )
+              else if (e.fase != Fase.fin && e.periodo > 0)
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final i in [0, 1])
+                      OutlinedButton(
+                        onPressed: e.tiemposQuedan(i) > 0 ? () => _anotar('tiempo_muerto', {'tipo': 'equipo', 'equipo': i}) : null,
+                        child: Text('Tiempo ${s.nombreEquipo(i)} (${e.tiemposQuedan(i)})'),
+                      ),
+                    for (final i in [0, 1])
+                      OutlinedButton(
+                        onPressed: e.revisionesQuedan(i) > 0 ? () => _anotar('tiempo_muerto', {'tipo': 'revision', 'equipo': i}) : null,
+                        child: Text('Revisión ${s.nombreEquipo(i)}'),
+                      ),
+                    OutlinedButton(onPressed: () => _anotar('tiempo_muerto', {'tipo': 'oficial'}), child: const Text('Tiempo oficial')),
+                  ],
+                ),
+              if (e.fase == Fase.tiempoMuerto && e.tiempoTipo == 'revision' && e.tiempoEquipo != null)
+                TextButton(
+                  onPressed: () => _anotar('revision_retenida', {'equipo': e.tiempoEquipo}),
+                  child: const Text('La revisión fue a favor: el equipo la conserva'),
+                ),
+              const SizedBox(height: 16),
+              // Puntos y lead por equipo.
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final i in [0, 1]) ...[if (i == 1) const SizedBox(width: 10), Expanded(child: _equipo(context, e, i, p))],
+                ],
+              ),
+              const SizedBox(height: 18),
+              Text(
+                'FIN DE PERIODO O PARTIDO',
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                children: [
+                  OutlinedButton(
+                    onPressed: e.periodo == 0 || e.fase == Fase.fin
+                        ? null
+                        : () => _confirmar('¿Terminar el periodo ${e.periodo}?', () => _anotar('periodo_fin')),
+                    child: const Text('Terminar periodo'),
+                  ),
+                  OutlinedButton(
+                    onPressed: e.fase == Fase.fin ? null : () => _confirmar('¿Terminar el partido?', () => _anotar('partido_fin')),
+                    child: const Text('Terminar partido'),
+                  ),
+                  OutlinedButton(onPressed: e.periodo == 0 ? null : () => _ajustarPeriodo(e), child: const Text('Ajustar reloj')),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _equipo(BuildContext context, EstadoMarcador e, int i, PivotPaleta p) {
+    final j = e.jamActual;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            s.nombreEquipo(i),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          Text(
+            '${e.puntos[i]}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900),
+          ),
+          Text(
+            'Este jam: ${j?.puntos[i] ?? 0}',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: p.textoSecundario),
+          ),
+          const SizedBox(height: 8),
+          GridView.count(
+            crossAxisCount: 3,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 6,
+            crossAxisSpacing: 6,
+            childAspectRatio: 1.4,
+            children: [
+              for (final d in [1, 2, 3, 4, -1])
+                FilledButton.tonal(
+                  style: FilledButton.styleFrom(padding: EdgeInsets.zero),
+                  onPressed: j == null || (d < 0 && (j.puntos[i]) == 0) ? null : () => _anotar('puntos', {'equipo': i, 'delta': d}),
+                  child: Text(d > 0 ? '+$d' : '−1', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          FilterChip(
+            label: const Text('Lead'),
+            selected: j?.lead == i,
+            onSelected: j == null || (j.lead != null && j.lead != i) ? null : (v) => _anotar('lead', {'equipo': i, if (!v) 'quitar': true}),
+          ),
+          FilterChip(
+            label: const Text('Perdió el lead'),
+            selected: j?.perdio[i] == true,
+            onSelected: j == null ? null : (v) => _anotar('perdio_lead', {'equipo': i, if (!v) 'quitar': true}),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmar(String t, VoidCallback f) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(t),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sí')),
+        ],
+      ),
+    );
+    if (ok == true) f();
+  }
+
+  Future<void> _ajustarPeriodo(EstadoMarcador e) async {
+    final r = e.periodoRestante(s.ahora);
+    final m = TextEditingController(text: '${r.inMinutes}'), sg = TextEditingController(text: '${r.inSeconds % 60}');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Reloj del periodo'),
+        content: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: m,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Minutos'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextField(
+                controller: sg,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Segundos'),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Ajustar')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final ms = ((int.tryParse(m.text) ?? 0) * 60 + (int.tryParse(sg.text) ?? 0)) * 1000;
+    _anotar('ajuste_periodo', {'ms': ms});
+  }
+}
+
+/// Selector de equipo arriba de Faltas y Caja.
+class _SelectorEquipo extends StatelessWidget {
+  const _SelectorEquipo({required this.s, required this.valor, required this.alCambiar});
+  final SyncMarcador s;
+  final int valor;
+  final ValueChanged<int> alCambiar;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: SegmentedButton<int>(
+      segments: [
+        for (final i in [0, 1])
+          ButtonSegment(
+            value: i,
+            label: Text(s.nombreEquipo(i), overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      selected: {valor},
+      onSelectionChanged: (v) => alCambiar(v.first),
+    ),
+  );
+}
+
+List<String> _numeros(SyncMarcador s, int eq) {
+  final l = [
+    for (final r in s.roster(eq))
+      if ('${r['numero']}'.isNotEmpty) '${r['numero']}',
+  ];
+  return l;
+}
+
+String _nombreDe(SyncMarcador s, int eq, String numero) => '${s.roster(eq).where((r) => '${r['numero']}' == numero).firstOrNull?['nombre'] ?? ''}';
+
+/// Faltas (Penalty Tracker).
+class FaltasMarcador extends StatefulWidget {
+  const FaltasMarcador({super.key, required this.sync});
+  final SyncMarcador sync;
+
+  @override
+  State<FaltasMarcador> createState() => _FaltasMarcadorState();
+}
+
+class _FaltasMarcadorState extends State<FaltasMarcador> {
+  int _eq = 0;
+  SyncMarcador get s => widget.sync;
+
+  List<(String, String)> get _codigos {
+    final r = ReglamentoRepo.datos.value;
+    if (r == null || r.faltas.isEmpty) return [for (final c in _codigosBase) (c, c)];
+    return [for (final f in r.faltas) (f.codigo, f.nombre.isEmpty ? f.codigo : f.nombre[0] + f.nombre.substring(1).toLowerCase())];
+  }
+
+  Future<void> _falta(String numero) async {
+    final p = context.pivot;
+    final codigo = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('#$numero ${_nombreDe(s, _eq, numero)}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 10),
+              GridView.count(
+                crossAxisCount: 5,
+                shrinkWrap: true,
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                children: [
+                  for (final (cod, nombre) in _codigos)
+                    Tooltip(
+                      message: nombre,
+                      child: FilledButton.tonal(
+                        style: FilledButton.styleFrom(padding: EdgeInsets.zero),
+                        onPressed: () => Navigator.pop(c, cod),
+                        child: Text(
+                          cod,
+                          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: p.sobreSuave),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (codigo == null) return;
+    HapticFeedback.lightImpact();
+    s.anotar('falta', {'equipo': _eq, 'numero': numero, 'codigo': codigo});
+    final n = s.estado.faltasDe(_eq, numero).where((f) => f.codigo != '?').length;
+    if (n >= s.config.faltasCese - 1 && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(n >= s.config.faltasCese ? '#$numero llegó a ${s.config.faltasCese} faltas: queda fuera del partido.' : '#$numero tiene $n faltas.'),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Faltas', style: TextStyle(fontWeight: FontWeight.w800)),
+        actions: [
+          ListenableBuilder(
+            listenable: s,
+            builder: (_, _) => TextButton.icon(
+              onPressed: s.ultimaPropia == null ? null : () => s.deshacer(),
+              icon: const Icon(Icons.undo_rounded),
+              label: const Text('Deshacer'),
+            ),
+          ),
+        ],
+      ),
+      body: ListenableBuilder(
+        listenable: s,
+        builder: (context, _) {
+          final e = s.estado;
+          final numeros = _numeros(s, _eq);
+          return ListView(
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
+            children: [
+              _SelectorEquipo(s: s, valor: _eq, alCambiar: (v) => setState(() => _eq = v)),
+              const SizedBox(height: 6),
+              Text('Toca el número y después el código.', style: TextStyle(color: p.textoSecundario)),
+              const SizedBox(height: 10),
+              if (numeros.isEmpty) Text('Este equipo no tiene roster: cárgalo en «Equipos y rosters».', style: TextStyle(color: p.textoSecundario)),
+              for (final n in numeros)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 6),
+                  color: e.fuera(_eq, n) ? p.suave : null,
+                  child: ListTile(
+                    onTap: () => _falta(n),
+                    leading: CircleAvatar(
+                      backgroundColor: p.marca,
+                      child: Text(
+                        n,
+                        style: TextStyle(color: p.sobreMarca, fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                    title: Text(_nombreDe(s, _eq, n), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text(
+                      e.faltasDe(_eq, n).isEmpty ? 'Sin faltas' : e.faltasDe(_eq, n).map((f) => '${f.codigo}${f.jam > 0 ? f.jam : ''}').join('  '),
+                      style: const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.5),
+                    ),
+                    trailing: Text(
+                      e.fuera(_eq, n) ? 'FUERA' : '${e.faltasDe(_eq, n).length}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 18,
+                        color: e.faltasDe(_eq, n).length >= s.config.faltasCese - 1 ? p.marcaTexto : p.texto,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Caja de penalizaciones (Penalty Box).
+class CajaMarcador extends StatefulWidget {
+  const CajaMarcador({super.key, required this.sync});
+  final SyncMarcador sync;
+
+  @override
+  State<CajaMarcador> createState() => _CajaMarcadorState();
+}
+
+class _CajaMarcadorState extends State<CajaMarcador> {
+  int _eq = 0;
+  SyncMarcador get s => widget.sync;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Caja', style: TextStyle(fontWeight: FontWeight.w800)),
+        actions: [
+          ListenableBuilder(
+            listenable: s,
+            builder: (_, _) => TextButton.icon(
+              onPressed: s.ultimaPropia == null ? null : () => s.deshacer(),
+              icon: const Icon(Icons.undo_rounded),
+              label: const Text('Deshacer'),
+            ),
+          ),
+        ],
+      ),
+      body: _Reloj(
+        sync: s,
+        builder: (context) {
+          final e = s.estado;
+          final ahora = s.ahora;
+          final sentados = e.caja.where((c) => c.equipo == _eq).toList();
+          return ListView(
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
+            children: [
+              _SelectorEquipo(s: s, valor: _eq, alCambiar: (v) => setState(() => _eq = v)),
+              const SizedBox(height: 12),
+              Text(
+                'EN LA CAJA',
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
+              ),
+              if (sentados.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text('Nadie.', style: TextStyle(color: p.textoSecundario)),
+                ),
+              for (final c in sentados)
+                Card(
+                  margin: const EdgeInsets.only(top: 8),
+                  color: e.cajaRestante(c, ahora) <= const Duration(seconds: 10) ? p.suave : null,
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: p.marca,
+                      child: Text(
+                        c.numero,
+                        style: TextStyle(color: p.sobreMarca, fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                    title: Text(
+                      reloj(e.cajaRestante(c, ahora)),
+                      style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, fontFeatures: [FontFeature.tabularFigures()]),
+                    ),
+                    subtitle: Text(
+                      [
+                        _nombreDe(s, _eq, c.numero),
+                        c.faltas.map((f) => f.codigo).join(' '),
+                        if (c.faltas.any((f) => f.codigo == '?')) 'falta por anotar en Faltas',
+                        if (c.corriendoDesde == null) 'en pausa (sin jam)',
+                      ].where((x) => x.isNotEmpty).join(' · '),
+                    ),
+                    trailing: FilledButton(
+                      onPressed: () {
+                        HapticFeedback.lightImpact();
+                        s.anotar('caja_sale', {'equipo': _eq, 'numero': c.numero});
+                      },
+                      child: const Text('Salió'),
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 18),
+              Text(
+                'SENTAR A…',
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final n in _numeros(s, _eq))
+                    ActionChip(
+                      label: Text('#$n', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                      onPressed: sentados.any((c) => c.numero == n)
+                          ? null
+                          : () {
+                              HapticFeedback.lightImpact();
+                              s.anotar('caja_entra', {'equipo': _eq, 'numero': n});
+                            },
+                    ),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Nombres y rosters de los dos equipos.
+class RostersMarcador extends StatefulWidget {
+  const RostersMarcador({super.key, required this.sync});
+  final SyncMarcador sync;
+
+  @override
+  State<RostersMarcador> createState() => _RostersMarcadorState();
+}
+
+class _RostersMarcadorState extends State<RostersMarcador> {
+  late final List<TextEditingController> _nombres = [
+    for (final i in [0, 1]) TextEditingController(text: widget.sync.nombreEquipo(i)),
+  ];
+  late final List<List<(TextEditingController, TextEditingController, String?)>> _rosters = [
+    for (final i in [0, 1])
+      [
+        for (final r in widget.sync.roster(i))
+          (TextEditingController(text: '${r['numero'] ?? ''}'), TextEditingController(text: '${r['nombre'] ?? ''}'), r['username'] as String?),
+      ],
+  ];
+  bool _guardando = false;
+
+  Future<void> _guardar() async {
+    setState(() => _guardando = true);
+    await widget.sync.guardarDatos({
+      'equipos': [
+        for (final i in [0, 1])
+          {
+            'nombre': _nombres[i].text.trim(),
+            'roster': [
+              for (final (n, nom, u) in _rosters[i])
+                if (n.text.trim().isNotEmpty) {'numero': n.text.trim(), 'nombre': nom.text.trim(), 'username': u},
+            ],
+          },
+      ],
+    });
+    if (mounted) {
+      setState(() => _guardando = false);
+      Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Equipos y rosters', style: TextStyle(fontWeight: FontWeight.w800)),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _guardando ? null : _guardar,
+        icon: const Icon(Icons.check_rounded),
+        label: const Text('Guardar'),
+      ),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 100 + MediaQuery.paddingOf(context).bottom),
+        children: [
+          for (final i in [0, 1]) ...[
+            TextField(
+              controller: _nombres[i],
+              decoration: InputDecoration(labelText: i == 0 ? 'Equipo local' : 'Equipo visitante'),
+            ),
+            const SizedBox(height: 8),
+            for (final (k, (n, nom, _)) in _rosters[i].indexed)
+              Row(
+                children: [
+                  SizedBox(
+                    width: 72,
+                    child: TextField(
+                      controller: n,
+                      decoration: const InputDecoration(labelText: 'N.º'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: nom,
+                      decoration: const InputDecoration(labelText: 'Nombre'),
+                    ),
+                  ),
+                  IconButton(tooltip: 'Quitar', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _rosters[i].removeAt(k))),
+                ],
+              ),
+            TextButton.icon(
+              onPressed: _rosters[i].length >= 30 ? null : () => setState(() => _rosters[i].add((TextEditingController(), TextEditingController(), null))),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Agregar a alguien'),
+            ),
+            Divider(color: p.bordeSuave, height: 32),
+          ],
+        ],
+      ),
+    );
+  }
+}

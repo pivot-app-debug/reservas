@@ -2,6 +2,10 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-11-28 (marcador oficial, etapa 1)
+- Cada partido de un encuentro tiene su marcador: pantalla grande para proyectar, mesa de control (jams, relojes de periodo, jam y line-up, tiempos muertos, revisiones oficiales, puntos y lead), faltas por número con el código de WFTDA y caja de penalizaciones con su tiempo. Varias personas a la vez, sincronizado; «Deshacer» anula la última acción sin borrar nada.
+- Una falta nunca se duplica: si la caja sienta a alguien antes de que Faltas la anote, se completa la misma falta.
+
 ## 2026-11-28 (partidos, parte 4: otras ligas)
 - Desde Equipos del encuentro, los Pivots invitan a otras ligas que usan Pivot: a sus Pivots les llega el aviso, aceptan o rechazan desde la Bandeja («Torneos de otras ligas»), eligen qué equipo va y ven el horario y los resultados en vivo.
 - Para ligas que no usan Pivot: «Inscripción con enlace» (con cuota opcional) da un enlace para compartir; desde esa página se inscribe el equipo con su liga, contacto y cuántas personas van, y los Pivots reciben el aviso.
