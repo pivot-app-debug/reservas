@@ -2,6 +2,14 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-11-28 (partidos, parte 2: coaching)
+- «Modo partido» para el equipo técnico y el Bench, varias personas a la vez desde sus teléfonos (se sincroniza solo cada pocos segundos).
+- Antes: estrategia contra el rival, líneas armadas (jammer, pivot y blockers) y lo que funcionó, falló y la mejor pared del partido anterior del mismo equipo.
+- En vivo: marcador, periodo y jam; quién entra (o «Usar una línea»); botones grandes de +1 a +4 y −1 para cada equipo; lead; faltas por persona con el código de WFTDA y aviso cuando alguien llega a 6 y a 7 faltas.
+- Números: jams, puntos de jammer, leads y faltas por persona, y las paredes que dejan menos puntos al rival.
+- Después: qué funcionó, qué falló y el cansancio y rendimiento de cada persona.
+- Partidos: sin «Quizás».
+
 ## 2026-11-28 (partidos, parte 1)
 - En un evento «Partido», el equipo técnico (o un Pivot) abre la postulación: contra quién juegan, qué equipo juega, hasta cuándo postularse y el cupo del roster. Le llega el aviso al equipo.
 - Cada persona responde «Me postulo» o «No puedo» hasta la fecha límite (sin «Quizás»; «¿Cómo funciona un partido?» lo explica en el evento y al abrir la postulación); el día antes le llega un recordatorio a quien no respondió. Al cerrar, el equipo técnico recibe el aviso para armar el roster.

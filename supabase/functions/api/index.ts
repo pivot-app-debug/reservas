@@ -5281,6 +5281,125 @@ async function adminPartido(params: Record<string, any>): Promise<Record<string,
   return { exito: false, error: 'Acción desconocida.' };
 }
 
+// ─── Partidos, parte 2: coaching (Victor, 2026-11-28) ───────────────────────
+// Equipo técnico y Bench (varias personas a la vez): antes (estrategia y
+// líneas), durante (cada jam y las faltas) y después (qué funcionó, cansancio
+// y rendimiento). La app consulta cada pocos segundos para mantenerse al día.
+function _paredes(jams: any[]): { personas: string[]; jams: number; puntosRival: number; promedio: number }[] {
+  const g: Record<string, { personas: string[]; jams: number; puntosRival: number }> = {};
+  for (const j of jams) {
+    const personas = [j.pivot, ...(j.blockers ?? [])].filter(Boolean).map(String).sort();
+    if (personas.length < 2) continue;
+    const k = personas.join('|');
+    g[k] ??= { personas, jams: 0, puntosRival: 0 };
+    g[k].jams++;
+    g[k].puntosRival += Number(j.puntos_rival) || 0;
+  }
+  return Object.values(g).map((x) => ({ ...x, promedio: Math.round((x.puntosRival / x.jams) * 10) / 10 })).sort((a, b) => a.promedio - b.promedio || b.jams - a.jams);
+}
+
+async function partidoJuego(params: Record<string, any>): Promise<Record<string, any>> {
+  const gestor = await _gestorPartido(params);
+  if (!gestor) return { exito: false, error: 'Solo el equipo técnico o un Pivot.' };
+  const idEvento = String(params.idEvento ?? '').trim();
+  const { data: p } = await supabase.from('partidos').select('*').eq('id_evento', idEvento).maybeSingle();
+  if (!p) return { exito: false, error: 'Primero abre la postulación del partido.' };
+  const accion = String(params.accion ?? 'ver');
+  const datos = typeof params.datos === 'string' ? JSON.parse(params.datos || '{}') : (params.datos ?? {});
+  const ahora = new Date().toISOString();
+  const num = (x: any, def = 0) => (Number.isFinite(Number(x)) ? Math.trunc(Number(x)) : def);
+
+  if (accion === 'jam') {
+    const periodo = num(datos.periodo, 1), jam = num(datos.jam, 1);
+    if (periodo < 1 || periodo > 3 || jam < 1 || jam > 99) return { exito: false, error: 'Jam inválido.' };
+    const fila: Record<string, any> = { id_evento: idEvento, periodo, jam, actualizado_por: gestor, actualizado_en: ahora };
+    const c = datos.campos ?? {};
+    if ('jammer' in c) fila.jammer = c.jammer ? String(c.jammer) : null;
+    if ('pivot' in c) fila.pivot = c.pivot ? String(c.pivot) : null;
+    if ('blockers' in c) fila.blockers = (Array.isArray(c.blockers) ? c.blockers : []).map(String).slice(0, 4);
+    if ('lead' in c) fila.lead = c.lead === 'nuestro' || c.lead === 'rival' ? c.lead : null;
+    if ('nota' in c) fila.nota = c.nota ? String(c.nota).slice(0, 300) : null;
+    // Puntos como suma (dos teléfonos sumando a la vez no se pisan).
+    if ('sumar' in datos || 'sumarRival' in datos) {
+      const { data: ya } = await supabase.from('partido_jams').select('puntos, puntos_rival').eq('id_evento', idEvento).eq('periodo', periodo).eq('jam', jam).maybeSingle();
+      fila.puntos = Math.max(0, (ya?.puntos ?? 0) + num(datos.sumar));
+      fila.puntos_rival = Math.max(0, (ya?.puntos_rival ?? 0) + num(datos.sumarRival));
+    }
+    const { error } = await supabase.from('partido_jams').upsert(fila, { onConflict: 'liga_id,id_evento,periodo,jam' });
+    if (error) return { exito: false, error: 'No se pudo guardar: ' + error.message };
+  } else if (accion === 'borrarJam') {
+    await supabase.from('partido_jams').delete().eq('id_evento', idEvento).eq('periodo', num(datos.periodo, 1)).eq('jam', num(datos.jam, 1));
+  } else if (accion === 'falta') {
+    const codigo = String(datos.codigo ?? '').trim().toUpperCase().slice(0, 3);
+    const username = String(datos.username ?? '').trim();
+    if (!codigo || !username) return { exito: false, error: 'Falta la persona o el código.' };
+    const { error } = await supabase.from('partido_faltas').insert({ id_evento: idEvento, periodo: num(datos.periodo, 1), jam: num(datos.jam, 1), username, codigo, creado_por: gestor });
+    if (error) return { exito: false, error: 'No se pudo guardar: ' + error.message };
+  } else if (accion === 'quitarFalta') {
+    await supabase.from('partido_faltas').update({ borrada_en: ahora }).eq('id', String(datos.id ?? '')).eq('id_evento', idEvento);
+  } else if (accion === 'preparar') {
+    const fila: Record<string, any> = {};
+    if ('estrategia' in datos) fila.estrategia = String(datos.estrategia ?? '').slice(0, 4000);
+    if (Array.isArray(datos.lineas)) {
+      fila.lineas = datos.lineas.slice(0, 20).map((l: any) => ({
+        nombre: String(l?.nombre ?? '').slice(0, 40), jammer: l?.jammer ? String(l.jammer) : null, pivot: l?.pivot ? String(l.pivot) : null,
+        blockers: (Array.isArray(l?.blockers) ? l.blockers : []).map(String).slice(0, 4),
+      }));
+    }
+    if (Object.keys(fila).length) await supabase.from('partidos').update(fila).eq('id_evento', idEvento);
+  } else if (accion === 'cierre') {
+    await supabase.from('partidos').update({ cierre: { funciono: String(datos.funciono ?? '').slice(0, 4000), fallo: String(datos.fallo ?? '').slice(0, 4000), por: gestor, en: ahora } }).eq('id_evento', idEvento);
+    const personas = Array.isArray(datos.personas) ? datos.personas : [];
+    const n15 = (x: any) => (x == null || x === '' ? null : Math.max(1, Math.min(5, num(x))));
+    for (const x of personas.slice(0, 60)) {
+      await supabase.from('partido_personas').upsert(
+        { id_evento: idEvento, username: String(x.username), cansancio: n15(x.cansancio), rendimiento: n15(x.rendimiento), nota_post: x.nota ? String(x.nota).slice(0, 500) : null, actualizado_en: ahora },
+        { onConflict: 'liga_id,id_evento,username' },
+      );
+    }
+  } else if (accion !== 'ver') {
+    return { exito: false, error: 'Acción desconocida.' };
+  }
+
+  // Estado completo (la app lo pide cada pocos segundos).
+  const [{ data: personas }, { data: jams }, { data: faltas }] = await Promise.all([
+    supabase.from('partido_personas').select('username, en_roster, posiciones, suplente, cansancio, rendimiento, nota_post').eq('id_evento', idEvento),
+    supabase.from('partido_jams').select('periodo, jam, jammer, pivot, blockers, puntos, puntos_rival, lead, nota, actualizado_en').eq('id_evento', idEvento).order('periodo').order('jam'),
+    supabase.from('partido_faltas').select('id, periodo, jam, username, codigo, creado_en').eq('id_evento', idEvento).is('borrada_en', null).order('creado_en'),
+  ]);
+  const roster = (personas ?? []).filter((x: any) => x.en_roster);
+  const { data: fichas } = roster.length ? await supabase.from('equipo').select('username, nombre_derby, foto_perfil, numero_derby').in('username', roster.map((x: any) => x.username)) : { data: [] as any[] };
+  const ficha: Record<string, any> = {};
+  (fichas ?? []).forEach((f: any) => { ficha[f.username] = f; });
+
+  // Del partido anterior del mismo equipo: qué funcionó, qué falló y las mejores paredes.
+  let anterior: any = null;
+  const { data: ev } = await supabase.from('asistencias').select('fecha').eq('id_evento', idEvento).maybeSingle();
+  if (ev && accion === 'ver' && params.conAnterior !== 'false') {
+    let q = supabase.from('partidos').select('id_evento, rival, cierre').neq('id_evento', idEvento);
+    q = p.equipo ? q.eq('equipo', p.equipo) : q.is('equipo', null);
+    const { data: otros } = await q;
+    if ((otros ?? []).length) {
+      const { data: fechas } = await supabase.from('asistencias').select('id_evento, fecha').in('id_evento', otros!.map((o: any) => o.id_evento)).lt('fecha', ev.fecha).order('fecha', { ascending: false }).limit(1);
+      const f = (fechas ?? [])[0];
+      if (f) {
+        const o = otros!.find((x: any) => x.id_evento === f.id_evento);
+        const { data: jamsAnt } = await supabase.from('partido_jams').select('pivot, blockers, puntos_rival').eq('id_evento', f.id_evento);
+        anterior = { rival: o.rival, fecha: f.fecha, cierre: o.cierre ?? {}, paredes: _paredes(jamsAnt ?? []).slice(0, 3) };
+      }
+    }
+  }
+  return {
+    exito: true, ahora,
+    partido: { rival: p.rival, cupo: p.cupo, estrategia: p.estrategia ?? '', lineas: p.lineas ?? [], cierre: p.cierre ?? {} },
+    roster: roster.map((x: any) => ({
+      username: x.username, nombre: ficha[x.username]?.nombre_derby || x.username, foto: ficha[x.username]?.foto_perfil ?? '', numero: ficha[x.username]?.numero_derby ?? '',
+      posiciones: x.posiciones ?? [], suplente: x.suplente === true, cansancio: x.cansancio, rendimiento: x.rendimiento, nota: x.nota_post ?? '',
+    })),
+    jams: jams ?? [], faltas: faltas ?? [], anterior,
+  };
+}
+
 /** Cierre de postulaciones, último día para postularse y asistencia del roster. */
 async function _cronPartidos(): Promise<void> {
   const ahora = Date.now();
@@ -14855,6 +14974,7 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
       case 'getPartido':                      return json(await getPartido(params));
       case 'partidoResponder':                return json(await partidoResponder(params));
       case 'adminPartido':                    return json(await adminPartido(params));
+      case 'partidoJuego':                    return json(await partidoJuego(params));
       case 'superReglamento':                 return json(await superReglamento(params));
       case 'getMiCoach':                      return json(await getMiCoach(params));
       case 'adminCoaches':                    return json(await adminCoaches(params));

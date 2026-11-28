@@ -11,6 +11,7 @@ import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'eventos_repo.dart';
 import 'modelos.dart' show Evento;
+import 'partido_juego.dart' show PartidoCoachingScreen;
 import 'widgets_comunes.dart' show AvatarPersona, Etiqueta;
 
 /// Partidos del equipo, parte 1 (Victor, 2026-11-28; solo roller derby): en un
@@ -333,6 +334,17 @@ class _PartidoEnEventoState extends State<PartidoEnEvento> {
               style: TextStyle(fontSize: 13.5, color: p.textoSecundario, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 10),
+            // Coaching del partido (parte 2): antes, en vivo, números y después.
+            if (d.roster.isNotEmpty) ...[
+              FilledButton.tonalIcon(
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                onPressed: () =>
+                    SubAjustes.abrir<void>(context, PartidoCoachingScreen(sesion: s, evento: widget.evento, pestana: widget.evento.yaEmpezo ? 1 : 0)),
+                icon: const Icon(Icons.sports_score_rounded),
+                label: const Text('Modo partido: estrategia, jams y faltas'),
+              ),
+              const SizedBox(height: 8),
+            ],
             Row(
               children: [
                 Expanded(
