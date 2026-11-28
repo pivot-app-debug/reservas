@@ -41,6 +41,72 @@ class Falta {
   final String codigo, nombre, en, seccion, senal, nota;
 }
 
+/// Un cambio del reglamento oficial de WFTDA (texto en inglés).
+class CambioWftda {
+  CambioWftda(Map m)
+    : clave = '${m['clave']}',
+      tipo = '${m['tipo']}',
+      num = '${m['num'] ?? ''}',
+      titulo = '${m['titulo'] ?? ''}',
+      antes = '${m['antes'] ?? ''}',
+      despues = '${m['despues'] ?? ''}';
+  final String clave, tipo, num, titulo, antes, despues;
+  bool get esRegla => clave.startsWith('R:');
+  bool get esCaso => clave.startsWith('C:');
+}
+
+class VersionWftda {
+  VersionWftda(Map m)
+    : id = '${m['id']}',
+      fecha = DateTime.tryParse('${m['fecha']}') ?? DateTime.now(),
+      edicion = '${m['edicion'] ?? ''}',
+      edicionAnterior = '${m['edicionAnterior'] ?? ''}',
+      total = (m['total'] as num?)?.toInt() ?? 0,
+      traducido = m['traducido'] == true,
+      cambios = [for (final c in (m['cambios'] as List? ?? const [])) CambioWftda(c as Map)];
+  final String id, edicion, edicionAnterior;
+  final DateTime fecha;
+  final int total;
+  final bool traducido;
+  final List<CambioWftda> cambios;
+
+  /// «20250101» → «2025».
+  String get nombre => edicion.length >= 4 ? 'edición ${edicion.substring(0, 4)}' : 'versión nueva';
+}
+
+/// Diferencia palabra por palabra: (texto, -1 quitado | 0 igual | 1 nuevo).
+List<(String, int)> diferenciaPalabras(String antes, String despues) {
+  final a = antes.split(RegExp(r'(?<=\s)')), b = despues.split(RegExp(r'(?<=\s)'));
+  if (a.length * b.length > 400000) return [(antes, -1), (despues, 1)];
+  final n = a.length, m = b.length;
+  final t = List.generate(n + 1, (_) => List.filled(m + 1, 0));
+  for (var i = n - 1; i >= 0; i--) {
+    for (var j = m - 1; j >= 0; j--) {
+      t[i][j] = a[i] == b[j] ? t[i + 1][j + 1] + 1 : (t[i + 1][j] >= t[i][j + 1] ? t[i + 1][j] : t[i][j + 1]);
+    }
+  }
+  final out = <(String, int)>[];
+  void sumar(String x, int k) => out.isNotEmpty && out.last.$2 == k ? out[out.length - 1] = (out.last.$1 + x, k) : out.add((x, k));
+  var i = 0, j = 0;
+  while (i < n && j < m) {
+    if (a[i] == b[j]) {
+      sumar(a[i++], 0);
+      j++;
+    } else if (t[i + 1][j] >= t[i][j + 1]) {
+      sumar(a[i++], -1);
+    } else {
+      sumar(b[j++], 1);
+    }
+  }
+  while (i < n) {
+    sumar(a[i++], -1);
+  }
+  while (j < m) {
+    sumar(b[j++], 1);
+  }
+  return out;
+}
+
 class ParteReglamento {
   ParteReglamento(this.id, this.titulo, this.subtitulo, this.secciones);
   final String id, titulo, subtitulo;
@@ -304,6 +370,16 @@ class ReglamentoRepo {
 
   /// Fecha del aviso «WFTDA actualizó las reglas» (solo para el equipo de Pivot).
   static final avisoWftda = ValueNotifier<String?>(null);
+
+  /// Versiones nuevas del reglamento de WFTDA de los últimos meses.
+  static final cambios = ValueNotifier<List<VersionWftda>>(const []);
+
+  /// Números de regla que cambiaron en la última versión (marca «Nuevo»).
+  static Set<String> get reglasNuevas => {
+    for (final v in cambios.value.take(1))
+      for (final c in v.cambios)
+        if (c.esRegla && c.num.isNotEmpty) c.num,
+  };
   static Future<void>? _cargando;
   static const _clave = 'reglamento.json';
 
@@ -324,6 +400,7 @@ class ReglamentoRepo {
     try {
       final r = await s.api.get('getReglamento', {'version': datos.value?.version, if (s.adminToken != null) 'adminToken': s.adminToken});
       avisoWftda.value = (r['wftda'] as Map?)?['fecha']?.toString();
+      cambios.value = [for (final v in (r['cambios'] as List? ?? const [])) VersionWftda(v as Map)];
       final nuevo = r['reglamento'];
       if (nuevo is Map<String, dynamic>) {
         final texto = jsonEncode(nuevo);

@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../ajustes/componentes.dart' show SubAjustes;
+import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'reglamento_datos.dart';
@@ -238,6 +239,10 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
             child: fecha == null ? const SizedBox(width: double.infinity) : _avisoWftda(context, fecha, p),
           ),
         ),
+        ValueListenableBuilder<List<VersionWftda>>(
+          valueListenable: ReglamentoRepo.cambios,
+          builder: (context, versiones, _) => versiones.isEmpty ? const SizedBox.shrink() : _tarjetaCambios(context, versiones.first, p),
+        ),
         ValueListenableBuilder<String?>(
           valueListenable: ReglamentoRepo.ultima,
           builder: (context, id, _) {
@@ -319,6 +324,53 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
             style: TextStyle(fontSize: 12, color: p.textoSecundario),
           ),
       ],
+    );
+  }
+
+  Widget _tarjetaCambios(BuildContext context, VersionWftda v, PivotPaleta p) {
+    final reglas = v.cambios.where((c) => c.esRegla).length;
+    final casos = v.cambios.where((c) => c.esCaso).length;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      color: p.suave,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        side: BorderSide(color: p.marca, width: 1.5),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        onTap: () => SubAjustes.abrir(context, CambiosReglamentoScreen(sesion: widget.sesion, version: v)),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Icon(Icons.new_releases_rounded, color: p.marcaTexto, size: 30),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Qué cambió en el reglamento',
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: p.sobreSuave),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      [
+                        'WFTDA publicó la ${v.nombre} el ${Fechas.corta(v.fecha)}',
+                        if (reglas > 0) '$reglas ${reglas == 1 ? 'regla' : 'reglas'}',
+                        if (casos > 0) '$casos ${casos == 1 ? 'escenario' : 'escenarios'}',
+                      ].join(' · '),
+                      style: TextStyle(color: p.sobreSuave, fontSize: 13.5),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: p.sobreSuave),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -595,7 +647,14 @@ class ParteReglamentoScreen extends StatelessWidget {
                   ListTile(
                     dense: s.nivel > minimo + 1,
                     contentPadding: EdgeInsets.only(left: 4.0 + (s.nivel - minimo - 1) * 18, right: 4),
-                    title: Text(s.completo, style: TextStyle(fontWeight: s.nivel == minimo + 1 ? FontWeight.w600 : FontWeight.w400)),
+                    title: Row(
+                      children: [
+                        Flexible(
+                          child: Text(s.completo, style: TextStyle(fontWeight: s.nivel == minimo + 1 ? FontWeight.w600 : FontWeight.w400)),
+                        ),
+                        if (s.parte == 'reglas' && ReglamentoRepo.reglasNuevas.contains(s.num)) const PastillaNuevo(),
+                      ],
+                    ),
                     trailing: Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
                     onTap: () => SubAjustes.abrir(context, SeccionReglamentoScreen(sesion: sesion, id: s.id)),
                   ),
@@ -686,10 +745,22 @@ class _SeccionReglamentoScreenState extends State<SeccionReglamentoScreen> {
               padding: EdgeInsets.fromLTRB(18, 6, 18, 32 + MediaQuery.paddingOf(context).bottom),
               children: [
                 if (sec.num.isNotEmpty)
-                  Text(
-                    'Sección ${sec.num}',
-                    style: TextStyle(color: p.marcaTexto, fontWeight: FontWeight.w700, fontSize: 13.5),
+                  Row(
+                    children: [
+                      Text(
+                        'Sección ${sec.num}',
+                        style: TextStyle(color: p.marcaTexto, fontWeight: FontWeight.w700, fontSize: 13.5),
+                      ),
+                      if (sec.parte == 'reglas' && ReglamentoRepo.reglasNuevas.contains(sec.num)) const PastillaNuevo(),
+                    ],
                   ),
+                if (sec.parte == 'reglas' && ReglamentoRepo.reglasNuevas.contains(sec.num))
+                  for (final v in ReglamentoRepo.cambios.value.take(1))
+                    for (final c in v.cambios.where((c) => c.esRegla && c.num == sec.num))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: TarjetaCambio(sesion: s, cambio: c, traducido: v.traducido, conBoton: false),
+                      ),
                 Text(sec.titulo, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.2)),
                 const SizedBox(height: 14),
                 if (sec.md.isNotEmpty) TextoRegla(sec.md, alAbrir: (e) => _enlace(context, r, e)),
@@ -1274,6 +1345,157 @@ class _AprenderReglamentoScreenState extends State<AprenderReglamentoScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// «Nuevo»: la regla cambió en la última versión de WFTDA.
+class PastillaNuevo extends StatelessWidget {
+  const PastillaNuevo({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Container(
+      margin: const EdgeInsets.only(left: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(color: p.marca, borderRadius: BorderRadius.circular(99)),
+      child: Text(
+        'Nuevo',
+        style: TextStyle(color: p.sobreMarca, fontSize: 11.5, fontWeight: FontWeight.w800),
+      ),
+    );
+  }
+}
+
+/// Qué cambió en una versión del reglamento de WFTDA.
+class CambiosReglamentoScreen extends StatelessWidget {
+  const CambiosReglamentoScreen({super.key, required this.sesion, required this.version});
+  final Sesion sesion;
+  final VersionWftda version;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final v = version;
+    final grupos = <(String, List<CambioWftda>)>[
+      ('REGLAS', v.cambios.where((c) => c.esRegla).toList()),
+      ('LIBRO DE CASOS', v.cambios.where((c) => c.esCaso).toList()),
+      ('GLOSARIO', v.cambios.where((c) => !c.esRegla && !c.esCaso).toList()),
+    ];
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Qué cambió', style: TextStyle(fontWeight: FontWeight.w800)),
+      ),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(16, 4, 16, 32 + MediaQuery.paddingOf(context).bottom),
+        children: [
+          Text(
+            'WFTDA publicó la ${v.nombre} el ${Fechas.corta(v.fecha)}: ${v.total} ${v.total == 1 ? 'cambio' : 'cambios'}.',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+            child: Text(
+              v.traducido
+                  ? 'Los cambios ya están traducidos en el reglamento. Aquí ves el texto oficial en inglés: tachado lo que salió y resaltado lo nuevo.'
+                  : 'Texto oficial de WFTDA en inglés: tachado lo que salió y resaltado lo nuevo. La traducción al español llega al reglamento en unos días.',
+              style: TextStyle(color: p.sobreSuave),
+            ),
+          ),
+          for (final (titulo, lista) in grupos)
+            if (lista.isNotEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(2, 18, 2, 4),
+                child: Text(
+                  titulo,
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
+                ),
+              ),
+              for (final c in lista) TarjetaCambio(sesion: sesion, cambio: c, traducido: v.traducido),
+            ],
+          if (v.total > v.cambios.length)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text('Se muestran ${v.cambios.length} de ${v.total} cambios.', style: TextStyle(color: p.textoSecundario)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class TarjetaCambio extends StatelessWidget {
+  const TarjetaCambio({super.key, required this.sesion, required this.cambio, required this.traducido, this.conBoton = true});
+  final Sesion sesion;
+  final CambioWftda cambio;
+  final bool traducido;
+  final bool conBoton;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final c = cambio;
+    final tipo = switch (c.tipo) {
+      'nuevo' => 'Nuevo',
+      'quitado' => 'Se quitó',
+      _ => 'Cambió',
+    };
+    final partes = diferenciaPalabras(c.antes, c.despues);
+    final regla = c.esRegla ? ReglamentoRepo.datos.value?.reglaPorNumero(c.num) : null;
+    return Card(
+      margin: const EdgeInsets.only(top: 8),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(color: c.tipo == 'quitado' ? p.bordeSuave : p.marca, borderRadius: BorderRadius.circular(99)),
+                  child: Text(
+                    tipo,
+                    style: TextStyle(color: c.tipo == 'quitado' ? p.texto : p.sobreMarca, fontSize: 11.5, fontWeight: FontWeight.w800),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(c.esRegla && c.num.isNotEmpty ? '${c.num}. ${c.titulo}' : c.titulo, style: const TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text.rich(
+              TextSpan(
+                style: TextStyle(fontSize: 14.5, height: 1.45, color: p.texto),
+                children: [
+                  for (final (t, k) in partes)
+                    TextSpan(
+                      text: t,
+                      style: switch (k) {
+                        -1 => TextStyle(decoration: TextDecoration.lineThrough, decorationColor: p.marcaTexto, color: p.textoSecundario),
+                        1 => TextStyle(backgroundColor: p.suave, color: p.sobreSuave, fontWeight: FontWeight.w700),
+                        _ => null,
+                      },
+                    ),
+                ],
+              ),
+              maxLines: 30,
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (conBoton && regla != null)
+              TextButton.icon(
+                onPressed: () => SubAjustes.abrir(context, SeccionReglamentoScreen(sesion: sesion, id: regla.id)),
+                icon: const Icon(Icons.menu_book_rounded),
+                label: Text(traducido ? 'Ver la regla ${regla.num} en español' : 'Ver la regla ${regla.num}'),
+              ),
+          ],
+        ),
       ),
     );
   }

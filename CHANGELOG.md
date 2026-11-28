@@ -2,6 +2,10 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-11-28 (reglamento al día con WFTDA)
+- Pivot revisa cada día el reglamento oficial de WFTDA en inglés (reglas, libro de casos y glosario). Si WFTDA publica cambios, toda la liga recibe un aviso y arriba del Reglamento aparece «Qué cambió en el reglamento», con cada cambio: tachado lo que salió y resaltado lo nuevo. Las reglas que cambiaron llevan «Nuevo».
+- Una tarea programada semanal traduce los cambios al español con el estilo del documento (o usa la traducción oficial si WFTDA la publica) y los pasa al documento del reglamento; la app los toma sola al día siguiente.
+
 ## 2026-11-28 (partidos, parte 2: coaching)
 - «Modo partido» para el equipo técnico y el Bench, varias personas a la vez desde sus teléfonos (se sincroniza solo cada pocos segundos).
 - Antes: estrategia contra el rival, líneas armadas (jammer, pivot y blockers) y lo que funcionó, falló y la mejor pared del partido anterior del mismo equipo.

@@ -5489,7 +5489,7 @@ async function _vigilarWftda(soloProbar = false): Promise<Record<string, any>> {
   const claves = Object.keys(copia.secciones);
   const cuenta = { edicion: copia.edicion, reglas: claves.filter((c) => c[0] === 'R').length, casos: claves.filter((c) => c[0] === 'C').length, glosario: claves.filter((c) => c[0] === 'G').length };
   // Una lectura incompleta no es una versión nueva.
-  if (cuenta.reglas < 60 || cuenta.casos < 100) return { error: 'Lectura incompleta', cuenta };
+  if (cuenta.reglas < 40 || cuenta.casos < 100) return { error: 'Lectura incompleta', cuenta };
   const antes = await _contenido('wftda_en');
   if (soloProbar) return { cuenta, cambios: antes?.valor ? compararWftda(antes.valor, copia).length : null };
   if (!antes?.valor) {

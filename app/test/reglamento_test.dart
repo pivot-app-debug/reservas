@@ -31,4 +31,11 @@ void main() {
     expect(con, greaterThan(20));
     expect(sin, greaterThan(20));
   });
+
+  test('diferencia palabra por palabra', () {
+    final d = diferenciaPalabras('A Jam can last up to two minutes.', 'A Jam can last up to three minutes.');
+    expect(d.where((x) => x.$2 == -1).map((x) => x.$1.trim()), ['two']);
+    expect(d.where((x) => x.$2 == 1).map((x) => x.$1.trim()), ['three']);
+    expect(d.map((x) => x.$1).where((_) => true).join().contains('A Jam can last up to'), isTrue);
+  });
 }
