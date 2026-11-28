@@ -95,7 +95,7 @@ class _EditarEventoScreenState extends State<EditarEventoScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => _HojaLugares(lugares: _lugares, actual: _lugar, alAgregar: _agregarLugar),
+      builder: (_) => _HojaLugares(lugares: _lugares, actual: _lugar, alAgregar: _agregarLugar, alEditar: _editarLugar),
     );
     if (elegido != null && mounted) setState(() => _lugar = elegido);
   }
@@ -105,6 +105,30 @@ class _EditarEventoScreenState extends State<EditarEventoScreen> {
     if (nuevo == null) return null;
     await _cargarLugares();
     return (nuevo['lugar'] ?? '').toString();
+  }
+
+  /// Corrige nombre o ubicación del lugar (Victor, 2026-11-28). Se guarda al
+  /// momento en la lista de la liga y en los eventos de hoy en adelante.
+  Future<String?> _editarLugar(BuildContext hoja) async {
+    final antes = _lugar;
+    final mapa = _lugares?.where((l) => l.nombre == antes && l.mapsUrl.isNotEmpty).firstOrNull?.mapsUrl ?? (antes == _ev.lugar ? _ev.mapsUrl : '');
+    final nav = Navigator.of(hoja), aviso = ScaffoldMessenger.of(context);
+    final nuevo = await nav.push<Map<String, dynamic>>(
+      MaterialPageRoute(
+        builder: (_) => NuevoLugarScreen(repo: widget.repo, guardar: false, nombreInicial: antes, mapaInicial: mapa),
+      ),
+    );
+    if (nuevo == null) return null;
+    final nombre = '${nuevo['lugar'] ?? ''}'.trim();
+    try {
+      await widget.repo.editarLugar(antes: antes, nombre: nombre, mapa: '${nuevo['google_maps'] ?? ''}');
+      aviso.showSnackBar(const SnackBar(content: Text('Lugar actualizado en la lista y en los próximos eventos que lo usan.')));
+    } catch (e) {
+      aviso.showSnackBar(SnackBar(content: Text('No se pudo actualizar el lugar: $e')));
+      return null;
+    }
+    await _cargarLugares();
+    return nombre;
   }
 
   Future<void> _guardar() async {
@@ -326,10 +350,10 @@ class _EditarEventoScreenState extends State<EditarEventoScreen> {
 
 /// Hoja para elegir lugar: buscador + lista (el actual marcado) + "Agregar lugar".
 class _HojaLugares extends StatefulWidget {
-  const _HojaLugares({required this.lugares, required this.actual, required this.alAgregar});
+  const _HojaLugares({required this.lugares, required this.actual, required this.alAgregar, required this.alEditar});
   final List<Lugar>? lugares;
   final String actual;
-  final Future<String?> Function(BuildContext hoja) alAgregar;
+  final Future<String?> Function(BuildContext hoja) alAgregar, alEditar;
 
   @override
   State<_HojaLugares> createState() => _HojaLugaresState();
@@ -362,6 +386,24 @@ class _HojaLugaresState extends State<_HojaLugares> {
               controller: scroll,
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
               children: [
+                if (widget.actual.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), alignment: Alignment.centerLeft),
+                      onPressed: () async {
+                        final nav = Navigator.of(context);
+                        final nuevo = await widget.alEditar(context);
+                        if (nuevo != null && nuevo.isNotEmpty) nav.pop(nuevo);
+                      },
+                      icon: const Icon(Icons.edit_location_alt_outlined),
+                      label: Text(
+                        (widget.lugares?.where((l) => l.nombre == widget.actual && l.mapsUrl.isNotEmpty).isEmpty ?? true)
+                            ? 'Agregar la ubicación de «${widget.actual}»'
+                            : 'Editar «${widget.actual}» (nombre o mapa)',
+                      ),
+                    ),
+                  ),
                 for (final n in lista)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),

@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 ## 2026-11-28 (lugar de fiestas y eventos sociales)
 - Se puede editar el lugar de una fiesta (nombre y ubicación en el mapa) desde «¿Dónde será?» → «Editar». Pueden quien la creó, los Pivots y los encargados con permiso de fecha, hora y lugar.
+- En cualquier otro evento, los Pivots corrigen el nombre o el mapa de un lugar desde «Editar evento» → Lugar → «Editar»; el cambio queda en la lista de lugares y en los próximos eventos que lo usan.
 
 ## 2026-11-28 (marcador oficial, etapa 4: statsbook)
 - Statsbook de WFTDA: se sube una vez la plantilla en blanco y, al terminar el partido, Pivot la llena con rosters, faltas, puntos por pasada, line-ups y relojes para enviarla a los equipos o guardarla.

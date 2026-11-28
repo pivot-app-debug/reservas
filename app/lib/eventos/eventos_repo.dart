@@ -717,6 +717,18 @@ class EventosRepo extends ChangeNotifier {
   /// hasta que se use para crear un evento.
   /// Sin tipo (Victor, 2026-11-20): un lugar sirve para cualquier evento. La
   /// ubicación es opcional y se puede agregar después.
+  /// Corrige un lugar en todas partes (Victor, 2026-11-28): la lista de la
+  /// liga (todas sus reglas) y los eventos de hoy en adelante que lo usan.
+  Future<void> editarLugar({required String antes, required String nombre, required String mapa}) async {
+    _adminToken;
+    final viejo = Uri.encodeComponent(antes);
+    final cambio = <String, Object?>{'google_maps': mapa.trim().isEmpty ? null : mapa.trim()};
+    await _api.restPatch('venues?lugar=eq.$viejo', {...cambio, 'lugar': nombre.trim()});
+    await _api.restPatch('asistencias?donde=eq.$viejo&fecha=gte.${Fechas.iso(Fechas.hoy())}', {...cambio, 'donde': nombre.trim()});
+    _lugares = null;
+    await cargar(forzar: true);
+  }
+
   Future<Map<String, dynamic>> crearLugar({required String nombre, String mapsUrl = '', String? video}) async {
     _adminToken;
     final fila = await _api.restPostDevolver('venues', {
