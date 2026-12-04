@@ -493,6 +493,21 @@ class Sesion extends ChangeNotifier {
     await cerrar(avisarBackend: false);
   }
 
+  // ─── Varias ligas (Victor, 2026-12-04) ─────────────────────────────────
+
+  /// Tus ligas: id, nombre, logo, ciudad, usuario y si es la actual.
+  Future<List<Map<String, dynamic>>> misLigas() async {
+    final r = _ok(await api.post('misLigas', {}), 'No se pudieron cargar tus ligas.');
+    return [for (final l in (r['ligas'] as List? ?? const [])) Map<String, dynamic>.from(l as Map)];
+  }
+
+  /// Entra a otra de tus ligas sin cerrar sesión (cada liga tiene tu ficha).
+  Future<void> cambiarLiga(String ligaId) async {
+    final r = _ok(await api.post('cambiarLiga', {'liga': ligaId}), 'No se pudo cambiar de liga.');
+    if (r['token'] == null) throw ApiException('No se pudo cambiar de liga.');
+    await _guardar(r);
+  }
+
   void _aplicar(Map<String, dynamic> res) {
     if (res['datos'] is Map<String, dynamic>) datos = res['datos'] as Map<String, dynamic>;
     esAdmin = res['esAdmin'] == true;

@@ -17,6 +17,7 @@ import 'componentes.dart';
 import 'excepciones_panel.dart';
 import 'datos_screens.dart';
 import 'cuenta.dart';
+import 'mis_ligas.dart';
 import 'identidad_screen.dart';
 import 'privacidad_screen.dart';
 import 'salud_screen.dart';
@@ -246,6 +247,15 @@ class _AjustesScreenState extends State<AjustesScreen> {
                     ),
                   // Dejar de ser entrenadorx está solo en Entreno (Victor, 2026-11-27).
                   if (conFicha && sesion.coachEstado != 'aprobado') FilaSerCoach(sesion: sesion),
+                  // Varias ligas por cuenta (Victor, 2026-12-04).
+                  if (conFicha)
+                    FilaAjuste(
+                      icono: Icons.swap_horiz_rounded,
+                      seccion: 'cuenta',
+                      titulo: 'Mis ligas',
+                      valor: 'Cambiar de liga o sumarte a otra',
+                      alTocar: () => SubAjustes.abrir(context, MisLigasScreen(sesion: sesion)),
+                    ),
                   FilaAjuste(
                     icono: Icons.manage_accounts_rounded,
                     seccion: 'cuenta',

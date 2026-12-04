@@ -347,7 +347,7 @@ for (const [area, acciones] of Object.entries({
 async function _areasDe(email: string): Promise<string[]> {
   const e = String(email ?? '').toLowerCase();
   if (!e) return [];
-  if (e === ADMIN_PRINCIPAL.toLowerCase() || e === _EMAIL_SISTEMA) return AREAS_PIVOT;
+  if ((e === ADMIN_PRINCIPAL.toLowerCase() && _ligaEnCurso() === LIGA_QUINDES) || e === _EMAIL_SISTEMA) return AREAS_PIVOT;
   const { data } = await supabase.from('admins').select('areas').ilike('email', e).maybeSingle();
   if (!data) return [];
   return Array.isArray(data.areas) ? data.areas.filter((a: string) => AREAS_PIVOT.includes(a)) : AREAS_PIVOT;
@@ -360,7 +360,8 @@ function _soloSociales(areas: string[]): boolean {
 
 async function _esAdmin(email: string): Promise<boolean> {
   if (!email) return false;
-  if (email.toLowerCase() === ADMIN_PRINCIPAL.toLowerCase()) return true;
+  // El Pivot principal lo es solo en Quindes: con varias ligas puede ser jugador en otra (2026-12-04).
+  if (email.toLowerCase() === ADMIN_PRINCIPAL.toLowerCase() && _ligaEnCurso() === LIGA_QUINDES) return true;
   const { data } = await supabase.from('admins').select('email').ilike('email', email).maybeSingle();
   return !!data;
 }
@@ -759,7 +760,8 @@ async function verificarCodigoCorreo(params: Record<string, any>): Promise<Recor
     return { valido: false, noRegistrado: true, email, registroToken: await _tokenRegistro(email) };
   }
   const token = await _crearToken(row.username);
-  const out: Record<string, any> = { valido: true, token, nombre: row.username, datos: getDatosCompletos(row) };
+  // Correo verificado: también sirve para crear otra liga con esta cuenta (varias ligas, 2026-12-04).
+  const out: Record<string, any> = { valido: true, token, nombre: row.username, datos: getDatosCompletos(row), registroToken: await _tokenRegistro(email) };
   if (esAdmin) { out.esAdmin = true; out.adminToken = await _crearAdminToken(email); }
   return out;
 }
@@ -2028,11 +2030,14 @@ async function inscribirPersona(params: Record<string, any>): Promise<Record<str
   // Verificar duplicados
   const { data: emailExiste } = await supabase.from('equipo').select('username').ilike('email', email).maybeSingle();
   if (emailExiste) return { exito: false, error: 'Este correo ya está registrado.' };
-  const { data: nombreExiste } = await supabase.from('equipo').select('username').ilike('username', nombre).maybeSingle();
-  if (nombreExiste) return { exito: false, error: 'Este nombre de usuario ya está en uso.' };
+  // Usuarios únicos en todo Pivot (llave de `equipo`); antes solo se miraba esta liga.
+  const { data: nombreExiste } = await supabaseServicio.from('equipo').select('username').ilike('username', nombre).limit(1);
+  if ((nombreExiste ?? []).length) return { exito: false, error: 'Este nombre de usuario ya está en uso en Pivot. Prueba con otro, por ejemplo agregando tu ciudad.' };
+  // Varias ligas (2026-12-04): hasta 3 por cuenta.
+  if ((await _fichasDeCorreo(email)).length >= MAX_LIGAS_CUENTA) return { exito: false, error: `Tu cuenta ya está en ${MAX_LIGAS_CUENTA} ligas, el máximo por ahora.` };
 
   const row: Record<string, any> = {
-    username: nombre, email, pronombres, prefijo, telefono,
+    username: nombre, email, pronombres, prefijo, telefono, cuenta_id: await _cuentaDe(email),
     necesita_patines: necesitaPatines, talla, necesita_protecciones: necesitaProtecciones,
     equipo_liga: await _equipoLigaDesdeLegado(necesitaPatines, talla, necesitaProtecciones),
     // Clase gratis de bienvenida, si la liga la usa (Victor, 2026-11-16).
@@ -2144,8 +2149,9 @@ async function inscribirPersonaExpress(params: Record<string, any>): Promise<Rec
     telefonoYaUso = !!mismos?.length;
   }
 
-  const { data: nombreExiste } = await supabase.from('equipo').select('username').ilike('username', nombre).maybeSingle();
-  if (nombreExiste) return { exito: false, error: 'Este nombre de usuario ya está en uso.' };
+  // Usuarios únicos en todo Pivot (llave de `equipo`); antes solo se miraba esta liga.
+  const { data: nombreExiste } = await supabaseServicio.from('equipo').select('username').ilike('username', nombre).limit(1);
+  if ((nombreExiste ?? []).length) return { exito: false, error: 'Este nombre de usuario ya está en uso en Pivot. Prueba con otro, por ejemplo agregando tu ciudad.' };
 
   const row: Record<string, any> = {
         username: nombre, email: '', pronombres, prefijo: telCrudo.startsWith('+') ? '+' : '', telefono: telCrudo.replace('+', ''),
@@ -4946,6 +4952,68 @@ async function verificarNombreLiga(params: Record<string, any>): Promise<Record<
   return { exito: true, existe: (data ?? []).length > 0, ligas: (data ?? []).map((l: any) => ({ nombre: l.nombre, ciudad: l.ciudad ?? '', pais: l.pais ?? '', logo: l.logo ?? '' })) };
 }
 
+// ─── Varias ligas por cuenta (Victor, 2026-12-04; claude/diseno-varias-ligas.md) ───
+const MAX_LIGAS_CUENTA = 3;
+
+/** Cuenta del correo (la crea si no existe). */
+async function _cuentaDe(email: string): Promise<string | null> {
+  const e = String(email ?? '').trim().toLowerCase();
+  if (!e.includes('@')) return null;
+  const { data: ya } = await supabaseServicio.from('cuentas').select('id').ilike('email', e).maybeSingle();
+  if (ya?.id) return ya.id;
+  const { data: nueva } = await supabaseServicio.from('cuentas').insert({ email: e }).select('id').maybeSingle();
+  return nueva?.id ?? (await supabaseServicio.from('cuentas').select('id').ilike('email', e).maybeSingle()).data?.id ?? null;
+}
+
+/** Fichas activas de un correo en todas las ligas. */
+async function _fichasDeCorreo(email: string): Promise<{ liga_id: string; username: string }[]> {
+  const e = String(email ?? '').trim().toLowerCase();
+  if (!e.includes('@')) return [];
+  const { data } = await supabaseServicio.from('equipo').select('liga_id, username, estado_miembro').ilike('email', e).is('eliminado_en', null);
+  return (data ?? []).filter((f: any) => !_estaArchivado(f));
+}
+
+/** ¿Este correo ya creó una liga? */
+async function _creoLiga(email: string): Promise<boolean> {
+  const { data } = await supabaseServicio.from('ligas').select('id').ilike('creada_por', String(email ?? '').trim()).limit(1);
+  return (data ?? []).length > 0;
+}
+
+/** Tus ligas (para «Cambiar de liga»). */
+async function misLigas(params: Record<string, any>): Promise<Record<string, any>> {
+  const yo = await _validarToken(String(params.token ?? ''));
+  if (!yo) return { exito: false, error: 'Sesión inválida.' };
+  const { data: fila } = await supabase.from('equipo').select('email').eq('username', yo).maybeSingle();
+  const fichas = await _fichasDeCorreo(String(fila?.email ?? ''));
+  const ids = [...new Set(fichas.map((f) => f.liga_id))];
+  const { data: ligas } = ids.length ? await supabaseServicio.from('ligas').select('id, nombre, logo, ciudad, pais').in('id', ids) : { data: [] as any[] };
+  const actual = _ligaEnCurso();
+  return {
+    exito: true, max: MAX_LIGAS_CUENTA,
+    ligas: fichas.map((f) => {
+      const l = (ligas ?? []).find((x: any) => x.id === f.liga_id) ?? {};
+      return { id: f.liga_id, nombre: l.nombre ?? '', logo: l.logo ?? '', ciudad: l.ciudad ?? '', pais: l.pais ?? '', usuario: f.username, actual: f.liga_id === actual };
+    }).sort((a, b) => (a.actual === b.actual ? a.nombre.localeCompare(b.nombre) : a.actual ? -1 : 1)),
+  };
+}
+
+/** Entra a otra de tus ligas sin volver a iniciar sesión: sesión nueva en esa liga. */
+async function cambiarLiga(params: Record<string, any>): Promise<Record<string, any>> {
+  const yo = await _validarToken(String(params.token ?? ''));
+  if (!yo) return { exito: false, error: 'Sesión inválida.' };
+  const { data: fila } = await supabase.from('equipo').select('email').eq('username', yo).maybeSingle();
+  const destino = String(params.liga ?? '');
+  const ficha = (await _fichasDeCorreo(String(fila?.email ?? ''))).find((f) => f.liga_id === destino);
+  if (!ficha) return { exito: false, error: 'No tienes una ficha en esa liga.' };
+  const cliente = await _clienteDeLiga(destino);
+  return await _alsLiga.run({ cliente, ligaId: destino }, async () => {
+    const row = await _getEquipoRow(ficha.username);
+    if (!row) return { exito: false, error: 'No se encontró tu ficha en esa liga.' };
+    const token = await _crearToken(row.username);
+    return _adjuntarAdmin({ exito: true, valido: true, token, nombre: row.username, datos: getDatosCompletos(row) }, row);
+  });
+}
+
 /** ¿Ese correo ya tiene cuenta en Pivot (en cualquier liga, como persona o como Pivot)? */
 async function _correoConCuenta(email: string): Promise<boolean> {
   if (!email) return false;
@@ -4965,7 +5033,12 @@ async function revisarCorreoNuevaLiga(params: Record<string, any>): Promise<Reco
     email = String(info.email ?? '').toLowerCase();
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { exito: false, error: 'Correo inválido.' };
-  return { exito: true, email, tieneCuenta: await _correoConCuenta(email) };
+  // Varias ligas (2026-12-04): con cuenta se puede crear una liga si no creó
+  // otra y tiene menos de 3 ligas.
+  const tieneCuenta = await _correoConCuenta(email);
+  const yaCreo = tieneCuenta && await _creoLiga(email);
+  const lleno = tieneCuenta && (await _fichasDeCorreo(email)).length >= MAX_LIGAS_CUENTA;
+  return { exito: true, email, tieneCuenta, puedeCrear: !yaCreo && !lleno, yaCreo, lleno };
 }
 
 /** Si crear la liga falla a mitad de camino, se borra todo lo que alcanzó a crearse. */
@@ -4996,10 +5069,11 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
   const usuario = String(p.usuario ?? '').trim();
   if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s'\-]{2,40}$/.test(usuario)) return { exito: false, error: 'Tu nombre de usuario solo puede tener letras y espacios.' };
   // También quien ya es Pivot en otra liga (admins.email es único en toda la base).
-  if (await _correoConCuenta(email)) return { exito: false, tieneCuenta: true, error: 'Este correo ya tiene una cuenta en Pivot. Por ahora cada persona está en una sola liga: entra con esa cuenta o usa otro correo.' };
+  if (await _creoLiga(email)) return { exito: false, tieneCuenta: true, error: 'Con este correo ya creaste una liga. Cada cuenta puede crear una sola liga.' };
+  if ((await _fichasDeCorreo(email)).length >= MAX_LIGAS_CUENTA) return { exito: false, tieneCuenta: true, error: `Tu cuenta ya está en ${MAX_LIGAS_CUENTA} ligas, el máximo por ahora.` };
   if (!String(p.fechaNac ?? '').trim()) return { exito: false, error: 'Elige tu fecha de nacimiento.' };
   const { data: yaUsuario } = await s.from('equipo').select('username').ilike('username', usuario).limit(1);
-  if ((yaUsuario ?? []).length) return { exito: false, error: 'Ese nombre de usuario ya está en uso. Prueba con otro.' };
+  if ((yaUsuario ?? []).length) return { exito: false, error: 'Ese nombre de usuario ya está en uso (los usuarios son únicos en todo Pivot). Prueba con otro, por ejemplo tu nombre y tu ciudad.' };
 
   const nombre = String(x.nombre ?? '').trim().slice(0, 80);
   if (!nombre) return { exito: false, error: 'Ponle un nombre a tu liga.' };
@@ -15711,6 +15785,8 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
       case 'verificarNombreLiga':             return json(await verificarNombreLiga(params));
       case 'crearLiga':                       return json(await crearLiga(params));
       case 'revisarCorreoNuevaLiga':          return json(await revisarCorreoNuevaLiga(params));
+      case 'misLigas':                        return json(await misLigas(params));
+      case 'cambiarLiga':                     return json(await cambiarLiga(params));
       case 'getDirectorioLigas':              return json(await getDirectorioLigas(params));
       case 'adminMiLigaDirectorio':           return json(await adminMiLigaDirectorio(params));
       case 'superLigas':                      return json(await superLigas(params));

@@ -142,6 +142,12 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   String _email = '';
   bool _codigoEnviado = false;
   bool _yaTieneCuenta = false;
+
+  /// Varias ligas (2026-12-04): la cuenta ya existe pero puede crear esta liga.
+  bool _otraLiga = false;
+
+  /// Por qué no puede crear la liga con ese correo: 'creo' (ya creó una) o 'lleno' (3 ligas).
+  String _motivoCuenta = '';
   int _reenviarEn = 0;
   Timer? _reloj;
   final _correo = TextEditingController();
@@ -454,12 +460,15 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     }
   }
 
-  /// ¿El correo ya tiene cuenta en Pivot? (null si no se pudo saber).
+  /// ¿El correo puede crear esta liga? true si no (y anota el motivo);
+  /// con cuenta y lugar libre, sigue como «una liga más» (null si no se pudo saber).
   Future<bool?> _tieneCuenta({String? idToken, String? email}) async {
     final r = await s.api.post('revisarCorreoNuevaLiga', {'idToken': ?idToken, 'email': ?email});
     if (r['exito'] != true) return null;
     if (idToken != null) _email = '${r['email'] ?? ''}';
-    return r['tieneCuenta'] == true;
+    _otraLiga = r['tieneCuenta'] == true && r['puedeCrear'] == true;
+    _motivoCuenta = r['yaCreo'] == true ? 'creo' : (r['lleno'] == true ? 'lleno' : '');
+    return r['tieneCuenta'] == true && r['puedeCrear'] != true;
   }
 
   Future<void> _conGoogle() async {
@@ -572,6 +581,15 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
           _reloj?.cancel();
         });
         _siguiente();
+      } else if (r['valido'] == true && _otraLiga && r['registroToken'] != null) {
+        // Cuenta que ya está en otra liga: esta será una liga más (2026-12-04).
+        setState(() {
+          _ocupado = false;
+          _registroToken = '${r['registroToken']}';
+          _idToken = null;
+          _reloj?.cancel();
+        });
+        _siguiente();
       } else if (r['valido'] == true) {
         setState(() {
           _ocupado = false;
@@ -593,6 +611,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     setState(() {
       _codigoEnviado = false;
       _yaTieneCuenta = false;
+      _otraLiga = false;
       _idToken = null;
       _registroToken = null;
       _reenviarEn = 0;
@@ -890,7 +909,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     final p = context.pivot;
     if (_yaTieneCuenta) {
       return [
-        _titulo('Este correo ya tiene una cuenta en Pivot', _email.isEmpty ? null : _email),
+        _titulo(_motivoCuenta == 'lleno' ? 'Tu cuenta ya está en 3 ligas' : 'Con este correo ya creaste una liga', _email.isEmpty ? null : _email),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
@@ -901,7 +920,9 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Por ahora cada cuenta pertenece a una sola liga. Entra con esa cuenta o crea la liga con otro correo.',
+                  _motivoCuenta == 'lleno'
+                      ? 'Cada cuenta puede estar en hasta 3 ligas. Para crear otra, sal de una de tus ligas o usa otro correo.'
+                      : 'Cada cuenta puede crear una sola liga. Entra con esa cuenta para usar tu liga, o crea esta con otro correo.',
                   style: TextStyle(height: 1.4, color: p.sobreSuave),
                 ),
               ),
@@ -920,7 +941,12 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     }
     if (_cuentaLista) {
       return [
-        _titulo('Tu cuenta está lista', 'Con ella entrarás a Pivot.'),
+        _titulo(
+          'Tu cuenta está lista',
+          _otraLiga
+              ? 'Tu cuenta ya está en otra liga: esta será una liga más. Podrás pasar de una a otra desde Mi perfil, sin cerrar sesión.'
+              : 'Con ella entrarás a Pivot.',
+        ),
         Material(
           color: p.tarjeta,
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
@@ -1621,7 +1647,13 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       TextField(
         controller: _usuario,
         textCapitalization: TextCapitalization.words,
-        decoration: const InputDecoration(labelText: 'Nombre de usuario', helperText: 'Con él entras a Pivot. Solo letras y espacios.'),
+        decoration: InputDecoration(
+          labelText: 'Nombre de usuario',
+          helperText: _otraLiga
+              ? 'Tu usuario en esta liga. Debe ser distinto del de tu otra liga: por ejemplo, agrega tu ciudad.'
+              : 'Con él entras a Pivot. Solo letras y espacios.',
+          helperMaxLines: 2,
+        ),
       ),
       const SizedBox(height: 10),
       TextField(

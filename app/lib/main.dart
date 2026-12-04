@@ -184,6 +184,8 @@ class _RaizState extends State<_Raiz> {
   void _alCambiarSesion() {
     final s = widget.sesion;
     if (s.activa && _registradoPara != s.nombre) {
+      // Cambio de liga (varias ligas, 2026-12-04): otra ficha, otros eventos.
+      if (_registradoPara != null) _repo.cargar(forzar: true);
       _registradoPara = s.nombre;
       Push.registrar(s.api);
       _abrirPendiente();

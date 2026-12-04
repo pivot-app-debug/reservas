@@ -16,11 +16,14 @@ import 'moneda.dart';
 /// escribir a las personas, cómo se resuelven los pedidos de Pivots, país,
 /// zona horaria y precios. Se carga una vez por sesión.
 class ConfigLiga extends ChangeNotifier {
-  ConfigLiga._(this.sesion);
+  ConfigLiga._(this.sesion) : _usuario = sesion.nombre;
+
+  /// Al cambiar de liga cambia el usuario (cada liga tiene su ficha): se recarga.
+  final String? _usuario;
   final Sesion sesion;
   static ConfigLiga? _instancia;
   static ConfigLiga de(Sesion s) {
-    if (_instancia == null || !identical(_instancia!.sesion, s)) _instancia = ConfigLiga._(s)..cargar();
+    if (_instancia == null || !identical(_instancia!.sesion, s) || _instancia!._usuario != s.nombre) _instancia = ConfigLiga._(s)..cargar();
     return _instancia!;
   }
 

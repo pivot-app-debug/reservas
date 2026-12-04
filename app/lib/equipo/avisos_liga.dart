@@ -13,7 +13,8 @@ import 'equipo_repo.dart';
 /// lesionadx y no viste, y (Pivots) cosas para llevar hoy o mañana. El punto
 /// va en el avatar o el aviso, en su pestaña y en Liga en la barra de abajo.
 class AvisosLiga extends ChangeNotifier {
-  AvisosLiga._(this.sesion) {
+  final String? _usuario;
+  AvisosLiga._(this.sesion) : _usuario = sesion.nombre {
     _equipo.addListener(_recalcular);
     Vistos.instancia.addListener(_recalcular);
     EventosRepo.actual?.addListener(_alCambiarEventos);
@@ -23,7 +24,8 @@ class AvisosLiga extends ChangeNotifier {
   static AvisosLiga? _uno;
   static AvisosLiga? get actual => _uno;
   static AvisosLiga de(Sesion s) {
-    if (_uno?.sesion != s) _uno = AvisosLiga._(s);
+    // Al cambiar de liga cambia el usuario: se arma de nuevo.
+    if (_uno?.sesion != s || _uno?._usuario != s.nombre) _uno = AvisosLiga._(s);
     return _uno!;
   }
 

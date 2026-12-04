@@ -9,12 +9,13 @@ import 'tareas_modelos.dart';
 
 /// Datos de la pestaña Tareas (getTareasApp) y sus acciones.
 class TareasRepo extends ChangeNotifier {
-  TareasRepo._(this.sesion);
+  TareasRepo._(this.sesion) : _usuario = sesion.nombre;
+  final String? _usuario;
   final Sesion sesion;
 
   static TareasRepo? _instancia;
   static TareasRepo de(Sesion s) {
-    if (_instancia == null || !identical(_instancia!.sesion, s)) _instancia = TareasRepo._(s);
+    if (_instancia == null || !identical(_instancia!.sesion, s) || _instancia!._usuario != s.nombre) _instancia = TareasRepo._(s);
     return _instancia!;
   }
 
