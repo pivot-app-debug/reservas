@@ -409,6 +409,14 @@ async function _participacion(db: any, idEvento: string): Promise<Map<string, { 
   return new Map((data ?? []).map((r: any) => [String(r.clave), { amigo: r.amigo !== false, robado: r.robado !== false }]));
 }
 
+/// Un aporte cuenta si su dueñx va (o su anfitrión, para un +1) o si lo envía igual.
+function _aporteVigente(a: any, asisten: Set<string>, invitados: any[]): boolean {
+  if (String(a.detalle ?? '').includes('(lo envía)')) return true;
+  const k = String(a.clave ?? '');
+  if (k.startsWith('inv:')) return asisten.has(invitados.find((i: any) => 'inv:' + i.id === k)?.anfitrion ?? '');
+  return asisten.has(k);
+}
+
 async function _invitados(db: any, idEvento: string): Promise<any[]> {
   const { data } = await db.from('social_invitados').select('*').eq('id_evento', idEvento).order('created_at');
   return data ?? [];
@@ -575,6 +583,12 @@ async function socialGet(params: Record<string, any>, deps: DepsSocial): Promise
             id: i.id, nombre: i.nombre, contacto: i.contacto ?? '', enlace: _enlace(deps, i.token), entro: !!i.nombre,
       enSorteo: sorteo.some((s: any) => s.da === 'inv:' + i.id),
     }));
+    // +1 en la asistencia (Victor, 2026-12-04): de quienes van; si no abrió su enlace, «Sin respuesta».
+    const deVan = invitados.filter((i) => asisten.has(i.anfitrion));
+    const anf = await _personas(db, deVan.map((i) => i.anfitrion));
+    out.invitadosAsistencia = deVan.map((i) => ({
+      nombre: String(i.nombre ?? '').trim(), anfitrion: anf.get(i.anfitrion)?.nombre ?? i.anfitrion, confirmado: !!String(i.nombre ?? '').trim(),
+    }));
   }
   if (q.clave) out.perfil = await _perfil(db, liga, q.clave);
 
@@ -602,9 +616,17 @@ async function socialGet(params: Record<string, any>, deps: DepsSocial): Promise
     out.comidaAlergias = await _dietasYAlergias(db, liga, q.idEvento, cfg, asisten);
     const { data: cats } = await db.from('social_comida_categorias').select('*').eq('id_evento', q.idEvento).order('orden');
     const ids = (cats ?? []).map((c: any) => c.id);
-    const { data: aportes } = ids.length
+    const { data: aportesTodos } = ids.length
       ? await db.from('social_comida_aportes').select('*').in('categoria_id', ids).order('created_at')
             : { data: [] };
+    // Quien pasó a No asistiré: lo que anotó queda en pausa (no se borra) salvo que lo envíe (Victor, 2026-12-04).
+    const aportes = (aportesTodos ?? []).filter((a: any) => _aporteVigente(a, asisten, invitados));
+    if (q.clave && !out.yo.asiste) {
+      out.yo.aportesPausados = (aportesTodos ?? []).filter((a: any) => a.clave === q.clave && !_aporteVigente(a, asisten, invitados)).map((a: any) => {
+        const c = (cats ?? []).find((x: any) => x.id === a.categoria_id);
+        return { id: a.id, texto: String(a.detalle || c?.nombre || '').trim() };
+      });
+    }
     // Fotos de quienes llevan algo (para los avatares de la lista).
     const fotos = await _personas(db, [...new Set<string>((aportes ?? []).map((a: any) => String(a.clave)).filter((k: string) => !k.startsWith("inv:")))]);
     out.comida = (cats ?? []).map((c: any) => {
@@ -1784,8 +1806,8 @@ async function socialDejaDeIr(params: Record<string, any>, deps: DepsSocial): Pr
     const { data: cats } = await db.from('social_comida_categorias').select('id').eq('id_evento', q.idEvento);
     const ids = (cats ?? []).map((c: any) => c.id);
     if (ids.length) {
-      if (comida === 'quitar') await db.from('social_comida_aportes').delete().in('categoria_id', ids).in('clave', claves);
-      else {
+      // 'quitar': queda en pausa mientras no vaya; si vuelve, la app le pregunta (2026-12-04).
+      if (comida === 'enviar') {
         const { data: aps } = await db.from('social_comida_aportes').select('id, detalle').in('categoria_id', ids).in('clave', claves);
         for (const a of aps ?? []) {
           const d = String(a.detalle ?? '');

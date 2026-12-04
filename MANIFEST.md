@@ -23,6 +23,12 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
 - Progreso: la primera pestaña se llama «Resumen» para todo el equipo técnico.
 - `repasarCambio` también en los requisitos de cada equipo (`_repasoEquipo` en categorias_screen: clases, puntos, gracia y meses para subir), en los puntos por asistencia de un equipo (`editarPuntosEquipo`) y en cada premio (`recompensas_asistencia`).
 - `reglasLiga` devuelve `sugerencias` para quien gestiona (recargo, premio por pagar a tiempo, requisitos de equipos, premio por tareas, estados que congelan); `ReglasLigaScreen` las muestra arriba como «Sugerencias para tu liga».
+- Fiestas (2026-12-04):
+  - «Qué llevar»: la pastilla «Tu parte» va en su propia línea; lo que falta son chips (máx. 3 + «y N más») bajo «Sugerido según dietas y asistentes».
+  - «Actividades del evento»: filas a lo ancho (`_FilaPieza`: ícono con degradado, título, estado y texto completos, flecha). `_CardPieza` queda como modelo de datos.
+  - «Mis pistas»: pastillas en máximo 2 filas (`cuantasCabenEnFilas`) + «y N más».
+  - +1 en la asistencia: `socialEstado` devuelve `invitadosAsistencia` (nombre, anfitrión, confirmado = ya escribió su nombre). En `_equipo(embebido)` aparecen en Asisten o Sin respuesta con «Invitadx de …» y cuentan en los números.
+  - No asistiré: lo anotado para llevar queda en pausa (`_aporteVigente`: cuenta si su dueñx o anfitrión va, o si dice «(lo envía)»); ya no se borra. `yo.aportesPausados` permite que, al volver a Asistiré, `_preguntarVolver` pregunte si sigue llevando lo mismo y si sigue en el amigo secreto (antes del sorteo).
 - Novedades › Pagos sin terminar: desplegable que explica qué es cada caso y cada fila dice «Empezó a pagar y no terminó», «Era para…» y la fecha.
 
 ## QA de la tarde del 04/12

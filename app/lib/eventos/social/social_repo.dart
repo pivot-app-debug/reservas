@@ -229,6 +229,9 @@ class EstadoSocial {
   Map<String, dynamic>? get editable => raw['editable'] is Map ? Map<String, dynamic>.from(raw['editable'] as Map) : null;
   bool get asiste => yo['asiste'] == true;
 
+  /// Lo que anotó para llevar antes de pasar a No asistiré (queda en pausa).
+  List<Map<String, dynamic>> get aportesPausados => [for (final x in (yo['aportesPausados'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+
   /// Participa del amigo secreto / del regalo robado (sin responder = sí).
   Map<String, dynamic> get _participa => Map<String, dynamic>.from((yo['participa'] as Map?) ?? const {});
   bool get participaAmigo => _participa['amigo'] != false;
@@ -249,6 +252,10 @@ class EstadoSocial {
   Map<String, dynamic> get juegoRobado => Map<String, dynamic>.from((raw['juegoRobado'] as Map?) ?? const {});
   String get recordatorioRobado => '${social?['recordatorioRobado'] ?? ''}';
 
+  /// +1 de quienes van: nombre, anfitrion (nombre a mostrar) y confirmado.
+  List<Map<String, dynamic>> get invitadosAsistencia => [
+    for (final x in (raw['invitadosAsistencia'] as List? ?? const [])) Map<String, dynamic>.from(x as Map),
+  ];
   List<Map<String, dynamic>> get misInvitados => [for (final x in (raw['misInvitados'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
   PerfilSocial get perfil => PerfilSocial.desde(raw['perfil']);
   String get estadoAmigo => '${(raw['amigo'] as Map?)?['estado'] ?? ''}';

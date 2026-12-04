@@ -241,8 +241,8 @@ class MisPistasTarjeta extends StatelessWidget {
     final pf = estado.perfil;
     final deseos = [...pf.wishlist]..sort((a, b) => (b.favorito ? 1 : 0) - (a.favorito ? 1 : 0));
     final chips = [
-      for (final d in deseos.take(4)) (d.favorito ? Icons.favorite_rounded : Icons.redeem_rounded, d.texto),
-      for (final g in pf.gustos.take(3)) (Icons.auto_awesome_rounded, g),
+      for (final d in deseos) (d.favorito ? Icons.favorite_rounded : Icons.redeem_rounded, d.texto),
+      for (final g in pf.gustos) (Icons.auto_awesome_rounded, g),
     ];
     final (g, _, _, _) = PivotPaleta.festivo('');
     return Padding(
@@ -282,40 +282,59 @@ class MisPistasTarjeta extends StatelessWidget {
                           style: TextStyle(fontSize: 13.5, height: 1.35, color: t.withValues(alpha: 0.92)),
                         )
                       else
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: [
-                            for (final (i, x) in chips)
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                decoration: BoxDecoration(color: t.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(PivotRadios.chip)),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
+                        // Como máximo 2 filas de pastillas y «y N más» (Victor, 2026-12-04).
+                        LayoutBuilder(
+                          builder: (context, c) {
+                            final caben = cuantasCabenEnFilas(
+                              [for (final (_, x) in chips) x],
+                              c.maxWidth,
+                              filas: 2,
+                              extra: 39,
+                              maxTexto: 200,
+                              estilo: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                            );
+                            final resto = chips.length - caben;
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
                                   children: [
-                                    Icon(i, size: 14, color: t),
-                                    const SizedBox(width: 5),
-                                    ConstrainedBox(
-                                      constraints: const BoxConstraints(maxWidth: 200),
-                                      child: Text(
-                                        x,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: t),
+                                    for (final (i, x) in chips.take(caben))
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                        decoration: BoxDecoration(color: t.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(i, size: 14, color: t),
+                                            const SizedBox(width: 5),
+                                            ConstrainedBox(
+                                              constraints: const BoxConstraints(maxWidth: 200),
+                                              child: Text(
+                                                x,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: t),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
                                   ],
                                 ),
-                              ),
-                          ],
+                                if (resto > 0) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'y $resto más',
+                                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: t.withValues(alpha: 0.9)),
+                                  ),
+                                ],
+                              ],
+                            );
+                          },
                         ),
-                      if (chips.isNotEmpty && pf.wishlist.length + pf.gustos.length > chips.length) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          'y ${pf.wishlist.length + pf.gustos.length - chips.length} más',
-                          style: TextStyle(fontSize: 12.5, color: t.withValues(alpha: 0.85)),
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -372,37 +391,53 @@ class QueLlevaResumen extends StatelessWidget {
                   children: [
                     const IconoTarjetaSocial(icono: Icons.restaurant_rounded),
                     const SizedBox(width: 10),
-                    // La pastilla va entera junto al título; si falta lugar se acorta el título (QA 2026-11-28).
                     Expanded(
-                      child: Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              'Qué llevar',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.texto),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          if (cuenta) Etiqueta(texto: 'Tu parte: ${(parte * 100).round()} %', apagada: parte >= 1),
-                        ],
+                      child: Text(
+                        'Qué llevar',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.texto),
                       ),
                     ),
                     Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
                   ],
                 ),
-                if (faltan.isNotEmpty)
+                // La pastilla en su propia línea para que no apriete el título (Victor, 2026-12-04).
+                if (cuenta)
                   Padding(
-                    padding: const EdgeInsets.only(top: 8, right: 6),
-                    child: Text(
-                      // Es una sugerencia, no una obligación (QA Victor, 2026-12-03).
-                      'Sugerido según dietas y asistentes: faltan ${faltan.join(', ')}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.marcaTexto),
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Etiqueta(texto: 'Tu parte: ${(parte * 100).round()} %', apagada: parte >= 1),
+                  ),
+                if (faltan.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  // Es una sugerencia, no una obligación (QA Victor, 2026-12-03).
+                  Text('Sugerido según dietas y asistentes', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+                  const SizedBox(height: 6),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        for (final f in faltan.take(3))
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                            child: Text(
+                              'Falta $f',
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.sobreSuave),
+                            ),
+                          ),
+                        if (faltan.length > 3)
+                          Text(
+                            'y ${faltan.length - 3} más',
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: p.textoSecundario),
+                          ),
+                      ],
                     ),
                   ),
+                ],
                 if (!e.asiste)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
@@ -545,7 +580,7 @@ class ActividadesSocial extends StatelessWidget {
     final p = context.pivot;
     final e = estado;
     final cierre = e.cierre;
-    final cards = <Widget>[
+    final cards = <_CardPieza>[
       if (e.modulo('amigoSecreto'))
         _CardPieza(
           gradiente: PivotPaleta.degradadoMarca,
@@ -615,38 +650,12 @@ class ActividadesSocial extends StatelessWidget {
           ),
         ),
         if (alPistas != null && e.modulo('amigoSecreto') && e.asiste && e.participaAmigo) MisPistasTarjeta(estado: e, alTocar: alPistas!),
-        // Más compactas (QA Victor, 2026-12-03): con 1 o 2 entran todas a lo
-        // ancho; con más, se asoma la siguiente para que se note que hay más
-        // para deslizar (antes la playlist quedaba escondida a la derecha).
-        LayoutBuilder(
-          builder: (context, c) {
-            const gap = 10.0, alto = 150.0;
-            final ancho = c.maxWidth - 32;
-            if (cards.length <= 2) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: SizedBox(
-                  height: alto,
-                  child: Row(
-                    children: [
-                      for (final (i, card) in cards.indexed) ...[if (i > 0) const SizedBox(width: gap), Expanded(child: card)],
-                    ],
-                  ),
-                ),
-              );
-            }
-            final w = ((ancho - gap * 2) / 2.4).clamp(140.0, 200.0);
-            return SizedBox(
-              height: alto,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: cards.length,
-                separatorBuilder: (_, _) => const SizedBox(width: gap),
-                itemBuilder: (_, i) => SizedBox(width: w, child: cards[i]),
-              ),
-            );
-          },
+        // Filas a lo ancho, con el título y el estado completos (Victor, 2026-12-04).
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            children: [for (final c in cards) Padding(padding: const EdgeInsets.only(bottom: 8), child: _FilaPieza(c))],
+          ),
         ),
       ],
     );
@@ -734,4 +743,83 @@ class PendientesFiesta extends StatelessWidget {
             ),
     );
   }
+}
+
+/// Fila de una actividad: ícono con degradado, título y estado completos, flecha.
+class _FilaPieza extends StatelessWidget {
+  const _FilaPieza(this.c);
+  final _CardPieza c;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final linea = [if (c.estado != null) c.estado!, if (c.destacado != null) c.destacado!].join(' · ');
+    return Material(
+      color: p.tarjeta,
+      borderRadius: BorderRadius.circular(PivotRadios.grande),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: c.alTocar,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(gradient: c.gradiente ?? PivotPaleta.degradadoMarca, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                child: Icon(c.icono, size: 22, color: PivotPaleta.sobreSeccion),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      c.titulo,
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.texto),
+                    ),
+                    if (linea.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        linea,
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.estadoActivo ? p.marcaTexto : p.textoSecundario),
+                      ),
+                    ],
+                    const SizedBox(height: 2),
+                    Text(c.texto, style: TextStyle(fontSize: 13, height: 1.3, color: p.textoSecundario)),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Cuántas pastillas entran en [filas] filas de [ancho] (Wrap con separación 6).
+/// [extra] es lo que suma cada pastilla además del texto (relleno e ícono).
+int cuantasCabenEnFilas(List<String> textos, double ancho, {int filas = 2, double extra = 20, double maxTexto = 200, required TextStyle estilo}) {
+  var fila = 1;
+  var x = 0.0;
+  for (var i = 0; i < textos.length; i++) {
+    final tp = TextPainter(
+      text: TextSpan(text: textos[i], style: estilo),
+      maxLines: 1,
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final w = (tp.width > maxTexto ? maxTexto : tp.width) + extra;
+    final nx = x == 0 ? w : x + 6 + w;
+    if (nx > ancho && x > 0) {
+      fila++;
+      if (fila > filas) return i;
+      x = w;
+    } else {
+      x = nx;
+    }
+  }
+  return textos.length;
 }

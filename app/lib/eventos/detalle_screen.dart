@@ -627,6 +627,49 @@ class _DetalleScreenState extends State<DetalleScreen> {
 
   /// Fiesta: quien pasa a "No asistiré" elige si sigue en el amigo secreto
   /// (entrega y recibe después) y qué hace con lo que iba a llevar.
+  /// Vuelve a Asistiré en una fiesta: ¿sigue llevando lo que había anotado y
+  /// sigue en el amigo secreto? (Victor, 2026-12-04).
+  Future<({bool cancelar, List<String> quitar, bool? amigo})?> _preguntarVolver(Evento ev) async {
+    final e = estadosSociales[ev.id];
+    if (e == null) return null;
+    final pausados = e.aportesPausados;
+    final preguntaAmigo = e.modulo('amigoSecreto') && !e.sorteado && e.participaAmigo;
+    if (pausados.isEmpty && !preguntaAmigo) return null;
+    var quitar = <String>[];
+    bool? amigo;
+    if (pausados.isNotEmpty) {
+      final lista = pausados.map((a) => '${a['texto']}').where((t) => t.isNotEmpty).join(', ');
+      final sigue = await showDialog<bool>(
+        context: context,
+        builder: (d) => AlertDialog(
+          title: const Text('¿Sigues llevando lo mismo?'),
+          content: Text(lista.isEmpty ? 'Cuando ibas a ir habías anotado algo para llevar.' : 'Cuando ibas a ir habías anotado: $lista.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Ya no')),
+            FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Sí, lo llevo')),
+          ],
+        ),
+      );
+      if (sigue == null) return (cancelar: true, quitar: const <String>[], amigo: null);
+      if (!sigue) quitar = [for (final a in pausados) '${a['id']}'];
+    }
+    if (preguntaAmigo && mounted) {
+      amigo = await showDialog<bool>(
+        context: context,
+        builder: (d) => AlertDialog(
+          title: const Text('¿Sigues en el amigo secreto?'),
+          content: const Text('Todavía no se hace el sorteo. Si sigues, entras al sorteo con el resto.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Esta vez no')),
+            FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Sí, sigo')),
+          ],
+        ),
+      );
+      if (amigo == null) return (cancelar: true, quitar: const <String>[], amigo: null);
+    }
+    return (cancelar: false, quitar: quitar, amigo: amigo);
+  }
+
   Future<({bool cancelar, String? amigo, String? comida})?> _preguntarDejarDeIr(Evento ev) async {
     final e = estadosSociales[ev.id];
     if (e == null || !e.asiste) return null;
@@ -653,9 +696,9 @@ class _DetalleScreenState extends State<DetalleScreen> {
         context: context,
         builder: (d) => AlertDialog(
           title: const Text('Lo que ibas a llevar'),
-          content: const Text('¿Lo quitas de la lista o igual lo envías al lugar del evento?'),
+          content: const Text('Si no lo envías, deja de contar en la lista mientras no vayas. Si vuelves a marcar Asistiré, te preguntamos si sigues llevándolo.'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(d, 'quitar'), child: const Text('Quitarlo')),
+            TextButton(onPressed: () => Navigator.pop(d, 'quitar'), child: const Text('No lo envío')),
             FilledButton(onPressed: () => Navigator.pop(d, 'enviar'), child: const Text('Igual lo envío')),
           ],
         ),
@@ -814,8 +857,21 @@ class _DetalleScreenState extends State<DetalleScreen> {
                       // Fiesta: antes de dejar de ir, qué pasa con el amigo secreto y lo que llevaba (Victor, 2026-11-22).
                       final dejar = sel.first == EstadoRsvp.noAsistire && ev.tipo == kTipoSocial ? await _preguntarDejarDeIr(ev) : null;
                       if (dejar != null && dejar.cancelar) return;
+                      // Fiesta: al volver a Asistiré, si sigue con lo de antes (Victor, 2026-12-04).
+                      final volver = sel.first == EstadoRsvp.asistire && ev.tipo == kTipoSocial && ev.miEstado == EstadoRsvp.noAsistire
+                          ? await _preguntarVolver(ev)
+                          : null;
+                      if (volver != null && volver.cancelar) return;
                       try {
                         final sinSenal = await repo.marcar(ev, sel.first);
+                        if (volver != null && (volver.quitar.isNotEmpty || volver.amigo == false)) {
+                          final soc = SocialRepo.miembro(repo.sesion.api, idEvento: ev.id, adminToken: repo.sesion.adminToken);
+                          for (final id in volver.quitar) {
+                            await soc.quitarAporte(id);
+                          }
+                          if (volver.amigo == false) await soc.participar(amigo: false);
+                        }
+                        if (volver != null) _kSocial.currentState?.recargar();
                         if (dejar != null && (dejar.amigo != null || dejar.comida != null)) {
                           await SocialRepo.miembro(
                             repo.sesion.api,
@@ -864,7 +920,13 @@ class _DetalleScreenState extends State<DetalleScreen> {
               },
             ),
           // Fiesta: quiénes van, no van y no respondieron, en la misma tarjeta (Victor, 2026-11-20).
-          if (ev.tipo == kTipoSocial) ...[const SizedBox(height: 16), KeyedSubtree(key: _kEquipo, child: _equipo(context, ev, embebido: true))],
+          if (ev.tipo == kTipoSocial) ...[
+            const SizedBox(height: 16),
+            KeyedSubtree(
+              key: _kEquipo,
+              child: ValueListenableBuilder<int>(valueListenable: versionSocial, builder: (_, _, _) => _equipo(context, ev, embebido: true)),
+            ),
+          ],
         ],
       ),
     );
@@ -1212,13 +1274,13 @@ class _DetalleScreenState extends State<DetalleScreen> {
 
   /// Fiesta: caritas de quienes van y el resumen en una línea; al tocar se
   /// abren los números y la lista (Victor, 2026-11-20).
-  Widget _resumenQuienesVan(BuildContext context, List<(_Grupo, String, List<Persona>?)> grupos) {
+  Widget _resumenQuienesVan(BuildContext context, List<(_Grupo, String, List<Persona>?)> grupos, [Map<_Grupo, int> extra = const {}]) {
     final p = context.pivot;
     final van = grupos.first.$3 ?? const <Persona>[];
     final caras = van.take(3).toList();
     final partes = [
       for (final g in grupos)
-        if (g.$3 != null) '${g.$3!.length} ${g.$2.toLowerCase()}',
+        if (g.$3 != null) '${g.$3!.length + (extra[g.$1] ?? 0)} ${g.$2.toLowerCase()}',
     ];
     return InkWell(
       borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
@@ -1271,9 +1333,23 @@ class _DetalleScreenState extends State<DetalleScreen> {
       if (!embebido) (_Grupo.noJugador, 'No jugador', ev.con(EstadoRsvp.noJugador).map((r) => r.persona).toList()),
       if ((_esAdmin || embebido) && !ev.yaEmpezo) (_Grupo.sinRespuesta, 'Sin respuesta', _sinRespuesta),
     ];
+    // Fiesta: lxs +1 también aparecen y cuentan (Victor, 2026-12-04).
+    final invs = embebido ? (estadosSociales[ev.id]?.invitadosAsistencia ?? const <Map<String, dynamic>>[]) : const <Map<String, dynamic>>[];
+    List<Map<String, dynamic>> invitadxsDe(_Grupo g) => switch (g) {
+      _Grupo.asisten => [
+        for (final i in invs)
+          if (i['confirmado'] == true) i,
+      ],
+      _Grupo.sinRespuesta => [
+        for (final i in invs)
+          if (i['confirmado'] != true) i,
+      ],
+      _ => const [],
+    };
     final verLista = !embebido || _listaAbierta;
     final elegido = grupos.firstWhere((g) => g.$1 == _grupo, orElse: () => grupos.first);
     final personas = elegido.$3;
+    final invsElegido = invitadxsDe(elegido.$1);
     // Admins: Emergencia junto a quien fue marcadx A tiempo o Tarde en este evento.
     final marcadxs = {for (final a in ev.asistentes) a.persona.username.trim().toLowerCase()};
     return Padding(
@@ -1282,7 +1358,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (embebido)
-            _resumenQuienesVan(context, grupos)
+            _resumenQuienesVan(context, grupos, {for (final g in grupos) g.$1: invitadxsDe(g.$1).length})
           else ...[
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -1300,7 +1376,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                   if (i > 0) const SizedBox(width: 8),
                   Expanded(
                     child: _Contador(
-                      cantidad: g.$3?.length,
+                      cantidad: g.$3 == null ? null : g.$3!.length + invitadxsDe(g.$1).length,
                       etiqueta: g.$2,
                       elegido: g.$1 == elegido.$1,
                       cargando: g.$1 == _Grupo.sinRespuesta && _cargandoSinRespuesta,
@@ -1324,12 +1400,12 @@ class _DetalleScreenState extends State<DetalleScreen> {
                   FadeThroughTransition(animation: primaria, secondaryAnimation: secundaria, fillColor: Colors.transparent, child: hijo),
               layoutBuilder: (hijos) => Stack(alignment: Alignment.topCenter, children: hijos),
               child: KeyedSubtree(
-                key: ValueKey('${elegido.$1}-${personas?.length}-$verLista'),
+                key: ValueKey('${elegido.$1}-${personas?.length}-${invsElegido.length}-$verLista'),
                 child: !verLista
                     ? const SizedBox(width: double.infinity)
                     : personas == null
                     ? const Padding(padding: EdgeInsets.all(16), child: EsqueletoFilas())
-                    : personas.isEmpty
+                    : personas.isEmpty && invsElegido.isEmpty
                     ? Padding(
                         padding: const EdgeInsets.all(16),
                         child: Text('Vacío por el momento.', style: TextStyle(color: p.textoSecundario)),
@@ -1380,6 +1456,28 @@ class _DetalleScreenState extends State<DetalleScreen> {
                                       Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
                                   ],
                                 ),
+                              ),
+                            ),
+                          for (final i in invsElegido)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                              child: Row(
+                                children: [
+                                  AvatarPersona(nombre: '${i['nombre'] ?? ''}'.isEmpty ? '+1' : '${i['nombre']}', foto: ''),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '${i['nombre'] ?? ''}'.isEmpty ? 'Todavía no abre su invitación' : '${i['nombre']}',
+                                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.texto),
+                                        ),
+                                        Text('Invitadx de ${i['anfitrion'] ?? ''}', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                         ],
