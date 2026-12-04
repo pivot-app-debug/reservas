@@ -32,6 +32,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          # Guarda las dependencias de Gradle: menos descargas, menos fallas de red.
+          cache: gradle
 
       - uses: subosito/flutter-action@v2
         with:
@@ -62,8 +64,10 @@ jobs:
           VERSION_CODE=$((GITHUB_RUN_NUMBER + 1))
           # "play" = paquete para Google Play; "directa" = APK que se instala
           # desde GitHub y se actualiza solo (ver app/lib/core/actualizacion.dart).
-          flutter build appbundle --release --flavor play --build-number=$VERSION_CODE --build-name=1.0.$VERSION_CODE
-          flutter build apk --release --flavor directa --build-number=$VERSION_CODE --build-name=1.0.$VERSION_CODE
+          # Gradle a veces falla al descargar (error de red de Maven): hasta 3 intentos.
+          reintentar() { for i in 1 2 3; do "$@" && return 0; echo "::warning::Intento $i falló; se reintenta en 45 s."; sleep 45; done; return 1; }
+          reintentar flutter build appbundle --release --flavor play --build-number=$VERSION_CODE --build-name=1.0.$VERSION_CODE
+          reintentar flutter build apk --release --flavor directa --build-number=$VERSION_CODE --build-name=1.0.$VERSION_CODE
           cp build/app/outputs/bundle/playRelease/app-play-release.aab "$RUNNER_TEMP/pivot.aab"
           cp build/app/outputs/flutter-apk/app-directa-release.apk "$RUNNER_TEMP/pivot.apk"
           echo "VERSION_NAME=1.0.$VERSION_CODE" >> "$GITHUB_ENV"
