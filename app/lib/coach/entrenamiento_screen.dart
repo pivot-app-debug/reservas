@@ -322,42 +322,58 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
-        title: const Text('Progreso', style: TextStyle(fontWeight: FontWeight.w800)),
-        // Habilidades y Pruebas están en la portada; las notificaciones, en Mi perfil (QA 2026-11-27).
-      ),
-      body: _usaCoach
-          ? CoachScreen(
-              sesion: s,
-              eventos: widget.eventos,
-              embebida: true,
-              // Equipo técnico encima del próximo entrenamiento (QA 2026-11-27).
-              encabezado: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  KeyedSubtree(key: ClavesTour.progresoHero, child: _hero(compacto: true)),
-                  KeyedSubtree(
-                    key: ClavesTour.progresoTecnico,
-                    child: EquipoTecnicoSeccion(sesion: s),
-                  ),
-                  // Reglamento, solo en ligas de roller derby (Victor, 2026-11-28).
-                  if (Deporte.esDerby)
-                    KeyedSubtree(
-                      key: ClavesTour.progresoReglamento,
-                      child: TarjetaReglamento(sesion: s),
-                    ),
-                ],
-              ),
-              despuesDelProximo: KeyedSubtree(key: ClavesTour.progresoCursos, child: _carrusel(context)),
-              herramienta: _herramienta,
+    final barra = AppBar(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      // Equipo técnico: 3 pestañas en vez del título (Victor, 2026-12-04).
+      title: _usaCoach
+          ? const TabBar(
+              dividerColor: Colors.transparent,
+              labelStyle: TextStyle(fontWeight: FontWeight.w800),
+              tabs: [
+                Tab(text: 'Mi progreso'),
+                Tab(text: 'Evaluar'),
+                Tab(text: 'Contenidos'),
+              ],
             )
-          : _paraTodxs(context),
+          : const Text('Progreso', style: TextStyle(fontWeight: FontWeight.w800)),
+    );
+    if (!_usaCoach) return Scaffold(extendBodyBehindAppBar: true, appBar: barra, body: _paraTodxs(context));
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        extendBodyBehindAppBar: true,
+        appBar: barra,
+        body: CoachScreen(
+          sesion: s,
+          eventos: widget.eventos,
+          embebida: true,
+          pestanas: true,
+          // Mi progreso: tu tarjeta, quién evalúa y los próximos entrenamientos.
+          encabezado: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              KeyedSubtree(key: ClavesTour.progresoHero, child: _hero(compacto: true)),
+              KeyedSubtree(
+                key: ClavesTour.progresoTecnico,
+                child: EquipoTecnicoSeccion(sesion: s),
+              ),
+            ],
+          ),
+          // Contenidos: además de Habilidades y Pruebas, Cursos y Reglamento.
+          contenidosExtra: [
+            KeyedSubtree(key: ClavesTour.progresoCursos, child: _carrusel(context)),
+            if (Deporte.esDerby)
+              KeyedSubtree(
+                key: ClavesTour.progresoReglamento,
+                child: TarjetaReglamento(sesion: s),
+              ),
+          ],
+          herramienta: _herramienta,
+        ),
+      ),
     );
   }
 

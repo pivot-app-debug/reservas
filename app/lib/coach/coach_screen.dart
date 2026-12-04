@@ -79,7 +79,17 @@ class CoachScreen extends StatefulWidget {
     this.encabezado,
     this.despuesDelProximo,
     this.herramienta,
+    this.pestanas = false,
+    this.contenidosExtra = const [],
   });
+
+  /// Progreso con 3 pestañas (Victor, 2026-12-04): «Mi progreso», «Evaluar» y
+  /// «Contenidos». El [TabController] lo pone la pantalla de afuera
+  /// (`DefaultTabController`), con las pestañas en su barra.
+  final bool pestanas;
+
+  /// Lo que va además en «Contenidos» (Cursos, Reglamento).
+  final List<Widget> contenidosExtra;
 
   /// Atajos que van primero en la grilla (Mi progreso y Cursos, desde Entreno).
   final List<AtajoColor> atajosExtra;
@@ -216,6 +226,12 @@ class _CoachScreenState extends State<CoachScreen> {
     ),
   );
 
+  Widget _lista(BuildContext context, List<Widget> hijos, {Key? key}) => RefreshIndicator(
+    key: key,
+    onRefresh: _cargar,
+    child: ListView(padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom), children: hijos),
+  );
+
   @override
   Widget build(BuildContext context) {
     final cuerpo = AnimatedSwitcher(
@@ -225,32 +241,43 @@ class _CoachScreenState extends State<CoachScreen> {
           : ListenableBuilder(
               key: const ValueKey('l'),
               listenable: widget.eventos,
-              builder: (context, _) => RefreshIndicator(
-                onRefresh: _cargar,
-                child: ListView(
-                  padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
-                  children: [
-                    if (widget.encabezado != null)
-                      widget.encabezado!
-                    else ...[
-                      // Atajos de color como en Liga (Victor, 2026-11-27).
-                      const SizedBox(height: 8),
-                      _atajos(context),
+              builder: (context, _) {
+                if (widget.pestanas) {
+                  return TabBarView(
+                    children: [
+                      _lista(context, key: const PageStorageKey('mi-progreso'), [?widget.encabezado, ..._proximo(context), ..._sinFecha(context)]),
+                      _lista(context, key: const PageStorageKey('evaluar'), [TarjetasPorEvaluar(sesion: s), ..._evaluar(context)]),
+                      _lista(context, key: const PageStorageKey('contenidos'), [
+                        KeyedSubtree(
+                          key: ClavesTour.progresoHabilidades,
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [..._habilidades(context), ..._pruebas(context)]),
+                        ),
+                        ...widget.contenidosExtra,
+                      ]),
                     ],
-                    ..._proximo(context),
-                    ?widget.despuesDelProximo,
-                    // Lo que falta evaluar (antes en Próximos eventos).
-                    TarjetasPorEvaluar(sesion: s),
-                    // Habilidades y Pruebas bajan a la portada (QA 2026-11-27).
-                    if (widget.encabezado != null)
-                      KeyedSubtree(
-                        key: ClavesTour.progresoHabilidades,
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [..._habilidades(context), ..._pruebas(context)]),
-                      ),
-                    ..._sinFecha(context),
+                  );
+                }
+                return _lista(context, [
+                  if (widget.encabezado != null)
+                    widget.encabezado!
+                  else ...[
+                    // Atajos de color como en Liga (Victor, 2026-11-27).
+                    const SizedBox(height: 8),
+                    _atajos(context),
                   ],
-                ),
-              ),
+                  ..._proximo(context),
+                  ?widget.despuesDelProximo,
+                  // Lo que falta evaluar (antes en Próximos eventos).
+                  TarjetasPorEvaluar(sesion: s),
+                  // Habilidades y Pruebas bajan a la portada (QA 2026-11-27).
+                  if (widget.encabezado != null)
+                    KeyedSubtree(
+                      key: ClavesTour.progresoHabilidades,
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [..._habilidades(context), ..._pruebas(context)]),
+                    ),
+                  ..._sinFecha(context),
+                ]);
+              },
             ),
     );
     if (widget.embebida) return cuerpo;
@@ -394,6 +421,153 @@ class _CoachScreenState extends State<CoachScreen> {
             ['${h['categoria'] ?? ''}', NivelesCoach.nombre('${h['nivel'] ?? ''}')].where((x) => x.isNotEmpty).join(' · '),
             () => _abrir(HabilidadesEquipoScreen(sesion: s, lista: true)),
           ),
+    ];
+  }
+
+  // ─── Pestaña Evaluar (Victor, 2026-12-04) ────────────────────────────────
+  String? _fNivel, _fEquipo;
+  bool _fVienen = false;
+
+  int _diasDesde(Map<String, dynamic> x) {
+    final f = DateTime.tryParse('${x['ultimaEvaluacion'] ?? ''}');
+    return f == null ? 9999 : Fechas.diasEntre(f, Fechas.hoy());
+  }
+
+  void _abrirFicha(Map<String, dynamic> x) =>
+      _abrir(FichaDeportivaScreen(sesion: s, username: '${x['username']}', nombre: '${x['nombre']}')).then((_) => _cargar());
+
+  /// Sugeridas (5, una por una), filtros compactos y «Evaluadas hace poco».
+  List<Widget> _evaluar(BuildContext context) {
+    final p = context.pivot;
+    final todas = _jugadorxs.where((x) => x['estado'] == 'Activx' || x['estado'] == null).toList();
+    final filtradas = todas.where((x) {
+      if (_fNivel != null && x['nivel'] != _fNivel) return false;
+      if (_fEquipo != null && x['equipo'] != _fEquipo) return false;
+      if (_fVienen && ((x['asistencias30'] as num?) ?? 0) < 4) return false;
+      return true;
+    }).toList();
+    // Primero quien hace más tiempo no se evalúa y viene seguido.
+    final sugeridas = [...filtradas]
+      ..sort((a, b) {
+        final d = _diasDesde(b).compareTo(_diasDesde(a));
+        return d != 0 ? d : ((b['asistencias30'] as num?) ?? 0).compareTo((a['asistencias30'] as num?) ?? 0);
+      });
+    final top = sugeridas.where((x) => _diasDesde(x) > 14).take(5).toList();
+    final recientes = todas.where((x) => _diasDesde(x) <= 14).toList()..sort((a, b) => _diasDesde(a).compareTo(_diasDesde(b)));
+    final equipos = {for (final x in todas) '${x['equipo'] ?? ''}'}..remove('');
+    String cuando(Map<String, dynamic> x) {
+      final d = _diasDesde(x);
+      return d >= 9999
+          ? 'Sin evaluaciones todavía'
+          : (d == 0 ? 'Última evaluación: hoy' : (d == 1 ? 'Última evaluación: ayer' : 'Última evaluación: hace $d días'));
+    }
+
+    Widget chip(String t, bool sel, VoidCallback f) => Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: FilterChip(showCheckmark: false, label: Text(t), selected: sel, onSelected: (_) => setState(f)),
+    );
+    return [
+      _titulo(context, 'SUGERIDAS PARA EVALUAR'),
+      SizedBox(
+        height: 40,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          children: [
+            for (final n in NivelesCoach.lista) chip(n.nombre, _fNivel == n.clave, () => _fNivel = _fNivel == n.clave ? null : n.clave),
+            for (final e in equipos) chip(e, _fEquipo == e, () => _fEquipo = _fEquipo == e ? null : e),
+            chip('Vienen seguido', _fVienen, () => _fVienen = !_fVienen),
+          ],
+        ),
+      ),
+      const SizedBox(height: 10),
+      AnimatedSwitcher(
+        duration: const Duration(milliseconds: 250),
+        child: top.isEmpty
+            ? Material(
+                key: const ValueKey('vacio'),
+                color: p.tarjeta,
+                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                child: ListTile(
+                  leading: Icon(Icons.check_circle_outline_rounded, color: p.marcaTexto),
+                  title: const Text('Nadie pendiente con estos filtros'),
+                  subtitle: const Text('Se sugieren personas que no se evalúan hace más de 2 semanas.'),
+                ),
+              )
+            : SizedBox(
+                key: ValueKey('carrusel-${top.length}-$_fNivel-$_fEquipo-$_fVienen'),
+                height: 170,
+                child: PageView(
+                  controller: PageController(viewportFraction: 0.86),
+                  padEnds: false,
+                  children: [
+                    for (final x in top)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 10),
+                        child: Material(
+                          color: p.tarjeta,
+                          borderRadius: BorderRadius.circular(PivotRadios.tarjeta + 4),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => _abrirFicha(x),
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      AvatarPersona(nombre: '${x['nombre']}', foto: '${x['foto'] ?? ''}', tamano: 48),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              '${x['nombre']}',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+                                            ),
+                                            Text(
+                                              ['${x['equipo'] ?? ''}', NivelesCoach.nombre('${x['nivel'] ?? ''}')].where((t) => t.isNotEmpty).join(' · '),
+                                              style: TextStyle(color: p.textoSecundario),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const Spacer(),
+                                  Text(
+                                    cuando(x),
+                                    style: TextStyle(fontWeight: FontWeight.w700, color: p.marcaTexto),
+                                  ),
+                                  Text(
+                                    '${x['asistencias30'] ?? 0} asistencias en 30 días · ${x['logradas'] ?? 0} habilidades logradas',
+                                    style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+      ),
+      if (recientes.isNotEmpty) ...[
+        _titulo(context, 'EVALUADAS HACE POCO'),
+        for (final x in recientes)
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            leading: AvatarPersona(nombre: '${x['nombre']}', foto: '${x['foto'] ?? ''}', tamano: 40),
+            title: Text('${x['nombre']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text('${cuando(x)} · ${NivelesCoach.nombre('${x['nivel'] ?? ''}')}'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => _abrirFicha(x),
+          ),
+      ],
     ];
   }
 

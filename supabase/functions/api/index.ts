@@ -6861,7 +6861,10 @@ async function getCoach(params: Record<string, any>): Promise<Record<string, any
   const { data: evs } = await supabase.from('coach_evaluaciones').select('username, habilidad_id, nivel, creado_en').in('username', personas.map((p: any) => p.username)).order('creado_en', { ascending: false }).limit(5000);
   const logradas: Record<string, Set<string>> = {};
   const vistas = new Set<string>();
+  // Última evaluación de cada persona (pestaña Evaluar, 2026-12-04): vienen de la más nueva a la más vieja.
+  const ultimaEval: Record<string, string> = {};
   for (const e of evs ?? []) {
+    ultimaEval[e.username] ??= String(e.creado_en ?? '').slice(0, 10);
     const k = `${e.username}|${e.habilidad_id}`;
     if (vistas.has(k)) continue;
     vistas.add(k);
@@ -6900,6 +6903,7 @@ async function getCoach(params: Record<string, any>): Promise<Record<string, any
       // Solo el estado visible para el equipo: los motivos de salud quedan para admins.
       estado: ['Enfermedad', 'Situación personal', 'Otro'].includes(p.estado_miembro) ? 'Fuera por un tiempo' : (p.estado_miembro ?? 'Activx'),
             pronombres: p.pronombres ?? '', asistencias30: asis[p.username] ?? 0, logradas: logradas[p.username]?.size ?? 0,
+      ultimaEvaluacion: ultimaEval[p.username] ?? null,
       // Nivel (Victor, 2026-11-17): a mano o según lo logrado. Básicas con el
       // 80 % de las habilidades básicas; avanzadas, además, alguna avanzada.
       // Niveles propios de la liga (2026-11-27).
