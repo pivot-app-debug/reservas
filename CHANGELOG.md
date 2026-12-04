@@ -2,6 +2,9 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-04 (cambio de equipo al volver de un viaje o lesión)
+- Al volver de un viaje, una lesión u otro estado que congela, el período en que no estuvo ya no cuenta para bajar de equipo. Se corrigió el caso de Femme Fatale, que había bajado a Mirlxs por meses en los que estaba fuera.
+
 ## 2026-12-03 (QA: crear liga, buscador de Liga, Progreso, fiestas y avisos)
 - Crear liga: se arregló el error al crear la liga y el código por correo (8 cifras), con «Reenviar código», aviso apenas se elige un correo que ya tiene cuenta, todos los países con bandera, pasos con opciones grandes, roles en dos grupos, premios y un resumen con todo lo que se crea.
 - Buscador de Liga: cumpleaños por mes, roles, WhatsApp, grupos y canales, y accesos a secciones.

@@ -235,7 +235,7 @@ async function _manejar(req: Request): Promise<Response> {
       .eq('tipo', 'uso').eq('estado', 'activo').or(`hasta.is.null,hasta.gte.${new Date().toISOString().slice(0, 10)}`);
     const conPermisoEquipo = new Set((usosData ?? []).map((u: any) => u.username));
     const { data: equipoData, error: equipoError } = await supabase.from('equipo')
-                                                .select('username, estado_miembro, estado_desde, tier_modo, categoria, necesita_patines, necesita_protecciones, equipo_liga, tier_riesgo_desde, tier_riesgo_hasta, tier_riesgo_objetivo, meses_consecutivos_cumplidos, meses_consecutivos_ultimo_mes, equipo_fijo_hasta')
+                                                .select('username, estado_miembro, estado_desde, tier_modo, categoria, necesita_patines, necesita_protecciones, equipo_liga, tier_riesgo_desde, tier_riesgo_hasta, tier_riesgo_objetivo, meses_consecutivos_cumplidos, meses_consecutivos_ultimo_mes, equipo_fijo_hasta, vuelta_en')
       .is('eliminado_en', null);
     if (equipoError) return json({ ok: false, error: equipoError.message }, 500);
     const miembros: {
@@ -246,6 +246,7 @@ async function _manejar(req: Request): Promise<Response> {
 
       tierRiesgoDesde: string | null; tierRiesgoHasta: string | null; tierRiesgoObjetivo: string | null;
       mesesConsecutivosCumplidos: number; mesesUltimoMes: string | null;
+      vueltaEn: string | null;
     }[] = (equipoData ?? [])
             .filter((r: any) => r.username && (!soloUsuario || r.username === soloUsuario))
       // Devuelto por un Pivot tras pedir revisión: queda fijo hasta el próximo corte (2026-11-16).
@@ -260,6 +261,7 @@ async function _manejar(req: Request): Promise<Response> {
         tierRiesgoObjetivo: r.tier_riesgo_objetivo ?? null,
         mesesConsecutivosCumplidos: Number(r.meses_consecutivos_cumplidos) || 0,
                 mesesUltimoMes: r.meses_consecutivos_ultimo_mes ?? null,
+        vueltaEn: r.vuelta_en ? String(r.vuelta_en).slice(0, 10) : null,
       }));
 
     // Exclusiones por persona (viaje ya terminado al recalcular a una sola
@@ -568,6 +570,16 @@ async function _manejar(req: Request): Promise<Response> {
           ? (tiers.filter((t: any) => t.orden > tierActualEq.orden && !choca(t)).sort((a: any, b: any) => a.orden - b.orden)[0] ?? tierDefault).nombre
           : 'Mirlxs';
         nuevosMesesConsecutivos = 0; nuevoUltimoMes = null;
+        nuevoRiesgoDesde = null; nuevoRiesgoHasta = null; nuevoRiesgoObjetivo = null;
+      } else if (m.vueltaEn && username !== soloUsuario && m.vueltaEn > periodoTier(tierActualEq).desde) {
+        // Volvió de un viaje, lesión u otro estado que congela DESPUÉS del
+        // inicio del período que se mide (Victor, 2026-12-04, caso Femme
+        // Fatale: volvió el 25-27/11 y se le midieron octubre y noviembre
+        // enteros, en los que no estuvo; entró en riesgo el 28/11 y bajó el
+        // 1/12). Ese período no cuenta: queda en su equipo, sin riesgo, y la
+        // primera evaluación real es la del primer período completo después
+        // de la vuelta (con su gracia entera si no cumple).
+        categoriaAsignada = m.categoria || tierDefault.nombre;
         nuevoRiesgoDesde = null; nuevoRiesgoHasta = null; nuevoRiesgoObjetivo = null;
       } else {
         const categoriaActual = m.categoria || tierDefault.nombre;
