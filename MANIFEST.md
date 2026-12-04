@@ -29,6 +29,8 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
   - «Mis pistas»: pastillas en máximo 2 filas (`cuantasCabenEnFilas`) + «y N más».
   - +1 en la asistencia: `socialEstado` devuelve `invitadosAsistencia` (nombre, anfitrión, confirmado = ya escribió su nombre). En `_equipo(embebido)` aparecen en Asisten o Sin respuesta con «Invitadx de …» y cuentan en los números.
   - No asistiré: lo anotado para llevar queda en pausa (`_aporteVigente`: cuenta si su dueñx o anfitrión va, o si dice «(lo envía)»); ya no se borra. `yo.aportesPausados` permite que, al volver a Asistiré, `_preguntarVolver` pregunte si sigue llevando lo mismo y si sigue en el amigo secreto (antes del sorteo).
+- Reglas de la liga: buscador (sin tildes, todas las palabras; filtra las tarjetas por cualquier texto) y «Reglas más usadas en <mes>» para quien gestiona (`reglasLiga.usadas`: exenciones, premio por pagar a tiempo, descuentos, saldo usado, premios otorgados, cambios de equipo aprobados o automáticos, excepciones aprobadas; con a quién se aplicó).
+- Progreso › próximos entrenamientos: cada tarjeta sugiere 1 o 2 habilidades para enfocarse (`_paraMejorar`: de tu nivel, primero «en proceso», después las no logradas; rotan entre tarjetas). No se muestra al personal que no juega.
 - Novedades › Pagos sin terminar: desplegable que explica qué es cada caso y cada fila dice «Empezó a pagar y no terminó», «Era para…» y la fecha.
 
 ## QA de la tarde del 04/12

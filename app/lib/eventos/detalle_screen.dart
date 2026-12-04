@@ -696,7 +696,9 @@ class _DetalleScreenState extends State<DetalleScreen> {
         context: context,
         builder: (d) => AlertDialog(
           title: const Text('Lo que ibas a llevar'),
-          content: const Text('Si no lo envías, deja de contar en la lista mientras no vayas. Si vuelves a marcar Asistiré, te preguntamos si sigues llevándolo.'),
+          content: const Text(
+            'Si no lo envías, deja de contar en la lista mientras no vayas. Si vuelves a marcar Asistiré, te preguntamos si sigues llevándolo.',
+          ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(d, 'quitar'), child: const Text('No lo envío')),
             FilledButton(onPressed: () => Navigator.pop(d, 'enviar'), child: const Text('Igual lo envío')),

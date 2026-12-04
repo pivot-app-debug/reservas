@@ -383,6 +383,25 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
     );
   }
 
+  /// Qué trabajar según tus evaluaciones (Victor, 2026-12-04): primero las de
+  /// tu nivel que están «en proceso», después las que todavía no logras.
+  List<String> get _paraMejorar {
+    final f = _ficha;
+    if (f == null) return const [];
+    final nivel = '${f['nivel'] ?? ''}';
+    final habs = [for (final h in (f['habilidades'] as List? ?? const [])) Map<String, dynamic>.from(h as Map)];
+    final mias = habs.where((h) => nivel.isEmpty || '${h['tipo']}' == nivel).toList();
+    final base = mias.isEmpty ? habs : mias;
+    return [
+      for (final h in base)
+        if (h['nivel'] == 'proceso') '${h['nombre']}',
+      for (final h in base)
+        if (h['nivel'] == null || h['nivel'] == 'no') '${h['nombre']}',
+    ];
+  }
+
+  bool get _evaluadx => (_ficha?['habilidades'] as List? ?? const []).any((h) => h is Map && h['nivel'] != null);
+
   /// Para todxs (mockup A): Mi progreso, cursos y el próximo entrenamiento.
   Widget _paraTodxs(BuildContext context) {
     final p = context.pivot;
@@ -398,6 +417,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
         var semana = proximos.where((e) => !e.fecha.isAfter(limite)).toList();
         if (semana.isEmpty && proximos.isNotEmpty) semana = [proximos.first];
         final visibles = _verMas ? proximos.take(semana.length + 6).toList() : semana;
+        final mejorar = _soloTecnico ? const <String>[] : _paraMejorar;
         for (final e in visibles) {
           if (!PlanEnEvento.cache.containsKey(e.id)) {
             PlanEnEvento.precargar(s, e.id).then((_) {
@@ -438,7 +458,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final e in visibles)
+                    for (final (i, e) in visibles.indexed)
                       Card(
                         margin: const EdgeInsets.only(bottom: 8),
                         clipBehavior: Clip.antiAlias,
@@ -469,6 +489,25 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
                                 ),
                               ),
                             ),
+                            // Una o dos habilidades para enfocarte en cada entrenamiento, rotando.
+                            if (mejorar.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(Icons.tips_and_updates_outlined, size: 18, color: p.marcaTexto),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        'Para enfocarte: ${{for (var k = 0; k < (mejorar.length < 2 ? 1 : 2); k++) mejorar[(i * 2 + k) % mejorar.length]}.join(' y ')}. '
+                                        '${_evaluadx ? 'Según tus últimas evaluaciones.' : 'Son de tu nivel: buenas para empezar.'}',
+                                        style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             AnimatedSize(
                               duration: const Duration(milliseconds: 240),
                               curve: Curves.easeOutCubic,

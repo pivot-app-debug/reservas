@@ -22,6 +22,35 @@ class ReglasLigaScreen extends StatefulWidget {
 class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
   List<Map<String, dynamic>>? _t;
   List<Map<String, dynamic>> _sugerencias = const [];
+  List<Map<String, dynamic>> _usadas = const [];
+  String _mesPasado = '';
+  String _busca = '';
+  final _buscador = TextEditingController();
+
+  @override
+  void dispose() {
+    _buscador.dispose();
+    super.dispose();
+  }
+
+  /// Sin tildes ni mayúsculas, para buscar «cuota» o «ponerse al dia».
+  static String _plano(String s) {
+    const de = 'áéíóúüñÁÉÍÓÚÜÑ', a = 'aeiouunAEIOUUN';
+    final b = StringBuffer();
+    for (final c in s.split('')) {
+      final i = de.indexOf(c);
+      b.write(i < 0 ? c : a[i]);
+    }
+    return b.toString().toLowerCase();
+  }
+
+  bool _coincide(Map<String, dynamic> t) {
+    final q = _plano(_busca.trim());
+    if (q.isEmpty) return true;
+    final texto = _plano(t.values.map((v) => v is List ? v.join(' ') : '$v').join(' '));
+    return q.split(RegExp(r'\s+')).every(texto.contains);
+  }
+
   bool _gestiona = false;
   String? _error;
   final _abiertas = <String>{};
@@ -43,6 +72,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
         _gestiona = r['gestiona'] == true;
         _t = [for (final x in (r['tarjetas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
         _sugerencias = [for (final x in (r['sugerencias'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+        _usadas = [for (final x in (r['usadas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+        _mesPasado = '${r['mesPasado'] ?? ''}';
         _error = null;
       });
     } catch (e) {
@@ -193,8 +224,75 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
                             ? 'Cada tarjeta dice la regla, cómo está la liga hoy y cómo le afecta a cada persona. Toca una para ver el detalle o cambiarla.'
                             : 'Cada tarjeta dice la regla y cómo te afecta. Toca una para ver tu caso.',
                       ),
+                      // Buscador de reglas (Victor, 2026-12-04): «cuota», «ponerse al día»…
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: TextField(
+                          controller: _buscador,
+                          onChanged: (v) => setState(() => _busca = v),
+                          textInputAction: TextInputAction.search,
+                          decoration: InputDecoration(
+                            hintText: 'Busca una regla: cuota, recargo, equipo…',
+                            prefixIcon: const Icon(Icons.search_rounded),
+                            suffixIcon: _busca.isEmpty
+                                ? null
+                                : IconButton(
+                                    tooltip: 'Borrar',
+                                    icon: const Icon(Icons.close_rounded),
+                                    onPressed: () => setState(() {
+                                      _buscador.clear();
+                                      _busca = '';
+                                    }),
+                                  ),
+                          ),
+                        ),
+                      ),
+                      if (_busca.trim().isNotEmpty && !l.any(_coincide))
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            'No hay reglas que digan «${_busca.trim()}». Prueba con otra palabra.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: context.pivot.textoSecundario),
+                          ),
+                        ),
+                      // Reglas más usadas el mes pasado y a quién (2026-12-04).
+                      if (_gestiona && _busca.trim().isEmpty && _usadas.isNotEmpty) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                          child: Text(
+                            'REGLAS MÁS USADAS EN ${_mesPasado.toUpperCase()}',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: context.pivot.textoSecundario),
+                          ),
+                        ),
+                        Material(
+                          color: context.pivot.tarjeta,
+                          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                          clipBehavior: Clip.antiAlias,
+                          child: Column(
+                            children: [
+                              for (final u in _usadas.take(5))
+                                ExpansionTile(
+                                  shape: const Border(),
+                                  collapsedShape: const Border(),
+                                  title: Text('${u['regla']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                                  subtitle: Text('${u['veces']} ${u['veces'] == 1 ? 'vez' : 'veces'}'),
+                                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Se aplicó a: ${(u['quienes'] as List? ?? const []).join(', ')}',
+                                      style: TextStyle(height: 1.4, color: context.pivot.textoSecundario),
+                                    ),
+                                  ],
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                       // Sugerencias según cómo está armada la liga (2026-12-04).
-                      if (_gestiona && _sugerencias.isNotEmpty) ...[
+                      if (_gestiona && _busca.trim().isEmpty && _sugerencias.isNotEmpty) ...[
                         Padding(
                           padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
                           child: Text(
@@ -220,7 +318,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
                           ),
                         const SizedBox(height: 6),
                       ],
-                      for (final t in l) _tarjeta(context, t),
+                      for (final t in l.where(_coincide)) _tarjeta(context, t),
                     ],
                   ),
                 ),

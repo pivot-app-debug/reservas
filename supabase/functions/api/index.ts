@@ -5195,7 +5195,36 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
     if (!congelan.length) sugerencias.push({ tema: 'ausencias', texto: 'Ningún estado deja el equipo como está. Lo común es que un viaje o una lesión no cuenten como faltas.' });
   }
 
-  return { exito: true, gestiona, tarjetas, sugerencias };
+  // Reglas más usadas el mes pasado, y a quién (Victor, 2026-12-04). Solo para quien gestiona.
+  const usadas: { regla: string; tarjeta: string; veces: number; quienes: string[] }[] = [];
+  if (gestiona) {
+    const ma = mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`;
+    const ini = `${ma}-01`, fin = `${y}-${String(mo).padStart(2, '0')}-01`;
+    const [exc, rec, camb, sol, res] = await Promise.all([
+      supabase.from('cuota_excepcion').select('id_miembro, tipo').like('mes', `${ma}%`),
+      supabase.from('recompensas_otorgadas').select('username').like('periodo', `${ma}%`),
+      supabase.from('cambios_equipo').select('username, a, estado').like('mes', `${ma}%`),
+      supabase.from('solicitudes_excepcion').select('nombre, estado').gte('created_at', ini).lt('created_at', fin),
+      supabase.from('reservas').select('nombre_usuario, punto_extra_en, descuento_pct, descuento_monto, saldo_aplicado').gte('fecha_pago', ini).lt('fecha_pago', fin),
+    ]);
+    const nombres = new Map<string, string>((gente ?? []).map((g: any) => [String(g.username), String(g.username)]));
+    const { data: nd } = await supabase.from('equipo').select('username, nombre_derby').is('eliminado_en', null);
+    for (const g of nd ?? []) nombres.set(String(g.username), String(g.nombre_derby ?? '').trim() || String(g.username));
+    const agregar = (regla: string, tarjeta: string, us: string[]) => {
+      if (!us.length) return;
+      usadas.push({ regla, tarjeta, veces: us.length, quienes: [...new Set(us.map((u) => nombres.get(u) ?? u))] });
+    };
+    agregar('Exención o rebaja de cuota', 'cuota', (exc.data ?? []).map((x: any) => String(x.id_miembro)));
+    agregar('Premio por pagar a tiempo', 'premios', (res.data ?? []).filter((x: any) => x.punto_extra_en).map((x: any) => String(x.nombre_usuario)));
+    agregar('Descuento en el pago', 'premios', (res.data ?? []).filter((x: any) => Number(x.descuento_pct) > 0 || Number(x.descuento_monto) > 0).map((x: any) => String(x.nombre_usuario)));
+    agregar('Saldo a favor usado en un pago', 'cuota', (res.data ?? []).filter((x: any) => Number(x.saldo_aplicado) > 0).map((x: any) => String(x.nombre_usuario)));
+    agregar('Premios por asistencia o tareas', 'premios', (rec.data ?? []).map((x: any) => String(x.username)));
+    agregar('Cambio de equipo', 'equipos', (camb.data ?? []).filter((x: any) => ['aprobado', 'auto'].includes(String(x.estado ?? ''))).map((x: any) => String(x.username)));
+    agregar('Ausencias y excepciones aprobadas', 'ausencias', (sol.data ?? []).filter((x: any) => x.estado === 'aprobada').map((x: any) => String(x.nombre)));
+    usadas.sort((a, b) => b.veces - a.veces);
+  }
+
+  return { exito: true, gestiona, tarjetas, sugerencias, usadas, mesPasado: MESES[(mo + 10) % 12] };
 }
 
 /** ¿Ese correo ya tiene cuenta en Pivot (en cualquier liga, como persona o como Pivot)? */
