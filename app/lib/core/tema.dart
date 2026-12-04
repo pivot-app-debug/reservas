@@ -440,3 +440,24 @@ SystemUiOverlayStyle estiloBarraSistema(Brightness brillo) => SystemUiOverlaySty
   statusBarBrightness: brillo,
   systemNavigationBarIconBrightness: brillo == Brightness.dark ? Brightness.light : Brightness.dark,
 );
+
+/// Bordes difuminados para listas horizontales (QA Victor, 2026-12-04): las
+/// tarjetas se desvanecen en los costados en vez de cortarse de golpe, también
+/// al deslizar entre pestañas.
+class BordesDifuminados extends StatelessWidget {
+  const BordesDifuminados({super.key, required this.child, this.ancho = 0.06});
+  final Widget child;
+
+  /// Parte de cada costado que se difumina (0 a 0,5).
+  final double ancho;
+
+  @override
+  Widget build(BuildContext context) => ShaderMask(
+    blendMode: BlendMode.dstIn,
+    shaderCallback: (r) => LinearGradient(
+      colors: const [Color(0x00000000), Color(0xFF000000), Color(0xFF000000), Color(0x00000000)],
+      stops: [0, ancho, 1 - ancho, 1],
+    ).createShader(r),
+    child: child,
+  );
+}

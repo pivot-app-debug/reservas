@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/tema.dart';
 import '../equipo/equipo_repo.dart';
 import '../sesion/sesion.dart';
+import 'mis_ligas.dart';
 import 'componentes.dart';
 
 /// Cuenta y acceso (Victor, 2026-11-07): con qué entras (usuario y correo o
@@ -79,6 +80,17 @@ class CuentaScreen extends StatelessWidget {
                     pendiente: !tienePassword,
                     alTocar: () => _contrasena(context, tienePassword),
                   ),
+              ],
+            ),
+            // Cambiar de liga (varias ligas por cuenta, Victor 2026-12-04).
+            GrupoAjustes(
+              filas: [
+                FilaAjuste(
+                  icono: Icons.swap_horiz_rounded,
+                  titulo: 'Cambiar de liga',
+                  valor: 'Tus ligas y sumarte a otra',
+                  alTocar: () => SubAjustes.abrir(context, MisLigasScreen(sesion: sesion)),
+                ),
               ],
             ),
             GrupoAjustes(

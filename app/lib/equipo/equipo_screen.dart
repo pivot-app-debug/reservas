@@ -113,8 +113,10 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   /// de la barra (Victor, 2026-11-27).
   bool get _conFinanzas => _atajos().contains(PestanaLiga.finanzas);
 
+  // Comunicación, Finanzas, Inventario y Reglas de la liga en una grilla de
+  // 2 × 2 (Victor, 2026-12-04): antes Inventario iba en la barra y Reglas en Mi perfil.
   List<AtajoColor> _atajosColor() => [
-    for (final x in _atajos().where((x) => x == PestanaLiga.redes || x == PestanaLiga.finanzas || (!_conFinanzas && x == PestanaLiga.inventario)))
+    for (final x in _atajos().where((x) => x == PestanaLiga.redes || x == PestanaLiga.finanzas || x == PestanaLiga.inventario))
       AtajoColor(
         icono: _iconoLiga(x),
         seccion: switch (x) {
@@ -134,6 +136,13 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         },
         alTocar: () => _abrirAtajo(x),
       ),
+    AtajoColor(
+      icono: Icons.rule_rounded,
+      seccion: 'organizacion',
+      titulo: 'Reglas',
+      detalle: 'Cuota, puntos, equipos y premios',
+      alTocar: () => SubAjustes.abrir(context, ReglasLigaScreen(sesion: repo.sesion)),
+    ),
   ];
 
   void _abrirAtajo(PestanaLiga x) {
@@ -214,16 +223,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           // (Victor, 2026-11-27).
           // Mismos íconos (y trazo) que el resto de la app (QA 2026-11-27).
           actions: [
-            if (_conFinanzas)
-              ListenableBuilder(
-                listenable: _avisos,
-                builder: (context, _) => IconButton(
-                  key: ClavesTour.ligaInventario,
-                  tooltip: 'Inventario',
-                  onPressed: () => _abrirAtajo(PestanaLiga.inventario),
-                  icon: Badge(isLabelVisible: _avisos.inventario, smallSize: 9, backgroundColor: p.marca, child: const Icon(Icons.inventory_2_outlined)),
-                ),
-              ),
             if (_pivot)
               IconButton(
                 key: ClavesTour.ligaAjustes,
@@ -710,9 +709,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       ),
     );
     if (si != true) return;
+    m.showSnackBar(SnackBar(content: Text('${x.nombreMostrar} quedó archivadx')));
     try {
       await repo.archivar(x);
-      m.showSnackBar(SnackBar(content: Text('${x.nombreMostrar} quedó archivadx')));
     } catch (e) {
       m.showSnackBar(SnackBar(content: Text(e.toString())));
     }

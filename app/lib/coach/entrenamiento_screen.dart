@@ -45,6 +45,10 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
 
   bool get _usaCoach => s.esCoach && FuncionesLiga.coach(s);
 
+  /// Equipo técnico que no juega (personal de liga): la primera pestaña se
+  /// llama «Resumen» y no muestra la tarjeta de progreso propio (QA 2026-12-04).
+  bool get _soloTecnico => s.datos['personalLiga'] == true;
+
   @override
   void initState() {
     super.initState();
@@ -329,11 +333,11 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
       flexibleSpace: const Vidrio(child: SizedBox.expand()),
       // Equipo técnico: 3 pestañas en vez del título (Victor, 2026-12-04).
       title: _usaCoach
-          ? const TabBar(
+          ? TabBar(
               dividerColor: Colors.transparent,
               labelStyle: TextStyle(fontWeight: FontWeight.w800),
               tabs: [
-                Tab(text: 'Mi progreso'),
+                Tab(text: _soloTecnico ? 'Resumen' : 'Mi progreso'),
                 Tab(text: 'Evaluar'),
                 Tab(text: 'Contenidos'),
               ],
@@ -355,7 +359,8 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
           encabezado: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              KeyedSubtree(key: ClavesTour.progresoHero, child: _hero(compacto: true)),
+              // Solo equipo técnico (no juega): sin la tarjeta de tu progreso.
+              if (!_soloTecnico) KeyedSubtree(key: ClavesTour.progresoHero, child: _hero(compacto: true)),
               KeyedSubtree(
                 key: ClavesTour.progresoTecnico,
                 child: EquipoTecnicoSeccion(sesion: s),
@@ -363,14 +368,14 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
             ],
           ),
           // Contenidos: además de Habilidades y Pruebas, Cursos y Reglamento.
-          contenidosExtra: [
-            KeyedSubtree(key: ClavesTour.progresoCursos, child: _carrusel(context)),
+          contenidosArriba: [
             if (Deporte.esDerby)
               KeyedSubtree(
                 key: ClavesTour.progresoReglamento,
                 child: TarjetaReglamento(sesion: s),
               ),
           ],
+          contenidosExtra: [KeyedSubtree(key: ClavesTour.progresoCursos, child: _carrusel(context))],
           herramienta: _herramienta,
         ),
       ),

@@ -1583,6 +1583,61 @@ class _EquipoScreenState extends State<_EquipoScreen> {
               ),
               const SizedBox(height: 16),
               _bannerSubir(),
+              // Invitar al equipo, justo debajo de «Cómo se sube o baja» (Victor, 2026-12-04; antes 2026-11-15): a la vista y fácil de
+              // compartir. Quien no cumple lo que pide el equipo entra al inicial
+              // y la inscripción le explica por qué.
+              Padding(
+                padding: const EdgeInsets.only(top: 8, bottom: 8),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(gradient: PivotPaleta.degradadoMarca, borderRadius: BorderRadius.circular(PivotRadios.grande)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.person_add_alt_1_rounded, color: PivotPaleta.sobreSeccion),
+                          SizedBox(width: 8),
+                          Text(
+                            'Invita al equipo',
+                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: PivotPaleta.sobreSeccion),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(_textoInvitar, style: TextStyle(color: PivotPaleta.sobreSeccion.withValues(alpha: 0.92))),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton.icon(
+                              style: FilledButton.styleFrom(backgroundColor: PivotPaleta.sobreSeccion, foregroundColor: p.marcaTexto),
+                              onPressed: () => SharePlus.instance.share(ShareParams(text: 'Únete a $_nombre en Pivot: $_enlace')),
+                              icon: const Icon(Icons.share_rounded),
+                              label: const Text('Compartir'),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: PivotPaleta.sobreSeccion,
+                                side: BorderSide(color: PivotPaleta.sobreSeccion.withValues(alpha: 0.7)),
+                              ),
+                              onPressed: () async {
+                                await Clipboard.setData(ClipboardData(text: _enlace));
+                                _aviso('Enlace copiado');
+                              },
+                              icon: const Icon(Icons.copy_rounded),
+                              label: const Text('Copiar'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               _SoloLectura(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1649,61 +1704,6 @@ class _EquipoScreenState extends State<_EquipoScreen> {
                     ),
                   ),
               ],
-              // Invitar al equipo (Victor, 2026-11-15): a la vista y fácil de
-              // compartir. Quien no cumple lo que pide el equipo entra al inicial
-              // y la inscripción le explica por qué.
-              Padding(
-                padding: const EdgeInsets.only(top: 8, bottom: 8),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(gradient: PivotPaleta.degradadoMarca, borderRadius: BorderRadius.circular(PivotRadios.grande)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Row(
-                        children: [
-                          Icon(Icons.person_add_alt_1_rounded, color: PivotPaleta.sobreSeccion),
-                          SizedBox(width: 8),
-                          Text(
-                            'Invita al equipo',
-                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: PivotPaleta.sobreSeccion),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(_textoInvitar, style: TextStyle(color: PivotPaleta.sobreSeccion.withValues(alpha: 0.92))),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: FilledButton.icon(
-                              style: FilledButton.styleFrom(backgroundColor: PivotPaleta.sobreSeccion, foregroundColor: p.marcaTexto),
-                              onPressed: () => SharePlus.instance.share(ShareParams(text: 'Únete a $_nombre en Pivot: $_enlace')),
-                              icon: const Icon(Icons.share_rounded),
-                              label: const Text('Compartir'),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: PivotPaleta.sobreSeccion,
-                                side: BorderSide(color: PivotPaleta.sobreSeccion.withValues(alpha: 0.7)),
-                              ),
-                              onPressed: () async {
-                                await Clipboard.setData(ClipboardData(text: _enlace));
-                                _aviso('Enlace copiado');
-                              },
-                              icon: const Icon(Icons.copy_rounded),
-                              label: const Text('Copiar'),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
               // Reglas del equipo dentro del equipo (Victor, 2026-11-16); las
               // de toda la liga que lo afectan, con su etiqueta.
               ..._reglasDelEquipo(context),

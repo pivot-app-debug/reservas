@@ -205,7 +205,25 @@ class EquipoRepo extends ChangeNotifier {
       _admin(admin ? 'adminAgregarAdmin' : 'adminQuitarAdmin', {'email': p.email, if (admin) 'nombre': p.username});
   Future<void> cambiarEstado(Integrante p, String estado) => _admin('adminSetEstadoMiembro', {'nombre': p.username, 'estadoMiembro': estado});
   Future<void> cambiarPersonalLiga(Integrante p, bool si) => _admin('adminPersonalLiga', {'accion': 'cambiar', 'nombre': p.username, 'personal': si});
-  Future<void> archivar(Integrante p) => _admin('adminEliminarUsuario', {'nombre': p.username});
+
+  /// Archivar responde al instante (QA Victor, 2026-12-04): sale de la lista
+  /// antes de que conteste el servidor; si falla, vuelve.
+  Future<void> archivar(Integrante p) async {
+    final antes = personas;
+    if (antes != null) {
+      personas = antes.where((x) => x.username != p.username).toList();
+      notifyListeners();
+    }
+    try {
+      final r = await _api.post('adminEliminarUsuario', {'adminToken': sesion.adminToken, 'nombre': p.username});
+      if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo archivar.'}');
+      unawaited(cargar(forzar: true));
+    } catch (e) {
+      personas = antes;
+      notifyListeners();
+      rethrow;
+    }
+  }
 
   /// Pago de cuota registrado a mano (efectivo, De Una o banco).
   /// Clases para registrar un pago a mano (con si debe, está pagada o pendiente),

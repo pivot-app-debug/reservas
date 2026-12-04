@@ -81,7 +81,11 @@ class CoachScreen extends StatefulWidget {
     this.herramienta,
     this.pestanas = false,
     this.contenidosExtra = const [],
+    this.contenidosArriba = const [],
   });
+
+  /// Lo que va primero en «Contenidos» (Reglamento).
+  final List<Widget> contenidosArriba;
 
   /// Progreso con 3 pestañas (Victor, 2026-12-04): «Mi progreso», «Evaluar» y
   /// «Contenidos». El [TabController] lo pone la pantalla de afuera
@@ -247,7 +251,9 @@ class _CoachScreenState extends State<CoachScreen> {
                     children: [
                       _lista(context, key: const PageStorageKey('mi-progreso'), [?widget.encabezado, ..._proximo(context), ..._sinFecha(context)]),
                       _lista(context, key: const PageStorageKey('evaluar'), [TarjetasPorEvaluar(sesion: s), ..._evaluar(context)]),
+                      // Reglamento arriba de todo (QA Victor, 2026-12-04).
                       _lista(context, key: const PageStorageKey('contenidos'), [
+                        ...widget.contenidosArriba,
                         KeyedSubtree(
                           key: ClavesTour.progresoHabilidades,
                           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [..._habilidades(context), ..._pruebas(context)]),
@@ -454,7 +460,13 @@ class _CoachScreenState extends State<CoachScreen> {
       });
     final top = sugeridas.where((x) => _diasDesde(x) > 14).take(5).toList();
     final recientes = todas.where((x) => _diasDesde(x) <= 14).toList()..sort((a, b) => _diasDesde(a).compareTo(_diasDesde(b)));
-    final equipos = {for (final x in todas) '${x['equipo'] ?? ''}'}..remove('');
+    // Grupos en una fila que se desliza, primero los que tienen más gente (QA 2026-12-04).
+    final cuantos = <String, int>{};
+    for (final x in todas) {
+      final e = '${x['equipo'] ?? ''}';
+      if (e.isNotEmpty) cuantos[e] = (cuantos[e] ?? 0) + 1;
+    }
+    final equipos = cuantos.keys.toList()..sort((a, b) => cuantos[b]!.compareTo(cuantos[a]!));
     String cuando(Map<String, dynamic> x) {
       final d = _diasDesde(x);
       return d >= 9999
@@ -470,13 +482,15 @@ class _CoachScreenState extends State<CoachScreen> {
       _titulo(context, 'SUGERIDAS PARA EVALUAR'),
       SizedBox(
         height: 40,
-        child: ListView(
-          scrollDirection: Axis.horizontal,
-          children: [
-            for (final n in NivelesCoach.lista) chip(n.nombre, _fNivel == n.clave, () => _fNivel = _fNivel == n.clave ? null : n.clave),
-            for (final e in equipos) chip(e, _fEquipo == e, () => _fEquipo = _fEquipo == e ? null : e),
-            chip('Vienen seguido', _fVienen, () => _fVienen = !_fVienen),
-          ],
+        child: BordesDifuminados(
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              for (final n in NivelesCoach.lista) chip(n.nombre, _fNivel == n.clave, () => _fNivel = _fNivel == n.clave ? null : n.clave),
+              for (final e in equipos) chip(e, _fEquipo == e, () => _fEquipo = _fEquipo == e ? null : e),
+              chip('Vienen seguido', _fVienen, () => _fVienen = !_fVienen),
+            ],
+          ),
         ),
       ),
       const SizedBox(height: 10),
@@ -496,63 +510,65 @@ class _CoachScreenState extends State<CoachScreen> {
             : SizedBox(
                 key: ValueKey('carrusel-${top.length}-$_fNivel-$_fEquipo-$_fVienen'),
                 height: 170,
-                child: PageView(
-                  controller: PageController(viewportFraction: 0.86),
-                  padEnds: false,
-                  children: [
-                    for (final x in top)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 10),
-                        child: Material(
-                          color: p.tarjeta,
-                          borderRadius: BorderRadius.circular(PivotRadios.tarjeta + 4),
-                          clipBehavior: Clip.antiAlias,
-                          child: InkWell(
-                            onTap: () => _abrirFicha(x),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      AvatarPersona(nombre: '${x['nombre']}', foto: '${x['foto'] ?? ''}', tamano: 48),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              '${x['nombre']}',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
-                                            ),
-                                            Text(
-                                              ['${x['equipo'] ?? ''}', NivelesCoach.nombre('${x['nivel'] ?? ''}')].where((t) => t.isNotEmpty).join(' · '),
-                                              style: TextStyle(color: p.textoSecundario),
-                                            ),
-                                          ],
+                child: BordesDifuminados(
+                  child: PageView(
+                    controller: PageController(viewportFraction: 0.86),
+                    padEnds: false,
+                    children: [
+                      for (final x in top)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 10),
+                          child: Material(
+                            color: p.tarjeta,
+                            borderRadius: BorderRadius.circular(PivotRadios.tarjeta + 4),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: () => _abrirFicha(x),
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        AvatarPersona(nombre: '${x['nombre']}', foto: '${x['foto'] ?? ''}', tamano: 48),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                '${x['nombre']}',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+                                              ),
+                                              Text(
+                                                ['${x['equipo'] ?? ''}', NivelesCoach.nombre('${x['nivel'] ?? ''}')].where((t) => t.isNotEmpty).join(' · '),
+                                                style: TextStyle(color: p.textoSecundario),
+                                              ),
+                                            ],
+                                          ),
                                         ),
-                                      ),
-                                    ],
-                                  ),
-                                  const Spacer(),
-                                  Text(
-                                    cuando(x),
-                                    style: TextStyle(fontWeight: FontWeight.w700, color: p.marcaTexto),
-                                  ),
-                                  Text(
-                                    '${x['asistencias30'] ?? 0} asistencias en 30 días · ${x['logradas'] ?? 0} habilidades logradas',
-                                    style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
-                                  ),
-                                ],
+                                      ],
+                                    ),
+                                    const Spacer(),
+                                    Text(
+                                      cuando(x),
+                                      style: TextStyle(fontWeight: FontWeight.w700, color: p.marcaTexto),
+                                    ),
+                                    Text(
+                                      '${x['asistencias30'] ?? 0} asistencias en 30 días · ${x['logradas'] ?? 0} habilidades logradas',
+                                      style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
       ),

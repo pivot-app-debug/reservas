@@ -3350,8 +3350,10 @@ async function adminBandeja(params: Record<string, any>): Promise<Record<string,
   // suscripción a medias hace más de 15 min. Solo informativo, no suma al total.
   let sinTerminar: any[] = [];
   if (areas.includes('finanzas')) {
+    // Solo los de los últimos 7 días: después dejan de mostrarse (QA Victor, 2026-12-04).
     const { data: enc } = await supabase.from('reservas_en_curso').select('nombre, detalle, creado_en, pago_en, medio_nombre')
-      .lt('creado_en', new Date(Date.now() - 15 * 60000).toISOString()).order('creado_en', { ascending: false }).limit(50);
+      .lt('creado_en', new Date(Date.now() - 15 * 60000).toISOString()).gt('creado_en', new Date(Date.now() - 7 * 86400000).toISOString())
+      .order('creado_en', { ascending: false }).limit(50);
     const us = [...new Set((enc ?? []).map((f: any) => f.nombre))];
     const { data: pe } = us.length ? await supabase.from('equipo').select('username, nombre_derby, foto_perfil').in('username', us) : { data: [] as any[] };
     const q: Record<string, any> = {}; (pe ?? []).forEach((x: any) => { q[x.username] = x; });

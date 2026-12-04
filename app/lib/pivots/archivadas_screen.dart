@@ -166,9 +166,10 @@ class _ArchivadasScreenState extends State<ArchivadasScreen> {
                   const BannerAyuda(
                     clave: 'archivadas',
                     titulo: '¿Qué son las personas archivadas?',
-                    texto: 'Personas quitadas de Equipo por pasar un tiempo sin venir, por un Pivot o porque borraron su cuenta.',
+                    texto: 'Personas que ya no están en la liga: por pasar un tiempo sin venir, porque un Pivot las archivó o porque borraron su cuenta.',
                     pasos: [
                       (Icons.history_rounded, 'Su historial se conserva y se pueden restaurar.'),
+                      (Icons.login_rounded, 'Si una persona archivada vuelve a abrir la app, sale sola del archivo y queda activa otra vez.'),
                       (Icons.delete_outline_rounded, 'Eliminar a alguien borra sus datos, pero no sus pagos ni asistencias.'),
                     ],
                   ),

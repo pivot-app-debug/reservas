@@ -16,6 +16,14 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
 - Limpieza diaria `limpiar-historial-cron` (04:23 UTC): borra de `cron.job_run_details` lo de más de 7 días (llegó a ocupar 60 de 83 MB; migración `20261128150000_limpiar_historial_cron.sql`).
 - **Tablas nuevas (regla):** `liga_id` con su default, `create policy liga_aislada … for all to liga_api using (liga_id = liga_actual()) with check (liga_id = liga_actual())` y `grant … to liga_api`. Sin el grant, la Edge Function no puede leer la tabla y falla en silencio (pasó con `entrenamientos_legado`, 26/11).
 
+## QA de la tarde del 04/12
+- Liga: grilla de 2 × 2 con Comunicación, Finanzas (si tiene acceso), Inventario y Reglas (`ReglasLigaScreen`); Inventario ya no va en la barra. Mi perfil ya no tiene «Reglas de la liga» ni «Mis ligas»: «Cambiar de liga» está en Cuenta y acceso.
+- Archivar responde al instante (`EquipoRepo.archivar` saca a la persona de la lista antes de que conteste el servidor y la devuelve si falla). Personas archivadas explica que son personas que ya no están en la liga y que vuelven solas si abren la app.
+- Equipos: la tarjeta «Invita al equipo» va justo debajo de «Cómo se sube o baja».
+- Enviar comentarios: correo `pivot.app.support@gmail.com` (antes el de Quindes).
+- Progreso: `BordesDifuminados` (tema.dart) en el carrusel del equipo técnico, en los filtros y en las sugeridas para evaluar. Reglamento arriba de todo en Contenidos (`contenidosArriba`). Personal de liga en el equipo técnico: la primera pestaña se llama «Resumen» y no muestra la tarjeta de progreso propio. Filtros de Evaluar: los equipos se ordenan por cantidad de personas.
+- Pagos sin terminar: solo los de los últimos 7 días.
+
 ## Formularios con texto como subsección (2026-12-04)
 - Regla de Victor: nada que pida escribir con teclado va en una hoja inferior. Se pasaron a `abrirFormulario` (subsección de pantalla completa) las 14 hojas con campos de texto (encuentro ×9, partido_juego, crear_social_screen, tesoreria_screen, marcador_screen, editores_liga) y las de contraseña (`cuenta.dart`, `retiro_pin.dart`).
 

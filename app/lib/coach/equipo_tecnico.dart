@@ -143,74 +143,76 @@ class _EquipoTecnicoSeccionState extends State<EquipoTecnicoSeccion> {
               : SizedBox(
                   key: const ValueKey('l'),
                   height: 184,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    clipBehavior: Clip.none,
-                    itemCount: l.length + 1,
-                    separatorBuilder: (_, _) => const SizedBox(width: 10),
-                    itemBuilder: (context, i) {
-                      if (i == l.length) {
+                  child: BordesDifuminados(
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      clipBehavior: Clip.none,
+                      itemCount: l.length + 1,
+                      separatorBuilder: (_, _) => const SizedBox(width: 10),
+                      itemBuilder: (context, i) {
+                        if (i == l.length) {
+                          return tarjeta(
+                            alTocar: _sumar,
+                            hijo: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Container(
+                                  width: 52,
+                                  height: 52,
+                                  decoration: BoxDecoration(gradient: degradado, shape: BoxShape.circle),
+                                  child: Icon(Icons.add_rounded, color: sobre, size: 28),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  'Agregar',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+                        final c = l[i];
+                        final equipos = [for (final e in (c['equipos'] as List? ?? const [])) '$e'];
+                        final pendiente = c['estado'] == 'pendiente';
+                        final conMenu = _pivot || !pendiente || '${c['username']}' == s.nombre;
                         return tarjeta(
-                          alTocar: _sumar,
-                          hijo: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                          alTocar: conMenu ? () => _abrir(c) : null,
+                          hijo: Stack(
                             children: [
-                              Container(
-                                width: 52,
-                                height: 52,
-                                decoration: BoxDecoration(gradient: degradado, shape: BoxShape.circle),
-                                child: Icon(Icons.add_rounded, color: sobre, size: 28),
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                'Agregar',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
+                                child: Column(
+                                  children: [
+                                    AvatarPersona(nombre: '${c['nombre']}', foto: '${c['foto'] ?? ''}', tamano: 52),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      '${c['nombre']}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
+                                    ),
+                                    // Sus funciones técnicas (Victor, 2026-12-03).
+                                    if (!pendiente) ...[
+                                      const SizedBox(height: 4),
+                                      PillsFunciones(funciones: [for (final f in (c['funciones'] as List? ?? const [])) '$f'], siempre: true),
+                                    ],
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      pendiente ? 'Pidió sumarse' : (equipos.isEmpty ? 'Todos los equipos' : equipos.join(' · ')),
+                                      maxLines: 2,
+                                      textAlign: TextAlign.center,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(fontSize: 12.5, color: pendiente ? p.marcaTexto : p.textoSecundario),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ],
                           ),
                         );
-                      }
-                      final c = l[i];
-                      final equipos = [for (final e in (c['equipos'] as List? ?? const [])) '$e'];
-                      final pendiente = c['estado'] == 'pendiente';
-                      final conMenu = _pivot || !pendiente || '${c['username']}' == s.nombre;
-                      return tarjeta(
-                        alTocar: conMenu ? () => _abrir(c) : null,
-                        hijo: Stack(
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
-                              child: Column(
-                                children: [
-                                  AvatarPersona(nombre: '${c['nombre']}', foto: '${c['foto'] ?? ''}', tamano: 52),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    '${c['nombre']}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
-                                  ),
-                                  // Sus funciones técnicas (Victor, 2026-12-03).
-                                  if (!pendiente) ...[
-                                    const SizedBox(height: 4),
-                                    PillsFunciones(funciones: [for (final f in (c['funciones'] as List? ?? const [])) '$f'], siempre: true),
-                                  ],
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    pendiente ? 'Pidió sumarse' : (equipos.isEmpty ? 'Todos los equipos' : equipos.join(' · ')),
-                                    maxLines: 2,
-                                    textAlign: TextAlign.center,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: 12.5, color: pendiente ? p.marcaTexto : p.textoSecundario),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+                      },
+                    ),
                   ),
                 ),
         ),

@@ -9,7 +9,8 @@ import '../core/tema.dart';
 /// Enviar comentarios (web "Feedback"): un error, una sugerencia u otra cosa,
 /// por WhatsApp o por correo al equipo que mantiene la app.
 Future<void> enviarComentarios(BuildContext context) async {
-  const whatsapp = '593962773052', correo = 'quindesvolcanicosrd@gmail.com';
+  // Correo de Pivot (antes iba al de Quindes, QA 2026-12-04).
+  const whatsapp = '593962773052', correo = 'pivot.app.support@gmail.com';
   var tipo = 'Sugerencia';
   final texto = TextEditingController();
   await abrirFormulario<void>(
