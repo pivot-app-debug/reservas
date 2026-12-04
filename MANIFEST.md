@@ -19,7 +19,7 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
 ## Progreso con 3 pestañas (2026-12-04)
 - Equipo técnico (`_usaCoach`): `EntrenamientoScreen` pone un `DefaultTabController` y un `TabBar` en la barra (sin título): «Mi progreso», «Evaluar» y «Contenidos». `CoachScreen(pestanas: true)` arma un `TabBarView`: Mi progreso = tu tarjeta + equipo técnico (`encabezado`), próximos entrenamientos y planes sin fecha; Evaluar = `TarjetasPorEvaluar` + `_evaluar()` (filtros por nivel, equipo y «Vienen seguido»; carrusel de 5 sugeridas sin evaluar hace más de 2 semanas; «Evaluadas hace poco»; tocar abre `FichaDeportivaScreen`); Contenidos = Habilidades, Pruebas, Cursos y Reglamento (`contenidosExtra`). Sin equipo técnico, Progreso sigue igual.
 - `getCoach` manda `ultimaEvaluacion` (aaaa-mm-dd) de cada persona.
-- Pendiente: habilidades por grupo y subgrupo con botones para crear en cada nivel y grupos completos plegados.
+- Habilidades (`habilidades_screen.dart`): grupos principales (niveles) plegados al abrir; en cada uno «+ Habilidad» por subgrupo y «Nuevo subgrupo en …»; abajo «Nuevo grupo principal, o cambiar el orden y los nombres» (`NivelesScreen`). `EditarHabilidadScreen` en orden: 1. nombre, 2. grupo principal, 3. subgrupo (chips con los que existen en ese grupo, `subgrupos`, o uno nuevo).
 
 ## Varias ligas por cuenta (2026-12-04)
 - Migración `20261204180000_varias_ligas.sql` (respaldo en el esquema `respaldo`): tabla `cuentas` (una por correo, solo service role), `equipo.cuenta_id` y llave de `admins` = `(liga_id, email)`. La llave de `equipo` sigue siendo `username`: cada ficha tiene su propio @usuario, único en todo Pivot (decisión de Victor).

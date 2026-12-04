@@ -130,7 +130,17 @@ class _ListaHabilidades extends StatefulWidget {
 
 class _ListaHabilidadesState extends State<_ListaHabilidades> {
   List<Map<String, dynamic>>? _l;
-  late final Set<String> _abiertos = {NivelesCoach.primero};
+
+  /// Todos plegados al abrir, así se ven los grupos (Victor, 2026-12-04).
+  final Set<String> _abiertos = {};
+
+  Map<String, List<String>> get _subgrupos {
+    final m = <String, Set<String>>{};
+    for (final h in _l ?? const <Map<String, dynamic>>[]) {
+      (m['${h['nivel'] ?? NivelesCoach.primero}'] ??= {}).add('${h['categoria']}');
+    }
+    return {for (final e in m.entries) e.key: (e.value.toList()..sort())};
+  }
 
   @override
   void initState() {
@@ -157,6 +167,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
           habilidad: h,
           categoria: categoria,
           nivelInicial: nivelInicial,
+          subgrupos: _subgrupos,
           // EditarHabilidadScreen ya la guarda en el servidor; aquí solo se
           // recarga (antes se mandaba otra vez y las nuevas quedaban
           // duplicadas, QA 2026-11-27).
@@ -249,11 +260,10 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
                                     ),
                                   ),
-                                  IconButton(
-                                    tooltip: 'Agregar a ${e.key}',
-                                    visualDensity: VisualDensity.compact,
+                                  TextButton.icon(
                                     onPressed: () => editar(null, e.key, nivel),
-                                    icon: const Icon(Icons.add_rounded, size: 20),
+                                    icon: const Icon(Icons.add_rounded, size: 18),
+                                    label: const Text('Habilidad'),
                                   ),
                                 ],
                               ),
@@ -273,13 +283,11 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                                   onTap: () => editar(h),
                                 ),
                             ],
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: TextButton.icon(
-                                onPressed: () => editar(null, null, nivel),
-                                icon: const Icon(Icons.add_rounded),
-                                label: Text('Agregar a ${NivelesCoach.nombre(nivel)}'),
-                              ),
+                            const SizedBox(height: 6),
+                            OutlinedButton.icon(
+                              onPressed: () => editar(null, '', nivel),
+                              icon: const Icon(Icons.create_new_folder_outlined),
+                              label: Text('Nuevo subgrupo en ${NivelesCoach.nombre(nivel)}'),
                             ),
                           ],
                         ),
@@ -296,7 +304,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
       padding: EdgeInsets.fromLTRB(16, _arriba(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
       children: [
         Text(
-          'Vale para todas las fichas de la liga. Apagar una habilidad no borra su historial.',
+          'Se ordenan en grupos principales (los niveles), subgrupos y habilidades. Vale para todas las fichas de la liga; apagar una habilidad no borra su historial.',
           style: TextStyle(fontSize: 14, height: 1.35, color: p.texto),
         ),
         const SizedBox(height: 12),
@@ -313,7 +321,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
             if (ok == true) _cargar();
           },
           icon: const Icon(Icons.stairs_outlined),
-          label: const Text('Niveles: agregar, ordenar o cambiar su nombre'),
+          label: const Text('Nuevo grupo principal, o cambiar el orden y los nombres'),
         ),
       ],
     );
@@ -919,7 +927,11 @@ class EditarHabilidadScreen extends StatefulWidget {
     required this.categoria,
     required this.nivelInicial,
     required this.alGuardar,
+    this.subgrupos = const {},
   });
+
+  /// Subgrupos que ya existen en cada grupo principal (nivel), para elegir con un toque.
+  final Map<String, List<String>> subgrupos;
   final Sesion sesion;
   final Map<String, dynamic>? habilidad;
   final String? categoria;
@@ -996,21 +1008,19 @@ class _EditarHabilidadScreenState extends State<EditarHabilidadScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // En orden: nombre, grupo principal y subgrupo (Victor, 2026-12-04).
               const SizedBox(height: 12),
+              const Text('1. Nombre de la habilidad', style: TextStyle(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
               TextField(
                 controller: nombre,
-                autofocus: true,
+                autofocus: widget.habilidad == null,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(labelText: 'Habilidad'),
+                decoration: const InputDecoration(labelText: 'Habilidad', hintText: 'Ej. Freno en T'),
               ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: cat,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(labelText: 'Grupo', hintText: 'Ej. Frenos'),
-              ),
-              const SizedBox(height: 12),
-              // Nivel de la liga (2026-11-27).
+              const SizedBox(height: 18),
+              const Text('2. Grupo principal', style: TextStyle(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
               Align(
                 alignment: Alignment.centerLeft,
                 child: Wrap(
@@ -1020,6 +1030,30 @@ class _EditarHabilidadScreenState extends State<EditarHabilidadScreen> {
                     for (final nv in NivelesCoach.lista)
                       ChoiceChip(label: Text(nv.nombre), selected: nivel == nv.clave, onSelected: (_) => setState(() => nivel = nv.clave)),
                   ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              const Text('3. Subgrupo', style: TextStyle(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              if ((widget.subgrupos[nivel] ?? const []).isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final g in widget.subgrupos[nivel]!)
+                        ChoiceChip(label: Text(g), selected: cat.text.trim() == g, onSelected: (_) => setState(() => cat.text = g)),
+                    ],
+                  ),
+                ),
+              TextField(
+                controller: cat,
+                onChanged: (_) => setState(() {}),
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: (widget.subgrupos[nivel] ?? const []).isEmpty ? 'Subgrupo' : 'O escribe uno nuevo',
+                  hintText: 'Ej. Frenos',
                 ),
               ),
               if (widget.habilidad != null)
