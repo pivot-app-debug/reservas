@@ -18,6 +18,7 @@ import 'excepciones_panel.dart';
 import 'datos_screens.dart';
 import 'cuenta.dart';
 import 'mis_ligas.dart';
+import '../pivots/reglas_liga_screen.dart';
 import 'identidad_screen.dart';
 import 'privacidad_screen.dart';
 import 'salud_screen.dart';
@@ -247,6 +248,15 @@ class _AjustesScreenState extends State<AjustesScreen> {
                     ),
                   // Dejar de ser entrenadorx está solo en Entreno (Victor, 2026-11-27).
                   if (conFicha && sesion.coachEstado != 'aprobado') FilaSerCoach(sesion: sesion),
+                  // Reglas en tarjetas (Victor, 2026-12-04).
+                  if (conFicha)
+                    FilaAjuste(
+                      icono: Icons.rule_rounded,
+                      seccion: 'cuenta',
+                      titulo: 'Reglas de la liga',
+                      valor: 'Cuota, puntos, equipos, premios y ausencias',
+                      alTocar: () => SubAjustes.abrir(context, ReglasLigaScreen(sesion: sesion)),
+                    ),
                   // Varias ligas por cuenta (Victor, 2026-12-04).
                   if (conFicha)
                     FilaAjuste(

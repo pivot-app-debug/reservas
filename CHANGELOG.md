@@ -2,6 +2,9 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-04 (reglas de la liga en tarjetas)
+- «Reglas de la liga» en Mi perfil y en Ajustes de la liga: seis tarjetas en lenguaje simple. Los Pivots ven cómo está la liga hoy; cada persona ve su caso o «No te aplica». Al cambiar el vencimiento o el recargo aparece un repaso de qué cambia y desde cuándo.
+
 ## 2026-12-04 (Progreso con pestañas)
 - Para el equipo técnico, Progreso tiene 3 pestañas: «Mi progreso», «Evaluar» (personas sugeridas para evaluar, una por una, y las evaluadas hace poco) y «Contenidos» (habilidades, pruebas, cursos y reglamento).
 

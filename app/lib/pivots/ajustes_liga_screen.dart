@@ -26,6 +26,7 @@ import 'salud_liga_screen.dart';
 import 'categorias_screen.dart';
 import 'pivots_screen.dart';
 import '../liga/perfil_liga.dart';
+import 'reglas_liga_screen.dart';
 
 /// Mi perfil → Ajustes de la liga (solo Pivots, Victor 2026-11-13): un solo
 /// lugar para lo que configura la liga. Los roles se editan desde la hoja de
@@ -282,6 +283,13 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                     padding: const EdgeInsets.only(bottom: 12),
                     child: GrupoAjustes(
                       filas: [
+                        FilaAjuste(
+                          icono: Icons.rule_rounded,
+                          seccion: 'organizacion',
+                          titulo: 'Reglas de la liga',
+                          valor: 'Cómo está cada regla y a quién afecta',
+                          alTocar: () => _abrir(ReglasLigaScreen(sesion: sesion)),
+                        ),
                         FilaAjuste(
                           icono: Icons.quiz_outlined,
                           seccion: 'organizacion',

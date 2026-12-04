@@ -29,6 +29,7 @@ import '../pivots/pivots_screen.dart' show PivotsScreen;
 import '../ajustes/datos_screens.dart' show EquipamientoScreen;
 import '../core/iconos_marca.dart';
 import '../liga/buscador_liga.dart';
+import '../pivots/reglas_liga_screen.dart';
 import 'buscador_equipo.dart';
 import 'funciones_tecnicas.dart';
 import 'avisos_liga.dart';
@@ -745,6 +746,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         pantalla('cursos');
       case AccesoLiga.progreso:
         pantalla('progreso');
+      case AccesoLiga.reglasLiga:
+        SubAjustes.abrir(context, ReglasLigaScreen(sesion: s));
       case AccesoLiga.reglamento:
         pantalla('reglamento');
       case AccesoLiga.ajustes:
@@ -762,6 +765,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     AccesoLiga.tareas => Icons.task_alt_rounded,
     AccesoLiga.cursos => Icons.school_outlined,
     AccesoLiga.progreso => Icons.trending_up_rounded,
+    AccesoLiga.reglasLiga => Icons.rule_rounded,
     AccesoLiga.reglamento => Icons.menu_book_outlined,
     AccesoLiga.ajustes => Icons.settings_outlined,
     AccesoLiga.ajustesLiga => Icons.tune_rounded,

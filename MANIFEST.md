@@ -16,6 +16,11 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
 - Limpieza diaria `limpiar-historial-cron` (04:23 UTC): borra de `cron.job_run_details` lo de más de 7 días (llegó a ocupar 60 de 83 MB; migración `20261128150000_limpiar_historial_cron.sql`).
 - **Tablas nuevas (regla):** `liga_id` con su default, `create policy liga_aislada … for all to liga_api using (liga_id = liga_actual()) with check (liga_id = liga_actual())` y `grant … to liga_api`. Sin el grant, la Edge Function no puede leer la tabla y falla en silencio (pasó con `entrenamientos_legado`, 26/11).
 
+## Reglas de la liga en tarjetas (2026-12-04)
+- Servidor `reglasLiga` (token, y `adminToken` si gestiona): 6 tarjetas (cuota, clases sueltas, asistencia y puntos, equipos, premios, ausencias) con `regla`, `liga` (solo Pivot: cómo está la liga hoy), `equipos` (solo diferencias con la liga), `tuyo` o `noAplica`. Textos en frases completas, sin flechas, con la fecha del próximo vencimiento (guía en `claude/reglas-en-tarjetas.md` del proyecto).
+- App `pivots/reglas_liga_screen.dart` (`ReglasLigaScreen`): en Mi perfil, en Ajustes de la liga y en el buscador de Liga («reglas», «recargo», «premios»…). Pivot: «Cambiar» abre `ReglasScreen`.
+- Repaso antes de guardar: `repasarCambio()` en `editores_liga.dart` (qué cambia y qué pasa de inmediato). Hoy en el vencimiento y recargo (`VencimientoScreen`) y en «Qué pasa si alguien debe» (`guardarReglaLiga`). Pendiente: sumarlo a equipos, puntos y premios, y sugerencias a partir del perfil de la liga.
+
 ## Progreso con 3 pestañas (2026-12-04)
 - Equipo técnico (`_usaCoach`): `EntrenamientoScreen` pone un `DefaultTabController` y un `TabBar` en la barra (sin título): «Mi progreso», «Evaluar» y «Contenidos». `CoachScreen(pestanas: true)` arma un `TabBarView`: Mi progreso = tu tarjeta + equipo técnico (`encabezado`), próximos entrenamientos y planes sin fecha; Evaluar = `TarjetasPorEvaluar` + `_evaluar()` (filtros por nivel, equipo y «Vienen seguido»; carrusel de 5 sugeridas sin evaluar hace más de 2 semanas; «Evaluadas hace poco»; tocar abre `FichaDeportivaScreen`); Contenidos = Habilidades, Pruebas, Cursos y Reglamento (`contenidosExtra`). Sin equipo técnico, Progreso sigue igual.
 - `getCoach` manda `ultimaEvaluacion` (aaaa-mm-dd) de cada persona.

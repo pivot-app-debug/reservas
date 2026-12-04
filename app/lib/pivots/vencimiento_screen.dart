@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import 'editores_liga.dart' show repasarCambio;
+
 import 'package:flutter/services.dart';
 
 import '../core/api.dart';
@@ -62,7 +65,28 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
       (_conRecargo ? _valor : 0) != c.cuotaRecargo ||
       (_conRecargo && (_porcentaje != c.recargoPorcentaje || _mensual != c.recargoMensual));
 
+  /// Frases del repaso (sin flechas, con lo de antes).
+  List<String> get _repaso {
+    final l = <String>[];
+    if (_dia != c.cuotaVenceDia) l.add('Desde hoy, la cuota vence el día $_dia de cada mes. Antes vencía el día ${c.cuotaVenceDia}.');
+    final antes = c.cuotaRecargo;
+    final ahora = _conRecargo ? _valor : 0;
+    if (ahora != antes || (_conRecargo && _porcentaje != c.recargoPorcentaje)) {
+      l.add(
+        ahora == 0
+            ? 'Desde hoy, pagar después del vencimiento ya no tiene recargo.'
+            : 'Sin recargo hasta el día $_dia. Desde el día ${_dia + (_conRecargo ? _gracia : 0) + 1} se suma $_uno de recargo${antes == 0 ? '. Antes no había recargo.' : '.'}',
+      );
+    }
+    if (l.isEmpty) l.add('Se ajustan los días de gracia o cómo se cobra el recargo.');
+    return l;
+  }
+
   Future<void> _guardar() async {
+    if (!_sinGuardar) {
+      final seguir = await repasarCambio(context, cambia: _repaso, efecto: 'Rige desde el próximo vencimiento. Lo que ya se pagó no cambia.');
+      if (!seguir || !mounted) return;
+    }
     setState(() => _guardando = true);
     final m = ScaffoldMessenger.of(context);
     try {

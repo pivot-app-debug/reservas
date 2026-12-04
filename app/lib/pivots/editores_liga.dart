@@ -170,7 +170,79 @@ Future<void> numeroLiga(BuildContext context, ConfigLiga c, String titulo, Strin
   }
 }
 
+/// Repaso antes de guardar una regla (Victor, 2026-12-04; claude/reglas-en-tarjetas.md):
+/// qué cambia (en frases, sin flechas) y qué pasa de inmediato. true = guardar.
+Future<bool> repasarCambio(BuildContext context, {required List<String> cambia, required String efecto}) async {
+  final ok = await showModalBottomSheet<bool>(
+    useRootNavigator: true,
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (h) {
+      final p = h.pivot;
+      Widget bloque(String t, List<String> l) => Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              t,
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: p.sobreSuave),
+            ),
+            const SizedBox(height: 4),
+            for (final x in l)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(x, style: TextStyle(height: 1.4, color: p.sobreSuave)),
+              ),
+          ],
+        ),
+      );
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text('Antes de guardar', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 12),
+              bloque('QUÉ CAMBIA', cambia),
+              bloque('QUÉ PASA DE INMEDIATO', [efecto]),
+              const SizedBox(height: 6),
+              FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                onPressed: () => Navigator.of(h).pop(true),
+                child: const Text('Guardar'),
+              ),
+              TextButton(onPressed: () => Navigator.of(h).pop(false), child: const Text('Revisar de nuevo')),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  return ok == true;
+}
+
 Future<void> guardarReglaLiga(BuildContext context, ConfigLiga c, Map<String, Object?> cambios) async {
+  // Repaso de las reglas que afectan a toda la liga.
+  final deuda = cambios['deudaModo'];
+  if (deuda != null && deuda != c.reglas['deudaModo']) {
+    String texto(Object? v) => switch (v) {
+      'bloqueo' => 'a quien debe le aparece la pantalla de pago al abrir la app',
+      'no' => 'no se le avisa nada a quien debe',
+      _ => 'a quien debe le aparece un aviso al marcar «Asistiré»',
+    };
+    final seguir = await repasarCambio(
+      context,
+      cambia: ['Desde hoy, ${texto(deuda)}. Antes, ${texto(c.reglas['deudaModo'])}.'],
+      efecto: 'Rige para todas las personas que hoy tienen una cuota pendiente.',
+    );
+    if (!seguir || !context.mounted) return;
+  }
   final m = ScaffoldMessenger.of(context);
   try {
     await c.guardarReglas(cambios);
