@@ -1372,6 +1372,14 @@ async function adminReglasLiga(params: Record<string, any>): Promise<Record<stri
     };
     // Herramientas de la liga (Victor, 2026-11-19): activar o desactivar Finanzas y Coach.
     for (const k of ['finanzasActiva', 'coachActivo']) if (reglasNuevas[k] !== undefined) r[k] = reglasNuevas[k] !== false && reglasNuevas[k] !== 'false';
+    // Personal de liga sin rol de jugador: por defecto no paga cuota; la liga
+    // puede activarlo (Victor, 2026-12-04). Se aplica a quienes ya lo son.
+    if (reglasNuevas.personalPagaCuota !== undefined) {
+      r.personalPagaCuota = reglasNuevas.personalPagaCuota === true || reglasNuevas.personalPagaCuota === 'true';
+      if (r.personalPagaCuota !== (antes.personalPagaCuota === true)) {
+        await supabase.from('equipo').update({ exenta_cuota: !r.personalPagaCuota }).eq('personal_liga', true).is('eliminado_en', null);
+      }
+    }
     // Meses y periodos sin cobro (Victor, 2026-11-20): la lista completa.
     if (reglasNuevas.periodosSinCobro !== undefined) {
       const v = _validarPeriodosSinCobro(reglasNuevas.periodosSinCobro, antes.periodosSinCobro, hoy);
@@ -2055,7 +2063,7 @@ async function inscribirPersona(params: Record<string, any>): Promise<Record<str
   if (codigoPersonal) {
     const { data: c } = await supabase.from('config_app').select('value').eq('key', 'codigo_personal_liga').maybeSingle();
     if (c?.value && c.value === codigoPersonal) {
-      Object.assign(row, _camposPersonalLiga(true), { cupon_disponible: false });
+      Object.assign(row, _camposPersonalLiga(true, (await _reglasLiga()).personalPagaCuota === true), { cupon_disponible: false });
       const f = FUNCIONES_PERSONAL.find((x) => x === String(params.funcion ?? ''));
       if (f) {
         // Coach se suma a sus roles cuando un Pivot lo aprueba; Bench, NSO y SO quedan.
@@ -5025,6 +5033,12 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
         recompensaPago: premioPago ? { activa: true, ...premioPago } : { activa: x.premios === true, puntos: 1, claseGratis: false, saldo: 0 },
         cobroEquipos, graciaClases: {},
         ...(pts ? { tardeCuentaClase: pts.tardeCuenta } : {}),
+        // Perfil de la liga (2026-12-04): equipo técnico, cuentas en Pivot y cuota del personal.
+        ...(x.perfilLiga && typeof x.perfilLiga === 'object' ? {
+          coachActivo: x.perfilLiga.equipoTecnico !== false,
+          finanzasActiva: x.perfilLiga.finanzas !== false,
+          personalPagaCuota: x.perfilLiga.personalPagaCuota === true,
+        } : {}),
         atencionMedica: ec ? ['MSP (Ministerio de Salud Pública)', 'IESS', 'Seguro Privado'] : ['Sistema público de salud', 'Seguro Privado'],
         segurosPrivados: ec ? ['Saludsa', 'Ecuasanitas', 'Humana', 'BMI del Ecuador', 'Confiamed', 'BUPA Ecuador', 'Pan American Life', 'CruzBlanca'] : [],
       };
@@ -5042,6 +5056,18 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
         { key: 'asistente_rapido', value: x.modo === 'rapido' ? 'true' : 'false' },
         // Cambios de equipo: cada mes se proponen y un Pivot los aprueba (nunca solos).
         { key: 'equipos_corte', value: JSON.stringify({ modo: 'revisar', dia: 1, avisoDias: 7, autoAprobar: false }) },
+        // Pago al equipo técnico propio de la liga: sin esto heredaba la regla de
+        // ejemplo (activa, 25 %, coaches de Quindes). Apagado salvo que lo pida.
+        { key: 'pago_coaches', value: JSON.stringify((() => {
+          const pc = x.perfilLiga?.pagoTecnico;
+          const modo = pc?.modo === 'fijo' ? 'fijo' : 'porcentaje';
+          return _limpiarReglaCoaches({
+            activa: x.perfilLiga?.equipoTecnico !== false && !!pc && pc.modo !== 'no',
+            desde: _hoyEcuadorISO().slice(0, 7), incluye: { cuotas: true, clases: true }, tarde: 0.5,
+            liga: { modo, porcentaje: Number(pc?.porcentaje) || 25, monto: Number(pc?.monto) || 0 },
+            porEquipo: {}, coaches: {}, mesesIguales: [],
+          });
+        })()) },
       ];
       if (pts) filas.push({ key: 'valores_puntos', value: JSON.stringify([{ desde: '2000-01-01', aTiempo: pts.aTiempo, tarde: pts.tarde, tardeCuenta: pts.tardeCuenta }]) });
             if (Array.isArray(x.roles) && x.roles.length) {
@@ -6349,8 +6375,8 @@ function _notaJson(n: any, quien: Record<string, any>) {
 // Bench, coaches, NSO o SO que no juegan: sin cuota, sin puntos y fuera de
 // los cambios de equipo (`tier_modo` 'fijo'), pero confirman asistencia.
 const FUNCIONES_PERSONAL = [ROL_COACH, 'Bench', 'NSO', 'SO'];
-function _camposPersonalLiga(si: boolean): Record<string, any> {
-  return si ? { personal_liga: true, exenta_cuota: true, tier_modo: 'fijo' } : { personal_liga: false, exenta_cuota: false, tier_modo: 'auto' };
+function _camposPersonalLiga(si: boolean, pagaCuota = false): Record<string, any> {
+  return si ? { personal_liga: true, exenta_cuota: !pagaCuota, tier_modo: 'fijo' } : { personal_liga: false, exenta_cuota: false, tier_modo: 'auto' };
 }
 
 /** Pivots: enlace de invitación de Personal de liga y cambiar a alguien. */
@@ -6370,7 +6396,7 @@ async function adminPersonalLiga(params: Record<string, any>): Promise<Record<st
   if (accion === 'cambiar') {
     const nombre = String(params.nombre ?? '');
     const si = params.personal === true || params.personal === 'true';
-    const { error } = await supabase.from('equipo').update(_camposPersonalLiga(si)).eq('username', nombre);
+    const { error } = await supabase.from('equipo').update(_camposPersonalLiga(si, (await _reglasLiga()).personalPagaCuota === true)).eq('username', nombre);
     if (error) return { exito: false, error: 'No se pudo guardar.' };
     await _registrarAjuste('personal_liga', !si, { nombre, personal: si }, email);
     return { exito: true };

@@ -25,6 +25,7 @@ import '../equipo/equipo_repo.dart';
 import 'salud_liga_screen.dart';
 import 'categorias_screen.dart';
 import 'pivots_screen.dart';
+import '../liga/perfil_liga.dart';
 
 /// Mi perfil → Ajustes de la liga (solo Pivots, Victor 2026-11-13): un solo
 /// lugar para lo que configura la liga. Los roles se editan desde la hoja de
@@ -250,6 +251,8 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                   pasos: [
                     if (_pivot)
                       ('invitar', Icons.qr_code_2_rounded, 'Invita a tu gente con el enlace de cada equipo', () => _abrir(CategoriasScreen(sesion: sesion))),
+                    if (_pivot)
+                      ('perfil', Icons.quiz_outlined, 'Responde el perfil de la liga para ajustar Pivot', () => _abrir(PerfilLigaScreen(sesion: sesion))),
                     ('reglas', Icons.rule_rounded, 'Revisa las reglas de la liga: cuota, asistencia y estados', () => _abrir(ReglasScreen(sesion: sesion))),
                     ('pivots', Icons.group_add_rounded, 'Suma otro Pivot y reparte las áreas', () => _abrir(PivotsScreen(sesion: sesion))),
                   ],
@@ -273,6 +276,22 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                   ),
                 ],
                 _titulo(context, 'FUNCIONES DE LA LIGA'),
+                // Cuestionario del perfil de la liga (Victor, 2026-12-04).
+                if (_pivot)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: GrupoAjustes(
+                      filas: [
+                        FilaAjuste(
+                          icono: Icons.quiz_outlined,
+                          seccion: 'organizacion',
+                          titulo: 'Perfil de la liga',
+                          valor: 'Preguntas que ajustan Pivot a tu liga',
+                          alTocar: () => _abrir(PerfilLigaScreen(sesion: sesion)),
+                        ),
+                      ],
+                    ),
+                  ),
                 GrupoHerramientasLiga(sesion: sesion),
                 _titulo(context, 'DATOS DE LA LIGA'),
                 GrupoAjustes(

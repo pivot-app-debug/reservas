@@ -18,6 +18,7 @@ import '../sesion/boton_google.dart';
 import '../sesion/sesion.dart';
 import 'crear_liga_datos.dart';
 import 'crear_liga_widgets.dart';
+import 'perfil_liga.dart';
 
 /// Asistente para crear una liga (Victor, 2026-11-17; rehecho 2026-12-03):
 /// cuenta (Google o correo con código), lo básico, Rápido o Paso a paso,
@@ -57,9 +58,19 @@ const _rolesPersonal = ['SO', 'NSO'];
 const _rolesRapido = ['Jammer', 'Pivot', 'Blocker', 'Bench', 'Coach', 'SO', 'NSO'];
 
 /// Pasos del asistente.
-enum _Paso { cuenta, basico, modo, equipos, cuota, clase, medios, entrenamientos, asistencia, roles, premios, resumen, perfil }
+enum _Paso { cuenta, basico, modo, equipos, cuota, clase, medios, entrenamientos, asistencia, roles, herramientas, premios, resumen, perfil }
 
-const _pasosAvanzados = [_Paso.equipos, _Paso.cuota, _Paso.clase, _Paso.medios, _Paso.entrenamientos, _Paso.asistencia, _Paso.roles, _Paso.premios];
+const _pasosAvanzados = [
+  _Paso.equipos,
+  _Paso.cuota,
+  _Paso.clase,
+  _Paso.medios,
+  _Paso.entrenamientos,
+  _Paso.asistencia,
+  _Paso.roles,
+  _Paso.herramientas,
+  _Paso.premios,
+];
 const _etapas = ['Tu cuenta', 'Tu liga', 'Reglas', 'Tu perfil'];
 
 class _Equipo {
@@ -168,6 +179,9 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   /// la liga (Victor, 2026-12-04): mismo asistente (lugar con mapa, días,
   /// horario y reserva), que necesita la liga ya creada.
   bool? _armarEntrenamientos;
+
+  /// Perfil de la liga (equipo técnico, cuentas, cuota del personal).
+  final _perfilLiga = PerfilLiga();
   bool? _usaPuntos;
   int _puntosAsistencia = 1;
   String _tarde = 'mitad'; // 'igual' | 'mitad' | 'nada'
@@ -217,6 +231,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     for (final e in _equipos) {
       e.dispose();
     }
+    _perfilLiga.dispose();
     for (final p in [_premioPago, _premioMes, _premioRacha, _premioTareas]) {
       p.monto.dispose();
     }
@@ -351,6 +366,8 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       case _Paso.asistencia:
         if (_usaPuntos == null) return 'Elige si usan puntos por asistencia.';
         if (_equiposConNombre.length > 1 && _cambiosEquipo == null) return 'Elige si la gente cambia de equipo según cuánto viene.';
+      case _Paso.herramientas:
+        return _perfilLiga.falta();
       case _Paso.premios:
         for (final (activo, premio) in [
           (_premioPagoActivo && _cobra == true, _premioPago),
@@ -620,6 +637,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         'medios': _medios,
         'cambiosEquipo': _cambiosEquipo == true,
         'roles': _roles,
+        if (_validar(_Paso.herramientas) == null) 'perfilLiga': _perfilLiga.json(),
         if (_usaPuntos != null)
           'puntos': {
             'usa': _usaPuntos,
@@ -859,6 +877,10 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     _Paso.entrenamientos => _pasoEntrenamientos(),
     _Paso.asistencia => _pasoAsistencia(),
     _Paso.roles => _pasoRoles(),
+    _Paso.herramientas => [
+      _titulo('Tu liga en Pivot', 'Con esto se prenden o apagan partes de la app. Se cambia cuando quieras en Liga → Ajustes → Perfil de la liga.'),
+      ...preguntasPerfilLiga(_perfilLiga, simbolo: _monedaSimbolo, alCambiar: () => setState(() => _error = null)),
+    ],
     _Paso.premios => _pasoPremios(),
     _Paso.resumen => _pasoResumen(),
     _Paso.perfil => _pasoPerfil(),
@@ -1087,7 +1109,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       icono: Icons.tune_rounded,
       titulo: 'Paso a paso',
       texto: 'Haz que Pivot se ajuste a tu liga hasta el último detalle.',
-      pasos: '8 preguntas cortas, más el resumen y tu perfil',
+      pasos: '9 preguntas cortas, más el resumen y tu perfil',
       queSeCrea: [
         (Icons.groups_outlined, 'Equipos y a cuál entra la gente nueva.'),
         (Icons.payments_outlined, 'Cuota mensual, vencimiento y recargo.'),
@@ -1096,6 +1118,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         (Icons.event_repeat_rounded, 'Horarios de entrenamiento.'),
         (Icons.star_outline_rounded, 'Puntos por asistencia y cambios de equipo.'),
         (Icons.badge_outlined, 'Roles de jugadores y del personal de liga.'),
+        (Icons.tune_rounded, 'Equipo técnico, cuentas de la liga y cuota del personal.'),
         (Icons.emoji_events_outlined, 'Premios.'),
         (Icons.skip_next_rounded, 'Puedes saltar cualquier pregunta o terminar cuando quieras.'),
       ],
@@ -1562,6 +1585,13 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         alEditar: () => _editar(_Paso.asistencia),
       ),
       FilaResumen(titulo: 'Roles', valor: _roles.map((r) => r == 'Coach' ? 'Coach (equipo técnico)' : r).join(', '), alEditar: () => _editar(_Paso.roles)),
+      FilaResumen(
+        titulo: 'Equipo técnico, cuentas y personal',
+        valor: _avanzado && _validar(_Paso.herramientas) == null
+            ? _perfilLiga.resumen(_monedaSimbolo)
+            : 'Equipo técnico activo sin pago, cuentas en Pivot y el personal de liga no paga cuota.',
+        alEditar: () => _editar(_Paso.herramientas),
+      ),
       FilaResumen(titulo: 'Premios', valor: _textoPremios, alEditar: () => _editar(_Paso.premios)),
       const FilaResumen(titulo: 'Inicio de sesión', valor: 'Con Google o con un código por correo.'),
       const FilaResumen(titulo: 'Solicitudes para ser Pivot', valor: 'Se aprueban automáticamente. Se cambia en Liga → Ajustes.'),
