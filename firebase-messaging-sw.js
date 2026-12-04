@@ -19,6 +19,9 @@ var APP = '/';
 
 firebase.messaging().onBackgroundMessage(function (m) {
   var d = (m && m.data) || {};
+  // Avisos viejos que el navegador recibe al abrirse (QA 03/12): más de 12 h, no se muestran.
+  var enviado = Number(d.enviado || 0);
+  if (enviado && Date.now() - enviado > 12 * 3600 * 1000) return Promise.resolve();
   return self.registration.showNotification(d.titulo || 'Pivot', {
     body: d.cuerpo || '',
     icon: APP + 'icons/Icon-192.png',
