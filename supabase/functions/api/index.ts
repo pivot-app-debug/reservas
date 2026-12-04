@@ -239,6 +239,9 @@ function getDatosCompletos(row: Record<string, any> | null): Record<string, any>
     // Cuenta y acceso (Ajustes de la app): solo si existen, nunca el hash.
     tienePassword:        !!row.password_hash,
     tienePin:             !!row.pin_hash,
+    // Retiro del PIN (Victor, 2026-12-04): quien entra con PIN y no tiene
+    // contraseña debe crearla antes de esta fecha; después, la app la exige.
+    pinVence:             row.pin_hash && !row.password_hash ? PIN_RETIRO : null,
     // Fase 2 completa del sistema de tiers (Parte 5, ver MANIFEST.md) --
     // `tierRiesgoDesde`/`tierRiesgoHasta` son columnas simples (sin `?? ''`,
     // a propósito -- `null` real, no cadena vacía, para que el frontend
@@ -781,6 +784,24 @@ async function adminLogin(params: Record<string, any>): Promise<Record<string, a
   return { valido: true, esAdmin: true, email, adminToken, dashboardAdmin: true };
 }
 
+/** Desde este día el PIN ya no sirve para entrar (30 días de aviso desde el 04/12/2026). */
+const PIN_RETIRO = '2027-01-03';
+
+/** Avisos de que el PIN se retira: a 30, 14, 7, 3 y 1 día(s), a quien aún no tiene contraseña. */
+async function _avisarRetiroPin(): Promise<void> {
+  const hoy = _hoyEcuadorISO();
+  const dias = Math.round((Date.parse(PIN_RETIRO) - Date.parse(hoy)) / 86400000);
+  if (![30, 14, 7, 3, 1].includes(dias)) return;
+  const { data } = await supabase.from('equipo').select('username').not('pin_hash', 'is', null).is('password_hash', null).is('eliminado_en', null);
+  const usuarios = (data ?? []).map((r: any) => r.username);
+  if (!usuarios.length) return;
+  await sendPush({
+    tipo: 'avisos_admin', include_external_user_ids: usuarios,
+    headings: { es: dias === 1 ? 'Mañana el PIN deja de funcionar' : `Crea tu contraseña: el PIN deja de funcionar en ${dias} días` },
+    contents: { es: 'Entra a Mi perfil › Cuenta y acceso › Crear contraseña. Toma un minuto.' }, url: APP_URL + '/?tab=ajustes',
+  }).catch(() => {});
+}
+
 async function validarPin(params: Record<string, any>): Promise<Record<string, any>> {
   const nombre = params.nombre;
   const pinHash = params.pinHash;
@@ -805,6 +826,7 @@ async function validarPin(params: Record<string, any>): Promise<Record<string, a
     const tokenPw = await _crearToken(nombre);
     return _adjuntarAdmin({ valido: true, token: tokenPw, datos: getDatosCompletos(row) }, row);
   }
+  if (_hoyEcuadorISO() >= PIN_RETIRO) return { valido: false, pinRetirado: true };
   if (row.pin_needs_reset) return { valido: false, pinNeedsReset: true };
   if (!row.pin_hash) { await _registrarIntentoFallido(nombre, attemptCount); return { valido: false }; }
   if (row.pin_hash !== pinHash) {
@@ -14545,6 +14567,7 @@ async function cronDiario(): Promise<Record<string, any>> {
   try { await _avisarNovedadesFicha(); } catch (e) { console.error('[coach] novedades:', e); }
   try { await _avisosEntrenadorxs(); } catch (e) { console.error('[coach] recordatorios:', e); }
   try { await _cronPartidos(); } catch (e) { console.error('[partidos] cron:', e); }
+  try { await _avisarRetiroPin(); } catch (e) { console.error('[pin] retiro:', e); }
   // Puntos de asistencia del mes actual y el anterior (bug 2026-11-13: antes solo con botón manual).
   try {
     const h = _hoyEcuadorISO();

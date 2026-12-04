@@ -47,7 +47,7 @@ class CuentaScreen extends StatelessWidget {
                     Expanded(
                       child: Text(
                         tienePin
-                            ? 'Crea una contraseña segura: pronto el PIN dejará de usarse para entrar.'
+                            ? 'Crea una contraseña segura: desde el ${fechaRetiroPin(d['pinVence'])} el PIN ya no sirve para entrar.'
                             : 'Crea una contraseña para entrar también sin tu cuenta de Google.',
                         style: TextStyle(fontSize: 13.5, height: 1.35, color: p.sobreSuave),
                       ),
@@ -135,7 +135,7 @@ class CuentaScreen extends StatelessWidget {
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (_) => _HojaContrasena(tieneActual: tiene),
+      builder: (_) => HojaContrasena(tieneActual: tiene),
     );
     if (r == null || !context.mounted) return;
     await guardarConAviso(
@@ -180,15 +180,23 @@ class CuentaScreen extends StatelessWidget {
 }
 
 /// Actual (si ya hay una), nueva y repetir; con requisitos a la vista.
-class _HojaContrasena extends StatefulWidget {
-  const _HojaContrasena({required this.tieneActual});
+/// «3 de enero» a partir de 'aaaa-mm-dd'.
+String fechaRetiroPin(Object? iso) {
+  final f = DateTime.tryParse('${iso ?? ''}');
+  if (f == null) return '3 de enero';
+  const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  return '${f.day} de ${meses[f.month - 1]}';
+}
+
+class HojaContrasena extends StatefulWidget {
+  const HojaContrasena({super.key, required this.tieneActual});
   final bool tieneActual;
 
   @override
-  State<_HojaContrasena> createState() => _HojaContrasenaState();
+  State<HojaContrasena> createState() => _HojaContrasenaState();
 }
 
-class _HojaContrasenaState extends State<_HojaContrasena> {
+class _HojaContrasenaState extends State<HojaContrasena> {
   final _actual = TextEditingController(), _nueva = TextEditingController(), _repetir = TextEditingController();
   bool _ver = false;
 

@@ -31,6 +31,7 @@ import 'sesion/sesion.dart';
 import 'core/navegacion.dart';
 import 'core/aviso_cambio_equipo.dart';
 import 'push/avisos_obligatorios.dart';
+import 'ajustes/retiro_pin.dart';
 import 'finanzas/deuda_screen.dart';
 
 /// Estructura principal con la barra de navegación inferior. En esta
@@ -125,6 +126,9 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
       await Future<void>.delayed(const Duration(seconds: 2));
     }
     if (!mounted || Tour.activo) return;
+    // El PIN se retira (Victor, 2026-12-04): aviso diario y, vencido, contraseña obligatoria.
+    await RetiroPin.siCorresponde(context, widget.sesion);
+    if (!mounted) return;
     // Sugerir notificaciones (Victor, 2026-11-28: ya no obligatorias; cada pocos días).
     // Solo a personas activas: quien no está Activx no recibe avisos de
     // eventos (Victor, 2026-11-20), así que no se le pide activarlos.

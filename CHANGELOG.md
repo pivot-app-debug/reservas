@@ -2,6 +2,9 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-04 (el PIN se retira)
+- Quien entra con PIN tiene hasta el 3 de enero para crear una contraseña: aviso en la app una vez por día y notificaciones a 30, 14, 7, 3 y 1 día. Desde esa fecha el PIN no sirve y la app pide crear la contraseña para seguir.
+
 ## 2026-12-04 (perfil de la liga)
 - Preguntas nuevas al crear la liga y en Ajustes › «Perfil de la liga»: equipo técnico y cómo se le paga, cuentas de la liga en Pivot y si el personal de liga paga cuota.
 
