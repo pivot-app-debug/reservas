@@ -38,7 +38,7 @@ class PermisosBuscador {
 
   bool permite(AccesoLiga a) => switch (a) {
     AccesoLiga.finanzas => finanzas,
-    AccesoLiga.ajustesLiga || AccesoLiga.pivots || AccesoLiga.archivadas => pivot,
+    AccesoLiga.ajustesLiga || AccesoLiga.archivadas => pivot,
     _ => true,
   };
 }
@@ -93,7 +93,7 @@ class BuscadorLiga {
     AccesoLiga.reglamento: ('Reglamento', 'Reglas del deporte y libro de casos'),
     AccesoLiga.ajustes: ('Ajustes', 'Tu perfil, notificaciones y privacidad'),
     AccesoLiga.ajustesLiga: ('Ajustes de la liga', 'Reglas, cuotas, equipos y funciones'),
-    AccesoLiga.pivots: ('Pivots y permisos', 'Quién gestiona cada área de la liga'),
+    AccesoLiga.pivots: ('Pivots', 'Quién gestiona cada área de la liga'),
     AccesoLiga.archivadas: ('Personas archivadas', 'Quienes ya no están en la liga'),
   };
 

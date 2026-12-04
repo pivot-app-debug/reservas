@@ -87,7 +87,17 @@ const _tipos = [
     [50, 75, 80, 90, 100],
     _porc,
   ),
+  // Victor, 2026-12-04.
+  _Tipo('tareas_mes', Icons.task_alt_rounded, 'Cumplir tareas en el mes', 'Al cerrar el mes, a quien tuvo N tareas aprobadas o más.', [
+    1,
+    2,
+    3,
+    5,
+    8,
+    10,
+  ], _tareas),
 ];
+String _tareas(int n) => '$n ${n == 1 ? 'tarea' : 'tareas'}';
 String _veces(int n) => '$n ${n == 1 ? 'vez' : 'veces'}';
 String _porc(int n) => '$n %';
 
@@ -101,6 +111,8 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
   late bool _conPuntos = widget.regla == null || _puntos > 0;
   late bool _clase = widget.regla?.premio['claseGratis'] == true;
   late bool _mensualidad = widget.regla?.premio['mensualidadGratis'] == true;
+  late int _descuento = (widget.regla?.premio['descuentoPct'] as num?)?.toInt() ?? 0;
+  late bool _conDescuento = _descuento > 0;
   late bool _conSaldo = ((widget.regla?.premio['saldo'] as num?) ?? 0) > 0;
   late final _saldo = TextEditingController(text: _conSaldo ? '${widget.regla!.premio['saldo']}' : '');
   late final _nombre = TextEditingController(text: widget.regla?.nombre ?? '');
@@ -128,6 +140,7 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
       if (_conPuntos) _puntos == 1 ? 'un punto extra' : '$_puntos puntos extra',
       if (_clase) 'una clase gratis',
       if (_mensualidad) 'la mensualidad del mes siguiente gratis',
+      if (_conDescuento) '$_descuento % de descuento en su próximo pago',
       if (_conSaldo && _montoSaldo > 0) '${Moneda.s}${_montoSaldo % 1 == 0 ? _montoSaldo.toInt() : _montoSaldo} de saldo a favor',
     ];
     return p.length > 1 ? '${p.sublist(0, p.length - 1).join(', ')} y ${p.last}' : (p.isEmpty ? '' : p.first);
@@ -139,6 +152,7 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
     return switch (t.clave) {
       'racha' => 'asistir $_valor veces seguidas',
       'asistencias_mes' => 'asistir ${_veces(_valor)} en el mes',
+      'tareas_mes' => 'cumplir ${_tareas(_valor)} en el mes',
       _ => 'asistir al $_valor % de los entrenamientos del mes',
     };
   }
@@ -146,6 +160,7 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
   String get _nombreSugerido => switch (_tipo) {
     'racha' => 'Racha de $_valor',
     'asistencias_mes' => '$_valor asistencias en el mes',
+    'tareas_mes' => '${_tareas(_valor)} en el mes',
     _ => _valor == 100 ? 'Asistencia perfecta' : '$_valor % de asistencia',
   };
 
@@ -175,7 +190,13 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
         'activa': widget.regla?.activa ?? true,
         'equipo': _equipo,
         'condicion': {'tipo': _tipo, 'valor': _valor},
-        'premio': {'puntos': _conPuntos ? _puntos : 0, 'claseGratis': _clase, 'mensualidadGratis': _mensualidad, 'saldo': _conSaldo ? _montoSaldo : 0},
+        'premio': {
+          'puntos': _conPuntos ? _puntos : 0,
+          'claseGratis': _clase,
+          'mensualidadGratis': _mensualidad,
+          'saldo': _conSaldo ? _montoSaldo : 0,
+          'descuentoPct': _conDescuento ? _descuento : 0,
+        },
       });
       m.showSnackBar(SnackBar(content: Text(widget.regla == null ? 'Recompensa creada. Rige desde hoy.' : 'Guardado. Rige desde ahora.')));
       if (mounted) Navigator.of(context).pop(true);
@@ -325,7 +346,12 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
               ],
             ),
             const SizedBox(height: 14),
-            if (_tipo == 'racha')
+            if (_tipo == 'tareas_mes')
+              Text(
+                'Se cuentan las tareas que un Pivot aprobó durante el mes. Se revisa el primer día del mes siguiente.',
+                style: TextStyle(fontSize: 13, height: 1.4, color: p.textoSecundario),
+              )
+            else if (_tipo == 'racha')
               Text(
                 'Se cuentan las asistencias marcadas a horario o tarde, una detrás de otra. Faltar a un evento reinicia la cuenta.',
                 style: TextStyle(fontSize: 13, height: 1.4, color: p.textoSecundario),
@@ -384,6 +410,24 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
               'No paga la mensualidad del mes siguiente. Si ya la pagó, se le da como saldo a favor.',
               _mensualidad,
               (v) => setState(() => _mensualidad = v),
+            ),
+            _premio(
+              Icons.percent_rounded,
+              'Descuento en porcentaje',
+              'Un porcentaje menos en su próximo pago. Si ya tenía un descuento, queda el mayor.',
+              _conDescuento,
+              (v) => setState(() {
+                _conDescuento = v;
+                if (v && _descuento == 0) _descuento = 10;
+              }),
+              extra: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final n in [5, 10, 15, 20, 25, 50])
+                    ChoiceChip(label: Text('$n %'), selected: _descuento == n, onSelected: (_) => setState(() => _descuento = n)),
+                ],
+              ),
             ),
             _premio(
               Icons.savings_outlined,

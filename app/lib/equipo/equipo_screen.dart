@@ -386,7 +386,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     final secciones = [
       ...(mio == 'Mirlxs' ? const ['Mirlxs', 'Quindes', 'Inactivxs'] : const ['Quindes', 'Mirlxs', 'Inactivxs']),
       if (coaches) 'Coaches',
-      if (_pivot) 'Pivots',
+      // Toda la liga ve quiénes son Pivots (Victor, 2026-12-04).
+      'Pivots',
     ];
     final grupos = {for (final g in secciones) g: grupo(g)};
     final conGente = [

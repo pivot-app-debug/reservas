@@ -186,6 +186,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
   void initState() {
     super.initState();
     repo.cargar();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _abrirEntrenamientosPedidos());
     // Pivots: deja guardada la lista del equipo para tomar asistencia sin señal.
     if (repo.sesion.esAdmin || repo.sesion.esCoach) unawaited(repo.roster().then((_) {}, onError: (_) {}));
 
@@ -1615,6 +1616,18 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
       ),
     );
     elegida?.alTocar();
+  }
+
+  /// Liga recién creada con «Armar los entrenamientos al terminar»: abre el
+  /// asistente de entrenamientos una sola vez (2026-12-04).
+  Future<void> _abrirEntrenamientosPedidos() async {
+    if (!repo.sesion.esAdmin || !await CrearEventoScreen.tomarPedidoEntrenamientos() || !mounted) return;
+    final r = await Navigator.of(context).push<Object>(
+      MaterialPageRoute(
+        builder: (_) => CrearEventoScreen(repo: repo, tipoInicial: 'Entrenamiento'),
+      ),
+    );
+    if (r != null && mounted) await _alCrearEvento(r);
   }
 
   /// Resultado de Nuevo evento (se crea desde Actividad → Eventos).

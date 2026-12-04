@@ -10,9 +10,9 @@ import '../core/api.dart' show ApiException;
 import '../core/banner_ayuda.dart';
 import '../core/fondo_dinamico.dart';
 import '../core/paises.dart';
-import '../core/selector_hora.dart';
 import '../core/tema.dart';
 import '../core/zonas_horarias.dart';
+import '../eventos/crear_evento_screen.dart' show CrearEventoScreen;
 import '../liga/directorio_screen.dart';
 import '../sesion/boton_google.dart';
 import '../sesion/sesion.dart';
@@ -55,7 +55,6 @@ const _rolesPersonal = ['SO', 'NSO'];
 
 /// Los roles que tiene una liga creada en modo Rápido (los de siempre).
 const _rolesRapido = ['Jammer', 'Pivot', 'Blocker', 'Bench', 'Coach', 'SO', 'NSO'];
-const _dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
 /// Pasos del asistente.
 enum _Paso { cuenta, basico, modo, equipos, cuota, clase, medios, entrenamientos, asistencia, roles, premios, resumen, perfil }
@@ -81,20 +80,24 @@ class _Premio {
   bool claseGratis = false;
   bool saldo = false;
   bool mensualidad = false;
+  bool descuento = false;
+  int porcentaje = 10;
   final monto = TextEditingController();
 
-  bool get alguno => puntos || claseGratis || saldo || mensualidad;
+  bool get alguno => puntos || claseGratis || saldo || mensualidad || descuento;
 
   Map<String, Object?> json() => {
     'puntos': puntos ? cuantosPuntos : 0,
     'claseGratis': claseGratis,
     'saldo': saldo ? (_numero(monto.text) ?? 0) : 0,
     'mensualidadGratis': mensualidad,
+    'descuentoPct': descuento ? porcentaje : 0,
   };
 
   String texto(String simbolo) {
     final l = [
       if (mensualidad) 'la mensualidad siguiente gratis',
+      if (descuento) '$porcentaje % de descuento en su próximo pago',
       if (puntos) cuantosPuntos == 1 ? '1 punto extra' : '$cuantosPuntos puntos extra',
       if (claseGratis) 'una clase gratis',
       if (saldo) '$simbolo ${monto.text.trim()} de saldo a favor',
@@ -160,7 +163,11 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   bool? _vendeClase;
   final _precioClase = TextEditingController();
   final List<Map<String, dynamic>> _medios = [];
-  final List<Map<String, dynamic>> _entrenamientos = [];
+
+  /// Armar los entrenamientos con el asistente del calendario apenas se cree
+  /// la liga (Victor, 2026-12-04): mismo asistente (lugar con mapa, días,
+  /// horario y reserva), que necesita la liga ya creada.
+  bool? _armarEntrenamientos;
   bool? _usaPuntos;
   int _puntosAsistencia = 1;
   String _tarde = 'mitad'; // 'igual' | 'mitad' | 'nada'
@@ -171,7 +178,10 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   bool _premioPagoActivo = false;
   bool _premioMesActivo = false;
   bool _premioRachaActivo = false;
+  bool _premioTareasActivo = false;
   int _racha = 8;
+  int _tareasMes = 2;
+  final _premioTareas = _Premio();
   final _premioPago = _Premio();
   final _premioMes = _Premio();
   final _premioRacha = _Premio();
@@ -207,7 +217,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     for (final e in _equipos) {
       e.dispose();
     }
-    for (final p in [_premioPago, _premioMes, _premioRacha]) {
+    for (final p in [_premioPago, _premioMes, _premioRacha, _premioTareas]) {
       p.monto.dispose();
     }
     super.dispose();
@@ -294,7 +304,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         _usaPuntos = null;
         _cambiosEquipo = null;
       case _Paso.premios:
-        _premioPagoActivo = _premioMesActivo = _premioRachaActivo = false;
+        _premioPagoActivo = _premioMesActivo = _premioRachaActivo = _premioTareasActivo = false;
       default:
         break;
     }
@@ -346,6 +356,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
           (_premioPagoActivo && _cobra == true, _premioPago),
           (_premioMesActivo, _premioMes),
           (_premioRachaActivo, _premioRacha),
+          (_premioTareasActivo, _premioTareas),
         ]) {
           if (!activo) continue;
           if (!premio.alguno) return 'Elige qué se recibe en cada premio.';
@@ -607,7 +618,6 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         },
         'claseSuelta': {'vende': vende, 'precio': vende ? (_numero(_precioClase.text) ?? 0) : 0},
         'medios': _medios,
-        'entrenamientos': _entrenamientos,
         'cambiosEquipo': _cambiosEquipo == true,
         'roles': _roles,
         if (_usaPuntos != null)
@@ -625,6 +635,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
           'asistencia': [
             if (premiosOk && _premioMesActivo) {'motivo': 'mes_completo', 'premio': _premioMes.json()},
             if (premiosOk && _premioRachaActivo) {'motivo': 'racha', 'valor': _racha, 'premio': _premioRacha.json()},
+            if (premiosOk && _premioTareasActivo) {'motivo': 'tareas', 'valor': _tareasMes, 'premio': _premioTareas.json()},
           ],
         },
       },
@@ -662,6 +673,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         if (_idToken != null) 'idToken': _idToken else ...{'email': _email, 'registroToken': _registroToken},
       });
       await PrimerosPasos.activar();
+      if (_avanzado && _armarEntrenamientos == true) await CrearEventoScreen.pedirEntrenamientos();
       if (!_avanzado) await SugerenciaReglas.marcarPendiente();
       if (!mounted) return;
       await Navigator.of(context).pushReplacement(
@@ -1257,18 +1269,21 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   }
 
   List<Widget> _pasoEntrenamientos() => [
-    _titulo('Entrenamientos', 'Se crean solos en el calendario, todas las semanas.'),
-    for (var i = 0; i < _entrenamientos.length; i++)
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.event_repeat_rounded),
-        title: Text((_entrenamientos[i]['dias'] as List).join(', ')),
-        subtitle: Text('${_entrenamientos[i]['inicia']} a ${_entrenamientos[i]['finaliza']} · ${_entrenamientos[i]['lugar']}'),
-        trailing: IconButton(tooltip: 'Quitar', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _entrenamientos.removeAt(i))),
-      ),
-    Align(
-      alignment: Alignment.centerLeft,
-      child: TextButton.icon(onPressed: _nuevoEntrenamiento, icon: const Icon(Icons.add_rounded), label: const Text('Agregar horario')),
+    _titulo('Entrenamientos', 'Se repiten solos en el calendario, todas las semanas.'),
+    const BannerAyuda(
+      titulo: '¿Cómo se arman?',
+      texto: 'Con el mismo asistente del calendario, apenas se cree tu liga.',
+      pasos: [
+        (Icons.place_outlined, 'Lugar con su ubicación en el mapa.'),
+        (Icons.event_repeat_rounded, 'Días de la semana y horario.'),
+        (Icons.confirmation_number_outlined, 'Si se reserva lugar antes de ir.'),
+      ],
+    ),
+    ..._siNo(
+      _armarEntrenamientos,
+      (v) => _armarEntrenamientos = v,
+      si: (Icons.event_available_outlined, 'Armarlos al terminar', 'Se abre el asistente apenas se cree la liga.'),
+      no: (Icons.schedule_rounded, 'Los creo después', 'Desde el calendario, con el botón +.'),
     ),
   ];
 
@@ -1381,8 +1396,20 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
               FilterChip(label: const Text('Saldo a favor'), selected: x.saldo, onSelected: (v) => setState(() => x.saldo = v)),
               if (conMensualidad)
                 FilterChip(label: const Text('Mensualidad gratis'), selected: x.mensualidad, onSelected: (v) => setState(() => x.mensualidad = v)),
+              FilterChip(label: const Text('Descuento en %'), selected: x.descuento, onSelected: (v) => setState(() => x.descuento = v)),
             ],
           ),
+          _abrir(x.descuento, [
+            const SizedBox(height: 4),
+            Contador(
+              etiqueta: 'Descuento en su próximo pago',
+              valor: x.porcentaje,
+              min: 5,
+              max: 100,
+              sufijo: ' %',
+              alCambiar: (v) => setState(() => x.porcentaje = v),
+            ),
+          ]),
           _abrir(x.puntos, [
             const SizedBox(height: 4),
             Contador(etiqueta: 'Puntos extra', valor: x.cuantosPuntos, min: 1, max: 10, alCambiar: (v) => setState(() => x.cuantosPuntos = v)),
@@ -1429,7 +1456,20 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         ),
         _editorPremio(_premioRacha, conMensualidad: cobra),
       ]),
-      OpcionGrande(icono: Icons.task_alt_rounded, titulo: 'Tareas cumplidas', detalle: 'Próximamente.', elegida: false, habilitada: false, alTocar: () {}),
+      OpcionGrande(
+        icono: Icons.task_alt_rounded,
+        titulo: 'Tareas cumplidas',
+        detalle: 'Cumplir $_tareasMes ${_tareasMes == 1 ? 'tarea' : 'tareas'} en el mes (aprobadas por un Pivot).',
+        elegida: _premioTareasActivo,
+        alTocar: () => setState(() => _premioTareasActivo = !_premioTareasActivo),
+      ),
+      _abrir(_premioTareasActivo, [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Contador(etiqueta: 'Tareas en el mes', valor: _tareasMes, min: 1, max: 30, alCambiar: (v) => setState(() => _tareasMes = v)),
+        ),
+        _editorPremio(_premioTareas, conMensualidad: cobra),
+      ]),
       Text('Los premios se pueden cambiar o sumar después en Liga → Ajustes → Recompensas.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
     ];
   }
@@ -1478,6 +1518,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       if (_premioPagoActivo && _cobra == true) 'Pagar a tiempo: ${_premioPago.texto(_monedaSimbolo)}',
       if (_premioMesActivo) 'Asistencia completa del mes: ${_premioMes.texto(_monedaSimbolo)}',
       if (_premioRachaActivo) '$_racha asistencias seguidas: ${_premioRacha.texto(_monedaSimbolo)}',
+      if (_premioTareasActivo) '$_tareasMes ${_tareasMes == 1 ? 'tarea cumplida' : 'tareas cumplidas'} en el mes: ${_premioTareas.texto(_monedaSimbolo)}',
     ];
     return l.isEmpty ? 'Apagados. Se activan en Liga → Ajustes → Recompensas.' : l.join('\n');
   }
@@ -1486,7 +1527,6 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     final pais = Paises.porCodigo(_pais);
     final (monedaNombre, simbolo) = monedaInfo(_monedaCodigo);
     final medios = _avanzado ? _medios : const <Map<String, dynamic>>[];
-    final entrenamientos = _avanzado ? _entrenamientos : const <Map<String, dynamic>>[];
     return [
       _titulo('Termina de crear tu liga', 'Revisa cada dato; toca el lápiz para cambiarlo.'),
       FilaResumen(titulo: 'Nombre', valor: _nombre.text.trim(), alEditar: () => _ir(_Paso.basico)),
@@ -1508,9 +1548,9 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       ),
       FilaResumen(
         titulo: 'Entrenamientos',
-        valor: entrenamientos.isEmpty
-            ? 'Ninguno por ahora. Se crean en el calendario.'
-            : entrenamientos.map((e) => '${(e['dias'] as List).join(', ')} de ${e['inicia']} a ${e['finaliza']}').join('\n'),
+        valor: _avanzado && _armarEntrenamientos == true
+            ? 'Se arman con el asistente apenas se cree la liga.'
+            : 'Ninguno por ahora. Se crean en el calendario.',
         alEditar: () => _editar(_Paso.entrenamientos),
       ),
       FilaResumen(titulo: 'Puntos por asistencia', valor: _textoPuntos, alEditar: () => _editar(_Paso.asistencia)),
@@ -1665,88 +1705,6 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       setState(() => _medios.add({'tipo': tipo, 'nombre': nombre.text.trim()}));
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => nombre.dispose());
-  }
-
-  Future<void> _nuevoEntrenamiento() async {
-    final dias = <String>{};
-    var inicia = const TimeOfDay(hour: 19, minute: 0);
-    var finaliza = const TimeOfDay(hour: 21, minute: 0);
-    final lugar = TextEditingController();
-    String h(TimeOfDay t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-    final ok = await abrirFormulario<bool>(
-      context,
-      builder: (c) => StatefulBuilder(
-        builder: (c, set) => Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _tituloFormulario('Horario de entrenamiento'),
-              const Text('Días', style: TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final d in _dias)
-                    FilterChip(label: Text(d.substring(0, 3)), selected: dias.contains(d), onSelected: (v) => set(() => v ? dias.add(d) : dias.remove(d))),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () async {
-                        final t = await elegirHora(c, inicial: inicia, titulo: 'Empieza');
-                        if (t != null) set(() => inicia = t);
-                      },
-                      child: Text('Empieza ${h(inicia)}'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () async {
-                        final t = await elegirHora(c, inicial: finaliza, titulo: 'Termina');
-                        if (t != null) set(() => finaliza = t);
-                      },
-                      child: Text('Termina ${h(finaliza)}'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: lugar,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(labelText: 'Lugar'),
-              ),
-              const SizedBox(height: 14),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(onPressed: dias.isEmpty ? null : () => Navigator.of(c).pop(true), child: const Text('Agregar')),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (ok == true && dias.isNotEmpty && mounted) {
-      setState(
-        () => _entrenamientos.add({
-          'dias': [
-            for (final d in _dias)
-              if (dias.contains(d)) d,
-          ],
-          'inicia': h(inicia),
-          'finaliza': h(finaliza),
-          'lugar': lugar.text.trim().isEmpty ? 'Por definir' : lugar.text.trim(),
-        }),
-      );
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) => lugar.dispose());
   }
 
   Future<void> _nuevoRol() async {

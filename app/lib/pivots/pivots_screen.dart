@@ -81,7 +81,7 @@ class PivotInfo {
 class PivotsRepo {
   PivotsRepo(this.sesion);
   final Sesion sesion;
-  Map<String, Object?> get _t => {'adminToken': sesion.adminToken};
+  Map<String, Object?> get _t => {'adminToken': ?sesion.adminToken};
 
   Future<(List<PivotInfo>, List<String>)> listar() async {
     final r = await sesion.api.get('adminPivots', {..._t, 'accion': 'listar'});
@@ -232,7 +232,7 @@ class _PivotsScreenState extends State<PivotsScreen> {
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         flexibleSpace: const Vidrio(child: SizedBox.expand()),
-        title: const Text('Pivots y permisos', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(widget.sesion.esAdmin ? 'Pivots y permisos' : 'Pivots', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: widget.persona != null && _error == null
           ? const Esqueleto(forma: FormaEsqueleto.lista)
@@ -267,47 +267,49 @@ class _PivotsScreenState extends State<PivotsScreen> {
                               ),
                             ),
                           // Pedidos de Pivots aquí, junto a quiénes son (Victor, 2026-11-14).
-                          const SizedBox(height: 12),
-                          ListenableBuilder(
-                            listenable: ConfigLiga.de(widget.sesion),
-                            builder: (context, _) {
-                              final c = ConfigLiga.de(widget.sesion);
-                              final aprueba = _aprobacion ?? c.solicitudesPivots != 'auto';
-                              return GrupoAjustes(
-                                filas: [
-                                  // Interruptor con ⓘ en vez de hoja (Victor, 2026-11-15).
-                                  FilaAjuste(
-                                    icono: Icons.verified_user_outlined,
-                                    seccion: 'roles',
-                                    titulo: 'Aprobación de solicitudes',
-                                    valor: aprueba ? null : 'Apagado: se aprueban solos',
-                                    derecha: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        IconButton(
-                                          tooltip: 'Qué significa',
-                                          icon: const Icon(Icons.info_outline_rounded),
-                                          onPressed: () => showDialog<void>(
-                                            context: context,
-                                            builder: (d) => AlertDialog(
-                                              title: const Text('Pedidos de Pivots'),
-                                              content: const Text(
-                                                'Cuando un Pivot pide algo para sí (excepción de cuota, rectificación, equipamiento, lesión o una tarea), otro Pivot lo aprueba. '
-                                                'Si la liga tiene un solo Pivot, se aprueba solo. Los pagos siempre los confirma otro Pivot.',
+                          // Solo para Pivots: quien no lo es solo ve quiénes son (2026-12-04).
+                          if (widget.sesion.esAdmin) const SizedBox(height: 12),
+                          if (widget.sesion.esAdmin)
+                            ListenableBuilder(
+                              listenable: ConfigLiga.de(widget.sesion),
+                              builder: (context, _) {
+                                final c = ConfigLiga.de(widget.sesion);
+                                final aprueba = _aprobacion ?? c.solicitudesPivots != 'auto';
+                                return GrupoAjustes(
+                                  filas: [
+                                    // Interruptor con ⓘ en vez de hoja (Victor, 2026-11-15).
+                                    FilaAjuste(
+                                      icono: Icons.verified_user_outlined,
+                                      seccion: 'roles',
+                                      titulo: 'Aprobación de solicitudes',
+                                      valor: aprueba ? null : 'Apagado: se aprueban solos',
+                                      derecha: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          IconButton(
+                                            tooltip: 'Qué significa',
+                                            icon: const Icon(Icons.info_outline_rounded),
+                                            onPressed: () => showDialog<void>(
+                                              context: context,
+                                              builder: (d) => AlertDialog(
+                                                title: const Text('Pedidos de Pivots'),
+                                                content: const Text(
+                                                  'Cuando un Pivot pide algo para sí (excepción de cuota, rectificación, equipamiento, lesión o una tarea), otro Pivot lo aprueba. '
+                                                  'Si la liga tiene un solo Pivot, se aprueba solo. Los pagos siempre los confirma otro Pivot.',
+                                                ),
+                                                actions: [TextButton(onPressed: () => Navigator.of(d).pop(), child: const Text('Entendido'))],
                                               ),
-                                              actions: [TextButton(onPressed: () => Navigator.of(d).pop(), child: const Text('Entendido'))],
                                             ),
                                           ),
-                                        ),
-                                        Switch(value: aprueba, onChanged: (v) => _cambiarAprobacion(c, v)),
-                                      ],
+                                          Switch(value: aprueba, onChanged: (v) => _cambiarAprobacion(c, v)),
+                                        ],
+                                      ),
+                                      alTocar: () => _cambiarAprobacion(c, !aprueba),
                                     ),
-                                    alTocar: () => _cambiarAprobacion(c, !aprueba),
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
+                                  ],
+                                );
+                              },
+                            ),
                         ],
                       ),
                     ),

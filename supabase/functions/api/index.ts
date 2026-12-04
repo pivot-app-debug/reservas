@@ -5055,14 +5055,14 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
       }
       ok(await supabase.from('config_app').upsert(filas, { onConflict: 'liga_id,key' }), 'la configuración');
       // Premios por asistencia: reglas de recompensa que rigen desde hoy.
-      const condiciones: Record<string, [string, number, number]> = { mes_completo: ['porcentaje_mes', 100, 100], racha: ['racha', 8, 60] };
+      const condiciones: Record<string, [string, number, number]> = { mes_completo: ['porcentaje_mes', 100, 100], racha: ['racha', 8, 60], tareas: ['tareas_mes', 2, 60] };
       const reglasPremio = (Array.isArray(pr?.asistencia) ? pr.asistencia : []).slice(0, 5).map((r: any) => {
         const c = condiciones[String(r?.motivo ?? '')];
         if (!c) return null;
         const premio = _limpiarPremio(r?.premio);
         if (!_textoRecompensa(premio as any)) return null;
-        const valor = c[0] === 'racha' ? Math.min(c[2], Math.max(2, Math.round(Number(r?.valor) || c[1]))) : c[1];
-        return { nombre: c[0] === 'racha' ? `Racha de ${valor} asistencias` : 'Asistencia completa del mes', activa: true, equipo: null, condicion: { tipo: c[0], valor }, premio, desde: _hoyEcuadorISO(), creada_por: email };
+        const valor = c[0] === 'porcentaje_mes' ? c[1] : Math.min(c[2], Math.max(c[0] === 'racha' ? 2 : 1, Math.round(Number(r?.valor) || c[1])));
+        return { nombre: c[0] === 'racha' ? `Racha de ${valor} asistencias` : c[0] === 'tareas_mes' ? `${valor} ${valor === 1 ? 'tarea cumplida' : 'tareas cumplidas'} en el mes` : 'Asistencia completa del mes', activa: true, equipo: null, condicion: { tipo: c[0], valor }, premio, desde: _hoyEcuadorISO(), creada_por: email };
       }).filter(Boolean);
       if (reglasPremio.length) ok(await supabase.from('reglas_recompensa').insert(reglasPremio), 'los premios');
       // Entrenamientos: un evento que se repite por cada horario.
@@ -11639,25 +11639,30 @@ async function adminQuitarAdmin(params: Record<string, any>): Promise<Record<str
  * - guardar {username, areas}: nombra o cambia áreas (requiere área 'liga').
  * - quitar {username}: nunca el principal, ni a sí mismx, ni al último Pivot.
  */
+/** Pivots de la liga con sus áreas (sin correos ni permisos internos). */
+async function _listaPivots(yoEmail: string, yoUsuario: string): Promise<any[]> {
+  const [pivots, filas] = await Promise.all([_administradorxs(), supabase.from('admins').select('email, areas')]);
+  const areasPor: Record<string, string[] | null> = {};
+  (filas.data ?? []).forEach((r: any) => { areasPor[String(r.email).toLowerCase()] = Array.isArray(r.areas) ? r.areas : null; });
+  return pivots.map((p) => ({
+    username: p.username, nombre: p.nombre, foto: p.foto,
+    principal: p.email === ADMIN_PRINCIPAL.toLowerCase(), yo: (!!yoEmail && p.email === yoEmail.toLowerCase()) || p.username === yoUsuario,
+    areas: p.email === ADMIN_PRINCIPAL.toLowerCase() ? AREAS_PIVOT : (areasPor[p.email] ?? AREAS_PIVOT),
+  }));
+}
+
 async function adminPivots(params: Record<string, any>): Promise<Record<string, any>> {
   const email = await _validarAdminToken(String(params.adminToken ?? ''));
-  if (!email) return { exito: false, error: 'Sesión de Pivot inválida.' };
-  const misAreas = await _areasDe(email);
   const accion = String(params.accion ?? 'listar');
-  if (accion === 'misAreas') return { exito: true, misAreas, areas: AREAS_PIVOT };
-  if (accion === 'listar') {
-    const [pivots, filas] = await Promise.all([_administradorxs(), supabase.from('admins').select('email, areas')]);
-    const areasPor: Record<string, string[] | null> = {};
-    (filas.data ?? []).forEach((r: any) => { areasPor[String(r.email).toLowerCase()] = Array.isArray(r.areas) ? r.areas : null; });
-    return {
-      exito: true, misAreas, areas: AREAS_PIVOT,
-      pivots: pivots.map((p) => ({
-        username: p.username, nombre: p.nombre, foto: p.foto,
-        principal: p.email === ADMIN_PRINCIPAL.toLowerCase(), yo: p.email === email.toLowerCase(),
-        areas: p.email === ADMIN_PRINCIPAL.toLowerCase() ? AREAS_PIVOT : (areasPor[p.email] ?? AREAS_PIVOT),
-      })),
-    };
+  if (!email) {
+    // Quien no es Pivot ve quiénes son y sus áreas, sin editar (Victor, 2026-12-04).
+    const usuario = accion === 'listar' ? await _validarToken(String(params.token ?? '')) : null;
+    if (!usuario) return { exito: false, error: 'Sesión de Pivot inválida.' };
+    return { exito: true, misAreas: [], areas: AREAS_PIVOT, pivots: await _listaPivots('', usuario) };
   }
+  const misAreas = await _areasDe(email);
+  if (accion === 'misAreas') return { exito: true, misAreas, areas: AREAS_PIVOT };
+  if (accion === 'listar') return { exito: true, misAreas, areas: AREAS_PIVOT, pivots: await _listaPivots(email, '') };
   if (!misAreas.includes('liga')) return { exito: false, error: 'Necesitas el área "Liga y Pivots" para cambiar permisos.' };
   const { data: persona } = await supabase.from('equipo').select('username, email, nombre_derby').eq('username', String(params.username ?? '')).maybeSingle();
   if (!persona?.email) return { exito: false, error: 'Esa persona no tiene correo; sin correo no puede ser Pivot.' };
@@ -12133,12 +12138,13 @@ async function getEquipo(params: Record<string, any> = {}): Promise<Record<strin
     viajeDesde: r.viaje_desde ?? null, viajeHasta: r.viaje_hasta ?? null,
     tierModo: r.tier_modo ?? 'auto',
     personalLiga: r.personal_liga === true,
+    // Quiénes son Pivots ya no es confidencial: toda la liga los ve (Victor, 2026-12-04).
+    esAdminMiembro: adminEmails.has(String(r.email ?? '').toLowerCase()),
     ...(vistaAdmin ? {
       solicitudLesionPendiente: r.solicitud_lesion_pendiente === true,
             exentaCuota: r.exenta_cuota === true,
       cuponDisponible: r.cupon_disponible === true,
       cuponDescuento: r.cupon_descuento ?? null,
-            esAdminMiembro: adminEmails.has(String(r.email ?? '').toLowerCase()),
       // Notificaciones apagadas (lo informa la app al abrirse).
       avisosApagados: r.avisos != null && r.avisos !== 'activos',
     } : {}),
@@ -14896,9 +14902,10 @@ async function _recompensaPago(equipo?: string | null): Promise<{ activa: boolea
 }
 
 /** "un punto extra", "2 puntos extra y una clase gratis", etc. */
-function _textoRecompensa(x: { puntos: number; claseGratis: boolean; saldo: number; mensualidadGratis?: boolean }): string {
+function _textoRecompensa(x: { puntos: number; claseGratis: boolean; saldo: number; mensualidadGratis?: boolean; descuentoPct?: number }): string {
   const partes = [
     ...(x.mensualidadGratis ? ['tu próxima mensualidad gratis'] : []),
+    ...((x.descuentoPct ?? 0) > 0 ? [`${x.descuentoPct} % de descuento en tu próximo pago`] : []),
     ...(x.puntos > 0 ? [x.puntos === 1 ? 'un punto extra' : `${x.puntos} puntos extra`] : []),
     ...(x.claseGratis ? ['una clase gratis'] : []),
         ...(x.saldo > 0 ? [`${_monedaLiga}${x.saldo % 1 === 0 ? x.saldo : x.saldo.toFixed(2)} de saldo a favor`] : []),
@@ -14911,21 +14918,25 @@ function _textoRecompensa(x: { puntos: number; claseGratis: boolean; saldo: numb
 // liga o un equipo. Se otorgan solas con aviso. Rigen desde `desde` (nunca
 // hacia atrás) y cada premio queda en `recompensas_otorgadas` (una vez por
 // regla, persona y período). Borrar o cambiar una regla no toca lo ya dado.
-const TIPOS_RECOMPENSA = ['racha', 'asistencias_mes', 'porcentaje_mes'];
+// tareas_mes: tareas aprobadas en el mes (Victor, 2026-12-04).
+const TIPOS_RECOMPENSA = ['racha', 'asistencias_mes', 'porcentaje_mes', 'tareas_mes'];
 function _limpiarPremio(x: any): Record<string, any> {
   const si = (v: unknown) => v === true || v === 'true';
-  const pts = Math.round(Number(x?.puntos)), sal = Math.round(Number(x?.saldo) * 100) / 100;
+  const pts = Math.round(Number(x?.puntos)), sal = Math.round(Number(x?.saldo) * 100) / 100, pct = Math.round(Number(x?.descuentoPct));
   return {
     puntos: Number.isFinite(pts) ? Math.min(20, Math.max(0, pts)) : 0,
     claseGratis: si(x?.claseGratis),
     saldo: Number.isFinite(sal) ? Math.min(1000, Math.max(0, sal)) : 0,
     mensualidadGratis: si(x?.mensualidadGratis),
+    // Descuento en porcentaje en su próximo pago (cupón `cupon_descuento`, 2026-12-04).
+    descuentoPct: Number.isFinite(pct) ? Math.min(100, Math.max(0, pct)) : 0,
   };
 }
 function _textoCondicion(c: any): string {
   const n = Number(c?.valor) || 0;
   if (c?.tipo === 'racha') return `asistir ${n} veces seguidas`;
   if (c?.tipo === 'asistencias_mes') return `asistir ${n} ${n === 1 ? 'vez' : 'veces'} en el mes`;
+  if (c?.tipo === 'tareas_mes') return `cumplir ${n} ${n === 1 ? 'tarea' : 'tareas'} en el mes`;
   return `asistir al ${n} % de los entrenamientos del mes`;
 }
 
@@ -14976,7 +14987,15 @@ async function adminRecompensas(params: Record<string, any>): Promise<Record<str
 async function _otorgarRecompensa(regla: any, u: string, periodo: string, mesPuntos: string): Promise<boolean> {
   const { data: fila, error } = await supabase.from('recompensas_otorgadas').insert({ regla_id: regla.id, username: u, periodo }).select('id').maybeSingle();
   if (error || !fila) return false; // ya la tenía
-  const p = _limpiarPremio(regla.premio), dado: Record<string, any> = { puntos: 0, claseGratis: false, saldo: 0, mensualidadGratis: false };
+  const p = _limpiarPremio(regla.premio), dado: Record<string, any> = { puntos: 0, claseGratis: false, saldo: 0, mensualidadGratis: false, descuentoPct: 0 };
+  if (p.descuentoPct > 0) {
+    // Un solo cupón a la vez: si ya tenía uno, queda el mayor.
+    const { data: eq } = await supabase.from('equipo').select('cupon_descuento').eq('username', u).maybeSingle();
+    if (eq && (Number(eq.cupon_descuento) || 0) < p.descuentoPct) {
+      await supabase.from('equipo').update({ cupon_descuento: p.descuentoPct }).eq('username', u);
+      dado.descuentoPct = p.descuentoPct;
+    }
+  }
   if (p.puntos > 0) {
     await _acreditarPuntosExtra(u, Number(mesPuntos.slice(0, 4)), Number(mesPuntos.slice(5, 7)), p.puntos);
     dado.puntos = p.puntos;
@@ -15006,7 +15025,7 @@ async function _otorgarRecompensa(regla: any, u: string, periodo: string, mesPun
     dado.saldo = _num2(saldo); dado.saldoMov = mov?.id ?? null;
   }
   await supabase.from('recompensas_otorgadas').update({ premio: dado }).eq('id', fila.id);
-  const texto = _textoRecompensa({ puntos: dado.puntos, claseGratis: dado.claseGratis, saldo: dado.saldo, mensualidadGratis: !!dado.mensualidadGratis });
+  const texto = _textoRecompensa({ puntos: dado.puntos, claseGratis: dado.claseGratis, saldo: dado.saldo, mensualidadGratis: !!dado.mensualidadGratis, descuentoPct: dado.descuentoPct });
   if (texto) {
     await sendPush({ tipo: 'solicitud_resuelta', include_external_user_ids: [u], headings: { es: '¡Ganaste una recompensa!' },
       contents: { es: `Por ${_textoCondicion(regla.condicion)} recibes ${texto}.` }, url: APP_URL }).catch(() => {});
@@ -15036,11 +15055,29 @@ async function _recompensasRacha(u: string, racha: number, idEvento: string, fec
 
 /** Mes cerrado: asistencias (a horario o tarde) a Entrenamientos y su porcentaje. */
 async function _recompensasMes(mes: string): Promise<void> {
-  const reglas = (await _reglasRecompensaActivas(['asistencias_mes', 'porcentaje_mes']))
+  const todas = (await _reglasRecompensaActivas(['asistencias_mes', 'porcentaje_mes', 'tareas_mes']))
     .filter((r: any) => String(r.desde) <= `${mes}-01`); // rige para meses completos desde que se creó
-  if (!reglas.length) return;
+  if (!todas.length) return;
   const [y, m] = mes.split('-').map(Number);
   const hasta = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+  // Tareas aprobadas en el mes (2026-12-04).
+  const deTareas = todas.filter((r: any) => r.condicion?.tipo === 'tareas_mes');
+  if (deTareas.length) {
+    const { data: hechas } = await supabase.from('asignaciones_tareas').select('nombre_usuario')
+      .eq('estado', 'aprobada').gte('fecha_revision', `${mes}-01`).lte('fecha_revision', `${hasta}T23:59:59`);
+    const cuantas: Record<string, number> = {};
+    for (const h of hechas ?? []) { const k = String(h.nombre_usuario ?? '').toUpperCase(); cuantas[k] = (cuantas[k] ?? 0) + 1; }
+    const { data: gente } = await supabase.from('equipo').select('username, categoria').is('eliminado_en', null);
+    for (const r of deTareas) {
+      const n = Number(r.condicion?.valor) || 0;
+      for (const p of gente ?? []) {
+        if (r.equipo && r.equipo !== p.categoria) continue;
+        if ((cuantas[String(p.username).toUpperCase()] ?? 0) >= n && n > 0) await _otorgarRecompensa(r, p.username, mes, mes);
+      }
+    }
+  }
+  const reglas = todas.filter((r: any) => r.condicion?.tipo !== 'tareas_mes');
+  if (!reglas.length) return;
   const { data: evs } = await supabase.from('asistencias').select('fecha, a_horario, tarde')
     .eq('tipo_evento', 'Entrenamiento').not('estado', 'in', '("Evento Cancelado","No se entrena","Eliminado")')
     .gte('fecha', `${mes}-01`).lte('fecha', hasta);

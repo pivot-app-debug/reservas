@@ -1,6 +1,7 @@
 import '../core/selector_hora.dart';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/asistente.dart';
 
@@ -24,8 +25,25 @@ enum _Paso { tipo, lugar, detalles, frecuencia, fecha, hora, descanso }
 /// "Temporada de descanso": nombre + fechas; el servidor elimina los
 /// eventos de ese período y avisa al equipo (`adminGuardarTemporadaDescanso`).
 class CrearEventoScreen extends StatefulWidget {
-  const CrearEventoScreen({super.key, required this.repo, this.temporada});
+  const CrearEventoScreen({super.key, required this.repo, this.temporada, this.tipoInicial});
   final EventosRepo repo;
+
+  /// Empieza en «Lugar» con este tipo y como evento que se repite (crear
+  /// liga → «Armar los entrenamientos al terminar», 2026-12-04).
+  final String? tipoInicial;
+
+  static const _clavePendiente = 'liga.armar_entrenamientos';
+
+  /// Al terminar de crear la liga: el calendario abre el asistente la primera vez.
+  static Future<void> pedirEntrenamientos() async => (await SharedPreferences.getInstance()).setBool(_clavePendiente, true);
+
+  /// true una sola vez si quedó pedido.
+  static Future<bool> tomarPedidoEntrenamientos() async {
+    final p = await SharedPreferences.getInstance();
+    if (p.getBool(_clavePendiente) != true) return false;
+    await p.remove(_clavePendiente);
+    return true;
+  }
 
   /// Editar una temporada de descanso existente (solo ese paso).
   final Temporada? temporada;
@@ -82,6 +100,11 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
       _descSinCuota = t.sinCuota;
       _descCuota = t.cuota;
       return;
+    }
+    if (widget.tipoInicial != null) {
+      _recurrente = true;
+      _categoria = widget.tipoInicial;
+      _paso = _Paso.lugar;
     }
     _cargarVenues();
   }

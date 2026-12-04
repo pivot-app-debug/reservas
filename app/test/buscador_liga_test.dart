@@ -84,8 +84,8 @@ void main() {
     expect(nombres(b('personal de la liga').personas), ['olga']);
   });
 
-  test('«pivots»: personas con el rol y, para Pivots, el acceso', () {
-    expect(b('pivots').accesos, isNot(contains(AccesoLiga.pivots)));
+  test('«pivots»: personas con el rol y el acceso (toda la liga ve quiénes son Pivots)', () {
+    expect(b('pivots').accesos, contains(AccesoLiga.pivots));
     expect(b('pivots', pivot: true).accesos, contains(AccesoLiga.pivots));
   });
 
