@@ -471,6 +471,7 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
 - Hallazgos: las tareas recurrentes (plantillas) no se pueden editar ni pausar; el buscador de la web no encuentra por mes porque `getEquipo` no trae fechas de nacimiento (la app usará los cumpleaños públicos del timeline); no hay acción del servidor para que admins lean la ficha de emergencia de otra persona (hay que crearla, con registro de accesos).
 
 ## Pendientes app Android (anotados 2026-11-07)
+- **Antes de lanzar en Play Store (Victor, 2026-12-04):** una persona debe poder entrar a otra liga con el mismo @usuario. Hoy cada ficha tiene su propio @usuario, único en todo Pivot. Diseño en `claude/diseno-varias-ligas.md` (proyecto).
 - **Confirmación automática de DeUna (descartada por ahora, Victor 2026-11-07):** se deja el enlace actual. Si algún día se retoma, necesita DeUna Empresas (API de solicitudes de pago + webhook de pago exitoso). Requisitos: cuenta en Banco Pichincha, RUC activo, cédula del representante legal y formulario firmado. El enlace actual (`Pagos.deuna`) es personal, sin monto ni aviso. Con las credenciales: generar el cobro con monto desde el servidor, recibir el webhook en la Edge Function y pasar la reserva a 'Confirmada'; las transferencias siguen con revisión manual.
 
 - **Equipo (siguiente etapa):** en el detalle de un evento, tocar el avatar de una persona debe abrir su vista detallada en Equipo.
