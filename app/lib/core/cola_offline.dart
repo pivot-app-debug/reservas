@@ -97,7 +97,7 @@ class ColaOffline extends ChangeNotifier {
       while (_items.isNotEmpty) {
         final x = _items.first;
         try {
-          final r = await api.post('${x['accion']}', Map<String, Object?>.from(x['params'] as Map));
+          final r = await api.post('${x['accion']}', Map<String, Object?>.from(x['params'] as Map), true);
           if (r['exito'] == false) rechazos.add('${r['error'] ?? 'Un cambio guardado sin conexión no se pudo subir.'}');
           // Aviso secundario (ej. notificar el cambio de asistencia): sin reintentos.
           final despues = x['despues'];

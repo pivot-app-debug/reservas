@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../core/tema.dart';
@@ -30,13 +31,15 @@ class AvatarPersona extends StatelessWidget {
     final contenido = foto.isEmpty
         ? circulo
         : ClipOval(
-            child: Image.network(
-              foto,
+            // Guardada en el teléfono: se ve también sin conexión (2026-12-04).
+            child: CachedNetworkImage(
+              imageUrl: foto,
               width: tamano,
               height: tamano,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => circulo,
-              loadingBuilder: (_, child, progreso) => progreso == null ? child : circulo,
+              errorWidget: (_, _, _) => circulo,
+              placeholder: (_, _) => circulo,
+              fadeInDuration: const Duration(milliseconds: 150),
             ),
           );
     if (borde == null) return contenido;

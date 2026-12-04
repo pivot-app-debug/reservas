@@ -31,6 +31,11 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
   - No asistiré: lo anotado para llevar queda en pausa (`_aporteVigente`: cuenta si su dueñx o anfitrión va, o si dice «(lo envía)»); ya no se borra. `yo.aportesPausados` permite que, al volver a Asistiré, `_preguntarVolver` pregunte si sigue llevando lo mismo y si sigue en el amigo secreto (antes del sorteo).
 - Reglas de la liga: buscador (sin tildes, todas las palabras; filtra las tarjetas por cualquier texto) y «Reglas más usadas en <mes>» para quien gestiona (`reglasLiga.usadas`: exenciones, premio por pagar a tiempo, descuentos, saldo usado, premios otorgados, cambios de equipo aprobados o automáticos, excepciones aprobadas; con a quién se aplicó).
 - Progreso › próximos entrenamientos: cada tarjeta sugiere 1 o 2 habilidades para enfocarse (`_paraMejorar`: de tu nivel, primero «en proceso», después las no logradas; rotan entre tarjetas). No se muestra al personal que no juega.
+- Sin conexión (2026-12-04), en `core/api.dart`:
+  - Lecturas guardadas (`_lecturasGuardadas`: socialGet, socialEquipo, socialSinRespuesta, getCoach, getFichaDeportiva, getPlanEvento, getHabilidades, getCursos, getTiers, coachPruebas, coachFeedbackEvento). Cada respuesta buena se guarda en SharedPreferences (clave por token, acción y parámetros); sin red se devuelve la última.
+  - Escrituras encolables (`_encolable`: coachGuardar evaluar/nota/plan/nivel, coachPruebas marca, socialAnotarComida, socialQuitarAporte, socialParticipar, socialAnotarTraer, socialQuitarTraer, socialMensaje): sin red van a `ColaOffline` (vía `api.encolarSinRed`, que pone EventosRepo) y devuelven `{exito: true, enCola: true}`. La cola sube con `post(..., sinCola: true)`.
+  - Avatares con `cached_network_image`: se ven sin conexión.
+  - El calendario ya se guardaba (`eventos.cache`) y Asistiré/No asistiré ya iban a la cola. Liga y Perfil siguen necesitando conexión.
 - Novedades › Pagos sin terminar: desplegable que explica qué es cada caso y cada fila dice «Empezó a pagar y no terminó», «Era para…» y la fecha.
 
 ## QA de la tarde del 04/12

@@ -46,7 +46,12 @@ class EventosRepo extends ChangeNotifier {
   late final AnticipadaRepo anticipada = AnticipadaRepo(sesion);
 
   /// Cambios hechos sin señal, para subir al volver la conexión.
-  late final ColaOffline cola = ColaOffline(_api)..addListener(_alSubirCola);
+  late final ColaOffline cola = () {
+    final c = ColaOffline(_api)..addListener(_alSubirCola);
+    // Escrituras de Progreso y fiestas sin señal (2026-12-04).
+    _api.encolarSinRed = (accion, params, clave) => c.encolar(accion, params, clave: clave);
+    return c;
+  }();
   int _subidasVistas = 0;
 
   /// Mostrando datos guardados en el teléfono (no hubo conexión al cargar).

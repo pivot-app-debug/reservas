@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Configuración pública del backend (la misma que usa la web en
 /// js/config.js). La anon key de Supabase es pública por diseño: solo
@@ -50,20 +52,80 @@ class Api {
     return out;
   }
 
-  Future<Map<String, dynamic>> get(String action, [Map<String, Object?> params = const {}]) async {
-    final uri = Uri.parse(ApiConfig.backend).replace(queryParameters: _conToken({'action': action, ...params}));
-    final resp = await _client.get(uri, headers: _headers).timeout(_timeout);
-    return _decodificar(resp);
+  // ── Sin conexión (Victor, 2026-12-04) ──────────────────────────────────
+  // Calendario, fiestas y Progreso funcionan sin señal: estas lecturas se
+  // guardan en el teléfono y, si no hay red, se devuelve lo último guardado.
+  // Liga y Perfil siguen necesitando conexión.
+  static const _lecturasGuardadas = {
+    'socialGet', 'socialEquipo', 'socialSinRespuesta', //
+    'getCoach', 'getFichaDeportiva', 'getPlanEvento', 'getHabilidades', 'getCursos', 'getTiers', 'coachPruebas', 'coachFeedbackEvento',
+  };
+
+  /// Escrituras que, sin red, quedan en la cola y se suben solas después.
+  static bool _encolable(String action, Map<String, Object?> p) => switch (action) {
+    'coachGuardar' => const {'evaluar', 'nota', 'plan', 'nivel'}.contains('${p['accion']}'),
+    'coachPruebas' => '${p['accion']}' == 'marca',
+    'socialAnotarComida' || 'socialQuitarAporte' || 'socialParticipar' || 'socialAnotarTraer' || 'socialQuitarTraer' || 'socialMensaje' => true,
+    _ => false,
+  };
+
+  /// La pone EventosRepo: deja una escritura en la cola sin conexión.
+  Future<void> Function(String action, Map<String, Object?> params, String clave)? encolarSinRed;
+
+  /// Se mostraron datos guardados porque no había conexión.
+  bool usoGuardado = false;
+
+  String _claveGuardado(String action, Map<String, Object?> params) {
+    final p = Map<String, Object?>.of(params)..removeWhere((k, v) => v == null || k == 'token' || k == 'adminToken');
+    final orden = p.keys.toList()..sort();
+    return 'api.guardado.${(token ?? '').hashCode}.$action.${orden.map((k) => '$k=${p[k]}').join('&')}';
   }
 
-  Future<Map<String, dynamic>> post(String action, [Map<String, Object?> params = const {}]) async {
-    final resp = await _client
-        .post(
-          Uri.parse(ApiConfig.backend),
-          headers: {..._headers, 'Content-Type': 'application/x-www-form-urlencoded'},
-          body: _conToken({'action': action, ...params}),
-        )
-        .timeout(_timeout);
+  Future<Map<String, dynamic>> get(String action, [Map<String, Object?> params = const {}]) async {
+    final uri = Uri.parse(ApiConfig.backend).replace(queryParameters: _conToken({'action': action, ...params}));
+    final guardar = _lecturasGuardadas.contains(action);
+    final http.Response resp;
+    try {
+      resp = await _client.get(uri, headers: _headers).timeout(_timeout);
+    } catch (e) {
+      if (guardar) {
+        final raw = (await SharedPreferences.getInstance()).getString(_claveGuardado(action, params));
+        if (raw != null) {
+          usoGuardado = true;
+          return Map<String, dynamic>.from(jsonDecode(raw) as Map);
+        }
+      }
+      rethrow;
+    }
+    final r = _decodificar(resp);
+    if (guardar && r['exito'] != false) {
+      usoGuardado = false;
+      unawaited(SharedPreferences.getInstance().then((pr) => pr.setString(_claveGuardado(action, params), jsonEncode(r))).catchError((_) => false));
+    }
+    return r;
+  }
+
+  /// [sinCola]: la usa la propia cola al subir (para no volver a encolar).
+  Future<Map<String, dynamic>> post(String action, [Map<String, Object?> params = const {}, bool sinCola = false]) async {
+    final http.Response resp;
+    try {
+      resp = await _client
+          .post(
+            Uri.parse(ApiConfig.backend),
+            headers: {..._headers, 'Content-Type': 'application/x-www-form-urlencoded'},
+            body: _conToken({'action': action, ...params}),
+          )
+          .timeout(_timeout);
+    } catch (e) {
+      final encolar = encolarSinRed;
+      if (!sinCola && encolar != null && _encolable(action, params)) {
+        final p = Map<String, Object?>.of(params)..removeWhere((k, v) => v == null);
+        final orden = p.keys.toList()..sort();
+        await encolar(action, p, '$action:${orden.map((k) => '$k=${p[k]}').join('&')}');
+        return {'exito': true, 'enCola': true};
+      }
+      rethrow;
+    }
     return _decodificar(resp);
   }
 

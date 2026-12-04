@@ -9,6 +9,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 - Antes de guardar cambios en equipos, puntos y premios aparece un repaso de qué cambia y desde cuándo.
 - Reglas de la liga sugiere mejoras según cómo está armada la liga.
 - Pagos sin terminar explica qué significa cada caso.
+- Sin conexión: el calendario, las fiestas (con fotos y nombres) y Progreso se ven sin señal; evaluaciones, notas, marcas y lo que anotas en una fiesta se guardan y se suben solos al volver la conexión.
 - Reglas de la liga: buscador y reglas más usadas el mes pasado.
 - Próximos entrenamientos: sugerencia de qué habilidades trabajar.
 - Fiestas: «Qué llevar», actividades y pistas se leen mejor; lxs +1 aparecen en la asistencia; si dejas de ir, lo que ibas a llevar queda en pausa y al volver se te pregunta si sigues.
