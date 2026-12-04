@@ -21,6 +21,7 @@ class ReglasLigaScreen extends StatefulWidget {
 
 class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
   List<Map<String, dynamic>>? _t;
+  List<Map<String, dynamic>> _sugerencias = const [];
   bool _gestiona = false;
   String? _error;
   final _abiertas = <String>{};
@@ -41,6 +42,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
       setState(() {
         _gestiona = r['gestiona'] == true;
         _t = [for (final x in (r['tarjetas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+        _sugerencias = [for (final x in (r['sugerencias'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
         _error = null;
       });
     } catch (e) {
@@ -191,6 +193,33 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
                             ? 'Cada tarjeta dice la regla, cómo está la liga hoy y cómo le afecta a cada persona. Toca una para ver el detalle o cambiarla.'
                             : 'Cada tarjeta dice la regla y cómo te afecta. Toca una para ver tu caso.',
                       ),
+                      // Sugerencias según cómo está armada la liga (2026-12-04).
+                      if (_gestiona && _sugerencias.isNotEmpty) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                          child: Text(
+                            'SUGERENCIAS PARA TU LIGA',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: context.pivot.textoSecundario),
+                          ),
+                        ),
+                        for (final x in _sugerencias)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Material(
+                              color: context.pivot.suave,
+                              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                              clipBehavior: Clip.antiAlias,
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+                                leading: Icon(Icons.lightbulb_outline_rounded, color: context.pivot.sobreSuave),
+                                title: Text('${x['texto']}', style: TextStyle(height: 1.4, color: context.pivot.sobreSuave)),
+                                trailing: Icon(Icons.chevron_right_rounded, color: context.pivot.sobreSuave),
+                                onTap: () => SubAjustes.abrir<void>(context, ReglasScreen(sesion: s)).then((_) => _cargar()),
+                              ),
+                            ),
+                          ),
+                        const SizedBox(height: 6),
+                      ],
                       for (final t in l) _tarjeta(context, t),
                     ],
                   ),

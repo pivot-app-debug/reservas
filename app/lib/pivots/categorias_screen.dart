@@ -1304,7 +1304,39 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(m)));
 
+  /// Frases del repaso para los requisitos del equipo (sin flechas, con lo de antes).
+  List<String> _repasoEquipo(Map<String, Object?> cambios) {
+    int n(Object? v) => (v as num?)?.toInt() ?? int.tryParse('$v') ?? 0;
+    final l = <String>[];
+    void campo(String k, String Function(int) frase) {
+      if (!cambios.containsKey(k) || n(cambios[k]) == n(t[k])) return;
+      l.add('Desde hoy, ${frase(n(cambios[k]))}. Antes, ${frase(n(t[k]))}.');
+    }
+
+    campo(
+      'min_clases',
+      (v) => v == 0 ? 'no se piden clases para estar en $_nombre' : 'para estar en $_nombre hay que venir a $v ${v == 1 ? 'clase' : 'clases'} por período',
+    );
+    campo('min_puntos', (v) => v == 0 ? 'no se piden puntos para estar en $_nombre' : 'para estar en $_nombre hay que sumar $v puntos por período');
+    campo(
+      'meses_gracia_demotion',
+      (v) => v == 0 ? 'quien no cumple baja sin período de gracia' : 'quien no cumple tiene $v ${v == 1 ? 'período' : 'períodos'} de gracia antes de bajar',
+    );
+    campo('meses_consecutivos_ascenso', (v) => 'para subir a $_nombre hay que cumplir $v ${v == 1 ? 'período' : 'períodos'} seguidos');
+    return l;
+  }
+
   Future<void> _guardar(Map<String, Object?> cambios, {_Regla? regla, String ok = 'Guardado'}) async {
+    // Repaso antes de guardar (Victor, 2026-12-04).
+    final repaso = _repasoEquipo(cambios);
+    if (repaso.isNotEmpty) {
+      final seguir = await repasarCambio(
+        context,
+        cambia: repaso,
+        efecto: 'Rige desde el próximo corte de equipos. Nadie baja de equipo antes de terminar su período de gracia, y lo ya cumplido no se pierde.',
+      );
+      if (!seguir || !mounted) return;
+    }
     setState(() => _ocupado = true);
     try {
       final base = (regla ?? _Regla.de(t)).params({...t, ...cambios});
@@ -2773,6 +2805,17 @@ Future<bool> editarPuntosEquipo(BuildContext context, Sesion s, String equipo) a
     ],
   );
   if (ok != true || !context.mounted) return false;
+  // Repaso antes de guardar (Victor, 2026-12-04).
+  String pts(num v) => v == 1 ? '1 punto' : (v == 0.5 ? 'medio punto' : '${v.toString().replaceAll('.', ',')} puntos');
+  final antes = actual;
+  final cambia = [
+    'Desde el ${Fechas.corta(desde)}, en $equipo llegar a tiempo suma ${pts(aTiempo)} y llegar tarde ${tardeCuenta ? 'suma ${pts(tarde)}' : 'no suma puntos'}.',
+    'Antes, llegar a tiempo sumaba ${pts((antes['aTiempo'] as num?) ?? 1)} y llegar tarde ${antes['tardeCuenta'] == false ? 'no sumaba puntos' : 'sumaba ${pts((antes['tarde'] as num?) ?? 0.5)}'}.',
+  ];
+  if (!await repasarCambio(context, cambia: cambia, efecto: 'Los puntos ya ganados nunca cambian: el cambio cuenta solo desde esa fecha.') ||
+      !context.mounted) {
+    return false;
+  }
   return _guardarReglasLiga(context, s, {
     'puntos': jsonEncode({'desde': Fechas.iso(desde), 'aTiempo': aTiempo, 'tarde': tarde, 'tardeCuenta': tardeCuenta, 'equipo': equipo}),
   }, 'Guardado. Empieza el ${Fechas.corta(desde)}.');

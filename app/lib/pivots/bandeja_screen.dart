@@ -15,6 +15,7 @@ import '../core/sincroniza.dart';
 
 import '../core/config_liga.dart';
 import '../core/api.dart';
+import '../core/banner_ayuda.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../core/navegacion.dart';
@@ -602,6 +603,22 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
           // Pagos sin terminar: quién salió a pagar o dejó la suscripción a medias.
           if (repo.sinTerminar.isNotEmpty) {
             pagos.add(_Encabezado(titulo: 'Pagos sin terminar', icono: Icons.hourglass_bottom_rounded, cantidad: repo.sinTerminar.length));
+            // Qué significa (QA Victor, 2026-12-04).
+            pagos.add(
+              const BannerAyuda(
+                clave: 'ayuda.pagos_sin_terminar',
+                titulo: '¿Qué son los pagos sin terminar?',
+                texto: 'Personas que empezaron a pagar una clase o una cuota y no terminaron. Es solo informativo: no hay nada que aprobar.',
+                pasos: [
+                  (Icons.hourglass_bottom_rounded, '«Dejó la suscripción a medias»: eligió una clase o un mes para pagar y salió sin elegir cómo pagar.'),
+                  (
+                    Icons.receipt_long_outlined,
+                    '«Salió a pagar y falta el comprobante»: fue a pagar (por ejemplo con DeUna) y no subió el comprobante. Puede que no haya pagado o que le falte subirlo.',
+                  ),
+                  (Icons.close_rounded, 'Puedes quitarlo con la X. Igual desaparece solo a los 7 días.'),
+                ],
+              ),
+            );
             for (final x in repo.sinTerminar) {
               final desde = DateTime.tryParse('${x['desde'] ?? ''}')?.toLocal();
               final pago = x['pagoEn'] != null;
@@ -613,10 +630,10 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
                     title: Text('${x['nombreMostrar']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text(
                       [
-                        pago ? 'Salió a pagar${'${x['medio']}'.isEmpty ? '' : ' con ${x['medio']}'} y falta el comprobante' : 'Dejó la suscripción a medias',
-                        if ('${x['detalle']}'.isNotEmpty) '${x['detalle']}',
-                        if (desde != null) 'desde el ${Fechas.corta(desde)} a las ${Fechas.hora(desde)}',
-                      ].join(' · '),
+                        pago ? 'Salió a pagar${'${x['medio']}'.isEmpty ? '' : ' con ${x['medio']}'} y falta el comprobante' : 'Empezó a pagar y no terminó',
+                        if ('${x['detalle']}'.isNotEmpty) 'Era para: ${x['detalle']}',
+                        if (desde != null) 'El ${Fechas.corta(desde)} a las ${Fechas.hora(desde)}',
+                      ].join('\n'),
                     ),
                     onTap: () => PersonaScreen.abrir(context, EquipoRepo.de(repo.sesion), '${x['nombre']}'),
                     // Se puede quitar, como los avisos del equipo (Victor, 2026-11-28).

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'editores_liga.dart' show repasarCambio;
+
 import '../core/asistente.dart';
 
 import 'package:flutter/services.dart';
@@ -181,6 +183,15 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
   }
 
   Future<void> _guardar() async {
+    // Repaso antes de guardar (Victor, 2026-12-04).
+    final seguir = await repasarCambio(
+      context,
+      cambia: [
+        '${widget.regla == null ? 'Desde hoy' : 'Desde hoy, con el cambio'}, quien logra $_textoCondicion${_equipo == null ? '' : ' en $_equipo'} recibe $_textoPremio.',
+      ],
+      efecto: 'Cuenta lo que pase desde hoy: los premios ya entregados no cambian.',
+    );
+    if (!seguir || !mounted) return;
     setState(() => _guardando = true);
     final m = ScaffoldMessenger.of(context);
     try {

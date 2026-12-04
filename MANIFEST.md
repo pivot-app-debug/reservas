@@ -21,6 +21,9 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
 - «Ligas en Pivot» para toda la liga (`getDirectorioLigas` acepta el token de usuario; «Tu liga en el directorio» solo para Pivots). «Pedir entrar» manda por WhatsApp o correo de esa liga un mensaje para pedir su enlace de inscripción (sin solicitudes guardadas: eso necesita una tabla nueva).
 - Avisos: `_enviarFcm` manda `liga`; al tocar uno de otra liga, `main.dart` llama a `Sesion.cambiarLiga` antes de abrirlo. `getDatosCompletos` manda `ligaId`.
 - Progreso: la primera pestaña se llama «Resumen» para todo el equipo técnico.
+- `repasarCambio` también en los requisitos de cada equipo (`_repasoEquipo` en categorias_screen: clases, puntos, gracia y meses para subir), en los puntos por asistencia de un equipo (`editarPuntosEquipo`) y en cada premio (`recompensas_asistencia`).
+- `reglasLiga` devuelve `sugerencias` para quien gestiona (recargo, premio por pagar a tiempo, requisitos de equipos, premio por tareas, estados que congelan); `ReglasLigaScreen` las muestra arriba como «Sugerencias para tu liga».
+- Novedades › Pagos sin terminar: desplegable que explica qué es cada caso y cada fila dice «Empezó a pagar y no terminó», «Era para…» y la fecha.
 
 ## QA de la tarde del 04/12
 - Liga: grilla de 2 × 2 con Comunicación, Finanzas (si tiene acceso), Inventario y Reglas (`ReglasLigaScreen`); Inventario ya no va en la barra. Mi perfil ya no tiene «Reglas de la liga» ni «Mis ligas»: «Cambiar de liga» está en Cuenta y acceso.

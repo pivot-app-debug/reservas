@@ -5184,7 +5184,18 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
   else aus.tuyo = ['Si te vas a ausentar, avísalo en Asistencia anticipada: esos días no te cuentan como faltas.'];
   tarjetas.push(aus);
 
-  return { exito: true, gestiona, tarjetas };
+  // Sugerencias para quien gestiona (2026-12-04): según cómo está armada la liga.
+  const sugerencias: { texto: string; tema: string }[] = [];
+  if (gestiona) {
+    if (mensualLiga > 0 && vence && !recargo) sugerencias.push({ tema: 'cuota', texto: `Cobran cuota con vencimiento el día ${vence}, pero sin recargo. Muchas ligas suman un recargo pequeño después del vencimiento, con unos días de gracia, para que la gente pague a tiempo.` });
+    if (mensualLiga > 0 && vence && !rp.activa) sugerencias.push({ tema: 'premios', texto: `Un premio por pagar hasta el día ${vence} (por ejemplo, 1 punto extra) ayuda a que se pague antes, sin castigar a nadie.` });
+    if ((tiers ?? []).length > 1 && !noDef.some((t: any) => Number(t.min_clases) || Number(t.min_puntos))) sugerencias.push({ tema: 'equipos', texto: 'Tienen varios equipos, pero ninguno pide algo para estar en él. Si un equipo pide un mínimo de clases al mes, Pivot propone solo los cambios de equipo.' });
+    const { count: tareasMes } = await supabase.from('asignaciones_tareas').select('id', { count: 'exact', head: true }).eq('estado', 'aprobada').gte('fecha_revision', `${y}-${String(mo).padStart(2, '0')}-01`);
+    if ((tareasMes ?? 0) > 0 && !(reglasRec ?? []).some((x: any) => x.condicion?.tipo === 'tareas_mes')) sugerencias.push({ tema: 'premios', texto: `Este mes ya se cumplieron ${tareasMes} ${tareasMes === 1 ? 'tarea' : 'tareas'}. Un premio por cumplir tareas en el mes (por ejemplo, un descuento en el próximo pago) reconoce a quien ayuda a la liga.` });
+    if (!congelan.length) sugerencias.push({ tema: 'ausencias', texto: 'Ningún estado deja el equipo como está. Lo común es que un viaje o una lesión no cuenten como faltas.' });
+  }
+
+  return { exito: true, gestiona, tarjetas, sugerencias };
 }
 
 /** ¿Ese correo ya tiene cuenta en Pivot (en cualquier liga, como persona o como Pivot)? */

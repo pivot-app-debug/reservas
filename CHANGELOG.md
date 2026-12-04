@@ -2,6 +2,14 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-04 (pendientes de la tarde)
+- Al crear la liga se elige perfil completo o solo lo básico.
+- «Ligas en Pivot» para todas las personas, con «Pedir entrar».
+- Tocar un aviso de otra de tus ligas abre la app en esa liga.
+- Antes de guardar cambios en equipos, puntos y premios aparece un repaso de qué cambia y desde cuándo.
+- Reglas de la liga sugiere mejoras según cómo está armada la liga.
+- Pagos sin terminar explica qué significa cada caso.
+
 ## 2026-12-04 (ajustes de la tarde)
 - Liga: Comunicación, Finanzas, Inventario y Reglas juntos en una grilla. «Cambiar de liga» pasa a Cuenta y acceso.
 - Archivar a alguien responde al instante. Personas archivadas explica que vuelven solas si abren la app.
