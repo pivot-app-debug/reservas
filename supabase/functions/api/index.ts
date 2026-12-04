@@ -13707,7 +13707,38 @@ async function sendPush(payload: {
   if (!FCM_SERVICE_ACCOUNT) return;
   const tokensPorUsuario = await _tokensFcmDe(destinatarios);
   const conApp = destinatarios.filter((u) => tokensPorUsuario.has(u));
-  if (conApp.length) await _enviarFcm(conApp.flatMap((u) => tokensPorUsuario.get(u)!), payload);
+  if (!conApp.length) return;
+  // Varias ligas (2026-12-04): quien está en más de una liga ve de cuál es el aviso.
+  const variasLigas = await _conVariasLigas(conApp);
+  const unaLiga = conApp.filter((u) => !variasLigas.has(u));
+  if (unaLiga.length) await _enviarFcm(unaLiga.flatMap((u) => tokensPorUsuario.get(u)!), payload);
+  if (variasLigas.size) {
+    const liga = await _nombreLigaActual();
+    await _enviarFcm([...variasLigas].flatMap((u) => tokensPorUsuario.get(u) ?? []), { ...payload, headings: { ...payload.headings, es: `${liga} · ${payload.headings.es}` } });
+  }
+}
+
+/** De estas personas, quiénes tienen ficha en más de una liga (misma cuenta). */
+async function _conVariasLigas(usuarios: string[]): Promise<Set<string>> {
+  try {
+    const { data: mias } = await supabaseServicio.from('equipo').select('username, cuenta_id').in('username', usuarios).not('cuenta_id', 'is', null);
+    const cuentas = [...new Set((mias ?? []).map((f: any) => f.cuenta_id))];
+    if (!cuentas.length) return new Set();
+    const { data: todas } = await supabaseServicio.from('equipo').select('cuenta_id').in('cuenta_id', cuentas).is('eliminado_en', null);
+    const n: Record<string, number> = {};
+    for (const f of todas ?? []) n[f.cuenta_id] = (n[f.cuenta_id] ?? 0) + 1;
+    return new Set((mias ?? []).filter((f: any) => (n[f.cuenta_id] ?? 0) > 1).map((f: any) => f.username));
+  } catch { return new Set(); }
+}
+
+const _nombresLiga = new Map<string, string>();
+async function _nombreLigaActual(): Promise<string> {
+  const id = _ligaEnCurso();
+  if (!_nombresLiga.has(id)) {
+    const { data } = await supabaseServicio.from('ligas').select('nombre').eq('id', id).maybeSingle();
+    _nombresLiga.set(id, String(data?.nombre ?? 'Pivot'));
+  }
+  return _nombresLiga.get(id)!;
 }
 
 const DIAS_ES  = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
