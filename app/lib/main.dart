@@ -135,7 +135,15 @@ class _RaizState extends State<_Raiz> {
   @override
   void initState() {
     super.initState();
-    _sub = Push.aperturas.listen((a) {
+    _sub = Push.aperturas.listen((a) async {
+      // Aviso de otra de tus ligas: primero se cambia a esa liga (2026-12-04).
+      final s = widget.sesion;
+      final liga = a.liga;
+      if (liga != null && s.activa && s.datos['ligaId'] != null && s.datos['ligaId'] != liga) {
+        try {
+          await s.cambiarLiga(liga);
+        } catch (_) {}
+      }
       _pendiente = a;
       _abrirPendiente();
     });

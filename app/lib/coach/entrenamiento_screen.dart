@@ -337,7 +337,8 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
               dividerColor: Colors.transparent,
               labelStyle: TextStyle(fontWeight: FontWeight.w800),
               tabs: [
-                Tab(text: _soloTecnico ? 'Resumen' : 'Mi progreso'),
+                // «Resumen» para todo el equipo técnico: Progreso ya es el nombre de la barra (QA 2026-12-04).
+                const Tab(text: 'Resumen'),
                 Tab(text: 'Evaluar'),
                 Tab(text: 'Contenidos'),
               ],

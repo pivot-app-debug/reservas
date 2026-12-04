@@ -24,8 +24,11 @@ import '../core/tema.dart';
 /// Lo que pide abrir una notificación tocada: un evento y, opcionalmente,
 /// una acción (`cancelar` = abrir la confirmación de cancelar, solo admins).
 class AperturaPush {
-  const AperturaPush({this.eventoId = '', this.accion, this.pantalla});
+  const AperturaPush({this.eventoId = '', this.accion, this.pantalla, this.liga});
   final String eventoId;
+
+  /// Liga del aviso (varias ligas, 2026-12-04): si no es la actual, se cambia antes de abrir.
+  final String? liga;
   final String? accion;
 
   /// Pantalla que abre la notificación (Victor, 2026-11-22): 'novedades',
@@ -182,7 +185,12 @@ class Push {
         botones.add(AndroidNotificationAction(id, texto, showsUserInterface: abreApp, cancelNotification: true));
       }
     } catch (_) {}
-    final payload = jsonEncode({'evento_id': eventoId, 'token_accion': data['token_accion'] ?? '', 'pantalla': data['pantalla'] ?? ''});
+    final payload = jsonEncode({
+      'evento_id': eventoId,
+      'token_accion': data['token_accion'] ?? '',
+      'pantalla': data['pantalla'] ?? '',
+      'liga': data['liga'] ?? '',
+    });
     await _notis.show(
       id: '${data['tipo']}|$eventoId|$titulo'.hashCode & 0x7fffffff,
       title: titulo,
@@ -238,8 +246,10 @@ class Push {
       final p = jsonDecode(r.payload ?? '{}') as Map<String, dynamic>;
       final id = (p['evento_id'] ?? '').toString();
       final pantalla = (p['pantalla'] ?? '').toString();
-      if (id.isEmpty && pantalla.isEmpty) return null;
+      final liga = (p['liga'] ?? '').toString();
+      if (id.isEmpty && pantalla.isEmpty && liga.isEmpty) return null;
       return AperturaPush(
+        liga: liga.isEmpty ? null : liga,
         eventoId: id,
         accion: r.actionId == 'cancelar' || r.actionId == 'no-asistire' ? r.actionId : null,
         pantalla: pantalla.isEmpty ? null : pantalla,

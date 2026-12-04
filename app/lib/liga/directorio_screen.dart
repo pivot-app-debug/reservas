@@ -43,7 +43,7 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
 
   Future<void> _cargar() async {
     try {
-      final r = await widget.sesion.api.get('getDirectorioLigas', {'adminToken': widget.sesion.adminToken});
+      final r = await widget.sesion.api.get('getDirectorioLigas', {'adminToken': ?widget.sesion.adminToken});
       if (r['exito'] == false) throw ApiException('${r['error']}');
       if (mounted) setState(() => _l = [for (final x in (r['ligas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)]);
     } catch (e) {
@@ -97,6 +97,31 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
                   title: Text('${x['nombre'] ?? x['red']}'),
                   onTap: () => launchUrl(Uri.parse('${x['url']}'), mode: LaunchMode.externalApplication),
                 ),
+              // Pedir entrar (varias ligas, 2026-12-04): un mensaje listo para que
+              // un Pivot de esa liga te mande su enlace de inscripción.
+              if (l['mia'] != true && ('${contacto['telefono'] ?? ''}'.isNotEmpty || '${contacto['correo'] ?? ''}'.isNotEmpty)) ...[
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                  icon: const Icon(Icons.group_add_outlined),
+                  label: const Text('Pedir entrar'),
+                  onPressed: () {
+                    final msj = Uri.encodeComponent(
+                      'Hola, soy ${widget.sesion.nombre}. Uso Pivot y quisiera sumarme a ${l['nombre']}. ¿Me pueden compartir el enlace de inscripción?',
+                    );
+                    final tel = '${contacto['telefono'] ?? ''}'.replaceAll(RegExp(r'\D'), '');
+                    final u = tel.isNotEmpty
+                        ? 'https://wa.me/$tel?text=$msj'
+                        : 'mailto:${contacto['correo']}?subject=${Uri.encodeComponent('Quiero sumarme a ${l['nombre']}')}&body=$msj';
+                    launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication);
+                  },
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Le llega a la liga un mensaje para que te mande su enlace. Con ese enlace te sumas y la ficha queda en Mis ligas.',
+                  style: TextStyle(fontSize: 12.5, color: c.pivot.textoSecundario),
+                ),
+              ],
             ],
           ),
         ),
@@ -120,24 +145,25 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
                 key: const ValueKey('l'),
                 padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
                 children: [
-                  Material(
-                    color: p.suave,
-                    borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                    clipBehavior: Clip.antiAlias,
-                    child: ListTile(
-                      leading: Icon(Icons.storefront_outlined, color: p.sobreSuave),
-                      title: Text(
-                        'Tu liga en el directorio',
-                        style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave),
+                  if (widget.sesion.esAdmin)
+                    Material(
+                      color: p.suave,
+                      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        leading: Icon(Icons.storefront_outlined, color: p.sobreSuave),
+                        title: Text(
+                          'Tu liga en el directorio',
+                          style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave),
+                        ),
+                        subtitle: Text('Qué ven las otras ligas: contacto y comunidad', style: TextStyle(color: p.sobreSuave)),
+                        trailing: Icon(Icons.chevron_right_rounded, color: p.sobreSuave),
+                        onTap: () async {
+                          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => MiLigaDirectorioScreen(sesion: widget.sesion)));
+                          _cargar();
+                        },
                       ),
-                      subtitle: Text('Qué ven las otras ligas: contacto y comunidad', style: TextStyle(color: p.sobreSuave)),
-                      trailing: Icon(Icons.chevron_right_rounded, color: p.sobreSuave),
-                      onTap: () async {
-                        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => MiLigaDirectorioScreen(sesion: widget.sesion)));
-                        _cargar();
-                      },
                     ),
-                  ),
                   const SizedBox(height: 12),
                   TextField(
                     onChanged: (v) => setState(() => _q = v),

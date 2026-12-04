@@ -188,6 +188,7 @@ function getDatosCompletos(row: Record<string, any> | null): Record<string, any>
     // bien, el dato nunca llegaba.
     exenta_cuota:         row.exenta_cuota          === true,
     personalLiga:         row.personal_liga         === true,
+    ligaId:               row.liga_id ?? null,
      solicitudLesionPendiente: row.solicitud_lesion_pendiente === true,
     // Cambio de equipo por ver y pedido de revisión (Victor, 2026-11-16).
     avisoCambioEquipo:    row.aviso_cambio_equipo ?? null,
@@ -5403,8 +5404,9 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
 
 // Directorio "Ligas en Pivot" (para Pivots) y lo que muestra tu liga.
 async function getDirectorioLigas(params: Record<string, any>): Promise<Record<string, any>> {
+  // También para quien no es Pivot (varias ligas, 2026-12-04): ve las ligas visibles para sumarse.
   const email = await _validarAdminToken(String(params.adminToken ?? ''));
-  if (!email) return { exito: false, error: 'Sesión de Pivot inválida.' };
+  if (!email && !(await _validarToken(String(params.token ?? '')))) return { exito: false, error: 'Sesión inválida.' };
   const { data } = await supabaseServicio.from('ligas').select('id, nombre, slug, deporte, ciudad, pais, logo, contacto, mostrar_comunidad, visible').order('nombre');
   const conComunidad = (data ?? []).filter((l: any) => l.visible && l.mostrar_comunidad).map((l: any) => l.id);
   const { data: com } = conComunidad.length ? await supabaseServicio.from('config_app').select('liga_id, value').eq('key', 'comunidad').in('liga_id', conComunidad) : { data: [] };
@@ -13527,6 +13529,8 @@ async function _enviarFcm(tokens: string[], payload: {
   };
   if (payload.url) datos.url = payload.url;
     if (payload.data?.evento_id) datos.evento_id = String(payload.data.evento_id);
+  // Liga del aviso: al tocarlo, la app cambia a esa liga si la persona tiene varias (2026-12-04).
+  datos.liga = _ligaEnCurso();
   if (payload.pantalla) datos.pantalla = payload.pantalla;
   if (payload.data?.token) datos.token_accion = String(payload.data.token);
   if (payload.web_buttons?.length) {

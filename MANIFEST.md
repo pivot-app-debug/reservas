@@ -16,6 +16,12 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
 - Limpieza diaria `limpiar-historial-cron` (04:23 UTC): borra de `cron.job_run_details` lo de más de 7 días (llegó a ocupar 60 de 83 MB; migración `20261128150000_limpiar_historial_cron.sql`).
 - **Tablas nuevas (regla):** `liga_id` con su default, `create policy liga_aislada … for all to liga_api using (liga_id = liga_actual()) with check (liga_id = liga_actual())` y `grant … to liga_api`. Sin el grant, la Edge Function no puede leer la tabla y falla en silencio (pasó con `entrenamientos_legado`, 26/11).
 
+## Pendientes de las 4 (2026-12-04)
+- Crear liga › Tu perfil: «Solo lo básico» o «Perfil completo»; con completo, `CompletarPerfil` (ajustes/completar_perfil.dart) abre al entrar Salud y emergencia y después Equipamiento.
+- «Ligas en Pivot» para toda la liga (`getDirectorioLigas` acepta el token de usuario; «Tu liga en el directorio» solo para Pivots). «Pedir entrar» manda por WhatsApp o correo de esa liga un mensaje para pedir su enlace de inscripción (sin solicitudes guardadas: eso necesita una tabla nueva).
+- Avisos: `_enviarFcm` manda `liga`; al tocar uno de otra liga, `main.dart` llama a `Sesion.cambiarLiga` antes de abrirlo. `getDatosCompletos` manda `ligaId`.
+- Progreso: la primera pestaña se llama «Resumen» para todo el equipo técnico.
+
 ## QA de la tarde del 04/12
 - Liga: grilla de 2 × 2 con Comunicación, Finanzas (si tiene acceso), Inventario y Reglas (`ReglasLigaScreen`); Inventario ya no va en la barra. Mi perfil ya no tiene «Reglas de la liga» ni «Mis ligas»: «Cambiar de liga» está en Cuenta y acceso.
 - Archivar responde al instante (`EquipoRepo.archivar` saca a la persona de la lista antes de que conteste el servidor y la devuelve si falla). Personas archivadas explica que son personas que ya no están en la liga y que vuelven solas si abren la app.

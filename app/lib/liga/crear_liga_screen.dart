@@ -16,6 +16,7 @@ import '../eventos/crear_evento_screen.dart' show CrearEventoScreen;
 import '../liga/directorio_screen.dart';
 import '../sesion/boton_google.dart';
 import '../sesion/sesion.dart';
+import '../ajustes/completar_perfil.dart';
 import 'crear_liga_datos.dart';
 import 'crear_liga_widgets.dart';
 import 'perfil_liga.dart';
@@ -214,6 +215,9 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   final Set<String> _misRoles = {};
   DateTime? _nacimiento;
   bool _faltaNacimiento = false;
+
+  /// Perfil completo (salud, emergencia y equipamiento al entrar) o solo lo básico (2026-12-04).
+  bool _perfilCompleto = false;
 
   @override
   void initState() {
@@ -711,6 +715,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       });
       await PrimerosPasos.activar();
       if (_avanzado && _armarEntrenamientos == true) await CrearEventoScreen.pedirEntrenamientos();
+      if (_perfilCompleto) await CompletarPerfil.pedir();
       if (!_avanzado) await SugerenciaReglas.marcarPendiente();
       if (!mounted) return;
       await Navigator.of(context).pushReplacement(
@@ -1700,6 +1705,21 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         ),
       ),
       const SizedBox(height: 14),
+      const PreguntaPaso('¿Cómo quieres tu perfil?', detalle: 'Lo que no completes ahora lo puedes agregar después en Mi perfil.'),
+      OpcionGrande(
+        icono: Icons.bolt_rounded,
+        titulo: 'Solo lo básico',
+        detalle: 'Nombre, fecha de nacimiento, pronombres y roles. Lo justo para empezar.',
+        elegida: !_perfilCompleto,
+        alTocar: () => setState(() => _perfilCompleto = false),
+      ),
+      OpcionGrande(
+        icono: Icons.assignment_ind_outlined,
+        titulo: 'Perfil completo',
+        detalle: 'Además, apenas entres: salud, contacto de emergencia y equipamiento.',
+        elegida: _perfilCompleto,
+        alTocar: () => setState(() => _perfilCompleto = true),
+      ),
       const PreguntaPaso('Pronombres'),
       Wrap(
         spacing: 8,
