@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
-import 'componentes.dart' show guardarConAviso;
+import 'componentes.dart' show guardarConAviso, abrirFormulario;
 import 'cuenta.dart' show HojaContrasena, fechaRetiroPin;
 
 /// Retiro del PIN (Victor, 2026-12-04): quien entra con PIN y no tiene
@@ -73,13 +73,7 @@ class RetiroPin {
 
   /// Abre la hoja de contraseña y la guarda. true si quedó creada.
   static Future<bool> crearContrasena(BuildContext context, Sesion s) async {
-    final r = await showModalBottomSheet<(String, String)>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (_) => const HojaContrasena(tieneActual: false),
-    );
+    final r = await abrirFormulario<(String, String)>(context, builder: (_) => const HojaContrasena(tieneActual: false));
     if (r == null || !context.mounted) return false;
     return guardarConAviso(context, () => s.cambiarPassword(nueva: r.$2), ok: 'Contraseña creada');
   }

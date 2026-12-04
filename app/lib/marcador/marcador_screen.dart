@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../ajustes/componentes.dart' show SubAjustes;
+import '../ajustes/componentes.dart' show SubAjustes, abrirFormulario;
 import '../core/banner_ayuda.dart';
 import '../core/tema.dart';
 import '../reglamento/reglamento_datos.dart';
@@ -1204,9 +1204,8 @@ class RedLocalMarcador extends StatelessWidget {
 
   Future<void> _conectar(BuildContext context) async {
     final ip = TextEditingController(text: s.hostLocal ?? ''), codigo = TextEditingController(text: s.codigoLocal ?? '');
-    final ok = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
+    final ok = await abrirFormulario<bool>(
+      context,
       builder: (c) => Padding(
         padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewInsetsOf(c).bottom),
         child: Column(

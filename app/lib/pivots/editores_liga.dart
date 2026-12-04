@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../ajustes/componentes.dart' show abrirFormulario;
+
 import 'package:flutter/services.dart';
 
 import '../core/api.dart';
@@ -34,11 +37,8 @@ Future<void> elegirZonaLiga(BuildContext context, ConfigLiga c) async {
       .replaceAll(RegExp('[íì]'), 'i')
       .replaceAll(RegExp('[óò]'), 'o')
       .replaceAll(RegExp('[úü]'), 'u');
-  final v = await showModalBottomSheet<String>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
+  final v = await abrirFormulario<String>(
+    context,
     builder: (h) => StatefulBuilder(
       builder: (h, set) {
         final l = [

@@ -47,11 +47,8 @@ String _error(Object e) => e is ApiException ? e.message : 'No se pudo completar
 Future<Integrante?> elegirPersona(BuildContext context, Sesion s, {String titulo = '¿Quién?'}) {
   final equipo = EquipoRepo.de(s)..cargar();
   var q = '';
-  return showModalBottomSheet<Integrante>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
+  return abrirFormulario<Integrante>(
+    context,
     builder: (h) => StatefulBuilder(
       builder: (h, set) => SafeArea(
         child: SizedBox(

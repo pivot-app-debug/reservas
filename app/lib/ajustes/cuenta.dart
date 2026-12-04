@@ -130,13 +130,7 @@ class CuentaScreen extends StatelessWidget {
   }
 
   Future<void> _contrasena(BuildContext context, bool tiene) async {
-    final r = await showModalBottomSheet<(String, String)>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (_) => HojaContrasena(tieneActual: tiene),
-    );
+    final r = await abrirFormulario<(String, String)>(context, builder: (_) => HojaContrasena(tieneActual: tiene));
     if (r == null || !context.mounted) return;
     await guardarConAviso(
       context,

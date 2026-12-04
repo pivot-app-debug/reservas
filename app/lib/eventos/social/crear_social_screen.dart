@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../ajustes/componentes.dart' show abrirFormulario;
+
 import '../../core/api.dart';
 import '../../core/asistente.dart';
 import '../../core/fechas.dart';
@@ -892,10 +894,8 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
     final personas = _equipo!.personas.where((x) => !excluir.contains(x.username)).toList();
     final sel = {...actual};
     var busqueda = '';
-    return showModalBottomSheet<Set<String>>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+    return abrirFormulario<Set<String>>(
+      context,
       builder: (h) => StatefulBuilder(
         builder: (h, set) {
           final p = h.pivot;

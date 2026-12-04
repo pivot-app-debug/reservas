@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../ajustes/componentes.dart' show SubAjustes;
+import '../ajustes/componentes.dart' show SubAjustes, abrirFormulario;
 import '../core/banner_ayuda.dart';
 import '../core/encabezado_seccion.dart' show TarjetaCrear;
 import '../core/fechas.dart';
@@ -615,10 +615,8 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
     String? ea = x?['equipo_a'] as String?, eb = x?['equipo_b'] as String?;
     final a = TextEditingController(text: '${x?['puntos_a'] ?? ''}');
     final b = TextEditingController(text: '${x?['puntos_b'] ?? ''}');
-    final ok = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+    final ok = await abrirFormulario<bool>(
+      context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => Padding(
           padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
@@ -682,10 +680,8 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
     var formato = d.formato;
     var dur = (d.e['duracion_min'] as num?)?.toInt() ?? 120, desc = (d.e['descanso_min'] as num?)?.toInt() ?? 30;
     var inicio = d.fecha(d.e['inicio']);
-    final ok = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+    final ok = await abrirFormulario<bool>(
+      context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => Padding(
           padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
@@ -886,10 +882,8 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
 
   Future<void> _abrirInscripcion(DatosEncuentro d) async {
     final cuota = TextEditingController(text: d.e['cuota_inscripcion'] == null ? '' : '${d.e['cuota_inscripcion']}');
-    final ok = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+    final ok = await abrirFormulario<bool>(
+      context,
       builder: (c) => Padding(
         padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
         child: Column(
@@ -984,10 +978,8 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
     final contacto = TextEditingController(text: '${e?['contacto'] ?? ''}');
     var propio = e?['propio'] == true;
     var estado = '${e?['estado'] ?? 'invitado'}';
-    final res = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+    final res = await abrirFormulario<String>(
+      context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => Padding(
           padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
@@ -1115,10 +1107,8 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
     var rol = '${o?['rol'] ?? d.roles.first}';
     String? partido = o?['partido_id'] as String?;
     var confirmado = o?['estado'] == 'confirmado';
-    final res = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+    final res = await abrirFormulario<String>(
+      context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => Padding(
           padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
@@ -1244,10 +1234,8 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
   Future<void> _nuevaTarea() async {
     final titulo = TextEditingController();
     var puntos = 1, cupo = 1;
-    final ok = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+    final ok = await abrirFormulario<bool>(
+      context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => Padding(
           padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
@@ -1274,10 +1262,8 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
   Future<void> _nuevoEquipamiento() async {
     final nombre = TextEditingController(), responsable = TextEditingController();
     var cantidad = 1;
-    final ok = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+    final ok = await abrirFormulario<bool>(
+      context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => Padding(
           padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
@@ -1442,10 +1428,8 @@ class CajaEncuentro extends StatelessWidget {
     final monto = TextEditingController(), detalle = TextEditingController();
     var concepto = 'entrada';
     String? cuenta = cuentas.where((c) => c['tipo'] == 'efectivo').firstOrNull?['id'] as String? ?? cuentas.firstOrNull?['id'] as String?;
-    final ok = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+    final ok = await abrirFormulario<bool>(
+      context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => Padding(
           padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
@@ -1645,10 +1629,8 @@ class _InvitacionesTorneoScreenState extends State<InvitacionesTorneoScreen> {
     final equipo = TextEditingController();
     final personas = TextEditingController();
     if (acepta) {
-      final ok = await showModalBottomSheet<bool>(
-        context: context,
-        isScrollControlled: true,
-        showDragHandle: true,
+      final ok = await abrirFormulario<bool>(
+        context,
         builder: (c) => Padding(
           padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
           child: Column(

@@ -16,6 +16,9 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
 - Limpieza diaria `limpiar-historial-cron` (04:23 UTC): borra de `cron.job_run_details` lo de más de 7 días (llegó a ocupar 60 de 83 MB; migración `20261128150000_limpiar_historial_cron.sql`).
 - **Tablas nuevas (regla):** `liga_id` con su default, `create policy liga_aislada … for all to liga_api using (liga_id = liga_actual()) with check (liga_id = liga_actual())` y `grant … to liga_api`. Sin el grant, la Edge Function no puede leer la tabla y falla en silencio (pasó con `entrenamientos_legado`, 26/11).
 
+## Formularios con texto como subsección (2026-12-04)
+- Regla de Victor: nada que pida escribir con teclado va en una hoja inferior. Se pasaron a `abrirFormulario` (subsección de pantalla completa) las 14 hojas con campos de texto (encuentro ×9, partido_juego, crear_social_screen, tesoreria_screen, marcador_screen, editores_liga) y las de contraseña (`cuenta.dart`, `retiro_pin.dart`).
+
 ## Reglas de la liga en tarjetas (2026-12-04)
 - Servidor `reglasLiga` (token, y `adminToken` si gestiona): 6 tarjetas (cuota, clases sueltas, asistencia y puntos, equipos, premios, ausencias) con `regla`, `liga` (solo Pivot: cómo está la liga hoy), `equipos` (solo diferencias con la liga), `tuyo` o `noAplica`. Textos en frases completas, sin flechas, con la fecha del próximo vencimiento (guía en `claude/reglas-en-tarjetas.md` del proyecto).
 - App `pivots/reglas_liga_screen.dart` (`ReglasLigaScreen`): en Mi perfil, en Ajustes de la liga y en el buscador de Liga («reglas», «recargo», «premios»…). Pivot: «Cambiar» abre `ReglasScreen`.

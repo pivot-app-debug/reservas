@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../ajustes/componentes.dart' show abrirFormulario;
+
 import '../core/banner_ayuda.dart';
 import '../core/tema.dart';
 import '../reglamento/reglamento_datos.dart';
@@ -386,10 +388,8 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
   Future<void> _editarLinea(JuegoPartido j, int? i) async {
     final l = i == null ? LineaPartido() : LineaPartido.desde(j.lineas[i].json());
     final nombre = TextEditingController(text: l.nombre);
-    final res = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+    final res = await abrirFormulario<String>(
+      context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => Padding(
           padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(ctx).bottom),
