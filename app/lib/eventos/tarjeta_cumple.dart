@@ -10,6 +10,7 @@ import '../equipo/equipo_repo.dart';
 import 'deco_fiesta.dart';
 import 'eventos_repo.dart';
 import 'modelos.dart';
+import 'social/mensajeria.dart' show telefonoInternacional;
 import 'widgets_comunes.dart';
 
 /// Tarjeta de cumpleaños (timeline y Novedades). Por venir u hoy: tan
@@ -97,7 +98,8 @@ class TarjetaCumple extends StatelessWidget {
   }
 }
 
-/// "Mándale un mensaje en el grupo": solo si la comunidad usa WhatsApp. Con
+/// "Mándale un mensaje en el grupo" (si la comunidad usa WhatsApp) y "Escríbele
+/// por privado" (si su ficha tiene un teléfono visible, 2026-12-03). Con
 /// varios grupos, pregunta a cuál.
 class _MensajeGrupo extends StatefulWidget {
   const _MensajeGrupo({required this.cumple});
@@ -113,11 +115,34 @@ class _MensajeGrupoState extends State<_MensajeGrupo> {
     return s == null ? null : ComunidadRepo.de(s);
   }
 
+  EquipoRepo? get _equipo {
+    final s = EventosRepo.actual?.sesion;
+    return s == null ? null : EquipoRepo.de(s);
+  }
+
   @override
   void initState() {
     super.initState();
     final r = _repo;
     if (r != null && !r.cargado) r.cargar();
+    _equipo?.cargar();
+  }
+
+  /// Número con WhatsApp de quien cumple, si su ficha lo tiene y quien mira
+  /// puede verlo (el roster solo trae el teléfono cuando es visible).
+  String _numeroPrivado() {
+    final per = _equipo?.personas?.where((x) => x.nombreMostrar.toLowerCase() == widget.cumple.nombre.toLowerCase()).firstOrNull;
+    if (per == null || per.telefono.isEmpty) return '';
+    final n = telefonoInternacional(per.telefono, prefijo: per.prefijo);
+    return n.length < 7 ? '' : n;
+  }
+
+  /// Mensaje privado por WhatsApp con el saludo ya escrito (QA Victor, 2026-12-03).
+  Future<void> _privado(String numero) async {
+    final m = ScaffoldMessenger.of(context);
+    final saludo = Uri.encodeComponent('¡Feliz cumpleaños, ${widget.cumple.nombre}! 🎉');
+    final ok = await launchUrl(Uri.parse('https://wa.me/$numero?text=$saludo'), mode: LaunchMode.externalApplication);
+    if (!ok) m.showSnackBar(const SnackBar(content: Text('No se pudo abrir WhatsApp.')));
   }
 
   Future<void> _enviar(List<EnlaceComunidad> grupos) async {
@@ -170,26 +195,44 @@ class _MensajeGrupoState extends State<_MensajeGrupo> {
   Widget build(BuildContext context) {
     final r = _repo;
     if (r == null) return const SizedBox.shrink();
+    final eq = _equipo;
     return ListenableBuilder(
-      listenable: r,
+      listenable: Listenable.merge([r, ?eq]),
       builder: (context, _) {
         final grupos = r.enlaces.where((e) => e.red == 'whatsapp' && e.url.isNotEmpty).toList();
+        final numero = _numeroPrivado();
+        final estilo = FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(40),
+          backgroundColor: context.pivot.suave,
+          foregroundColor: context.pivot.sobreSuave,
+        );
         return AnimatedSize(
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOut,
-          child: grupos.isEmpty
+          child: grupos.isEmpty && numero.isEmpty
               ? const SizedBox(width: double.infinity)
               : Padding(
                   padding: const EdgeInsets.only(top: 12),
-                  child: FilledButton.tonalIcon(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(40),
-                      backgroundColor: context.pivot.suave,
-                      foregroundColor: context.pivot.sobreSuave,
-                    ),
-                    onPressed: () => _enviar(grupos),
-                    icon: Icon(IconosMarca.whatsapp, size: 18),
-                    label: const Text('Mándale un mensaje en el grupo'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (grupos.isNotEmpty)
+                        FilledButton.tonalIcon(
+                          style: estilo,
+                          onPressed: () => _enviar(grupos),
+                          icon: Icon(IconosMarca.whatsapp, size: 18),
+                          label: const Text('Mándale un mensaje en el grupo'),
+                        ),
+                      if (grupos.isNotEmpty && numero.isNotEmpty) const SizedBox(height: 8),
+                      // Por privado, a su WhatsApp personal (QA Victor, 2026-12-03).
+                      if (numero.isNotEmpty)
+                        FilledButton.tonalIcon(
+                          style: estilo,
+                          onPressed: () => _privado(numero),
+                          icon: Icon(IconosMarca.whatsapp, size: 18),
+                          label: const Text('Escríbele por privado'),
+                        ),
+                    ],
                   ),
                 ),
         );

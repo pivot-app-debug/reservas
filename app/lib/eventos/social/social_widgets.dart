@@ -1515,7 +1515,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
             _grupo(
               p,
               icono: Icons.error_outline_rounded,
-              titulo: 'Falta aún para el evento (${faltan.length})',
+              titulo: 'Sugerido: falta para el evento (${faltan.length})',
               color: p.marcaTexto,
               abierto: _verFaltan,
               alTocar: () => setState(() => _verFaltan = !_verFaltan),

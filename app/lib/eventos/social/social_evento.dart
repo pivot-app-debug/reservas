@@ -573,7 +573,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
           Text(
             faltan.isEmpty
                 ? 'Por ahora no falta nada. Si se necesita algo más, agrega una sección o márcala como "Hace falta".'
-                : 'Falta aún para el evento: ${faltan.join(', ')}.',
+                : 'Sugerido según dietas y asistentes, falta: ${faltan.join(', ')}.',
             style: TextStyle(fontSize: 13, color: p.textoSecundario),
           ),
           atajo(Icons.restaurant_rounded, 'Gestionar lo que lleva cada quien', abrirQueLleva),

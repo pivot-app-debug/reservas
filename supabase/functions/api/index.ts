@@ -4916,6 +4916,36 @@ async function verificarNombreLiga(params: Record<string, any>): Promise<Record<
   return { exito: true, existe: (data ?? []).length > 0, ligas: (data ?? []).map((l: any) => ({ nombre: l.nombre, ciudad: l.ciudad ?? '', pais: l.pais ?? '', logo: l.logo ?? '' })) };
 }
 
+/** ¿Ese correo ya tiene cuenta en Pivot (en cualquier liga, como persona o como Pivot)? */
+async function _correoConCuenta(email: string): Promise<boolean> {
+  if (!email) return false;
+  const { data: e } = await supabaseServicio.from('equipo').select('username').ilike('email', email).is('eliminado_en', null).limit(1);
+  if ((e ?? []).length) return true;
+  const { data: a } = await supabaseServicio.from('admins').select('email').ilike('email', email).limit(1);
+  return (a ?? []).length > 0;
+}
+
+/// Crear liga (Victor, 2026-12-03): apenas se elige el correo (Google o
+/// código) se avisa si ya tiene cuenta, en vez de fallar al final.
+async function revisarCorreoNuevaLiga(params: Record<string, any>): Promise<Record<string, any>> {
+  let email = String(params.email ?? '').trim().toLowerCase();
+  if (params.idToken) {
+    const info = await _verificarGoogleToken(String(params.idToken));
+    if (!info) return { exito: false, error: 'No se pudo verificar tu cuenta de Google. Vuelve a intentarlo.' };
+    email = String(info.email ?? '').toLowerCase();
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { exito: false, error: 'Correo inválido.' };
+  return { exito: true, email, tieneCuenta: await _correoConCuenta(email) };
+}
+
+/** Si crear la liga falla a mitad de camino, se borra todo lo que alcanzó a crearse. */
+async function _borrarLigaAMedias(ligaId: string): Promise<void> {
+  const s = supabaseServicio;
+  const tablas = ['asistencias', 'venues', 'reglas_recompensa', 'coaches', 'admin_sessions', 'admins', 'sessions', 'push_enviados', 'historial_ajustes_liga', 'historial_tier', 'equipo', 'config_tiers', 'config_app', 'inventario_listas'];
+  for (const t of tablas) await s.from(t).delete().eq('liga_id', ligaId).then(() => {}, () => {});
+  await s.from('ligas').delete().eq('id', ligaId).then(() => {}, () => {});
+}
+
 async function crearLiga(params: Record<string, any>): Promise<Record<string, any>> {
   const s = supabaseServicio;
   let x: any = params.datos;
@@ -4935,8 +4965,9 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
   const p = x.perfil ?? {};
   const usuario = String(p.usuario ?? '').trim();
   if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s'\-]{2,40}$/.test(usuario)) return { exito: false, error: 'Tu nombre de usuario solo puede tener letras y espacios.' };
-  const { data: yaEmail } = await s.from('equipo').select('username').ilike('email', email).is('eliminado_en', null).limit(1);
-  if ((yaEmail ?? []).length) return { exito: false, error: 'Ese correo ya tiene una cuenta en Pivot. Por ahora cada persona está en una sola liga.' };
+  // También quien ya es Pivot en otra liga (admins.email es único en toda la base).
+  if (await _correoConCuenta(email)) return { exito: false, tieneCuenta: true, error: 'Este correo ya tiene una cuenta en Pivot. Por ahora cada persona está en una sola liga: entra con esa cuenta o usa otro correo.' };
+  if (!String(p.fechaNac ?? '').trim()) return { exito: false, error: 'Elige tu fecha de nacimiento.' };
   const { data: yaUsuario } = await s.from('equipo').select('username').ilike('username', usuario).limit(1);
   if ((yaUsuario ?? []).length) return { exito: false, error: 'Ese nombre de usuario ya está en uso. Prueba con otro.' };
 
@@ -4963,7 +4994,10 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
       const equipos = (Array.isArray(x.equipos) && x.equipos.length ? x.equipos : [{ nombre: 'Equipo principal', nuevxs: true }])
         .slice(0, 12).map((e: any, i: number) => ({ nombre: String(e?.nombre ?? '').trim().slice(0, 40) || `Equipo ${i + 1}`, nuevxs: e?.nuevxs === true, cuota: e?.cuota }));
       if (!equipos.some((e: any) => e.nuevxs)) equipos[equipos.length - 1].nuevxs = true;
-      await supabase.from('config_tiers').insert(equipos.map((e: any, i: number) => ({ orden: i + 1, nombre: e.nombre, es_default: e.nuevxs, puntos_fuente: 'todos' })));
+      // Cada escritura se revisa (2026-12-03): antes un fallo pasaba callado y
+      // la liga quedaba sin equipos o sin reglas.
+      const ok = (r: { error?: { message?: string } | null }, que: string) => { if (r?.error) throw new Error(`No se pudo guardar ${que}: ${r.error.message ?? ''}`); };
+      ok(await supabase.from('config_tiers').insert(equipos.map((e: any, i: number) => ({ orden: i + 1, nombre: e.nombre, es_default: e.nuevxs, puntos_fuente: 'todos' }))), 'los equipos');
       // Reglas.
       const c = x.cuota ?? {};
       const cobra = c.cobra === true;
@@ -4973,13 +5007,24 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
         cobroEquipos[e.nombre] = cobra ? { modo: 'mes', precioMensual: propio != null && Number.isFinite(propio) ? propio : null, precioClase: null } : { modo: x.claseSuelta?.vende ? 'clase' : 'sin_cobro', precioMensual: null, precioClase: null };
       }
       const ec = String(x.pais ?? '') === 'EC';
+      // Premios (2026-12-03): por pagar a tiempo (si hay cuota) y reglas de asistencia.
+      const pr = x.premios && typeof x.premios === 'object' ? x.premios : null;
+      const premioPago = pr?.pago && cobra ? (({ puntos, claseGratis, saldo }) => ({ puntos, claseGratis, saldo }))(_limpiarPremio(pr.pago)) : null;
+      // Puntos por asistencia (2026-12-03): valor de una asistencia y de llegar tarde.
+      const pts = x.puntos && typeof x.puntos === 'object' ? (() => {
+        const n = (v: unknown, d: number) => { const k = Number(v); return Number.isFinite(k) && k >= 0 && k <= 100 ? k : d; };
+        const usa = x.puntos.usa !== false;
+        const aTiempo = usa ? n(x.puntos.aTiempo, 1) : 0;
+        return { aTiempo, tarde: usa ? Math.min(aTiempo, n(x.puntos.tarde, aTiempo / 2)) : 0, tardeCuenta: x.puntos.tardeCuenta !== false };
+      })() : null;
       const reglas: Record<string, any> = {
         cuotaVenceDia: cobra ? Math.max(0, Math.min(28, Math.round(Number(c.dia) || 0))) : 0,
         cuotaRecargo: cobra && c.recargo ? Math.max(0, Number(c.recargo) || 0) : 0,
         cuotaRecargoTipo: c.recargoTipo === 'porcentaje' ? 'porcentaje' : 'fijo',
         cuotaRecargoModo: c.recargoModo === 'mensual' ? 'mensual' : 'unico',
-        recompensaPago: { activa: x.premios === true, puntos: 1, claseGratis: false, saldo: 0 },
+        recompensaPago: premioPago ? { activa: true, ...premioPago } : { activa: x.premios === true, puntos: 1, claseGratis: false, saldo: 0 },
         cobroEquipos, graciaClases: {},
+        ...(pts ? { tardeCuentaClase: pts.tardeCuenta } : {}),
         atencionMedica: ec ? ['MSP (Ministerio de Salud Pública)', 'IESS', 'Seguro Privado'] : ['Sistema público de salud', 'Seguro Privado'],
         segurosPrivados: ec ? ['Saludsa', 'Ecuasanitas', 'Humana', 'BMI del Ecuador', 'Confiamed', 'BUPA Ecuador', 'Pan American Life', 'CruzBlanca'] : [],
       };
@@ -4995,8 +5040,10 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
         { key: 'login_correo', value: 'true' },
         { key: 'solicitudes_pivots', value: 'auto' },
         { key: 'asistente_rapido', value: x.modo === 'rapido' ? 'true' : 'false' },
-        { key: 'equipos_corte', value: JSON.stringify(x.cambiosEquipo === true ? { modo: 'revisar', dia: 1, avisoDias: 7, autoAprobar: true } : { modo: 'revisar', dia: 1, avisoDias: 7, autoAprobar: false }) },
+        // Cambios de equipo: cada mes se proponen y un Pivot los aprueba (nunca solos).
+        { key: 'equipos_corte', value: JSON.stringify({ modo: 'revisar', dia: 1, avisoDias: 7, autoAprobar: false }) },
       ];
+      if (pts) filas.push({ key: 'valores_puntos', value: JSON.stringify([{ desde: '2000-01-01', aTiempo: pts.aTiempo, tarde: pts.tarde, tardeCuenta: pts.tardeCuenta }]) });
             if (Array.isArray(x.roles) && x.roles.length) {
         filas.push({ key: 'roles_equipo', value: JSON.stringify([...new Set([...x.roles.map((r: any) => String(r).trim().slice(0, 30)).filter(Boolean), ROL_COACH])].slice(0, 30)) });
       }
@@ -5006,7 +5053,18 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
           nombre: String(m?.nombre ?? '').trim().slice(0, 40) || 'Pago', datos: [], enlace: String(m?.enlace ?? '').trim().slice(0, 300), activo: true, logo: '', color: '',
         })) }) });
       }
-      await supabase.from('config_app').upsert(filas, { onConflict: 'liga_id,key' });
+      ok(await supabase.from('config_app').upsert(filas, { onConflict: 'liga_id,key' }), 'la configuración');
+      // Premios por asistencia: reglas de recompensa que rigen desde hoy.
+      const condiciones: Record<string, [string, number, number]> = { mes_completo: ['porcentaje_mes', 100, 100], racha: ['racha', 8, 60] };
+      const reglasPremio = (Array.isArray(pr?.asistencia) ? pr.asistencia : []).slice(0, 5).map((r: any) => {
+        const c = condiciones[String(r?.motivo ?? '')];
+        if (!c) return null;
+        const premio = _limpiarPremio(r?.premio);
+        if (!_textoRecompensa(premio as any)) return null;
+        const valor = c[0] === 'racha' ? Math.min(c[2], Math.max(2, Math.round(Number(r?.valor) || c[1]))) : c[1];
+        return { nombre: c[0] === 'racha' ? `Racha de ${valor} asistencias` : 'Asistencia completa del mes', activa: true, equipo: null, condicion: { tipo: c[0], valor }, premio, desde: _hoyEcuadorISO(), creada_por: email };
+      }).filter(Boolean);
+      if (reglasPremio.length) ok(await supabase.from('reglas_recompensa').insert(reglasPremio), 'los premios');
       // Entrenamientos: un evento que se repite por cada horario.
       const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
       const ents = (Array.isArray(x.entrenamientos) ? x.entrenamientos : []).slice(0, 10).map((t: any) => ({
@@ -5016,12 +5074,13 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
         tipo: 'Días de la semana', tipo_icono: 'Entrenamiento', requiere_reserva: x.claseSuelta?.vende === true,
       })).filter((t: any) => t.dias);
       if (ents.length) {
-        await supabase.from('venues').insert(ents);
+        ok(await supabase.from('venues').insert(ents), 'los entrenamientos');
         await supabase.rpc('regenerar_ventana_asistencias');
       }
       // Tu cuenta, y quedas Pivot con todos los permisos.
       const ins = await inscribirPersona({
-        nombre: usuario, email, pronombres: p.pronombres ?? '', foto: p.foto || foto, fechaNac: p.fechaNac ?? '',
+        // guardarFecha: sin esto la fecha de nacimiento (obligatoria) no se guardaba.
+        nombre: usuario, email, pronombres: p.pronombres ?? '', foto: p.foto || foto, fechaNac: p.fechaNac ?? '', guardarFecha: 'si',
         prefijo: p.prefijo ?? '', telefono: p.telefono ?? '', necesitaPatines: 'No', necesitaProtecciones: 'No',
         ...(params.idToken ? { idToken: params.idToken } : { registroToken: params.registroToken }),
       });
@@ -5035,14 +5094,15 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
       if (Array.isArray(extra.roles) && extra.roles.includes(ROL_COACH)) {
         await supabase.from('coaches').upsert({ username: usuario, estado: 'aprobado', equipos: [], resuelto_por: email, resuelto_en: new Date().toISOString() });
       }
-      await supabase.from('admins').insert({ email, areas: AREAS_PIVOT, invited_by: 'creó la liga' });
+      ok(await supabase.from('admins').insert({ email, areas: AREAS_PIVOT, invited_by: 'creó la liga' }), 'tus permisos de Pivot');
       const adminToken = await _crearAdminToken(email);
       const fila = await _getEquipoRow(usuario);
       return { exito: true, token: ins.token, nombre: usuario, datos: getDatosCompletos(fila), esAdmin: true, adminToken, liga: { id: liga.id, nombre, slug: liga.slug } };
     });
   } catch (e) {
-    // Si algo falló a mitad de camino, la liga no queda a medias.
-    await s.from('ligas').delete().eq('id', liga.id).then(() => {}, () => {});
+    // Si algo falló a mitad de camino, la liga no queda a medias (antes el
+    // borrado de `ligas` fallaba por las llaves de las tablas hijas).
+    await _borrarLigaAMedias(liga.id);
     return { exito: false, error: String((e as Error).message ?? e) };
   }
 }
@@ -5993,7 +6053,8 @@ async function _huellaWftda(): Promise<string> {
   for (const u of WFTDA_PDFS) {
     try {
       const r = await fetch(u, { method: 'HEAD' });
-      partes.push(r.ok ? `${r.headers.get('last-modified') ?? ''}|${r.headers.get('etag') ?? ''}|${r.headers.get('content-length') ?? ''}` : '');
+      // Sin etag: el CDN de WFTDA da etags débiles distintos según el nodo (falsos avisos, QA 03/12).
+      partes.push(r.ok ? `${r.headers.get('last-modified') ?? ''}|${r.headers.get('content-length') ?? ''}` : '');
     } catch { partes.push(''); }
   }
   return partes.join('#');
@@ -6048,11 +6109,18 @@ async function _cronReglamento(): Promise<void> {
       try { console.log('[reglamento] wftda:', JSON.stringify(await _vigilarWftda())); } catch (e) { console.error('[reglamento] wftda en:', e); }
     }
     try {
-      const huella = await _huellaWftda();
+      // Se compara PDF por PDF y solo cuando los dos lados respondieron: un PDF que hoy
+      // no respondió (o una huella del formato viejo) no es un cambio (QA 03/12: avisos
+      // repetidos de «cambió el manual» sin que WFTDA cambiara nada).
+      const nueva = (await _huellaWftda()).split('#');
       const antes = await _contenido('wftda_huella');
-      if (huella.replace(/[#|]/g, '')) {
-        if (antes?.valor?.huella && antes.valor.huella !== huella) await _guardarContenido('wftda_cambio', { huella, fecha: hoy, avisadas: [] });
-        if (antes?.valor?.huella !== huella) await _guardarContenido('wftda_huella', { huella });
+      const previa = String(antes?.valor?.huella ?? '').split('#');
+      const formatoNuevo = antes?.valor?.formato === 2;
+      const cambio = formatoNuevo && nueva.some((h, i) => h && previa[i] && h !== previa[i]);
+      const unida = nueva.map((h, i) => h || previa[i] || '').join('#');
+      if (unida.replace(/[#|]/g, '')) {
+        if (cambio) await _guardarContenido('wftda_cambio', { huella: unida, fecha: hoy, avisadas: [] });
+        if (!formatoNuevo || unida !== antes?.valor?.huella) await _guardarContenido('wftda_huella', { huella: unida, formato: 2 });
       }
     } catch (e) { console.error('[reglamento] wftda:', e); }
   }
@@ -13165,7 +13233,10 @@ async function _enviarFcm(tokens: string[], payload: {
     const resp = await fetch(fin, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + acceso.token },
-      body: JSON.stringify({ message: { token, data: datos, android: { priority: 'HIGH', ttl: '86400s' } } }),
+      // webpush: sin TTL, FCM guarda el aviso hasta 4 semanas y el navegador de escritorio
+      // los mostraba todos juntos al abrirse (QA 03/12). 12 h como máximo, igual que el
+      // filtro por `enviado` del service worker.
+      body: JSON.stringify({ message: { token, data: { ...datos, enviado: String(Date.now()) }, android: { priority: 'HIGH', ttl: '86400s' }, webpush: { headers: { TTL: '43200', Urgency: 'high' } } } }),
     });
     if (resp.ok) return;
     const texto = await resp.text().catch(() => '');
@@ -15553,6 +15624,7 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
       case 'dejarDeSerCoach':                 return json(await dejarDeSerCoach(params));
       case 'verificarNombreLiga':             return json(await verificarNombreLiga(params));
       case 'crearLiga':                       return json(await crearLiga(params));
+      case 'revisarCorreoNuevaLiga':          return json(await revisarCorreoNuevaLiga(params));
       case 'getDirectorioLigas':              return json(await getDirectorioLigas(params));
       case 'adminMiLigaDirectorio':           return json(await adminMiLigaDirectorio(params));
       case 'superLigas':                      return json(await superLigas(params));

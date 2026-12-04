@@ -189,8 +189,29 @@ class _LoginScreenState extends State<LoginScreen> {
           textAlign: TextAlign.center,
           style: TextStyle(color: context.pivot.textoSecundario),
         ),
-        TextButton.icon(
-          onPressed: _ocupado ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CrearLigaScreen(sesion: widget.sesion))),
+        const SizedBox(height: 8),
+        // Mismo tamaño y formato que «Iniciar sesión con correo…» (Victor, 2026-12-03).
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          onPressed: _ocupado
+              ? null
+              : () => Navigator.of(context).push(
+                  PageRouteBuilder<void>(
+                    transitionDuration: const Duration(milliseconds: 300),
+                    reverseTransitionDuration: const Duration(milliseconds: 250),
+                    pageBuilder: (_, _, _) => CrearLigaScreen(sesion: widget.sesion),
+                    transitionsBuilder: (_, a, _, h) {
+                      final c = CurvedAnimation(parent: a, curve: Curves.easeOutCubic);
+                      return FadeTransition(
+                        opacity: c,
+                        child: SlideTransition(
+                          position: Tween(begin: const Offset(0.08, 0), end: Offset.zero).animate(c),
+                          child: h,
+                        ),
+                      );
+                    },
+                  ),
+                ),
           icon: const Icon(Icons.add_circle_outline_rounded),
           label: const Text('Crea tu liga'),
         ),
@@ -330,8 +351,10 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         // Código por correo (solo si el servidor lo activa): vive aquí para que
         // el inicio tenga dos botones parejos (QA 2026-11-18).
-        if (_correoActivo)
-          TextButton(
+        if (_correoActivo) ...[
+          const SizedBox(height: 12),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
             onPressed: _ocupado
                 ? null
                 : () => setState(() {
@@ -341,6 +364,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   }),
             child: const Text('Entrar o crear cuenta con un código por correo', textAlign: TextAlign.center),
           ),
+        ],
         TextButton(onPressed: _ocupado ? null : () => setState(() => _modoPin = false), child: const Text('Volver')),
       ],
     );

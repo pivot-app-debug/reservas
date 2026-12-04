@@ -2,6 +2,13 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-03 (QA: crear liga, buscador de Liga, Progreso, fiestas y avisos)
+- Crear liga: se arregló el error al crear la liga y el código por correo (8 cifras), con «Reenviar código», aviso apenas se elige un correo que ya tiene cuenta, todos los países con bandera, pasos con opciones grandes, roles en dos grupos, premios y un resumen con todo lo que se crea.
+- Buscador de Liga: cumpleaños por mes, roles, WhatsApp, grupos y canales, y accesos a secciones.
+- Pills con la función de cada persona del equipo técnico; pruebas en la portada de Progreso y elección de personas con buscador.
+- Atrás desde otra pestaña vuelve a Liga; «No paga un mes» como subsección; mejoras en fiestas y cumpleaños; recordatorios a quien no responde.
+- Sin avisos repetidos del reglamento de WFTDA ni avisos viejos al abrir la web.
+
 ## 2026-11-28 (lugar de fiestas y eventos sociales)
 - Se puede editar el lugar de una fiesta (nombre y ubicación en el mapa) desde «¿Dónde será?» → «Editar». Pueden quien la creó, los Pivots y los encargados con permiso de fecha, hora y lugar.
 - En cualquier otro evento, los Pivots corrigen el nombre o el mapa de un lugar desde «Editar evento» → Lugar → «Editar»; el cambio queda en la lista de lugares y en los próximos eventos que lo usan.

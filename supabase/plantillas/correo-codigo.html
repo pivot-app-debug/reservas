@@ -1,0 +1,45 @@
+<!-- Correo «Tu código para entrar a Pivot» (QA de Victor, 03/12/2026).
+     Se pega en Supabase › Authentication › Email Templates, en «Magic Link» y en «Confirm signup».
+     Asunto sugerido: Tu código para entrar a Pivot
+     Los correos no pueden leer colors.css: los colores van en línea a propósito
+     (mismos valores de la marca que PivotPaleta en app/lib/core/tema.dart). -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tu código para entrar a Pivot</title>
+</head>
+<body style="margin:0;padding:0;background:#f4f1f1;font-family:'Be Vietnam Pro',Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f1f1;padding:32px 16px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:20px;overflow:hidden;">
+        <tr>
+          <td style="background:#E8000D;background-image:linear-gradient(135deg,#E8000D 0%,#8a0010 100%);padding:28px 24px;text-align:center;">
+            <img src="https://pivot-d65f4.web.app/icons/Icon-192.png" width="56" height="56" alt="Pivot" style="display:block;margin:0 auto 12px;border-radius:14px;">
+            <div style="color:#ffffff;font-size:22px;font-weight:800;letter-spacing:.3px;">Pivot</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:28px 24px 8px;text-align:center;">
+            <div style="font-size:20px;font-weight:700;color:#1b1b1f;">Tu código para entrar</div>
+            <div style="font-size:15px;color:#5f5e66;margin-top:8px;line-height:1.5;">Escríbelo en Pivot para continuar. Vence en una hora.</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:16px 24px;text-align:center;">
+            <div style="display:inline-block;background:#fdeceb;border:1px solid #f6c3c0;border-radius:14px;padding:16px 22px;font-size:34px;font-weight:800;letter-spacing:8px;color:#E8000D;font-family:'Courier New',monospace;">{{ .Token }}</div>
+            <div style="font-size:13px;color:#8b8a92;margin-top:10px;">Mantén presionado el código para copiarlo.</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:16px 24px 28px;text-align:center;font-size:13px;color:#8b8a92;line-height:1.5;">
+            Si no pediste este código, puedes ignorar este correo: nadie podrá entrar sin él.
+          </td>
+        </tr>
+      </table>
+      <div style="font-size:12px;color:#a19fa6;margin-top:16px;">Pivot · la app de tu liga</div>
+    </td></tr>
+  </table>
+</body>
+</html>

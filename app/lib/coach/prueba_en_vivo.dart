@@ -254,7 +254,9 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
           runSpacing: 6,
           children: [
             for (final j in _personas)
+              // Sin la marca de elegido sobre la foto (QA 2026-12-03).
               FilterChip(
+                showCheckmark: false,
                 avatar: AvatarPersona(nombre: '${j['nombre']}', foto: '${j['foto'] ?? ''}', tamano: 24),
                 label: Text('${j['nombre']}'),
                 selected: _participan.contains('${j['username']}'),

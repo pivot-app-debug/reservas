@@ -1263,9 +1263,11 @@ class _DetalleScreenState extends State<DetalleScreen> {
 
   Widget _equipo(BuildContext context, Evento ev, {bool embebido = false}) {
     final p = context.pivot;
+    final noAsisten = ev.con(EstadoRsvp.noAsistire).map((r) => r.persona).toList();
     final grupos = <(_Grupo, String, List<Persona>?)>[
       (_Grupo.asisten, 'Asisten', ev.con(EstadoRsvp.asistire).map((r) => r.persona).toList()),
-      (_Grupo.noAsisten, 'No asisten', ev.con(EstadoRsvp.noAsistire).map((r) => r.persona).toList()),
+      // En fiestas, sin «0 no asisten» si nadie dijo que no (QA Victor, 2026-12-03).
+      if (!embebido || noAsisten.isNotEmpty) (_Grupo.noAsisten, 'No asisten', noAsisten),
       if (!embebido) (_Grupo.noJugador, 'No jugador', ev.con(EstadoRsvp.noJugador).map((r) => r.persona).toList()),
       if ((_esAdmin || embebido) && !ev.yaEmpezo) (_Grupo.sinRespuesta, 'Sin respuesta', _sinRespuesta),
     ];

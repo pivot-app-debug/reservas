@@ -2236,14 +2236,16 @@ export async function cronSocialPendientes(deps: DepsSocial): Promise<number> {
     if (/cancel|eliminado/i.test(String(ev.estado ?? ''))) continue;
     const cfg = await _config(db, ev.id_evento);
     if (!cfg || !publicado(cfg)) continue;
-    const asisten = [...(await _asistentes(db, ev.id_evento))];
-    if (!asisten.length) continue;
     const cierreAmigo: string | null = cfg.cierre ?? null;
     const amigoAbierto = !!cfg.amigo_secreto && !cfg.sorteado_en && (!cierreAmigo || hoy <= cierreAmigo);
+    // Antes de mirar a quienes van: también si todavía nadie confirmó.
+    try { enviados += await _avisarSinRespuesta(deps, cfg, ev, hoy, amigoAbierto ? cierreAmigo : null); } catch (e) { console.error('[social] sin respuesta:', e); }
+    const asisten = [...(await _asistentes(db, ev.id_evento))];
+    if (!asisten.length) continue;
     const [{ data: part }, { data: perfiles }, { data: avisos }] = await Promise.all([
       db.from('social_participacion').select('clave, amigo').eq('id_evento', ev.id_evento),
       db.from('social_perfiles').select('clave, wishlist, gustos, wishlist_link').in('clave', asisten),
-      db.from('social_pendientes_avisos').select('id, clave, tipo, recordado_en').eq('id_evento', ev.id_evento),
+      db.from('social_pendientes_avisos').select('id, clave, tipo, enviado_en, recordado_en').eq('id_evento', ev.id_evento),
     ]);
     let conComida = new Set<string>(), haySecciones = false;
     if (cfg.comida) {
@@ -2255,7 +2257,10 @@ export async function cronSocialPendientes(deps: DepsSocial): Promise<number> {
         conComida = new Set((aps ?? []).map((a: any) => String(a.clave)));
       }
     }
-    const { data: invs } = await db.from('social_invitados').select('id, nombre, anfitrion').eq('id_evento', ev.id_evento);
+    const { data: invs } = await db.from('social_invitados').select('id, nombre, anfitrion, entro_en').eq('id_evento', ev.id_evento);
+    const respondioInv = new Set((part ?? []).map((x: any) => String(x.clave)));
+    // Robado: se responde hasta el cierre de la inscripción (como en socialParticipar).
+    const robadoAbierto = !!cfg.regalo_robado && (!cierreAmigo || hoy <= cierreAmigo);
     const invitadosDe = new Map<string, any[]>();
     for (const i of invs ?? []) {
       const l = invitadosDe.get(String(i.anfitrion)) ?? [];
@@ -2272,27 +2277,87 @@ export async function cronSocialPendientes(deps: DepsSocial): Promise<number> {
       if (cfg.amigo_secreto && participa && (amigoAbierto || cfg.sorteado_en) && sinDeseos) pendientes.push(['deseos', 'Tu lista de deseos está vacía. ¿La completas para tu amigo secreto?', cierreAmigo ?? ev.fecha]);
       if (haySecciones && !conComida.has(u)) pendientes.push(['comida', 'Todavía no anotas qué llevas al evento. ¿Lo anotas ahora?', ev.fecha]);
       // +1 de esta persona que no respondió (Victor, 2026-11-28): se le avisa
-      // a quien invitó, una vez por pendiente.
+      // a quien invitó. Desde el 2026-12-03 (QA Victor) se repite cada 2 días,
+      // máximo 3 veces por pendiente, mientras siga sin responder.
+      const repetidos: [string, string][] = [];
       for (const inv of invitadosDe.get(u) ?? []) {
         const quien = String(inv.nombre ?? '').trim();
-        if (!quien) pendientes.push([`inv:${inv.id}:entro`, 'Tu +1 todavía no abre su invitación. ¿Le reenvías el enlace?', ev.fecha]);
-        else if (haySecciones && !conComida.has('inv:' + inv.id)) pendientes.push([`inv:${inv.id}:comida`, `Tu +1 (${quien}) todavía no anota qué lleva. ¿Le recuerdas?`, ev.fecha]);
+        const clave = 'inv:' + inv.id;
+        if (!quien || !inv.entro_en) repetidos.push([`${clave}:entro`, 'Tu +1 todavía no abre su invitación. ¿Le reenvías el enlace?']);
+        else if ((amigoAbierto || robadoAbierto) && !respondioInv.has(clave)) repetidos.push([`${clave}:resp`, `${quien} todavía no confirma si participa en las actividades. ¿Le recuerdas?`]);
+        else if (haySecciones && !conComida.has(clave)) repetidos.push([`${clave}:comida`, `${quien} todavía no anota qué lleva. ¿Le recuerdas?`]);
+      }
+      for (const [base, texto] of repetidos) {
+        const previos = (avisos ?? []).filter((a: any) => a.clave === u && (a.tipo === base || String(a.tipo).startsWith(base + '#')));
+        if (previos.length >= MAX_AVISOS_INVITADO) continue;
+        const ultimo = previos.map((a: any) => String(a.enviado_en ?? '').substring(0, 10)).sort().pop();
+        if (ultimo && _restarDias(hoy, DIAS_ENTRE_AVISOS_INVITADO) < ultimo) continue;
+        const tipo = previos.length ? `${base}#${previos.length + 1}` : base;
+        if (await _avisarPendiente(deps, cfg, ev.id_evento, u, texto)) enviados++;
+        await db.from('social_pendientes_avisos').insert({ id_evento: ev.id_evento, clave: u, tipo, liga_id: deps.ligaEnCurso() });
       }
       for (const [tipo, texto, cierre] of pendientes) {
         const ya = (avisos ?? []).find((a: any) => a.clave === u && a.tipo === tipo);
         const recordar = ya && !ya.recordado_en && cierre && _restarDias(cierre, 2) === hoy;
         if (ya && !recordar) continue;
-        try {
-          await deps.push({
-            tipo: 'social', include_external_user_ids: [u], personal: true,
-            headings: { es: tituloPara(cfg, 'completa', (x: string) => x) || 'Tu evento' }, contents: { es: texto },
-            url: _url(deps, ev.id_evento), evento: { idEvento: ev.id_evento },
-          });
-          enviados++;
-        } catch { /* best-effort */ }
+        if (await _avisarPendiente(deps, cfg, ev.id_evento, u, texto)) enviados++;
         if (ya) await db.from('social_pendientes_avisos').update({ recordado_en: new Date().toISOString() }).eq('id', ya.id);
         else await db.from('social_pendientes_avisos').insert({ id_evento: ev.id_evento, clave: u, tipo, liga_id: deps.ligaEnCurso() });
       }
+    }
+  }
+  return enviados;
+}
+
+/// Avisos repetidos por +1 sin responder: cada 2 días, máximo 3 (2026-12-03).
+const MAX_AVISOS_INVITADO = 3;
+const DIAS_ENTRE_AVISOS_INVITADO = 2;
+
+async function _avisarPendiente(deps: DepsSocial, cfg: any, idEvento: string, u: string, texto: string): Promise<boolean> {
+  try {
+    await deps.push!({
+      tipo: 'social', include_external_user_ids: [u], personal: true,
+      headings: { es: tituloPara(cfg, 'completa', (x: string) => x) || 'Tu evento' }, contents: { es: texto },
+      url: _url(deps, idEvento), evento: { idEvento },
+    });
+    return true;
+  } catch { return false; /* best-effort */ }
+}
+
+/// Quienes están invitadxs y todavía no responden si van (QA Victor,
+/// 2026-12-03). Dos avisos como máximo, además del «¿Vas?» del día antes
+/// (cronRecordatorio1Dia): uno 2 días antes del sorteo del amigo secreto (si
+/// la inscripción sigue abierta) y otro entre 5 y 2 días antes del evento. Se
+/// registra en social_pendientes_avisos para no repetirlo. Solo personas
+/// activas y nunca a quien no debe enterarse de una sorpresa.
+async function _avisarSinRespuesta(deps: DepsSocial, cfg: any, ev: any, hoy: string, cierreSorteo: string | null): Promise<number> {
+  const db = deps.db;
+  const toca: [string, string][] = [];
+  if (cierreSorteo && hoy >= _restarDias(cierreSorteo, 2) && hoy <= cierreSorteo) {
+    toca.push(['sinrsvp:sorteo', `El sorteo del amigo secreto es el ${_fechaCorta(cierreSorteo)} y todavía no confirmas si vas. Marca Asistiré para participar.`]);
+  }
+  if (hoy >= _restarDias(ev.fecha, 5) && hoy <= _restarDias(ev.fecha, 2)) {
+    toca.push(['sinrsvp:evento', `Todavía no confirmas si vas (es el ${_fechaCorta(ev.fecha)}). ¿Asistirás?`]);
+  }
+  if (!toca.length) return 0;
+  const [{ data: equipo }, { data: filas }, { data: avisos }] = await Promise.all([
+    db.from('equipo').select('username, categoria, estado_miembro').is('eliminado_en', null),
+    db.from('log_asistencias').select('nombre_usuario').eq('id_evento', ev.id_evento).in('origen', ['Usuario', 'AsistenciaAnticipada']),
+    db.from('social_pendientes_avisos').select('clave, tipo').eq('id_evento', ev.id_evento).like('tipo', 'sinrsvp:%'),
+  ]);
+  const respondieron = new Set((filas ?? []).map((f: any) => String(f.nombre_usuario)));
+  let enviados = 0;
+  for (const r of equipo ?? []) {
+    const u = String(r.username ?? '');
+    const estado = String(r.estado_miembro ?? '').trim();
+    if (!u || respondieron.has(u) || (estado && estado !== 'Activx')) continue;
+    if (!estaInvitadx(cfg, u, r.categoria) || esSecretoPara(cfg, u)) continue;
+    // Uno por día como mucho: si tocan los dos el mismo día, va el del sorteo.
+    for (const [tipo, texto] of toca) {
+      if ((avisos ?? []).some((a: any) => a.clave === u && a.tipo === tipo)) continue;
+      if (await _avisarPendiente(deps, cfg, ev.id_evento, u, texto)) enviados++;
+      await db.from('social_pendientes_avisos').insert({ id_evento: ev.id_evento, clave: u, tipo, liga_id: deps.ligaEnCurso() });
+      break;
     }
   }
   return enviados;

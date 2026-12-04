@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/banner_ayuda.dart';
 import '../../core/fechas.dart';
 import '../../core/tema.dart';
 import '../widgets_comunes.dart';
@@ -181,12 +182,12 @@ extension on _CardPieza {
                       ],
                     ),
                     const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
+                    // En una sola línea: las cards son compactas y de alto fijo (2026-12-03).
+                    Row(
                       children: [
-                        if (estado != null) _pill(estado!, estadoActivo ? Icons.check_rounded : Icons.remove_rounded),
-                        if (destacado != null) _pill(destacado!, Icons.sell_outlined),
+                        if (estado != null) Flexible(child: _pill(estado!, estadoActivo ? Icons.check_rounded : Icons.remove_rounded)),
+                        if (estado != null && destacado != null) const SizedBox(width: 6),
+                        if (destacado != null) Flexible(child: _pill(destacado!, Icons.sell_outlined)),
                       ],
                     ),
                     const Spacer(),
@@ -395,7 +396,8 @@ class QueLlevaResumen extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 8, right: 6),
                     child: Text(
-                      'Falta aún: ${faltan.join(', ')}',
+                      // Es una sugerencia, no una obligación (QA Victor, 2026-12-03).
+                      'Sugerido según dietas y asistentes: faltan ${faltan.join(', ')}',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.marcaTexto),
@@ -482,6 +484,19 @@ class _QueLlevarVistaState extends State<QueLlevarVista> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Mucha gente creía que llegar al 100 % era obligatorio (QA Victor, 2026-12-03).
+        const BannerAyuda(
+          clave: 'ayuda.social.que_llevar',
+          titulo: '¿Hay que llegar al 100 %?',
+          texto:
+              'No. Tu parte y lo que falta son sugerencias: la app las calcula según cuántas personas asisten y sus dietas, '
+              'para que alcance. Puedes llevar menos o más: completar el 100 % no es obligatorio.',
+          pasos: [
+            (Icons.groups_outlined, 'Si se suma o se baja alguien, las cantidades sugeridas se ajustan solas.'),
+            (Icons.restaurant_outlined, 'Las dietas y alergias de quienes van (sin nombres) cambian lo que se sugiere llevar.'),
+            (Icons.volunteer_activism_outlined, 'Lo importante es coordinar para que no falte nada ni sobre demasiado.'),
+          ],
+        ),
         SegmentedButton<String>(
           showSelectedIcon: false,
           segments: const [
@@ -561,8 +576,11 @@ class ActividadesSocial extends StatelessWidget {
           texto: e.juegoRobado['fase'] != null ? 'El juego ya empezó' : 'Trae un regalo envuelto',
           alTocar: () => alAbrir('robado'),
         ),
+      // Todas con el mismo estilo de degradado que las de regalo (QA Victor,
+      // 2026-12-03: la playlist se veía distinta y se perdía).
       if (e.playlist != null)
         _CardPieza(
+          gradiente: PivotPaleta.degradadoNoche,
           icono: Icons.queue_music_rounded,
           titulo: 'Playlist',
           texto: '${e.playlist!['link'] ?? ''}'.isEmpty ? 'Sin enlace todavía.' : 'Agrega tus canciones.',
@@ -570,6 +588,7 @@ class ActividadesSocial extends StatelessWidget {
         ),
       if (e.dress != null)
         _CardPieza(
+          gradiente: PivotPaleta.degradadoIdentidad,
           icono: Icons.checkroom_rounded,
           titulo: 'Dress code',
           texto: '${e.dress!['texto'] ?? ''}'.trim().isEmpty ? 'Ven como quieras.' : '${e.dress!['texto']}'.trim(),
@@ -577,6 +596,7 @@ class ActividadesSocial extends StatelessWidget {
         ),
       if (e.premios != null)
         _CardPieza(
+          gradiente: PivotPaleta.festivo('anio_nuevo').$1,
           icono: Icons.emoji_events_outlined,
           titulo: 'Premios',
           texto: e.premios!.isEmpty ? 'Por definir.' : '${e.premios!.length} ${e.premios!.length == 1 ? 'premio' : 'premios'}',
@@ -595,15 +615,38 @@ class ActividadesSocial extends StatelessWidget {
           ),
         ),
         if (alPistas != null && e.modulo('amigoSecreto') && e.asiste && e.participaAmigo) MisPistasTarjeta(estado: e, alTocar: alPistas!),
-        SizedBox(
-          height: 176,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: cards.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (_, i) => SizedBox(width: cards.length == 1 ? MediaQuery.sizeOf(context).width - 32 : 220, child: cards[i]),
-          ),
+        // Más compactas (QA Victor, 2026-12-03): con 1 o 2 entran todas a lo
+        // ancho; con más, se asoma la siguiente para que se note que hay más
+        // para deslizar (antes la playlist quedaba escondida a la derecha).
+        LayoutBuilder(
+          builder: (context, c) {
+            const gap = 10.0, alto = 150.0;
+            final ancho = c.maxWidth - 32;
+            if (cards.length <= 2) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: SizedBox(
+                  height: alto,
+                  child: Row(
+                    children: [
+                      for (final (i, card) in cards.indexed) ...[if (i > 0) const SizedBox(width: gap), Expanded(child: card)],
+                    ],
+                  ),
+                ),
+              );
+            }
+            final w = ((ancho - gap * 2) / 2.4).clamp(140.0, 200.0);
+            return SizedBox(
+              height: alto,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: cards.length,
+                separatorBuilder: (_, _) => const SizedBox(width: gap),
+                itemBuilder: (_, i) => SizedBox(width: w, child: cards[i]),
+              ),
+            );
+          },
         ),
       ],
     );

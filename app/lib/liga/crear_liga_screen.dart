@@ -1,56 +1,27 @@
-import '../equipo/equipo_repo.dart' show nombreRol;
-import '../core/selector_hora.dart';
-
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+import '../ajustes/campos.dart' show elegirPais;
 import '../ajustes/componentes.dart' show abrirFormulario;
-
-import '../liga/directorio_screen.dart';
-import '../core/monedas_mundo.dart';
-import '../core/tema.dart';
+import '../core/api.dart' show ApiException;
+import '../core/banner_ayuda.dart';
 import '../core/fondo_dinamico.dart';
+import '../core/paises.dart';
+import '../core/selector_hora.dart';
+import '../core/tema.dart';
+import '../core/zonas_horarias.dart';
+import '../liga/directorio_screen.dart';
 import '../sesion/boton_google.dart';
 import '../sesion/sesion.dart';
+import 'crear_liga_datos.dart';
+import 'crear_liga_widgets.dart';
 
-/// Asistente para crear una liga (Victor, 2026-11-17): cuenta (Google o
-/// correo con código), lo básico, Rápido o Paso a paso, resumen editable,
-/// tu perfil y la bienvenida como Pivot. La liga se crea recién al final.
-
-/// País → (nombre, moneda, zona horaria principal).
-const _paises = <String, (String, String, String)>{
-  'AR': ('Argentina', 'ARS', 'America/Argentina/Buenos_Aires'),
-  'BO': ('Bolivia', 'BOB', 'America/La_Paz'),
-  'BR': ('Brasil', 'BRL', 'America/Sao_Paulo'),
-  'CA': ('Canadá', 'CAD', 'America/Toronto'),
-  'CL': ('Chile', 'CLP', 'America/Santiago'),
-  'CO': ('Colombia', 'COP', 'America/Bogota'),
-  'CR': ('Costa Rica', 'CRC', 'America/Costa_Rica'),
-  'CU': ('Cuba', 'CUP', 'America/Havana'),
-  'DO': ('República Dominicana', 'DOP', 'America/Santo_Domingo'),
-  'EC': ('Ecuador', 'USD', 'America/Guayaquil'),
-  'ES': ('España', 'EUR', 'Europe/Madrid'),
-  'GT': ('Guatemala', 'GTQ', 'America/Guatemala'),
-  'HN': ('Honduras', 'HNL', 'America/Tegucigalpa'),
-  'MX': ('México', 'MXN', 'America/Mexico_City'),
-  'NI': ('Nicaragua', 'NIO', 'America/Managua'),
-  'PA': ('Panamá', 'PAB', 'America/Panama'),
-  'PE': ('Perú', 'PEN', 'America/Lima'),
-  'PR': ('Puerto Rico', 'USD', 'America/Puerto_Rico'),
-  'PY': ('Paraguay', 'PYG', 'America/Asuncion'),
-  'SV': ('El Salvador', 'USD', 'America/El_Salvador'),
-  'US': ('Estados Unidos', 'USD', 'America/New_York'),
-  'UY': ('Uruguay', 'UYU', 'America/Montevideo'),
-  'VE': ('Venezuela', 'VES', 'America/Caracas'),
-  'GB': ('Reino Unido', 'GBP', 'Europe/London'),
-  'DE': ('Alemania', 'EUR', 'Europe/Berlin'),
-  'FR': ('Francia', 'EUR', 'Europe/Paris'),
-  'IT': ('Italia', 'EUR', 'Europe/Rome'),
-  'PT': ('Portugal', 'EUR', 'Europe/Lisbon'),
-  'AU': ('Australia', 'AUD', 'Australia/Sydney'),
-};
+/// Asistente para crear una liga (Victor, 2026-11-17; rehecho 2026-12-03):
+/// cuenta (Google o correo con código), lo básico, Rápido o Paso a paso,
+/// resumen editable y tu perfil. La liga se crea recién al final.
 
 /// Deportes de equipo. Por ahora solo roller derby está habilitado.
 const _deportes = <(String, String)>[
@@ -76,13 +47,66 @@ const _deportes = <(String, String)>[
   ('netball', 'Netball'),
 ];
 
-const _rolesDerby = ['Jammer', 'Blocker', 'Pivot', 'Bench', 'Coach', 'Árbitrx (SO)', 'NSO', 'Staff'];
+/// Roles como los guarda el servidor (`ROLES_DEPORTE`); Coach y Bench son el
+/// equipo técnico y siempre están.
+const _rolesJugadores = ['Jammer', 'Blocker', 'Pivot'];
+const _rolesTecnicos = ['Coach', 'Bench'];
+const _rolesPersonal = ['SO', 'NSO'];
+
+/// Los roles que tiene una liga creada en modo Rápido (los de siempre).
+const _rolesRapido = ['Jammer', 'Pivot', 'Blocker', 'Bench', 'Coach', 'SO', 'NSO'];
 const _dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
 /// Pasos del asistente.
 enum _Paso { cuenta, basico, modo, equipos, cuota, clase, medios, entrenamientos, asistencia, roles, premios, resumen, perfil }
 
 const _pasosAvanzados = [_Paso.equipos, _Paso.cuota, _Paso.clase, _Paso.medios, _Paso.entrenamientos, _Paso.asistencia, _Paso.roles, _Paso.premios];
+const _etapas = ['Tu cuenta', 'Tu liga', 'Reglas', 'Tu perfil'];
+
+class _Equipo {
+  _Equipo(this.id, [String nombre = '']) : nombre = TextEditingController(text: nombre);
+  final int id;
+  final TextEditingController nombre;
+  final cuota = TextEditingController();
+  void dispose() {
+    nombre.dispose();
+    cuota.dispose();
+  }
+}
+
+/// Lo que se recibe por un premio.
+class _Premio {
+  bool puntos = true;
+  int cuantosPuntos = 1;
+  bool claseGratis = false;
+  bool saldo = false;
+  bool mensualidad = false;
+  final monto = TextEditingController();
+
+  bool get alguno => puntos || claseGratis || saldo || mensualidad;
+
+  Map<String, Object?> json() => {
+    'puntos': puntos ? cuantosPuntos : 0,
+    'claseGratis': claseGratis,
+    'saldo': saldo ? (_numero(monto.text) ?? 0) : 0,
+    'mensualidadGratis': mensualidad,
+  };
+
+  String texto(String simbolo) {
+    final l = [
+      if (mensualidad) 'la mensualidad siguiente gratis',
+      if (puntos) cuantosPuntos == 1 ? '1 punto extra' : '$cuantosPuntos puntos extra',
+      if (claseGratis) 'una clase gratis',
+      if (saldo) '$simbolo ${monto.text.trim()} de saldo a favor',
+    ];
+    return l.length > 1 ? '${l.sublist(0, l.length - 1).join(', ')} y ${l.last}' : (l.firstOrNull ?? '');
+  }
+}
+
+double? _numero(String t) {
+  final n = double.tryParse(t.trim().replaceAll(',', '.'));
+  return n == null || n <= 0 ? null : n;
+}
 
 class CrearLigaScreen extends StatefulWidget {
   const CrearLigaScreen({super.key, required this.sesion});
@@ -103,46 +127,63 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   String? _registroToken;
   String _email = '';
   bool _codigoEnviado = false;
+  bool _yaTieneCuenta = false;
+  int _reenviarEn = 0;
+  Timer? _reloj;
   final _correo = TextEditingController();
   final _codigo = TextEditingController();
-  StreamSubscription<Object>? _googleWeb;
+
+  bool get _cuentaLista => _idToken != null || _registroToken != null;
 
   // Básico.
   final _nombre = TextEditingController();
   final _ciudad = TextEditingController();
   String _deporte = 'roller_derby';
-  late String _pais = _paisDelTelefono();
+  late String _pais = paisDelTelefono();
+  late String _zona = zonaDePais(_pais);
   bool _avisoRepetida = false;
 
   // Camino.
   bool _avanzado = false;
 
   // Paso a paso.
-  final List<Map<String, dynamic>> _equipos = [
-    {'nombre': 'Equipo principal', 'nuevxs': true, 'cuota': ''},
-  ];
-  bool _cobra = false;
-  final _monto = TextEditingController(text: '20');
+  int _sigId = 1;
+  late final List<_Equipo> _equipos = [_Equipo(0)];
+  int _nuevxsId = 0;
+  bool? _cobra;
+  final _monto = TextEditingController();
   bool _cuotaIgual = true;
-  int _vence = 15;
-  bool _recargo = false;
-  final _recargoMonto = TextEditingController(text: '2');
+  int _vence = 10;
+  bool? _recargo;
+  final _recargoMonto = TextEditingController();
   String _recargoTipo = 'fijo';
-  bool _vendeClase = false;
-  final _precioClase = TextEditingController(text: '5');
+  bool? _vendeClase;
+  final _precioClase = TextEditingController();
   final List<Map<String, dynamic>> _medios = [];
   final List<Map<String, dynamic>> _entrenamientos = [];
-  bool _cambiosEquipo = false;
-  final List<String> _roles = [..._rolesDerby];
-  bool _premios = false;
+  bool? _usaPuntos;
+  int _puntosAsistencia = 1;
+  String _tarde = 'mitad'; // 'igual' | 'mitad' | 'nada'
+  bool? _cambiosEquipo;
+  final Set<String> _jugadores = {..._rolesJugadores};
+  final Set<String> _personal = {..._rolesPersonal};
+  final List<String> _otrosRoles = [];
+  bool _premioPagoActivo = false;
+  bool _premioMesActivo = false;
+  bool _premioRachaActivo = false;
+  int _racha = 8;
+  final _premioPago = _Premio();
+  final _premioMes = _Premio();
+  final _premioRacha = _Premio();
 
   // Perfil.
   final _usuario = TextEditingController();
   final _derby = TextEditingController();
-  final _numero = TextEditingController();
+  final _numeroDerby = TextEditingController();
   final Set<String> _pronombres = {};
   final Set<String> _misRoles = {};
   DateTime? _nacimiento;
+  bool _faltaNacimiento = false;
 
   @override
   void initState() {
@@ -151,11 +192,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       Sesion.capturaGoogle = (cuenta) {
         final t = cuenta.authentication.idToken;
         if (t == null || !mounted) return;
-        setState(() {
-          _idToken = t;
-          _email = cuenta.email;
-        });
-        _siguiente();
+        _usarGoogle(t);
       };
     }
   }
@@ -163,23 +200,60 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   @override
   void dispose() {
     Sesion.capturaGoogle = null;
-    _googleWeb?.cancel();
-    for (final c in [_correo, _codigo, _nombre, _ciudad, _monto, _recargoMonto, _precioClase, _usuario, _derby, _numero]) {
+    _reloj?.cancel();
+    for (final c in [_correo, _codigo, _nombre, _ciudad, _monto, _recargoMonto, _precioClase, _usuario, _derby, _numeroDerby]) {
       c.dispose();
+    }
+    for (final e in _equipos) {
+      e.dispose();
+    }
+    for (final p in [_premioPago, _premioMes, _premioRacha]) {
+      p.monto.dispose();
     }
     super.dispose();
   }
 
-  /// País del teléfono (configuración regional), o Ecuador.
-  static String _paisDelTelefono() {
-    final c = WidgetsBinding.instance.platformDispatcher.locale.countryCode?.toUpperCase();
-    return c != null && _paises.containsKey(c) ? c : 'EC';
-  }
-
-  String get _monedaCodigo => _paises[_pais]?.$2 ?? 'USD';
-  String get _monedaSimbolo => monedasMundo.where((m) => m.$1 == _monedaCodigo).map((m) => m.$3).firstOrNull ?? r'$';
+  String get _monedaCodigo => monedaCodigoDe(_pais);
+  String get _monedaSimbolo => monedaInfo(_monedaCodigo).$2;
 
   List<_Paso> get _pasos => [_Paso.cuenta, _Paso.basico, _Paso.modo, if (_avanzado) ..._pasosAvanzados, _Paso.resumen, _Paso.perfil];
+
+  /// Roles de la liga, como los guarda el servidor.
+  List<String> get _roles => _avanzado
+      ? [
+          for (final r in _rolesJugadores)
+            if (_jugadores.contains(r)) r,
+          ..._rolesTecnicos,
+          for (final r in _rolesPersonal)
+            if (_personal.contains(r)) r,
+          ..._otrosRoles,
+        ]
+      : _rolesRapido;
+
+  List<_Equipo> get _equiposConNombre => _equipos.where((e) => e.nombre.text.trim().isNotEmpty).toList();
+
+  int get _etapa => switch (_paso) {
+    _Paso.cuenta => 0,
+    _Paso.basico || _Paso.modo => 1,
+    _Paso.perfil => 3,
+    _ => 2,
+  };
+
+  double get _avanceEtapa {
+    final enEtapa = [
+      for (final p in _pasos)
+        if (_etapaDe(p) == _etapa) p,
+    ];
+    final i = enEtapa.indexOf(_paso);
+    return enEtapa.isEmpty ? 1 : (i + 1) / enEtapa.length;
+  }
+
+  static int _etapaDe(_Paso p) => switch (p) {
+    _Paso.cuenta => 0,
+    _Paso.basico || _Paso.modo => 1,
+    _Paso.perfil => 3,
+    _ => 2,
+  };
 
   void _ir(_Paso p) => setState(() {
     _adelante = _pasos.indexOf(p) >= _pasos.indexOf(_paso);
@@ -188,10 +262,42 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   });
 
   Future<void> _siguiente() async {
-    final l = _pasos;
+    final error = _validar(_paso);
+    if (error != null) return setState(() => _error = error);
     if (_paso == _Paso.basico && !await _revisarNombre()) return;
+    if (_paso == _Paso.medios && !await _confirmarSinMedios()) return;
+    if (!mounted) return;
+    final l = _pasos;
     final i = l.indexOf(_paso);
     if (i < l.length - 1) _ir(l[i + 1]);
+  }
+
+  /// «Lo veo después»: salta la pregunta sin pedir que esté completa.
+  Future<void> _saltar() async {
+    if (_paso == _Paso.medios && !await _confirmarSinMedios()) return;
+    _olvidarIncompleto(_paso);
+    final l = _pasos;
+    final i = l.indexOf(_paso);
+    if (i < l.length - 1) _ir(l[i + 1]);
+  }
+
+  /// Lo que quedó a medias en un paso saltado no se usa.
+  void _olvidarIncompleto(_Paso p) {
+    if (_validar(p) == null) return;
+    switch (p) {
+      case _Paso.cuota:
+        _cobra = null;
+        _recargo = null;
+      case _Paso.clase:
+        _vendeClase = null;
+      case _Paso.asistencia:
+        _usaPuntos = null;
+        _cambiosEquipo = null;
+      case _Paso.premios:
+        _premioPagoActivo = _premioMesActivo = _premioRachaActivo = false;
+      default:
+        break;
+    }
   }
 
   void _atras() {
@@ -204,23 +310,83 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     }
   }
 
+  /// Qué falta para seguir en cada paso (null = listo).
+  String? _validar(_Paso p) {
+    switch (p) {
+      case _Paso.basico:
+        if (_nombre.text.trim().isEmpty) return 'Escribe el nombre de tu liga.';
+      case _Paso.equipos:
+        final n = _equiposConNombre;
+        if (n.isEmpty) return 'Escribe el nombre de al menos un equipo.';
+        final unicos = {for (final e in n) e.nombre.text.trim().toLowerCase()};
+        if (unicos.length < n.length) return 'Hay dos equipos con el mismo nombre.';
+      case _Paso.cuota:
+        if (_cobra == null) return 'Elige si cobran cuota mensual.';
+        if (_cobra!) {
+          if (_cuotaIgual || _equiposConNombre.length < 2) {
+            if (_numero(_monto.text) == null) return 'Escribe cuánto es la cuota.';
+          } else if (_equiposConNombre.any((e) => _numero(e.cuota.text) == null)) {
+            return 'Escribe la cuota de cada equipo.';
+          }
+          if (_recargo == null) return 'Elige si hay recargo por pagar tarde.';
+          if (_recargo!) {
+            final r = _numero(_recargoMonto.text);
+            if (r == null) return 'Escribe el recargo.';
+            if (_recargoTipo == 'porcentaje' && r > 100) return 'El porcentaje no puede pasar de 100.';
+          }
+        }
+      case _Paso.clase:
+        if (_vendeClase == null) return 'Elige si se puede pagar por clase.';
+        if (_vendeClase! && _numero(_precioClase.text) == null) return 'Escribe el precio por clase.';
+      case _Paso.asistencia:
+        if (_usaPuntos == null) return 'Elige si usan puntos por asistencia.';
+        if (_equiposConNombre.length > 1 && _cambiosEquipo == null) return 'Elige si la gente cambia de equipo según cuánto viene.';
+      case _Paso.premios:
+        for (final (activo, premio) in [
+          (_premioPagoActivo && _cobra == true, _premioPago),
+          (_premioMesActivo, _premioMes),
+          (_premioRachaActivo, _premioRacha),
+        ]) {
+          if (!activo) continue;
+          if (!premio.alguno) return 'Elige qué se recibe en cada premio.';
+          if (premio.saldo && _numero(premio.monto.text) == null) return 'Escribe el monto del saldo a favor.';
+        }
+      default:
+        break;
+    }
+    return null;
+  }
+
+  Future<bool> _confirmarSinMedios() async {
+    if (_medios.isNotEmpty || (_cobra != true && _vendeClase != true)) return true;
+    final seguir = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('¿Seguir sin formas de pago?'),
+        content: const Text('La cuota y las clases quedan guardadas igual. Las formas de pago se pueden agregar después en Liga → Ajustes → Pagos.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('Agregar ahora')),
+          FilledButton(onPressed: () => Navigator.of(c).pop(true), child: const Text('Seguir')),
+        ],
+      ),
+    );
+    return seguir == true;
+  }
+
   /// Si ya hay una liga con ese nombre del mismo deporte, pregunta.
   Future<bool> _revisarNombre() async {
-    if (_nombre.text.trim().isEmpty) {
-      setState(() => _error = 'Ponle un nombre a tu liga.');
-      return false;
-    }
     if (_avisoRepetida) return true;
     try {
       final r = await s.api.get('verificarNombreLiga', {'nombre': _nombre.text.trim(), 'deporte': _deporte});
       final l = (r['ligas'] as List? ?? const []);
       if (r['existe'] == true && l.isNotEmpty && mounted) {
         final x = l.first as Map;
-        final donde = [x['ciudad'], _paises[x['pais']]?.$1 ?? x['pais']].where((v) => '${v ?? ''}'.isNotEmpty).join(', ');
+        final pais = '${x['pais'] ?? ''}';
+        final donde = [x['ciudad'], pais.length == 2 ? Paises.porCodigo(pais).nombre : pais].where((v) => '${v ?? ''}'.isNotEmpty).join(', ');
         final seguir = await showDialog<bool>(
           context: context,
           builder: (c) => AlertDialog(
-            title: const Text('¿Es la tuya?'),
+            title: const Text('¿Es la misma liga?'),
             content: Text(
               'Ya hay una liga de ${_nombreDeporte(_deporte).toLowerCase()} llamada "${x['nombre']}"${donde.isEmpty ? '' : ' en $donde'}. Si es tu liga, pide a un Pivot de ahí tu enlace de inscripción en vez de crear otra.',
             ),
@@ -244,146 +410,255 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
 
   static String _nombreDeporte(String id) => _deportes.firstWhere((d) => d.$1 == id, orElse: () => _deportes.first).$2;
 
-  Future<void> _conGoogle() async {
-    setState(() => _ocupado = true);
-    try {
-      final t = await s.idTokenGoogle();
-      if (!mounted) return;
+  // ─── Cuenta ────────────────────────────────────────────────────────────
+
+  void _ocupar() => setState(() {
+    _ocupado = true;
+    _error = null;
+  });
+
+  void _fallo(String m) {
+    if (mounted) {
       setState(() {
-        _idToken = t;
         _ocupado = false;
+        _error = m.isEmpty ? null : m;
       });
-      _siguiente();
-    } on LoginFallido catch (e) {
-      if (mounted) {
-        setState(() {
-          _ocupado = false;
-          _error = e.mensaje.isEmpty ? null : e.mensaje;
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _ocupado = false;
-          _error = 'No se pudo usar Google.';
-        });
-      }
     }
   }
 
-  Future<void> _enviarCodigo() async {
-    final e = _correo.text.trim().toLowerCase();
-    if (!e.contains('@')) return setState(() => _error = 'Escribe un correo válido.');
-    setState(() {
-      _ocupado = true;
-      _error = null;
-    });
+  /// ¿El correo ya tiene cuenta en Pivot? (null si no se pudo saber).
+  Future<bool?> _tieneCuenta({String? idToken, String? email}) async {
+    final r = await s.api.post('revisarCorreoNuevaLiga', {'idToken': ?idToken, 'email': ?email});
+    if (r['exito'] != true) return null;
+    if (idToken != null) _email = '${r['email'] ?? ''}';
+    return r['tieneCuenta'] == true;
+  }
+
+  Future<void> _conGoogle() async {
+    _ocupar();
     try {
-      await s.enviarCodigoCorreo(e);
-      if (mounted) {
-        setState(() {
-          _ocupado = false;
-          _codigoEnviado = true;
-          _email = e;
-        });
-      }
-    } on LoginFallido catch (x) {
-      if (mounted) {
-        setState(() {
-          _ocupado = false;
-          _error = x.mensaje;
-        });
-      }
+      final t = await s.idTokenGoogle();
+      if (!mounted) return;
+      await _usarGoogle(t);
+    } on LoginFallido catch (e) {
+      _fallo(e.mensaje);
     } catch (_) {
-      if (mounted) {
-        setState(() {
+      _fallo('No se pudo usar Google.');
+    }
+  }
+
+  Future<void> _usarGoogle(String token) async {
+    _ocupar();
+    try {
+      final tiene = await _tieneCuenta(idToken: token);
+      if (!mounted) return;
+      if (tiene == true) {
+        return setState(() {
           _ocupado = false;
-          _error = 'No se pudo enviar el código. Revisa tu conexión.';
+          _yaTieneCuenta = true;
         });
       }
+      setState(() {
+        _ocupado = false;
+        _idToken = token;
+        _registroToken = null;
+        _codigoEnviado = false;
+        if (_usuario.text.trim().isEmpty) _usuario.text = _nombreDeToken(token);
+      });
+      _siguiente();
+    } on ApiException catch (e) {
+      _fallo(e.message);
+    } catch (_) {
+      _fallo('No se pudo revisar tu cuenta. Revisa tu conexión.');
+    }
+  }
+
+  /// Nombre de la cuenta de Google, para proponer el nombre de usuario.
+  static String _nombreDeToken(String token) {
+    try {
+      final b = token.split('.')[1];
+      final m = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(b)))) as Map;
+      final n = '${m['name'] ?? ''}'.trim();
+      return RegExp(r"^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s'\-]{2,40}$").hasMatch(n) ? n : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  void _contarReenvio() {
+    _reloj?.cancel();
+    setState(() => _reenviarEn = 60);
+    _reloj = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return t.cancel();
+      setState(() => _reenviarEn = (_reenviarEn - 1).clamp(0, 60));
+      if (_reenviarEn == 0) t.cancel();
+    });
+  }
+
+  Future<void> _enviarCodigo({bool reenvio = false}) async {
+    final e = _correo.text.trim().toLowerCase();
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(e)) return setState(() => _error = 'Escribe un correo válido.');
+    _ocupar();
+    try {
+      if (!reenvio) {
+        final tiene = await _tieneCuenta(email: e);
+        if (!mounted) return;
+        if (tiene == true) {
+          return setState(() {
+            _ocupado = false;
+            _email = e;
+            _yaTieneCuenta = true;
+          });
+        }
+      }
+      await s.enviarCodigoCorreo(e);
+      if (!mounted) return;
+      setState(() {
+        _ocupado = false;
+        _codigoEnviado = true;
+        _email = e;
+        _codigo.clear();
+      });
+      _contarReenvio();
+    } on LoginFallido catch (x) {
+      _fallo(x.mensaje);
+    } on ApiException catch (x) {
+      _fallo(x.message);
+    } catch (_) {
+      _fallo('No se pudo enviar el código. Revisa tu conexión.');
     }
   }
 
   Future<void> _verificarCodigo() async {
-    setState(() {
-      _ocupado = true;
-      _error = null;
-    });
+    final codigo = _codigo.text.replaceAll(RegExp(r'\D'), '');
+    if (codigo.length < 6) return setState(() => _error = 'Escribe el código completo que te llegó.');
+    _ocupar();
     try {
-      final t = await s.registroDeCorreo(_email, _codigo.text);
+      final r = await s.api.post('verificarCodigoCorreo', {'email': _email, 'codigo': codigo});
       if (!mounted) return;
-      setState(() {
-        _ocupado = false;
-        _registroToken = t;
-      });
-      _siguiente();
-    } on LoginFallido catch (x) {
-      if (mounted) {
+      if (r['noRegistrado'] == true) {
         setState(() {
           _ocupado = false;
-          _error = x.mensaje;
+          _registroToken = '${r['registroToken']}';
+          _idToken = null;
+          _reloj?.cancel();
         });
+        _siguiente();
+      } else if (r['valido'] == true) {
+        setState(() {
+          _ocupado = false;
+          _yaTieneCuenta = true;
+        });
+      } else {
+        _fallo('No se pudo verificar el código. Pide uno nuevo.');
       }
+    } on ApiException catch (x) {
+      _fallo(x.message);
     } catch (_) {
-      if (mounted) {
-        setState(() {
-          _ocupado = false;
-          _error = 'No se pudo verificar el código.';
-        });
-      }
+      _fallo('No se pudo verificar el código. Revisa tu conexión o pide uno nuevo.');
     }
   }
 
-  Map<String, Object?> _datos() => {
-    'nombre': _nombre.text.trim(),
-    'deporte': _deporte,
-    'pais': _pais,
-    'ciudad': _ciudad.text.trim(),
-    'zonaHoraria': _paises[_pais]?.$3 ?? 'America/Guayaquil',
-    'moneda': _monedaSimbolo,
-    'monedaCodigo': _monedaCodigo,
-    'modo': _avanzado ? 'pasos' : 'rapido',
-    if (_avanzado) ...{
-      'equipos': _equipos,
-      'cuota': {
-        'cobra': _cobra,
-        'monto': num.tryParse(_monto.text.replaceAll(',', '.')) ?? 0,
-        'igual': _cuotaIgual,
-        'dia': _vence,
-        'recargo': _recargo ? (num.tryParse(_recargoMonto.text.replaceAll(',', '.')) ?? 0) : 0,
-        'recargoTipo': _recargoTipo,
+  /// Volver a elegir correo sin salir del paso (el correo escrito se mantiene).
+  void _otroCorreo() {
+    _reloj?.cancel();
+    setState(() {
+      _codigoEnviado = false;
+      _yaTieneCuenta = false;
+      _idToken = null;
+      _registroToken = null;
+      _reenviarEn = 0;
+      _codigo.clear();
+      _error = null;
+    });
+  }
+
+  // ─── Crear ─────────────────────────────────────────────────────────────
+
+  String _fecha(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Map<String, Object?> _datos() {
+    final equipos = _equiposConNombre;
+    final nuevxs = equipos.any((e) => e.id == _nuevxsId) ? _nuevxsId : equipos.firstOrNull?.id;
+    final cobra = _cobra == true && _validar(_Paso.cuota) == null;
+    final vende = _vendeClase == true && _validar(_Paso.clase) == null;
+    final premiosOk = _validar(_Paso.premios) == null;
+    return {
+      'nombre': _nombre.text.trim(),
+      'deporte': _deporte,
+      'pais': _pais,
+      'ciudad': _ciudad.text.trim(),
+      'zonaHoraria': _zona,
+      'moneda': _monedaSimbolo,
+      'monedaCodigo': _monedaCodigo,
+      'modo': _avanzado ? 'pasos' : 'rapido',
+      if (_avanzado) ...{
+        if (equipos.isNotEmpty)
+          'equipos': [
+            for (final e in equipos) {'nombre': e.nombre.text.trim(), 'nuevxs': e.id == nuevxs, 'cuota': _numero(e.cuota.text)},
+          ],
+        'cuota': {
+          'cobra': cobra,
+          'monto': cobra ? (_numero(_monto.text) ?? 0) : 0,
+          'igual': _cuotaIgual || equipos.length < 2,
+          'dia': _vence,
+          'recargo': cobra && _recargo == true ? (_numero(_recargoMonto.text) ?? 0) : 0,
+          'recargoTipo': _recargoTipo,
+        },
+        'claseSuelta': {'vende': vende, 'precio': vende ? (_numero(_precioClase.text) ?? 0) : 0},
+        'medios': _medios,
+        'entrenamientos': _entrenamientos,
+        'cambiosEquipo': _cambiosEquipo == true,
+        'roles': _roles,
+        if (_usaPuntos != null)
+          'puntos': {
+            'usa': _usaPuntos,
+            'aTiempo': _puntosAsistencia,
+            'tarde': switch (_tarde) {
+              'igual' => _puntosAsistencia,
+              'nada' => 0,
+              _ => _puntosAsistencia / 2,
+            },
+          },
+        'premios': {
+          if (premiosOk && _premioPagoActivo && cobra) 'pago': _premioPago.json(),
+          'asistencia': [
+            if (premiosOk && _premioMesActivo) {'motivo': 'mes_completo', 'premio': _premioMes.json()},
+            if (premiosOk && _premioRachaActivo) {'motivo': 'racha', 'valor': _racha, 'premio': _premioRacha.json()},
+          ],
+        },
       },
-      'claseSuelta': {'vende': _vendeClase, 'precio': num.tryParse(_precioClase.text.replaceAll(',', '.')) ?? 0},
-      'medios': _medios,
-      'entrenamientos': _entrenamientos,
-      'cambiosEquipo': _cambiosEquipo,
-      'roles': _roles,
-      'premios': _premios && _cobra,
-    },
-    'perfil': {
-      'usuario': _usuario.text.trim(),
-      'nombreDerby': _derby.text.trim(),
-      'numeroDerby': _numero.text.trim(),
-      'pronombres': _pronombres.join(', '),
-      'roles': _misRoles.toList(),
-      if (_nacimiento != null)
-        'fechaNac': '${_nacimiento!.year}-${_nacimiento!.month.toString().padLeft(2, '0')}-${_nacimiento!.day.toString().padLeft(2, '0')}',
-    },
-  };
+      'perfil': {
+        'usuario': _usuario.text.trim(),
+        'nombreDerby': _derby.text.trim(),
+        'numeroDerby': _numeroDerby.text.trim(),
+        'pronombres': _pronombres.join(', '),
+        'roles': [
+          for (final r in _roles)
+            if (_misRoles.contains(r)) r,
+        ],
+        if (_nacimiento != null) 'fechaNac': _fecha(_nacimiento!),
+      },
+    };
+  }
 
   Future<void> _crear() async {
     final u = _usuario.text.trim();
     if (!RegExp(r"^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s'\-]{2,40}$").hasMatch(u)) {
       return setState(() => _error = 'Tu nombre de usuario solo puede tener letras y espacios.');
     }
-    if (_nacimiento == null) return setState(() => _error = 'Elige tu fecha de nacimiento.');
-    setState(() {
-      _ocupado = true;
-      _error = null;
-    });
+    if (_nacimiento == null) {
+      return setState(() {
+        _faltaNacimiento = true;
+        _error = 'Elige tu fecha de nacimiento.';
+      });
+    }
+    _ocupar();
     try {
+      // `datos` va como JSON: antes viajaba como texto de Dart y el servidor
+      // respondía «Faltan los datos de la liga» (2026-12-03).
       await s.crearLiga({
-        'datos': _datos(),
+        'datos': jsonEncode(_datos()),
         if (_idToken != null) 'idToken': _idToken else ...{'email': _email, 'registroToken': _registroToken},
       });
       await PrimerosPasos.activar();
@@ -391,27 +666,21 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       if (!mounted) return;
       await Navigator.of(context).pushReplacement(
         PageRouteBuilder(
-          transitionDuration: const Duration(milliseconds: 350),
+          transitionDuration: duracionAsistente,
           pageBuilder: (_, _, _) => _BienvenidaPivot(liga: _nombre.text.trim(), rapido: !_avanzado),
           transitionsBuilder: (_, a, _, h) => FadeTransition(opacity: a, child: h),
         ),
       );
     } on LoginFallido catch (x) {
-      if (mounted) {
-        setState(() {
-          _ocupado = false;
-          _error = x.mensaje;
-        });
-      }
+      _fallo(x.mensaje);
+    } on ApiException catch (x) {
+      _fallo(x.message);
     } catch (_) {
-      if (mounted) {
-        setState(() {
-          _ocupado = false;
-          _error = 'No se pudo crear la liga. Revisa tu conexión.';
-        });
-      }
+      _fallo('No se pudo crear la liga. Revisa tu conexión e inténtalo de nuevo.');
     }
   }
+
+  // ─── Pantalla ──────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
@@ -419,72 +688,101 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     final l = _pasos;
     final i = l.indexOf(_paso);
     final avanzadoActual = _pasosAvanzados.contains(_paso);
+    final botonPrincipal = _paso != _Paso.cuenta && _paso != _Paso.modo;
     return PopScope(
       canPop: i == 0,
       onPopInvokedWithResult: (hecho, _) {
-        if (!hecho) _atras();
+        if (!hecho && !_ocupado) _atras();
       },
       child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: _ocupado ? null : _atras),
-          title: const Text('Crea tu liga', style: TextStyle(fontWeight: FontWeight.w700)),
-          actions: [if (avanzadoActual) TextButton(onPressed: () => _ir(_Paso.resumen), child: const Text('Terminar ahora'))],
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(4),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: (i + 1) / l.length),
-              duration: const Duration(milliseconds: 300),
-              builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 4, backgroundColor: p.apagadoFondo, color: p.marca),
-            ),
-          ),
-        ),
-        // Mismo fondo que el inicio de sesión (QA 2026-11-18).
+        // Sin barra propia: el degradado se ve de arriba abajo (Victor, 2026-12-03).
         body: FondoDinamico(
           child: SafeArea(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 280),
-              transitionBuilder: (h, a) => FadeTransition(
-                opacity: a,
-                child: SlideTransition(
-                  position: Tween(begin: Offset(_adelante ? 0.06 : -0.06, 0), end: Offset.zero).animate(a),
-                  child: h,
-                ),
-              ),
-              child: KeyedSubtree(
-                key: ValueKey(_paso),
-                child: ListView(
-                  padding: EdgeInsets.fromLTRB(20, 20, 20, 24 + MediaQuery.paddingOf(context).bottom),
-                  children: [
-                    ..._contenido(context),
-                    AnimatedSize(
-                      duration: const Duration(milliseconds: 200),
-                      child: _error == null
-                          ? const SizedBox(width: double.infinity)
-                          : Padding(
-                              padding: const EdgeInsets.only(top: 14),
-                              child: Text(
-                                _error!,
-                                style: TextStyle(color: p.marcaTexto, fontWeight: FontWeight.w600),
-                              ),
-                            ),
-                    ),
-                    const SizedBox(height: 20),
-                    if (_paso != _Paso.cuenta && _paso != _Paso.modo)
-                      FilledButton(
-                        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                        onPressed: _ocupado ? null : (_paso == _Paso.perfil ? _crear : _siguiente),
-                        child: _ocupado
-                            ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: p.sobreMarca))
-                            : Text(switch (_paso) {
-                                _Paso.resumen => 'Todo bien, seguir con mi perfil',
-                                _Paso.perfil => 'Crear mi liga',
-                                _ => 'Siguiente',
-                              }),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 4, 8, 0),
+                  child: Row(
+                    children: [
+                      IconButton(tooltip: 'Atrás', icon: const Icon(Icons.arrow_back_rounded), onPressed: _ocupado ? null : _atras),
+                      Expanded(
+                        child: Text(
+                          'Crea tu liga',
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: p.texto),
+                        ),
                       ),
-                    if (avanzadoActual) TextButton(onPressed: _siguiente, child: const Text('Lo veo después')),
-                  ],
+                      AnimatedSwitcher(
+                        duration: duracionAsistente,
+                        child: avanzadoActual
+                            ? TextButton(key: const ValueKey('terminar'), onPressed: () => _ir(_Paso.resumen), child: const Text('Terminar ahora'))
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
+                  child: BarraEtapas(etapas: _etapas, actual: _etapa, avance: _avanceEtapa),
+                ),
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: duracionAsistente,
+                    switchInCurve: curvaAsistente,
+                    switchOutCurve: curvaAsistente,
+                    layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
+                    // Una sola animación para todo el asistente: el paso que
+                    // entra llega desde el lado hacia donde se avanza y el que
+                    // sale se va hacia el otro.
+                    transitionBuilder: (h, a) {
+                      final entra = h.key == ValueKey(_paso);
+                      final lado = (_adelante ? 1.0 : -1.0) * (entra ? 0.12 : -0.12);
+                      return FadeTransition(
+                        opacity: a,
+                        child: SlideTransition(
+                          position: Tween(begin: Offset(lado, 0), end: Offset.zero).animate(a),
+                          child: h,
+                        ),
+                      );
+                    },
+                    child: KeyedSubtree(
+                      key: ValueKey(_paso),
+                      child: ListView(
+                        padding: EdgeInsets.fromLTRB(20, 18, 20, 24 + MediaQuery.paddingOf(context).bottom),
+                        children: [
+                          ..._contenido(context),
+                          AnimatedSize(
+                            duration: duracionAsistente,
+                            curve: curvaAsistente,
+                            child: _error == null
+                                ? const SizedBox(width: double.infinity)
+                                : Padding(
+                                    padding: const EdgeInsets.only(top: 14),
+                                    child: Text(
+                                      _error!,
+                                      style: TextStyle(color: p.marcaTexto, fontWeight: FontWeight.w600),
+                                    ),
+                                  ),
+                          ),
+                          const SizedBox(height: 20),
+                          if (botonPrincipal)
+                            FilledButton(
+                              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                              onPressed: _ocupado ? null : (_paso == _Paso.perfil ? _crear : _siguiente),
+                              child: _ocupado
+                                  ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: p.sobreMarca))
+                                  : Text(switch (_paso) {
+                                      _Paso.resumen => 'Crear liga',
+                                      _Paso.perfil => 'Crear mi liga',
+                                      _ => 'Siguiente',
+                                    }),
+                            ),
+                          if (avanzadoActual) TextButton(onPressed: _ocupado ? null : _saltar, child: const Text('Lo veo después')),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -509,500 +807,864 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     );
   }
 
-  Widget _interruptor(String t, bool v, ValueChanged<bool> c, [String? sub]) => SwitchListTile(
-    contentPadding: EdgeInsets.zero,
-    title: Text(t, style: const TextStyle(fontWeight: FontWeight.w600)),
-    subtitle: sub == null ? null : Text(sub),
-    value: v,
-    onChanged: (x) => setState(() => c(x)),
-  );
-
   Widget _abrir(bool v, List<Widget> hijos) => AnimatedSize(
-    duration: const Duration(milliseconds: 220),
+    duration: duracionAsistente,
+    curve: curvaAsistente,
     alignment: Alignment.topCenter,
     child: v ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: hijos) : const SizedBox(width: double.infinity),
   );
 
-  TextField _numeroCampo(TextEditingController c, String etiqueta) => TextField(
+  TextField _montoCampo(TextEditingController c, String etiqueta, {String? sufijo, bool conMoneda = true}) => TextField(
     controller: c,
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-    decoration: InputDecoration(labelText: etiqueta, prefixText: '$_monedaSimbolo '),
+    onChanged: (_) {
+      if (_error != null) setState(() => _error = null);
+    },
+    decoration: InputDecoration(labelText: etiqueta, prefixText: conMoneda ? '$_monedaSimbolo ' : null, suffixText: sufijo),
   );
 
-  List<Widget> _contenido(BuildContext context) {
+  /// Pregunta de sí o no con opciones grandes.
+  List<Widget> _siNo(bool? valor, ValueChanged<bool> elegir, {required (IconData, String, String?) si, required (IconData, String, String?) no}) => [
+    OpcionGrande(icono: si.$1, titulo: si.$2, detalle: si.$3, elegida: valor == true, alTocar: () => setState(() => elegir(true))),
+    OpcionGrande(icono: no.$1, titulo: no.$2, detalle: no.$3, elegida: valor == false, alTocar: () => setState(() => elegir(false))),
+  ];
+
+  Widget _botonSecundario(String t, VoidCallback? f, {IconData? icono}) => OutlinedButton.icon(
+    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+    onPressed: f,
+    icon: icono == null ? const SizedBox.shrink() : Icon(icono),
+    label: Text(t, textAlign: TextAlign.center),
+  );
+
+  List<Widget> _contenido(BuildContext context) => switch (_paso) {
+    _Paso.cuenta => _pasoCuenta(),
+    _Paso.basico => _pasoBasico(),
+    _Paso.modo => _pasoModo(),
+    _Paso.equipos => _pasoEquipos(),
+    _Paso.cuota => _pasoCuota(),
+    _Paso.clase => _pasoClase(),
+    _Paso.medios => _pasoMedios(),
+    _Paso.entrenamientos => _pasoEntrenamientos(),
+    _Paso.asistencia => _pasoAsistencia(),
+    _Paso.roles => _pasoRoles(),
+    _Paso.premios => _pasoPremios(),
+    _Paso.resumen => _pasoResumen(),
+    _Paso.perfil => _pasoPerfil(),
+  };
+
+  List<Widget> _pasoCuenta() {
     final p = context.pivot;
-    switch (_paso) {
-      case _Paso.cuenta:
-        return [
-          _titulo('Primero, tu cuenta', 'Con ella entrarás a Pivot y quedarás como Pivot de tu liga.'),
-          if (kIsWeb)
-            Center(child: botonGoogleWeb() ?? const SizedBox.shrink())
-          else
-            FilledButton.icon(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-              onPressed: _ocupado ? null : _conGoogle,
-              icon: const Icon(Icons.account_circle_outlined),
-              label: const Text('Continuar con Google'),
-            ),
-          const SizedBox(height: 18),
-          Row(
+    if (_yaTieneCuenta) {
+      return [
+        _titulo('Este correo ya tiene una cuenta en Pivot', _email.isEmpty ? null : _email),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Expanded(child: Divider()),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Text('o con tu correo', style: TextStyle(color: p.textoSecundario)),
+              Icon(Icons.info_outline_rounded, color: p.sobreSuave),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Por ahora cada cuenta pertenece a una sola liga. Entra con esa cuenta o crea la liga con otro correo.',
+                  style: TextStyle(height: 1.4, color: p.sobreSuave),
+                ),
               ),
-              const Expanded(child: Divider()),
             ],
           ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _correo,
-            enabled: !_codigoEnviado,
-            keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(labelText: 'Correo'),
+        ),
+        const SizedBox(height: 18),
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          onPressed: () => Navigator.of(context).maybePop(),
+          child: const Text('Entrar con esa cuenta'),
+        ),
+        const SizedBox(height: 10),
+        _botonSecundario('Usar otro correo', _otroCorreo, icono: Icons.alternate_email_rounded),
+      ];
+    }
+    if (_cuentaLista) {
+      return [
+        _titulo('Tu cuenta está lista', 'Con ella entrarás a Pivot.'),
+        Material(
+          color: p.tarjeta,
+          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+          child: ListTile(
+            leading: Icon(Icons.verified_rounded, color: p.marcaTexto),
+            title: Text(_email.isEmpty ? 'Cuenta de Google' : _email, style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(_idToken != null ? 'Con Google' : 'Correo verificado'),
           ),
-          _abrir(_codigoEnviado, [
-            const SizedBox(height: 10),
-            Text('Te enviamos un código de 6 dígitos a $_email.', style: TextStyle(color: p.textoSecundario)),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _codigo,
-              keyboardType: TextInputType.number,
-              maxLength: 6,
-              decoration: const InputDecoration(labelText: 'Código', counterText: ''),
+        ),
+        const SizedBox(height: 18),
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          onPressed: _siguiente,
+          child: const Text('Siguiente'),
+        ),
+        const SizedBox(height: 10),
+        _botonSecundario('Usar otro correo', _otroCorreo, icono: Icons.alternate_email_rounded),
+      ];
+    }
+    return [
+      _titulo('Primero, tu cuenta', 'Con ella entrarás a Pivot y quedarás como Pivot de tu liga.'),
+      if (kIsWeb)
+        LayoutBuilder(
+          builder: (_, c) => Center(child: botonGoogleWeb(ancho: c.maxWidth) ?? const SizedBox.shrink()),
+        )
+      else
+        FilledButton.icon(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          onPressed: _ocupado ? null : _conGoogle,
+          icon: const Icon(Icons.account_circle_outlined),
+          label: const Text('Continuar con Google'),
+        ),
+      const SizedBox(height: 18),
+      Row(
+        children: [
+          const Expanded(child: Divider()),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Text('o con tu correo', style: TextStyle(color: p.textoSecundario)),
+          ),
+          const Expanded(child: Divider()),
+        ],
+      ),
+      const SizedBox(height: 14),
+      TextField(
+        controller: _correo,
+        enabled: !_codigoEnviado && !_ocupado,
+        keyboardType: TextInputType.emailAddress,
+        autocorrect: false,
+        onSubmitted: (_) => _enviarCodigo(),
+        decoration: const InputDecoration(labelText: 'Correo'),
+      ),
+      _abrir(_codigoEnviado, [
+        const SizedBox(height: 12),
+        Text('Te enviamos un código a $_email. Si no aparece, revisa la carpeta de spam.', style: TextStyle(height: 1.4, color: p.textoSecundario)),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _codigo,
+          keyboardType: TextInputType.number,
+          // El largo lo define Supabase (hoy 8 dígitos): se aceptan de 6 a 10.
+          maxLength: 10,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 22, letterSpacing: 4, fontWeight: FontWeight.w700),
+          onSubmitted: (_) => _verificarCodigo(),
+          decoration: const InputDecoration(labelText: 'Código', counterText: ''),
+        ),
+      ]),
+      const SizedBox(height: 14),
+      FilledButton(
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+        onPressed: _ocupado ? null : (_codigoEnviado ? _verificarCodigo : _enviarCodigo),
+        child: _ocupado
+            ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: p.sobreMarca))
+            : Text(_codigoEnviado ? 'Verificar código' : 'Enviarme un código'),
+      ),
+      _abrir(_codigoEnviado, [
+        const SizedBox(height: 10),
+        _botonSecundario(
+          _reenviarEn > 0 ? 'Reenviar código en $_reenviarEn s' : 'Reenviar código',
+          _ocupado || _reenviarEn > 0 ? null : () => _enviarCodigo(reenvio: true),
+          icono: Icons.refresh_rounded,
+        ),
+        const SizedBox(height: 10),
+        _botonSecundario('Usar otro correo', _ocupado ? null : _otroCorreo, icono: Icons.alternate_email_rounded),
+      ]),
+    ];
+  }
+
+  List<Widget> _pasoBasico() {
+    final p = context.pivot;
+    final pais = Paises.porCodigo(_pais);
+    final (monedaNombre, simbolo) = monedaInfo(_monedaCodigo);
+    return [
+      _titulo('Tu liga'),
+      TextField(
+        controller: _nombre,
+        textCapitalization: TextCapitalization.words,
+        onChanged: (_) {
+          _avisoRepetida = false;
+          if (_error != null) setState(() => _error = null);
+        },
+        decoration: const InputDecoration(labelText: 'Nombre de tu liga'),
+      ),
+      const SizedBox(height: 12),
+      DropdownButtonFormField<String>(
+        initialValue: _deporte,
+        decoration: const InputDecoration(labelText: 'Deporte'),
+        items: [
+          for (final d in _deportes)
+            DropdownMenuItem(
+              value: d.$1,
+              enabled: d.$1 == 'roller_derby',
+              child: Text(d.$1 == 'roller_derby' ? d.$2 : '${d.$2} · Próximamente', style: TextStyle(color: d.$1 == 'roller_derby' ? null : p.apagado)),
             ),
-          ]),
-          const SizedBox(height: 12),
-          OutlinedButton(
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-            onPressed: _ocupado ? null : (_codigoEnviado ? _verificarCodigo : _enviarCodigo),
-            child: Text(_codigoEnviado ? 'Verificar código' : 'Enviarme un código'),
+        ],
+        onChanged: (v) => setState(() => _deporte = v ?? 'roller_derby'),
+      ),
+      const SizedBox(height: 12),
+      // Todos los países, con la misma lista que Mi perfil › Identidad.
+      InkWell(
+        borderRadius: BorderRadius.circular(PivotRadios.chip),
+        onTap: () async {
+          final x = await elegirPais(context, paisEquipo: _pais, actual: pais, titulo: 'País de tu liga');
+          if (x != null && mounted) {
+            setState(() {
+              _pais = x.codigo;
+              _zona = zonaDePais(x.codigo);
+            });
+          }
+        },
+        child: InputDecorator(
+          decoration: const InputDecoration(labelText: 'País', suffixIcon: Icon(Icons.expand_more_rounded)),
+          child: Row(
+            children: [
+              BanderaPais(pais: pais, alto: 18),
+              const SizedBox(width: 10),
+              Expanded(child: Text(pais.nombre, overflow: TextOverflow.ellipsis)),
+            ],
           ),
-          if (_codigoEnviado) TextButton(onPressed: _ocupado ? null : () => setState(() => _codigoEnviado = false), child: const Text('Usar otro correo')),
-        ];
-      case _Paso.basico:
-        return [
-          _titulo('Tu liga'),
-          TextField(
-            controller: _nombre,
-            textCapitalization: TextCapitalization.words,
-            onChanged: (_) => _avisoRepetida = false,
-            decoration: const InputDecoration(labelText: 'Nombre de la liga', hintText: 'Ej. Quindes Volcánicos'),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _deporte,
-            decoration: const InputDecoration(labelText: 'Deporte'),
-            items: [
-              for (final d in _deportes)
-                DropdownMenuItem(
-                  value: d.$1,
-                  enabled: d.$1 == 'roller_derby',
-                  child: Text(d.$1 == 'roller_derby' ? d.$2 : '${d.$2} · Próximamente', style: TextStyle(color: d.$1 == 'roller_derby' ? null : p.apagado)),
+        ),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _ciudad,
+        textCapitalization: TextCapitalization.words,
+        decoration: const InputDecoration(labelText: 'Ciudad'),
+      ),
+      const SizedBox(height: 16),
+      BannerAyuda(
+        key: ValueKey('moneda-$_pais'),
+        titulo: 'Moneda $_monedaCodigo · Hora de ${etiquetaZona(_zona)}',
+        texto: 'Se eligen solas según el país de tu liga.',
+        pasos: [
+          (Icons.payments_outlined, 'Moneda: $monedaNombre ($simbolo). Es la que se usa en cuotas, clases y pagos.'),
+          (Icons.schedule_rounded, 'Hora: ${zonaLarga(_zona)}. Con ella se ven los entrenamientos y los avisos.'),
+          (Icons.settings_outlined, 'Puedes cambiarlas cuando quieras en Liga → Ajustes.'),
+        ],
+      ),
+    ];
+  }
+
+  static String zonaLarga(String z) => zonasHorarias[z] ?? etiquetaZona(z);
+
+  List<Widget> _pasoModo() => [
+    _titulo('¿Cómo quieres armarla?'),
+    TarjetaCamino(
+      icono: Icons.bolt_rounded,
+      titulo: 'Rápido',
+      texto: 'Tu liga quedará lista en pocos pasos y con ciertos valores por defecto. Cuando quieras, desde Ajustes podrás cambiar o agregar configuraciones que se adapten a tu liga.',
+      pasos: '2 pasos más: el resumen y tu perfil',
+      queSeCrea: [
+        (Icons.groups_outlined, 'Un equipo, «Equipo principal», donde entra la gente nueva.'),
+        (Icons.money_off_rounded, 'Sin cuota mensual ni clases sueltas, y sin formas de pago.'),
+        (Icons.event_busy_outlined, 'Sin entrenamientos: los creas después en el calendario.'),
+        (Icons.badge_outlined, 'Los roles de siempre: Jammer, Blocker, Pivot, equipo técnico, SO y NSO.'),
+        (Icons.star_outline_rounded, 'Asistencia con puntos (1 por asistencia) y premios apagados.'),
+        (Icons.swap_vert_rounded, 'Los cambios de equipo los revisa un Pivot.'),
+        (Icons.login_rounded, 'Se entra con Google o con un código por correo.'),
+      ],
+      alElegir: () {
+        setState(() => _avanzado = false);
+        _siguiente();
+      },
+    ),
+    TarjetaCamino(
+      icono: Icons.tune_rounded,
+      titulo: 'Paso a paso',
+      texto: 'Haz que Pivot se ajuste a tu liga hasta el último detalle.',
+      pasos: '8 preguntas cortas, más el resumen y tu perfil',
+      queSeCrea: [
+        (Icons.groups_outlined, 'Equipos y a cuál entra la gente nueva.'),
+        (Icons.payments_outlined, 'Cuota mensual, vencimiento y recargo.'),
+        (Icons.confirmation_number_outlined, 'Clases sueltas.'),
+        (Icons.account_balance_outlined, 'Formas de pago.'),
+        (Icons.event_repeat_rounded, 'Horarios de entrenamiento.'),
+        (Icons.star_outline_rounded, 'Puntos por asistencia y cambios de equipo.'),
+        (Icons.badge_outlined, 'Roles de jugadores y del personal de liga.'),
+        (Icons.emoji_events_outlined, 'Premios.'),
+        (Icons.skip_next_rounded, 'Puedes saltar cualquier pregunta o terminar cuando quieras.'),
+      ],
+      alElegir: () {
+        setState(() => _avanzado = true);
+        _siguiente();
+      },
+    ),
+  ];
+
+  List<Widget> _pasoEquipos() {
+    final p = context.pivot;
+    final conNombre = _equiposConNombre;
+    return [
+      _titulo('Tus equipos', 'Por ejemplo A, B, Principiantes o como se llamen los equipos de tu liga.'),
+      for (var i = 0; i < _equipos.length; i++)
+        Padding(
+          key: ValueKey('equipo-${_equipos[i].id}'),
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _equipos[i].nombre,
+                  textCapitalization: TextCapitalization.words,
+                  onChanged: (_) => setState(() => _error = null),
+                  decoration: InputDecoration(labelText: 'Nombre del equipo ${i + 1}'),
+                ),
+              ),
+              if (_equipos.length > 1)
+                IconButton(
+                  tooltip: 'Quitar',
+                  onPressed: () => setState(() {
+                    final e = _equipos.removeAt(i);
+                    WidgetsBinding.instance.addPostFrameCallback((_) => e.dispose());
+                  }),
+                  icon: const Icon(Icons.close_rounded),
                 ),
             ],
-            onChanged: (v) => setState(() => _deporte = v ?? 'roller_derby'),
           ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _pais,
-            decoration: const InputDecoration(labelText: 'País'),
-            items: [
-              for (final e in (_paises.entries.toList()..sort((a, b) => a.value.$1.compareTo(b.value.$1))))
-                DropdownMenuItem(value: e.key, child: Text(e.value.$1)),
+        ),
+      if (_equipos.length < 12)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => setState(() => _equipos.add(_Equipo(_sigId++))),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Agregar equipo'),
+          ),
+        ),
+      _abrir(conNombre.length > 1, [
+        const SizedBox(height: 10),
+        const PreguntaPaso('¿A qué equipo entra la gente nueva?'),
+        for (final e in conNombre)
+          OpcionGrande(
+            icono: Icons.login_rounded,
+            titulo: e.nombre.text.trim(),
+            elegida: e.id == _nuevxsId || (!conNombre.any((x) => x.id == _nuevxsId) && e == conNombre.first),
+            alTocar: () => setState(() => _nuevxsId = e.id),
+          ),
+      ]),
+      if (conNombre.length == 1) Text('La gente nueva entra a ${conNombre.first.nombre.text.trim()}.', style: TextStyle(color: p.textoSecundario)),
+    ];
+  }
+
+  List<Widget> _pasoCuota() {
+    final p = context.pivot;
+    final equipos = _equiposConNombre;
+    return [
+      _titulo('Cuota mensual'),
+      ..._siNo(_cobra, (v) => _cobra = v, si: (Icons.payments_outlined, 'Sí, cobramos cuota', null), no: (Icons.money_off_rounded, 'No cobramos cuota', null)),
+      _abrir(_cobra == true, [
+        const SizedBox(height: 6),
+        if (equipos.length > 1) ...[
+          SegmentedButton<bool>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: true, label: Text('Igual para todos')),
+              ButtonSegment(value: false, label: Text('Distinta por equipo')),
             ],
-            onChanged: (v) => setState(() => _pais = v ?? _pais),
+            selected: {_cuotaIgual},
+            onSelectionChanged: (v) => setState(() => _cuotaIgual = v.first),
           ),
           const SizedBox(height: 12),
-          TextField(
-            controller: _ciudad,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(labelText: 'Ciudad'),
+        ],
+        if (_cuotaIgual || equipos.length < 2)
+          _montoCampo(_monto, 'Cuánto es la cuota')
+        else
+          for (final e in equipos) Padding(padding: const EdgeInsets.only(bottom: 10), child: _montoCampo(e.cuota, 'Cuota de ${e.nombre.text.trim()}')),
+        const SizedBox(height: 8),
+        Contador(etiqueta: 'Vence el día', valor: _vence, min: 1, max: 28, alCambiar: (v) => setState(() => _vence = v)),
+        Text('de cada mes', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+        const PreguntaPaso('¿Hay recargo por pagar tarde?'),
+        ..._siNo(_recargo, (v) => _recargo = v, si: (Icons.more_time_rounded, 'Sí, hay recargo', null), no: (Icons.check_rounded, 'No hay recargo', null)),
+        _abrir(_recargo == true, [
+          const SizedBox(height: 6),
+          SegmentedButton<String>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: 'fijo', label: Text('Monto fijo')),
+              ButtonSegment(value: 'porcentaje', label: Text('Porcentaje')),
+            ],
+            selected: {_recargoTipo},
+            onSelectionChanged: (v) => setState(() => _recargoTipo = v.first),
           ),
           const SizedBox(height: 10),
-          Text(
-            'Moneda: $_monedaCodigo ($_monedaSimbolo) · Hora: ${_paises[_pais]?.$3.split('/').last.replaceAll('_', ' ')}. Puedes cambiarlas después en Liga → Ajustes.',
-            style: TextStyle(fontSize: 13, color: p.textoSecundario),
-          ),
-        ];
-      case _Paso.modo:
-        Widget opcion(bool avanzado, IconData i, String t, String d) => Padding(
-          padding: const EdgeInsets.only(bottom: 12),
+          _montoCampo(_recargoMonto, 'Recargo', sufijo: _recargoTipo == 'porcentaje' ? '%' : null, conMoneda: _recargoTipo == 'fijo'),
+        ]),
+      ]),
+    ];
+  }
+
+  List<Widget> _pasoClase() => [
+    _titulo('Clases sueltas'),
+    const PreguntaPaso('¿Se puede pagar por clase sin cuota mensual?'),
+    ..._siNo(
+      _vendeClase,
+      (v) => _vendeClase = v,
+      si: (Icons.confirmation_number_outlined, 'Sí, se puede pagar por clase', null),
+      no: (Icons.block_rounded, 'No, solo con cuota', null),
+    ),
+    _abrir(_vendeClase == true, [const SizedBox(height: 6), _montoCampo(_precioClase, 'Precio por clase')]),
+  ];
+
+  List<Widget> _pasoMedios() {
+    final p = context.pivot;
+    return [
+      _titulo('¿Cómo les pagan?', 'Aparecen al pagar una cuota o una clase. Los datos de cada cuenta se completan después en Ajustes.'),
+      for (var i = 0; i < _medios.length; i++)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
           child: Material(
             color: p.tarjeta,
             borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () {
-                setState(() => _avanzado = avanzado);
-                _siguiente();
-              },
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Row(
-                  children: [
-                    Icon(i, size: 30, color: p.marcaTexto),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            t,
-                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.texto),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(d, style: TextStyle(height: 1.35, color: p.textoSecundario)),
-                        ],
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right_rounded),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-        return [
-          _titulo('¿Cómo quieres armarla?'),
-          opcion(
-            false,
-            Icons.bolt_rounded,
-            'Rápido',
-            'Tu liga queda lista con valores por defecto. Después, desde Liga → Ajustes, ajustas equipos, cuotas y reglas cuando quieras.',
-          ),
-          opcion(
-            true,
-            Icons.tune_rounded,
-            'Paso a paso',
-            'Unas preguntas cortas sobre equipos, cuota, entrenamientos y más. Puedes saltar cualquiera o terminar cuando quieras.',
-          ),
-        ];
-      case _Paso.equipos:
-        return [
-          _titulo('Tus equipos', 'Por ejemplo A, B y principiantes. Marca a cuál entra la gente nueva.'),
-          for (var i = 0; i < _equipos.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: 'Aquí entra la gente nueva',
-                    icon: Icon(_equipos[i]['nuevxs'] == true ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded),
-                    onPressed: () => setState(() {
-                      for (final e in _equipos) {
-                        e['nuevxs'] = false;
-                      }
-                      _equipos[i]['nuevxs'] = true;
-                    }),
-                  ),
-                  Expanded(
-                    child: TextFormField(
-                      initialValue: '${_equipos[i]['nombre']}',
-                      textCapitalization: TextCapitalization.words,
-                      onChanged: (v) => _equipos[i]['nombre'] = v,
-                      decoration: InputDecoration(labelText: 'Equipo ${i + 1}', helperText: _equipos[i]['nuevxs'] == true ? 'Aquí entra la gente nueva' : null),
-                    ),
-                  ),
-                  if (_equipos.length > 1)
-                    IconButton(tooltip: 'Quitar', onPressed: () => setState(() => _equipos.removeAt(i)), icon: const Icon(Icons.close_rounded)),
-                ],
-              ),
-            ),
-          if (_equipos.length < 12)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () => setState(() => _equipos.add({'nombre': 'Equipo ${_equipos.length + 1}', 'nuevxs': false, 'cuota': ''})),
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('Agregar equipo'),
-              ),
-            ),
-        ];
-      case _Paso.cuota:
-        return [
-          _titulo('Cuota mensual'),
-          _interruptor('¿Cobran cuota mensual?', _cobra, (v) => _cobra = v),
-          _abrir(_cobra, [
-            if (_equipos.length > 1) _interruptor('La misma para todos los equipos', _cuotaIgual, (v) => _cuotaIgual = v),
-            const SizedBox(height: 6),
-            if (_cuotaIgual || _equipos.length < 2)
-              _numeroCampo(_monto, 'Cuánto es la cuota')
-            else
-              for (final e in _equipos)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: TextFormField(
-                    initialValue: '${e['cuota'] ?? ''}',
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    onChanged: (v) => e['cuota'] = v,
-                    decoration: InputDecoration(labelText: 'Cuota de ${e['nombre']}', prefixText: '$_monedaSimbolo '),
-                  ),
-                ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                const Expanded(
-                  child: Text('Vence el día', style: TextStyle(fontWeight: FontWeight.w600)),
-                ),
-                IconButton(onPressed: _vence <= 1 ? null : () => setState(() => _vence--), icon: const Icon(Icons.remove_rounded)),
-                Text('$_vence', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                IconButton(onPressed: _vence >= 28 ? null : () => setState(() => _vence++), icon: const Icon(Icons.add_rounded)),
-              ],
-            ),
-            Text('de cada mes', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
-            _interruptor('¿Cobran recargo por atraso?', _recargo, (v) => _recargo = v),
-            _abrir(_recargo, [
-              SegmentedButton<String>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: 'fijo', label: Text('Monto fijo')),
-                  ButtonSegment(value: 'porcentaje', label: Text('Porcentaje')),
-                ],
-                selected: {_recargoTipo},
-                onSelectionChanged: (v) => setState(() => _recargoTipo = v.first),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _recargoMonto,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(
-                  labelText: 'Recargo',
-                  prefixText: _recargoTipo == 'fijo' ? '$_monedaSimbolo ' : null,
-                  suffixText: _recargoTipo == 'porcentaje' ? '%' : null,
-                ),
-              ),
-            ]),
-          ]),
-        ];
-      case _Paso.clase:
-        return [
-          _titulo('Clases sueltas', 'Para quien no paga cuota o viene de vez en cuando.'),
-          _interruptor('¿Venden clases sueltas?', _vendeClase, (v) => _vendeClase = v, 'Se reservan y pagan desde la app.'),
-          _abrir(_vendeClase, [_numeroCampo(_precioClase, 'Precio por clase')]),
-        ];
-      case _Paso.medios:
-        return [
-          _titulo('¿Cómo les pagan?', 'Aparecen al pagar una cuota o una clase. Puedes agregar más datos después.'),
-          for (var i = 0; i < _medios.length; i++)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
+            child: ListTile(
               leading: Icon(switch (_medios[i]['tipo']) {
                 'efectivo' => Icons.payments_outlined,
-                'enlace' => Icons.link_rounded,
+                'billetera' => Icons.account_balance_wallet_outlined,
                 _ => Icons.account_balance_outlined,
+              }, color: p.marcaTexto),
+              title: Text('${_medios[i]['nombre']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(switch (_medios[i]['tipo']) {
+                'efectivo' => 'Efectivo',
+                'billetera' => 'Billetera virtual',
+                _ => 'Transferencia bancaria',
               }),
-              title: Text('${_medios[i]['nombre']}'),
-              subtitle: '${_medios[i]['enlace'] ?? ''}'.isEmpty ? null : Text('${_medios[i]['enlace']}'),
-              trailing: IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _medios.removeAt(i))),
+              trailing: IconButton(tooltip: 'Quitar', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _medios.removeAt(i))),
             ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final t in const [('transferencia', 'Transferencia'), ('efectivo', 'Efectivo'), ('enlace', 'Enlace de pago')])
-                ActionChip(avatar: const Icon(Icons.add_rounded, size: 18), label: Text(t.$2), onPressed: () => _nuevoMedio(t.$1, t.$2)),
-            ],
           ),
-        ];
-      case _Paso.entrenamientos:
-        return [
-          _titulo('Entrenamientos', 'Se crean solos en el calendario, todas las semanas.'),
-          for (var i = 0; i < _entrenamientos.length; i++)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.event_repeat_rounded),
-              title: Text((_entrenamientos[i]['dias'] as List).join(', ')),
-              subtitle: Text('${_entrenamientos[i]['inicia']} a ${_entrenamientos[i]['finaliza']} · ${_entrenamientos[i]['lugar']}'),
-              trailing: IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _entrenamientos.removeAt(i))),
+        ),
+      const SizedBox(height: 6),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          ActionChip(
+            avatar: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Transferencia bancaria'),
+            onPressed: () => _nuevoMedio('transferencia'),
+          ),
+          ActionChip(avatar: const Icon(Icons.add_rounded, size: 18), label: const Text('Billetera virtual'), onPressed: () => _nuevoMedio('billetera')),
+          if (!_medios.any((m) => m['tipo'] == 'efectivo'))
+            ActionChip(
+              avatar: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('Efectivo'),
+              onPressed: () => setState(() => _medios.add({'tipo': 'efectivo', 'nombre': 'Efectivo'})),
             ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(onPressed: _nuevoEntrenamiento, icon: const Icon(Icons.add_rounded), label: const Text('Agregar horario')),
-          ),
-        ];
-      case _Paso.asistencia:
-        return [
-          _titulo('Asistencia', 'Cada asistencia suma puntos y se ven en Estadísticas.'),
-          if (_equipos.length > 1)
-            _interruptor(
-              '¿Las personas cambian de equipo según cuánto vienen?',
-              _cambiosEquipo,
-              (v) => _cambiosEquipo = v,
-              'Cada mes se revisa y un Pivot aprueba los cambios.',
-            )
-          else
-            Text('Con un solo equipo no hay cambios de equipo. Si agregas más, lo activas en Liga → Ajustes.', style: TextStyle(color: p.textoSecundario)),
-        ];
-      case _Paso.roles:
-        return [
-          _titulo('Roles del equipo', 'Cada persona elige los suyos en su perfil. Agrega, cambia o quita los que quieras.'),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              // Coach es fijo: no se borra (Victor, 2026-11-17).
-              for (final r in _roles)
-                r == 'Coach'
-                    ? const InputChip(label: Text('Equipo técnico'), avatar: Icon(Icons.lock_outline_rounded, size: 16), onPressed: null)
-                    : InputChip(label: Text(r), onDeleted: () => setState(() => _roles.remove(r))),
-              ActionChip(avatar: const Icon(Icons.add_rounded, size: 18), label: const Text('Agregar'), onPressed: _nuevoRol),
-            ],
-          ),
-        ];
-      case _Paso.premios:
-        return [
-          _titulo('Premios', 'Pequeños empujones para que la gente pague y venga.'),
-          if (_cobra)
-            _interruptor('Premiar a quien paga a tiempo', _premios, (v) => _premios = v, 'Recibe un punto extra al pagar antes de la fecha límite.')
-          else
-            Text(
-              'Como no cobran cuota, no hay premio por pagar a tiempo. Las recompensas por asistencia se arman en Reglas.',
-              style: TextStyle(color: p.textoSecundario),
-            ),
-        ];
-      case _Paso.resumen:
-        Widget fila(String t, String v, _Paso destino) => ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(t, style: const TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text(v),
-          trailing: const Icon(Icons.edit_outlined, size: 18),
-          onTap: () => _ir(destino),
-        );
-        return [
-          _titulo('Revisa tu liga', 'Toca cualquier punto para cambiarlo.'),
-          fila(
-            'Liga',
-            [
-              _nombre.text.trim(),
-              _nombreDeporte(_deporte),
-              [_ciudad.text.trim(), _paises[_pais]?.$1].where((x) => (x ?? '').isNotEmpty).join(', '),
-            ].join(' · '),
-            _Paso.basico,
-          ),
-          fila('Camino', _avanzado ? 'Paso a paso' : 'Rápido, con valores por defecto', _Paso.modo),
-          if (_avanzado) ...[
-            fila('Equipos', _equipos.map((e) => '${e['nombre']}${e['nuevxs'] == true ? ' (nuevxs)' : ''}').join(', '), _Paso.equipos),
-            fila(
-              'Cuota',
-              !_cobra
-                  ? 'Sin cuota mensual'
-                  : '${_cuotaIgual || _equipos.length < 2 ? '$_monedaSimbolo ${_monto.text}' : 'Distinta por equipo'} · vence el $_vence${_recargo ? ' · recargo ${_recargoTipo == 'fijo' ? '$_monedaSimbolo ' : ''}${_recargoMonto.text}${_recargoTipo == 'porcentaje' ? ' %' : ''}' : ''}',
-              _Paso.cuota,
-            ),
-            fila('Clases sueltas', _vendeClase ? '$_monedaSimbolo ${_precioClase.text} por clase' : 'No', _Paso.clase),
-            fila('Medios de pago', _medios.isEmpty ? 'Los agregas después' : _medios.map((m) => '${m['nombre']}').join(', '), _Paso.medios),
-            fila('Entrenamientos', _entrenamientos.isEmpty ? 'Los creas después en el calendario' : '${_entrenamientos.length} horarios', _Paso.entrenamientos),
-            fila('Cambios de equipo', _cambiosEquipo ? 'Cada mes, aprobados por un Pivot' : 'No', _Paso.asistencia),
-            fila('Roles', _roles.map(nombreRol).join(', '), _Paso.roles),
-            fila('Premio por pagar a tiempo', _premios && _cobra ? 'Sí' : 'No', _Paso.premios),
-          ],
-        ];
-      case _Paso.perfil:
-        return [
-          _titulo('Ahora tú', 'Así te verá tu liga. Quedarás como Pivot.'),
-          TextField(
-            controller: _usuario,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(labelText: 'Nombre de usuario', helperText: 'Con él entras a Pivot. Solo letras y espacios.'),
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: _derby,
-            textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(labelText: _deporte == 'roller_derby' ? 'Nombre derby (opcional)' : 'Apodo (opcional)'),
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: _numero,
-            decoration: const InputDecoration(labelText: 'Número (opcional)'),
-          ),
-          const SizedBox(height: 14),
-          const Text('Pronombres', style: TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final x in const ['Ella', 'Él', 'Elle'])
-                FilterChip(
-                  label: Text(x),
-                  selected: _pronombres.contains(x),
-                  onSelected: (v) => setState(() => v ? _pronombres.add(x) : _pronombres.remove(x)),
-                ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          const Text('Tus roles', style: TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final r in _roles)
-                FilterChip(
-                  label: Text(nombreRol(r)),
-                  selected: _misRoles.contains(r),
-                  onSelected: (v) => setState(() => v ? _misRoles.add(r) : _misRoles.remove(r)),
-                ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.cake_outlined),
-            title: Text(_nacimiento == null ? 'Fecha de nacimiento' : '${_nacimiento!.day}/${_nacimiento!.month}/${_nacimiento!.year}'),
-            subtitle: const Text('Pivot es para mayores de 18 años.'),
-            onTap: () async {
-              final hoy = DateTime.now();
-              final d = await showDatePicker(
-                context: context,
-                initialDate: _nacimiento ?? DateTime(hoy.year - 25),
-                firstDate: DateTime(1920),
-                lastDate: DateTime(hoy.year - 18, hoy.month, hoy.day),
-              );
-              if (d != null) setState(() => _nacimiento = d);
-            },
-          ),
-        ];
-    }
+        ],
+      ),
+    ];
   }
 
-  Future<void> _nuevoMedio(String tipo, String etiqueta) async {
-    final nombre = TextEditingController(text: tipo == 'efectivo' ? 'Efectivo' : '');
-    final enlace = TextEditingController();
+  List<Widget> _pasoEntrenamientos() => [
+    _titulo('Entrenamientos', 'Se crean solos en el calendario, todas las semanas.'),
+    for (var i = 0; i < _entrenamientos.length; i++)
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.event_repeat_rounded),
+        title: Text((_entrenamientos[i]['dias'] as List).join(', ')),
+        subtitle: Text('${_entrenamientos[i]['inicia']} a ${_entrenamientos[i]['finaliza']} · ${_entrenamientos[i]['lugar']}'),
+        trailing: IconButton(tooltip: 'Quitar', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _entrenamientos.removeAt(i))),
+      ),
+    Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(onPressed: _nuevoEntrenamiento, icon: const Icon(Icons.add_rounded), label: const Text('Agregar horario')),
+    ),
+  ];
+
+  List<Widget> _pasoAsistencia() {
+    final p = context.pivot;
+    final equipos = _equiposConNombre;
+    return [
+      _titulo('Asistencia'),
+      const PreguntaPaso('¿Usan puntos por asistencia?', detalle: 'Cada asistencia suma puntos y se ven en Estadísticas.'),
+      ..._siNo(
+        _usaPuntos,
+        (v) => _usaPuntos = v,
+        si: (Icons.star_outline_rounded, 'Sí, usamos puntos', null),
+        no: (Icons.remove_circle_outline_rounded, 'No usamos puntos', null),
+      ),
+      _abrir(_usaPuntos == true, [
+        const SizedBox(height: 4),
+        Contador(etiqueta: 'Puntos por asistencia', valor: _puntosAsistencia, min: 1, max: 10, alCambiar: (v) => setState(() => _puntosAsistencia = v)),
+        const PreguntaPaso('¿Y si alguien llega tarde?'),
+        for (final (v, t) in [('igual', 'Suma los mismos puntos'), ('mitad', 'Suma la mitad'), ('nada', 'No suma puntos')])
+          OpcionGrande(icono: Icons.schedule_rounded, titulo: t, elegida: _tarde == v, alTocar: () => setState(() => _tarde = v)),
+      ]),
+      const SizedBox(height: 10),
+      const PreguntaPaso(
+        '¿La gente cambia de equipo según cuánto viene?',
+        detalle: 'Cada mes Pivot propone subir o bajar de equipo según la asistencia y un Pivot lo aprueba.',
+      ),
+      if (equipos.length > 1)
+        ..._siNo(
+          _cambiosEquipo,
+          (v) => _cambiosEquipo = v,
+          si: (Icons.swap_vert_rounded, 'Sí, cambian según su asistencia', null),
+          no: (Icons.lock_outline_rounded, 'No, cada quien se queda en su equipo', null),
+        )
+      else
+        Text(
+          'Con un solo equipo no hay cambios de equipo. Si agregas más, se activan en Liga → Ajustes.',
+          style: TextStyle(height: 1.4, color: p.textoSecundario),
+        ),
+    ];
+  }
+
+  List<Widget> _pasoRoles() {
+    final p = context.pivot;
+    return [
+      _titulo('Roles', 'Establece qué roles se usarán en la liga. Luego, en Ajustes, podrás agregar, editar o crear nuevos.'),
+      const PreguntaPaso('Roles de jugadores'),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final r in _rolesJugadores)
+            FilterChip(label: Text(r), selected: _jugadores.contains(r), onSelected: (v) => setState(() => v ? _jugadores.add(r) : _jugadores.remove(r))),
+        ],
+      ),
+      const SizedBox(height: 14),
+      const PreguntaPaso('Personal de liga'),
+      Container(
+        padding: const EdgeInsets.all(14),
+        margin: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.lock_outline_rounded, size: 20, color: p.sobreSuave),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    const TextSpan(
+                      text: 'Equipo técnico',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    const TextSpan(text: '\nEntrenadores (Coach) y bench. Siempre está y no se puede quitar.'),
+                  ],
+                  style: TextStyle(height: 1.4, color: p.sobreSuave),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final r in _rolesPersonal)
+            FilterChip(label: Text(r), selected: _personal.contains(r), onSelected: (v) => setState(() => v ? _personal.add(r) : _personal.remove(r))),
+          for (final r in _otrosRoles) InputChip(label: Text(r), onDeleted: () => setState(() => _otrosRoles.remove(r))),
+          ActionChip(avatar: const Icon(Icons.add_rounded, size: 18), label: const Text('Otro'), onPressed: _nuevoRol),
+        ],
+      ),
+    ];
+  }
+
+  /// Qué se recibe por un premio (puntos, clase gratis, saldo a favor…).
+  Widget _editorPremio(_Premio x, {bool conMensualidad = false}) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilterChip(label: const Text('Puntos extra'), selected: x.puntos, onSelected: (v) => setState(() => x.puntos = v)),
+              FilterChip(label: const Text('Clase gratis'), selected: x.claseGratis, onSelected: (v) => setState(() => x.claseGratis = v)),
+              FilterChip(label: const Text('Saldo a favor'), selected: x.saldo, onSelected: (v) => setState(() => x.saldo = v)),
+              if (conMensualidad)
+                FilterChip(label: const Text('Mensualidad gratis'), selected: x.mensualidad, onSelected: (v) => setState(() => x.mensualidad = v)),
+            ],
+          ),
+          _abrir(x.puntos, [
+            const SizedBox(height: 4),
+            Contador(etiqueta: 'Puntos extra', valor: x.cuantosPuntos, min: 1, max: 10, alCambiar: (v) => setState(() => x.cuantosPuntos = v)),
+          ]),
+          _abrir(x.saldo, [const SizedBox(height: 8), _montoCampo(x.monto, 'Saldo a favor (descuento en su próximo pago)')]),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _pasoPremios() {
+    final p = context.pivot;
+    final cobra = _cobra == true;
+    return [
+      _titulo('Premios', 'Pequeños empujones para que la gente pague y venga. Elige por qué se premia y qué se recibe.'),
+      OpcionGrande(
+        icono: Icons.event_available_outlined,
+        titulo: 'Pagar a tiempo',
+        detalle: cobra ? 'Al pagar la cuota hasta el día $_vence.' : 'Solo si cobran cuota mensual.',
+        elegida: cobra && _premioPagoActivo,
+        habilitada: cobra,
+        alTocar: () => setState(() => _premioPagoActivo = !_premioPagoActivo),
+      ),
+      _abrir(cobra && _premioPagoActivo, [_editorPremio(_premioPago)]),
+      OpcionGrande(
+        icono: Icons.calendar_month_outlined,
+        titulo: 'Asistencia completa del mes',
+        detalle: 'Venir a todos los entrenamientos del mes.',
+        elegida: _premioMesActivo,
+        alTocar: () => setState(() => _premioMesActivo = !_premioMesActivo),
+      ),
+      _abrir(_premioMesActivo, [_editorPremio(_premioMes, conMensualidad: cobra)]),
+      OpcionGrande(
+        icono: Icons.local_fire_department_outlined,
+        titulo: 'Racha de asistencias',
+        detalle: 'Venir $_racha veces seguidas.',
+        elegida: _premioRachaActivo,
+        alTocar: () => setState(() => _premioRachaActivo = !_premioRachaActivo),
+      ),
+      _abrir(_premioRachaActivo, [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Contador(etiqueta: 'Asistencias seguidas', valor: _racha, min: 2, max: 60, alCambiar: (v) => setState(() => _racha = v)),
+        ),
+        _editorPremio(_premioRacha, conMensualidad: cobra),
+      ]),
+      OpcionGrande(icono: Icons.task_alt_rounded, titulo: 'Tareas cumplidas', detalle: 'Próximamente.', elegida: false, habilitada: false, alTocar: () {}),
+      Text('Los premios se pueden cambiar o sumar después en Liga → Ajustes → Recompensas.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+    ];
+  }
+
+  // ─── Resumen ───────────────────────────────────────────────────────────
+
+  String _plata(String t) => '$_monedaSimbolo ${t.trim()}';
+
+  /// Cambiar algo del resumen; si es del paso a paso, se pasa a ese camino.
+  void _editar(_Paso p) {
+    if (_pasosAvanzados.contains(p) && !_avanzado) setState(() => _avanzado = true);
+    _ir(p);
+  }
+
+  String get _textoEquipos {
+    final n = _avanzado ? _equiposConNombre : <_Equipo>[];
+    if (n.isEmpty) return 'Equipo principal. Ahí entra la gente nueva.';
+    final nuevo = n.firstWhere((e) => e.id == _nuevxsId, orElse: () => n.first).nombre.text.trim();
+    return '${n.map((e) => e.nombre.text.trim()).join(', ')}. La gente nueva entra a $nuevo.';
+  }
+
+  String get _textoCuota {
+    if (!_avanzado || _cobra != true || _validar(_Paso.cuota) != null) return 'Sin cuota mensual.';
+    final n = _equiposConNombre;
+    final cuanto = _cuotaIgual || n.length < 2 ? '${_plata(_monto.text)} al mes' : n.map((e) => '${e.nombre.text.trim()}: ${_plata(e.cuota.text)}').join(' · ');
+    final recargo = _recargo == true
+        ? 'Si se paga tarde, recargo de ${_recargoTipo == 'fijo' ? _plata(_recargoMonto.text) : '${_recargoMonto.text.trim()} %'}.'
+        : 'Sin recargo por pagar tarde.';
+    return '$cuanto, vence el día $_vence de cada mes. $recargo';
+  }
+
+  String get _textoPuntos {
+    if (!_avanzado || _usaPuntos == null) return '1 punto por asistencia; llegar tarde suma medio punto.';
+    if (_usaPuntos == false) return 'Sin puntos por asistencia.';
+    final tarde = switch (_tarde) {
+      'igual' => 'llegar tarde suma lo mismo',
+      'nada' => 'llegar tarde no suma',
+      _ => 'llegar tarde suma la mitad',
+    };
+    return '$_puntosAsistencia ${_puntosAsistencia == 1 ? 'punto' : 'puntos'} por asistencia; $tarde.';
+  }
+
+  String get _textoPremios {
+    if (!_avanzado || _validar(_Paso.premios) != null) return 'Apagados. Se activan en Liga → Ajustes → Recompensas.';
+    final l = [
+      if (_premioPagoActivo && _cobra == true) 'Pagar a tiempo: ${_premioPago.texto(_monedaSimbolo)}',
+      if (_premioMesActivo) 'Asistencia completa del mes: ${_premioMes.texto(_monedaSimbolo)}',
+      if (_premioRachaActivo) '$_racha asistencias seguidas: ${_premioRacha.texto(_monedaSimbolo)}',
+    ];
+    return l.isEmpty ? 'Apagados. Se activan en Liga → Ajustes → Recompensas.' : l.join('\n');
+  }
+
+  List<Widget> _pasoResumen() {
+    final pais = Paises.porCodigo(_pais);
+    final (monedaNombre, simbolo) = monedaInfo(_monedaCodigo);
+    final medios = _avanzado ? _medios : const <Map<String, dynamic>>[];
+    final entrenamientos = _avanzado ? _entrenamientos : const <Map<String, dynamic>>[];
+    return [
+      _titulo('Termina de crear tu liga', 'Revisa cada dato; toca el lápiz para cambiarlo.'),
+      FilaResumen(titulo: 'Nombre', valor: _nombre.text.trim(), alEditar: () => _ir(_Paso.basico)),
+      FilaResumen(titulo: 'Deporte', valor: _nombreDeporte(_deporte), alEditar: () => _ir(_Paso.basico)),
+      FilaResumen(titulo: 'País y ciudad', valor: [_ciudad.text.trim(), pais.nombre].where((x) => x.isNotEmpty).join(', '), alEditar: () => _ir(_Paso.basico)),
+      FilaResumen(titulo: 'Moneda y hora', valor: '$monedaNombre ($simbolo) · ${etiquetaZona(_zona)}', alEditar: () => _ir(_Paso.basico)),
+      FilaResumen(titulo: 'Cómo se arma', valor: _avanzado ? 'Paso a paso' : 'Rápido, con valores por defecto', alEditar: () => _ir(_Paso.modo)),
+      FilaResumen(titulo: 'Equipos', valor: _textoEquipos, alEditar: () => _editar(_Paso.equipos)),
+      FilaResumen(titulo: 'Cuota mensual', valor: _textoCuota, alEditar: () => _editar(_Paso.cuota)),
+      FilaResumen(
+        titulo: 'Clases sueltas',
+        valor: _avanzado && _vendeClase == true && _validar(_Paso.clase) == null ? '${_plata(_precioClase.text)} por clase.' : 'No se vende clase suelta.',
+        alEditar: () => _editar(_Paso.clase),
+      ),
+      FilaResumen(
+        titulo: 'Formas de pago',
+        valor: medios.isEmpty ? 'Ninguna por ahora. Se agregan en Liga → Ajustes → Pagos.' : medios.map((m) => '${m['nombre']}').join(', '),
+        alEditar: () => _editar(_Paso.medios),
+      ),
+      FilaResumen(
+        titulo: 'Entrenamientos',
+        valor: entrenamientos.isEmpty
+            ? 'Ninguno por ahora. Se crean en el calendario.'
+            : entrenamientos.map((e) => '${(e['dias'] as List).join(', ')} de ${e['inicia']} a ${e['finaliza']}').join('\n'),
+        alEditar: () => _editar(_Paso.entrenamientos),
+      ),
+      FilaResumen(titulo: 'Puntos por asistencia', valor: _textoPuntos, alEditar: () => _editar(_Paso.asistencia)),
+      FilaResumen(
+        titulo: 'Cambios de equipo',
+        valor: _avanzado && _cambiosEquipo == true
+            ? 'Cada mes Pivot propone subir o bajar de equipo según la asistencia y un Pivot lo aprueba.'
+            : 'Un Pivot revisa cada cambio de equipo; nada se aplica solo.',
+        alEditar: () => _editar(_Paso.asistencia),
+      ),
+      FilaResumen(titulo: 'Roles', valor: _roles.map((r) => r == 'Coach' ? 'Coach (equipo técnico)' : r).join(', '), alEditar: () => _editar(_Paso.roles)),
+      FilaResumen(titulo: 'Premios', valor: _textoPremios, alEditar: () => _editar(_Paso.premios)),
+      const FilaResumen(titulo: 'Inicio de sesión', valor: 'Con Google o con un código por correo.'),
+      const FilaResumen(titulo: 'Solicitudes para ser Pivot', valor: 'Se aprueban automáticamente. Se cambia en Liga → Ajustes.'),
+      FilaResumen(
+        titulo: 'Atención médica',
+        valor: _pais == 'EC'
+            ? 'Lista de Ecuador: MSP, IESS y seguros privados (Saludsa, Ecuasanitas, Humana y otros).'
+            : 'Lista básica: sistema público de salud o seguro privado. Se completa en Liga → Ajustes.',
+      ),
+    ];
+  }
+
+  List<Widget> _pasoPerfil() {
+    final p = context.pivot;
+    return [
+      _titulo('Tu perfil'),
+      const BannerAyuda(
+        titulo: 'Al crear tu cuenta serás Pivot de tu liga',
+        texto: 'Pivot es quien organiza la liga en la app, con todos los permisos.',
+        pasos: [
+          (Icons.tune_rounded, 'Configura cuotas, reglas, equipos y entrenamientos.'),
+          (Icons.fact_check_outlined, 'Aprueba pagos, inscripciones y cambios de equipo.'),
+          (Icons.group_add_outlined, 'Suma más Pivots y reparte las áreas: finanzas, asistencia, equipamiento…'),
+          (Icons.person_outline_rounded, 'También es parte de la liga: tiene su perfil, sus roles y su asistencia.'),
+        ],
+      ),
+      TextField(
+        controller: _usuario,
+        textCapitalization: TextCapitalization.words,
+        decoration: const InputDecoration(labelText: 'Nombre de usuario', helperText: 'Con él entras a Pivot. Solo letras y espacios.'),
+      ),
+      const SizedBox(height: 10),
+      TextField(
+        controller: _derby,
+        textCapitalization: TextCapitalization.words,
+        decoration: InputDecoration(labelText: _deporte == 'roller_derby' ? 'Nombre derby (opcional)' : 'Apodo (opcional)'),
+      ),
+      const SizedBox(height: 10),
+      TextField(
+        controller: _numeroDerby,
+        decoration: const InputDecoration(labelText: 'Número (opcional)'),
+      ),
+      const SizedBox(height: 14),
+      Material(
+        color: p.tarjeta,
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          leading: Icon(Icons.cake_outlined, color: _faltaNacimiento && _nacimiento == null ? p.marcaTexto : null),
+          title: Text(
+            _nacimiento == null ? 'Fecha de nacimiento' : '${_nacimiento!.day}/${_nacimiento!.month}/${_nacimiento!.year}',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          subtitle: Text(
+            'Obligatoria. Pivot es para mayores de 18 años.',
+            style: TextStyle(color: _faltaNacimiento && _nacimiento == null ? p.marcaTexto : null),
+          ),
+          trailing: const Icon(Icons.edit_calendar_outlined),
+          onTap: () async {
+            final hoy = DateTime.now();
+            final d = await showDatePicker(
+              context: context,
+              initialDate: _nacimiento ?? DateTime(hoy.year - 25),
+              firstDate: DateTime(1920),
+              lastDate: DateTime(hoy.year - 18, hoy.month, hoy.day),
+            );
+            if (d != null && mounted) {
+              setState(() {
+                _nacimiento = d;
+                _error = null;
+              });
+            }
+          },
+        ),
+      ),
+      const SizedBox(height: 14),
+      const PreguntaPaso('Pronombres'),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final x in const ['Ella', 'Él', 'Elle'])
+            FilterChip(label: Text(x), selected: _pronombres.contains(x), onSelected: (v) => setState(() => v ? _pronombres.add(x) : _pronombres.remove(x))),
+        ],
+      ),
+      const SizedBox(height: 14),
+      const PreguntaPaso('Tus roles'),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final r in _roles)
+            FilterChip(label: Text(r), selected: _misRoles.contains(r), onSelected: (v) => setState(() => v ? _misRoles.add(r) : _misRoles.remove(r))),
+        ],
+      ),
+    ];
+  }
+
+  // ─── Formularios ───────────────────────────────────────────────────────
+
+  Widget _tituloFormulario(String t) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: Text(t, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+  );
+
+  Future<void> _nuevoMedio(String tipo) async {
+    final nombre = TextEditingController();
+    final billetera = tipo == 'billetera';
     final ok = await abrirFormulario<bool>(
       context,
       builder: (c) => Padding(
-        padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.viewInsetsOf(c).bottom),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            _tituloFormulario(billetera ? 'Billetera virtual' : 'Transferencia bancaria'),
             TextField(
               controller: nombre,
               autofocus: true,
-              decoration: InputDecoration(labelText: tipo == 'transferencia' ? 'Banco o cuenta' : 'Nombre', hintText: etiqueta),
-            ),
-            if (tipo == 'enlace') ...[
-              const SizedBox(height: 10),
-              TextField(
-                controller: enlace,
-                keyboardType: TextInputType.url,
-                decoration: const InputDecoration(labelText: 'Enlace'),
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(
+                labelText: billetera ? 'Nombre de la billetera' : 'Nombre del banco',
+                hintText: billetera ? 'Por ejemplo, Deuna' : null,
+                helperText: 'El número de cuenta y los demás datos se completan después en Ajustes.',
+                helperMaxLines: 2,
               ),
-            ],
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(onPressed: () => Navigator.of(c).pop(true), child: const Text('Agregar')),
+            ),
+            const SizedBox(height: 16),
+            ValueListenableBuilder(
+              valueListenable: nombre,
+              builder: (_, v, _) => FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                onPressed: v.text.trim().isEmpty ? null : () => Navigator.of(c).pop(true),
+                child: const Text('Agregar'),
+              ),
             ),
           ],
         ),
       ),
     );
-    if (ok == true && nombre.text.trim().isNotEmpty) {
-      setState(() => _medios.add({'tipo': tipo, 'nombre': nombre.text.trim(), 'enlace': enlace.text.trim()}));
+    if (ok == true && nombre.text.trim().isNotEmpty && mounted) {
+      setState(() => _medios.add({'tipo': tipo, 'nombre': nombre.text.trim()}));
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) => nombre.dispose());
   }
 
   Future<void> _nuevoEntrenamiento() async {
@@ -1015,11 +1677,12 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => Padding(
-          padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.viewInsetsOf(c).bottom),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              _tituloFormulario('Horario de entrenamiento'),
               const Text('Días', style: TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               Wrap(
@@ -1070,7 +1733,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         ),
       ),
     );
-    if (ok == true && dias.isNotEmpty) {
+    if (ok == true && dias.isNotEmpty && mounted) {
       setState(
         () => _entrenamientos.add({
           'dias': [
@@ -1083,23 +1746,42 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         }),
       );
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) => lugar.dispose());
   }
 
   Future<void> _nuevoRol() async {
     final c = TextEditingController();
-    final r = await showDialog<String>(
-      context: context,
-      builder: (d) => AlertDialog(
-        scrollable: true,
-        title: const Text('Nuevo rol'),
-        content: TextField(controller: c, autofocus: true, textCapitalization: TextCapitalization.sentences),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(d).pop(), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.of(d).pop(c.text.trim()), child: const Text('Agregar')),
-        ],
+    final r = await abrirFormulario<String>(
+      context,
+      builder: (f) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _tituloFormulario('Otro rol del personal de liga'),
+            TextField(
+              controller: c,
+              autofocus: true,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(labelText: 'Nombre del rol'),
+            ),
+            const SizedBox(height: 16),
+            ValueListenableBuilder(
+              valueListenable: c,
+              builder: (_, v, _) => FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                onPressed: v.text.trim().isEmpty ? null : () => Navigator.of(f).pop(v.text.trim()),
+                child: const Text('Agregar'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
-    if (r != null && r.isNotEmpty && !_roles.contains(r)) setState(() => _roles.add(r));
+    if (r != null && r.isNotEmpty && !_roles.any((x) => x.toLowerCase() == r.toLowerCase()) && mounted) {
+      setState(() => _otrosRoles.add(r.length > 30 ? r.substring(0, 30) : r));
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => c.dispose());
   }
 }
 
@@ -1126,7 +1808,7 @@ class _BienvenidaPivotState extends State<_BienvenidaPivot> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     final tarjetas = <(IconData, String, String)>[
-      (Icons.celebration_rounded, '¡${widget.liga} ya está en Pivot!', 'Eres su Pivot: quien organiza la liga en la app, con todos los permisos.'),
+      (Icons.celebration_rounded, '¡${widget.liga} ya está en Pivot!', 'Ahora eres Pivot: organizas la liga en la app, con todos los permisos.'),
       (
         Icons.settings_rounded,
         'Todo se cambia en Liga → Ajustes',

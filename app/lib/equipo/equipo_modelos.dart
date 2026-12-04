@@ -65,6 +65,12 @@ class Integrante {
   /// Personal de liga (Victor, 2026-11-27): no juega, sin cuota ni puntos.
   bool get personalLiga => m['personalLiga'] == true;
 
+  /// Funciones del equipo técnico (mismas que `ROLES_TECNICOS` del servidor).
+  static const rolesTecnicos = ['Coach', 'Bench'];
+
+  /// Sus funciones técnicas («Coach», «Bench»), en el orden de sus roles.
+  List<String> get funcionesTecnicas => roles.where(rolesTecnicos.contains).toList();
+
   /// "Personal de liga · NSO" con su función, si la tiene.
   String get etiquetaPersonal {
     final f = roles.where((r) => const ['Bench', 'Coach', 'NSO', 'SO'].contains(r)).toList();

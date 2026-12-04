@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../core/tema.dart';
+import '../equipo/funciones_tecnicas.dart';
 import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import '../sesion/sesion.dart';
 import 'coach_screen.dart' show NombrarCoachScreen, elegirEquiposCoach, errorCoach;
@@ -138,10 +139,10 @@ class _EquipoTecnicoSeccionState extends State<EquipoTecnicoSeccion> {
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 250),
           child: l == null
-              ? const SizedBox(key: ValueKey('c'), height: 168)
+              ? const SizedBox(key: ValueKey('c'), height: 184)
               : SizedBox(
                   key: const ValueKey('l'),
-                  height: 168,
+                  height: 184,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     clipBehavior: Clip.none,
@@ -190,6 +191,11 @@ class _EquipoTecnicoSeccionState extends State<EquipoTecnicoSeccion> {
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
                                   ),
+                                  // Sus funciones técnicas (Victor, 2026-12-03).
+                                  if (!pendiente) ...[
+                                    const SizedBox(height: 4),
+                                    PillsFunciones(funciones: [for (final f in (c['funciones'] as List? ?? const [])) '$f'], siempre: true),
+                                  ],
                                   const SizedBox(height: 2),
                                   Text(
                                     pendiente ? 'Pidió sumarse' : (equipos.isEmpty ? 'Todos los equipos' : equipos.join(' · ')),

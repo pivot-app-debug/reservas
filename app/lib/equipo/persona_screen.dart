@@ -474,74 +474,9 @@ class _AdministracionState extends State<_Administracion> {
 
   Future<void> _noPagaMes() async {
     final p = widget.p;
-    final mes = await showModalBottomSheet<DateTime>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (hoja) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('¿Qué mes no paga ${p.nombreMostrar}?', style: Theme.of(hoja).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-            ),
-            // Últimos 6 meses, este y los próximos 6 (Victor, 2026-11-21), con su
-            // estado: un mes pagado no se puede elegir (2026-11-22).
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-              child: FutureBuilder<Map<String, String>>(
-                future: widget.repo.mesesCuota(p),
-                builder: (hoja, f) {
-                  if (f.connectionState != ConnectionState.done) {
-                    return const Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Center(child: CircularProgressIndicator()),
-                    );
-                  }
-                  final estados = f.data ?? const {};
-                  String clave(DateTime m) => '${m.year}-${m.month.toString().padLeft(2, '0')}';
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (f.hasError)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Text('No se pudo ver qué meses tiene pagados.', style: TextStyle(color: hoja.pivot.textoSecundario)),
-                        ),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final m in RegistrarPagoScreen.meses())
-                            switch (estados[clave(m)]) {
-                              'pagado' => ActionChip(
-                                avatar: const Icon(Icons.check_rounded, size: 18),
-                                label: Text('${Fechas.mesAnio(m)} · Pagado'),
-                                onPressed: null,
-                              ),
-                              'no_paga' => ActionChip(
-                                avatar: const Icon(Icons.event_busy_outlined, size: 18),
-                                label: Text('${Fechas.mesAnio(m)} · No paga'),
-                                onPressed: null,
-                              ),
-                              final e => ActionChip(
-                                label: Text(e == 'en_revision' ? '${Fechas.mesAnio(m)} · En revisión' : Fechas.mesAnio(m)),
-                                onPressed: () => Navigator.of(hoja).pop(m),
-                              ),
-                            },
-                        ],
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    // Subsección en vez de panel (QA Victor, 2026-12-03): en el teléfono los
+    // meses de abajo quedaban fuera de vista.
+    final mes = await SubAjustes.abrir<DateTime>(context, _NoPagaMesScreen(repo: widget.repo, p: p));
     if (mes == null || !mounted) return;
     if (!await _confirmar(
       '¿No paga ${Fechas.mes(mes)} ${mes.year}?',
@@ -1114,6 +1049,74 @@ class _ResumenStats extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Elegir el mes que no paga (QA Victor, 2026-12-03): subsección con scroll.
+/// Últimos 6 meses, este y los próximos 6, con su estado: un mes pagado no se
+/// puede elegir.
+class _NoPagaMesScreen extends StatelessWidget {
+  const _NoPagaMesScreen({required this.repo, required this.p});
+  final EquipoRepo repo;
+  final Integrante p;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pivot;
+    String clave(DateTime m) => '${m.year}-${m.month.toString().padLeft(2, '0')}';
+    return Scaffold(
+      appBar: AppBar(title: const Text('No paga un mes')),
+      body: SafeArea(
+        child: FutureBuilder<Map<String, String>>(
+          future: repo.mesesCuota(p),
+          builder: (context, f) {
+            if (f.connectionState != ConnectionState.done) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final estados = f.data ?? const {};
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+              children: [
+                Text('¿Qué mes no paga ${p.nombreMostrar}?', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Text('Los meses pagados no se pueden elegir.', style: TextStyle(color: pal.textoSecundario)),
+                if (f.hasError)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text('No se pudo ver qué meses tiene pagados.', style: TextStyle(color: pal.textoSecundario)),
+                  ),
+                const SizedBox(height: 8),
+                for (final m in RegistrarPagoScreen.meses())
+                  switch (estados[clave(m)]) {
+                    'pagado' => ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      enabled: false,
+                      leading: const Icon(Icons.check_rounded),
+                      title: Text(Fechas.mesAnio(m)),
+                      subtitle: const Text('Pagado'),
+                    ),
+                    'no_paga' => ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      enabled: false,
+                      leading: const Icon(Icons.event_busy_outlined),
+                      title: Text(Fechas.mesAnio(m)),
+                      subtitle: const Text('No paga'),
+                    ),
+                    final e => ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.calendar_month_outlined, color: pal.marcaTexto),
+                      title: Text(Fechas.mesAnio(m)),
+                      subtitle: e == 'en_revision' ? const Text('En revisión') : null,
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => Navigator.of(context).pop(m),
+                    ),
+                  },
+              ],
+            );
+          },
         ),
       ),
     );

@@ -23,6 +23,7 @@ class BuscadorEquipo {
     'jammer': 'Jammer',
     'blocker': 'Blocker',
     'bloqueador': 'Blocker',
+    'pivot': 'Pivot',
     'coach': 'Coach',
     'entrenador': 'Coach',
     'bench': 'Bench',
@@ -160,6 +161,12 @@ class BuscadorEquipo {
     final rol = _roles[s] ?? _roles[t];
     if (rol != null) return p.roles.contains(rol) ? (p.roles.join(' · '), sinOrden) : null;
     if (s == 'rol') return p.roles.isEmpty ? null : (p.roles.join(' · '), sinOrden);
+    // Equipo técnico (Victor, 2026-12-03): coaches aprobadxs y quien tiene
+    // una función técnica (Coach, Bench).
+    if (s == 'tecnico') {
+      final f = p.funcionesTecnicas;
+      return p.esCoach || f.isNotEmpty ? (f.isEmpty ? 'Equipo técnico' : f.join(' · '), sinOrden) : null;
+    }
     // Roles propios de la liga (catálogo editable): si la persona lo tiene.
     if (p.roles.any((r) => normalizar(r) == t || normalizar(r) == s)) return (p.roles.join(' · '), sinOrden);
 

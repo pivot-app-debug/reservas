@@ -26,7 +26,11 @@ import '../pivots/categorias_screen.dart' show VerEquipoScreen;
 import '../pivots/ajustes_liga_screen.dart' show AjustesLigaScreen;
 import '../pivots/archivadas_screen.dart' show ArchivadasScreen;
 import '../pivots/pivots_screen.dart' show PivotsScreen;
+import '../ajustes/datos_screens.dart' show EquipamientoScreen;
+import '../core/iconos_marca.dart';
+import '../liga/buscador_liga.dart';
 import 'buscador_equipo.dart';
+import 'funciones_tecnicas.dart';
 import 'avisos_liga.dart';
 import 'cosas_para_llevar.dart';
 import 'comunidad_screen.dart';
@@ -235,7 +239,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   }
 
   Widget _comunidad(BuildContext context, PivotPaleta p) => ListenableBuilder(
-    listenable: Listenable.merge([repo, _avisos]),
+    listenable: Listenable.merge([repo, _avisos, ComunidadRepo.de(repo.sesion)]),
     builder: (context, _) {
       final personas = repo.personas;
       final Widget cuerpo;
@@ -301,7 +305,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           PasoTour(
             clave: ClavesTour.ligaBuscador,
             titulo: 'Busca en la liga',
-            texto: 'Por nombre, rol («jammer»), equipo, pronombres o una fecha («15 de abril») para ver cumpleaños.',
+            texto:
+                'Por nombre, rol (${Deporte.ejemploRolBusqueda}), equipo o pronombres; un mes («abril») o «cumpleaños»; «whatsapp» o «grupos»; o una sección («inventario», «tareas»).',
           ),
           PasoTour(
             clave: ClavesTour.ligaAtajos,
@@ -523,9 +528,20 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     key: ValueKey('coach-${x.username}'),
     contentPadding: const EdgeInsets.symmetric(horizontal: 16),
     leading: AvatarPersona(nombre: x.nombreMostrar, foto: x.foto, tamano: 44),
-    title: Text(
-      x.nombreMostrar,
-      style: TextStyle(fontWeight: FontWeight.w600, color: p.texto),
+    // Con sus funciones técnicas en pills (Victor, 2026-12-03).
+    title: Row(
+      children: [
+        Flexible(
+          child: Text(
+            x.nombreMostrar,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontWeight: FontWeight.w600, color: p.texto),
+          ),
+        ),
+        const SizedBox(width: 6),
+        PillsFunciones(funciones: x.funcionesTecnicas, siempre: true),
+      ],
     ),
     subtitle: Text(x.grupo, style: TextStyle(color: p.textoSecundario)),
     trailing: Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
@@ -634,7 +650,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     return SliverPersistentHeader(pinned: true, delegate: _Encabezado(contenido));
   }
 
-  Widget _fila(BuildContext context, Integrante x, DateTime hoy, {List<String>? motivos}) {
+  Widget _fila(BuildContext context, Integrante x, DateTime hoy, {List<String>? motivos, String? whatsapp}) {
     final datos = datosRelevantes(x, hoy);
     return _FilaIntegrante(
       key: ValueKey('fila-${x.username}'),
@@ -647,6 +663,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       // Emergencia solo para quien fue marcadx hoy a tiempo o tarde (Victor, 2026-11-07).
       emergencia: !kIsWeb && repo.esAdmin && x.presenteHoy && !repo.esYo(x) ? () => EmergenciaScreen.abrir(context, repo, x) : null,
       archivar: repo.esAdmin && x.inactivx && !repo.esYo(x) ? () => _archivar(x) : null,
+      whatsapp: whatsapp == null ? null : () => abrirEnlace(context, whatsapp),
     );
   }
 
@@ -699,10 +716,125 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     }
   }
 
+  /// Abre la sección que eligió en el buscador.
+  void _abrirAcceso(AccesoLiga a) {
+    final s = repo.sesion;
+    _focoBusqueda.unfocus();
+    void pantalla(String p) => Navegacion.pantalla.value = p;
+    switch (a) {
+      case AccesoLiga.comunicacion:
+        _abrirAtajo(PestanaLiga.redes);
+      case AccesoLiga.inventario || AccesoLiga.emergencia:
+        _abrirAtajo(PestanaLiga.inventario);
+      case AccesoLiga.tuEquipamiento:
+        SubAjustes.abrir(context, EquipamientoScreen(sesion: s, conPedido: false));
+      case AccesoLiga.finanzas:
+        _abrirAtajo(PestanaLiga.finanzas);
+      case AccesoLiga.ajustesLiga:
+        _abrirAtajo(PestanaLiga.miLiga);
+      case AccesoLiga.pivots:
+        SubAjustes.abrir(context, PivotsScreen(sesion: s));
+      case AccesoLiga.archivadas:
+        Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => ArchivadasScreen(repo: repo)));
+      case AccesoLiga.misPagos:
+        pantalla('pagos');
+      case AccesoLiga.tareas:
+        pantalla('tareas');
+      case AccesoLiga.cursos:
+        pantalla('cursos');
+      case AccesoLiga.progreso:
+        pantalla('progreso');
+      case AccesoLiga.reglamento:
+        pantalla('reglamento');
+      case AccesoLiga.ajustes:
+        Navegacion.ir.value = Pestana.perfil;
+    }
+  }
+
+  static IconData _iconoAcceso(AccesoLiga a) => switch (a) {
+    AccesoLiga.comunicacion => Symbols.forum_rounded,
+    AccesoLiga.inventario => Icons.inventory_2_outlined,
+    AccesoLiga.tuEquipamiento => Icons.straighten_rounded,
+    AccesoLiga.emergencia => Icons.build_circle_outlined,
+    AccesoLiga.finanzas => Symbols.account_balance_wallet_rounded,
+    AccesoLiga.misPagos => Icons.receipt_long_outlined,
+    AccesoLiga.tareas => Icons.task_alt_rounded,
+    AccesoLiga.cursos => Icons.school_outlined,
+    AccesoLiga.progreso => Icons.trending_up_rounded,
+    AccesoLiga.reglamento => Icons.menu_book_outlined,
+    AccesoLiga.ajustes => Icons.settings_outlined,
+    AccesoLiga.ajustesLiga => Icons.tune_rounded,
+    AccesoLiga.pivots => Icons.admin_panel_settings_outlined,
+    AccesoLiga.archivadas => Icons.archive_outlined,
+  };
+
+  /// Encabezado de cada grupo de resultados.
+  Widget _tituloGrupo(PivotPaleta p, String t, int n) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+    child: Row(
+      children: [
+        Text(
+          t.toUpperCase(),
+          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: p.textoSecundario),
+        ),
+        const SizedBox(width: 6),
+        Text('$n', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+      ],
+    ),
+  );
+
+  Widget _resumen(PivotPaleta p, String resumen, List<ResultadoBusqueda> res) {
+    final visibles = res.take(5).toList();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            resumen,
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.texto),
+          ),
+          if (visibles.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                for (final (j, r) in visibles.indexed)
+                  Transform.translate(
+                    offset: Offset(-8.0 * j, 0),
+                    child: AvatarPersona(nombre: r.persona.nombreMostrar, foto: r.persona.foto, tamano: 30, borde: p.fondo),
+                  ),
+                if (res.length > visibles.length)
+                  Transform.translate(
+                    offset: Offset(-8.0 * visibles.length + 4, 0),
+                    child: Text(
+                      '+${res.length - visibles.length}',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.textoSecundario),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Resultados agrupados (Victor, 2026-12-03): Cumpleaños, Personas,
+  /// Canales y Accesos, cada grupo con su encabezado.
   Widget _resultados(BuildContext context, PivotPaleta p, List<Integrante> personas) {
     final hoy = Fechas.hoy();
-    final res = BuscadorEquipo.buscar(_busqueda.text, personas, favoritos: repo.favoritos, esAdmin: repo.esAdmin, hoy: hoy);
-    if (res.isEmpty) {
+    final s = repo.sesion;
+    final comunidad = ComunidadRepo.de(s);
+    final res = BuscadorLiga.buscar(
+      _busqueda.text,
+      personas,
+      canales: [for (final e in comunidad.enlaces) CanalLiga(red: e.red, nombre: e.nombre, url: e.url)],
+      permisos: PermisosBuscador(finanzas: _conFinanzas, pivot: _pivot),
+      favoritos: repo.favoritos,
+      yo: s.nombre,
+      hoy: hoy,
+    );
+    if (res.vacio) {
       return ListView(
         key: const ValueKey('sin-resultados'),
         // La barra de vidrio está encima del cuerpo: el texto empieza debajo de ella (QA 2026-11-18).
@@ -711,69 +843,73 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           Icon(Icons.search_off_rounded, size: 40, color: p.textoSecundario),
           const SizedBox(height: 12),
           Text(
-            'Nadie coincide con "${_busqueda.text.trim()}".',
+            'No hay resultados para «${_busqueda.text.trim()}».',
             textAlign: TextAlign.center,
             style: TextStyle(color: p.texto),
           ),
           const SizedBox(height: 8),
           Text(
-            'Prueba con un nombre, un rol (${Deporte.ejemploRolBusqueda}), un mes (diciembre), "cumple", "de viaje" o un número.',
+            'Prueba con un nombre, un rol (${Deporte.ejemploRolBusqueda}), un mes («diciembre»), «cumpleaños», «whatsapp», «grupos» o una sección como «inventario» o «tareas».',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, color: p.textoSecundario),
           ),
         ],
       );
     }
+    final hijos = <Widget>[
+      if (res.resumen != null) _resumen(p, res.resumen!, [...res.cumpleanos, ...res.personas]),
+      if (res.cumpleanos.isNotEmpty) ...[
+        _tituloGrupo(p, 'Cumpleaños', res.cumpleanos.length),
+        for (final r in res.cumpleanos) _fila(context, r.persona, hoy, motivos: r.motivos),
+      ],
+      if (res.personas.isNotEmpty) ...[
+        _tituloGrupo(p, res.conWhatsapp ? 'Personas con WhatsApp' : 'Personas', res.personas.length),
+        for (final r in res.personas) _fila(context, r.persona, hoy, motivos: r.motivos, whatsapp: res.conWhatsapp ? BuscadorLiga.whatsapp(r.persona) : null),
+      ],
+      if (res.canales.isNotEmpty) ...[
+        _tituloGrupo(p, 'Canales', res.canales.length),
+        for (final c in res.canales)
+          ListTile(
+            key: ValueKey('canal-${c.url}'),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+            leading: Icon((EnlaceComunidad.redes[c.red] ?? EnlaceComunidad.redes['otro']!).$2, color: p.marcaTexto),
+            title: Text(
+              c.nombre,
+              style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+            ),
+            subtitle: Text((EnlaceComunidad.redes[c.red] ?? EnlaceComunidad.redes['otro']!).$1, style: TextStyle(color: p.textoSecundario)),
+            trailing: Text(
+              c.red == 'whatsapp' ? 'Unirse' : 'Abrir',
+              style: TextStyle(fontWeight: FontWeight.w700, color: p.marcaTexto),
+            ),
+            onTap: () {
+              _focoBusqueda.unfocus();
+              abrirEnlace(context, c.url);
+            },
+          ),
+      ],
+      if (res.accesos.isNotEmpty) ...[
+        _tituloGrupo(p, 'Accesos', res.accesos.length),
+        for (final a in res.accesos)
+          ListTile(
+            key: ValueKey('acceso-${a.name}'),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+            leading: Icon(_iconoAcceso(a), color: p.marcaTexto),
+            title: Text(
+              BuscadorLiga.titulos[a]!.$1,
+              style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+            ),
+            subtitle: Text(BuscadorLiga.titulos[a]!.$2, style: TextStyle(color: p.textoSecundario)),
+            trailing: Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+            onTap: () => _abrirAcceso(a),
+          ),
+      ],
+    ];
     return _envolverScroll(
-      ListView.builder(
+      ListView(
         key: const ValueKey('resultados'),
         padding: EdgeInsets.only(top: 4 + MediaQuery.paddingOf(context).top, bottom: 32),
-        itemCount: res.length + 1,
-        itemBuilder: (context, i) {
-          if (i == 0) {
-            final resumen = BuscadorEquipo.resumen(_busqueda.text, res, hoy: hoy);
-            if (resumen == null) {
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
-                child: Text('${res.length} ${res.length == 1 ? 'persona' : 'personas'}', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
-              );
-            }
-            // Búsqueda por rol o por mes: la frase y los avatares de quienes coinciden.
-            final visibles = res.take(5).toList();
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    resumen,
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.texto),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      for (final (j, r) in visibles.indexed)
-                        Transform.translate(
-                          offset: Offset(-8.0 * j, 0),
-                          child: AvatarPersona(nombre: r.persona.nombreMostrar, foto: r.persona.foto, tamano: 30, borde: p.fondo),
-                        ),
-                      if (res.length > visibles.length)
-                        Transform.translate(
-                          offset: Offset(-8.0 * visibles.length + 4, 0),
-                          child: Text(
-                            '+${res.length - visibles.length}',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.textoSecundario),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            );
-          }
-          final r = res[i - 1];
-          return _fila(context, r.persona, hoy, motivos: r.motivos);
-        },
+        children: hijos,
       ),
     );
   }
@@ -832,6 +968,7 @@ class _FilaIntegrante extends StatelessWidget {
     this.motivos,
     this.emergencia,
     this.archivar,
+    this.whatsapp,
   });
   final Integrante p;
   final bool yo;
@@ -841,6 +978,9 @@ class _FilaIntegrante extends StatelessWidget {
   final VoidCallback alTocar;
   final VoidCallback? emergencia;
   final VoidCallback? archivar;
+
+  /// Botón para escribirle por WhatsApp (búsqueda «whatsapp»).
+  final VoidCallback? whatsapp;
 
   @override
   Widget build(BuildContext context) {
@@ -945,6 +1085,12 @@ class _FilaIntegrante extends StatelessWidget {
                 tooltip: 'Emergencia',
                 onPressed: emergencia,
                 icon: Icon(Icons.emergency_outlined, color: pal.marcaTexto),
+              ),
+            if (whatsapp != null)
+              IconButton(
+                tooltip: 'Escribir por WhatsApp',
+                onPressed: whatsapp,
+                icon: Icon(IconosMarca.whatsapp, color: pal.marcaTexto),
               ),
             if (archivar != null)
               IconButton(

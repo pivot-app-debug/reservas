@@ -47,6 +47,11 @@ class InicioShell extends StatefulWidget {
 
 class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
   int _indice = 0;
+
+  /// Pestañas desde las que otra pantalla saltó a esta (ej. «Equipo técnico»
+  /// en Liga abre Progreso). El gesto de atrás vuelve a la anterior en vez de
+  /// cerrar la app (QA Victor, 2026-12-03). Tocar la barra de abajo la limpia.
+  final _historial = <int>[];
   final _irAHoy = SenalHoy();
 
   // Cada pestaña con su propio Navigator (Victor, 2026-11-17): al entrar a una
@@ -154,14 +159,29 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
     // La pestaña que se deja queda donde estaba (Victor, 2026-11-17): solo
     // vuelve a su inicio al tocar de nuevo su ícono o al ir atrás.
 
-    setState(
-      () => _indice = switch (p) {
-        Pestana.calendario => 0,
-        Pestana.entrenamiento => 1,
-        Pestana.equipo => 2,
-        Pestana.perfil => 3,
-      },
-    );
+    final nuevo = switch (p) {
+      Pestana.calendario => 0,
+      Pestana.entrenamiento => 1,
+      Pestana.equipo => 2,
+      Pestana.perfil => 3,
+    };
+    if (nuevo == _indice) return;
+    setState(() {
+      _historial
+        ..remove(nuevo)
+        ..add(_indice);
+      _indice = nuevo;
+    });
+  }
+
+  /// Atrás estando en el inicio de una pestaña a la que se llegó por un salto:
+  /// vuelve a la pestaña anterior.
+  void _volverPestana(bool hecho, Object? _) {
+    if (hecho || _historial.isEmpty) return;
+    // Si la pestaña tiene una subsección abierta, atrás la cierra (lo maneja
+    // su propio Navigator).
+    if (_nav(_actual).currentState?.canPop() ?? false) return;
+    setState(() => _indice = _historial.removeLast());
   }
 
   @override
@@ -321,26 +341,30 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
         // Con extendBody, el "+" de cada pestaña quedaba detrás de la barra
         // (bug, Victor 2026-11-13: "desapareció el FAB de Calendario"): el
         // Scaffold de adentro ubica el botón con viewPadding, que no incluía la barra.
-        body: Builder(
-          builder: (context) {
-            final mq = MediaQuery.of(context);
-            return MediaQuery(
-              data: mq.copyWith(viewPadding: mq.viewPadding.copyWith(bottom: mq.padding.bottom)),
-              // Todas las pestañas visitadas siguen montadas, una encima de
-              // otra; la activa aparece con un fundido.
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  for (final d in destinos)
-                    if (_visitadas.contains(d.$1.label))
-                      KeyedSubtree(
-                        key: ValueKey(d.$1.label),
-                        child: _CapaPestana(activa: d.$1.label == _actual, child: _pestana(d.$1.label, d.$2)),
-                      ),
-                ],
-              ),
-            );
-          },
+        body: PopScope<Object?>(
+          canPop: _historial.isEmpty,
+          onPopInvokedWithResult: _volverPestana,
+          child: Builder(
+            builder: (context) {
+              final mq = MediaQuery.of(context);
+              return MediaQuery(
+                data: mq.copyWith(viewPadding: mq.viewPadding.copyWith(bottom: mq.padding.bottom)),
+                // Todas las pestañas visitadas siguen montadas, una encima de
+                // otra; la activa aparece con un fundido.
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    for (final d in destinos)
+                      if (_visitadas.contains(d.$1.label))
+                        KeyedSubtree(
+                          key: ValueKey(d.$1.label),
+                          child: _CapaPestana(activa: d.$1.label == _actual, child: _pestana(d.$1.label, d.$2)),
+                        ),
+                  ],
+                ),
+              );
+            },
+          ),
         ),
         bottomNavigationBar: Column(
           mainAxisSize: MainAxisSize.min,
@@ -355,6 +379,7 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
                 key: ClavesTour.navegacion,
                 selectedIndex: indice,
                 onDestinationSelected: (i) {
+                  if (_historial.isNotEmpty) setState(_historial.clear);
                   // Tocar la pestaña en la que estás vuelve a su inicio.
                   if (i == indice && _alInicioDePestana()) return;
                   // Ya en el inicio: sube al principio (QA 2026-11-28).

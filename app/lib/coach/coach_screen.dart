@@ -22,6 +22,8 @@ import 'por_evaluar.dart';
 import 'armar_plan_screen.dart';
 import '../core/atajos_color.dart';
 import 'prueba_en_vivo.dart';
+import 'selector_personas.dart';
+import '../equipo/funciones_tecnicas.dart';
 import '../equipo/habilidades_screen.dart';
 import '../ajustes/herramientas_liga.dart';
 import '../sesion/sesion.dart';
@@ -98,6 +100,10 @@ class CoachScreen extends StatefulWidget {
 
 class _CoachScreenState extends State<CoachScreen> {
   Map<String, dynamic>? _d;
+
+  /// Todas las pruebas, también las individuales (QA 2026-12-03: `getCoach`
+  /// no las trae y la portada decía que no había ninguna).
+  List<Map<String, dynamic>>? _pruebasL;
   String? _error_;
   Sesion get s => widget.sesion;
   bool get _pivot => s.esAdmin && s.adminToken != null;
@@ -132,8 +138,13 @@ class _CoachScreenState extends State<CoachScreen> {
 
   Future<void> _cargar() async {
     try {
+      final pruebas = s.api.post('coachPruebas', {'accion': 'listar'}).then<Map<String, dynamic>?>((x) => x, onError: (_) => null);
       final r = await s.api.get('getCoach');
       NivelesCoach.actualizar(r['niveles']);
+      final rp = await pruebas;
+      if (mounted && rp != null && rp['exito'] != false) {
+        _pruebasL = [for (final x in (rp['pruebas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+      }
       if (r['exito'] == false) throw ApiException('${r['error']}');
       if (mounted) setState(() => _d = r);
     } catch (e) {
@@ -388,8 +399,18 @@ class _CoachScreenState extends State<CoachScreen> {
 
   /// Últimas 5 pruebas, con «Ver todas» y «Agregar».
   List<Widget> _pruebas(BuildContext context) {
-    final todas = [for (final x in (_d?['pruebas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
-    final l = todas.reversed.take(5).toList();
+    final todas = _pruebasL ?? [for (final x in (_d?['pruebas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+    final l = todas.where((x) => x['activa'] != false).toList().reversed.take(5).toList();
+    final nombres = {for (final j in _jugadorxs) '${j['username']}': '${j['nombre']}'};
+    // Individuales (para algunas personas): se dice para quién (QA 2026-12-03).
+    String detalle(Map<String, dynamic> x) {
+      final quienes = [for (final u in (x['personas'] as List? ?? const [])) nombres['$u'] ?? '$u'];
+      final unidad = '${x['unidad'] ?? ''}'.isEmpty ? 'Prueba' : 'En ${x['unidad']}';
+      if (quienes.isEmpty) return unidad;
+      final para = quienes.length <= 2 ? quienes.join(' y ') : '${quienes.take(2).join(', ')} y ${quienes.length - 2} más';
+      return '$unidad · Individual: $para';
+    }
+
     void abrir() => _abrir(PruebasCoachScreen(sesion: s, jugadorxs: _jugadorxs));
     return [
       _encabezadoSeccion(context, 'PRUEBAS', alVer: abrir, alAgregar: abrir),
@@ -404,7 +425,13 @@ class _CoachScreenState extends State<CoachScreen> {
         )
       else
         for (final x in l)
-          _filaSeccion(context, Icons.timer_outlined, '${x['nombre'] ?? ''}', '${x['unidad'] ?? ''}'.isEmpty ? 'Prueba' : 'En ${x['unidad']}', abrir),
+          _filaSeccion(
+            context,
+            (x['personas'] as List? ?? const []).isEmpty ? Icons.timer_outlined : Icons.person_outline_rounded,
+            '${x['nombre'] ?? ''}',
+            detalle(x),
+            abrir,
+          ),
     ];
   }
 
@@ -443,7 +470,7 @@ class _CoachScreenState extends State<CoachScreen> {
   /// Herramientas, con nombres que dicen qué hacen (Victor, 2026-11-26).
   Widget _atajos(BuildContext context) {
     final puedeNombrar = s.esCoach || (_pivot && (s.tieneArea('coach') || s.tieneArea('equipo') || s.esAdmin));
-    final pruebas = (_d?['pruebas'] as List?)?.length;
+    final pruebas = _pruebasL?.length ?? (_d?['pruebas'] as List?)?.length;
     final pendientes = [for (final x in (_d?['pendientes'] as List? ?? const [])) x as Map]
         .fold<int>(0, (a, x) => a + (((x['total'] as num?) ?? 0) - ((x['evaluados'] as num?) ?? 0)).toInt());
     return GrillaAtajos(
@@ -984,7 +1011,10 @@ class QuienVe extends StatelessWidget {
       runSpacing: 8,
       children: [
         for (final o in _opcionesQuienVe)
+          // Sin la marca de elegido: tapaba el ícono (QA 2026-12-03); lo
+          // elegido se ve por el color.
           FilterChip(
+            showCheckmark: false,
             avatar: Icon(o.$3, size: 16),
             label: Text(o.$2),
             selected: s.contains(o.$1),
@@ -996,7 +1026,13 @@ class QuienVe extends StatelessWidget {
               ),
             ),
           ),
-        FilterChip(avatar: const Icon(Icons.lock_outline_rounded, size: 16), label: const Text('Yo'), selected: s.isEmpty, onSelected: (_) => alCambiar('yo')),
+        FilterChip(
+          showCheckmark: false,
+          avatar: const Icon(Icons.lock_outline_rounded, size: 16),
+          label: const Text('Yo'),
+          selected: s.isEmpty,
+          onSelected: (_) => alCambiar('yo'),
+        ),
       ],
     );
   }
@@ -1710,7 +1746,21 @@ class _CoachesScreenState extends State<CoachesScreen> {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: AvatarPersona(nombre: '${c['nombre']}', foto: '${c['foto'] ?? ''}', tamano: 44),
-                    title: Text('${c['nombre']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    // Con sus funciones técnicas en pills (Victor, 2026-12-03).
+                    title: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            '${c['nombre']}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        PillsFunciones(funciones: [for (final f in (c['funciones'] as List? ?? const [])) '$f'], siempre: c['estado'] != 'pendiente'),
+                      ],
+                    ),
                     subtitle: Text(
                       c['estado'] == 'pendiente'
                           ? 'Pidió sumarse al equipo técnico${'${c['mensaje'] ?? ''}'.isEmpty ? '' : ': ${c['mensaje']}'}'
@@ -2092,18 +2142,15 @@ class _PruebasCoachState extends State<_PruebasCoach> {
                 ),
                 const Text('¿A quiénes?', style: TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    ChoiceChip(label: const Text('A todxs'), selected: personas.isEmpty, onSelected: (_) => set(personas.clear)),
-                    for (final j in widget.jugadorxs)
-                      FilterChip(
-                        label: Text('${j['nombre']}'),
-                        selected: personas.contains(j['username']),
-                        onSelected: (v) => set(() => v ? personas.add('${j['username']}') : personas.remove(j['username'])),
-                      ),
-                  ],
+                // Buscador y chips en vez de una pill por persona (QA 2026-12-03).
+                SelectorPersonas(
+                  personas: widget.jugadorxs,
+                  elegidas: personas,
+                  alCambiar: (v) => set(() {
+                    personas
+                      ..clear()
+                      ..addAll(v);
+                  }),
                 ),
                 const SizedBox(height: 12),
                 const Text('¿Quién ve los resultados?', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -2159,7 +2206,9 @@ class _PruebasCoachState extends State<_PruebasCoach> {
             subtitle: Text(
               [
                 'En ${x['unidad']}',
-                (x['personas'] as List? ?? const []).isEmpty ? 'a todxs' : '${(x['personas'] as List).length} personas',
+                (x['personas'] as List? ?? const []).isEmpty
+                    ? 'para todas las personas'
+                    : ((x['personas'] as List).length == 1 ? 'individual' : '${(x['personas'] as List).length} personas'),
                 'Lo ven: ${textoQuienVe('${x['visible']}')}',
               ].join(' · '),
             ),
