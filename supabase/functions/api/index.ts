@@ -2389,7 +2389,86 @@ async function adminCancelarEvento(params: Record<string, any>): Promise<Record<
   // permite con la clave pública, 2026-11-12): un evento cancelado no deja
   // marcas de "A tiempo"/"Tarde".
   await supabase.from('log_asistencias').delete().eq('id_evento', params.idEvento).in('estado', ['A tiempo', 'Tarde']);
-  return { exito: true };
+  // Clases pagadas de ese día: saldo a favor automático y aviso (Victor, 2026-12-04).
+  const devueltas = await _devolverClasesCanceladas(String(params.idEvento), email);
+  return { exito: true, devueltas };
+}
+
+// ─── Clase cancelada con reserva pagada (Victor, 2026-12-04) ────────────────
+// Al cancelar un evento, cada reserva de clase confirmada se cancela y lo
+// pagado vuelve como saldo a favor (lo cobrado en dinero más el saldo que
+// usó). Si se pagó con la clase gratis o con un plan, se devuelve eso. Las
+// pendientes se resuelven igual cuando un Pivot las aprueba. Al reactivar
+// el evento se deshace. El movimiento se marca con por = 'clase_cancelada:<id>'.
+const _POR_CLASE_CANCELADA = 'clase_cancelada:';
+
+async function _eventoCancelado(idEvento: string): Promise<boolean> {
+  const { data } = await supabase.from('asistencias').select('id_evento').eq('id_evento', idEvento).eq('estado', 'Evento Cancelado').limit(1);
+  return !!(data ?? []).length;
+}
+
+function _fechaDeEvento(idEvento: string): string {
+  const m = /(\d{4})(\d{2})(\d{2})/.exec(idEvento);
+  return m ? `${m[3]}/${m[2]}` : '';
+}
+
+async function _devolverReservaCancelada(r: any, por: string): Promise<number> {
+  const valor = _num2((Number(r.monto) || 0) + (Number(r.saldo_aplicado) || 0));
+  const fecha = _fechaDeEvento(String(r.id_evento ?? ''));
+  let texto = '';
+  if (valor > 0) {
+    await supabase.from('saldos_movimientos').insert({
+      username: r.nombre_usuario, persona_nombre: await _nombrePersona(r.nombre_usuario), fecha: _hoyEcuadorISO(), monto: valor,
+      tipo: 'abono', aplicar: 'aparte', concepto: `Clase${fecha ? ` del ${fecha}` : ''} cancelada`, por: _POR_CLASE_CANCELADA + r.id,
+    });
+    texto = `Te quedó $${valor.toFixed(2)} de saldo a favor. Puedes usarlo en tu próxima clase o cuota; lo ves en Mis pagos.`;
+  } else if (r.plan_credito_id) {
+    const { data: pc } = await supabase.from('plan_creditos').select('usadas').eq('id', r.plan_credito_id).maybeSingle();
+    if (pc && Number(pc.usadas) > 0) await supabase.from('plan_creditos').update({ usadas: Number(pc.usadas) - 1 }).eq('id', r.plan_credito_id);
+    texto = 'La clase de tu plan vuelve a tu plan: puedes usarla en otra clase.';
+  } else if (r.uso_cupon) {
+    await supabase.from('equipo').update({ cupon_disponible: true }).eq('username', r.nombre_usuario);
+    texto = 'Tu clase gratis vuelve a estar disponible para otra clase.';
+  } else {
+    // Gratis por una clase a favor: vuelve a ser clase a favor.
+    await supabase.from('reservas').update({ estado: 'Reagendar', motivo_rechazo: 'Clase cancelada' }).eq('id', r.id);
+    texto = 'Tienes una clase a favor: tu próxima clase no tendrá costo.';
+  }
+  if (valor > 0 || r.plan_credito_id || r.uso_cupon) await supabase.from('reservas').update({ estado: 'Cancelada', motivo_rechazo: 'Clase cancelada' }).eq('id', r.id);
+  await sendPush({
+    tipo: 'evento_cancelado', include_external_user_ids: [r.nombre_usuario], personal: true,
+    headings: { es: valor > 0 ? 'Tienes saldo a favor' : 'Se canceló tu clase' },
+    contents: { es: `Se canceló la clase${fecha ? ` del ${fecha}` : ''} que pagaste. ${texto}` }, url: APP_URL,
+  }).catch(() => {});
+  return valor;
+}
+
+async function _devolverClasesCanceladas(idEvento: string, por: string): Promise<number> {
+  const { data } = await supabase.from('reservas').select('id, nombre_usuario, id_evento, monto, saldo_aplicado, uso_cupon, plan_credito_id')
+    .eq('id_evento', idEvento).eq('tipo', 'clase').eq('estado', 'Confirmada');
+  for (const r of data ?? []) await _devolverReservaCancelada(r, por);
+  return (data ?? []).length;
+}
+
+/** Al reactivar el evento: se anula el saldo devuelto y la reserva vuelve a estar confirmada. */
+async function _deshacerClasesCanceladas(idEvento: string, por: string): Promise<void> {
+  const { data } = await supabase.from('reservas').select('id, nombre_usuario, estado, uso_cupon, plan_credito_id')
+    .eq('id_evento', idEvento).eq('tipo', 'clase').eq('motivo_rechazo', 'Clase cancelada').in('estado', ['Cancelada', 'Reagendar']);
+  for (const r of data ?? []) {
+    await supabase.from('saldos_movimientos').update({ anulado: true, anulado_por: por }).eq('por', _POR_CLASE_CANCELADA + r.id).eq('anulado', false);
+    if (r.plan_credito_id) {
+      const { data: pc } = await supabase.from('plan_creditos').select('usadas').eq('id', r.plan_credito_id).maybeSingle();
+      if (pc) await supabase.from('plan_creditos').update({ usadas: Number(pc.usadas) + 1 }).eq('id', r.plan_credito_id);
+    } else if (r.uso_cupon) {
+      await supabase.from('equipo').update({ cupon_disponible: false }).eq('username', r.nombre_usuario);
+    }
+    await supabase.from('reservas').update({ estado: 'Confirmada', motivo_rechazo: null }).eq('id', r.id);
+    await sendPush({
+      tipo: 'evento_cancelado', include_external_user_ids: [r.nombre_usuario], personal: true,
+      headings: { es: 'Tu clase vuelve a estar en pie' },
+      contents: { es: 'La clase que se había cancelado sí se hace. Tu reserva vuelve a estar confirmada y el saldo a favor de esa clase se quitó.' }, url: APP_URL,
+    }).catch(() => {});
+  }
 }
 
 // Reactivar (descancelar) un evento: revierte es_excepcion y estado en
@@ -2403,6 +2482,7 @@ async function adminReactivarEvento(params: Record<string, any>): Promise<Record
     .update({ es_excepcion: false, estado: null })
     .eq('id_evento', params.idEvento);
   if (error) return { exito: false, error: error.message };
+  await _deshacerClasesCanceladas(String(params.idEvento), email);
   return { exito: true };
 }
 
@@ -15586,7 +15666,7 @@ async function adminSetEstadoReserva(params: Record<string, any>): Promise<Recor
   const id = params.id ?? params.fila;
   const { estado } = params;
   if (!id || !estado) return { exito: false, error: 'Parámetros inválidos.' };
-                                const { data: reservaAntes } = await supabase.from('reservas').select('nombre_usuario, id_evento, tipo, monto, medio_pago, medio_nombre, mes_texto, uso_cupon, saldo_aplicado, saldo_movimiento_id, fecha_pago, validez_hasta, punto_extra_en, recompensa, estado, plan_id').eq('id', id).maybeSingle();
+                                const { data: reservaAntes } = await supabase.from('reservas').select('nombre_usuario, id_evento, tipo, monto, medio_pago, medio_nombre, mes_texto, uso_cupon, saldo_aplicado, saldo_movimiento_id, fecha_pago, validez_hasta, punto_extra_en, recompensa, estado, plan_id, plan_credito_id').eq('id', id).maybeSingle();
     // Rechazo con motivo (Victor, 2026-11-13): se guarda y se le avisa de inmediato.
   const motivo = String(params.motivo ?? '').trim().slice(0, 120);
   const mensaje = String(params.mensaje ?? '').trim().slice(0, 400);
@@ -15730,7 +15810,10 @@ async function adminSetEstadoReserva(params: Record<string, any>): Promise<Recor
   // la app (`getEventosRango()`, el termómetro de racha, etc.).
   // Verificado 2026-11-22 (Victor): vale para cualquier equipo de cualquier
   // liga, no solo "Mirlxs" (era un nombre fijo).
-  if (estado === 'Confirmada' && reservaAntes?.tipo === 'clase' && reservaAntes?.id_evento) {
+  // Aprobada una clase de un evento ya cancelado: pasa a saldo a favor (2026-12-04).
+  if (estado === 'Confirmada' && reservaAntes?.tipo === 'clase' && reservaAntes?.id_evento && (await _eventoCancelado(reservaAntes.id_evento))) {
+    await _devolverReservaCancelada({ id, ...reservaAntes, plan_credito_id: reservaAntes.plan_credito_id ?? null }, adminEmail);
+  } else if (estado === 'Confirmada' && reservaAntes?.tipo === 'clase' && reservaAntes?.id_evento) {
     await _asistireAlConfirmar(reservaAntes.id_evento, reservaAntes.nombre_usuario);
   }
 

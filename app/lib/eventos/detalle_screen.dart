@@ -209,7 +209,8 @@ class _DetalleScreenState extends State<DetalleScreen> {
     final ok = await _confirmar(
       titulo: '¿Cancelar el ${ev.tipo.toLowerCase()}?',
       texto:
-          '${Fechas.encabezado(ev.fecha)} · ${ev.rangoHorario}\n${ev.finalizado ? 'El evento ya pasó: no se avisará al equipo.' : 'Se avisará a todo el equipo.'}',
+          '${Fechas.encabezado(ev.fecha)} · ${ev.rangoHorario}\n${ev.finalizado ? 'El evento ya pasó: no se avisará al equipo.' : 'Se avisará a todo el equipo.'}'
+          '${ev.tipo == 'Entrenamiento' ? '\nQuien pagó esta clase recibe lo pagado como saldo a favor y un aviso.' : ''}',
       si: 'Sí, cancelar',
     );
     if (!ok || !mounted) return;
@@ -232,7 +233,9 @@ class _DetalleScreenState extends State<DetalleScreen> {
   Future<void> _confirmarReactivar(Evento ev) async {
     final ok = await _confirmar(
       titulo: '¿Reactivar el ${ev.tipo.toLowerCase()}?',
-      texto: '${Fechas.encabezado(ev.fecha)} · ${ev.rangoHorario}\nSe quitará la cancelación y la gente podrá volver a responder.',
+      texto:
+          '${Fechas.encabezado(ev.fecha)} · ${ev.rangoHorario}\nSe quitará la cancelación y la gente podrá volver a responder.'
+          '${ev.tipo == 'Entrenamiento' ? ' Las clases pagadas vuelven a estar confirmadas y se quita el saldo a favor que se había dado.' : ''}',
       si: 'Sí, reactivar',
     );
     if (!ok || !mounted) return;

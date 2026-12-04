@@ -36,6 +36,13 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
   - Escrituras encolables (`_encolable`: coachGuardar evaluar/nota/plan/nivel, coachPruebas marca, socialAnotarComida, socialQuitarAporte, socialParticipar, socialAnotarTraer, socialQuitarTraer, socialMensaje): sin red van a `ColaOffline` (vía `api.encolarSinRed`, que pone EventosRepo) y devuelven `{exito: true, enCola: true}`. La cola sube con `post(..., sinCola: true)`.
   - Avatares con `cached_network_image`: se ven sin conexión.
   - El calendario ya se guardaba (`eventos.cache`) y Asistiré/No asistiré ya iban a la cola. Liga y Perfil siguen necesitando conexión.
+- Clase cancelada con reserva pagada (2026-12-04): `adminCancelarEvento` llama a `_devolverClasesCanceladas`.
+  - Cada reserva de clase confirmada pasa a «Cancelada» (motivo «Clase cancelada»).
+  - Lo pagado vuelve como saldo a favor: monto + saldo_aplicado, en `saldos_movimientos` con abono, aparte y `por = 'clase_cancelada:<idReserva>'`.
+  - Si fue con un plan vuelve la clase al plan; si fue con la clase gratis vuelve el cupón; si fue con una clase a favor vuelve a «Reagendar». Se avisa por push.
+  - Una pendiente que se aprueba con el evento ya cancelado pasa por lo mismo (`adminSetEstadoReserva`).
+  - `adminReactivarEvento` lo deshace (`_deshacerClasesCanceladas`): anula el saldo, devuelve el plan o cupón, confirma la reserva y avisa.
+  - Mis pagos muestra «Saldo a favor» (getMiSaldo) cuando es mayor que 0.
 - Novedades › Pagos sin terminar: desplegable que explica qué es cada caso y cada fila dice «Empezó a pagar y no terminó», «Era para…» y la fecha.
 
 ## QA de la tarde del 04/12

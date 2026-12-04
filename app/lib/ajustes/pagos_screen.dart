@@ -36,10 +36,19 @@ class PagosScreen extends StatefulWidget {
 }
 
 class _PagosScreenState extends State<PagosScreen> {
+  /// Saldo a favor (Victor, 2026-12-04): p. ej. por una clase cancelada.
+  double _saldo = 0;
+
   @override
   void initState() {
     super.initState();
     widget.repo.recargarCuota();
+    widget.repo.sesion.api
+        .get('getMiSaldo')
+        .then((r) {
+          if (mounted) setState(() => _saldo = ((r['saldo'] as num?) ?? 0).toDouble());
+        })
+        .catchError((_) {});
   }
 
   @override
@@ -113,6 +122,16 @@ class _PagosScreenState extends State<PagosScreen> {
                 valor: '${Moneda.s}${double.tryParse('${c.datos['precioMensual']}')?.toStringAsFixed(2) ?? '0,00'}',
               ),
             ],
+          ),
+        ],
+        if (_saldo > 0) ...[
+          const SizedBox(height: 16),
+          GrupoAjustes(
+            filas: [FilaAjuste(icono: Icons.savings_outlined, seccion: 'saldo', titulo: 'Saldo a favor', valor: ReservasRepo.dinero(_saldo))],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+            child: Text('Puedes usarlo al pagar una clase o tu cuota.', style: TextStyle(fontSize: 12.5, color: context.pivot.textoSecundario)),
           ),
         ],
         _Estado(cuota: c, enRevision: enRevision, cantidadRevision: pendientes.length, alPagar: () => _pagarCuota(context)),
