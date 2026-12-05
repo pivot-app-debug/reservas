@@ -1,5 +1,6 @@
 import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 
 import '../ajustes/componentes.dart' show SubAjustes;
 import '../ajustes/excepcion_screen.dart' show ExcepcionScreen;
@@ -406,11 +407,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                 ValueListenableBuilder<int>(
                   valueListenable: versionSocial,
                   builder: (_, _, _) => (estadosSociales[ev.id]?.aCargo.isNotEmpty ?? false)
-                      ? IconButton(
-                          tooltip: 'Dudas y preguntas',
-                          icon: const Icon(Icons.help_outline_rounded),
-                          onPressed: () => _kSocial.currentState?.abrirDudas(),
-                        )
+                      ? IconButton(tooltip: 'Organizan', icon: const Icon(Icons.help_outline_rounded), onPressed: () => _kSocial.currentState?.abrirDudas())
                       : const SizedBox(width: 8),
                 ),
             ],
@@ -438,6 +435,10 @@ class _DetalleScreenState extends State<DetalleScreen> {
                 )
               : null,
           body: ListView(
+            // Todo armado desde el inicio (Victor, 2026-12-05): «Invita a alguien»
+            // y otros atajos de la fiesta no hacían nada si la parte de la
+            // fiesta todavía no se había dibujado (estaba más abajo).
+            scrollCacheExtent: const ScrollCacheExtent.pixels(100000),
             padding: EdgeInsets.fromLTRB(0, 20 + altoBarra(context), 0, 96 + MediaQuery.paddingOf(context).bottom), // barra de 68
             children: [
               // Fiesta: lo que te falta completar, con atajos (Victor, 2026-11-21).
@@ -452,6 +453,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                       alParticipar: () => _kSocial.currentState?.participarAmigo(),
                       alDeseos: () => _kSocial.currentState?.abrirDeseos(),
                       alComida: () => _kSocial.currentState?.abrirQueLleva(),
+                      alSortear: () => _kSocial.currentState?.sortear(),
                     );
                   },
                 ),
@@ -1395,100 +1397,115 @@ class _DetalleScreenState extends State<DetalleScreen> {
           // Cambio de grupo: "fundido cruzado" de Material (sale la lista
           // anterior, entra la nueva, sin encimarse) y la altura se acomoda
           // suave (antes las dos listas se superponían y saltaba el alto).
-          AnimatedSize(
+          // Abrir y cerrar la lista: se pliega con su contenido (Victor,
+          // 2026-12-05: al cerrar se rompía la animación).
+          AnimatedSwitcher(
             duration: const Duration(milliseconds: 280),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.topCenter,
-            child: PageTransitionSwitcher(
-              duration: const Duration(milliseconds: 300),
-              transitionBuilder: (hijo, primaria, secundaria) =>
-                  FadeThroughTransition(animation: primaria, secondaryAnimation: secundaria, fillColor: Colors.transparent, child: hijo),
-              layoutBuilder: (hijos) => Stack(alignment: Alignment.topCenter, children: hijos),
-              child: KeyedSubtree(
-                key: ValueKey('${elegido.$1}-${personas?.length}-${invsElegido.length}-$verLista'),
-                child: !verLista
-                    ? const SizedBox(width: double.infinity)
-                    : personas == null
-                    ? const Padding(padding: EdgeInsets.all(16), child: EsqueletoFilas())
-                    : personas.isEmpty && invsElegido.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text('Vacío por el momento.', style: TextStyle(color: p.textoSecundario)),
-                      )
-                    : Column(
-                        children: [
-                          // Tocar a alguien abre su ficha en Equipo (Victor, 2026-11-07).
-                          for (final per in personas)
-                            InkWell(
-                              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                              onTap: () => PersonaScreen.abrir(context, EquipoRepo.de(repo.sesion), per.username),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                                child: Row(
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (c, a) => FadeTransition(
+              opacity: a,
+              child: SizeTransition(sizeFactor: a, alignment: Alignment.topCenter, child: c),
+            ),
+            layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
+            child: !verLista
+                ? const SizedBox(key: ValueKey('lista-cerrada'), width: double.infinity)
+                : KeyedSubtree(
+                    key: const ValueKey('lista-abierta'),
+                    child: AnimatedSize(
+                      duration: const Duration(milliseconds: 280),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topCenter,
+                      child: PageTransitionSwitcher(
+                        duration: const Duration(milliseconds: 300),
+                        transitionBuilder: (hijo, primaria, secundaria) =>
+                            FadeThroughTransition(animation: primaria, secondaryAnimation: secundaria, fillColor: Colors.transparent, child: hijo),
+                        layoutBuilder: (hijos) => Stack(alignment: Alignment.topCenter, children: hijos),
+                        child: KeyedSubtree(
+                          key: ValueKey('${elegido.$1}-${personas?.length}-${invsElegido.length}'),
+                          child: personas == null
+                              ? const Padding(padding: EdgeInsets.all(16), child: EsqueletoFilas())
+                              : personas.isEmpty && invsElegido.isEmpty
+                              ? Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Text('Vacío por el momento.', style: TextStyle(color: p.textoSecundario)),
+                                )
+                              : Column(
                                   children: [
-                                    HeroAvatar(
-                                      tag: 'avatar-${per.username}',
-                                      child: AvatarPersona(nombre: per.nombreMostrar, foto: per.fotoPerfil),
-                                    ),
-                                    const SizedBox(width: 14),
-                                    Expanded(
-                                      child: Text(
-                                        per.nombreMostrar,
-                                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.texto),
+                                    // Tocar a alguien abre su ficha en Equipo (Victor, 2026-11-07).
+                                    for (final per in personas)
+                                      InkWell(
+                                        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                                        onTap: () => PersonaScreen.abrir(context, EquipoRepo.de(repo.sesion), per.username),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                          child: Row(
+                                            children: [
+                                              HeroAvatar(
+                                                tag: 'avatar-${per.username}',
+                                                child: AvatarPersona(nombre: per.nombreMostrar, foto: per.fotoPerfil),
+                                              ),
+                                              const SizedBox(width: 14),
+                                              Expanded(
+                                                child: Text(
+                                                  per.nombreMostrar,
+                                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.texto),
+                                                ),
+                                              ),
+                                              // Fiesta: lo que lleva cada quien se ve en Qué llevar (Victor, 2026-11-22).
+                                              if (ev.tipo != kTipoSocial && _llevar[per.username.toLowerCase()] != null)
+                                                Padding(
+                                                  padding: const EdgeInsets.only(left: 6),
+                                                  child: Etiqueta(texto: _llevar[per.username.toLowerCase()]!, icono: Icons.content_paste_rounded),
+                                                ),
+                                              if (_esAdmin &&
+                                                  marcadxs.contains(per.username.trim().toLowerCase()) &&
+                                                  per.username.toLowerCase() != (repo.sesion.nombre ?? '').toLowerCase())
+                                                PildoraEmergencia(alTocar: () => _emergencia(per))
+                                              // La propia se cambia arriba en "Tu asistencia" (Victor, 2026-11-16).
+                                              else if (_esAdmin &&
+                                                  elegido.$1 != _Grupo.sinRespuesta &&
+                                                  !ev.yaEmpezo &&
+                                                  per.username.toLowerCase() != (repo.sesion.nombre ?? '').toLowerCase())
+                                                IconButton(
+                                                  tooltip: 'Cambiar respuesta',
+                                                  icon: Icon(Icons.edit_note_rounded, color: p.textoSecundario),
+                                                  onPressed: () => _cambiarRespuesta(ev, per),
+                                                )
+                                              else
+                                                Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+                                            ],
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                    // Fiesta: lo que lleva cada quien se ve en Qué llevar (Victor, 2026-11-22).
-                                    if (ev.tipo != kTipoSocial && _llevar[per.username.toLowerCase()] != null)
+                                    for (final i in invsElegido)
                                       Padding(
-                                        padding: const EdgeInsets.only(left: 6),
-                                        child: Etiqueta(texto: _llevar[per.username.toLowerCase()]!, icono: Icons.content_paste_rounded),
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                        child: Row(
+                                          children: [
+                                            AvatarPersona(nombre: '${i['nombre'] ?? ''}'.isEmpty ? '+1' : '${i['nombre']}', foto: ''),
+                                            const SizedBox(width: 14),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    '${i['nombre'] ?? ''}'.isEmpty ? 'Todavía no abre su invitación' : '${i['nombre']}',
+                                                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.texto),
+                                                  ),
+                                                  Text('Invitadx de ${i['anfitrion'] ?? ''}', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    if (_esAdmin &&
-                                        marcadxs.contains(per.username.trim().toLowerCase()) &&
-                                        per.username.toLowerCase() != (repo.sesion.nombre ?? '').toLowerCase())
-                                      PildoraEmergencia(alTocar: () => _emergencia(per))
-                                    // La propia se cambia arriba en "Tu asistencia" (Victor, 2026-11-16).
-                                    else if (_esAdmin &&
-                                        elegido.$1 != _Grupo.sinRespuesta &&
-                                        !ev.yaEmpezo &&
-                                        per.username.toLowerCase() != (repo.sesion.nombre ?? '').toLowerCase())
-                                      IconButton(
-                                        tooltip: 'Cambiar respuesta',
-                                        icon: Icon(Icons.edit_note_rounded, color: p.textoSecundario),
-                                        onPressed: () => _cambiarRespuesta(ev, per),
-                                      )
-                                    else
-                                      Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
                                   ],
                                 ),
-                              ),
-                            ),
-                          for (final i in invsElegido)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                              child: Row(
-                                children: [
-                                  AvatarPersona(nombre: '${i['nombre'] ?? ''}'.isEmpty ? '+1' : '${i['nombre']}', foto: ''),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          '${i['nombre'] ?? ''}'.isEmpty ? 'Todavía no abre su invitación' : '${i['nombre']}',
-                                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.texto),
-                                        ),
-                                        Text('Invitadx de ${i['anfitrion'] ?? ''}', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
+                        ),
                       ),
-              ),
-            ),
+                    ),
+                  ),
           ),
         ],
       ),

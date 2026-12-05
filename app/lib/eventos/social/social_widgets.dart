@@ -1451,8 +1451,8 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Ten en cuenta: entre quienes van hay estas restricciones alimentarias: ${e.comidaAlergias.join(', ')}. '
-                    'Lleva algo que no les haga daño o avísalo en lo que escribes.',
+                    'Ten en cuenta: entre quienes van hay ${e.comidaAlergias.join(', ')}. '
+                    'Basta con que algún plato principal o acompañante sea apto; si llevas algo, avísalo en lo que escribes.',
                     style: TextStyle(color: p.sobreSuave),
                   ),
                 ),
@@ -2172,10 +2172,10 @@ List<String> pasosReglas(String texto) => [
 String _aCargoDe(Map<String, dynamic> x) {
   if (x['organiza'] == true) return 'Organiza todo el evento';
   final de = [for (final a in (x['aCargoDe'] as List? ?? const [])) '$a'];
-  final quien = conPronombres('Encargadx', x['pronombres']);
-  if (de.isEmpty) return quien;
+  // «Organizan» en lugar de «Encargadxs» (Victor, 2026-12-05).
+  if (de.isEmpty) return 'Ayuda a organizar';
   final lista = de.length == 1 ? de.first : '${de.sublist(0, de.length - 1).join(', ')} y ${de.last}';
-  return '$quien de $lista';
+  return 'A cargo de $lista';
 }
 
 /// Personas a cargo del evento con botones de contacto.
@@ -2196,7 +2196,7 @@ class ACargoTarjeta extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return TarjetaSocial(
-      titulo: '¿Dudas? Pregúntales',
+      titulo: 'Organizan',
       icono: Icons.support_agent_rounded,
       accion: alEditar == null ? null : IconButton(tooltip: 'Cambiar responsables', icon: const Icon(Icons.edit_outlined), onPressed: alEditar),
       children: [

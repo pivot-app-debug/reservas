@@ -524,7 +524,7 @@ class _QueLlevarVistaState extends State<QueLlevarVista> {
           clave: 'ayuda.social.que_llevar',
           titulo: '¿Hay que llegar al 100 %?',
           texto:
-              'No. Tu parte y lo que falta son sugerencias: la app las calcula según cuántas personas asisten y sus dietas, '
+              'No. Tu parte y lo que falta son sugerencias: Pivot las calcula según cuántas personas asisten y sus dietas, '
               'para que alcance. Puedes llevar menos o más: completar el 100 % no es obligatorio.',
           pasos: [
             (Icons.groups_outlined, 'Si se suma o se baja alguien, las cantidades sugeridas se ajustan solas.'),
@@ -664,11 +664,30 @@ class ActividadesSocial extends StatelessWidget {
 
 /// Lo que te falta completar en la fiesta, con atajos (arriba del todo).
 class PendientesFiesta extends StatelessWidget {
-  const PendientesFiesta({super.key, required this.estado, required this.alParticipar, required this.alDeseos, required this.alComida});
+  const PendientesFiesta({super.key, required this.estado, required this.alParticipar, required this.alDeseos, required this.alComida, this.alSortear});
   final EstadoSocial estado;
   final VoidCallback alParticipar, alDeseos, alComida;
 
+  /// Quien organiza: cerrar la inscripción y sortear (avisa a todxs).
+  final VoidCallback? alSortear;
+
   static List<(IconData, String, String, String)> pendientes(EstadoSocial e) => [
+    // El día del cierre (o después), a quien organiza (Victor, 2026-12-05).
+    if (e.organiza &&
+        e.puedeArea('amigo') &&
+        e.modulo('amigoSecreto') &&
+        !e.sorteado &&
+        e.estadoAprobacion == 'publicado' &&
+        e.cierre != null &&
+        !Fechas.hoy().isBefore(e.cierre!))
+      (
+        Icons.shuffle_rounded,
+        Fechas.hoy().isAtSameMomentAs(e.cierre!)
+            ? 'Hoy cierra la inscripción del amigo secreto. Ciérrala y haz el sorteo: se avisa a todas las personas que participan.'
+            : 'La inscripción del amigo secreto ya cerró. Haz el sorteo: se avisa a todas las personas que participan.',
+        'Cerrar y sortear',
+        'sortear',
+      ),
     if (e.asiste && e.modulo('amigoSecreto') && !e.participaAmigo && e.inscripcionAbierta && !e.sorteado)
       (Icons.redeem_rounded, 'No participas del amigo secreto. ¿Quieres participar?', 'Participar', 'amigo'),
     if (e.asiste && e.modulo('amigoSecreto') && e.participaAmigo && e.perfil.vacio)
@@ -730,6 +749,7 @@ class PendientesFiesta extends StatelessWidget {
                             onPressed: switch (que) {
                               'amigo' => alParticipar,
                               'deseos' => alDeseos,
+                              'sortear' => alSortear,
                               _ => alComida,
                             },
                             child: Text(boton),

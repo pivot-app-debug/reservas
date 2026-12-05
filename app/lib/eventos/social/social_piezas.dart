@@ -68,27 +68,134 @@ Future<void> _abrir(BuildContext context, String link) async {
   }
 }
 
-class PlaylistTarjeta extends StatelessWidget {
-  const PlaylistTarjeta({super.key, required this.datos, this.alEditar});
+class PlaylistTarjeta extends StatefulWidget {
+  const PlaylistTarjeta({super.key, required this.datos, this.alEditar, this.vista});
   final Map<String, dynamic> datos;
 
   /// Lápiz para quien organiza (Victor, 2026-11-20).
   final VoidCallback? alEditar;
 
+  /// Carga nombre, portada y canciones (solo Spotify; Victor, 2026-12-05).
+  final Future<Map<String, dynamic>> Function(String link)? vista;
+
+  @override
+  State<PlaylistTarjeta> createState() => _PlaylistTarjetaState();
+}
+
+class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
+  Map<String, dynamic>? _vista;
+  bool _todas = false;
+  String _cargado = '';
+
+  void _cargar() {
+    final link = '${widget.datos['link'] ?? ''}';
+    if (link.isEmpty || widget.vista == null || link == _cargado) return;
+    _cargado = link;
+    widget.vista!(link).then((r) {
+      if (mounted && r['exito'] == true) setState(() => _vista = r);
+    }, onError: (_) {});
+  }
+
   @override
   Widget build(BuildContext context) {
+    _cargar();
     final p = context.pivot;
-    final link = '${datos['link'] ?? ''}';
-    final nota = '${datos['nota'] ?? ''}';
+    final link = '${widget.datos['link'] ?? ''}';
+    final nota = '${widget.datos['nota'] ?? ''}';
+    final v = _vista;
+    final canciones = [for (final c in (v?['canciones'] as List? ?? const [])) Map<String, dynamic>.from(c as Map)];
+    final visibles = _todas ? canciones : canciones.take(5).toList();
+    final portada = '${v?['portada'] ?? ''}';
     return TarjetaSocial(
       titulo: 'Playlist colaborativa',
       icono: Icons.queue_music_rounded,
-      accion: alEditar == null ? null : IconButton(tooltip: 'Editar', icon: const Icon(Icons.edit_outlined), onPressed: alEditar),
+      accion: widget.alEditar == null ? null : IconButton(tooltip: 'Editar', icon: const Icon(Icons.edit_outlined), onPressed: widget.alEditar),
       children: [
         if (nota.isNotEmpty) Text(nota, style: TextStyle(color: p.texto)),
         if (link.isEmpty)
           Text('Quien organiza todavía no compartió el enlace.', style: TextStyle(color: p.textoSecundario))
         else ...[
+          // Vista previa: qué canciones hay (Victor, 2026-12-05).
+          AnimatedSize(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: v == null
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            if (portada.isNotEmpty)
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(PivotRadios.chip),
+                                child: Image.network(portada, width: 56, height: 56, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox(width: 56)),
+                              ),
+                            if (portada.isNotEmpty) const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${v['nombre'] ?? ''}',
+                                    style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                                  ),
+                                  Text(
+                                    canciones.isEmpty ? 'Todavía no tiene canciones' : '${canciones.length} ${canciones.length == 1 ? 'canción' : 'canciones'}',
+                                    style: TextStyle(fontSize: 13, color: p.textoSecundario),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        for (final (i, c) in visibles.indexed)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 5),
+                            child: Row(
+                              children: [
+                                SizedBox(
+                                  width: 24,
+                                  child: Text('${i + 1}', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+                                ),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${c['titulo']}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(color: p.texto),
+                                      ),
+                                      Text(
+                                        '${c['artista']}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (canciones.length > 5)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton(
+                              onPressed: () => setState(() => _todas = !_todas),
+                              child: Text(_todas ? 'Ver menos' : 'Ver las ${canciones.length} canciones'),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+          ),
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: FilledButton.icon(

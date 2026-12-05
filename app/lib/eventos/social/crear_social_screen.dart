@@ -458,7 +458,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
     _P.piezas: '¿Qué tendrá tu fiesta?',
     _P.config: 'Configura lo que tendrá',
     _P.homenaje: 'Homenaje y sorpresa',
-    _P.encargados: 'Encargadxs',
+    _P.encargados: 'Organizan',
     _P.resumen: 'Resumen',
   };
 
@@ -1542,8 +1542,8 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _filaPersonas('Encargadxs', _encargados, () async {
-          final r = await _elegirPersonas('Encargadxs', _encargados, excluir: {?yo, if (_sorpresa) ..._homenajeados, if (_sorpresa) ..._noEnterarse});
+        _filaPersonas('Organizan contigo', _encargados, () async {
+          final r = await _elegirPersonas('Organizan contigo', _encargados, excluir: {?yo, if (_sorpresa) ..._homenajeados, if (_sorpresa) ..._noEnterarse});
           if (r != null) {
             setState(() {
               _encargados
@@ -1559,7 +1559,10 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
         // Qué puede cambiar cada encargadx (Victor, 2026-11-20). Quien crea el evento cambia todo.
         if (_encargados.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text('Quien crea el evento puede cambiar todo. Elige qué puede cambiar cada encargadx:', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+          Text(
+            'Quien crea el evento puede cambiar todo. Elige qué puede cambiar cada persona que organiza:',
+            style: TextStyle(fontSize: 13, color: p.textoSecundario),
+          ),
           for (final u in _encargados)
             Padding(
               padding: const EdgeInsets.only(top: 14),
@@ -1679,7 +1682,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
             if (_homenajeados.isEmpty && !_sorpresa) 'Sin homenaje ni sorpresa',
           ].join('\n'),
         ),
-        fila(_P.encargados, Icons.manage_accounts_outlined, 'Encargadxs', _nombres(_encargados)),
+        fila(_P.encargados, Icons.manage_accounts_outlined, 'Organizan', _nombres(_encargados)),
       ],
     );
   }

@@ -5523,6 +5523,46 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
 }
 
 // Directorio "Ligas en Pivot" (para Pivots) y lo que muestra tu liga.
+// ─── Vista previa de una playlist (Victor, 2026-12-05) ──────────────────────
+// Solo Spotify: lee la página pública para insertar la playlist (sin cuenta
+// ni claves) y devuelve nombre, portada y canciones. Si Spotify cambia la
+// página, devuelve exito:false y la app muestra solo el botón.
+const _cachePlaylist = new Map<string, { en: number; r: any }>();
+async function playlistVistaPrevia(params: Record<string, any>): Promise<Record<string, any>> {
+  const m = /open\.spotify\.com\/(?:intl-[a-z]+\/)?(playlist|album)\/([A-Za-z0-9]{10,40})/.exec(String(params.link ?? ''));
+  if (!m) return { exito: false, error: 'Solo se puede ver la lista de playlists de Spotify.' };
+  const clave = `${m[1]}/${m[2]}`;
+  const ya = _cachePlaylist.get(clave);
+  if (ya && Date.now() - ya.en < 10 * 60 * 1000) return ya.r;
+  try {
+    const resp = await fetch(`https://open.spotify.com/embed/${clave}`, { headers: { 'User-Agent': 'Mozilla/5.0 (Pivot)' } });
+    const html = await resp.text();
+    const j = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(html);
+    if (!j) return { exito: false, error: 'No se pudo leer la playlist.' };
+    const datos = JSON.parse(j[1]);
+    // Busca la entidad con trackList en cualquier nivel.
+    let entidad: any = null;
+    const buscar = (o: any, prof = 0) => {
+      if (!o || typeof o !== 'object' || entidad || prof > 12) return;
+      if (Array.isArray(o.trackList)) { entidad = o; return; }
+      for (const v of Object.values(o)) buscar(v, prof + 1);
+    };
+    buscar(datos);
+    if (!entidad) return { exito: false, error: 'No se pudo leer la playlist.' };
+    const fuentes = entidad.coverArt?.sources ?? entidad.visualIdentity?.image ?? [];
+    const r = {
+      exito: true,
+      nombre: String(entidad.name ?? entidad.title ?? ''),
+      portada: String((Array.isArray(fuentes) ? fuentes[0]?.url : '') ?? ''),
+      canciones: (entidad.trackList as any[]).slice(0, 100).map((t) => ({ titulo: String(t.title ?? ''), artista: String(t.subtitle ?? '') })),
+    };
+    _cachePlaylist.set(clave, { en: Date.now(), r });
+    return r;
+  } catch (_) {
+    return { exito: false, error: 'No se pudo leer la playlist.' };
+  }
+}
+
 async function getDirectorioLigas(params: Record<string, any>): Promise<Record<string, any>> {
   // También para quien no es Pivot (varias ligas, 2026-12-04): ve las ligas visibles para sumarse.
   const email = await _validarAdminToken(String(params.adminToken ?? ''));
@@ -16123,6 +16163,7 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
       case 'reglasLiga':                      return json(await reglasLiga(params));
       case 'cambiarLiga':                     return json(await cambiarLiga(params));
       case 'getDirectorioLigas':              return json(await getDirectorioLigas(params));
+      case 'playlistVistaPrevia':             return json(await playlistVistaPrevia(params));
       case 'adminMiLigaDirectorio':           return json(await adminMiLigaDirectorio(params));
       case 'superLigas':                      return json(await superLigas(params));
       case 'esDuenxPivot':                    return json(await esDuenxPivot(params));

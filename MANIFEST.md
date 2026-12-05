@@ -38,6 +38,14 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
   - Escrituras encolables (`_encolable`: coachGuardar evaluar/nota/plan/nivel, coachPruebas marca, socialAnotarComida, socialQuitarAporte, socialParticipar, socialAnotarTraer, socialQuitarTraer, socialMensaje): sin red van a `ColaOffline` (vía `api.encolarSinRed`, que pone EventosRepo) y devuelven `{exito: true, enCola: true}`. La cola sube con `post(..., sinCola: true)`.
   - Avatares con `cached_network_image`: se ven sin conexión.
   - El calendario ya se guardaba (`eventos.cache`) y Asistiré/No asistiré ya iban a la cola. Liga y Perfil siguen necesitando conexión.
+- Fiestas (2026-12-05):
+  - «¿Dudas? Pregúntales» y «Encargadxs» ahora dicen «Organizan» (tarjeta, barra, asistente y «A cargo de …»).
+  - El detalle del evento arma todo desde el inicio (`scrollCacheExtent` grande): «Invita a alguien» y los atajos de la fiesta no hacían nada si `SocialEnEvento` no se había dibujado.
+  - La lista de asistencia se pliega con `AnimatedSwitcher` + `SizeTransition` (antes se rompía al cerrar).
+  - Ya no se crean secciones «Comida vegetariana/pescetariana…» por dieta: la dieta va en «Ten en cuenta» y las secciones viejas vacías se borran solas.
+  - «¿Hay que llegar al 100 %?» dice «Pivot» en vez de «la app».
+  - A quien organiza, desde el día del cierre, «Lo que te falta» ofrece «Cerrar y sortear» (`PendientesFiesta.alSortear`; el sorteo ya avisa a todxs).
+  - Playlist: vista previa de Spotify (`playlistVistaPrevia` lee la página pública para insertar: nombre, portada y canciones; caché de 10 min). `PlaylistTarjeta` muestra 5 y «Ver las N canciones».
 - Clase cancelada con reserva pagada (2026-12-04): `adminCancelarEvento` llama a `_devolverClasesCanceladas`.
   - Cada reserva de clase confirmada pasa a «Cancelada» (motivo «Clase cancelada»).
   - Lo pagado vuelve como saldo a favor: monto + saldo_aplicado, en `saldos_movimientos` con abono, aparte y `por = 'clase_cancelada:<idReserva>'`.

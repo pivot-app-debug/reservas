@@ -118,6 +118,8 @@ class SocialEnEventoState extends State<SocialEnEvento> {
     }
   }
 
+  Future<void> sortear() => _sortear();
+
   Future<void> _sortear() async {
     final e = _estado!;
     final rehacer = e.sorteado;
@@ -400,7 +402,11 @@ class SocialEnEventoState extends State<SocialEnEvento> {
       'playlist' =>
         e.playlist == null
             ? const SizedBox.shrink()
-            : PlaylistTarjeta(datos: e.playlist!, alEditar: e.puedeArea('extras') ? () => EditarTarjetas(context, _social, e, _cargar).playlist() : null),
+            : PlaylistTarjeta(
+                datos: e.playlist!,
+                vista: _social.vistaPlaylist,
+                alEditar: e.puedeArea('extras') ? () => EditarTarjetas(context, _social, e, _cargar).playlist() : null,
+              ),
       'dress' => DressTarjeta(
         texto: '${e.dress?['texto'] ?? ''}',
         alEditar: e.puedeArea('extras') ? () => EditarTarjetas(context, _social, e, _cargar).dress() : null,
@@ -415,7 +421,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
   Future<void> abrirDudas() => abrirSubseccionSocial(
     context,
     idEvento: _id,
-    titulo: 'Dudas y preguntas',
+    titulo: 'Organizan',
     contenido: (e) {
       final edita = e.organiza && e.editable?['misPermisos'] is! List;
       return ACargoTarjeta(personas: e.aCargo, redes: _redes, alTocarPersona: edita ? (u) => _rolDe(e, u) : null, alEditar: edita ? _editarResponsables : null);
@@ -467,7 +473,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
                   ),
                 const SizedBox(height: 12),
                 FilledButton(onPressed: () => Navigator.pop(h, 'guardar'), child: const Text('Guardar')),
-                TextButton(onPressed: () => Navigator.pop(h, 'quitar'), child: const Text('Ya no es encargadx')),
+                TextButton(onPressed: () => Navigator.pop(h, 'quitar'), child: const Text('Ya no organiza')),
               ],
             ),
           ),

@@ -170,7 +170,7 @@ class _InvitadoSocialScreenState extends State<InvitadoSocialScreen> {
             if (e.modulo('amigoSecreto')) AmigoSecretoTarjeta(repo: _repo, estado: e, alCambiar: _cargar, simbolo: simbolo),
             if (e.modulo('regaloRobado')) RegaloRobadoTarjeta(estado: e, simbolo: simbolo, repo: _repo, alCambiar: _cargar),
             if (e.modulo('comida')) ComidaTarjeta(repo: _repo, estado: e, alCambiar: _cargar),
-            if (e.playlist != null) PlaylistTarjeta(datos: e.playlist!),
+            if (e.playlist != null) PlaylistTarjeta(datos: e.playlist!, vista: _repo.vistaPlaylist),
             if (e.dress != null) DressTarjeta(texto: '${e.dress!['texto'] ?? ''}'),
             // "Qué traer" ya está dentro de "Qué lleva cada quien" (Victor, 2026-11-20).
             // Homenaje: lxs +1 solo aportan al regalo entre todxs (sin mensajes).

@@ -101,6 +101,9 @@ class SocialRepo {
     if (borrar) 'accion': 'borrar',
   });
 
+  /// Nombre, portada y canciones de la playlist (solo Spotify).
+  Future<Map<String, dynamic>> vistaPlaylist(String link) => api.get('playlistVistaPrevia', {'link': link});
+
   Future<Map<String, dynamic>> sortear({bool rehacer = false}) => _post('socialSortear', {'rehacer': rehacer});
 
   /// Guarda lo que se editó en el asistente ("Social o fiesta"). `reenviar`:

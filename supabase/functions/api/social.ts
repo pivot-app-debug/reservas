@@ -371,28 +371,16 @@ async function _dietasYAlergias(db: any, liga: string, idEvento: string, cfg: an
       }
     }
   }
-  // Secciones de dieta: se crean, se ajustan o se quitan solas.
-  const quitadas = new Set<string>(Array.isArray(_piezas(cfg).dietasQuitadas) ? _piezas(cfg).dietasQuitadas : []);
-  const { data: actuales } = await db.from('social_comida_categorias').select('id, origen_item, total').eq('id_evento', idEvento).like('origen_item', 'dieta:%');
-  const porClave = new Map((actuales ?? []).map((c: any) => [String(c.origen_item).slice(6), c]));
-  for (const [clave, { nombre, n }] of cuenta) {
-    if (quitadas.has(clave)) continue;
-    const total = n * 2;
-    const ya: any = porClave.get(clave);
-    if (!ya) {
-      await db.from('social_comida_categorias').insert({
-        id_evento: idEvento, liga_id: liga, nombre, unidad: 'porciones', por_persona: 2, modo: 'total', total, origen_item: `dieta:${clave}`, orden: 900,
-      });
-    } else if (Number(ya.total) !== total) {
-      await db.from('social_comida_categorias').update({ total }).eq('id', ya.id);
-    }
-  }
-  for (const [clave, c] of porClave as Map<string, any>) {
-    if (cuenta.has(clave)) continue;
+  // Ya no se crean secciones de comida por dieta (Victor, 2026-12-05: confunde;
+  // basta con un plato así en principales o acompañantes). Se avisa en
+  // «Ten en cuenta» y las secciones viejas vacías se quitan solas.
+  const { data: actuales } = await db.from('social_comida_categorias').select('id').eq('id_evento', idEvento).like('origen_item', 'dieta:%');
+  for (const c of actuales ?? []) {
     const { count } = await db.from('social_comida_aportes').select('id', { count: 'exact', head: true }).eq('categoria_id', c.id);
     if (!count) await db.from('social_comida_categorias').delete().eq('id', c.id);
   }
-  return [...alergias.values()];
+  const dietas = [...cuenta.values()].map(({ nombre, n }) => `${nombre.toLowerCase()} (${n} ${n === 1 ? 'persona' : 'personas'})`);
+  return [...dietas, ...alergias.values()];
 }
 
 /// Lo que come y toma cada persona en promedio (por defecto 2 porciones y 1 litro).
