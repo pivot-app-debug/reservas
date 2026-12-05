@@ -50,6 +50,7 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
   - Se quitó el paso Entrenamientos: la bienvenida ofrece «Entrar y armar los entrenamientos».
   - La pregunta de puntos explica para qué sirven y en Roles ya no está el aviso del equipo técnico.
   - Google se inicia una sola vez (`Sesion._iniciarGoogle`); antes se iniciaba en cada toque y fallaba de a ratos.
+  - Arriba, «Paso N de M» con el nombre del paso y una barra (`_progreso`, `_nombrePaso`) en vez de las 4 etapas. «Lo veo después» pasa a «Saltar: lo hago después».
 - Progreso (2026-12-05):
   - Contenidos: Habilidades y Pruebas son una tarjeta resumen (`_tarjetaResumen`: número, detalle, etiquetas de texto y enlace), sin un ícono por fila.
   - Desplegables «¿Qué son las habilidades?», «¿Qué es una prueba?» y, en Evaluar, «¿Cómo se evalúa?».

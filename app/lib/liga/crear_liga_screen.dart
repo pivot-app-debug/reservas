@@ -74,7 +74,6 @@ const _pasosAvanzados = [
   _Paso.herramientas,
   _Paso.premios,
 ];
-const _etapas = ['Tu cuenta', 'Tu liga', 'Reglas', 'Tu perfil'];
 
 class _Equipo {
   _Equipo(this.id, [String nombre = '']) : nombre = TextEditingController(text: nombre);
@@ -269,28 +268,59 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
 
   List<_Equipo> get _equiposConNombre => _equipos.where((e) => e.nombre.text.trim().isNotEmpty).toList();
 
-  int get _etapa => switch (_paso) {
-    _Paso.cuenta => 0,
-    _Paso.basico || _Paso.modo => 1,
-    _Paso.perfil => 3,
-    _ => 2,
+  static String _nombrePaso(_Paso x) => switch (x) {
+    _Paso.cuenta => 'Tu cuenta',
+    _Paso.basico => 'Tu liga',
+    _Paso.modo => 'Configuración',
+    _Paso.equipos => 'Equipos',
+    _Paso.cuota => 'Pago mensual',
+    _Paso.clase => 'Clases sueltas',
+    _Paso.medios => 'Formas de pago',
+    _Paso.entrenamientos => 'Entrenamientos',
+    _Paso.asistencia => 'Asistencia',
+    _Paso.roles => 'Roles',
+    _Paso.herramientas => 'Tu liga en Pivot',
+    _Paso.premios => 'Premios',
+    _Paso.resumen => 'Resumen',
+    _Paso.perfil => 'Tu perfil',
   };
 
-  double get _avanceEtapa {
-    final enEtapa = [
-      for (final p in _pasos)
-        if (_etapaDe(p) == _etapa) p,
-    ];
-    final i = enEtapa.indexOf(_paso);
-    return enEtapa.isEmpty ? 1 : (i + 1) / enEtapa.length;
+  Widget _progreso(PivotPaleta p) {
+    final l = _pasos;
+    final i = l.indexOf(_paso) + 1;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Text(
+              'Paso $i de ${l.length}',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.textoSecundario),
+            ),
+            const Spacer(),
+            AnimatedSwitcher(
+              duration: duracionAsistente,
+              child: Text(
+                _nombrePaso(_paso),
+                key: ValueKey(_paso),
+                style: TextStyle(fontSize: 13, color: p.textoSecundario),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(PivotRadios.chip),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: i / l.length),
+            duration: duracionAsistente,
+            curve: curvaAsistente,
+            builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 5, color: p.marca, backgroundColor: p.apagadoFondo),
+          ),
+        ),
+      ],
+    );
   }
-
-  static int _etapaDe(_Paso p) => switch (p) {
-    _Paso.cuenta => 0,
-    _Paso.basico || _Paso.modo => 1,
-    _Paso.perfil => 3,
-    _ => 2,
-  };
 
   void _ir(_Paso p) => setState(() {
     _adelante = _pasos.indexOf(p) >= _pasos.indexOf(_paso);
@@ -780,7 +810,8 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
-                  child: BarraEtapas(etapas: _etapas, actual: _etapa, avance: _avanceEtapa),
+                  // «Paso N de M» con barra, en vez de las 4 etapas (Victor, 2026-12-05).
+                  child: _progreso(p),
                 ),
                 Expanded(
                   // Eje compartido de Material (Victor, 2026-12-05): primero sale
@@ -827,7 +858,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
                                       _ => 'Siguiente',
                                     }),
                             ),
-                          if (avanzadoActual) TextButton(onPressed: _ocupado ? null : _saltar, child: const Text('Lo veo después')),
+                          if (avanzadoActual) TextButton(onPressed: _ocupado ? null : _saltar, child: const Text('Saltar: lo hago después')),
                         ],
                       ),
                     ),
