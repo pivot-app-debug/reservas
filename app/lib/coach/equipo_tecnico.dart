@@ -143,10 +143,13 @@ class _EquipoTecnicoSeccionState extends State<EquipoTecnicoSeccion> {
               : SizedBox(
                   key: const ValueKey('l'),
                   height: 184,
+                  // Llega al borde de la pantalla: las tarjetas ya no se ven
+                  // por fuera del difuminado (Victor, 2026-12-04).
                   child: BordesDifuminados(
+                    sangria: 16,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
-                      clipBehavior: Clip.none,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       itemCount: l.length + 1,
                       separatorBuilder: (_, _) => const SizedBox(width: 10),
                       itemBuilder: (context, i) {

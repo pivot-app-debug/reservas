@@ -448,8 +448,13 @@ SystemUiOverlayStyle estiloBarraSistema(Brightness brillo) => SystemUiOverlaySty
 /// al inicio no se difumina la izquierda y al final no se difumina la
 /// derecha (Victor, 2026-12-04: tapaba la primera tarjeta).
 class BordesDifuminados extends StatefulWidget {
-  const BordesDifuminados({super.key, required this.child, this.ancho = 0.06});
+  const BordesDifuminados({super.key, required this.child, this.ancho = 0.06, this.sangria = 0});
   final Widget child;
+
+  /// Cuánto se sale a cada lado del margen de la pantalla, para que el
+  /// carrusel llegue al borde y el difuminado quede en el borde real
+  /// (el carrusel debe llevar ese mismo relleno a los costados).
+  final double sangria;
 
   /// Parte de cada costado que se difumina (0 a 0,5).
   final double ancho;
@@ -474,7 +479,15 @@ class _BordesDifuminadosState extends State<BordesDifuminados> {
   }
 
   @override
-  Widget build(BuildContext context) => NotificationListener<ScrollMetricsNotification>(
+  Widget build(BuildContext context) {
+    final m = _mascara();
+    if (widget.sangria <= 0) return m;
+    return LayoutBuilder(
+      builder: (_, c) => OverflowBox(maxWidth: c.maxWidth + widget.sangria * 2, minWidth: c.maxWidth + widget.sangria * 2, child: m),
+    );
+  }
+
+  Widget _mascara() => NotificationListener<ScrollMetricsNotification>(
     onNotification: (n) => _alMover(n.metrics),
     child: NotificationListener<ScrollNotification>(
       onNotification: (n) => _alMover(n.metrics),
