@@ -187,10 +187,7 @@ class _DesgloseScreenState extends State<DesgloseScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Por semana',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.textoSecundario),
-                ),
+                Text('POR SEMANA', style: PivotEstilos.tituloSeccion(p)),
                 const SizedBox(height: 10),
                 SizedBox(
                   height: 110,

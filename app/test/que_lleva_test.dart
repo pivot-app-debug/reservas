@@ -81,7 +81,8 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    expect(find.text('Qué llevar'), findsOneWidget);
+    // Títulos de tarjeta en mayúsculas (DISENO.md).
+    expect(find.text('QUÉ LLEVAR'), findsOneWidget);
     // Tu parte empieza plegada: al tocarla aparece lo que llevas.
     expect(find.text('Tu parte'), findsOneWidget);
     expect(find.text('Tú llevas'), findsNothing);

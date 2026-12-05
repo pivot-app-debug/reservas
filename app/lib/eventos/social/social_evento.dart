@@ -614,10 +614,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Divider(height: 28),
-        Text(
-          'Organizar',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.textoSecundario),
-        ),
+        Text('ORGANIZAR', style: PivotEstilos.tituloSeccion(p)),
         const SizedBox(height: 6),
         Text(
           '${a['participantes'] ?? 0} personas en el amigo secreto (${a['invitados'] ?? 0} invitadxs)'

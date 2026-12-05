@@ -162,10 +162,7 @@ class _TransparenciaScreenState extends State<TransparenciaScreen> {
             _linea(p, 'Saldo al 31 de diciembre', (c['saldoFinal'] as num?) ?? 0, fuerte: true),
             if (((c['categorias'] as Map?) ?? const {}).isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text(
-                'En qué se gastó',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.textoSecundario),
-              ),
+              Text('EN QUÉ SE GASTÓ', style: PivotEstilos.tituloSeccion(p)),
               ..._gastos(p, (c['categorias'] as Map?) ?? const {}, clave: 'egresos'),
             ],
           ]),

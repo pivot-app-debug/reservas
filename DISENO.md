@@ -55,7 +55,7 @@ Nunca un corte brusco: todo cambio visible se anima.
 
 ## 5. Asistentes (crear liga, crear evento, crear fiesta, cursos)
 
-- Arriba va «Paso N de M», con el nombre del paso y una barra. Ver `_progreso` en `crear_liga_screen.dart`.
+- Arriba va `EncabezadoPasos` («Paso N de M» con una barra), en `core/asistente.dart`. Para un asistente nuevo se usa `Asistente`, que ya lo trae.
 - Los títulos son sustantivos («Pago mensual», «Configuración»), no preguntas largas.
 - Un botón principal por paso, abajo («Siguiente»). Si el paso es opcional, debajo va «Saltar: lo hago después».
 - Entre pasos se usa `Movimiento.pasoAsistente`.

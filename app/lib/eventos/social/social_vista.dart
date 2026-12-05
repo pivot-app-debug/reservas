@@ -655,10 +655,7 @@ class ActividadesSocial extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
-          child: Text(
-            'Actividades del evento',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.textoSecundario),
-          ),
+          child: Text('ACTIVIDADES DEL EVENTO', style: PivotEstilos.tituloSeccion(p)),
         ),
         if (alPistas != null && e.modulo('amigoSecreto') && e.asiste && e.participaAmigo) MisPistasTarjeta(estado: e, alTocar: alPistas!),
         // Filas a lo ancho, con el título y el estado completos (Victor, 2026-12-04).

@@ -1255,10 +1255,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Habían dicho que irían · ${iban.length}',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.textoSecundario),
-          ),
+          Text('HABÍAN DICHO QUE IRÍAN · ${iban.length}', style: PivotEstilos.tituloSeccion(p)),
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,

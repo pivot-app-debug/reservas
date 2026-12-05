@@ -52,39 +52,39 @@ class TarjetaSocial extends StatelessWidget {
         ],
       );
     }
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-      decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.grande)),
-      child: AnimatedSize(
-        duration: Movimiento.medio,
-        curve: Movimiento.curva,
-        alignment: Alignment.topCenter,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    // Como Liga y Progreso (DISENO.md, 2026-12-05): el título va afuera, en
+    // mayúsculas chicas, y la tarjeta lleva solo el contenido.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 4, 0, 6),
+            child: Row(
               children: [
-                // Sin el cuadrito con ícono: mismo estilo que Liga y Progreso (Victor, 2026-12-05).
-                Expanded(
-                  child: Text(
-                    titulo,
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.texto),
-                  ),
-                ),
+                Expanded(child: Text(titulo.toUpperCase(), style: PivotEstilos.tituloSeccion(p))),
                 if (estado != null) ...[
                   const SizedBox(width: 8),
                   Flexible(
                     child: Etiqueta(texto: estado!, apagada: !estadoActivo),
                   ),
                 ],
-                ?accion,
+                if (accion != null) SizedBox(height: 32, child: Center(child: accion)),
               ],
             ),
-            const SizedBox(height: 10),
-            ...children,
-          ],
-        ),
+          ),
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+            decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+            child: AnimatedSize(
+              duration: Movimiento.medio,
+              curve: Movimiento.curva,
+              alignment: Alignment.topCenter,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -190,10 +190,7 @@ class _DetallesSocialState extends State<DetallesSocial> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-            child: Text(
-              'Detalles',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.textoSecundario),
-            ),
+            child: Text('DETALLES', style: PivotEstilos.tituloSeccion(p)),
           ),
           for (final (i, (icono, titulo, resumen, contenido)) in widget.filas.indexed) ...[
             if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: p.tarjetaBorde),
@@ -476,10 +473,7 @@ class FichaAmigoVista extends StatelessWidget {
         bloque('Tallas', tallas),
         if (deseos.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text(
-            'Lista de deseos',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.textoSecundario),
-          ),
+          Text('LISTA DE DESEOS', style: PivotEstilos.tituloSeccion(p)),
           for (final d in deseos)
             ListTile(
               contentPadding: EdgeInsets.zero,

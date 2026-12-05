@@ -42,6 +42,8 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
   - `core/movimiento.dart`: `Movimiento.corto`, `medio`, `largo`, `curva`, `fundido`, `plegable`, `cambioVista` y `pasoAsistente`. Todas las animaciones de la app (99 archivos) pasaron a usarlo.
   - `tabBarTheme` en `tema.dart`: pestañas como las de Progreso en toda la app.
   - `PivotEstilos.tituloSeccion`: 59 títulos hechos a mano lo usan ahora. `TituloSeccion` es el alias de `EncabezadoSeccion`, sin ícono.
+  - Asistentes: `EncabezadoPasos` en `core/asistente.dart` («Paso N de M» con barra) lo usan `Asistente` (eventos, fiestas, cursos, tareas, inventario…) y Crear liga. Todos pasan de paso con `Movimiento.pasoAsistente`.
+  - `TarjetaSocial` (fiestas) pone el título afuera, en mayúsculas chicas, y la tarjeta solo con el contenido, como Liga. Los títulos sueltos de eventos y fiestas usan `PivotEstilos.tituloSeccion`.
 - Liga (2026-12-05):
   - La portada ya no tiene la grilla de 4 atajos ni el engranaje: una pastilla «Más sobre la liga» (`_pastillaMas`) abre `_MasSobreLaLiga`, con los bloques Cómo funciona (Reglas), La liga hoy (Finanzas si tiene acceso, Inventario) y Dónde hablamos (Grupos y redes).
   - Quien es Pivot ve lo mismo con un lápiz y el bloque «Para Pivots › Ajustes de la liga».

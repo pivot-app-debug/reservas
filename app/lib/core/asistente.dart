@@ -73,26 +73,19 @@ class Asistente extends StatelessWidget {
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: p.textoSecundario),
           ),
           actions: acciones,
+          // Mismo encabezado en todos los asistentes (DISENO.md, 2026-12-05).
           bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(4),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: (indice + 1) / total),
-              duration: const Duration(milliseconds: 380),
-              curve: Movimiento.curva,
-              builder: (context, v, _) => LinearProgressIndicator(value: v, minHeight: 4, backgroundColor: p.tarjetaBorde, color: p.marca),
+            preferredSize: const Size.fromHeight(34),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+              child: EncabezadoPasos(indice: indice, total: total, nombre: tituloPaso),
             ),
           ),
         ),
         body: PageTransitionSwitcher(
-          duration: const Duration(milliseconds: 380),
+          duration: Movimiento.largo,
           reverse: !adelante,
-          transitionBuilder: (hijo, primaria, secundaria) => SharedAxisTransition(
-            animation: primaria,
-            secondaryAnimation: secundaria,
-            transitionType: SharedAxisTransitionType.horizontal,
-            fillColor: p.fondo,
-            child: hijo,
-          ),
+          transitionBuilder: Movimiento.pasoAsistente,
           child: KeyedSubtree(
             key: ValueKey(clavePaso),
             child: Column(
@@ -211,6 +204,48 @@ class OpcionAsistente extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// «Paso N de M», el nombre del paso y una barra: arriba de todo asistente
+/// (crear liga, eventos, fiestas, cursos, tareas…). Cambiarlo aquí lo cambia
+/// en todos (DISENO.md).
+class EncabezadoPasos extends StatelessWidget {
+  const EncabezadoPasos({super.key, required this.indice, required this.total, this.nombre});
+  final int indice;
+  final int total;
+
+  /// No se muestra: el título del paso ya va grande debajo (no se repite).
+  final String? nombre;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final n = (indice + 1).clamp(1, total < 1 ? 1 : total);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Text(
+              'Paso $n de $total',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.textoSecundario),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(PivotRadios.chip),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: total < 1 ? 1 : n / total),
+            duration: Movimiento.largo,
+            curve: Movimiento.curva,
+            builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 5, color: p.marca, backgroundColor: p.apagadoFondo),
+          ),
+        ),
+      ],
     );
   }
 }

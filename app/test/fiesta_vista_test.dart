@@ -74,7 +74,7 @@ void main() {
     expect(find.text('Te falta completar lo que llevas.'), findsOneWidget);
     expect(find.textContaining('Tu parte:'), findsOneWidget);
     expect(find.text('Hace falta'), findsWidgets);
-    expect(find.text('Actividades del evento'), findsOneWidget);
+    expect(find.text('ACTIVIDADES DEL EVENTO'), findsOneWidget);
     await t.tap(find.text('Participar'));
     expect(amigo, 1);
     await t.tap(find.text('Amigo secreto'));

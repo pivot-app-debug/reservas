@@ -21,6 +21,7 @@ import '../ajustes/completar_perfil.dart';
 import 'crear_liga_datos.dart';
 import 'crear_liga_widgets.dart';
 import 'perfil_liga.dart';
+import '../core/asistente.dart' show EncabezadoPasos;
 import '../core/movimiento.dart';
 
 /// Asistente para crear una liga (Victor, 2026-11-17; rehecho 2026-12-03):
@@ -286,42 +287,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     _Paso.perfil => 'Tu perfil',
   };
 
-  Widget _progreso(PivotPaleta p) {
-    final l = _pasos;
-    final i = l.indexOf(_paso) + 1;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Text(
-              'Paso $i de ${l.length}',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.textoSecundario),
-            ),
-            const Spacer(),
-            AnimatedSwitcher(
-              duration: duracionAsistente,
-              child: Text(
-                _nombrePaso(_paso),
-                key: ValueKey(_paso),
-                style: TextStyle(fontSize: 13, color: p.textoSecundario),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(PivotRadios.chip),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(end: i / l.length),
-            duration: duracionAsistente,
-            curve: curvaAsistente,
-            builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 5, color: p.marca, backgroundColor: p.apagadoFondo),
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _progreso(PivotPaleta p) => EncabezadoPasos(indice: _pasos.indexOf(_paso), total: _pasos.length, nombre: _nombrePaso(_paso));
 
   void _ir(_Paso p) => setState(() {
     _adelante = _pasos.indexOf(p) >= _pasos.indexOf(_paso);

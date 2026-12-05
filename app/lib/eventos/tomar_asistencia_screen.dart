@@ -182,10 +182,7 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
                 Expanded(child: Divider(color: p.tarjetaBorde)),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Text(
-                    'Inactivxs',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.textoSecundario),
-                  ),
+                  child: Text('INACTIVXS', style: PivotEstilos.tituloSeccion(p)),
                 ),
                 Expanded(child: Divider(color: p.tarjetaBorde)),
               ],
