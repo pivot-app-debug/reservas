@@ -499,220 +499,75 @@ class QueLlevaResumen extends StatelessWidget {
   }
 }
 
-/// Qué llevar, propuesta B (Victor, 2026-12-05): lo tuyo arriba, filtros
-/// (Falta, Todo, Completo) en vez de pestañas y una fila por sección con
-/// cuánto falta y quién lleva qué. Tocar una sección es anotarse en ella.
+/// Subsección de Qué llevar con tres pestañas: Yo llevo, El resto lleva y Falta.
 class QueLlevarVista extends StatefulWidget {
-  const QueLlevarVista({super.key, required this.repo, required this.estado, required this.alCambiar, required this.idEvento, this.asisten = const []});
+  const QueLlevarVista({super.key, required this.repo, required this.estado, required this.alCambiar, this.asisten = const []});
   final SocialRepo repo;
   final EstadoSocial estado;
   final VoidCallback alCambiar;
-  final String idEvento;
   final List<(String, String)> asisten;
 
   @override
   State<QueLlevarVista> createState() => _QueLlevarVistaState();
 }
 
-class _QueLlevarVistaState extends State<QueLlevarVista> {
-  String _filtro = 'falta';
+class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProviderStateMixin {
+  static const _vistas = ['mio', 'resto', 'falta'];
+  late var _vista = widget.estado.asiste && widget.estado.comida.any((c) => c.aportes.any((a) => a['mio'] == true)) ? 'mio' : 'falta';
+  late final TabController _tabs = TabController(length: 3, vsync: this, initialIndex: _vistas.indexOf(_vista))
+    ..addListener(() {
+      if (mounted && _vistas[_tabs.index] != _vista) setState(() => _vista = _vistas[_tabs.index]);
+    });
 
-  static String _num(num n) => n == n.roundToDouble() ? '${n.toInt()}' : n.toStringAsFixed(1).replaceFirst(RegExp(r'\.0$'), '');
-
-  bool _completa(CategoriaComida c) => c.cerrada || (c.meta > 0 && c.aportado >= c.meta) || c.llena;
-
-  String _estadoDe(CategoriaComida c) {
-    if (_completa(c)) return 'Completo';
-    if (c.porCosa) {
-      final n = c.aportes.length;
-      return n == 0 ? 'Nadie lleva todavía' : (n == 1 ? '1 cosa anotada' : '$n cosas anotadas');
-    }
-    if (c.meta > 0) return 'Faltan ${_num(c.meta - c.aportado)} ${c.unidad}';
-    return c.aportes.isEmpty ? 'Nadie lleva todavía' : 'Ya hay ${_num(c.aportado)} ${c.unidad}';
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
   }
-
-  ComidaTarjeta _tarjeta(EstadoSocial e, String vista) =>
-      ComidaTarjeta(repo: widget.repo, estado: e, alCambiar: widget.alCambiar, vista: vista, asisten: widget.asisten, alAgregar: () {});
-
-  void _abrir(String titulo, String vista) => abrirSubseccionSocial(context, idEvento: widget.idEvento, titulo: titulo, contenido: (e) => _tarjeta(e, vista));
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pivot;
-    final e = widget.estado;
-    final secciones = e.comida;
-    final faltan = secciones.where((c) => !_completa(c)).toList();
-    final completas = secciones.where(_completa).toList();
-    final lista = switch (_filtro) {
-      'falta' => faltan,
-      'completo' => completas,
-      _ => secciones,
-    };
-    final mias = [
-      for (final c in secciones)
-        for (final a in c.aportes)
-          if (a['mio'] == true)
-            '${a['detalle'] ?? ''}'.trim().isNotEmpty
-                ? '${a['detalle']}'.trim()
-                : '${_num((a['cantidad'] as num?) ?? 0)} ${c.unidad} de ${c.nombre.toLowerCase()}',
-    ];
-    final parte = e.miParte;
-    Widget chip(String v, String t) => Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(label: Text(t), selected: _filtro == v, showCheckmark: false, onSelected: (_) => setState(() => _filtro = v)),
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Lo tuyo, siempre arriba.
-        if (e.asiste)
-          Material(
-            color: p.suave,
-            borderRadius: BorderRadius.circular(PivotRadios.grande),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => _abrir('Lo que llevas', 'mio'),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            mias.isEmpty
-                                ? 'Todavía no anotaste nada'
-                                : 'Llevas ${mias.length == 1 ? mias.first : '${mias.sublist(0, mias.length - 1).join(', ')} y ${mias.last}'}',
-                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.sobreSuave),
-                          ),
-                          if (e.seccionesParte.isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text('Tu parte sugerida: ${(parte * 100).round()} %', style: TextStyle(fontSize: 13, color: p.sobreSuave)),
-                          ],
-                        ],
-                      ),
-                    ),
-                    Icon(Icons.chevron_right_rounded, color: p.sobreSuave),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        if (e.comidaAlergias.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Text(
-            'Ten en cuenta: entre quienes van hay ${e.comidaAlergias.join(', ')}. Basta con que algún plato principal o acompañante sea apto.',
-            style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario),
-          ),
-        ],
-        const SizedBox(height: 14),
-        // Filtros en vez de pestañas.
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              chip('falta', faltan.isEmpty ? 'Falta' : 'Falta ${faltan.length}'),
-              chip('todo', 'Todo'),
-              chip('completo', completas.isEmpty ? 'Completo' : 'Completo ${completas.length}'),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 220),
-          child: Material(
-            key: ValueKey('$_filtro-${lista.length}'),
-            color: p.tarjeta,
-            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-            clipBehavior: Clip.antiAlias,
-            child: lista.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(
-                      _filtro == 'falta' ? 'No falta nada. Igual puedes llevar algo más desde «Todo».' : 'Nada por aquí todavía.',
-                      style: TextStyle(color: p.textoSecundario),
-                    ),
-                  )
-                : Column(
-                    children: [
-                      for (final (i, c) in lista.indexed) ...[
-                        if (i > 0) Divider(height: 1, indent: 16, color: p.borde),
-                        InkWell(
-                          onTap: () async {
-                            await _tarjeta(e, 'todo').anotarEn(context, c);
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        c.nombre,
-                                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.texto),
-                                      ),
-                                    ),
-                                    Text(
-                                      _estadoDe(c),
-                                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _completa(c) ? p.textoSecundario : p.marcaTexto),
-                                    ),
-                                  ],
-                                ),
-                                if (c.meta > 0) ...[
-                                  const SizedBox(height: 6),
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(PivotRadios.chip),
-                                    child: LinearProgressIndicator(value: c.avance, minHeight: 4, color: p.marca, backgroundColor: p.apagadoFondo),
-                                  ),
-                                ],
-                                if (c.aportes.isNotEmpty) ...[
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    [
-                                      for (final a in c.aportes.take(3))
-                                        '${a['mio'] == true ? 'Tú' : '${a['nombre'] ?? ''}'}${'${a['detalle'] ?? ''}'.trim().isEmpty ? '' : ': ${'${a['detalle']}'.trim()}'}',
-                                      if (c.aportes.length > 3) 'y ${c.aportes.length - 3} más',
-                                    ].join(' · '),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        // Detalle completo (quién lleva qué) y, para quien organiza, editar secciones.
-        Wrap(
-          spacing: 8,
-          children: [
-            TextButton(onPressed: () => _abrir('Lo que lleva el resto', 'resto'), child: const Text('Quién lleva qué')),
-            if (e.organiza || e.puedeArea('comida'))
-              TextButton(onPressed: () => _abrir('Secciones de comida', 'falta'), child: const Text('Gestionar secciones')),
-          ],
-        ),
-        const SizedBox(height: 4),
         // Mucha gente creía que llegar al 100 % era obligatorio (QA Victor, 2026-12-03).
         const BannerAyuda(
           clave: 'ayuda.social.que_llevar',
           titulo: '¿Hay que llegar al 100 %?',
           texto:
-              'No. Tu parte y lo que falta son sugerencias: Pivot las calcula según cuántas personas asisten, '
+              'No. Tu parte y lo que falta son sugerencias: Pivot las calcula según cuántas personas asisten y sus dietas, '
               'para que alcance. Puedes llevar menos o más: completar el 100 % no es obligatorio.',
           pasos: [
             (Icons.groups_outlined, 'Si se suma o se baja alguien, las cantidades sugeridas se ajustan solas.'),
-            (Icons.restaurant_outlined, 'Las dietas y alergias de quienes van (sin nombres) aparecen en «Ten en cuenta».'),
+            (Icons.restaurant_outlined, 'Las dietas y alergias de quienes van (sin nombres) cambian lo que se sugiere llevar.'),
             (Icons.volunteer_activism_outlined, 'Lo importante es coordinar para que no falte nada ni sobre demasiado.'),
           ],
+        ),
+        // Pestañas como las de Progreso (Victor, 2026-12-05).
+        TabBar(
+          controller: _tabs,
+          dividerColor: Colors.transparent,
+          labelStyle: const TextStyle(fontWeight: FontWeight.w800),
+          tabs: const [
+            Tab(text: 'Yo llevo'),
+            Tab(text: 'El resto lleva'),
+            Tab(text: 'Falta'),
+          ],
+        ),
+        const SizedBox(height: 16),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          child: KeyedSubtree(
+            key: ValueKey(_vista),
+            child: ComidaTarjeta(
+              repo: widget.repo,
+              estado: widget.estado,
+              alCambiar: widget.alCambiar,
+              vista: _vista,
+              asisten: widget.asisten,
+              alAgregar: () => _tabs.animateTo(2),
+            ),
+          ),
         ),
       ],
     );
