@@ -64,6 +64,8 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
   - Ya no se crean secciones «Comida vegetariana/pescetariana…» por dieta: la dieta va en «Ten en cuenta» y las secciones viejas vacías se borran solas.
   - «¿Hay que llegar al 100 %?» dice «Pivot» en vez de «la app».
   - A quien organiza, desde el día del cierre, «Lo que te falta» ofrece «Cerrar y sortear» (`PendientesFiesta.alSortear`; el sorteo ya avisa a todxs).
+  - «Qué llevar» sin pestañas: `QueLlevarVista` muestra «Lo que llevas» y «Lo que falta» en la misma vista, y una tarjeta «Lo que lleva el resto» que abre su subsección (`ComidaTarjeta` vista 'resto').
+  - `TarjetaSocial` ya no dibuja el cuadrito con ícono: las tarjetas de la fiesta tienen el mismo estilo que Liga y Progreso.
   - Playlist: vista previa de Spotify (`playlistVistaPrevia` lee la página pública para insertar: nombre, portada y canciones; caché de 10 min). `PlaylistTarjeta` muestra 5 y «Ver las N canciones».
 - Clase cancelada con reserva pagada (2026-12-04): `adminCancelarEvento` llama a `_devolverClasesCanceladas`.
   - Cada reserva de clase confirmada pasa a «Cancelada» (motivo «Clase cancelada»).

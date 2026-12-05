@@ -64,7 +64,7 @@ class TarjetaSocial extends StatelessWidget {
           children: [
             Row(
               children: [
-                if (icono != null) ...[IconoTarjetaSocial(icono: icono!), const SizedBox(width: 10)],
+                // Sin el cuadrito con ícono: mismo estilo que Liga y Progreso (Victor, 2026-12-05).
                 Expanded(
                   child: Text(
                     titulo,
