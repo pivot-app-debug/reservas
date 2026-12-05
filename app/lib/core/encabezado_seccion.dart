@@ -13,22 +13,22 @@ class EncabezadoSeccion extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
+    // Como los títulos de Progreso y Liga: texto chico en mayúsculas, sin
+    // ícono (Victor, 2026-12-05: Novedades tenía demasiados íconos).
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+      padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
       child: Row(
         children: [
-          Icon(icono, size: 20, color: p.marcaTexto),
-          const SizedBox(width: 8),
           Expanded(
             child: Text(
-              titulo,
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.texto),
+              titulo.toUpperCase(),
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
             ),
           ),
           if (cantidad != null)
             Text(
               '$cantidad',
-              style: TextStyle(fontWeight: FontWeight.w700, color: p.textoSecundario),
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.textoSecundario),
             ),
         ],
       ),

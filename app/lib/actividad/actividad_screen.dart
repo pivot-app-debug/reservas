@@ -19,7 +19,6 @@ import '../eventos/tarjeta_cumple.dart';
 import '../eventos/detalle_screen.dart';
 import '../eventos/eventos_repo.dart';
 import '../eventos/modelos.dart';
-import '../eventos/social/social_plantillas.dart';
 import '../eventos/tipos_evento.dart';
 import '../pivots/bandeja_repo.dart';
 import '../pivots/bandeja_screen.dart';
@@ -356,20 +355,55 @@ class _SeccionEventos extends StatelessWidget {
     return Card(margin: const EdgeInsets.only(top: 8), child: _tile(context, p, e));
   }
 
-  Widget _tile(BuildContext context, PivotPaleta p, Evento e) => ListTile(
-    leading: Icon(
-      e.tipo == kTipoSocial ? (e.socialSorpresa != null ? Icons.card_giftcard_rounded : iconoSocial(e.socialIcono)) : Icons.event_outlined,
-      color: p.marcaTexto,
-    ),
-    title: Text(
-      e.tipo == kTipoSocial ? (e.socialTitulo ?? e.lugar) : '${etiquetaTipoEvento(e.tipo)} · ${e.lugar}',
-      style: TextStyle(fontWeight: FontWeight.w600, color: p.texto),
-    ),
-    subtitle: Text(style: TextStyle(color: p.textoSecundario), '${Fechas.dia(e.fecha)} ${Fechas.corta(e.fecha)} · ${e.rangoHorario}'),
-    trailing: Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+  /// Fecha en un bloque (día y número) en vez de un ícono (Victor, 2026-12-05).
+  Widget _tile(BuildContext context, PivotPaleta p, Evento e) => InkWell(
+    borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
     onTap: () => Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => DetalleScreen(repo: eventos, eventoId: e.id),
+      ),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 44,
+            child: Column(
+              children: [
+                Text(
+                  Fechas.diaCorto(e.fecha).toUpperCase(),
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: p.marcaTexto),
+                ),
+                Text(
+                  '${e.fecha.day}',
+                  style: TextStyle(fontSize: 22, height: 1.1, fontWeight: FontWeight.w800, color: p.texto),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  e.tipo == kTipoSocial ? (e.socialTitulo ?? e.lugar) : etiquetaTipoEvento(e.tipo),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.texto),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  [e.rangoHorario, if (e.lugar.isNotEmpty && e.tipo != kTipoSocial) e.lugar].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, color: p.textoSecundario),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     ),
   );
