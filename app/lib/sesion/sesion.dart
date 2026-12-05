@@ -171,8 +171,7 @@ class Sesion extends ChangeNotifier {
 
   Future<void> conGoogle() async {
     final gs = GoogleSignIn.instance;
-    await gs.initialize(serverClientId: ApiConfig.googleWebClientId);
-    _googleIniciado = true;
+    await _iniciarGoogle();
     final GoogleSignInAccount cuenta;
     try {
       cuenta = await gs.authenticate();
@@ -189,9 +188,8 @@ class Sesion extends ChangeNotifier {
   Future<Stream<GoogleSignInAuthenticationEvent>> prepararGoogleWeb() async {
     final gs = GoogleSignIn.instance;
     if (!_googleWebListo) {
-      await gs.initialize(clientId: ApiConfig.googleWebClientId);
+      await _iniciarGoogle(web: true);
       _googleWebListo = true;
-      _googleIniciado = true;
     }
     return gs.authenticationEvents;
   }
@@ -222,8 +220,7 @@ class Sesion extends ChangeNotifier {
   /// Identidad de Google para crear la liga (teléfono), sin iniciar sesión.
   Future<String> idTokenGoogle() async {
     final gs = GoogleSignIn.instance;
-    await gs.initialize(serverClientId: ApiConfig.googleWebClientId);
-    _googleIniciado = true;
+    await _iniciarGoogle();
     try {
       final cuenta = await gs.authenticate();
       final t = cuenta.authentication.idToken;
@@ -358,6 +355,20 @@ class Sesion extends ChangeNotifier {
 
   /// Si Google ya se inicializó en esta sesión de la app (ver [cerrar]).
   static bool _googleIniciado = false;
+
+  /// Google se inicia una sola vez por sesión de la app (Victor, 2026-12-05:
+  /// el botón fallaba de a ratos porque se iniciaba en cada toque y la
+  /// segunda vez el paquete lo rechaza).
+  static Future<void>? _inicioGoogle;
+  static Future<void> _iniciarGoogle({bool web = false}) {
+    return _inicioGoogle ??= GoogleSignIn.instance
+        .initialize(clientId: web ? ApiConfig.googleWebClientId : null, serverClientId: web ? null : ApiConfig.googleWebClientId)
+        .then((_) => _googleIniciado = true)
+        .catchError((Object e) {
+          _inicioGoogle = null;
+          throw e;
+        });
+  }
 
   Future<void> _guardar(Map<String, dynamic> res) async {
     api.token = res['token'] as String;

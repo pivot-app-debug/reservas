@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 
 import '../ajustes/campos.dart' show elegirPais;
@@ -66,7 +67,8 @@ const _pasosAvanzados = [
   _Paso.cuota,
   _Paso.clase,
   _Paso.medios,
-  _Paso.entrenamientos,
+  // Entrenamientos: ya no es un paso (Victor, 2026-12-05: confundía); se
+  // ofrece armarlos en la bienvenida, al terminar.
   _Paso.asistencia,
   _Paso.roles,
   _Paso.herramientas,
@@ -356,12 +358,12 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         final unicos = {for (final e in n) e.nombre.text.trim().toLowerCase()};
         if (unicos.length < n.length) return 'Hay dos equipos con el mismo nombre.';
       case _Paso.cuota:
-        if (_cobra == null) return 'Elige si cobran cuota mensual.';
+        if (_cobra == null) return 'Elige si hay pago mensual.';
         if (_cobra!) {
           if (_cuotaIgual || _equiposConNombre.length < 2) {
-            if (_numero(_monto.text) == null) return 'Escribe cuánto es la cuota.';
+            if (_numero(_monto.text) == null) return 'Escribe cuánto es el pago mensual.';
           } else if (_equiposConNombre.any((e) => _numero(e.cuota.text) == null)) {
-            return 'Escribe la cuota de cada equipo.';
+            return 'Escribe el pago mensual de cada equipo.';
           }
           if (_recargo == null) return 'Elige si hay recargo por pagar tarde.';
           if (_recargo!) {
@@ -401,7 +403,9 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('¿Seguir sin formas de pago?'),
-        content: const Text('La cuota y las clases quedan guardadas igual. Las formas de pago se pueden agregar después en Liga → Ajustes → Pagos.'),
+        content: const Text(
+          'El pago mensual y las clases quedan guardadas igual. Las formas de pago se pueden agregar después en Ajustes de la liga, en Pagos.',
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('Agregar ahora')),
           FilledButton(onPressed: () => Navigator.of(c).pop(true), child: const Text('Seguir')),
@@ -779,25 +783,18 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
                   child: BarraEtapas(etapas: _etapas, actual: _etapa, avance: _avanceEtapa),
                 ),
                 Expanded(
-                  child: AnimatedSwitcher(
+                  // Eje compartido de Material (Victor, 2026-12-05): primero sale
+                  // el paso anterior y después entra el nuevo, sin encimarse.
+                  child: PageTransitionSwitcher(
                     duration: duracionAsistente,
-                    switchInCurve: curvaAsistente,
-                    switchOutCurve: curvaAsistente,
-                    layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
-                    // Una sola animación para todo el asistente: el paso que
-                    // entra llega desde el lado hacia donde se avanza y el que
-                    // sale se va hacia el otro.
-                    transitionBuilder: (h, a) {
-                      final entra = h.key == ValueKey(_paso);
-                      final lado = (_adelante ? 1.0 : -1.0) * (entra ? 0.12 : -0.12);
-                      return FadeTransition(
-                        opacity: a,
-                        child: SlideTransition(
-                          position: Tween(begin: Offset(lado, 0), end: Offset.zero).animate(a),
-                          child: h,
-                        ),
-                      );
-                    },
+                    reverse: !_adelante,
+                    transitionBuilder: (h, a, a2) => SharedAxisTransition(
+                      animation: a,
+                      secondaryAnimation: a2,
+                      transitionType: SharedAxisTransitionType.horizontal,
+                      fillColor: Colors.transparent,
+                      child: h,
+                    ),
                     child: KeyedSubtree(
                       key: ValueKey(_paso),
                       child: ListView(
@@ -902,7 +899,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     _Paso.asistencia => _pasoAsistencia(),
     _Paso.roles => _pasoRoles(),
     _Paso.herramientas => [
-      _titulo('Tu liga en Pivot', 'Con esto se prenden o apagan partes de la app. Se cambia cuando quieras en Liga → Ajustes → Perfil de la liga.'),
+      _titulo('Tu liga en Pivot', 'Con esto se prenden o apagan partes de la app. Se cambia cuando quieras en Ajustes de la liga, en Perfil de la liga.'),
       ...preguntasPerfilLiga(_perfilLiga, simbolo: _monedaSimbolo, alCambiar: () => setState(() => _error = null)),
     ],
     _Paso.premios => _pasoPremios(),
@@ -1105,9 +1102,9 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         titulo: 'Moneda $_monedaCodigo · Hora de ${etiquetaZona(_zona)}',
         texto: 'Se eligen solas según el país de tu liga.',
         pasos: [
-          (Icons.payments_outlined, 'Moneda: $monedaNombre ($simbolo). Es la que se usa en cuotas, clases y pagos.'),
+          (Icons.payments_outlined, 'Moneda: $monedaNombre ($simbolo). Es la que se usa en el pago mensual, las clases y los demás pagos.'),
           (Icons.schedule_rounded, 'Hora: ${zonaLarga(_zona)}. Con ella se ven los entrenamientos y los avisos.'),
-          (Icons.settings_outlined, 'Puedes cambiarlas cuando quieras en Liga → Ajustes.'),
+          (Icons.settings_outlined, 'Puedes cambiarlas cuando quieras en Ajustes de la liga.'),
         ],
       ),
     ];
@@ -1116,7 +1113,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   static String zonaLarga(String z) => zonasHorarias[z] ?? etiquetaZona(z);
 
   List<Widget> _pasoModo() => [
-    _titulo('¿Cómo quieres armarla?'),
+    _titulo('Configuración', 'Empieza con lo básico o deja todo listo ahora. Todo se puede cambiar después.'),
     TarjetaCamino(
       icono: Icons.bolt_rounded,
       titulo: 'Rápido',
@@ -1124,7 +1121,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       pasos: '2 pasos más: el resumen y tu perfil',
       queSeCrea: [
         (Icons.groups_outlined, 'Un equipo, «Equipo principal», donde entra la gente nueva.'),
-        (Icons.money_off_rounded, 'Sin cuota mensual ni clases sueltas, y sin formas de pago.'),
+        (Icons.money_off_rounded, 'Sin pago mensual ni clases sueltas, y sin formas de pago.'),
         (Icons.event_busy_outlined, 'Sin entrenamientos: los creas después en el calendario.'),
         (Icons.badge_outlined, 'Los roles de siempre: Jammer, Blocker, Pivot, equipo técnico, SO y NSO.'),
         (Icons.star_outline_rounded, 'Asistencia con puntos (1 por asistencia) y premios apagados.'),
@@ -1143,13 +1140,13 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       pasos: '9 preguntas cortas, más el resumen y tu perfil',
       queSeCrea: [
         (Icons.groups_outlined, 'Equipos y a cuál entra la gente nueva.'),
-        (Icons.payments_outlined, 'Cuota mensual, vencimiento y recargo.'),
+        (Icons.payments_outlined, 'Pago mensual, vencimiento y recargo.'),
         (Icons.confirmation_number_outlined, 'Clases sueltas.'),
         (Icons.account_balance_outlined, 'Formas de pago.'),
         (Icons.event_repeat_rounded, 'Horarios de entrenamiento.'),
         (Icons.star_outline_rounded, 'Puntos por asistencia y cambios de equipo.'),
         (Icons.badge_outlined, 'Roles de jugadores y del personal de liga.'),
-        (Icons.tune_rounded, 'Equipo técnico, cuentas de la liga y cuota del personal.'),
+        (Icons.tune_rounded, 'Equipo técnico, cuentas de la liga y pago mensual del personal.'),
         (Icons.emoji_events_outlined, 'Premios.'),
         (Icons.skip_next_rounded, 'Puedes saltar cualquier pregunta o terminar cuando quieras.'),
       ],
@@ -1219,8 +1216,13 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     final p = context.pivot;
     final equipos = _equiposConNombre;
     return [
-      _titulo('Cuota mensual'),
-      ..._siNo(_cobra, (v) => _cobra = v, si: (Icons.payments_outlined, 'Sí, cobramos cuota', null), no: (Icons.money_off_rounded, 'No cobramos cuota', null)),
+      _titulo('Pago mensual'),
+      ..._siNo(
+        _cobra,
+        (v) => _cobra = v,
+        si: (Icons.payments_outlined, 'Sí, hay pago mensual', null),
+        no: (Icons.money_off_rounded, 'No hay pago mensual', null),
+      ),
       _abrir(_cobra == true, [
         const SizedBox(height: 6),
         if (equipos.length > 1) ...[
@@ -1236,9 +1238,9 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
           const SizedBox(height: 12),
         ],
         if (_cuotaIgual || equipos.length < 2)
-          _montoCampo(_monto, 'Cuánto es la cuota')
+          _montoCampo(_monto, 'Cuánto es el pago mensual')
         else
-          for (final e in equipos) Padding(padding: const EdgeInsets.only(bottom: 10), child: _montoCampo(e.cuota, 'Cuota de ${e.nombre.text.trim()}')),
+          for (final e in equipos) Padding(padding: const EdgeInsets.only(bottom: 10), child: _montoCampo(e.cuota, 'Pago mensual de ${e.nombre.text.trim()}')),
         const SizedBox(height: 8),
         Contador(etiqueta: 'Vence el día', valor: _vence, min: 1, max: 28, alCambiar: (v) => setState(() => _vence = v)),
         Text('de cada mes', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
@@ -1264,12 +1266,12 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
 
   List<Widget> _pasoClase() => [
     _titulo('Clases sueltas'),
-    const PreguntaPaso('¿Se puede pagar por clase sin cuota mensual?'),
+    const PreguntaPaso('¿Se puede pagar por clase sin el pago mensual?'),
     ..._siNo(
       _vendeClase,
       (v) => _vendeClase = v,
       si: (Icons.confirmation_number_outlined, 'Sí, se puede pagar por clase', null),
-      no: (Icons.block_rounded, 'No, solo con cuota', null),
+      no: (Icons.block_rounded, 'No, solo con el pago mensual', null),
     ),
     _abrir(_vendeClase == true, [const SizedBox(height: 6), _montoCampo(_precioClase, 'Precio por clase')]),
   ];
@@ -1277,7 +1279,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   List<Widget> _pasoMedios() {
     final p = context.pivot;
     return [
-      _titulo('¿Cómo les pagan?', 'Aparecen al pagar una cuota o una clase. Los datos de cada cuenta se completan después en Ajustes.'),
+      _titulo('¿Cómo les pagan?', 'Aparecen al pagar el mes o una clase. Los datos de cada cuenta se completan después en Ajustes.'),
       for (var i = 0; i < _medios.length; i++)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
@@ -1346,7 +1348,10 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     final equipos = _equiposConNombre;
     return [
       _titulo('Asistencia'),
-      const PreguntaPaso('¿Usan puntos por asistencia?', detalle: 'Cada asistencia suma puntos y se ven en Estadísticas.'),
+      const PreguntaPaso(
+        '¿Usan puntos por asistencia?',
+        detalle: 'Cada vez que alguien viene suma puntos. Sirven para premiar la constancia: dar premios, ver quién viene más y, si un equipo los pide, para subir a ese equipo.',
+      ),
       ..._siNo(
         _usaPuntos,
         (v) => _usaPuntos = v,
@@ -1374,14 +1379,13 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         )
       else
         Text(
-          'Con un solo equipo no hay cambios de equipo. Si agregas más, se activan en Liga → Ajustes.',
+          'Con un solo equipo no hay cambios de equipo. Si agregas más, se activan en Ajustes de la liga.',
           style: TextStyle(height: 1.4, color: p.textoSecundario),
         ),
     ];
   }
 
   List<Widget> _pasoRoles() {
-    final p = context.pivot;
     return [
       _titulo('Roles', 'Establece qué roles se usarán en la liga. Luego, en Ajustes, podrás agregar, editar o crear nuevos.'),
       const PreguntaPaso('Roles de jugadores'),
@@ -1394,33 +1398,8 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         ],
       ),
       const SizedBox(height: 14),
+      // Sin el aviso de que el equipo técnico siempre está (Victor, 2026-12-05: no agrega).
       const PreguntaPaso('Personal de liga'),
-      Container(
-        padding: const EdgeInsets.all(14),
-        margin: const EdgeInsets.only(bottom: 10),
-        decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.lock_outline_rounded, size: 20, color: p.sobreSuave),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    const TextSpan(
-                      text: 'Equipo técnico',
-                      style: TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    const TextSpan(text: '\nEntrenadores (Coach) y bench. Siempre está y no se puede quitar.'),
-                  ],
-                  style: TextStyle(height: 1.4, color: p.sobreSuave),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
       Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -1482,7 +1461,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       OpcionGrande(
         icono: Icons.event_available_outlined,
         titulo: 'Pagar a tiempo',
-        detalle: cobra ? 'Al pagar la cuota hasta el día $_vence.' : 'Solo si cobran cuota mensual.',
+        detalle: cobra ? 'Al hacer el pago mensual hasta el día $_vence.' : 'Solo si hay pago mensual.',
         elegida: cobra && _premioPagoActivo,
         habilitada: cobra,
         alTocar: () => setState(() => _premioPagoActivo = !_premioPagoActivo),
@@ -1524,7 +1503,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         ),
         _editorPremio(_premioTareas, conMensualidad: cobra),
       ]),
-      Text('Los premios se pueden cambiar o sumar después en Liga → Ajustes → Recompensas.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+      Text('Los premios se pueden cambiar o sumar después en Ajustes de la liga, en Recompensas.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
     ];
   }
 
@@ -1546,7 +1525,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   }
 
   String get _textoCuota {
-    if (!_avanzado || _cobra != true || _validar(_Paso.cuota) != null) return 'Sin cuota mensual.';
+    if (!_avanzado || _cobra != true || _validar(_Paso.cuota) != null) return 'Sin pago mensual.';
     final n = _equiposConNombre;
     final cuanto = _cuotaIgual || n.length < 2 ? '${_plata(_monto.text)} al mes' : n.map((e) => '${e.nombre.text.trim()}: ${_plata(e.cuota.text)}').join(' · ');
     final recargo = _recargo == true
@@ -1567,14 +1546,14 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   }
 
   String get _textoPremios {
-    if (!_avanzado || _validar(_Paso.premios) != null) return 'Apagados. Se activan en Liga → Ajustes → Recompensas.';
+    if (!_avanzado || _validar(_Paso.premios) != null) return 'Apagados. Se activan en Ajustes de la liga, en Recompensas.';
     final l = [
       if (_premioPagoActivo && _cobra == true) 'Pagar a tiempo: ${_premioPago.texto(_monedaSimbolo)}',
       if (_premioMesActivo) 'Asistencia completa del mes: ${_premioMes.texto(_monedaSimbolo)}',
       if (_premioRachaActivo) '$_racha asistencias seguidas: ${_premioRacha.texto(_monedaSimbolo)}',
       if (_premioTareasActivo) '$_tareasMes ${_tareasMes == 1 ? 'tarea cumplida' : 'tareas cumplidas'} en el mes: ${_premioTareas.texto(_monedaSimbolo)}',
     ];
-    return l.isEmpty ? 'Apagados. Se activan en Liga → Ajustes → Recompensas.' : l.join('\n');
+    return l.isEmpty ? 'Apagados. Se activan en Ajustes de la liga, en Recompensas.' : l.join('\n');
   }
 
   List<Widget> _pasoResumen() {
@@ -1589,7 +1568,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       FilaResumen(titulo: 'Moneda y hora', valor: '$monedaNombre ($simbolo) · ${etiquetaZona(_zona)}', alEditar: () => _ir(_Paso.basico)),
       FilaResumen(titulo: 'Cómo se arma', valor: _avanzado ? 'Paso a paso' : 'Rápido, con valores por defecto', alEditar: () => _ir(_Paso.modo)),
       FilaResumen(titulo: 'Equipos', valor: _textoEquipos, alEditar: () => _editar(_Paso.equipos)),
-      FilaResumen(titulo: 'Cuota mensual', valor: _textoCuota, alEditar: () => _editar(_Paso.cuota)),
+      FilaResumen(titulo: 'Pago mensual', valor: _textoCuota, alEditar: () => _editar(_Paso.cuota)),
       FilaResumen(
         titulo: 'Clases sueltas',
         valor: _avanzado && _vendeClase == true && _validar(_Paso.clase) == null ? '${_plata(_precioClase.text)} por clase.' : 'No se vende clase suelta.',
@@ -1597,7 +1576,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       ),
       FilaResumen(
         titulo: 'Formas de pago',
-        valor: medios.isEmpty ? 'Ninguna por ahora. Se agregan en Liga → Ajustes → Pagos.' : medios.map((m) => '${m['nombre']}').join(', '),
+        valor: medios.isEmpty ? 'Ninguna por ahora. Se agregan en Ajustes de la liga, en Pagos.' : medios.map((m) => '${m['nombre']}').join(', '),
         alEditar: () => _editar(_Paso.medios),
       ),
       FilaResumen(
@@ -1620,17 +1599,17 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         titulo: 'Equipo técnico, cuentas y personal',
         valor: _avanzado && _validar(_Paso.herramientas) == null
             ? _perfilLiga.resumen(_monedaSimbolo)
-            : 'Equipo técnico activo sin pago, cuentas en Pivot y el personal de liga no paga cuota.',
+            : 'Equipo técnico activo sin pago, cuentas en Pivot y el personal de liga no hace el pago mensual.',
         alEditar: () => _editar(_Paso.herramientas),
       ),
       FilaResumen(titulo: 'Premios', valor: _textoPremios, alEditar: () => _editar(_Paso.premios)),
       const FilaResumen(titulo: 'Inicio de sesión', valor: 'Con Google o con un código por correo.'),
-      const FilaResumen(titulo: 'Solicitudes para ser Pivot', valor: 'Se aprueban automáticamente. Se cambia en Liga → Ajustes.'),
+      const FilaResumen(titulo: 'Solicitudes para ser Pivot', valor: 'Se aprueban automáticamente. Se cambia en Ajustes de la liga.'),
       FilaResumen(
         titulo: 'Atención médica',
         valor: _pais == 'EC'
             ? 'Lista de Ecuador: MSP, IESS y seguros privados (Saludsa, Ecuasanitas, Humana y otros).'
-            : 'Lista básica: sistema público de salud o seguro privado. Se completa en Liga → Ajustes.',
+            : 'Lista básica: sistema público de salud o seguro privado. Se completa en Ajustes de la liga.',
       ),
     ];
   }
@@ -1643,7 +1622,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         titulo: 'Al crear tu cuenta serás Pivot de tu liga',
         texto: 'Pivot es quien organiza la liga en la app, con todos los permisos.',
         pasos: [
-          (Icons.tune_rounded, 'Configura cuotas, reglas, equipos y entrenamientos.'),
+          (Icons.tune_rounded, 'Configura pagos, reglas, equipos y entrenamientos.'),
           (Icons.fact_check_outlined, 'Aprueba pagos, inscripciones y cambios de equipo.'),
           (Icons.group_add_outlined, 'Suma más Pivots y reparte las áreas: finanzas, asistencia, equipamiento…'),
           (Icons.person_outline_rounded, 'También es parte de la liga: tiene su perfil, sus roles y su asistencia.'),
@@ -1851,18 +1830,18 @@ class _BienvenidaPivotState extends State<_BienvenidaPivot> {
       (Icons.celebration_rounded, '¡${widget.liga} ya está en Pivot!', 'Ahora eres Pivot: organizas la liga en la app, con todos los permisos.'),
       (
         Icons.settings_rounded,
-        'Todo se cambia en Liga → Ajustes',
-        'En Liga → Ajustes, con el ícono del engranaje, están las cuotas, las reglas y los datos de la liga; los equipos y Pivots están en Liga → Equipos, y el equipo técnico en Progreso.',
+        'Todo se cambia en Ajustes de la liga',
+        'En Ajustes de la liga, con el ícono del engranaje, están los pagos, las reglas y los datos de la liga; los equipos y Pivots están en Liga, en Equipos, y el equipo técnico en Progreso.',
       ),
       (
         Icons.qr_code_2_rounded,
         'Invita a tu gente',
-        'En Liga → Equipos, con «Gestionar» en cada equipo, tienes el enlace y el código QR de inscripción de cada equipo para compartirlo.',
+        'En Liga, en Equipos, con «Gestionar» en cada equipo, tienes el enlace y el código QR de inscripción de cada equipo para compartirlo.',
       ),
       (
         Icons.group_add_rounded,
         'No lo hagas sin ayuda',
-        'Suma más Pivots en Liga → Equipos → Pivots, y reparte las áreas: finanzas, asistencia, equipamiento…',
+        'Suma más Pivots en Liga, en Equipos y luego Pivots, y reparte las áreas: finanzas, asistencia, equipamiento…',
       ),
     ];
     final ultima = _i == tarjetas.length - 1;
@@ -1916,12 +1895,35 @@ class _BienvenidaPivotState extends State<_BienvenidaPivot> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-                child: FilledButton(
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                  onPressed: () => ultima
-                      ? Navigator.of(context).popUntil((r) => r.isFirst)
-                      : _pag.nextPage(duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic),
-                  child: Text(ultima ? 'Entrar a mi liga' : 'Siguiente'),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FilledButton(
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                      onPressed: () => ultima
+                          ? Navigator.of(context).popUntil((r) => r.isFirst)
+                          : _pag.nextPage(duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic),
+                      child: Text(ultima ? 'Entrar a mi liga' : 'Siguiente'),
+                    ),
+                    // Armar los entrenamientos al entrar (antes era un paso del asistente).
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 220),
+                      child: ultima
+                          ? Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: OutlinedButton(
+                                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                                onPressed: () async {
+                                  await CrearEventoScreen.pedirEntrenamientos();
+                                  if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+                                },
+                                child: const Text('Entrar y armar los entrenamientos'),
+                              ),
+                            )
+                          : const SizedBox(width: double.infinity),
+                    ),
+                  ],
                 ),
               ),
             ],
