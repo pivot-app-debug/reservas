@@ -444,7 +444,10 @@ SystemUiOverlayStyle estiloBarraSistema(Brightness brillo) => SystemUiOverlaySty
 /// Bordes difuminados para listas horizontales (QA Victor, 2026-12-04): las
 /// tarjetas se desvanecen en los costados en vez de cortarse de golpe, también
 /// al deslizar entre pestañas.
-class BordesDifuminados extends StatelessWidget {
+/// Difumina los costados de un carrusel solo donde hay más contenido:
+/// al inicio no se difumina la izquierda y al final no se difumina la
+/// derecha (Victor, 2026-12-04: tapaba la primera tarjeta).
+class BordesDifuminados extends StatefulWidget {
   const BordesDifuminados({super.key, required this.child, this.ancho = 0.06});
   final Widget child;
 
@@ -452,12 +455,37 @@ class BordesDifuminados extends StatelessWidget {
   final double ancho;
 
   @override
-  Widget build(BuildContext context) => ShaderMask(
-    blendMode: BlendMode.dstIn,
-    shaderCallback: (r) => LinearGradient(
-      colors: const [Color(0x00000000), Color(0xFF000000), Color(0xFF000000), Color(0x00000000)],
-      stops: [0, ancho, 1 - ancho, 1],
-    ).createShader(r),
-    child: child,
+  State<BordesDifuminados> createState() => _BordesDifuminadosState();
+}
+
+class _BordesDifuminadosState extends State<BordesDifuminados> {
+  bool _izq = false, _der = true;
+
+  bool _alMover(ScrollMetrics m) {
+    if (m.axis != Axis.horizontal) return false;
+    final izq = m.pixels > m.minScrollExtent + 1, der = m.pixels < m.maxScrollExtent - 1;
+    if (izq != _izq || der != _der) {
+      setState(() {
+        _izq = izq;
+        _der = der;
+      });
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) => NotificationListener<ScrollMetricsNotification>(
+    onNotification: (n) => _alMover(n.metrics),
+    child: NotificationListener<ScrollNotification>(
+      onNotification: (n) => _alMover(n.metrics),
+      child: ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (r) => LinearGradient(
+          colors: [Color(_izq ? 0x00000000 : 0xFF000000), const Color(0xFF000000), const Color(0xFF000000), Color(_der ? 0x00000000 : 0xFF000000)],
+          stops: [0, widget.ancho, 1 - widget.ancho, 1],
+        ).createShader(r),
+        child: widget.child,
+      ),
+    ),
   );
 }

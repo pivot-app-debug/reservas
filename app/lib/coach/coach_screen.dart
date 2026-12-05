@@ -82,10 +82,15 @@ class CoachScreen extends StatefulWidget {
     this.pestanas = false,
     this.contenidosExtra = const [],
     this.contenidosArriba = const [],
+    this.enfoque,
   });
 
   /// Lo que va primero en «Contenidos» (Reglamento).
   final List<Widget> contenidosArriba;
+
+  /// Texto «Para enfocarte: …» de la tarjeta número i de próximos
+  /// entrenamientos (según tus evaluaciones). Null: sin sugerencia.
+  final String? Function(int indice)? enfoque;
 
   /// Progreso con 3 pestañas (Victor, 2026-12-04): «Mi progreso», «Evaluar» y
   /// «Contenidos». El [TabController] lo pone la pantalla de afuera
@@ -309,7 +314,8 @@ class _CoachScreenState extends State<CoachScreen> {
     if (semana.isEmpty) semana = [todos.first];
     final lista = _verMas ? todos.take(semana.length + 6).toList() : semana;
     final esCoach = s.esCoach;
-    Widget tarjeta(Evento e) {
+    Widget tarjeta(Evento e, int indice) {
+      final foco = widget.enfoque?.call(indice);
       final cache = PlanEnEvento.cache[e.id];
       if (cache == null) {
         PlanEnEvento.precargar(s, e.id).then((_) {
@@ -365,6 +371,21 @@ class _CoachScreenState extends State<CoachScreen> {
                   ),
                 ),
               ),
+              // Qué trabajar según tus evaluaciones (Victor, 2026-12-04).
+              if (foco != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.tips_and_updates_outlined, size: 18, color: p.marcaTexto),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(foco, style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario)),
+                      ),
+                    ],
+                  ),
+                ),
               AnimatedSize(
                 duration: const Duration(milliseconds: 240),
                 curve: Curves.easeOutCubic,
@@ -384,7 +405,7 @@ class _CoachScreenState extends State<CoachScreen> {
         duration: const Duration(milliseconds: 260),
         curve: Curves.easeOutCubic,
         alignment: Alignment.topCenter,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final e in lista) tarjeta(e)]),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final (i, e) in lista.indexed) tarjeta(e, i)]),
       ),
       if (todos.length > semana.length)
         Align(

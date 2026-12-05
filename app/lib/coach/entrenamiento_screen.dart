@@ -356,6 +356,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
           eventos: widget.eventos,
           embebida: true,
           pestanas: true,
+          enfoque: _soloTecnico ? null : _textoEnfoque,
           // Mi progreso: tu tarjeta, quién evalúa y los próximos entrenamientos.
           encabezado: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -398,6 +399,13 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
       for (final h in base)
         if (h['nivel'] == null || h['nivel'] == 'no') '${h['nombre']}',
     ];
+  }
+
+  String? _textoEnfoque(int i) {
+    final m = _paraMejorar;
+    if (m.isEmpty) return null;
+    final elegidas = {for (var k = 0; k < (m.length < 2 ? 1 : 2); k++) m[(i * 2 + k) % m.length]};
+    return 'Para enfocarte: ${elegidas.join(' y ')}. ${_evaluadx ? 'Según tus últimas evaluaciones.' : 'Son de tu nivel: buenas para empezar.'}';
   }
 
   bool get _evaluadx => (_ficha?['habilidades'] as List? ?? const []).any((h) => h is Map && h['nivel'] != null);
