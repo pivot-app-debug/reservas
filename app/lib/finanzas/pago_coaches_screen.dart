@@ -388,10 +388,7 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
                     ),
                   if ((r['deuda'] as List? ?? const []).isNotEmpty) ...[
                     const SizedBox(height: 8),
-                    Text(
-                      'SE LES DEBE HOY',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-                    ),
+                    Text('SE LES DEBE HOY', style: PivotEstilos.tituloSeccion(p)),
                     const SizedBox(height: 4),
                     for (final d in [for (final x in (r['deuda'] as List)) Map<String, dynamic>.from(x as Map)])
                       ListTile(
@@ -403,10 +400,7 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
                       ),
                   ],
                   const SizedBox(height: 8),
-                  Text(
-                    '${r['anio']}',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-                  ),
+                  Text('${r['anio']}', style: PivotEstilos.tituloSeccion(p)),
                   const SizedBox(height: 8),
                   for (final t in totales)
                     ListTile(

@@ -6,6 +6,7 @@ import '../../core/tema.dart';
 import '../../core/vidrio.dart';
 import 'social_repo.dart';
 import 'social_widgets.dart';
+import '../../core/movimiento.dart';
 
 /// Regalo robado en vivo (Victor, 2026-11-20). Todxs ven lo mismo: quién dejó
 /// su regalo, el orden sorteado, a quién le toca, quién robó a quién y qué
@@ -194,7 +195,7 @@ class _RegaloRobadoJuegoScreenState extends State<RegaloRobadoJuegoScreen> {
               ),
             )
           : AnimatedSwitcher(
-              duration: const Duration(milliseconds: 280),
+              duration: Movimiento.largo,
               child: KeyedSubtree(
                 key: ValueKey(j['fase']),
                 child: ListView(
@@ -234,10 +235,7 @@ class _RegaloRobadoJuegoScreenState extends State<RegaloRobadoJuegoScreen> {
 
   Widget _titulo(PivotPaleta p, String t) => Padding(
     padding: const EdgeInsets.fromLTRB(4, 20, 4, 6),
-    child: Text(
-      t,
-      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-    ),
+    child: Text(t, style: PivotEstilos.tituloSeccion(p)),
   );
 
   List<Widget> _pila(PivotPaleta p, Map<String, dynamic> j) {
@@ -290,7 +288,7 @@ class _RegaloRobadoJuegoScreenState extends State<RegaloRobadoJuegoScreen> {
         TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: 1),
           duration: Duration(milliseconds: 250 + i * 60),
-          curve: Curves.easeOutCubic,
+          curve: Movimiento.curva,
           builder: (_, v, hijo) => Opacity(
             opacity: v,
             child: Transform.translate(offset: Offset(0, (1 - v) * 12), child: hijo),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/tema.dart';
 import '../finanzas/tesoreria_repo.dart' show plata;
 import '../sesion/sesion.dart';
+import '../core/movimiento.dart';
 
 /// Lo que lleva cada entrenadorx este mes (Victor, 2026-11-26): el servidor ya
 /// lo calculaba con la regla de Pago a entrenadorxs; aquí solo lo suyo. Si la
@@ -35,8 +36,8 @@ class _MiEstimadoState extends State<MiEstimado> {
     final monto = (e?['monto'] as num?) ?? 0;
     final horario = (e?['horario'] as num?)?.toInt() ?? 0, tarde = (e?['tarde'] as num?)?.toInt() ?? 0;
     return AnimatedSize(
-      duration: const Duration(milliseconds: 240),
-      curve: Curves.easeOutCubic,
+      duration: Movimiento.medio,
+      curve: Movimiento.curva,
       alignment: Alignment.topCenter,
       child: !ver
           ? const SizedBox(width: double.infinity)

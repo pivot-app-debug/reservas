@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'tema.dart';
+import 'movimiento.dart';
 
 /// Buscador + mapa con pin, todo dentro de la app (decisión 2026-11-07:
 /// OpenStreetMap, sin llaves ni costos). Se busca con Nominatim (priorizando
@@ -188,7 +189,7 @@ class _SelectorUbicacionState extends State<SelectorUbicacion> {
                 IgnorePointer(
                   child: Center(
                     child: AnimatedSlide(
-                      duration: const Duration(milliseconds: 160),
+                      duration: Movimiento.corto,
                       offset: Offset(0, _arrastrando ? -0.62 : -0.5),
                       child: Icon(
                         Icons.location_on_rounded,
@@ -205,8 +206,8 @@ class _SelectorUbicacionState extends State<SelectorUbicacion> {
                   right: 8,
                   top: 8,
                   child: AnimatedSize(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
+                    duration: Movimiento.corto,
+                    curve: Movimiento.curva,
                     alignment: Alignment.topCenter,
                     child: _resultados.isEmpty && _aviso == null
                         ? const SizedBox(width: double.infinity)

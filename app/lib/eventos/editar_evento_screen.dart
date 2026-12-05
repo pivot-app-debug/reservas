@@ -9,6 +9,7 @@ import 'eventos_repo.dart';
 import 'modelos.dart';
 import 'nuevo_lugar_screen.dart';
 import 'selector_fechas.dart';
+import '../core/movimiento.dart';
 
 enum _Paso { cambios, alcance }
 
@@ -269,8 +270,8 @@ class _EditarEventoScreenState extends State<EditarEventoScreen> {
           alTocar: () => setState(() => _alcance = AlcanceEdicion.periodo),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeOutCubic,
+          duration: Movimiento.medio,
+          curve: Movimiento.curva,
           alignment: Alignment.topCenter,
           child: _alcance == AlcanceEdicion.periodo
               ? Padding(
@@ -307,7 +308,7 @@ class _EditarEventoScreenState extends State<EditarEventoScreen> {
           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.texto),
         ),
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 180),
+          duration: Movimiento.corto,
           child: cambiado
               ? Padding(
                   key: const ValueKey('cambiado'),

@@ -36,6 +36,7 @@ import '../reservas/reservas_repo.dart';
 import '../core/vidrio.dart';
 import '../core/moneda.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 /// Bandeja de Pivots (etapa 3, Victor 2026-11-12): todo lo que espera una
 /// decisión, agrupado. Aprobar o rechazar quita la tarjeta con una
@@ -516,11 +517,11 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
               destino.add(
                 AnimatedSize(
                   key: ValueKey(c),
-                  duration: const Duration(milliseconds: 240),
-                  curve: Curves.easeOutCubic,
+                  duration: Movimiento.medio,
+                  curve: Movimiento.curva,
                   child: AnimatedOpacity(
                     opacity: _saliendo.contains(c) ? 0 : 1,
-                    duration: const Duration(milliseconds: 200),
+                    duration: Movimiento.corto,
                     child: _saliendo.contains(c)
                         ? const SizedBox(width: double.infinity)
                         : _TarjetaPedido(
@@ -552,15 +553,15 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
                   child: AnimatedAlign(
                     alignment: Alignment.topCenter,
                     heightFactor: sale ? 0 : 1,
-                    duration: const Duration(milliseconds: 280),
+                    duration: Movimiento.largo,
                     curve: Curves.easeInOutCubic,
                     child: AnimatedSlide(
                       offset: sale ? const Offset(0.12, 0) : Offset.zero,
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
+                      duration: Movimiento.medio,
+                      curve: Movimiento.curva,
                       child: AnimatedOpacity(
                         opacity: sale ? 0 : 1,
-                        duration: const Duration(milliseconds: 180),
+                        duration: Movimiento.corto,
                         child: _TarjetaNovedad(
                           n: n,
                           alTocar: n['tipo'] == 'cumple' ? () => PersonaScreen.abrir(context, EquipoRepo.de(repo.sesion), '${n['usuario']}') : null,
@@ -673,7 +674,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
           return Sincroniza(
             onRefresh: _recargar,
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 260),
+              duration: Movimiento.medio,
               child: vacia
                   ? ListView(
                       key: const ValueKey('vacia'),
@@ -982,8 +983,8 @@ class _Entrar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
     tween: Tween(begin: 0, end: 1),
-    duration: const Duration(milliseconds: 260),
-    curve: Curves.easeOutCubic,
+    duration: Movimiento.medio,
+    curve: Movimiento.curva,
     builder: (context, v, hijo) => Opacity(
       opacity: v,
       child: Transform.translate(offset: Offset(0, 8 * (1 - v)), child: hijo),
@@ -1057,8 +1058,8 @@ Future<Map<String, Object?>?> elegirDuracionExcepcion(BuildContext context, Pedi
                   onSelectionChanged: (s) => refrescar(() => duracion = s.first),
                 ),
                 AnimatedSize(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
+                  duration: Movimiento.medio,
+                  curve: Movimiento.curva,
                   child: duracion != 'hasta'
                       ? const SizedBox(width: double.infinity)
                       : Padding(
@@ -1212,7 +1213,7 @@ class _Comprobante extends StatelessWidget {
               PageRouteBuilder(
                 opaque: false,
                 barrierColor: p.texto.withValues(alpha: 0.85),
-                transitionDuration: const Duration(milliseconds: 200),
+                transitionDuration: Movimiento.corto,
                 pageBuilder: (_, _, _) => GestureDetector(
                   onTap: () => Navigator.of(context).pop(),
                   child: SafeArea(

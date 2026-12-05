@@ -11,6 +11,7 @@ import '../core/selector_plazo.dart';
 import '../equipo/equipo_modelos.dart';
 import '../equipo/equipo_repo.dart';
 import '../eventos/widgets_comunes.dart' show AvatarPersona;
+import '../core/movimiento.dart';
 
 /// Cómo paga cada equipo (Victor, 2026-11-15): por mes, por clase, elige,
 /// según su equipamiento o sin cobro, y precio propio opcional.
@@ -121,8 +122,8 @@ class _CobroEquipoScreenState extends State<CobroEquipoScreen> {
           ),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
+          duration: Movimiento.medio,
+          curve: Movimiento.curva,
           alignment: Alignment.topCenter,
           child: valor
               ? Padding(
@@ -176,7 +177,7 @@ class _CobroEquipoScreenState extends State<CobroEquipoScreen> {
                   borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                   onTap: () => setState(() => _modo = e.key),
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
+                    duration: Movimiento.corto,
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
@@ -198,8 +199,8 @@ class _CobroEquipoScreenState extends State<CobroEquipoScreen> {
               ),
             ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
+            duration: Movimiento.medio,
+            curve: Movimiento.curva,
             alignment: Alignment.topCenter,
             child: !cobra
                 ? const SizedBox(width: double.infinity)
@@ -251,17 +252,14 @@ class _CobroEquipoScreenState extends State<CobroEquipoScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-              child: Text(
-                'NO PAGAN CUOTA',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-              ),
+              child: Text('NO PAGAN CUOTA', style: PivotEstilos.tituloSeccion(p)),
             ),
             Material(
               color: p.tarjeta,
               borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
               child: AnimatedSize(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
+                duration: Movimiento.medio,
+                curve: Movimiento.curva,
                 alignment: Alignment.topCenter,
                 child: _equipo.personas == null
                     ? const Padding(padding: EdgeInsets.all(16), child: LinearProgressIndicator(minHeight: 2))
@@ -386,7 +384,7 @@ class _ReservasReglasScreenState extends State<ReservasReglasScreen> {
             titulo: 'A qué equipos afecta',
             ejemplo: 'Se cambia en Cobros de cada equipo.',
             child: AnimatedSize(
-              duration: const Duration(milliseconds: 220),
+              duration: Movimiento.medio,
               alignment: Alignment.topCenter,
               child: eq == null
                   ? const LinearProgressIndicator(minHeight: 2)
@@ -603,14 +601,14 @@ class _SeccionRegla extends StatelessWidget {
                 ],
               ),
               AnimatedSize(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
+                duration: Movimiento.medio,
+                curve: Movimiento.curva,
                 alignment: Alignment.topCenter,
                 child: child == null ? const SizedBox(width: double.infinity) : Padding(padding: const EdgeInsets.only(top: 6), child: child),
               ),
               const SizedBox(height: 10),
               AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
+                duration: Movimiento.corto,
                 child: Container(
                   key: ValueKey(ejemplo),
                   width: double.infinity,
@@ -769,15 +767,14 @@ class _EstadosScreenState extends State<EstadosScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (nuevo) Switch(value: activo, onChanged: (v) => _cambiar(e, 'activo', v)),
-                  if (activo)
-                    AnimatedRotation(turns: abierto ? 0.5 : 0, duration: const Duration(milliseconds: 200), child: const Icon(Icons.expand_more_rounded)),
+                  if (activo) AnimatedRotation(turns: abierto ? 0.5 : 0, duration: Movimiento.corto, child: const Icon(Icons.expand_more_rounded)),
                 ],
               ),
               onTap: activo ? () => setState(() => abierto ? _abiertos.remove(e) : _abiertos.add(e)) : null,
             ),
             AnimatedSize(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
+              duration: Movimiento.medio,
+              curve: Movimiento.curva,
               alignment: Alignment.topCenter,
               child: !abierto
                   ? const SizedBox(width: double.infinity)

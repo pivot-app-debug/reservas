@@ -16,6 +16,7 @@ import 'que_lleva_calculo.dart';
 import 'social_editar_tarjetas.dart';
 import 'social_juego_screen.dart';
 import 'social_repo.dart';
+import '../../core/movimiento.dart';
 
 /// Piezas del evento Social que comparten la cuenta del equipo (detalle del
 /// evento) y lx invitadx +1 sin cuenta (InvitadoSocialScreen).
@@ -56,8 +57,8 @@ class TarjetaSocial extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
       decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.grande)),
       child: AnimatedSize(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOutCubic,
+        duration: Movimiento.medio,
+        curve: Movimiento.curva,
         alignment: Alignment.topCenter,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -220,7 +221,7 @@ class _DetallesSocialState extends State<DetallesSocial> {
                     ),
                     AnimatedRotation(
                       turns: _abiertas.contains(titulo) ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 200),
+                      duration: Movimiento.corto,
                       child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
                     ),
                   ],
@@ -228,8 +229,8 @@ class _DetallesSocialState extends State<DetallesSocial> {
               ),
             ),
             AnimatedSize(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
+              duration: Movimiento.medio,
+              curve: Movimiento.curva,
               alignment: Alignment.topCenter,
               child: _abiertas.contains(titulo)
                   ? Padding(
@@ -535,14 +536,14 @@ class _AmigoSecretoTarjetaState extends State<AmigoSecretoTarjeta> {
     final ficha = await Navigator.of(context).push<FichaAmigo>(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 350),
-        reverseTransitionDuration: const Duration(milliseconds: 250),
+        reverseTransitionDuration: Movimiento.medio,
         pageBuilder: (_, _, _) => EspacioBarraAbajo(
           child: RuletaScreen(repo: widget.repo, tope: widget.estado.topeAmigo, simbolo: widget.simbolo),
         ),
         transitionsBuilder: (_, a, _, child) => FadeTransition(
           opacity: a,
           child: SlideTransition(
-            position: Tween(begin: const Offset(0, 0.06), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+            position: Tween(begin: const Offset(0, 0.06), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Movimiento.curva)),
             child: child,
           ),
         ),
@@ -656,7 +657,7 @@ class _AmigoSecretoTarjetaState extends State<AmigoSecretoTarjeta> {
         );
         contenido.add(
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
+            duration: Movimiento.largo,
             transitionBuilder: (c, a) => FadeTransition(
               opacity: a,
               child: SizeTransition(sizeFactor: a, child: c),
@@ -1788,7 +1789,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
               ),
               AnimatedRotation(
                 turns: abierto ? 0.5 : 0,
-                duration: const Duration(milliseconds: 200),
+                duration: Movimiento.corto,
                 child: Icon(Icons.expand_more_rounded, color: color),
               ),
             ],
@@ -1796,8 +1797,8 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
         ),
       ),
       AnimatedSize(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
+        duration: Movimiento.medio,
+        curve: Movimiento.curva,
         alignment: Alignment.topCenter,
         child: abierto ? Column(children: hijos) : const SizedBox(width: double.infinity),
       ),
@@ -1946,14 +1947,14 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                 child: TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: c.avance),
                   duration: const Duration(milliseconds: 600),
-                  curve: Curves.easeOutCubic,
+                  curve: Movimiento.curva,
                   builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 4, backgroundColor: p.suave, color: p.marca),
                 ),
               ),
             ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
+            duration: Movimiento.medio,
+            curve: Movimiento.curva,
             alignment: Alignment.topCenter,
             child: !abierta
                 ? const SizedBox(width: double.infinity)
@@ -2333,7 +2334,7 @@ class _TuParte extends StatelessWidget {
                   const SizedBox(width: 4),
                   AnimatedRotation(
                     turns: abierta ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 200),
+                    duration: Movimiento.corto,
                     child: Icon(Icons.expand_more_rounded, color: p.sobreSuave),
                   ),
                 ],
@@ -2348,14 +2349,14 @@ class _TuParte extends StatelessWidget {
                 child: TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: v.clamp(0, 1).toDouble()),
                   duration: const Duration(milliseconds: 600),
-                  curve: Curves.easeOutCubic,
+                  curve: Movimiento.curva,
                   builder: (_, x, _) => LinearProgressIndicator(value: x, minHeight: 6, backgroundColor: p.tarjeta, color: p.marca),
                 ),
               ),
             ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
+            duration: Movimiento.medio,
+            curve: Movimiento.curva,
             alignment: Alignment.topCenter,
             child: !abierta
                 ? const SizedBox(width: double.infinity)

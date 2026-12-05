@@ -12,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'recargar_web.dart';
 import 'tema.dart';
+import 'movimiento.dart';
 
 /// Actualización obligatoria (pedido explícito 2026-11-06): si hay una
 /// versión más nueva, la app no se puede usar hasta actualizar.
@@ -118,7 +119,7 @@ class _ControlActualizacionState extends State<ControlActualizacion> with Widget
       children: [
         widget.child,
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 300),
+          duration: Movimiento.largo,
           child: _pendiente == null ? const SizedBox.shrink() : PantallaActualizar(version: _pendiente!),
         ),
       ],
@@ -237,7 +238,7 @@ class _PantallaActualizarState extends State<PantallaActualizar> {
                 ],
                 const SizedBox(height: 28),
                 AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
+                  duration: Movimiento.corto,
                   child: descargando
                       ? Column(
                           key: const ValueKey('progreso'),

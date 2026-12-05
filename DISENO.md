@@ -1,0 +1,95 @@
+# Mapa de estilos de Pivot
+
+Creado por Victor el 05/12/2026. Es la regla para toda pantalla nueva o cambiada.
+
+Si algo no está aquí, se agrega aquí antes de inventarlo en una pantalla.
+
+La base visual es **Liga y Mi perfil**: títulos chicos en mayúsculas, bloques con filas y pocas decoraciones.
+
+Cada pieza vive en un solo lugar. Cambiarla ahí la cambia en toda la app. El import único es `package:coach/core/diseno.dart`.
+
+## 1. Fichas base (tokens)
+
+| Qué | Dónde | Regla |
+|---|---|---|
+| Colores | `core/tema.dart` (`PivotPaleta`, `context.pivot`) | Nunca un color suelto en otro archivo. |
+| Bordes y radios | `PivotRadios` (`tarjeta`, `grande`, `chip`, `boton`) | Nunca `BorderRadius.circular(12)` con número. |
+| Fuente | `fuente()` en `tema.dart` (Be Vietnam Pro) | |
+| Estilos de texto compartidos | `PivotEstilos` (`tituloSeccion`) | Si un estilo se repite en dos pantallas, va aquí. |
+
+## 2. Estructura de una pantalla
+
+| Pieza | Componente | Cuándo |
+|---|---|---|
+| Título de sección | `TituloSeccion` (alias de `EncabezadoSeccion`) | Encima de cada bloque. Texto chico en mayúsculas, sin ícono, fuera de la tarjeta. Puede llevar un número a la derecha. |
+| Bloque de filas | `GrupoAjustes` + `FilaAjuste` | Listas de opciones o de datos que se tocan (como en Mi perfil). Filas separadas por línea fina. |
+| Tarjeta | `Card` (usa `cardTheme`) o `Material(color: p.tarjeta, borderRadius: PivotRadios.tarjeta)` | Contenido propio, como un resumen o un formulario corto. Sin sombra. |
+| Tarjeta resumen que abre algo | Número o título grande, detalle gris, etiquetas de texto y un enlace en rojo al final | Para los contenidos de Progreso (Habilidades, Pruebas). |
+| Vacío | `TarjetaCrear` | Cuando no hay nada: invita a crear el primero. |
+| Explicación plegable | `BannerAyuda` (con `clave` para recordar si se cerró) | Para explicar qué es algo («¿Qué es un curso?»). |
+| Subsección | `SubAjustes.abrir(context, pantalla)` | Para abrir cualquier pantalla interna, con la misma transición. |
+| Formulario con teclado | `abrirFormulario` o una subsección | **Nunca** en una hoja de abajo (bottom sheet). |
+| Hoja de abajo | `showModalBottomSheet` | Solo para elegir opciones, sin escribir. |
+
+## 3. Navegación dentro de una pantalla
+
+| Pieza | Componente | Cuándo |
+|---|---|---|
+| Pestañas | `TabBar` (estilo en `tabBarTheme`: línea roja bajo la etiqueta, sin divisor) | Cambiar entre vistas del mismo nivel, como en Progreso (Resumen, Evaluar, Contenidos) o en Qué llevar. No se le ponen estilos propios. |
+| Selector | `SegmentedButton` (estilo en `segmentedButtonTheme`) | Elegir un valor dentro de un formulario (Días o Semanas, Porcentaje o Monto fijo). **No** para cambiar de vista. |
+| Filtros | `ChoiceChip` o `FilterChip` (estilo en `chipTheme`) | Filtrar una lista. |
+| Carrusel | Lista horizontal dentro de `BordesDifuminados(sangria: 16)` | Llega al borde de la pantalla y difumina solo donde hay más. |
+
+## 4. Movimiento (`core/movimiento.dart`)
+
+| Qué | Usar |
+|---|---|
+| Duraciones | `Movimiento.corto` (200 ms), `Movimiento.medio` (240 ms), `Movimiento.largo` (300 ms). No se escribe `Duration(milliseconds: …)` para animaciones. |
+| Curvas | `Movimiento.curva` (entrada) y `Movimiento.curvaSalida`. |
+| Cambiar contenido en el lugar | `AnimatedSwitcher(transitionBuilder: Movimiento.fundido)` |
+| Abrir o cerrar un bloque | `AnimatedSize` o `AnimatedSwitcher(transitionBuilder: Movimiento.plegable)` |
+| Pestañas o grupos del mismo nivel | `PageTransitionSwitcher(transitionBuilder: Movimiento.cambioVista)` |
+| Pasos de un asistente | `PageTransitionSwitcher(transitionBuilder: Movimiento.pasoAsistente)`. Sale uno y después entra el otro, sin encimarse. |
+
+Nunca un corte brusco: todo cambio visible se anima.
+
+## 5. Asistentes (crear liga, crear evento, crear fiesta, cursos)
+
+- Arriba va «Paso N de M», con el nombre del paso y una barra. Ver `_progreso` en `crear_liga_screen.dart`.
+- Los títulos son sustantivos («Pago mensual», «Configuración»), no preguntas largas.
+- Un botón principal por paso, abajo («Siguiente»). Si el paso es opcional, debajo va «Saltar: lo hago después».
+- Entre pasos se usa `Movimiento.pasoAsistente`.
+- Los textos explican sin flechas («Ajustes de la liga, en Pagos»).
+
+## 6. Botones
+
+- **Principal:** `FilledButton`, uno por vista.
+- **Secundario:** `OutlinedButton` o `TextButton`.
+- **Peligro:** se confirma con un diálogo antes de actuar.
+
+Las formas y tamaños están en el tema. No se les da forma propia.
+
+## 7. Íconos
+
+- **Sí:** donde el ícono dice algo, como un estado, una acción (lápiz, borrar, compartir) o las filas de `FilaAjuste`.
+- **No:** decoración al lado de cada título o de cada fila de una lista de datos.
+- **Nada de cuadritos con ícono** en tarjetas nuevas.
+
+## 8. Textos
+
+- Español neutro, sin voseo y sin suponer femenino; se usa x (todxs).
+- Neutros en deporte: las palabras de roller derby van solo donde la función es de derby.
+- La app habla de sí misma como «Pivot», no como «la app».
+
+## 9. Cómo cambiar un estilo en toda la app
+
+| Para cambiar… | Se toca… |
+|---|---|
+| Pestañas | `tabBarTheme` en `tema.dart` |
+| Selectores | `segmentedButtonTheme` |
+| Chips | `chipTheme` |
+| Tarjetas | `cardTheme` y `PivotRadios.tarjeta` |
+| Títulos de sección | `PivotEstilos.tituloSeccion` |
+| Animaciones | `Movimiento` |
+| Transición entre pantallas | `pageTransitionsTheme` y `SubAjustes.abrir` |
+| Asistentes | `Movimiento.pasoAsistente` y el encabezado de pasos |

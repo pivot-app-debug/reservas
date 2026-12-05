@@ -8,6 +8,7 @@ import '../core/periodos_sin_cobro.dart';
 import '../core/selector_plazo.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
+import '../core/movimiento.dart';
 
 /// Meses y periodos sin cobro (Victor, 2026-11-20), en Reglas de la liga → Pagos.
 /// Para toda la liga o algunos equipos. Se guarda la lista completa en
@@ -54,7 +55,7 @@ class PeriodosSinCobroScreen extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
+                duration: Movimiento.medio,
                 child: vigentes.isEmpty
                     ? Container(
                         key: const ValueKey('vacio'),
@@ -258,11 +259,11 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
           ),
           const SizedBox(height: 16),
           AnimatedSize(
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
+            duration: Movimiento.medio,
+            curve: Movimiento.curva,
             alignment: Alignment.topCenter,
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
+              duration: Movimiento.corto,
               child: _porMes
                   ? KeyedSubtree(key: const ValueKey('mes'), child: _bloqueMeses(p))
                   : KeyedSubtree(key: const ValueKey('periodo'), child: _bloquePeriodo(p)),
@@ -282,8 +283,8 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
                   onChanged: (v) => setState(() => _todaLaLiga = v),
                 ),
                 AnimatedSize(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
+                  duration: Movimiento.medio,
+                  curve: Movimiento.curva,
                   alignment: Alignment.topCenter,
                   child: _todaLaLiga
                       ? const SizedBox(width: double.infinity)
@@ -310,7 +311,7 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
           ),
           const SizedBox(height: 16),
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
+            duration: Movimiento.corto,
             child: Container(
               key: ValueKey(_ejemplo),
               width: double.infinity,
@@ -384,8 +385,8 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
               onSelectionChanged: (x) => setState(() => _conPorcentaje = x.first),
             ),
             AnimatedSize(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
+              duration: Movimiento.medio,
+              curve: Movimiento.curva,
               alignment: Alignment.topCenter,
               child: !_conPorcentaje
                   ? const SizedBox(width: double.infinity)
@@ -429,10 +430,7 @@ class _Titulo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-    child: Text(
-      t,
-      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: context.pivot.textoSecundario),
-    ),
+    child: Text(t, style: PivotEstilos.tituloSeccion(context.pivot)),
   );
 }
 

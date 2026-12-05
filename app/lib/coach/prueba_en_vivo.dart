@@ -10,6 +10,7 @@ import '../core/vidrio.dart' show altoBarra;
 import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import '../sesion/sesion.dart';
 import 'coach_screen.dart' show barraCoach, errorCoach;
+import '../core/movimiento.dart';
 
 /// Prueba en vivo (Victor, 2026-11-26, etapa 3 de Entrenamiento): con
 /// temporizador. Si más es mejor (ej. vueltas en 5 minutos), cuenta hacia
@@ -164,7 +165,7 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
         extendBodyBehindAppBar: true,
         appBar: barraCoach('${widget.prueba['nombre']}'),
         body: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 280),
+          duration: Movimiento.largo,
           child: KeyedSubtree(key: ValueKey(_fase == _Fase.preparar), child: _fase == _Fase.preparar ? _preparar(context) : _enCurso(context)),
         ),
         bottomNavigationBar: SafeArea(
@@ -325,7 +326,7 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
                 ),
                 if (_mas) IconButton(tooltip: 'Restar', onPressed: (v ?? 0) > 0 ? () => _tocar(u, cambio: -1) : null, icon: const Icon(Icons.remove_rounded)),
                 AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 160),
+                  duration: Movimiento.corto,
                   transitionBuilder: (h, a) => ScaleTransition(scale: a, child: h),
                   child: Text(
                     v == null ? '—' : '${_num(v)}${_mas ? '' : ' s'}',

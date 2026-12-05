@@ -22,6 +22,7 @@ import 'equipo_repo.dart';
 import 'registrar_pago_screen.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 /// Ficha de una persona del equipo (web: `_eqRenderPerfil()`): encabezado,
 /// acciones (WhatsApp, llamar, favorito y, para admins, Emergencia), stats
@@ -98,7 +99,7 @@ class _FichaState extends State<_Ficha> {
         flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: AnimatedOpacity(
           opacity: _tituloEnBarra ? 1 : 0,
-          duration: const Duration(milliseconds: 200),
+          duration: Movimiento.corto,
           child: Row(
             children: [
               AvatarPersona(nombre: p.nombreMostrar, foto: p.foto, tamano: 30),
@@ -119,7 +120,7 @@ class _FichaState extends State<_Ficha> {
               tooltip: fav ? 'Quitar de favoritos' : 'Agregar a favoritos',
               onPressed: () => repo.alternarFavorito(p.username),
               icon: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
+                duration: Movimiento.medio,
                 transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
                 // Estrella redondeada, como la del jammer (Victor, 2026-11-07).
                 child: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded, key: ValueKey(fav), size: 28, color: fav ? pal.marca : null),
@@ -257,10 +258,7 @@ class _FichaState extends State<_Ficha> {
 
   Widget _tituloSeccion(PivotPaleta pal, String t) => Padding(
     padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-    child: Text(
-      t,
-      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: pal.textoSecundario),
-    ),
+    child: Text(t, style: PivotEstilos.tituloSeccion(pal)),
   );
 
   Widget _acciones(BuildContext context, PivotPaleta pal, bool yo) {
@@ -603,7 +601,7 @@ class _AdministracionState extends State<_Administracion> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
         child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 200),
+          duration: Movimiento.corto,
           opacity: _ocupado ? 0.5 : 1,
           child: IgnorePointer(
             ignoring: _ocupado,

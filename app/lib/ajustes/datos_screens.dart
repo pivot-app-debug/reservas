@@ -19,6 +19,7 @@ import 'campos.dart';
 import '../pivots/buscador_liga.dart' show Resaltable;
 import 'componentes.dart';
 import '../core/vidrio.dart';
+import '../core/movimiento.dart';
 
 // ─── Mis datos ───────────────────────────────────────────────────────────
 
@@ -338,7 +339,7 @@ class _EquipamientoScreenState extends State<EquipamientoScreen> {
                     ),
                     AnimatedSize(
                       duration: dur,
-                      curve: Curves.easeOutCubic,
+                      curve: Movimiento.curva,
                       alignment: Alignment.topCenter,
                       child: !_usa.containsKey('${l['id']}') ? const SizedBox(width: double.infinity) : _detalle(p, l),
                     ),

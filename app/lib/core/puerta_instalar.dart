@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import 'instalar_web.dart';
 import 'tema.dart';
+import 'movimiento.dart';
 
 /// Versión web en teléfonos (Victor, 2026-11-16, igual que la web vieja):
 /// hay que instalar Pivot en la pantalla de inicio para usarla y recibir
@@ -118,7 +119,7 @@ class _PuertaInstalarState extends State<PuertaInstalar> {
                 ),
                 const SizedBox(height: 22),
                 AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 250),
+                  duration: Movimiento.medio,
                   child: _directo && compatible && !_instalada
                       ? FilledButton.icon(
                           key: const ValueKey('d'),

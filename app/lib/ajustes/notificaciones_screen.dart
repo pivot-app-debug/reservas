@@ -7,6 +7,7 @@ import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 /// Ajustes → Notificaciones: interruptor general y uno por tipo, generados
 /// desde el catálogo del servidor (`getCatalogoNotificaciones`). Guardado
@@ -227,7 +228,7 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
         title: const Text('Notificaciones', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 240),
+        duration: Movimiento.medio,
         child: _error != null
             ? Center(
                 key: const ValueKey('error'),
@@ -281,7 +282,7 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
                   ),
                   const SizedBox(height: 18),
                   AnimatedOpacity(
-                    duration: const Duration(milliseconds: 220),
+                    duration: Movimiento.medio,
                     opacity: _activas ? 1 : 0.4,
                     child: IgnorePointer(
                       ignoring: !_activas,
@@ -378,7 +379,7 @@ class _CategoriaState extends State<_Categoria> {
                       ),
                       AnimatedRotation(
                         turns: _abierta ? 0.5 : 0,
-                        duration: const Duration(milliseconds: 240),
+                        duration: Movimiento.medio,
                         child: Icon(Icons.expand_more_rounded, size: 20, color: p.marcaTexto),
                       ),
                     ],
@@ -386,8 +387,8 @@ class _CategoriaState extends State<_Categoria> {
                 ),
               ),
             AnimatedSize(
-              duration: const Duration(milliseconds: 260),
-              curve: Curves.easeOutCubic,
+              duration: Movimiento.medio,
+              curve: Movimiento.curva,
               alignment: Alignment.topCenter,
               child: !_abierta
                   ? const SizedBox(width: double.infinity)

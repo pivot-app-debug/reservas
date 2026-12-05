@@ -12,6 +12,7 @@ import 'equipo_modelos.dart';
 import 'equipo_repo.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 /// Un evento con asistencia tomada y cómo le fue a la persona.
 class _Ev {
@@ -277,7 +278,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
             const SizedBox(height: 12),
           ],
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 250),
+            duration: Movimiento.medio,
             transitionBuilder: (c, a) => FadeTransition(
               opacity: a,
               child: SlideTransition(
@@ -327,7 +328,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
           ),
         ],
       ),
-      body: AnimatedSwitcher(duration: const Duration(milliseconds: 250), child: cuerpo),
+      body: AnimatedSwitcher(duration: Movimiento.medio, child: cuerpo),
     );
   }
 
@@ -351,7 +352,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 200),
+                      duration: Movimiento.corto,
                       child: Text(
                         Fechas.mesNombre(DateTime(_anio, _mes)),
                         key: ValueKey('$_anio-$_mes'),
@@ -367,11 +368,11 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
         ],
       ),
       hijo: AnimatedSize(
-        duration: const Duration(milliseconds: 240),
-        curve: Curves.easeOutCubic,
+        duration: Movimiento.medio,
+        curve: Movimiento.curva,
         alignment: Alignment.topCenter,
         child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 240),
+          duration: Movimiento.medio,
           layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topLeft, children: [...previos, ?actual]),
           child: Column(
             key: ValueKey('mes$_anio-$_mes'),
@@ -703,7 +704,7 @@ class _Avance extends StatelessWidget {
           TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: v),
             duration: const Duration(milliseconds: 500),
-            curve: Curves.easeOutCubic,
+            curve: Movimiento.curva,
             builder: (context, x, _) => ClipRRect(
               borderRadius: BorderRadius.circular(6),
               child: LinearProgressIndicator(value: x, minHeight: 8, backgroundColor: pal.fondo, color: pal.marca),
@@ -752,9 +753,9 @@ class _Barras extends StatelessWidget {
                     TweenAnimationBuilder<double>(
                       tween: Tween(begin: 0, end: maximo <= 0 ? 0 : ((valores[i] ?? 0) / maximo).clamp(0.0, 1.0).toDouble()),
                       duration: const Duration(milliseconds: 500),
-                      curve: Curves.easeOutCubic,
+                      curve: Movimiento.curva,
                       builder: (context, v, _) => AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
+                        duration: Movimiento.corto,
                         width: meses.length > 6 ? 14 : 22,
                         height: 4 + (alto - 4) * v,
                         decoration: BoxDecoration(color: m == elegido ? pal.marca : pal.suave, borderRadius: BorderRadius.circular(6)),

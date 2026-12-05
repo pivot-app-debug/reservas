@@ -10,6 +10,7 @@ import '../eventos/widgets_comunes.dart';
 import '../sesion/sesion.dart';
 import 'componentes.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 /// Excepción de cuota en pasos (`Asistente`, como Eventos). Textos y flujo de
 /// Victor (2026-11-08):
@@ -508,7 +509,7 @@ class _TarjetaTarea extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
+        duration: Movimiento.medio,
         decoration: BoxDecoration(color: elegida ? p.suave : p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
         child: InkWell(
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),

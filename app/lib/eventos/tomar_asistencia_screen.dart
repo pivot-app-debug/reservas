@@ -8,6 +8,7 @@ import 'modelos.dart';
 import 'widgets_comunes.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 /// "Tomar asistencia" (solo admins, desde que el evento empieza). Mismo
 /// comportamiento que la subpantalla de la web (`_evAbrirMarcarAsistencia()`):
@@ -105,7 +106,7 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
               Padding(
                 padding: const EdgeInsets.only(right: 16),
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
+                  duration: Movimiento.corto,
                   transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
                   child: Etiqueta(key: ValueKey(marcados.length), texto: '${marcados.length} ${marcados.length == 1 ? 'presente' : 'presentes'}'),
                 ),

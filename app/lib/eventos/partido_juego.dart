@@ -339,7 +339,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
     );
   }
 
-  TextStyle _titulo(PivotPaleta p) => TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario);
+  TextStyle _titulo(PivotPaleta p) => PivotEstilos.tituloSeccion(p);
 
   String _textoLinea(JuegoPartido j, LineaPartido l) =>
       [if (l.jammer != null) '★ ${j.nombre(l.jammer)}', if (l.pivot != null) 'Pivot ${j.nombre(l.pivot)}', ...l.blockers.map(j.nombre)].join(' · ');

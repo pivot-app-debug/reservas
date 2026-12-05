@@ -20,6 +20,7 @@ import 'tareas_repo.dart';
 import 'tareas_widgets.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 export 'tareas_widgets.dart' show HeroOpcional, PillPuntos, PilaAvatares, IconosAreas;
 
@@ -109,7 +110,7 @@ class _TareasScreenState extends State<TareasScreen> {
         listenable: repo,
         builder: (context, _) => AnimatedScale(
           scale: repo.cargado && repo.disponibles.isNotEmpty ? 1 : 0,
-          duration: const Duration(milliseconds: 220),
+          duration: Movimiento.medio,
           curve: Curves.easeOutBack,
           child: FloatingActionButton.extended(
             onPressed: _nueva,
@@ -125,7 +126,7 @@ class _TareasScreenState extends State<TareasScreen> {
           // veía rota un momento al cruzarse dos listas).
           final listo = repo.cargado && _extrasListos;
           return AnimatedSwitcher(
-            duration: const Duration(milliseconds: 240),
+            duration: Movimiento.medio,
             child: listo
                 ? KeyedSubtree(
                     key: const ValueKey('lista'),
@@ -178,7 +179,7 @@ class _TareasScreenState extends State<TareasScreen> {
                   ),
                   AnimatedRotation(
                     turns: _archivadasAbiertas ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 200),
+                    duration: Movimiento.corto,
                     child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
                   ),
                 ],

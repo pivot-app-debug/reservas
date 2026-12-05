@@ -18,6 +18,7 @@ import '../sesion/sesion.dart';
 import '../core/vidrio.dart';
 import 'editores_liga.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 /// Áreas que puede tener un Pivot (Victor, 2026-11-13). El servidor bloquea
 /// cada acción según su área (`AREA_DE_ACCION`) y filtra la Bandeja y los avisos.
@@ -237,7 +238,7 @@ class _PivotsScreenState extends State<PivotsScreen> {
       body: widget.persona != null && _error == null
           ? const Esqueleto(forma: FormaEsqueleto.lista)
           : AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
+              duration: Movimiento.medio,
               child: l == null
                   ? (_error != null ? Center(child: Text(_error!)) : const Esqueleto(forma: FormaEsqueleto.lista))
                   : Sincroniza(

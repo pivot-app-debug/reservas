@@ -23,6 +23,7 @@ import 'inventario_modelos.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../pivots/categorias_screen.dart' show elegirYSubirLogo;
+import '../core/movimiento.dart';
 
 /// Inventario del equipo (Victor, 2026-11-13): listas personalizables
 /// (con tallas, sets de piezas, unidades o insumos), quién tiene qué
@@ -288,10 +289,7 @@ class _InventarioScreenState extends State<InventarioScreen> {
       final misPendientes = repo.prestamos.where((x) => x.pendiente && x.mio).toList();
       final preguntarme = activos.where((x) => x.preguntarme).toList();
       final preguntar = _pivot ? activos.where((x) => x.preguntar).toList() : const <Prestamo>[];
-      Text seccion(String t) => Text(
-        t,
-        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-      );
+      Text seccion(String t) => Text(t, style: PivotEstilos.tituloSeccion(p));
       cuerpo = Sincroniza(
         key: const ValueKey('lista'),
         onRefresh: _cargar,
@@ -433,7 +431,7 @@ class _InventarioScreenState extends State<InventarioScreen> {
               bottom: PreferredSize(
                 preferredSize: const Size.fromHeight(3),
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
+                  duration: Movimiento.corto,
                   child: _guardando ? const LinearProgressIndicator(minHeight: 3) : const SizedBox(height: 3),
                 ),
               ),
@@ -446,7 +444,7 @@ class _InventarioScreenState extends State<InventarioScreen> {
               label: const Text('Nueva lista'),
             )
           : null,
-      body: AnimatedSwitcher(duration: const Duration(milliseconds: 250), child: cuerpo),
+      body: AnimatedSwitcher(duration: Movimiento.medio, child: cuerpo),
     );
   }
 
@@ -1000,10 +998,7 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
           ),
           if (l.porRenglones && pivot && l.stock.isNotEmpty) ...[
             const SizedBox(height: 20),
-            Text(
-              'REGISTRAR USO',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-            ),
+            Text('REGISTRAR USO', style: PivotEstilos.tituloSeccion(p)),
             const SizedBox(height: 8),
             Material(
               color: p.tarjeta,
@@ -1014,10 +1009,7 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
           ],
           if (tienen.isNotEmpty) ...[
             const SizedBox(height: 20),
-            Text(
-              'LO TIENEN',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-            ),
+            Text('LO TIENEN', style: PivotEstilos.tituloSeccion(p)),
             const SizedBox(height: 8),
             for (final pr in tienen)
               ListTile(
@@ -1031,7 +1023,7 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
       ),
       floatingActionButton: AnimatedScale(
         scale: _cambio ? 1 : 0,
-        duration: const Duration(milliseconds: 200),
+        duration: Movimiento.corto,
         child: FloatingActionButton.extended(
           onPressed: _ocupado ? null : _guardar,
           icon: _ocupado ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.check_rounded),
@@ -1345,7 +1337,7 @@ class _ReglasPrestamoScreenState extends State<ReglasPrestamoScreen> {
           title: const Text('Reglas de préstamo', style: TextStyle(fontWeight: FontWeight.w700)),
         ),
         body: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 250),
+          duration: Movimiento.medio,
           child: reglas == null
               ? (_error != null ? Center(child: Text(_error!)) : const Esqueleto(forma: FormaEsqueleto.ajustes))
               : ListView(

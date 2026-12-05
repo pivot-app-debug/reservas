@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'tema.dart';
+import 'movimiento.dart';
 
 /// Unidades de plazo que guarda el servidor (Victor, 2026-11-13: "que lo
 /// defina libremente el Pivot… este y cualquier tipo de ajuste").
@@ -51,7 +52,7 @@ class SelectorPlazo extends StatelessWidget {
               child: Column(
                 children: [
                   AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 150),
+                    duration: Movimiento.corto,
                     child: Text(
                       '$valor',
                       key: ValueKey(valor),
@@ -108,7 +109,7 @@ class SelectorNumero extends StatelessWidget {
           child: Column(
             children: [
               AnimatedSwitcher(
-                duration: const Duration(milliseconds: 150),
+                duration: Movimiento.corto,
                 child: Text(
                   t,
                   key: ValueKey(t),

@@ -7,6 +7,7 @@ import '../core/tema.dart';
 import '../core/vidrio.dart';
 import 'editores_liga.dart' show plataLiga;
 import '../core/moneda.dart';
+import '../core/movimiento.dart';
 
 /// "a" y "b" / "a, b y c".
 String _unir(List<String> p) => p.length > 1 ? '${p.sublist(0, p.length - 1).join(', ')} y ${p.last}' : (p.isEmpty ? '' : p.first);
@@ -124,8 +125,8 @@ class _RecompensasPagoScreenState extends State<RecompensasPagoScreen> {
             ),
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
+            duration: Movimiento.medio,
+            curve: Movimiento.curva,
             alignment: Alignment.topCenter,
             child: !_activa
                 ? const SizedBox(width: double.infinity)
@@ -188,7 +189,7 @@ class _RecompensasPagoScreenState extends State<RecompensasPagoScreen> {
           ),
           const SizedBox(height: 14),
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
+            duration: Movimiento.corto,
             child: Container(
               key: ValueKey(ejemplo),
               width: double.infinity,
@@ -249,8 +250,8 @@ class _Opcion extends StatelessWidget {
         ),
         if (extra != null)
           AnimatedSize(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
+            duration: Movimiento.medio,
+            curve: Movimiento.curva,
             alignment: Alignment.topCenter,
             child: valor ? Padding(padding: const EdgeInsets.only(left: 36, top: 10), child: extra) : const SizedBox(width: double.infinity),
           ),
@@ -265,10 +266,7 @@ class _Titulo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-    child: Text(
-      t,
-      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: context.pivot.textoSecundario),
-    ),
+    child: Text(t, style: PivotEstilos.tituloSeccion(context.pivot)),
   );
 }
 

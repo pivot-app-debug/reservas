@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'tema.dart';
+import 'movimiento.dart';
 
 /// Una opción del menú del "+".
 class AccionMenu {
@@ -29,7 +30,7 @@ class MenuAcciones extends StatefulWidget {
       barrierDismissible: true,
       barrierLabel: 'Cerrar',
       barrierColor: context.pivot.velo,
-      transitionDuration: const Duration(milliseconds: 320),
+      transitionDuration: Movimiento.largo,
       pageBuilder: (c, _, _) => MenuAcciones(acciones: acciones, abajo: abajo),
       transitionBuilder: (c, a, _, hijo) => FadeTransition(
         opacity: CurvedAnimation(parent: a, curve: Curves.easeOut),
@@ -68,7 +69,7 @@ class _MenuAccionesState extends State<MenuAcciones> {
                     final inicio = (n - 1 - i) * 0.12;
                     final anim = CurvedAnimation(
                       parent: ruta,
-                      curve: Interval(inicio, (inicio + 0.6).clamp(0, 1), curve: Curves.easeOutCubic),
+                      curve: Interval(inicio, (inicio + 0.6).clamp(0, 1), curve: Movimiento.curva),
                     );
                     final ac = widget.acciones[i];
                     return FadeTransition(
@@ -111,7 +112,7 @@ class _MenuAccionesState extends State<MenuAcciones> {
                 tooltip: 'Cerrar',
                 onPressed: () => Navigator.of(context).pop(),
                 child: RotationTransition(
-                  turns: Tween(begin: 0.0, end: 0.125).animate(CurvedAnimation(parent: ruta, curve: Curves.easeOutCubic)),
+                  turns: Tween(begin: 0.0, end: 0.125).animate(CurvedAnimation(parent: ruta, curve: Movimiento.curva)),
                   child: const Icon(Icons.add_rounded),
                 ),
               ),

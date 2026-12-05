@@ -11,6 +11,7 @@ import 'excepcion_screen.dart';
 import '../core/vidrio.dart';
 import '../core/moneda.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 /// Panel "Excepción de cuota" (Victor, 2026-11-08): antes de pedir una, se ve
 /// lo que ya hay. Arriba, cómo queda la cuota de este mes; después lo vigente
@@ -128,7 +129,7 @@ class _ExcepcionesPanelScreenState extends State<ExcepcionesPanelScreen> {
           ? null
           : FloatingActionButton.extended(onPressed: _pedir, icon: const Icon(Icons.add_rounded), label: const Text('Pedir una excepción')),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 240),
+        duration: Movimiento.medio,
         child: _error != null
             ? Center(
                 key: const ValueKey('error'),

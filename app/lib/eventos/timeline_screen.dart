@@ -44,6 +44,7 @@ import '../actividad/actividad_screen.dart';
 import '../ajustes/pagos_screen.dart';
 import '../push/avisos_obligatorios.dart';
 import 'tipos_evento.dart';
+import '../core/movimiento.dart';
 
 /// Timeline de Eventos (maqueta aprobada + pedido 2026-11-06):
 /// - Barra: "Noviembre ⌄" despliega el calendario del mes hacia abajo (como
@@ -148,7 +149,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
   bool _calMontado = false;
   DateTime _mesPanel = Fechas.hoy();
   final _panel = GlobalKey<PanelCalendarioState>();
-  late final AnimationController _calCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 320));
+  late final AnimationController _calCtrl = AnimationController(vsync: this, duration: Movimiento.largo);
   DateTime? _diaSel;
   static const _altoPanelEstimado = 400.0;
 
@@ -554,7 +555,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     _tituloMes.value = _mesPanel;
     if (!_calMontado) setState(() => _calMontado = true);
     _remedirPanel();
-    _calCtrl.animateTo(1, curve: Curves.easeOutCubic);
+    _calCtrl.animateTo(1, curve: Movimiento.curva);
   }
 
   void _cerrarCalendario() {
@@ -563,7 +564,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     // Al cerrar queda el mes que se estaba viendo en el calendario (como Google Calendar).
     _mesVisible = _mesPanel;
     _tituloMes.value = _mesPanel;
-    _calCtrl.animateBack(0, curve: Curves.easeOutCubic).whenComplete(() {
+    _calCtrl.animateBack(0, curve: Movimiento.curva).whenComplete(() {
       if (mounted && !_calAbierto) setState(() => _calMontado = false);
     });
   }
@@ -752,7 +753,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                 // con fundido (Victor, 2026-11-14: antes pasaba de golpe).
                 final cabecera = Vidrio(
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 260),
+                    duration: Movimiento.medio,
                     curve: Curves.easeInOut,
                     color: _calAbierto ? context.pivot.fondo : context.pivot.fondo.withValues(alpha: 0),
                     child: SafeArea(
@@ -771,14 +772,14 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                             // Solo fundido (Victor, 2026-11-27: con SizeTransition las dos
                             // barras se encogían a la vez y la cabecera daba un salto).
                             AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 200),
+                              duration: Movimiento.corto,
                               layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
                               transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
                               child: _buscando ? _barraBusqueda(context) : _barraNormal(context),
                             ),
                             AnimatedSize(
-                              duration: const Duration(milliseconds: 220),
-                              curve: Curves.easeOutCubic,
+                              duration: Movimiento.medio,
+                              curve: Movimiento.curva,
                               alignment: Alignment.topCenter,
                               child: _buscando ? const SizedBox(width: double.infinity) : _cabeceraTareas(context),
                             ),
@@ -892,7 +893,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                   ValueListenableBuilder<DateTime>(
                     valueListenable: _tituloMes,
                     builder: (context, mesTitulo, _) => AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 220),
+                      duration: Movimiento.medio,
                       transitionBuilder: (c, a) => FadeTransition(
                         opacity: a,
                         child: SlideTransition(
@@ -1029,8 +1030,8 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
             ],
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
+            duration: Movimiento.medio,
+            curve: Movimiento.curva,
             alignment: Alignment.topCenter,
             child: _cantidadFiltros == 0
                 ? const SizedBox(width: double.infinity)
@@ -1162,8 +1163,8 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                       }),
                     ),
                     AnimatedSize(
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
+                      duration: Movimiento.medio,
+                      curve: Movimiento.curva,
                       alignment: Alignment.topCenter,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1396,8 +1397,8 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AnimatedSize(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
+          duration: Movimiento.medio,
+          curve: Movimiento.curva,
           alignment: Alignment.topCenter,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1608,7 +1609,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
       barrierDismissible: true,
       barrierLabel: 'Cerrar',
       barrierColor: context.pivot.velo,
-      transitionDuration: const Duration(milliseconds: 320),
+      transitionDuration: Movimiento.largo,
       pageBuilder: (c, _, _) => _MenuAcciones(acciones: acciones),
       transitionBuilder: (c, a, _, hijo) => FadeTransition(
         opacity: CurvedAnimation(parent: a, curve: Curves.easeOut),
@@ -1960,7 +1961,7 @@ class _TarjetaEvento extends StatelessWidget {
                         ),
                       ),
                     AnimatedSize(
-                      duration: const Duration(milliseconds: 220),
+                      duration: Movimiento.medio,
                       curve: Curves.easeOut,
                       child: pedirRespuesta
                           ? Padding(
@@ -2254,7 +2255,7 @@ class _MenuAccionesState extends State<_MenuAcciones> {
                     final inicio = (n - 1 - i) * 0.12;
                     final anim = CurvedAnimation(
                       parent: ruta,
-                      curve: Interval(inicio, (inicio + 0.6).clamp(0, 1), curve: Curves.easeOutCubic),
+                      curve: Interval(inicio, (inicio + 0.6).clamp(0, 1), curve: Movimiento.curva),
                     );
                     final ac = widget.acciones[i];
                     return FadeTransition(
@@ -2297,7 +2298,7 @@ class _MenuAccionesState extends State<_MenuAcciones> {
                 tooltip: 'Cerrar',
                 onPressed: () => Navigator.of(context).pop(),
                 child: RotationTransition(
-                  turns: Tween(begin: 0.0, end: 0.125).animate(CurvedAnimation(parent: ruta, curve: Curves.easeOutCubic)),
+                  turns: Tween(begin: 0.0, end: 0.125).animate(CurvedAnimation(parent: ruta, curve: Movimiento.curva)),
                   child: const Icon(Icons.add_rounded),
                 ),
               ),
@@ -2413,7 +2414,7 @@ class _GrupoTareasState extends State<_GrupoTareas> {
                   ),
                   AnimatedRotation(
                     turns: _abierto ? 0.25 : 0,
-                    duration: const Duration(milliseconds: 200),
+                    duration: Movimiento.corto,
                     child: Icon(Icons.chevron_right_rounded, size: 20, color: p.textoSecundario),
                   ),
                 ],
@@ -2421,8 +2422,8 @@ class _GrupoTareasState extends State<_GrupoTareas> {
             ),
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
+            duration: Movimiento.medio,
+            curve: Movimiento.curva,
             alignment: Alignment.topCenter,
             child: !_abierto
                 ? const SizedBox(width: double.infinity)

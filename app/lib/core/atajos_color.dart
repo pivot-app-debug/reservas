@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'tema.dart';
+import 'movimiento.dart';
 
 /// Un atajo de Liga o Entreno (Victor, 2026-11-27, opción B): ícono en un
 /// recuadro con el degradado de su sección (los rojos, vinos y rosas de la
@@ -69,7 +70,7 @@ class GrillaAtajos extends StatelessWidget {
                       style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: p.texto),
                     ),
                     AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 220),
+                      duration: Movimiento.medio,
                       child: Text(
                         a.detalle ?? ' ',
                         key: ValueKey(a.detalle),

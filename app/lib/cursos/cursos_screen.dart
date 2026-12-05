@@ -35,6 +35,7 @@ import '../coach/niveles_coach.dart';
 import '../eventos/eventos_repo.dart' show EventosRepo;
 
 import 'importar_clases.dart';
+import '../core/movimiento.dart';
 
 part 'asistente_curso.dart';
 
@@ -338,7 +339,7 @@ class _CursosAbiertosScreenState extends State<CursosAbiertosScreen> {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         PageRouteBuilder(
-          transitionDuration: const Duration(milliseconds: 320),
+          transitionDuration: Movimiento.largo,
           pageBuilder: (_, _, _) => ReservaExitoScreen(
             resultado: ResultadoReserva(guardados: ['Curso ${c.nombre}'], fallidos: const [], mensajeWhatsapp: '', ids: ['${r['id']}']),
             total: Total(cantidad: 1, aFavor: 0, cupon: 0, cobradas: 1, monto: c.precio, precio: c.precio),
@@ -363,7 +364,7 @@ class _CursosAbiertosScreenState extends State<CursosAbiertosScreen> {
       extendBodyBehindAppBar: true,
       appBar: widget.embebida ? null : _barra('Cursos'),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
+        duration: Movimiento.medio,
         child: l == null
             ? (_error == null
                   ? const Esqueleto(key: ValueKey('c'), forma: FormaEsqueleto.tarjetas, filas: 2)
@@ -649,12 +650,12 @@ class _CursosScreenState extends State<CursosScreen> {
       // Solo con al menos un curso; si no hay, el botón está en la lista (Victor, 2026-11-18).
       floatingActionButton: AnimatedScale(
         scale: l != null && l.isNotEmpty ? 1 : 0,
-        duration: const Duration(milliseconds: 220),
+        duration: Movimiento.medio,
         curve: Curves.easeOutBack,
         child: FloatingActionButton.extended(onPressed: _editar, icon: const Icon(Icons.add_rounded), label: const Text('Nuevo curso')),
       ),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
+        duration: Movimiento.medio,
         child: l == null
             ? (_error == null ? const Esqueleto(key: ValueKey('c')) : Center(key: const ValueKey('e'), child: Text(_error!)))
             : ListView(
@@ -665,8 +666,8 @@ class _CursosScreenState extends State<CursosScreen> {
                   const SizedBox(height: 14),
                   // Curso a medio armar (Victor, 2026-11-27).
                   AnimatedSize(
-                    duration: const Duration(milliseconds: 240),
-                    curve: Curves.easeOutCubic,
+                    duration: Movimiento.medio,
+                    curve: Movimiento.curva,
                     alignment: Alignment.topCenter,
                     child: _borrador == null
                         ? const SizedBox(width: double.infinity)
@@ -827,7 +828,7 @@ class _DetalleCursoState extends State<_DetalleCurso> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 200),
+                          duration: Movimiento.corto,
                           child: Text(
                             key: ValueKey('$completas$aprueba'),
                             !completas
@@ -1043,10 +1044,7 @@ class _DetalleCursoState extends State<_DetalleCurso> {
             style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
           ),
           const SizedBox(height: 20),
-          Text(
-            'INSCRITXS (${curso.personas.length})',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-          ),
+          Text('INSCRITXS (${curso.personas.length})', style: PivotEstilos.tituloSeccion(p)),
           const SizedBox(height: 6),
           if (curso.personas.isEmpty)
             Padding(

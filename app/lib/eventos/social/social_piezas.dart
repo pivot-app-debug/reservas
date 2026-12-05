@@ -7,6 +7,7 @@ import '../../core/tema.dart';
 import '../widgets_comunes.dart';
 import 'social_repo.dart';
 import 'social_widgets.dart';
+import '../../core/movimiento.dart';
 
 /// Piezas nuevas del "Social o fiesta" (Victor, 2026-11-20): encabezado,
 /// playlist, dress code, qué traer, homenaje (mensajes y regalo entre todxs),
@@ -117,8 +118,8 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
         else ...[
           // Vista previa: qué canciones hay (Victor, 2026-12-05).
           AnimatedSize(
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeOutCubic,
+            duration: Movimiento.medio,
+            curve: Movimiento.curva,
             alignment: Alignment.topCenter,
             child: v == null
                 ? const SizedBox(width: double.infinity)
@@ -520,7 +521,7 @@ class HomenajeTarjeta extends StatelessWidget {
                   end: ((regalo['tope'] as num) <= 0 ? 0 : ((regalo['total'] as num? ?? 0) / (regalo['tope'] as num))).clamp(0, 1).toDouble(),
                 ),
                 duration: const Duration(milliseconds: 600),
-                curve: Curves.easeOutCubic,
+                curve: Movimiento.curva,
                 builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 8, backgroundColor: p.suave, color: p.marca),
               ),
             ),

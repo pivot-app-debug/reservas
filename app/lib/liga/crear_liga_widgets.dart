@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../core/tema.dart';
+import '../core/movimiento.dart';
 
 /// Piezas del asistente de crear liga (Victor, 2026-12-03).
 
 /// Duración y curva únicas para todo el asistente.
-const duracionAsistente = Duration(milliseconds: 300);
-const curvaAsistente = Curves.easeOutCubic;
+/// Lo mismo que [Movimiento.largo] y [Movimiento.curva] (se mantienen los nombres).
+const duracionAsistente = Movimiento.largo;
+const curvaAsistente = Movimiento.curva;
 
 /// Barra de etapas: una línea fina por etapa, rellena con el color de marca.
 /// Sin fondo propio, deja ver el degradado de atrás.

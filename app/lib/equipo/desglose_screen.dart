@@ -6,6 +6,7 @@ import '../core/tema.dart';
 import 'equipo_repo.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 /// Desglose de puntos de un mes (Victor, 2026-11-12: antes era una hoja
 /// plana). Pantalla completa con: tarjeta en degradado con el total, cifras
@@ -89,7 +90,7 @@ class _DesgloseScreenState extends State<DesgloseScreen> {
           } else {
             cuerpo = _contenido(context, s.data!);
           }
-          return AnimatedSwitcher(duration: const Duration(milliseconds: 240), child: cuerpo);
+          return AnimatedSwitcher(duration: Movimiento.medio, child: cuerpo);
         },
       ),
     );
@@ -145,7 +146,7 @@ class _DesgloseScreenState extends State<DesgloseScreen> {
               TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: total),
                 duration: const Duration(milliseconds: 700),
-                curve: Curves.easeOutCubic,
+                curve: Movimiento.curva,
                 builder: (context, v, _) => Text(
                   '${_num(v)} ${total == 1 ? 'punto' : 'puntos'}',
                   style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: sobre),
@@ -211,7 +212,7 @@ class _DesgloseScreenState extends State<DesgloseScreen> {
                                 TweenAnimationBuilder<double>(
                                   tween: Tween(begin: 0, end: maxSemana == 0 ? 0 : v / maxSemana),
                                   duration: Duration(milliseconds: 500 + i * 80),
-                                  curve: Curves.easeOutCubic,
+                                  curve: Movimiento.curva,
                                   builder: (context, k, _) => Container(
                                     height: 4 + 64 * k,
                                     decoration: BoxDecoration(

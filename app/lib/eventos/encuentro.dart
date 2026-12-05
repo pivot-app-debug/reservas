@@ -15,6 +15,7 @@ import '../sesion/sesion.dart';
 import '../marcador/marcador_screen.dart' show MarcadorScreen;
 import 'modelos.dart' show Evento;
 import 'widgets_comunes.dart' show Etiqueta;
+import '../core/movimiento.dart';
 
 /// Encuentros, parte 3 (Victor, 2026-11-28; solo roller derby): lo que
 /// organiza la liga en un evento «Partido» o «Torneo». Lo gestionan los
@@ -215,8 +216,8 @@ class _EncuentroEnEventoState extends State<EncuentroEnEvento> {
     final p = context.pivot;
     final d = _d;
     return AnimatedSize(
-      duration: const Duration(milliseconds: 260),
-      curve: Curves.easeOutCubic,
+      duration: Movimiento.medio,
+      curve: Movimiento.curva,
       alignment: Alignment.topCenter,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -393,7 +394,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
   }
 
   EdgeInsets get _relleno => EdgeInsets.fromLTRB(16, 12, 16, 100 + MediaQuery.paddingOf(context).bottom);
-  TextStyle _titulo(PivotPaleta p) => TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario);
+  TextStyle _titulo(PivotPaleta p) => PivotEstilos.tituloSeccion(p);
 
   // ─── Partidos ────────────────────────────────────────────────────────────
 
@@ -1311,7 +1312,7 @@ class CajaEncuentro extends StatelessWidget {
     final porCuenta = (caja['porCuenta'] as Map?) ?? const {};
     final porConcepto = (caja['porConcepto'] as Map?) ?? const {};
     final cerrada = caja['cerrada'] == true;
-    final titulo = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario);
+    final titulo = PivotEstilos.tituloSeccion(p);
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: cerrada
@@ -1571,7 +1572,7 @@ class _TarjetaInvitacionesTorneoState extends State<TarjetaInvitacionesTorneo> {
     final p = context.pivot;
     final pendientes = _l.where((x) => x['estado'] == 'pendiente').length;
     return AnimatedSize(
-      duration: const Duration(milliseconds: 240),
+      duration: Movimiento.medio,
       alignment: Alignment.topCenter,
       child: _l.isEmpty
           ? const SizedBox(width: double.infinity)

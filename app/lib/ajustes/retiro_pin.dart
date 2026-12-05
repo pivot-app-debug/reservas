@@ -6,6 +6,7 @@ import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'componentes.dart' show guardarConAviso, abrirFormulario;
 import 'cuenta.dart' show HojaContrasena, fechaRetiroPin;
+import '../core/movimiento.dart';
 
 /// Retiro del PIN (Victor, 2026-12-04): quien entra con PIN y no tiene
 /// contraseña ve un aviso una vez por día durante 30 días; desde la fecha de
@@ -20,7 +21,7 @@ class RetiroPin {
     if (!Fechas.hoy().isBefore(vence)) {
       await Navigator.of(context, rootNavigator: true).push<void>(
         PageRouteBuilder(
-          transitionDuration: const Duration(milliseconds: 300),
+          transitionDuration: Movimiento.largo,
           pageBuilder: (_, _, _) => _PantallaRetiroPin(sesion: s),
           transitionsBuilder: (_, a, _, h) => FadeTransition(opacity: a, child: h),
         ),

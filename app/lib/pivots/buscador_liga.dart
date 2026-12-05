@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../core/tema.dart';
+import '../core/movimiento.dart';
 
 /// Buscador de Mi Liga (Victor, 2026-11-13), como el de ajustes de Android:
 /// encuentra cualquier ajuste, aunque esté dentro de una subsección, lleva
@@ -243,7 +244,7 @@ class _BuscadorLigaScreenState extends State<BuscadorLigaScreen> {
         ),
       ),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 180),
+        duration: Movimiento.corto,
         child: _q.trim().isEmpty
             ? Center(
                 key: const ValueKey('v'),
@@ -326,7 +327,7 @@ class _ResaltableState extends State<Resaltable> with SingleTickerProviderStateM
 
   void _revisar() {
     if (!mounted || widget.resaltado.value != widget.id) return;
-    Scrollable.ensureVisible(context, duration: const Duration(milliseconds: 400), curve: Curves.easeOutCubic, alignment: 0.3).then((_) {
+    Scrollable.ensureVisible(context, duration: const Duration(milliseconds: 400), curve: Movimiento.curva, alignment: 0.3).then((_) {
       if (!mounted) return;
       _c.forward(from: 0).then((_) {
         if (widget.resaltado.value == widget.id) widget.resaltado.value = null;

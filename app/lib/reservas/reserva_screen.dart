@@ -18,6 +18,7 @@ import 'comprobante.dart';
 import 'reservas_repo.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 enum _Paso { elegir, pago }
 
@@ -362,16 +363,13 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-            child: Text(
-              'PLANES',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-            ),
+            child: Text('PLANES', style: PivotEstilos.tituloSeccion(p)),
           ),
           for (final x in l)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
+                duration: Movimiento.corto,
                 decoration: BoxDecoration(
                   color: _plan?.id == x.id ? p.suave : p.tarjeta,
                   borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
@@ -591,10 +589,10 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 200),
+        duration: Movimiento.corto,
         opacity: c.elegible ? 1 : 0.5,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: Movimiento.corto,
           decoration: BoxDecoration(
             color: sel ? p.suave : p.tarjeta,
             borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
@@ -686,7 +684,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
                 Text('Puedes reservar esta fecha con otra talla:', style: TextStyle(color: p.textoSecundario)),
                 const SizedBox(height: 16),
                 AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
+                  duration: Movimiento.corto,
                   child: !s.hasData
                       ? const Padding(padding: EdgeInsets.all(16), child: EsqueletoFilas())
                       : s.data!.isEmpty
@@ -743,10 +741,10 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
   Widget _celdaMes(PivotPaleta p, MesReserva m, {required bool sel, VoidCallback? alTocar}) {
     final sub = m.pagado ? 'Pagado' : (m.sinCobro ? 'No se cobra' : (m.pasado ? 'Adeudado' : '${m.mes.year}'));
     return AnimatedOpacity(
-      duration: const Duration(milliseconds: 200),
+      duration: Movimiento.corto,
       opacity: m.pagado || m.sinCobro ? 0.5 : 1,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: Movimiento.corto,
         decoration: BoxDecoration(
           color: sel ? p.suave : p.tarjeta,
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
@@ -797,8 +795,8 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
       children: [
         _cajaTotal(context, t),
         AnimatedSize(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
+          duration: Movimiento.medio,
+          curve: Movimiento.curva,
           child: _deudaClases > 0 && t.saldo < 0 && !_aplicarSaldo
               ? Padding(
                   padding: const EdgeInsets.only(top: 12),
@@ -836,8 +834,8 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
         ),
         // Cuánto usar del saldo a favor: todo, una parte o lo que quieras.
         AnimatedSize(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
+          duration: Movimiento.medio,
+          curve: Movimiento.curva,
           child: _aplicarSaldo && _saldo > 0 && _maxSaldo(t) > 0
               ? Padding(
                   padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
@@ -884,8 +882,8 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
         ],
         // Salió a pagar y falta la foto (Victor, 2026-11-27).
         AnimatedSize(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
+          duration: Movimiento.medio,
+          curve: Movimiento.curva,
           child: _esperandoFoto == null || t.monto <= 0
               ? const SizedBox(width: double.infinity)
               : Padding(
@@ -951,7 +949,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
           ),
           TweenAnimationBuilder<double>(
             tween: Tween(end: t.monto),
-            duration: const Duration(milliseconds: 300),
+            duration: Movimiento.largo,
             builder: (context, v, _) => Text(
               ReservasRepo.dinero(v),
               style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: p.sobreSuave),
@@ -1004,13 +1002,13 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
               title: Text(m.nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(m.enlace.isNotEmpty ? 'Se abre para pagar ${ReservasRepo.dinero(t.monto)}' : m.nombreTipo),
               trailing: conDatos && m.enlace.isEmpty
-                  ? AnimatedRotation(turns: abierto ? 0.5 : 0, duration: const Duration(milliseconds: 220), child: const Icon(Icons.expand_more_rounded))
+                  ? AnimatedRotation(turns: abierto ? 0.5 : 0, duration: Movimiento.medio, child: const Icon(Icons.expand_more_rounded))
                   : Icon(Icons.chevron_right_rounded, color: color),
               onTap: _guardando ? null : (conDatos && m.enlace.isEmpty ? () => setState(() => _medioAbierto = abierto ? null : m.id) : pagar),
             ),
             AnimatedSize(
-              duration: const Duration(milliseconds: 260),
-              curve: Curves.easeOutCubic,
+              duration: Movimiento.medio,
+              curve: Movimiento.curva,
               alignment: Alignment.topCenter,
               child: !(abierto || (conDatos && m.enlace.isNotEmpty))
                   ? const SizedBox(width: double.infinity)
@@ -1109,14 +1107,14 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 320),
+        transitionDuration: Movimiento.largo,
         pageBuilder: (_, _, _) => EspacioBarraAbajo(
           child: ReservaExitoScreen(resultado: resultado, total: total, esClase: !_esMes, repo: _r, comprobanteSubido: subido),
         ),
         transitionsBuilder: (_, a, _, child) => FadeTransition(
           opacity: a,
           child: ScaleTransition(
-            scale: Tween(begin: 0.96, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+            scale: Tween(begin: 0.96, end: 1.0).animate(CurvedAnimation(parent: a, curve: Movimiento.curva)),
             child: child,
           ),
         ),
@@ -1143,7 +1141,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
   }
 
   Widget _circulo(PivotPaleta p, bool sel) => AnimatedContainer(
-    duration: const Duration(milliseconds: 200),
+    duration: Movimiento.corto,
     width: 26,
     height: 26,
     decoration: BoxDecoration(
@@ -1152,7 +1150,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
       border: Border.all(color: sel ? p.marca : p.borde, width: 2),
     ),
     child: AnimatedOpacity(
-      duration: const Duration(milliseconds: 160),
+      duration: Movimiento.corto,
       opacity: sel ? 1 : 0,
       child: Icon(Icons.check_rounded, size: 16, color: p.sobreMarca),
     ),
@@ -1318,7 +1316,7 @@ class _ReservaExitoScreenState extends State<ReservaExitoScreen> with WidgetsBin
           ),
           const SizedBox(height: 24),
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 240),
+            duration: Movimiento.medio,
             child: _subido
                 ? Row(
                     key: const ValueKey('ok'),

@@ -5,6 +5,7 @@ import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'tesoreria_repo.dart' show categoriasTesoreria, plata;
+import '../core/movimiento.dart';
 
 const _meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
@@ -57,7 +58,7 @@ class _TransparenciaScreenState extends State<TransparenciaScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Cuentas de la liga')),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
+        duration: Movimiento.medio,
         child: r == null
             ? (_error == null ? const Esqueleto(forma: FormaEsqueleto.tarjetas, key: ValueKey('c')) : Center(key: const ValueKey('e'), child: Text(_error!)))
             : r['activa'] != true

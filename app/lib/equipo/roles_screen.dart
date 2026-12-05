@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/tema.dart';
 import 'equipo_repo.dart';
 import '../core/vidrio.dart';
+import '../core/movimiento.dart';
 
 /// Roles del equipo (Victor, 2026-11-12): catálogo de la liga con los del
 /// deporte precargados. Solo Pivots. Renombrar cambia el nombre en todas las
@@ -87,7 +88,7 @@ class _RolesScreenState extends State<RolesScreen> {
         title: const Text('Roles del equipo', style: TextStyle(fontWeight: FontWeight.w700)),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(3),
-          child: AnimatedOpacity(opacity: _guardando ? 1 : 0, duration: const Duration(milliseconds: 200), child: const LinearProgressIndicator(minHeight: 3)),
+          child: AnimatedOpacity(opacity: _guardando ? 1 : 0, duration: Movimiento.corto, child: const LinearProgressIndicator(minHeight: 3)),
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(

@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import 'tema.dart';
+import 'movimiento.dart';
 
 /// Fondo de vidrio para barras: desenfoca lo que pasa por detrás.
 class Vidrio extends StatefulWidget {
@@ -64,7 +65,7 @@ class _VidrioState extends State<Vidrio> {
           color: PivotVidrio.plano(p),
           child: TweenAnimationBuilder<double>(
             tween: Tween(end: vidrio ? 0 : 1),
-            duration: const Duration(milliseconds: 180),
+            duration: Movimiento.corto,
             child: widget.child,
             builder: (context, a, hijo) => ColoredBox(
               color: p.fondo.withValues(alpha: a),

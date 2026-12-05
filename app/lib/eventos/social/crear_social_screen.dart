@@ -16,6 +16,7 @@ import '../selector_fechas.dart';
 import 'social_plantillas.dart';
 import 'social_repo.dart';
 import 'social_widgets.dart';
+import '../../core/movimiento.dart';
 
 // Nombre, lugar, día y horario en pasos separados, como Nuevo evento (Victor, 2026-11-20).
 enum _P { plantilla, nombre, lugar, fecha, hora, invitados, piezas, config, homenaje, encargados, resumen }
@@ -536,11 +537,11 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
   };
 
   Widget _desplegable(bool visible, Widget child) => AnimatedSize(
-    duration: const Duration(milliseconds: 250),
-    curve: Curves.easeOutCubic,
+    duration: Movimiento.medio,
+    curve: Movimiento.curva,
     alignment: Alignment.topCenter,
     child: AnimatedOpacity(
-      duration: const Duration(milliseconds: 220),
+      duration: Movimiento.medio,
       opacity: visible ? 1 : 0,
       child: visible ? child : const SizedBox(width: double.infinity),
     ),
@@ -734,7 +735,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
         SelectorFechas(desde: _fecha, deshabilitado: (d) => d.isBefore(hoy), alCambiar: (d, _) => setState(() => _fecha = d)),
         const SizedBox(height: 8),
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 180),
+          duration: Movimiento.corto,
           child: Text(
             _fecha == null ? '' : Fechas.encabezado(_fecha!),
             key: ValueKey(_fecha),
@@ -1079,7 +1080,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
                   onChanged: (v) => setState(() => c.modo = v ?? 'meta'),
                 ),
                 AnimatedSize(
-                  duration: const Duration(milliseconds: 200),
+                  duration: Movimiento.corto,
                   child: switch (c.modo) {
                     'meta' => Row(
                       children: [

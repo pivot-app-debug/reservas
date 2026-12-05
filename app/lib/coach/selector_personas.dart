@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/tema.dart';
 import '../equipo/buscador_equipo.dart' show BuscadorEquipo;
 import '../eventos/widgets_comunes.dart' show AvatarPersona;
+import '../core/movimiento.dart';
 
 /// Personas que coinciden con [q] (sin tildes ni mayúsculas, por cualquier
 /// parte del nombre o del usuario), sin las ya elegidas; hasta [maximo].
@@ -79,8 +80,8 @@ class _SelectorPersonasState extends State<SelectorPersonas> {
           ],
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
+          duration: Movimiento.medio,
+          curve: Movimiento.curva,
           alignment: Alignment.topCenter,
           child: !_algunas
               ? const SizedBox(width: double.infinity)
@@ -123,7 +124,7 @@ class _SelectorPersonasState extends State<SelectorPersonas> {
                         ),
                       ),
                       AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 180),
+                        duration: Movimiento.corto,
                         child: Column(
                           key: ValueKey(_q.text),
                           children: [

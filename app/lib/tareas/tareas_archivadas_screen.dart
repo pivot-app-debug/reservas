@@ -9,6 +9,7 @@ import 'tareas_modelos.dart';
 import 'tareas_repo.dart';
 import 'tareas_widgets.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 /// Tareas archivadas (Pivots): quién las hizo y cómo quedó. Se pueden
 /// borrar como último recurso; eso quita los puntos que dieron. Buscador y
@@ -162,7 +163,7 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
         title: const Text('Tareas archivadas', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
+        duration: Movimiento.medio,
         child: l == null
             ? Center(
                 key: const ValueKey('c'),
@@ -196,7 +197,7 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
               prefixIcon: const Icon(Icons.search_rounded),
               hintText: 'Buscar por título, área o persona',
               suffixIcon: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 160),
+                duration: Movimiento.corto,
                 child: _q.isEmpty
                     ? const SizedBox.shrink(key: ValueKey('vacio'))
                     : IconButton(
@@ -244,7 +245,7 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
             ),
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 200),
+            duration: Movimiento.corto,
             curve: Curves.easeOut,
             alignment: Alignment.topLeft,
             child: _hayFiltros
@@ -267,11 +268,11 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
           const SizedBox(height: 6),
           // Al filtrar, la lista cambia con fundido y el alto se ajusta suave.
           AnimatedSize(
-            duration: const Duration(milliseconds: 220),
+            duration: Movimiento.medio,
             curve: Curves.easeOut,
             alignment: Alignment.topCenter,
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
+              duration: Movimiento.corto,
               layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
               child: filtradas.isEmpty
                   ? Padding(

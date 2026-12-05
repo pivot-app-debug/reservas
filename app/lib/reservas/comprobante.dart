@@ -9,6 +9,7 @@ import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../eventos/eventos_repo.dart';
 import 'reservas_repo.dart';
+import '../core/movimiento.dart';
 
 /// Elige la captura del pago y la sube a esas reservas (Victor, 2026-11-14).
 /// Devuelve true si se subió. La copia temporal que deja el selector se
@@ -80,8 +81,8 @@ class ComprobanteFaltante extends StatelessWidget {
     final p = context.pivot;
     final fin = r.comprobanteLimite;
     return AnimatedSize(
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
+      duration: Movimiento.medio,
+      curve: Movimiento.curva,
       child: !r.faltaComprobante || r.id.isEmpty
           ? const SizedBox(width: double.infinity)
           : Padding(

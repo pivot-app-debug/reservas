@@ -2,6 +2,7 @@ import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 
 import 'tema.dart';
+import 'movimiento.dart';
 
 /// Marco único para todos los asistentes por pasos de la app (crear evento,
 /// temporada de descanso, nuevo lugar, asistencia anticipada…), pedido
@@ -62,7 +63,7 @@ class Asistente extends StatelessWidget {
           leading: IconButton(
             tooltip: indice == 0 ? 'Cerrar' : 'Atrás',
             icon: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
+              duration: Movimiento.corto,
               child: Icon(indice == 0 ? Icons.close_rounded : Icons.arrow_back_rounded, key: ValueKey(indice == 0)),
             ),
             onPressed: indice == 0 ? () => Navigator.of(context).maybePop() : alAtras,
@@ -77,7 +78,7 @@ class Asistente extends StatelessWidget {
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: (indice + 1) / total),
               duration: const Duration(milliseconds: 380),
-              curve: Curves.easeOutCubic,
+              curve: Movimiento.curva,
               builder: (context, v, _) => LinearProgressIndicator(value: v, minHeight: 4, backgroundColor: p.tarjetaBorde, color: p.marca),
             ),
           ),
@@ -113,8 +114,8 @@ class Asistente extends StatelessWidget {
           ),
         ),
         bottomNavigationBar: AnimatedSize(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
+          duration: Movimiento.medio,
+          curve: Movimiento.curva,
           child: textoBoton == null
               ? const SizedBox(width: double.infinity)
               : SafeArea(
@@ -124,7 +125,7 @@ class Asistente extends StatelessWidget {
                       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                       onPressed: ocupado ? null : alContinuar,
                       child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 180),
+                        duration: Movimiento.corto,
                         child: ocupado
                             ? SizedBox(
                                 key: const ValueKey('ocupado'),
@@ -169,10 +170,10 @@ class OpcionAsistente extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 200),
+        duration: Movimiento.corto,
         opacity: habilitada ? 1 : 0.45,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: Movimiento.corto,
           decoration: BoxDecoration(
             color: activa ? p.suave : p.tarjeta,
             borderRadius: BorderRadius.circular(PivotRadios.tarjeta),

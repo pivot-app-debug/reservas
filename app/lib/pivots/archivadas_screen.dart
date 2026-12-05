@@ -8,6 +8,7 @@ import '../equipo/equipo_modelos.dart';
 import '../equipo/equipo_repo.dart';
 import '../eventos/widgets_comunes.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 /// Personas archivadas por un Pivot (web "Usuarios"): se pueden restaurar.
 /// Quien borró su propia cuenta no aparece como restaurable.
@@ -153,7 +154,7 @@ class _ArchivadasScreenState extends State<ArchivadasScreen> {
         title: const Text('Personas archivadas', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
+        duration: Movimiento.medio,
         child: l == null
             ? _error == null
                   ? const Esqueleto(forma: FormaEsqueleto.lista, key: ValueKey('c'))
@@ -187,10 +188,7 @@ class _ArchivadasScreenState extends State<ArchivadasScreen> {
                         children: [
                           Padding(
                             padding: const EdgeInsets.fromLTRB(0, 12, 0, 4),
-                            child: Text(
-                              'SUGERIDAS PARA ARCHIVAR · SIN ACTIVIDAD',
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-                            ),
+                            child: Text('SUGERIDAS PARA ARCHIVAR · SIN ACTIVIDAD', style: PivotEstilos.tituloSeccion(p)),
                           ),
                           for (final x in sugeridas)
                             ListTile(
@@ -202,10 +200,7 @@ class _ArchivadasScreenState extends State<ArchivadasScreen> {
                             ),
                           Padding(
                             padding: const EdgeInsets.fromLTRB(0, 16, 0, 4),
-                            child: Text(
-                              'ARCHIVADAS',
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-                            ),
+                            child: Text('ARCHIVADAS', style: PivotEstilos.tituloSeccion(p)),
                           ),
                         ],
                       );

@@ -8,6 +8,7 @@ import 'tareas_widgets.dart';
 import '../eventos/widgets_comunes.dart' show TextoDeslizante, AvatarPersona;
 import '../equipo/equipo_repo.dart';
 import '../pivots/editores_liga.dart' show abrirSubseccion;
+import '../core/movimiento.dart';
 
 /// Tareas recurrentes (Pivots) como tarjetas que se deslizan de lado dentro
 /// de Tareas (Victor, 2026-11-13: no como subsección). Tocar una la edita,
@@ -204,7 +205,7 @@ class _RecurrentesScreenState extends State<RecurrentesScreen> {
                     ),
                     AnimatedRotation(
                       turns: _abierta ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 200),
+                      duration: Movimiento.corto,
                       child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
                     ),
                   ],
@@ -212,8 +213,8 @@ class _RecurrentesScreenState extends State<RecurrentesScreen> {
               ),
             ),
             AnimatedSize(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
+              duration: Movimiento.medio,
+              curve: Movimiento.curva,
               alignment: Alignment.topCenter,
               child: !_abierta
                   ? const SizedBox(width: double.infinity)
@@ -254,7 +255,7 @@ class _RecurrentesScreenState extends State<RecurrentesScreen> {
                   children: [
                     // Pausada: ícono dentro de un círculo rojo (Victor, QA 2026-11-18).
                     AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 200),
+                      duration: Movimiento.corto,
                       child: r.pausada
                           ? const CirculoPausa(key: ValueKey('pausa'), tamano: 24)
                           : IconosAreas(key: const ValueKey('areas'), areas: r.areas, tamano: 22),

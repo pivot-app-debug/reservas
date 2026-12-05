@@ -12,6 +12,7 @@ import '../../core/tema.dart';
 import 'social_piezas.dart';
 import 'social_repo.dart';
 import 'social_widgets.dart';
+import '../../core/movimiento.dart';
 
 /// Pantalla de unx invitadx +1 que entra con su enlace (`?social=<token>`)
 /// sin crear cuenta: datos del evento, su amigo secreto (ruleta y ficha),
@@ -181,7 +182,7 @@ class _InvitadoSocialScreenState extends State<InvitadoSocialScreen> {
     }
     return Scaffold(
       appBar: AppBar(title: const Text('Tu invitación')),
-      body: AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: cuerpo),
+      body: AnimatedSwitcher(duration: Movimiento.largo, child: cuerpo),
     );
   }
 }

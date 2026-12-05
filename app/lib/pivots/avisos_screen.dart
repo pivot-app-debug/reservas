@@ -17,6 +17,7 @@ import '../eventos/widgets_comunes.dart';
 import '../finanzas/tesoreria_screen.dart' show elegirPersona;
 import '../sesion/sesion.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 /// Avisos de los Pivots al equipo (Victor, 2026-11-14; antes en Mi Liga web):
 /// ahora o programados, a todo el equipo o a algunas personas. Llegan por la
@@ -285,10 +286,7 @@ class _AvisosScreenState extends State<AvisosScreen> {
 
   Widget _titulo(BuildContext context, String t) => Padding(
     padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-    child: Text(
-      t,
-      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: context.pivot.textoSecundario),
-    ),
+    child: Text(t, style: PivotEstilos.tituloSeccion(context.pivot)),
   );
 
   @override
@@ -305,7 +303,7 @@ class _AvisosScreenState extends State<AvisosScreen> {
         title: const Text('Avisos al equipo', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
+        duration: Movimiento.medio,
         child: prog == null || env == null
             ? _error == null
                   ? const Esqueleto(forma: FormaEsqueleto.lista, key: ValueKey('c'))
@@ -401,7 +399,7 @@ class _EstadoAvisosScreenState extends State<EstadoAvisosScreen> {
         title: const Text('Quién recibe avisos', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
+        duration: Movimiento.medio,
         child: ordenadas == null
             ? _error == null
                   ? const Esqueleto(forma: FormaEsqueleto.lista, key: ValueKey('c'))

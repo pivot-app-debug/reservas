@@ -26,6 +26,7 @@ import '../finanzas/transparencia_screen.dart';
 import 'recorte_foto.dart';
 import '../push/avisos_obligatorios.dart';
 import '../pivots/buscador_liga.dart' show BuscadorLigaScreen, EntradaAjuste, entradasPerfil;
+import '../core/movimiento.dart';
 
 /// Pestaña Ajustes (rediseño de Victor, 2026-11-07/08): como en la web, solo
 /// ajustes de la app, de seguridad y de emergencia; lo que ve el resto del
@@ -48,7 +49,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
 
   void _subir() {
     if (Navegacion.arriba.value.$1 == 'Mi perfil' && _scroll.hasClients) {
-      _scroll.animateTo(0, duration: const Duration(milliseconds: 400), curve: Curves.easeOutCubic);
+      _scroll.animateTo(0, duration: const Duration(milliseconds: 400), curve: Movimiento.curva);
     }
   }
 
@@ -93,7 +94,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
       resaltadoPerfil.value = e.titulo;
     } else if (_scroll.hasClients) {
       // Lo de tu perfil está arriba; el equipo técnico, abajo.
-      _scroll.animateTo(e.id == 'coach' ? _scroll.position.maxScrollExtent : 0, duration: const Duration(milliseconds: 400), curve: Curves.easeOutCubic);
+      _scroll.animateTo(e.id == 'coach' ? _scroll.position.maxScrollExtent : 0, duration: const Duration(milliseconds: 400), curve: Movimiento.curva);
     }
   }
 

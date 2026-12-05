@@ -6,6 +6,7 @@ import '../core/banner_ayuda.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'reglas_screen.dart';
+import '../core/movimiento.dart';
 
 /// Reglas de la liga en tarjetas (Victor, 2026-12-04; claude/reglas-en-tarjetas.md):
 /// seis temas en frases completas. El servidor (`reglasLiga`) arma los textos:
@@ -147,7 +148,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
                     ),
                     AnimatedRotation(
                       turns: abierta ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 220),
+                      duration: Movimiento.medio,
                       child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
                     ),
                   ],
@@ -160,8 +161,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
                     child: Text(l, style: TextStyle(height: 1.4, color: p.texto)),
                   ),
                 AnimatedSize(
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutCubic,
+                  duration: Movimiento.medio,
+                  curve: Movimiento.curva,
                   alignment: Alignment.topCenter,
                   child: !abierta
                       ? const SizedBox(width: double.infinity)
@@ -201,7 +202,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
       appBar: AppBar(title: const Text('Reglas de la liga')),
       body: SafeArea(
         child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 250),
+          duration: Movimiento.medio,
           child: l == null
               ? Center(
                   key: const ValueKey('c'),
@@ -260,10 +261,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
                       if (_gestiona && _busca.trim().isEmpty && _usadas.isNotEmpty) ...[
                         Padding(
                           padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-                          child: Text(
-                            'REGLAS MÁS USADAS EN ${_mesPasado.toUpperCase()}',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: context.pivot.textoSecundario),
-                          ),
+                          child: Text('REGLAS MÁS USADAS EN ${_mesPasado.toUpperCase()}', style: PivotEstilos.tituloSeccion(context.pivot)),
                         ),
                         Material(
                           color: context.pivot.tarjeta,
@@ -295,10 +293,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
                       if (_gestiona && _busca.trim().isEmpty && _sugerencias.isNotEmpty) ...[
                         Padding(
                           padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-                          child: Text(
-                            'SUGERENCIAS PARA TU LIGA',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: context.pivot.textoSecundario),
-                          ),
+                          child: Text('SUGERENCIAS PARA TU LIGA', style: PivotEstilos.tituloSeccion(context.pivot)),
                         ),
                         for (final x in _sugerencias)
                           Padding(

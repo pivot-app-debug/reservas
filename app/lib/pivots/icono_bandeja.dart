@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../core/tema.dart';
+import '../core/movimiento.dart';
 
 /// Ícono de Notificaciones (antes Bandeja; Victor, 2026-11-16: siempre
 /// campana). Campana normal; con novedades
@@ -44,7 +45,7 @@ class _IconoBandejaState extends State<IconoBandeja> with SingleTickerProviderSt
   Widget build(BuildContext context) {
     final p = context.pivot;
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 300),
+      duration: Movimiento.largo,
       transitionBuilder: (hijo, a) => ScaleTransition(
         scale: a,
         child: FadeTransition(opacity: a, child: hijo),

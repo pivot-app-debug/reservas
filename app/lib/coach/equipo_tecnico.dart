@@ -9,6 +9,7 @@ import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import '../sesion/sesion.dart';
 import 'coach_screen.dart' show NombrarCoachScreen, elegirEquiposCoach, errorCoach;
 import 'mi_estimado.dart';
+import '../core/movimiento.dart';
 
 /// Equipo técnico en Entreno (Victor, 2026-11-27): antes era un botón de la
 /// barra. Un carrusel con cada persona del equipo técnico y los equipos que
@@ -130,13 +131,10 @@ class _EquipoTecnicoSeccionState extends State<EquipoTecnicoSeccion> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(2, 10, 2, 8),
-          child: Text(
-            'EQUIPO TÉCNICO',
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-          ),
+          child: Text('EQUIPO TÉCNICO', style: PivotEstilos.tituloSeccion(p)),
         ),
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 250),
+          duration: Movimiento.medio,
           child: l == null
               ? const SizedBox(key: ValueKey('c'), height: 184)
               : SizedBox(

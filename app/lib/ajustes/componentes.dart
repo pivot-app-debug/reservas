@@ -5,6 +5,7 @@ import '../core/espacio_barra.dart';
 import '../core/api.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
+import '../core/movimiento.dart';
 
 /// Piezas comunes de Ajustes: grupos en tarjeta, filas con valor y hojas
 /// de edición (texto, opciones). Mismo lenguaje visual que Equipo.
@@ -158,11 +159,11 @@ class SubAjustes extends StatelessWidget {
   static Future<T?> abrir<T>(BuildContext context, Widget pantalla) {
     return Navigator.of(context).push<T>(
       PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 280),
-        reverseTransitionDuration: const Duration(milliseconds: 220),
+        transitionDuration: Movimiento.largo,
+        reverseTransitionDuration: Movimiento.medio,
         pageBuilder: (_, _, _) => EspacioBarraAbajo(child: pantalla),
         transitionsBuilder: (_, a, _, child) {
-          final c = CurvedAnimation(parent: a, curve: Curves.easeOutCubic);
+          final c = CurvedAnimation(parent: a, curve: Movimiento.curva);
           return FadeTransition(
             opacity: c,
             child: SlideTransition(
@@ -500,11 +501,11 @@ class AvisoPrivado extends StatelessWidget {
 Future<T?> abrirFormulario<T>(BuildContext context, {required WidgetBuilder builder}) {
   return Navigator.of(context, rootNavigator: true).push<T>(
     PageRouteBuilder<T>(
-      transitionDuration: const Duration(milliseconds: 280),
-      reverseTransitionDuration: const Duration(milliseconds: 220),
+      transitionDuration: Movimiento.largo,
+      reverseTransitionDuration: Movimiento.medio,
       pageBuilder: (_, _, _) => _Formulario(builder: builder),
       transitionsBuilder: (_, a, _, child) {
-        final c = CurvedAnimation(parent: a, curve: Curves.easeOutCubic);
+        final c = CurvedAnimation(parent: a, curve: Movimiento.curva);
         return FadeTransition(
           opacity: c,
           child: SlideTransition(

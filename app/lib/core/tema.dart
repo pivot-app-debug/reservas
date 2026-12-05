@@ -389,6 +389,16 @@ ThemeData construirTema(Brightness brillo) {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(foregroundColor: p.marcaTexto, textStyle: fuente(14, FontWeight.w600)),
     ),
+    // Pestañas iguales en toda la app (Victor, 2026-12-05): las de Progreso.
+    tabBarTheme: TabBarThemeData(
+      dividerColor: Colors.transparent,
+      indicatorColor: p.marca,
+      labelColor: p.marcaTexto,
+      unselectedLabelColor: p.textoSecundario,
+      labelStyle: fuente(15, FontWeight.w800),
+      unselectedLabelStyle: fuente(15, FontWeight.w600),
+      indicatorSize: TabBarIndicatorSize.label,
+    ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
         selectedBackgroundColor: p.suave,
@@ -501,4 +511,10 @@ class _BordesDifuminadosState extends State<BordesDifuminados> {
       ),
     ),
   );
+}
+
+/// Estilos de texto compartidos (Victor, 2026-12-05). Ver DISENO.md.
+abstract final class PivotEstilos {
+  /// Título de sección: texto chico en mayúsculas, fuera de las tarjetas.
+  static TextStyle tituloSeccion(PivotPaleta p) => TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario);
 }

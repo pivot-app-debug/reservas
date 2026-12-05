@@ -18,6 +18,7 @@ import 'social_repo.dart';
 import 'social_widgets.dart';
 import 'pistas_screen.dart';
 import 'social_vista.dart';
+import '../../core/movimiento.dart';
 
 /// Secciones del "Social o fiesta" en su detalle (NAVIQUINDE.md): encabezado
 /// (nombre, sorpresa, aprobación), +1, amigo secreto, regalo robado, comida,
@@ -715,8 +716,8 @@ class SocialEnEventoState extends State<SocialEnEvento> {
       );
     }
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 300),
-      switchInCurve: Curves.easeOutCubic,
+      duration: Movimiento.largo,
+      switchInCurve: Movimiento.curva,
       transitionBuilder: (c, a) => FadeTransition(
         opacity: a,
         child: SizeTransition(sizeFactor: a, alignment: Alignment.topCenter, child: c),

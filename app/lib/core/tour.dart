@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'tema.dart';
+import 'movimiento.dart';
 
 /// Un paso del tour: resalta el widget de [clave] con un recorte en el velo.
 /// Si el widget no está en pantalla (p. ej. no hay eventos), el paso se salta.
@@ -219,13 +220,13 @@ class _VistaTourState extends State<_VistaTour> with TickerProviderStateMixin {
                     children: [
                       if (abajo && !paso.sinHalo) _flecha(p, hueco.center.dx - 16, flecha, haciaArriba: true),
                       AnimatedSize(
-                        duration: const Duration(milliseconds: 320),
+                        duration: Movimiento.largo,
                         curve: Curves.easeInOutCubic,
                         alignment: abajo ? Alignment.topCenter : Alignment.bottomCenter,
                         child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 320),
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeInCubic,
+                          duration: Movimiento.largo,
+                          switchInCurve: Movimiento.curva,
+                          switchOutCurve: Movimiento.curvaSalida,
                           layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
                           transitionBuilder: (c, a) => FadeTransition(
                             opacity: a,
@@ -291,8 +292,8 @@ class _VistaTourState extends State<_VistaTour> with TickerProviderStateMixin {
             children: [
               for (var j = 0; j < widget.pasos.length; j++)
                 AnimatedContainer(
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutCubic,
+                  duration: Movimiento.medio,
+                  curve: Movimiento.curva,
                   margin: const EdgeInsets.only(right: 5),
                   width: j == _i ? 16 : 6,
                   height: 6,

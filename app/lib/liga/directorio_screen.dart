@@ -8,6 +8,7 @@ import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
 import '../sesion/sesion.dart';
+import '../core/movimiento.dart';
 
 /// "Ligas en Pivot" (Victor, 2026-11-17): directorio para Pivots con la
 /// información básica de cada liga y lo que cada una decide mostrar
@@ -138,7 +139,7 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
       extendBodyBehindAppBar: true,
       appBar: _barra('Ligas en Pivot'),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
+        duration: Movimiento.medio,
         child: l == null
             ? (_error == null ? const Esqueleto(key: ValueKey('c')) : Center(key: const ValueKey('e'), child: Text(_error!)))
             : ListView(
@@ -477,7 +478,7 @@ class _PrimerosPasosState extends State<PrimerosPasos> {
     final p = context.pivot;
     final visible = _activo && !widget.pasos.every((x) => _hechos.contains(x.$1));
     return AnimatedSize(
-      duration: const Duration(milliseconds: 250),
+      duration: Movimiento.medio,
       alignment: Alignment.topCenter,
       child: !visible
           ? const SizedBox(width: double.infinity)

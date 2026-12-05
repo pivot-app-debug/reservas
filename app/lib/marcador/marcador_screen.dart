@@ -515,10 +515,7 @@ class _MesaMarcadorState extends State<MesaMarcador> {
                 ],
               ),
               const SizedBox(height: 18),
-              Text(
-                'FIN DE PERIODO O PARTIDO',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-              ),
+              Text('FIN DE PERIODO O PARTIDO', style: PivotEstilos.tituloSeccion(p)),
               const SizedBox(height: 6),
               Wrap(
                 spacing: 8,
@@ -886,10 +883,7 @@ class _CajaMarcadorState extends State<CajaMarcador> {
             children: [
               _SelectorEquipo(s: s, valor: _eq, alCambiar: (v) => setState(() => _eq = v)),
               const SizedBox(height: 12),
-              Text(
-                'EN LA CAJA',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-              ),
+              Text('EN LA CAJA', style: PivotEstilos.tituloSeccion(p)),
               if (sentados.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
@@ -929,10 +923,7 @@ class _CajaMarcadorState extends State<CajaMarcador> {
                   ),
                 ),
               const SizedBox(height: 18),
-              Text(
-                'SENTAR A…',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-              ),
+              Text('SENTAR A…', style: PivotEstilos.tituloSeccion(p)),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,

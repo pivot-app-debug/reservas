@@ -21,6 +21,7 @@ import '../ajustes/completar_perfil.dart';
 import 'crear_liga_datos.dart';
 import 'crear_liga_widgets.dart';
 import 'perfil_liga.dart';
+import '../core/movimiento.dart';
 
 /// Asistente para crear una liga (Victor, 2026-11-17; rehecho 2026-12-03):
 /// cuenta (Google o correo con código), lo básico, Rápido o Paso a paso,
@@ -819,13 +820,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
                   child: PageTransitionSwitcher(
                     duration: duracionAsistente,
                     reverse: !_adelante,
-                    transitionBuilder: (h, a, a2) => SharedAxisTransition(
-                      animation: a,
-                      secondaryAnimation: a2,
-                      transitionType: SharedAxisTransitionType.horizontal,
-                      fillColor: Colors.transparent,
-                      child: h,
-                    ),
+                    transitionBuilder: Movimiento.pasoAsistente,
                     child: KeyedSubtree(
                       key: ValueKey(_paso),
                       child: ListView(
@@ -1916,7 +1911,7 @@ class _BienvenidaPivotState extends State<_BienvenidaPivot> {
                 children: [
                   for (var i = 0; i < tarjetas.length; i++)
                     AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
+                      duration: Movimiento.corto,
                       margin: const EdgeInsets.all(4),
                       width: i == _i ? 22 : 8,
                       height: 8,
@@ -1932,14 +1927,13 @@ class _BienvenidaPivotState extends State<_BienvenidaPivot> {
                   children: [
                     FilledButton(
                       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                      onPressed: () => ultima
-                          ? Navigator.of(context).popUntil((r) => r.isFirst)
-                          : _pag.nextPage(duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic),
+                      onPressed: () =>
+                          ultima ? Navigator.of(context).popUntil((r) => r.isFirst) : _pag.nextPage(duration: Movimiento.largo, curve: Movimiento.curva),
                       child: Text(ultima ? 'Entrar a mi liga' : 'Siguiente'),
                     ),
                     // Armar los entrenamientos al entrar (antes era un paso del asistente).
                     AnimatedSize(
-                      duration: const Duration(milliseconds: 220),
+                      duration: Movimiento.medio,
                       child: ultima
                           ? Padding(
                               padding: const EdgeInsets.only(top: 8),

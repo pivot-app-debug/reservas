@@ -40,6 +40,7 @@ import '../finanzas/tesoreria_screen.dart' show FondosViajeScreen;
 import 'reglas_screen.dart' show ReglasScreen;
 import 'recompensas_screen.dart' show RecompensasPagoScreen, textoRecompensa;
 import 'vencimiento_screen.dart' show VencimientoScreen;
+import '../core/movimiento.dart';
 
 /// Persona con clases y puntos por mes calendario (`adminDatosCategorias`):
 /// índice 0 = mes en curso, 1 = último mes cerrado… hasta 12.
@@ -355,7 +356,7 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
         title: const Text('Equipos y puntos', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
+        duration: Movimiento.medio,
         child: l == null
             ? _error == null
                   ? const Esqueleto(forma: FormaEsqueleto.tarjetas, key: ValueKey('c'))
@@ -464,10 +465,7 @@ class _Seccion extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-    child: Text(
-      texto,
-      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: context.pivot.textoSecundario),
-    ),
+    child: Text(texto, style: PivotEstilos.tituloSeccion(context.pivot)),
   );
 }
 
@@ -838,7 +836,7 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
           ),
           Expanded(
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
+              duration: Movimiento.medio,
               child: l == null
                   ? const Esqueleto(forma: FormaEsqueleto.lista, arriba: 8)
                   : l.isEmpty
@@ -1567,7 +1565,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
         flexibleSpace: const Vidrio(child: SizedBox.expand()),
         // Buscador dentro del equipo (Victor, 2026-11-16), como el de Mi Liga.
         title: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
+          duration: Movimiento.corto,
           child: _q == null
               ? Text(
                   _nombre,
@@ -2173,7 +2171,7 @@ class _MantenerAsistenteState extends State<_MantenerAsistente> {
             SelectorPlazo(valor: _r.ventana, unidad: _r.unidad, max: 52, alCambiar: (v, u) => setState(() => (_r.ventana = v, _r.unidad = u))),
             const SizedBox(height: 14),
             AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
+              duration: Movimiento.corto,
               child: _Nota(key: ValueKey(_ejemploPeriodo), texto: _ejemploPeriodo),
             ),
             const SizedBox(height: 10),
@@ -2241,8 +2239,8 @@ class _Impacto extends StatelessWidget {
     );
 
     return AnimatedSize(
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
+      duration: Movimiento.medio,
+      curve: Movimiento.curva,
       alignment: Alignment.topCenter,
       child: Container(
         padding: const EdgeInsets.all(14),
@@ -2265,7 +2263,7 @@ class _Impacto extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6),
                 child: TweenAnimationBuilder<double>(
                   tween: Tween(end: pct / 100),
-                  duration: const Duration(milliseconds: 300),
+                  duration: Movimiento.largo,
                   builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 8, backgroundColor: p.fondo, color: p.marca),
                 ),
               ),
@@ -2933,7 +2931,7 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Personal de liga')),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
+        duration: Movimiento.medio,
         child: _codigo == null
             ? (_error == null ? const Esqueleto(forma: FormaEsqueleto.tarjetas, key: ValueKey('c')) : Center(key: const ValueKey('e'), child: Text(_error!)))
             : ListView(

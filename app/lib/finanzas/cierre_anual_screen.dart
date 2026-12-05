@@ -6,6 +6,7 @@ import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../core/xlsx.dart';
 import 'tesoreria_repo.dart';
+import '../core/movimiento.dart';
 
 /// Cierre anual de cuentas (Victor, 2026-11-27). En enero, cualquier Pivot de
 /// Finanzas revisa el año anterior en cuatro pasos y lo cierra con candado:
@@ -136,7 +137,7 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
     return Scaffold(
       appBar: AppBar(title: Text('Cierre de ${widget.anio}')),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
+        duration: Movimiento.medio,
         child: _r == null
             ? (_error == null ? const Esqueleto(forma: FormaEsqueleto.tarjetas, key: ValueKey('c')) : Center(key: const ValueKey('e'), child: Text(_error!)))
             : _cerrado
@@ -176,7 +177,7 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
               for (var i = 0; i < _titulos.length; i++)
                 Expanded(
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 250),
+                    duration: Movimiento.medio,
                     height: 4,
                     margin: const EdgeInsets.symmetric(horizontal: 2),
                     decoration: BoxDecoration(color: i <= _paso ? p.marca : p.borde, borderRadius: BorderRadius.circular(PivotRadios.chip)),
@@ -197,7 +198,7 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
         ),
         Expanded(
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 250),
+            duration: Movimiento.medio,
             transitionBuilder: (c, a) => FadeTransition(
               opacity: a,
               child: SlideTransition(

@@ -5,9 +5,11 @@ import 'tema.dart';
 /// Título de cada bloque en Novedades y listas parecidas (Victor, 2026-11-20:
 /// mismo estilo y jerarquía en todo): ícono, nombre y, si hay, cuántos.
 class EncabezadoSeccion extends StatelessWidget {
-  const EncabezadoSeccion({super.key, required this.titulo, required this.icono, this.cantidad});
+  const EncabezadoSeccion({super.key, required this.titulo, this.icono, this.cantidad});
   final String titulo;
-  final IconData icono;
+
+  /// Ya no se dibuja (2026-12-05); se mantiene para no romper llamadas.
+  final IconData? icono;
   final int? cantidad;
 
   @override
@@ -19,12 +21,7 @@ class EncabezadoSeccion extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
       child: Row(
         children: [
-          Expanded(
-            child: Text(
-              titulo.toUpperCase(),
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-            ),
-          ),
+          Expanded(child: Text(titulo.toUpperCase(), style: PivotEstilos.tituloSeccion(p))),
           if (cantidad != null)
             Text(
               '$cantidad',
@@ -100,3 +97,6 @@ class TarjetaCrear extends StatelessWidget {
     );
   }
 }
+
+/// Nombre del sistema de diseño para el título de sección (DISENO.md).
+typedef TituloSeccion = EncabezadoSeccion;

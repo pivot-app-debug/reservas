@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'tema.dart';
+import 'movimiento.dart';
 
 /// Banner de explicación arriba de cada sección (Victor, 2026-11-20): qué es,
 /// cómo funciona y, si hace falta, un botón para empezar. Se puede colapsar
@@ -53,7 +54,7 @@ class _BannerAyudaState extends State<BannerAyuda> {
                   ),
                   AnimatedRotation(
                     turns: _abierto ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 200),
+                    duration: Movimiento.corto,
                     child: Icon(Icons.expand_more_rounded, color: p.sobreSuave),
                   ),
                 ],
@@ -61,8 +62,8 @@ class _BannerAyudaState extends State<BannerAyuda> {
             ),
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
+            duration: Movimiento.medio,
+            curve: Movimiento.curva,
             alignment: Alignment.topCenter,
             child: !_abierto
                 ? const SizedBox(width: double.infinity)

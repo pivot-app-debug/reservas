@@ -9,6 +9,7 @@ import '../core/tema.dart';
 import 'aviso_web.dart';
 import '../core/instalar_web.dart' show esAppInstalada;
 import 'push.dart';
+import '../core/movimiento.dart';
 
 /// Notificaciones sugeridas (Victor, 2026-11-18; desde el 2026-11-28 ya no
 /// obligatorias): al abrir Pivot con los avisos apagados se sugiere activarlos
@@ -192,13 +193,13 @@ class PantallaAvisos extends StatefulWidget {
     await Navigator.of(context, rootNavigator: true).push(
       PageRouteBuilder<void>(
         fullscreenDialog: true,
-        transitionDuration: const Duration(milliseconds: 280),
-        reverseTransitionDuration: const Duration(milliseconds: 220),
+        transitionDuration: Movimiento.largo,
+        reverseTransitionDuration: Movimiento.medio,
         pageBuilder: (_, _, _) => PantallaAvisos(api: api),
         transitionsBuilder: (_, a, _, hijo) => FadeTransition(
           opacity: a,
           child: SlideTransition(
-            position: Tween(begin: const Offset(0, 0.06), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+            position: Tween(begin: const Offset(0, 0.06), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Movimiento.curva)),
             child: hijo,
           ),
         ),
@@ -293,7 +294,7 @@ class _PantallaAvisosState extends State<PantallaAvisos> with WidgetsBindingObse
               ),
               const SizedBox(height: 16),
               AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
+                duration: Movimiento.medio,
                 child: Text(
                   EstadoAvisos.texto(e),
                   key: ValueKey(e),
@@ -303,7 +304,7 @@ class _PantallaAvisosState extends State<PantallaAvisos> with WidgetsBindingObse
               ),
               // Guía paso a paso según el navegador o el teléfono.
               AnimatedSize(
-                duration: const Duration(milliseconds: 220),
+                duration: Movimiento.medio,
                 child: pasos.isEmpty
                     ? const SizedBox(width: double.infinity)
                     : Padding(
@@ -383,8 +384,8 @@ class BannerAvisos extends StatelessWidget {
     return ValueListenableBuilder<String>(
       valueListenable: EstadoAvisos.actual,
       builder: (context, e, _) => AnimatedSize(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
+        duration: Movimiento.medio,
+        curve: Movimiento.curva,
         alignment: Alignment.topCenter,
         child: e == 'activos'
             ? const SizedBox(width: double.infinity)

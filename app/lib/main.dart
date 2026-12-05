@@ -28,6 +28,7 @@ import 'core/puerta_instalar.dart';
 import 'core/navegacion.dart';
 import 'reservas/reserva_screen.dart';
 import 'reservas/reservas_repo.dart' show TipoReserva;
+import 'core/movimiento.dart';
 
 final _navegador = GlobalKey<NavigatorState>();
 
@@ -294,7 +295,7 @@ class _RaizState extends State<_Raiz> {
         } else {
           pantalla = InicioShell(key: ValueKey('inicio-${s.nombre}'), sesion: s, repo: _repo);
         }
-        return AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: pantalla);
+        return AnimatedSwitcher(duration: Movimiento.largo, child: pantalla);
       },
     );
   }

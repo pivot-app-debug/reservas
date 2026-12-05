@@ -29,6 +29,7 @@ import 'tesoreria_repo.dart';
 import '../core/vidrio.dart';
 import '../core/moneda.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 IconData _iconoCuenta(String t) => switch (t) {
   'efectivo' => Icons.payments_outlined,
@@ -455,10 +456,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
 
   Widget _titulo(String t, PivotPaleta p) => Padding(
     padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
-    child: Text(
-      t,
-      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-    ),
+    child: Text(t, style: PivotEstilos.tituloSeccion(p)),
   );
 
   @override
@@ -478,7 +476,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
               actions: [LupaSeccion(seccion: 'tesoreria', donde: 'Finanzas', resaltado: _resaltado)],
             ),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
+        duration: Movimiento.medio,
         child: r == null
             ? _error_ == null
                   ? const Esqueleto(forma: FormaEsqueleto.tarjetas, key: ValueKey('c'))
@@ -527,7 +525,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
       // Cierre anual: solo en enero y mientras no esté cerrado; si no se
       // cierra, en febrero desaparece y todo sigue acumulándose.
       AnimatedSize(
-        duration: const Duration(milliseconds: 250),
+        duration: Movimiento.medio,
         child: !_cierrePendiente
             ? const SizedBox(width: double.infinity)
             : Padding(
@@ -1474,7 +1472,7 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
           ),
           Expanded(
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
+              duration: Movimiento.corto,
               child: movs == null
                   ? const Esqueleto(forma: FormaEsqueleto.lista, arriba: 8)
                   : movs.isEmpty
@@ -1860,7 +1858,7 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
           ),
           Expanded(
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
+              duration: Movimiento.corto,
               child: _error != null
                   ? Center(key: const ValueKey('e'), child: Text(_error!))
                   : r == null
@@ -2092,10 +2090,7 @@ class _FondosViajeScreenState extends State<FondosViajeScreen> {
                 if (_equipos.isNotEmpty) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-                    child: Text(
-                      'QUIÉNES RECIBEN FONDOS',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-                    ),
+                    child: Text('QUIÉNES RECIBEN FONDOS', style: PivotEstilos.tituloSeccion(p)),
                   ),
                   Material(
                     color: p.tarjeta,
@@ -2115,10 +2110,7 @@ class _FondosViajeScreenState extends State<FondosViajeScreen> {
                 ],
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-                  child: Text(
-                    'REGLAS DE REPARTO',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-                  ),
+                  child: Text('REGLAS DE REPARTO', style: PivotEstilos.tituloSeccion(p)),
                 ),
                 Material(
                   color: p.tarjeta,
@@ -2137,10 +2129,7 @@ class _FondosViajeScreenState extends State<FondosViajeScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-                  child: Text(
-                    'VIAJES',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-                  ),
+                  child: Text('VIAJES', style: PivotEstilos.tituloSeccion(p)),
                 ),
                 if (l.isEmpty)
                   Padding(

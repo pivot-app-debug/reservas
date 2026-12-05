@@ -10,6 +10,7 @@ import 'comprobante.dart';
 import 'reservas_repo.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 /// "Cancelar o reagendar" una reserva (web: `abrirGestionar()` y su hoja
 /// `#sheet-gestionar`): primero las dos opciones; cancelar pide
@@ -228,11 +229,11 @@ class _HojaGestionarState extends State<_HojaGestionar> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: AnimatedSize(
-            duration: const Duration(milliseconds: 260),
-            curve: Curves.easeOutCubic,
+            duration: Movimiento.medio,
+            curve: Movimiento.curva,
             alignment: Alignment.topCenter,
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
+              duration: Movimiento.medio,
               transitionBuilder: (c, a) => FadeTransition(
                 opacity: a,
                 child: SlideTransition(
@@ -512,7 +513,7 @@ class _ReagendarScreenState extends State<ReagendarScreen> {
             child: Text('Ahora: ${_res.titulo}', style: TextStyle(color: p.textoSecundario)),
           ),
           Expanded(
-            child: AnimatedSwitcher(duration: const Duration(milliseconds: 240), child: cuerpo),
+            child: AnimatedSwitcher(duration: Movimiento.medio, child: cuerpo),
           ),
         ],
       ),
@@ -533,10 +534,10 @@ class _ReagendarScreenState extends State<ReagendarScreen> {
 
   Widget _celda(PivotPaleta p, {required String titulo, required String sub, required bool sel, VoidCallback? alTocar, bool fila = false}) {
     return AnimatedOpacity(
-      duration: const Duration(milliseconds: 200),
+      duration: Movimiento.corto,
       opacity: alTocar == null ? 0.5 : 1,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: Movimiento.corto,
         decoration: BoxDecoration(
           color: sel ? p.suave : p.tarjeta,
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
@@ -617,7 +618,7 @@ class _MisReservasScreenState extends State<MisReservasScreen> {
                     children: [for (final r in lista) _tarjeta(context, r)],
                   );
           }
-          return AnimatedSwitcher(duration: const Duration(milliseconds: 240), child: cuerpo);
+          return AnimatedSwitcher(duration: Movimiento.medio, child: cuerpo);
         },
       ),
     );

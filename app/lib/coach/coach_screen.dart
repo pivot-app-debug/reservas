@@ -29,6 +29,7 @@ import '../equipo/funciones_tecnicas.dart';
 import '../equipo/habilidades_screen.dart';
 import '../ajustes/herramientas_liga.dart';
 import '../sesion/sesion.dart';
+import '../core/movimiento.dart';
 
 /// Coach (Victor, 2026-11-16; rediseño 2026-11-19): portada con atajos
 /// (en Ajustes → Herramientas de la liga), ficha deportiva, plan y evaluación
@@ -246,7 +247,7 @@ class _CoachScreenState extends State<CoachScreen> {
   @override
   Widget build(BuildContext context) {
     final cuerpo = AnimatedSwitcher(
-      duration: const Duration(milliseconds: 250),
+      duration: Movimiento.medio,
       child: _d == null
           ? (_error_ == null ? const Esqueleto(key: ValueKey('c')) : Center(key: const ValueKey('e'), child: Text(_error_!)))
           : ListenableBuilder(
@@ -406,8 +407,8 @@ class _CoachScreenState extends State<CoachScreen> {
                   ),
                 ),
               AnimatedSize(
-                duration: const Duration(milliseconds: 240),
-                curve: Curves.easeOutCubic,
+                duration: Movimiento.medio,
+                curve: Movimiento.curva,
                 alignment: Alignment.topCenter,
                 child: abierto ? PlanEnEvento(sesion: s, evento: e) : const SizedBox(width: double.infinity),
               ),
@@ -421,8 +422,8 @@ class _CoachScreenState extends State<CoachScreen> {
       _titulo(context, lista.length == 1 ? 'PRÓXIMO ENTRENAMIENTO' : 'PRÓXIMOS ENTRENAMIENTOS'),
       AnimatedSize(
         key: ClavesTour.progresoProximos,
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutCubic,
+        duration: Movimiento.medio,
+        curve: Movimiento.curva,
         alignment: Alignment.topCenter,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final (i, e) in lista.indexed) tarjeta(e, i)]),
       ),
@@ -484,10 +485,7 @@ class _CoachScreenState extends State<CoachScreen> {
 
   Widget _tituloSeccion(BuildContext context, String t) => Padding(
     padding: const EdgeInsets.fromLTRB(2, 18, 0, 8),
-    child: Text(
-      t,
-      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: context.pivot.textoSecundario),
-    ),
+    child: Text(t, style: PivotEstilos.tituloSeccion(context.pivot)),
   );
 
   /// Tarjeta tocable con un resumen: número grande, detalle, etiquetas de
@@ -623,7 +621,7 @@ class _CoachScreenState extends State<CoachScreen> {
       ),
       const SizedBox(height: 10),
       AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
+        duration: Movimiento.medio,
         child: top.isEmpty
             ? Material(
                 key: const ValueKey('vacio'),
@@ -792,10 +790,7 @@ class _CoachScreenState extends State<CoachScreen> {
 
   Widget _titulo(BuildContext context, String t) => Padding(
     padding: const EdgeInsets.fromLTRB(2, 14, 2, 6),
-    child: Text(
-      t,
-      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: context.pivot.textoSecundario),
-    ),
+    child: Text(t, style: PivotEstilos.tituloSeccion(context.pivot)),
   );
 
   /// Planes de eventos cancelados, para pasarlos a otro (Victor, 2026-11-17).
@@ -1470,10 +1465,7 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
           )
         else ...[
           const SizedBox(height: 12),
-          Text(
-            c.key.toUpperCase(),
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-          ),
+          Text(c.key.toUpperCase(), style: PivotEstilos.tituloSeccion(p)),
           const SizedBox(height: 4),
           ...filas(c.value),
         ],
@@ -1513,7 +1505,7 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
           ? FloatingActionButton.extended(onPressed: _nuevaNota, icon: const Icon(Icons.mic_none_rounded), label: const Text('Nota'))
           : null,
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
+        duration: Movimiento.medio,
         child: d == null
             ? (_error_ == null ? const Esqueleto(key: ValueKey('c'), forma: FormaEsqueleto.ajustes) : Center(key: const ValueKey('e'), child: Text(_error_!)))
             : ListView(
@@ -1576,10 +1568,7 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                       ],
                   _ProgresoFicha(d: d, puedeEditar: _puedeEditar, alMarca: (pr) => _nuevaMarca(pr)),
                   const SizedBox(height: 22),
-                  Text(
-                    'NOTAS',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-                  ),
+                  Text('NOTAS', style: PivotEstilos.tituloSeccion(p)),
                   const SizedBox(height: 6),
                   if (notas.isEmpty)
                     Text(
@@ -1748,7 +1737,7 @@ class _LogroNivel extends StatelessWidget {
                     ),
                     AnimatedRotation(
                       turns: abierto ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 220),
+                      duration: Movimiento.medio,
                       child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
                     ),
                   ],
@@ -1757,8 +1746,8 @@ class _LogroNivel extends StatelessWidget {
             ),
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 260),
-            curve: Curves.easeOutCubic,
+            duration: Movimiento.medio,
+            curve: Movimiento.curva,
             alignment: Alignment.topCenter,
             child: abierto ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: hijos) : const SizedBox(width: double.infinity),
           ),
@@ -1803,7 +1792,7 @@ class _Nivel extends StatelessWidget {
       _ => (p.apagadoFondo, p.textoSecundario),
     };
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
+      duration: Movimiento.corto,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: fondo, borderRadius: BorderRadius.circular(PivotRadios.chip)),
       child: Text(
@@ -2190,10 +2179,7 @@ class _ProgresoFicha extends StatelessWidget {
     final feedback = [for (final x in (d['feedback'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
     Widget titulo(String t) => Padding(
       padding: const EdgeInsets.only(top: 22, bottom: 6),
-      child: Text(
-        t,
-        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-      ),
+      child: Text(t, style: PivotEstilos.tituloSeccion(p)),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2542,7 +2528,7 @@ class EscalaDiez extends StatelessWidget {
                   borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                   onTap: () => alCambiar(valor == n ? null : n),
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
+                    duration: Movimiento.corto,
                     height: 44,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: valor == n ? p.marca : p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
@@ -2727,7 +2713,7 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
 
   void _siguiente() {
     if (_i < _personas.length - 1) {
-      _pagina.nextPage(duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
+      _pagina.nextPage(duration: Movimiento.largo, curve: Movimiento.curva);
     } else {
       final n = _hechos.length;
       Navigator.of(context).pop();
@@ -2780,7 +2766,7 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
         title: Text('Evaluar · ${widget.titulo}', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
+        duration: Movimiento.medio,
         child: _cargando
             ? (_error_ == null ? const Esqueleto(key: ValueKey('c')) : Center(key: const ValueKey('e'), child: Text(_error_!)))
             : _personas.isEmpty
@@ -2799,7 +2785,7 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
                         for (var k = 0; k < _personas.length; k++)
                           Expanded(
                             child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
+                              duration: Movimiento.corto,
                               height: 4,
                               margin: const EdgeInsets.symmetric(horizontal: 1.5),
                               decoration: BoxDecoration(
@@ -2855,10 +2841,7 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
     ];
     Widget titulo(String t) => Padding(
       padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
-      child: Text(
-        t,
-        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-      ),
+      child: Text(t, style: PivotEstilos.tituloSeccion(p)),
     );
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
@@ -3153,7 +3136,7 @@ class _BotonDictarState extends State<BotonDictar> {
         onLongPressEnd: (_) => _soltar(),
         onLongPressCancel: _soltar,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
+          duration: Movimiento.corto,
           margin: const EdgeInsets.all(4),
           width: _escuchando ? 48 : 40,
           height: _escuchando ? 48 : 40,

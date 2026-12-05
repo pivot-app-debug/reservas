@@ -10,6 +10,7 @@ import '../eventos/widgets_comunes.dart';
 import 'tareas_modelos.dart';
 import 'tareas_repo.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 enum ModoTarea { crear, editar, duplicar, proponer }
 
@@ -328,7 +329,7 @@ class _CrearTareaScreenState extends State<CrearTareaScreen> {
             onDateChanged: (d) => setState(() => _fecha = d),
           ),
           AnimatedOpacity(
-            duration: const Duration(milliseconds: 200),
+            duration: Movimiento.corto,
             opacity: _fecha == null ? 0 : 1,
             child: Text(
               _fecha == null ? '' : 'Vence el ${Fechas.dia(_fecha!).toLowerCase()} ${Fechas.corta(_fecha!)}.',
@@ -635,7 +636,7 @@ class _OpcionArea extends StatelessWidget {
     final p = context.pivot;
     final (degradado, sobre) = PivotPaleta.seccion(area.seccion, Theme.of(context).brightness);
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
+      duration: Movimiento.corto,
       decoration: BoxDecoration(
         color: activa ? p.suave : p.tarjeta,
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
@@ -664,7 +665,7 @@ class _OpcionArea extends StatelessWidget {
                   ),
                 ),
                 AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
+                  duration: Movimiento.corto,
                   transitionBuilder: (c, a) => FadeTransition(
                     opacity: a,
                     child: ScaleTransition(scale: a, child: c),
@@ -717,7 +718,7 @@ class _Contador extends StatelessWidget {
           SizedBox(
             width: 48,
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 160),
+              duration: Movimiento.corto,
               transitionBuilder: (c, a) => FadeTransition(
                 opacity: a,
                 child: ScaleTransition(scale: Tween(begin: 0.8, end: 1.0).animate(a), child: c),

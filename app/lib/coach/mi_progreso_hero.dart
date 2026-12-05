@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/tema.dart';
 import 'niveles_coach.dart';
+import '../core/movimiento.dart';
 
 /// Mi progreso como protagonista de Entreno (Victor, 2026-11-27, mockup A):
 /// el nivel, cuánto falta para completar el siguiente, lo que estás
@@ -67,8 +68,8 @@ class MiProgresoHero extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(18),
               child: AnimatedSize(
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOutCubic,
+                duration: Movimiento.medio,
+                curve: Movimiento.curva,
                 alignment: Alignment.topCenter,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -111,7 +112,7 @@ class MiProgresoHero extends StatelessWidget {
                         child: TweenAnimationBuilder<double>(
                           tween: Tween(begin: 0, end: total == 0 ? 0 : ok / total),
                           duration: const Duration(milliseconds: 700),
-                          curve: Curves.easeOutCubic,
+                          curve: Movimiento.curva,
                           builder: (context, v, _) =>
                               LinearProgressIndicator(value: v, minHeight: 10, backgroundColor: sobre.withValues(alpha: 0.28), color: sobre),
                         ),

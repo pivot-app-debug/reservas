@@ -8,6 +8,7 @@ import '../core/selector_plazo.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
 import '../sesion/sesion.dart';
+import '../core/movimiento.dart';
 
 /// Planes de pago (Victor, 2026-11-16): N meses o N clases con precio
 /// propio, para todos, algunos equipos o algunas personas. Quitar un plan lo
@@ -129,7 +130,7 @@ class _PlanesScreenState extends State<PlanesScreen> {
           ? null
           : FloatingActionButton.extended(onPressed: _editar, icon: const Icon(Icons.add_rounded), label: const Text('Nuevo plan')),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
+        duration: Movimiento.medio,
         child: l == null
             ? (_error == null ? const Esqueleto(key: ValueKey('c')) : Center(key: const ValueKey('e'), child: Text(_error!)))
             : ListView(
@@ -324,7 +325,7 @@ class _EditorPlanState extends State<_EditorPlan> {
           ),
           const SizedBox(height: 16),
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
+            duration: Movimiento.corto,
             child: Container(
               key: ValueKey(_ejemplo),
               width: double.infinity,

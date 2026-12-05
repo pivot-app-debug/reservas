@@ -11,6 +11,7 @@ import '../core/vidrio.dart';
 import '../core/moneda.dart';
 import '../core/selector_plazo.dart';
 import 'recompensas_screen.dart' show textoRecompensa;
+import '../core/movimiento.dart';
 
 /// Fecha límite de pago de la cuota (Victor, 2026-11-15): se elige el día
 /// en un calendario (sin + y -), y el mes de ejemplo se arma con ese día:
@@ -172,11 +173,11 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
           const SizedBox(height: 12),
           _Tarjeta(
             child: AnimatedSize(
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeOutCubic,
+              duration: Movimiento.medio,
+              curve: Movimiento.curva,
               alignment: Alignment.topCenter,
               child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
+                duration: Movimiento.corto,
                 child: Column(key: ValueKey('$_dia-$_gracia-$_recargoActivo-$_valor-$_porcentaje-$_mensual'), children: _mes()),
               ),
             ),
@@ -195,8 +196,8 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
                   onChanged: (v) => setState(() => _conRecargo = v),
                 ),
                 AnimatedSize(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
+                  duration: Movimiento.medio,
+                  curve: Movimiento.curva,
                   alignment: Alignment.topCenter,
                   child: !_conRecargo
                       ? const SizedBox(width: double.infinity)
@@ -331,7 +332,7 @@ class _Calendario extends StatelessWidget {
                               onTap: () => alElegir(d),
                               child: Center(
                                 child: AnimatedDefaultTextStyle(
-                                  duration: const Duration(milliseconds: 180),
+                                  duration: Movimiento.corto,
                                   style: TextStyle(fontWeight: sel ? FontWeight.w900 : FontWeight.w600, color: sel ? p.sobreMarca : p.texto),
                                   child: Text('$d'),
                                 ),
@@ -358,10 +359,7 @@ class _Titulo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-    child: Text(
-      t,
-      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: context.pivot.textoSecundario),
-    ),
+    child: Text(t, style: PivotEstilos.tituloSeccion(context.pivot)),
   );
 }
 
@@ -383,7 +381,7 @@ class _Ejemplo extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 200),
+      duration: Movimiento.corto,
       child: Container(
         key: ValueKey(t),
         width: double.infinity,

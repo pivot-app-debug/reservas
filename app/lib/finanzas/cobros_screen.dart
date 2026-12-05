@@ -113,10 +113,7 @@ class _CobrosScreenState extends State<CobrosScreen> {
             const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-              child: Text(
-                'MODALIDADES',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-              ),
+              child: Text('MODALIDADES', style: PivotEstilos.tituloSeccion(p)),
             ),
             _modalidad(
               context,

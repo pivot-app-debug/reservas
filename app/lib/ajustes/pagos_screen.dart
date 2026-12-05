@@ -14,6 +14,7 @@ import 'componentes.dart';
 import '../core/vidrio.dart';
 import '../core/moneda.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 /// "Mis pagos y reservas" (Victor, 2026-11-08): reemplaza a "Mis reservas".
 /// Solo aparece en Ajustes si la persona tiene algo que mostrar (reservas,
@@ -69,7 +70,7 @@ class _PagosScreenState extends State<PagosScreen> {
         builder: (context, _) {
           final c = widget.repo.cuota;
           return AnimatedSwitcher(
-            duration: const Duration(milliseconds: 240),
+            duration: Movimiento.medio,
             child: c == null ? const Esqueleto(forma: FormaEsqueleto.tarjetas, key: ValueKey('cargando')) : _contenido(context, c),
           );
         },

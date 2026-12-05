@@ -7,6 +7,7 @@ import '../widgets_comunes.dart';
 import 'que_lleva_calculo.dart';
 import 'social_repo.dart';
 import 'social_widgets.dart';
+import '../../core/movimiento.dart';
 
 // ─── Vista de una fiesta (Victor, 2026-11-21) ──────────────────────────────
 // Cards con lo importante para ti; el detalle completo de cada cosa se abre en
@@ -40,7 +41,7 @@ Future<void> abrirSubseccionSocial(
           actions: [
             ValueListenableBuilder<Widget?>(
               valueListenable: accion,
-              builder: (_, a, _) => AnimatedSwitcher(duration: const Duration(milliseconds: 200), child: a ?? const SizedBox.shrink()),
+              builder: (_, a, _) => AnimatedSwitcher(duration: Movimiento.corto, child: a ?? const SizedBox.shrink()),
             ),
             const SizedBox(width: 4),
           ],
@@ -546,8 +547,6 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
         // Pestañas como las de Progreso (Victor, 2026-12-05).
         TabBar(
           controller: _tabs,
-          dividerColor: Colors.transparent,
-          labelStyle: const TextStyle(fontWeight: FontWeight.w800),
           tabs: const [
             Tab(text: 'Yo llevo'),
             Tab(text: 'El resto lleva'),
@@ -556,7 +555,7 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
         ),
         const SizedBox(height: 16),
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 220),
+          duration: Movimiento.medio,
           child: KeyedSubtree(
             key: ValueKey(_vista),
             child: ComidaTarjeta(
@@ -718,8 +717,8 @@ class PendientesFiesta extends StatelessWidget {
     final p = context.pivot;
     final l = pendientes(estado);
     return AnimatedSize(
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeOutCubic,
+      duration: Movimiento.medio,
+      curve: Movimiento.curva,
       alignment: Alignment.topCenter,
       child: l.isEmpty
           ? const SizedBox(width: double.infinity)

@@ -1,0 +1,50 @@
+import 'package:animations/animations.dart';
+import 'package:flutter/material.dart';
+
+/// Movimiento de toda la app (Victor, 2026-12-05): duraciones, curvas y
+/// transiciones en un solo lugar. Cambiar algo aquí lo cambia en todas las
+/// pantallas. Ver DISENO.md.
+abstract final class Movimiento {
+  /// Cambios chicos: un ícono, un color, un contador.
+  static const corto = Duration(milliseconds: 200);
+
+  /// Lo normal: abrir o cerrar un bloque, cambiar de pestaña o de filtro.
+  static const medio = Duration(milliseconds: 240);
+
+  /// Cambios grandes: pasos de un asistente, pantallas completas.
+  static const largo = Duration(milliseconds: 300);
+
+  /// Curva de toda la app.
+  static const curva = Curves.easeOutCubic;
+
+  /// Curva de salida (lo que se va).
+  static const curvaSalida = Curves.easeInCubic;
+
+  /// Fundido con un leve deslizamiento: para cambiar contenido en el lugar.
+  static Widget fundido(Widget hijo, Animation<double> a) => FadeTransition(
+    opacity: a,
+    child: SlideTransition(
+      position: Tween(begin: const Offset(0, 0.02), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: curva)),
+      child: hijo,
+    ),
+  );
+
+  /// Pasos de un asistente: sale uno y después entra el otro (eje horizontal).
+  static Widget pasoAsistente(Widget hijo, Animation<double> a, Animation<double> a2) => SharedAxisTransition(
+    animation: a,
+    secondaryAnimation: a2,
+    transitionType: SharedAxisTransitionType.horizontal,
+    fillColor: Colors.transparent,
+    child: hijo,
+  );
+
+  /// Cambiar entre vistas del mismo nivel (pestañas, grupos): sale y entra.
+  static Widget cambioVista(Widget hijo, Animation<double> a, Animation<double> a2) =>
+      FadeThroughTransition(animation: a, secondaryAnimation: a2, fillColor: Colors.transparent, child: hijo);
+
+  /// Abrir o cerrar un bloque plegable.
+  static Widget plegable(Widget hijo, Animation<double> a) => FadeTransition(
+    opacity: a,
+    child: SizeTransition(sizeFactor: a, alignment: Alignment.topCenter, child: hijo),
+  );
+}

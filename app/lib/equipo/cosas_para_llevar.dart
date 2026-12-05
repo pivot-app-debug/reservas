@@ -7,6 +7,7 @@ import '../eventos/modelos.dart';
 import '../eventos/widgets_comunes.dart';
 import 'avisos_liga.dart';
 import 'equipo_repo.dart';
+import '../core/movimiento.dart';
 
 /// Cosas para llevar a los eventos de hoy y mañana (Victor, 2026-11-22): solo
 /// para Pivots. Sale de las suscripciones con talla de patines o protecciones.
@@ -48,8 +49,8 @@ class AvisoCosasParaLlevar extends StatelessWidget {
         final l = f.data ?? const [];
         final cosas = l.fold<int>(0, (n, x) => n + x.$2.length);
         return AnimatedSize(
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOutCubic,
+          duration: Movimiento.medio,
+          curve: Movimiento.curva,
           alignment: Alignment.topCenter,
           child: l.isEmpty
               ? const SizedBox(width: double.infinity)

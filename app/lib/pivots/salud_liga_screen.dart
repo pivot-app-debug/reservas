@@ -112,12 +112,7 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
           padding: const EdgeInsets.fromLTRB(4, 18, 0, 4),
           child: Row(
             children: [
-              Expanded(
-                child: Text(
-                  titulo,
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-                ),
-              ),
+              Expanded(child: Text(titulo, style: PivotEstilos.tituloSeccion(p))),
               TextButton.icon(onPressed: () => _editar(lista), icon: const Icon(Icons.add_rounded, size: 18), label: const Text('Agregar')),
             ],
           ),

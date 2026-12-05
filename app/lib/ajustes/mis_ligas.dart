@@ -7,6 +7,7 @@ import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import '../liga/directorio_screen.dart' show DirectorioLigasScreen;
 import '../sesion/sesion.dart';
 import 'componentes.dart' show SubAjustes;
+import '../core/movimiento.dart';
 
 /// Mis ligas (varias ligas por cuenta, Victor 2026-12-04): tus ligas, la
 /// actual marcada; tocar otra entra a esa liga sin cerrar sesión. Cada liga
@@ -63,7 +64,7 @@ class _MisLigasScreenState extends State<MisLigasScreen> {
       appBar: AppBar(title: const Text('Mis ligas')),
       body: SafeArea(
         child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 250),
+          duration: Movimiento.medio,
           child: l == null
               ? Center(
                   key: const ValueKey('c'),

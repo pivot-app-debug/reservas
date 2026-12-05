@@ -9,6 +9,7 @@ import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'reglamento_datos.dart';
 import 'reglamento_texto.dart';
+import '../core/movimiento.dart';
 
 /// Reglamento de roller derby en Progreso (Victor, 2026-11-28): buscador,
 /// accesos rápidos, las partes del documento, glosario, faltas con su señal,
@@ -128,7 +129,7 @@ class _ConDatos extends StatelessWidget {
     return ValueListenableBuilder<Reglamento?>(
       valueListenable: ReglamentoRepo.datos,
       builder: (context, r, _) => AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
+        duration: Movimiento.medio,
         child: r == null ? const Center(child: CircularProgressIndicator()) : KeyedSubtree(key: ValueKey(r.version), child: builder(context, r)),
       ),
     );
@@ -201,7 +202,7 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
             ),
             const SizedBox(height: 12),
             AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
+              duration: Movimiento.medio,
               child: _consulta.isEmpty
                   ? KeyedSubtree(key: const ValueKey('inicio'), child: _inicio(context, r, p))
                   : KeyedSubtree(
@@ -235,7 +236,7 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
         ValueListenableBuilder<String?>(
           valueListenable: ReglamentoRepo.avisoWftda,
           builder: (context, fecha, _) => AnimatedSize(
-            duration: const Duration(milliseconds: 250),
+            duration: Movimiento.medio,
             child: fecha == null ? const SizedBox(width: double.infinity) : _avisoWftda(context, fecha, p),
           ),
         ),
@@ -277,10 +278,7 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
         const SizedBox(height: 18),
         Padding(
           padding: const EdgeInsets.only(left: 2, bottom: 8),
-          child: Text(
-            'TODO EL REGLAMENTO',
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-          ),
+          child: Text('TODO EL REGLAMENTO', style: PivotEstilos.tituloSeccion(p)),
         ),
         for (final id in _orden)
           if (r.parte(id) case final parte?) _tarjetaParte(context, r, parte, p),
@@ -294,10 +292,7 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
-                  child: Text(
-                    'GUARDADAS',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-                  ),
+                  child: Text('GUARDADAS', style: PivotEstilos.tituloSeccion(p)),
                 ),
                 Card(
                   child: Column(
@@ -729,7 +724,7 @@ class _SeccionReglamentoScreenState extends State<SeccionReglamentoScreen> {
                 builder: (context, favs, _) => IconButton(
                   tooltip: favs.contains(_id) ? 'Quitar de guardadas' : 'Guardar',
                   icon: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
+                    duration: Movimiento.corto,
                     child: Icon(favs.contains(_id) ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, key: ValueKey(favs.contains(_id))),
                   ),
                   onPressed: () => ReglamentoRepo.alternarFavorito(_id),
@@ -738,7 +733,7 @@ class _SeccionReglamentoScreenState extends State<SeccionReglamentoScreen> {
             ],
           ),
           body: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
+            duration: Movimiento.medio,
             child: ListView(
               key: ValueKey(_id),
               controller: _scroll,
@@ -766,10 +761,7 @@ class _SeccionReglamentoScreenState extends State<SeccionReglamentoScreen> {
                 if (sec.md.isNotEmpty) TextoRegla(sec.md, alAbrir: (e) => _enlace(context, r, e)),
                 if (faltas.isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  Text(
-                    'FALTAS DE ESTA SECCIÓN',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-                  ),
+                  Text('FALTAS DE ESTA SECCIÓN', style: PivotEstilos.tituloSeccion(p)),
                   const SizedBox(height: 8),
                   for (final f in faltas)
                     Card(
@@ -810,15 +802,15 @@ class _SeccionReglamentoScreenState extends State<SeccionReglamentoScreen> {
                       ),
                       trailing: AnimatedRotation(
                         turns: _casos ? 0.5 : 0,
-                        duration: const Duration(milliseconds: 220),
+                        duration: Movimiento.medio,
                         child: Icon(Icons.expand_more_rounded, color: p.sobreSuave),
                       ),
                       onTap: () => setState(() => _casos = !_casos),
                     ),
                   ),
                   AnimatedSize(
-                    duration: const Duration(milliseconds: 260),
-                    curve: Curves.easeOutCubic,
+                    duration: Movimiento.medio,
+                    curve: Movimiento.curva,
                     alignment: Alignment.topCenter,
                     child: _casos
                         ? Column(
@@ -904,8 +896,8 @@ class _TarjetaCasoState extends State<TarjetaCaso> {
             ),
             if (widget.conSituacion) ...[const SizedBox(height: 6), TextoRegla(c.texto, alAbrir: enlace, tamano: 15)],
             AnimatedSize(
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeOutCubic,
+              duration: Movimiento.medio,
+              curve: Movimiento.curva,
               alignment: Alignment.topCenter,
               child: !_abierto
                   ? Align(
@@ -1171,10 +1163,7 @@ class FaltasScreen extends StatelessWidget {
                         ),
                         if (f.senal.isNotEmpty) ...[
                           const SizedBox(height: 10),
-                          Text(
-                            'SEÑAL',
-                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: p.textoSecundario),
-                          ),
+                          Text('SEÑAL', style: PivotEstilos.tituloSeccion(p)),
                           const SizedBox(height: 4),
                           TextoRegla(f.senal, glosario: false, alAbrir: (_) {}, tamano: 15),
                         ],
@@ -1265,7 +1254,7 @@ class _AprenderReglamentoScreenState extends State<AprenderReglamentoScreen> {
           final tipo = c.hayFalta;
           void enlace(String e) => abrirEnlaceReglamento(context, widget.sesion, e);
           return AnimatedSwitcher(
-            duration: const Duration(milliseconds: 260),
+            duration: Movimiento.medio,
             transitionBuilder: (child, a) => FadeTransition(
               opacity: a,
               child: SlideTransition(
@@ -1308,8 +1297,8 @@ class _AprenderReglamentoScreenState extends State<AprenderReglamentoScreen> {
                     label: const Text('¿Qué pasa? Ver la respuesta'),
                   ),
                 AnimatedSize(
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutCubic,
+                  duration: Movimiento.medio,
+                  curve: Movimiento.curva,
                   alignment: Alignment.topCenter,
                   child: !_visto
                       ? const SizedBox(width: double.infinity)
@@ -1410,10 +1399,7 @@ class CambiosReglamentoScreen extends StatelessWidget {
             if (lista.isNotEmpty) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(2, 18, 2, 4),
-                child: Text(
-                  titulo,
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-                ),
+                child: Text(titulo, style: PivotEstilos.tituloSeccion(p)),
               ),
               for (final c in lista) TarjetaCambio(sesion: sesion, cambio: c, traducido: v.traducido),
             ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../eventos/eventos_repo.dart';
 import 'tema.dart';
+import 'movimiento.dart';
 
 /// Franja sobre la barra de navegación cuando no hay señal o quedan cambios
 /// guardados en el teléfono por subir. Aparece y se va deslizándose.
@@ -21,8 +22,8 @@ class AvisoSinConexion extends StatelessWidget {
             ? (sin ? 'Sin conexión · $n ${n == 1 ? 'cambio guardado' : 'cambios guardados'} en el teléfono' : 'Subiendo $n ${n == 1 ? 'cambio' : 'cambios'}…')
             : (sin ? 'Sin conexión · viendo lo último guardado' : null);
         return AnimatedSize(
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeOutCubic,
+          duration: Movimiento.medio,
+          curve: Movimiento.curva,
           alignment: Alignment.bottomCenter,
           child: texto == null
               ? const SizedBox(width: double.infinity)

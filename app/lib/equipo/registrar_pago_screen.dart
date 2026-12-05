@@ -6,6 +6,7 @@ import '../core/tema.dart';
 import '../eventos/widgets_comunes.dart';
 import 'equipo_repo.dart';
 import 'equipo_modelos.dart';
+import '../core/movimiento.dart';
 
 /// Registrar un pago a mano (Victor, 2026-11-21). Subsección (antes era un
 /// panel que tardaba en abrir): se abre al instante y carga precios y clases
@@ -147,8 +148,8 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
               ),
             ),
             AnimatedSize(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
+              duration: Movimiento.medio,
+              curve: Movimiento.curva,
               alignment: Alignment.topCenter,
               child: switch (_tipo) {
                 'mensual' => Column(

@@ -40,6 +40,7 @@ import 'partido.dart' show PartidoEnEvento, partidosConPostulacion;
 import 'widgets_comunes.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 /// Grupos de asistencia del detalle (mismo orden que la web).
 enum _Grupo { asisten, noAsisten, noJugador, sinRespuesta }
@@ -954,7 +955,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
           ),
         );
         return AnimatedSwitcher(
-          duration: const Duration(milliseconds: 240),
+          duration: Movimiento.medio,
           child: Column(
             key: ValueKey(tiene),
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1047,7 +1048,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
       );
     }
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 240),
+      duration: Movimiento.medio,
       child: contenido is SizedBox
           ? contenido
           : Container(
@@ -1321,7 +1322,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
             ),
             AnimatedRotation(
               turns: _listaAbierta ? 0.5 : 0,
-              duration: const Duration(milliseconds: 200),
+              duration: Movimiento.corto,
               child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
             ),
           ],
@@ -1400,9 +1401,9 @@ class _DetalleScreenState extends State<DetalleScreen> {
           // Abrir y cerrar la lista: se pliega con su contenido (Victor,
           // 2026-12-05: al cerrar se rompía la animación).
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 280),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
+            duration: Movimiento.largo,
+            switchInCurve: Movimiento.curva,
+            switchOutCurve: Movimiento.curvaSalida,
             transitionBuilder: (c, a) => FadeTransition(
               opacity: a,
               child: SizeTransition(sizeFactor: a, alignment: Alignment.topCenter, child: c),
@@ -1413,11 +1414,11 @@ class _DetalleScreenState extends State<DetalleScreen> {
                 : KeyedSubtree(
                     key: const ValueKey('lista-abierta'),
                     child: AnimatedSize(
-                      duration: const Duration(milliseconds: 280),
-                      curve: Curves.easeOutCubic,
+                      duration: Movimiento.largo,
+                      curve: Movimiento.curva,
                       alignment: Alignment.topCenter,
                       child: PageTransitionSwitcher(
-                        duration: const Duration(milliseconds: 300),
+                        duration: Movimiento.largo,
                         transitionBuilder: (hijo, primaria, secundaria) =>
                             FadeThroughTransition(animation: primaria, secondaryAnimation: secundaria, fillColor: Colors.transparent, child: hijo),
                         layoutBuilder: (hijos) => Stack(alignment: Alignment.topCenter, children: hijos),

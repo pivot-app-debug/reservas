@@ -9,6 +9,7 @@ import '../equipo/equipo_repo.dart';
 import '../sesion/sesion.dart';
 import 'mis_ligas.dart';
 import 'componentes.dart';
+import '../core/movimiento.dart';
 
 /// Cuenta y acceso (Victor, 2026-11-07): con qué entras (usuario y correo o
 /// Google, que no se cambian), la contraseña (crear o cambiar; reemplaza al
@@ -248,7 +249,7 @@ class _HojaContrasenaState extends State<HojaContrasena> {
       child: Row(
         children: [
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
+            duration: Movimiento.corto,
             child: Icon(
               ok ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
               key: ValueKey(ok),

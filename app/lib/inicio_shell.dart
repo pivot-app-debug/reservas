@@ -34,6 +34,7 @@ import 'push/avisos_obligatorios.dart';
 import 'ajustes/retiro_pin.dart';
 import 'ajustes/completar_perfil.dart';
 import 'finanzas/deuda_screen.dart';
+import 'core/movimiento.dart';
 
 /// Estructura principal con la barra de navegación inferior. En esta
 /// primera versión solo Eventos es nativo; el resto abre la web mientras se
@@ -243,7 +244,7 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
                   child: AnimatedScale(
                     // También si hay algo nuevo en Tareas o Cursos (Victor, 2026-11-22).
                     scale: BandejaRepo.de(widget.sesion).hayNovedades || Navegacion.puntoCalendario.value ? 1 : 0,
-                    duration: const Duration(milliseconds: 220),
+                    duration: Movimiento.medio,
                     curve: Curves.easeOutBack,
                     child: Container(
                       width: 9,
@@ -266,7 +267,7 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
                 // Relleno rojo solo estando en Calendario (Victor, 2026-11-22).
                 final esHoy = evento == null && Fechas.soloDia(dia) == hoy && indiceActual == 0;
                 return AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 250),
+                  duration: Movimiento.medio,
                   switchInCurve: Curves.easeOut,
                   switchOutCurve: Curves.easeIn,
                   transitionBuilder: (hijo, anim) => FadeTransition(
@@ -469,7 +470,7 @@ class _CapaPestana extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AnimatedOpacity(
     opacity: activa ? 1 : 0,
-    duration: const Duration(milliseconds: 200),
+    duration: Movimiento.corto,
     child: IgnorePointer(
       ignoring: !activa,
       child: ExcludeSemantics(

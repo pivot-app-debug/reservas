@@ -21,6 +21,7 @@ import 'coach_screen.dart';
 import 'equipo_tecnico.dart';
 import 'mi_progreso_hero.dart';
 import 'niveles_coach.dart';
+import '../core/movimiento.dart';
 
 /// Entreno en la barra de abajo (Victor, 2026-11-26; rediseño del
 /// 2026-11-27, mockups A y B): Mi progreso manda, arriba y grande; después
@@ -218,12 +219,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
           padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
           child: Row(
             children: [
-              Expanded(
-                child: Text(
-                  'CURSOS',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-                ),
-              ),
+              Expanded(child: Text('CURSOS', style: PivotEstilos.tituloSeccion(p))),
               // Cursos solo en la portada, sin subsección (QA 2026-11-28).
               if (s.esAdmin && l.isNotEmpty)
                 TextButton.icon(onPressed: () => _directo('nuevo'), icon: const Icon(Icons.add_rounded, size: 18), label: const Text('Crear')),
@@ -334,8 +330,6 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
       // Equipo técnico: 3 pestañas en vez del título (Victor, 2026-12-04).
       title: _usaCoach
           ? TabBar(
-              dividerColor: Colors.transparent,
-              labelStyle: TextStyle(fontWeight: FontWeight.w800),
               tabs: [
                 // «Resumen» para todo el equipo técnico: Progreso ya es el nombre de la barra (QA 2026-12-04).
                 const Tab(text: 'Resumen'),
@@ -453,15 +447,12 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
               if (proximos.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(2, 10, 2, 8),
-                  child: Text(
-                    visibles.length == 1 ? 'PRÓXIMO ENTRENAMIENTO' : 'PRÓXIMOS ENTRENAMIENTOS',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-                  ),
+                  child: Text(visibles.length == 1 ? 'PRÓXIMO ENTRENAMIENTO' : 'PRÓXIMOS ENTRENAMIENTOS', style: PivotEstilos.tituloSeccion(p)),
                 ),
               AnimatedSize(
                 key: ClavesTour.progresoProximos,
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOutCubic,
+                duration: Movimiento.medio,
+                curve: Movimiento.curva,
                 alignment: Alignment.topCenter,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -517,8 +508,8 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
                                 ),
                               ),
                             AnimatedSize(
-                              duration: const Duration(milliseconds: 240),
-                              curve: Curves.easeOutCubic,
+                              duration: Movimiento.medio,
+                              curve: Movimiento.curva,
                               alignment: Alignment.topCenter,
                               child: _planAbierto.contains(e.id) ? PlanEnEvento(sesion: s, evento: e) : const SizedBox(width: double.infinity),
                             ),

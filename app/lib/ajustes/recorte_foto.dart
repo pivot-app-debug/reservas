@@ -7,6 +7,7 @@ import 'package:image/image.dart' as img;
 
 import '../core/tema.dart';
 import '../core/cargando.dart';
+import '../core/movimiento.dart';
 
 /// Encuadre de la foto de perfil (como el lienzo de la web): se arrastra y
 /// se pellizca la imagen dentro del círculo; "Guardar" devuelve un JPEG
@@ -19,8 +20,8 @@ class RecorteFotoScreen extends StatefulWidget {
   static Future<Uint8List?> abrir(BuildContext context, Uint8List bytes) {
     return Navigator.of(context).push<Uint8List>(
       PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 260),
-        reverseTransitionDuration: const Duration(milliseconds: 200),
+        transitionDuration: Movimiento.medio,
+        reverseTransitionDuration: Movimiento.corto,
         pageBuilder: (_, _, _) => RecorteFotoScreen(bytes: bytes),
         transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
       ),

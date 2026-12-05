@@ -183,10 +183,7 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
 
   Widget _titulo(BuildContext context, String t) => Padding(
     padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
-    child: Text(
-      t,
-      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: context.pivot.textoSecundario),
-    ),
+    child: Text(t, style: PivotEstilos.tituloSeccion(context.pivot)),
   );
 
   @override

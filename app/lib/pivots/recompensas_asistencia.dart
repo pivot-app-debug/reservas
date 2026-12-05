@@ -10,6 +10,7 @@ import '../core/api.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import '../core/moneda.dart';
+import '../core/movimiento.dart';
 
 /// Recompensas automáticas (Victor, 2026-11-15): reglas que un Pivot arma
 /// para premiar la asistencia. Se otorgan solas y avisan a la persona.
@@ -252,7 +253,7 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
           onTap: alTocar,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
+            duration: Movimiento.corto,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
@@ -297,8 +298,8 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
             ),
             if (extra != null)
               AnimatedSize(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
+                duration: Movimiento.medio,
+                curve: Movimiento.curva,
                 alignment: Alignment.topCenter,
                 child: valor ? Padding(padding: const EdgeInsets.only(left: 36, top: 10), child: extra) : const SizedBox(width: double.infinity),
               ),

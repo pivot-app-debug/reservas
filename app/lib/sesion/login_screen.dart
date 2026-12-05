@@ -11,6 +11,7 @@ import '../core/fondo_dinamico.dart';
 import '../core/iconos_marca.dart';
 import '../core/tema.dart';
 import 'sesion.dart';
+import '../core/movimiento.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.sesion});
@@ -122,12 +123,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 32),
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 250),
-                      child: _modoCorreo.isNotEmpty ? _formCorreo() : (_modoPin ? _formPin(t) : _botonesInicio()),
-                    ),
+                    AnimatedSwitcher(duration: Movimiento.medio, child: _modoCorreo.isNotEmpty ? _formCorreo() : (_modoPin ? _formPin(t) : _botonesInicio())),
                     AnimatedSize(
-                      duration: const Duration(milliseconds: 200),
+                      duration: Movimiento.corto,
                       child: _error == null
                           ? const SizedBox.shrink()
                           : Padding(
@@ -161,7 +159,7 @@ class _LoginScreenState extends State<LoginScreen> {
           // propio), con el mismo ancho que los demás.
           LayoutBuilder(
             builder: (context, c) => AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
+              duration: Movimiento.medio,
               child: _googleWebListo && !_ocupado
                   ? Center(child: botonGoogleWeb(ancho: c.maxWidth))
                   : const SizedBox(height: 52, child: Center(child: CircularProgressIndicator(strokeWidth: 2.5))),
@@ -197,11 +195,11 @@ class _LoginScreenState extends State<LoginScreen> {
               ? null
               : () => Navigator.of(context).push(
                   PageRouteBuilder<void>(
-                    transitionDuration: const Duration(milliseconds: 300),
-                    reverseTransitionDuration: const Duration(milliseconds: 250),
+                    transitionDuration: Movimiento.largo,
+                    reverseTransitionDuration: Movimiento.medio,
                     pageBuilder: (_, _, _) => CrearLigaScreen(sesion: widget.sesion),
                     transitionsBuilder: (_, a, _, h) {
-                      final c = CurvedAnimation(parent: a, curve: Curves.easeOutCubic);
+                      final c = CurvedAnimation(parent: a, curve: Movimiento.curva);
                       return FadeTransition(
                         opacity: c,
                         child: SlideTransition(

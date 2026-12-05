@@ -5,6 +5,7 @@ import '../core/fechas.dart';
 import '../core/tema.dart';
 import 'eventos_repo.dart';
 import 'modelos.dart';
+import '../core/movimiento.dart';
 
 /// Rectificaciones (Victor, 2026-11-12): en un evento pasado con la lista
 /// tomada, "¿Es correcto?" deja pedir a los Pivots que corrijan tu
@@ -205,7 +206,7 @@ class PillAsistencia extends StatelessWidget {
                   ),
                   if (completa) const Spacer(),
                   AnimatedSize(
-                    duration: const Duration(milliseconds: 200),
+                    duration: Movimiento.corto,
                     child: accion == null
                         ? const SizedBox(width: 4)
                         : Row(

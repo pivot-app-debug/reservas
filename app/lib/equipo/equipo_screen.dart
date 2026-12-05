@@ -40,6 +40,7 @@ import 'equipo_modelos.dart';
 import 'equipo_repo.dart';
 import 'persona_screen.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 /// Pestaña Equipo (Victor, 2026-11-07; plan en el Claude Doc "Pivot app —
 /// Equipo, Tareas, Ajustes y Mi Liga"): favoritos en una fila de avatares,
@@ -277,7 +278,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         children: [
           MediaQuery(
             data: mq.copyWith(padding: mq.padding.copyWith(top: arriba)),
-            child: AnimatedSwitcher(duration: const Duration(milliseconds: 240), child: cuerpo),
+            child: AnimatedSwitcher(duration: Movimiento.medio, child: cuerpo),
           ),
           Positioned(
             top: arriba,
@@ -285,7 +286,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
             right: 0,
             child: AnimatedOpacity(
               opacity: repo.cargando && personas != null ? 1 : 0,
-              duration: const Duration(milliseconds: 200),
+              duration: Movimiento.corto,
               child: const LinearProgressIndicator(minHeight: 2),
             ),
           ),
@@ -780,10 +781,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
     child: Row(
       children: [
-        Text(
-          t.toUpperCase(),
-          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: p.textoSecundario),
-        ),
+        Text(t.toUpperCase(), style: PivotEstilos.tituloSeccion(p)),
         const SizedBox(width: 6),
         Text('$n', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
       ],
@@ -1199,7 +1197,7 @@ class _HojaFiltros extends StatelessWidget {
                   const Spacer(),
                   AnimatedOpacity(
                     opacity: repo.hayFiltros ? 1 : 0,
-                    duration: const Duration(milliseconds: 200),
+                    duration: Movimiento.corto,
                     child: TextButton(onPressed: repo.hayFiltros ? repo.limpiarFiltros : null, child: const Text('Limpiar')),
                   ),
                 ],
@@ -1248,12 +1246,7 @@ class _MasSobreLaLiga extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 18, 0, 6),
       child: Row(
         children: [
-          Expanded(
-            child: Text(
-              t,
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-            ),
-          ),
+          Expanded(child: Text(t, style: PivotEstilos.tituloSeccion(p))),
           if (editar != null)
             IconButton(tooltip: 'Editar', visualDensity: VisualDensity.compact, icon: const Icon(Icons.edit_outlined, size: 20), onPressed: editar),
         ],

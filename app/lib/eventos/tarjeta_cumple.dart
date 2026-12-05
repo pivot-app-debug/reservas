@@ -12,6 +12,7 @@ import 'eventos_repo.dart';
 import 'modelos.dart';
 import 'social/mensajeria.dart' show telefonoInternacional;
 import 'widgets_comunes.dart';
+import '../core/movimiento.dart';
 
 /// Tarjeta de cumpleaños (timeline y Novedades). Por venir u hoy: tan
 /// llamativa como el offseason; el confeti solo cae el mismo día. Ya pasó:
@@ -207,7 +208,7 @@ class _MensajeGrupoState extends State<_MensajeGrupo> {
           foregroundColor: context.pivot.sobreSuave,
         );
         return AnimatedSize(
-          duration: const Duration(milliseconds: 220),
+          duration: Movimiento.medio,
           curve: Curves.easeOut,
           child: grupos.isEmpty && numero.isEmpty
               ? const SizedBox(width: double.infinity)

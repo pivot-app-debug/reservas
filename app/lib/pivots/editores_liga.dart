@@ -12,6 +12,7 @@ import '../core/zonas_horarias.dart';
 import '../sesion/sesion.dart';
 import '../core/moneda.dart';
 import '../core/monedas_mundo.dart';
+import '../core/movimiento.dart';
 
 /// Editores de los ajustes de la liga, compartidos por Mi Liga, Reglas,
 /// Cobros y los ajustes de cada equipo (Victor, 2026-11-14).
@@ -306,8 +307,8 @@ Future<void> editarGracia(BuildContext context, Sesion sesion, ConfigLiga c, {St
             onChanged: (x) => set(() => v[e] = x ? 1 : null),
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic,
+            duration: Movimiento.corto,
+            curve: Movimiento.curva,
             child: v[e] == null
                 ? const SizedBox(width: double.infinity)
                 : Padding(
@@ -326,7 +327,7 @@ Future<void> editarGracia(BuildContext context, Sesion sesion, ConfigLiga c, {St
       const SizedBox(height: 16),
       for (final e in visibles)
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
+          duration: Movimiento.corto,
           child: Container(
             key: ValueKey(ejemplo(e)),
             width: double.infinity,
@@ -473,8 +474,8 @@ Future<bool?> abrirSubseccion(
 }) {
   return Navigator.of(context).push<bool>(
     PageRouteBuilder(
-      transitionDuration: const Duration(milliseconds: 280),
-      reverseTransitionDuration: const Duration(milliseconds: 220),
+      transitionDuration: Movimiento.largo,
+      reverseTransitionDuration: Movimiento.medio,
       pageBuilder: (_, _, _) => StatefulBuilder(
         builder: (h, set) => Scaffold(
           appBar: AppBar(
@@ -498,7 +499,7 @@ Future<bool?> abrirSubseccion(
         ),
       ),
       transitionsBuilder: (_, a, _, child) {
-        final c = CurvedAnimation(parent: a, curve: Curves.easeOutCubic);
+        final c = CurvedAnimation(parent: a, curve: Movimiento.curva);
         return FadeTransition(
           opacity: c,
           child: SlideTransition(

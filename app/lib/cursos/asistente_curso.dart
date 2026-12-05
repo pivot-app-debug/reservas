@@ -408,10 +408,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
   Widget _pasoOrigen(BuildContext context) {
     Widget titulo(String t) => Padding(
       padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-      child: Text(
-        t,
-        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: context.pivot.textoSecundario),
-      ),
+      child: Text(t, style: PivotEstilos.tituloSeccion(context.pivot)),
     );
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -607,8 +604,8 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
         if (elegidos.contains(clave(widget.nivelPersonas[x.$1] ?? 'sin'))) x,
     ];
     return AnimatedSize(
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
+      duration: Movimiento.medio,
+      curve: Movimiento.curva,
       alignment: Alignment.topCenter,
       child: elegidos.isEmpty || widget.nivelPersonas.isEmpty
           ? const SizedBox(width: double.infinity)
@@ -621,7 +618,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
                     gente.isEmpty
                         ? 'NADIE ESTÁ EN ESTE NIVEL TODAVÍA'
                         : (gente.length == 1 ? '1 PERSONA EN ESTE NIVEL' : '${gente.length} PERSONAS EN ESTE NIVEL'),
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
+                    style: PivotEstilos.tituloSeccion(p),
                   ),
                   for (final x in gente)
                     ListTile(
@@ -668,7 +665,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
         leading: AvatarPersona(nombre: x.$2, foto: x.$3, tamano: 36),
         title: Text(x.$2),
         trailing: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 180),
+          duration: Movimiento.corto,
           child: Icon(si ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, key: ValueKey(si), color: si ? p.marcaTexto : p.textoSecundario),
         ),
         onTap: () => setState(() => si ? _paraValores.remove(x.$1) : _paraValores.add(x.$1)),
@@ -679,17 +676,14 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AnimatedSize(
-          duration: const Duration(milliseconds: 220),
+          duration: Movimiento.medio,
           alignment: Alignment.topCenter,
           child: elegidas.isEmpty
               ? const SizedBox(width: double.infinity)
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'ESTAS PERSONAS RECIBIRÁN EL CURSO',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-                    ),
+                    Text('ESTAS PERSONAS RECIBIRÁN EL CURSO', style: PivotEstilos.tituloSeccion(p)),
                     for (final x in elegidas) fila(x),
                     const Divider(),
                   ],
@@ -974,10 +968,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
               ),
           ],
           const SizedBox(height: 16),
-          Text(
-            'TEMAS A EVALUAR',
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-          ),
+          Text('TEMAS A EVALUAR', style: PivotEstilos.tituloSeccion(p)),
           const SizedBox(height: 4),
           Text('Se arman con los temas de las clases. Aprueba quien llega al mínimo en cada uno.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
           const SizedBox(height: 8),
@@ -1075,7 +1066,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
         onChanged: (v) => setState(() => _cobrar = v),
       ),
       AnimatedSize(
-        duration: const Duration(milliseconds: 220),
+        duration: Movimiento.medio,
         alignment: Alignment.topCenter,
         child: _cobrar
             ? Padding(
@@ -1099,7 +1090,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
         onChanged: (v) => setState(() => _conCupo = v),
       ),
       AnimatedSize(
-        duration: const Duration(milliseconds: 220),
+        duration: Movimiento.medio,
         alignment: Alignment.topCenter,
         child: _conCupo
             ? SelectorNumero(valor: _cupo, min: 1, max: 200, etiqueta: _cupo == 1 ? 'lugar' : 'lugares', alCambiar: (v) => setState(() => _cupo = v.toInt()))
@@ -1248,7 +1239,7 @@ class _OpcionExpandible extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: Movimiento.corto,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: activa ? p.suave : p.tarjeta,
@@ -1287,8 +1278,8 @@ class _OpcionExpandible extends StatelessWidget {
                 ),
               ),
               AnimatedSize(
-                duration: const Duration(milliseconds: 240),
-                curve: Curves.easeOutCubic,
+                duration: Movimiento.medio,
+                curve: Movimiento.curva,
                 alignment: Alignment.topCenter,
                 child: activa && child != null
                     ? Padding(padding: const EdgeInsets.fromLTRB(18, 0, 18, 18), child: child)
@@ -1343,10 +1334,7 @@ class _HojaTemasState extends State<_HojaTemas> {
         .toList();
     Widget seccion(String t) => Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: Text(
-        t,
-        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-      ),
+      child: Text(t, style: PivotEstilos.tituloSeccion(p)),
     );
     Widget fila(Map<String, dynamic> h) =>
         ListTile(dense: true, title: Text('${h['nombre']}'), subtitle: Text('${h['categoria']}'), onTap: () => Navigator.of(context).pop('${h['nombre']}'));
@@ -1399,7 +1387,7 @@ class _HojaTemasState extends State<_HojaTemas> {
                 ),
               Expanded(
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
+                  duration: Movimiento.corto,
                   child: ListView(
                     key: ValueKey(nivel),
                     children: [
@@ -1467,10 +1455,7 @@ class _TarjetaPreArmadoState extends State<_TarjetaPreArmado> {
     TextStyle chica([Color? c]) => TextStyle(fontSize: 13, height: 1.35, color: c ?? p.textoSecundario);
     Widget seccion(String t) => Padding(
       padding: const EdgeInsets.only(top: 12, bottom: 4),
-      child: Text(
-        t,
-        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-      ),
+      child: Text(t, style: PivotEstilos.tituloSeccion(p)),
     );
     final sistema = pl['sistema'] == true;
     final anterior = '${pl['id']}'.startsWith('curso:');
@@ -1510,7 +1495,7 @@ class _TarjetaPreArmadoState extends State<_TarjetaPreArmado> {
                     ),
                     AnimatedRotation(
                       turns: _abierta ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 220),
+                      duration: Movimiento.medio,
                       child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
                     ),
                   ],
@@ -1518,8 +1503,8 @@ class _TarjetaPreArmadoState extends State<_TarjetaPreArmado> {
               ),
             ),
             AnimatedSize(
-              duration: const Duration(milliseconds: 260),
-              curve: Curves.easeOutCubic,
+              duration: Movimiento.medio,
+              curve: Movimiento.curva,
               alignment: Alignment.topCenter,
               child: !_abierta
                   ? const SizedBox(width: double.infinity)

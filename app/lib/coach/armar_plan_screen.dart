@@ -10,6 +10,7 @@ import 'niveles_coach.dart';
 import '../eventos/modelos.dart';
 import '../sesion/sesion.dart';
 import 'coach_screen.dart';
+import '../core/movimiento.dart';
 
 /// Armar el plan de un entrenamiento en pasos (Victor, 2026-11-26: antes era
 /// un bottom sheet enorme). 1) qué entrenamiento, 2) para quién (toda la
@@ -98,9 +99,9 @@ class _ArmarPlanScreenState extends State<ArmarPlanScreen> {
           ),
         ),
         body: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 280),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
+          duration: Movimiento.largo,
+          switchInCurve: Movimiento.curva,
+          switchOutCurve: Movimiento.curvaSalida,
           transitionBuilder: (hijo, anim) => FadeTransition(
             opacity: anim,
             child: SlideTransition(
@@ -199,10 +200,7 @@ class _ArmarPlanScreenState extends State<ArmarPlanScreen> {
         for (final x in equipos) opcion(x, Icons.group_outlined, x),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
-          child: Text(
-            'POR NIVEL',
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-          ),
+          child: Text('POR NIVEL', style: PivotEstilos.tituloSeccion(p)),
         ),
         for (final n in nivelesCoachElegibles.entries) opcion('nivel:${n.key}', Icons.stairs_outlined, n.value),
         Padding(
@@ -212,10 +210,7 @@ class _ArmarPlanScreenState extends State<ArmarPlanScreen> {
         // Planes por persona (Victor, 2026-11-27): por ejemplo, una clase individual.
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-          child: Text(
-            'PARA PERSONAS',
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-          ),
+          child: Text('PARA PERSONAS', style: PivotEstilos.tituloSeccion(p)),
         ),
         for (final x in hay.where((x) => x.startsWith('personas:'))) opcion(x, Icons.person_outline_rounded, paraPlan(x)),
         Padding(
@@ -313,7 +308,7 @@ class _ElegirPersonasPlanState extends State<_ElegirPersonasPlan> {
                     title: Text(x.nombreMostrar),
                     subtitle: Text(x.categoria),
                     trailing: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 180),
+                      duration: Movimiento.corto,
                       child: Icon(
                         _elegidas.contains(x.username) ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
                         key: ValueKey(_elegidas.contains(x.username)),
@@ -355,7 +350,7 @@ class _Pasos extends StatelessWidget {
           if (i > 0) const SizedBox(width: 6),
           Expanded(
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 260),
+              duration: Movimiento.medio,
               height: 4,
               decoration: BoxDecoration(color: i <= actual ? p.marca : p.borde, borderRadius: BorderRadius.circular(PivotRadios.chip)),
             ),

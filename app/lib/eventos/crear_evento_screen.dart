@@ -17,6 +17,7 @@ import 'social/crear_social_screen.dart';
 import 'tipos_evento.dart';
 import '../core/deporte.dart';
 import 'encuentro.dart' show AyudaEncuentro;
+import '../core/movimiento.dart';
 
 enum _Paso { tipo, lugar, detalles, frecuencia, fecha, hora, descanso }
 
@@ -472,7 +473,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
         ),
         const SizedBox(height: 8),
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 180),
+          duration: Movimiento.corto,
           child: Text(
             _descDesde == null
                 ? 'Toca el primer día y luego el último.'
@@ -545,7 +546,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
           ),
           const SizedBox(height: 6),
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
+            duration: Movimiento.corto,
             child: Text(
               _textosCuota[_descCuota] ?? '',
               key: ValueKey(_descCuota),
@@ -601,8 +602,8 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
           alTocar: () => setState(() => _unicoAbierto = !_unicoAbierto),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
+          duration: Movimiento.medio,
+          curve: Movimiento.curva,
           alignment: Alignment.topCenter,
           child: !_unicoAbierto
               ? const SizedBox(width: double.infinity)
@@ -683,13 +684,13 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
         ),
         // Partido o torneo (solo roller derby): cómo sigue después de crearlo.
         AnimatedSize(
-          duration: const Duration(milliseconds: 200),
+          duration: Movimiento.corto,
           child: Deporte.esDerby && (_categoria == 'Partido' || _categoria == 'Torneo')
               ? const Padding(padding: EdgeInsets.only(top: 12), child: AyudaEncuentro('crear'))
               : const SizedBox(width: double.infinity),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 200),
+          duration: Movimiento.corto,
           child: _categoria == 'Otro'
               ? Padding(
                   padding: const EdgeInsets.only(top: 12),
@@ -734,7 +735,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
         ),
         const SizedBox(height: 20),
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 220),
+          duration: Movimiento.medio,
           child: _unidad == 'semanas'
               ? Row(key: const ValueKey('dias'), mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [for (var d = 1; d <= 7; d++) _circuloDia(p, d)])
               : Row(
@@ -757,7 +758,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
         ),
         const SizedBox(height: 16),
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 180),
+          duration: Movimiento.corto,
           child: Text(
             _textoFrecuencia,
             key: ValueKey(_textoFrecuencia),
@@ -775,7 +776,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
       customBorder: const CircleBorder(),
       onTap: () => setState(() => activo ? _dias.remove(d) : _dias.add(d)),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: Movimiento.corto,
         width: 40,
         height: 40,
         alignment: Alignment.center,
@@ -806,7 +807,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
         SelectorFechas(desde: _fecha, deshabilitado: _recurrente == false ? (d) => d.isBefore(hoy) : null, alCambiar: (d, _) => setState(() => _fecha = d)),
         const SizedBox(height: 8),
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 180),
+          duration: Movimiento.corto,
           child: Text(
             _fecha == null ? '' : Fechas.encabezado(_fecha!),
             key: ValueKey(_fecha),

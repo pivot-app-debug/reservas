@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/fechas.dart';
 import '../core/tema.dart';
+import '../core/movimiento.dart';
 
 /// Calendario de un mes para elegir una fecha o un rango (ida y vuelta).
 /// Mismo criterio que los calendarios inline de la web (`_evAntCalRender()`,
@@ -88,7 +89,7 @@ class _SelectorFechasState extends State<SelectorFechas> {
         ),
         const SizedBox(height: 4),
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 240),
+          duration: Movimiento.medio,
           transitionBuilder: (c, a) => FadeTransition(
             opacity: a,
             child: SlideTransition(
@@ -127,14 +128,14 @@ class _SelectorFechasState extends State<SelectorFechas> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: Movimiento.corto,
         decoration: BoxDecoration(color: enRango ? p.suave : null),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: off ? null : () => _tocar(dia),
           child: Center(
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
+              duration: Movimiento.corto,
               width: 36,
               height: 36,
               alignment: Alignment.center,

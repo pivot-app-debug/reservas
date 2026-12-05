@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 
 import 'tema.dart';
+import 'movimiento.dart';
 
 /// Loader de Pivot: la animación en bucle de Victor (`assets/lottie/loop.json`,
 /// 2026-11-12; reemplaza a las formas de estrella y círculo). El archivo es
@@ -89,7 +90,7 @@ class _PivotCargandoState extends State<PivotCargando> with SingleTickerProvider
           offset: Offset(0, _dy ?? 0),
           child: AnimatedOpacity(
             opacity: _dy == null || _comp == null ? 0 : 1,
-            duration: const Duration(milliseconds: 220),
+            duration: Movimiento.medio,
             child: SizedBox.square(
               key: _clave,
               dimension: widget.tamano,

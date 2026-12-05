@@ -4,6 +4,7 @@ import '../core/fechas.dart';
 import '../core/tema.dart';
 import 'eventos_repo.dart';
 import 'modelos.dart';
+import '../core/movimiento.dart';
 
 /// Calendario del mes que se despliega hacia abajo desde la barra de Eventos
 /// (como Google Calendar). Los meses son páginas que siguen al dedo al
@@ -84,7 +85,7 @@ class PanelCalendarioState extends State<PanelCalendario> {
   void _mostrarPill({bool animado = true}) {
     final ctx = _clavesPills[_actual]?.currentContext;
     if (ctx == null) return;
-    Scrollable.ensureVisible(ctx, alignment: 0.5, duration: animado ? const Duration(milliseconds: 300) : Duration.zero, curve: Curves.easeOutCubic);
+    Scrollable.ensureVisible(ctx, alignment: 0.5, duration: animado ? Movimiento.largo : Duration.zero, curve: Movimiento.curva);
   }
 
   /// Tocar una pill: el panel y el timeline van a ese mes.
@@ -321,7 +322,7 @@ class _Mes extends StatelessWidget {
               clipBehavior: Clip.none,
               children: [
                 AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
+                  duration: Movimiento.corto,
                   width: 32,
                   height: 32,
                   alignment: Alignment.center,
@@ -350,7 +351,7 @@ class _Mes extends StatelessWidget {
               height: 7,
               // Los puntos aparecen con un fundido cuando llegan los datos.
               child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
+                duration: Movimiento.medio,
                 child: Row(key: ValueKey(firma), mainAxisAlignment: MainAxisAlignment.center, children: [for (final e in eventos.take(3)) puntoDe(e)]),
               ),
             ),

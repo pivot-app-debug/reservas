@@ -13,6 +13,7 @@ import 'eventos_repo.dart';
 import 'modelos.dart' show Evento;
 import 'partido_juego.dart' show PartidoCoachingScreen;
 import 'widgets_comunes.dart' show AvatarPersona, Etiqueta;
+import '../core/movimiento.dart';
 
 /// Partidos del equipo, parte 1 (Victor, 2026-11-28; solo roller derby): en un
 /// evento «Partido» cada persona se postula hasta la fecha límite y el equipo
@@ -216,8 +217,8 @@ class _PartidoEnEventoState extends State<PartidoEnEvento> {
     final p = context.pivot;
     final d = _d;
     return AnimatedSize(
-      duration: const Duration(milliseconds: 260),
-      curve: Curves.easeOutCubic,
+      duration: Movimiento.medio,
+      curve: Movimiento.curva,
       alignment: Alignment.topCenter,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -364,10 +365,7 @@ class _PartidoEnEventoState extends State<PartidoEnEvento> {
           ],
           if (d.roster.isNotEmpty) ...[
             const SizedBox(height: 16),
-            Text(
-              d.anunciado ? 'ROSTER' : 'ROSTER (TODAVÍA SIN ANUNCIAR)',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-            ),
+            Text(d.anunciado ? 'ROSTER' : 'ROSTER (TODAVÍA SIN ANUNCIAR)', style: PivotEstilos.tituloSeccion(p)),
             const SizedBox(height: 6),
             for (final x in [...d.roster.where((r) => !r.suplente), ...d.roster.where((r) => r.suplente)])
               ListTile(
@@ -700,8 +698,8 @@ class _RosterPartidoScreenState extends State<RosterPartidoScreen> {
             subtitle: Text(x.nota.isEmpty ? respuesta : '$respuesta · ${x.nota}', maxLines: 2, overflow: TextOverflow.ellipsis),
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
+            duration: Movimiento.medio,
+            curve: Movimiento.curva,
             alignment: Alignment.topCenter,
             child: !x.enRoster
                 ? const SizedBox(width: double.infinity)

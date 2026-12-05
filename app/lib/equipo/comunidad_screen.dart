@@ -16,6 +16,7 @@ import '../core/iconos_marca.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 /// Un enlace de la comunidad (grupo de WhatsApp, Instagram…).
 class EnlaceComunidad {
@@ -253,11 +254,7 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
 
               bottom: PreferredSize(
                 preferredSize: const Size.fromHeight(3),
-                child: AnimatedOpacity(
-                  opacity: _guardando ? 1 : 0,
-                  duration: const Duration(milliseconds: 200),
-                  child: const LinearProgressIndicator(minHeight: 3),
-                ),
+                child: AnimatedOpacity(opacity: _guardando ? 1 : 0, duration: Movimiento.corto, child: const LinearProgressIndicator(minHeight: 3)),
               ),
             ),
       body: ListenableBuilder(
@@ -340,7 +337,7 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
               ],
             );
           }
-          return AnimatedSwitcher(duration: const Duration(milliseconds: 250), child: cuerpo);
+          return AnimatedSwitcher(duration: Movimiento.medio, child: cuerpo);
         },
       ),
     );
@@ -480,7 +477,7 @@ Future<EnlaceComunidad?> mostrarHojaEnlace(BuildContext context, {EnlaceComunida
                 decoration: InputDecoration(
                   labelText: 'Enlace, número o correo',
                   prefixIcon: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
+                    duration: Movimiento.corto,
                     child: Icon((EnlaceComunidad.redes[red] ?? EnlaceComunidad.redes['otro']!).$2, key: ValueKey(red)),
                   ),
                 ),

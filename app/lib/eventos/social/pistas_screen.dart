@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/tema.dart';
 import 'social_repo.dart';
+import '../../core/movimiento.dart';
 
 /// Pistas sobre mí y wishlist (como Drawnames). Quedan guardadas para el año
 /// siguiente; se pueden actualizar cuando quieras.
@@ -223,8 +224,8 @@ class _PistasScreenState extends State<PistasScreen> {
               ),
             ],
             AnimatedSize(
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeOutCubic,
+              duration: Movimiento.medio,
+              curve: Movimiento.curva,
               child: Column(
                 children: [
                   for (final d in _p.wishlist)
@@ -321,8 +322,8 @@ class _ListaPistasState extends State<_ListaPistas> {
     return Padding(
       padding: const EdgeInsets.only(top: 20),
       child: AnimatedSize(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOutCubic,
+        duration: Movimiento.medio,
+        curve: Movimiento.curva,
         alignment: Alignment.topCenter,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

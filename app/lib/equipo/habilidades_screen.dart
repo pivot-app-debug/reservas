@@ -12,6 +12,7 @@ import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
 import '../sesion/sesion.dart';
+import '../core/movimiento.dart';
 
 /// Habilidades en Equipo (Victor, 2026-11-19): salieron de Coach. Una sola
 /// sección con dos vistas: "Personas" (buscador con filtros por nivel, equipo
@@ -383,8 +384,8 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                 ),
               ),
               AnimatedSize(
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOutCubic,
+                duration: Movimiento.medio,
+                curve: Movimiento.curva,
                 alignment: Alignment.topCenter,
                 child: !abierto
                     ? const SizedBox(width: double.infinity)
@@ -401,12 +402,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                             for (final e in g.entries) ...[
                               Row(
                                 children: [
-                                  Expanded(
-                                    child: Text(
-                                      e.key.toUpperCase(),
-                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
-                                    ),
-                                  ),
+                                  Expanded(child: Text(e.key.toUpperCase(), style: PivotEstilos.tituloSeccion(p))),
                                   IconButton(
                                     tooltip: 'Agregar habilidad',
                                     visualDensity: VisualDensity.compact,
@@ -431,7 +427,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                                   ),
                                 ),
                               AnimatedSize(
-                                duration: const Duration(milliseconds: 200),
+                                duration: Movimiento.corto,
                                 child: _escribiendo == 'hab:$nivel\u0001${e.key}'
                                     ? _campoEscritura(pista: 'Nueva habilidad en ${e.key}', boton: 'Agregar')
                                     : const SizedBox(width: double.infinity),
@@ -439,7 +435,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                               const SizedBox(height: 6),
                             ],
                             AnimatedSize(
-                              duration: const Duration(milliseconds: 200),
+                              duration: Movimiento.corto,
                               child: _escribiendo == 'sub:$nivel'
                                   ? _campoEscritura(pista: 'Nombre del subgrupo', pista2: 'Su primera habilidad', boton: 'Crear subgrupo')
                                   : Align(
@@ -471,7 +467,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
         const SizedBox(height: 12),
         for (final (i, nv) in niveles.indexed) nivelCard(i, nv),
         AnimatedSize(
-          duration: const Duration(milliseconds: 200),
+          duration: Movimiento.corto,
           child: _escribiendo == 'nivel'
               ? Material(
                   color: p.tarjeta,

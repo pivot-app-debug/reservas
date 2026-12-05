@@ -11,6 +11,7 @@ import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'coach_screen.dart' show EvaluarScreen, tituloPendiente;
+import '../core/movimiento.dart';
 
 /// "Vinieron N personas… ¿Las evaluamos?" (Victor, 2026-11-19): salió de la
 /// portada de Coach y va en Notificaciones del Calendario. Cada evento se
@@ -87,11 +88,11 @@ class _TarjetasPorEvaluarState extends State<TarjetasPorEvaluar> {
     final p = context.pivot;
     final l = _l;
     return AnimatedSize(
-      duration: const Duration(milliseconds: 260),
-      curve: Curves.easeOutCubic,
+      duration: Movimiento.medio,
+      curve: Movimiento.curva,
       alignment: Alignment.topCenter,
       child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 240),
+        duration: Movimiento.medio,
         child: l.isEmpty
             ? const SizedBox(key: ValueKey('vacio'), width: double.infinity)
             // Discreta, como el resto de Novedades (Victor, 2026-11-20).

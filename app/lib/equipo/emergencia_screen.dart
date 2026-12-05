@@ -15,6 +15,7 @@ import 'equipo_modelos.dart';
 import 'equipo_repo.dart';
 import '../eventos/widgets_comunes.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 /// Ficha de emergencia (solo admins, Victor 2026-11-07): de acceso rápido
 /// desde la fila de Equipo o la ficha de la persona. Arriba, a quién llamar
@@ -34,15 +35,15 @@ class EmergenciaScreen extends StatefulWidget {
     }
     await Navigator.of(context).push(
       PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 260),
-        reverseTransitionDuration: const Duration(milliseconds: 200),
+        transitionDuration: Movimiento.medio,
+        reverseTransitionDuration: Movimiento.corto,
         pageBuilder: (_, _, _) => EspacioBarraAbajo(
           child: EmergenciaScreen(repo: repo, persona: p),
         ),
         transitionsBuilder: (_, a, _, child) => FadeTransition(
           opacity: a,
           child: SlideTransition(
-            position: Tween(begin: const Offset(0, 0.04), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+            position: Tween(begin: const Offset(0, 0.04), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Movimiento.curva)),
             child: child,
           ),
         ),
@@ -111,7 +112,7 @@ class _EmergenciaScreenState extends State<EmergenciaScreen> {
         title: const Text('Emergencia', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 240),
+        duration: Movimiento.medio,
         child: _error != null
             ? Center(
                 key: const ValueKey('error'),
@@ -257,7 +258,7 @@ class _EmergenciaScreenState extends State<EmergenciaScreen> {
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: p.texto),
               ),
               AnimatedSize(
-                duration: const Duration(milliseconds: 220),
+                duration: Movimiento.medio,
                 child: alerta.isEmpty
                     ? const SizedBox(width: double.infinity)
                     : Padding(

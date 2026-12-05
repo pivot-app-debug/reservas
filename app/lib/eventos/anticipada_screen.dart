@@ -12,6 +12,7 @@ import 'modelos.dart';
 import 'selector_fechas.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 
 /// Asistencia anticipada: lista de reglas. Crear o editar abre el asistente
 /// por pasos (mismo marco que el resto de la app, pedido 2026-11-06).
@@ -182,7 +183,7 @@ class _AnticipadaScreenState extends State<AnticipadaScreen> {
         flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: const Text('Asistencia anticipada'),
       ),
-      body: AnimatedSwitcher(duration: const Duration(milliseconds: 260), child: cuerpo),
+      body: AnimatedSwitcher(duration: Movimiento.medio, child: cuerpo),
       floatingActionButton: (visibles?.isNotEmpty ?? false)
           ? FloatingActionButton.extended(onPressed: () => _abrirAsistente(null), icon: const Icon(Icons.add_rounded), label: const Text('Nueva'))
           : null,
@@ -559,7 +560,7 @@ class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
                   ),
                 ),
                 AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
+                  duration: Movimiento.corto,
                   child: Icon(
                     activa ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
                     key: ValueKey(activa),
@@ -593,7 +594,7 @@ class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
     );
     final txt = r.resumenFiltros;
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 180),
+      duration: Movimiento.corto,
       child: Text(
         txt.isEmpty ? '' : 'Aplica: ${txt[0].toLowerCase()}${txt.substring(1)}.',
         key: ValueKey(txt),
@@ -723,8 +724,8 @@ class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
         ],
         const SizedBox(height: 16),
         AnimatedSize(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
+          duration: Movimiento.medio,
+          curve: Movimiento.curva,
           child: SizedBox(
             width: double.infinity,
             child: !_horarioValido
@@ -901,7 +902,7 @@ class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
         ),
         const SizedBox(height: 8),
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 180),
+          duration: Movimiento.corto,
           child: Text(
             rango
                 ? (_desde == null

@@ -8,6 +8,7 @@ import '../eventos/widgets_comunes.dart';
 import 'equipo_modelos.dart';
 import 'equipo_repo.dart';
 import 'inventario_modelos.dart';
+import '../core/movimiento.dart';
 
 String _enLista(List<String> l) => l.length <= 1 ? l.join() : '${l.sublist(0, l.length - 1).join(', ')} y ${l.last}';
 
@@ -522,7 +523,7 @@ Future<Map<String, Object?>?> elegirPlazoPrestamo(
                     ),
                   ),
                 AnimatedSize(
-                  duration: const Duration(milliseconds: 200),
+                  duration: Movimiento.corto,
                   alignment: Alignment.topCenter,
                   child: switch (pl) {
                     'fecha' => OutlinedButton.icon(
@@ -880,8 +881,8 @@ class _PrestamoAsistenteState extends State<PrestamoAsistente> {
             alTocar: () => setState(() => _setCompleto = false),
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
+            duration: Movimiento.medio,
+            curve: Movimiento.curva,
             alignment: Alignment.topCenter,
             child: _setCompleto
                 ? Row(
@@ -911,7 +912,7 @@ class _PrestamoAsistenteState extends State<PrestamoAsistente> {
                               ),
                             ),
                             AnimatedOpacity(
-                              duration: const Duration(milliseconds: 180),
+                              duration: Movimiento.corto,
                               opacity: _piezas.containsKey(pz.nombre) ? 1 : 0,
                               child: IgnorePointer(
                                 ignoring: !_piezas.containsKey(pz.nombre),
