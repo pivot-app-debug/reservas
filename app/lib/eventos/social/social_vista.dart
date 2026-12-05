@@ -499,11 +499,10 @@ class QueLlevaResumen extends StatelessWidget {
   }
 }
 
-/// Subsección de Qué llevar: lo tuyo y lo que falta en la misma vista, y lo del resto en su subsección.
+/// Subsección de Qué llevar con tres pestañas: Yo llevo, El resto lleva y Falta.
 class QueLlevarVista extends StatefulWidget {
-  const QueLlevarVista({super.key, required this.repo, required this.estado, required this.alCambiar, required this.idEvento, this.asisten = const []});
+  const QueLlevarVista({super.key, required this.repo, required this.estado, required this.alCambiar, this.asisten = const []});
   final SocialRepo repo;
-  final String idEvento;
   final EstadoSocial estado;
   final VoidCallback alCambiar;
   final List<(String, String)> asisten;
@@ -513,6 +512,8 @@ class QueLlevarVista extends StatefulWidget {
 }
 
 class _QueLlevarVistaState extends State<QueLlevarVista> {
+  late var _vista = widget.estado.asiste && widget.estado.comida.any((c) => c.aportes.any((a) => a['mio'] == true)) ? 'mio' : 'falta';
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -531,70 +532,34 @@ class _QueLlevarVistaState extends State<QueLlevarVista> {
             (Icons.volunteer_activism_outlined, 'Lo importante es coordinar para que no falte nada ni sobre demasiado.'),
           ],
         ),
-        // Todo en una sola vista, sin pestañas (Victor, 2026-12-05): lo tuyo,
-        // lo que falta y una tarjeta que abre lo que lleva el resto.
-        if (widget.estado.asiste) ...[
-          _titulo(context, 'LO QUE LLEVAS'),
-          ComidaTarjeta(repo: widget.repo, estado: widget.estado, alCambiar: widget.alCambiar, vista: 'mio', asisten: widget.asisten, alAgregar: () {}),
-        ],
-        _titulo(context, 'LO QUE FALTA'),
-        ComidaTarjeta(repo: widget.repo, estado: widget.estado, alCambiar: widget.alCambiar, vista: 'falta', asisten: widget.asisten, alAgregar: () {}),
-        _titulo(context, 'EL RESTO'),
-        Material(
-          color: context.pivot.tarjeta,
-          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => abrirSubseccionSocial(
-              context,
-              idEvento: widget.idEvento,
-              titulo: 'Lo que lleva el resto',
-              contenido: (e) =>
-                  ComidaTarjeta(repo: widget.repo, estado: e, alCambiar: widget.alCambiar, vista: 'resto', asisten: widget.asisten, alAgregar: () {}),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Lo que lleva el resto',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: context.pivot.texto),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(_resumenResto(), style: TextStyle(fontSize: 13, color: context.pivot.textoSecundario)),
-                      ],
-                    ),
-                  ),
-                  Icon(Icons.chevron_right_rounded, color: context.pivot.textoSecundario),
-                ],
-              ),
+        SegmentedButton<String>(
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: 'mio', label: Text('Yo llevo')),
+            ButtonSegment(value: 'resto', label: Text('El resto lleva')),
+            ButtonSegment(value: 'falta', label: Text('Falta')),
+          ],
+          selected: {_vista},
+          onSelectionChanged: (x) => setState(() => _vista = x.first),
+        ),
+        const SizedBox(height: 16),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          child: KeyedSubtree(
+            key: ValueKey(_vista),
+            child: ComidaTarjeta(
+              repo: widget.repo,
+              estado: widget.estado,
+              alCambiar: widget.alCambiar,
+              vista: _vista,
+              asisten: widget.asisten,
+              alAgregar: () => setState(() => _vista = 'falta'),
             ),
           ),
         ),
       ],
     );
   }
-
-  String _resumenResto() {
-    final n = {
-      for (final c in widget.estado.comida)
-        for (final a in c.aportes)
-          if (a['mio'] != true) '${a['clave'] ?? a['nombre'] ?? ''}',
-    }.length;
-    return n == 0 ? 'Todavía nadie más anotó algo' : (n == 1 ? '1 persona ya anotó algo' : '$n personas ya anotaron algo');
-  }
-
-  Widget _titulo(BuildContext context, String t) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 18, 0, 8),
-    child: Text(
-      t,
-      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: context.pivot.textoSecundario),
-    ),
-  );
 }
 
 /// Actividades del evento en cards que se deslizan (amigo secreto, regalo
