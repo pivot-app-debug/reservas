@@ -38,6 +38,10 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
   - Escrituras encolables (`_encolable`: coachGuardar evaluar/nota/plan/nivel, coachPruebas marca, socialAnotarComida, socialQuitarAporte, socialParticipar, socialAnotarTraer, socialQuitarTraer, socialMensaje): sin red van a `ColaOffline` (vía `api.encolarSinRed`, que pone EventosRepo) y devuelven `{exito: true, enCola: true}`. La cola sube con `post(..., sinCola: true)`.
   - Avatares con `cached_network_image`: se ven sin conexión.
   - El calendario ya se guardaba (`eventos.cache`) y Asistiré/No asistiré ya iban a la cola. Liga y Perfil siguen necesitando conexión.
+- Liga (2026-12-05):
+  - La portada ya no tiene la grilla de 4 atajos ni el engranaje: una pastilla «Más sobre la liga» (`_pastillaMas`) abre `_MasSobreLaLiga`, con los bloques Cómo funciona (Reglas), La liga hoy (Finanzas si tiene acceso, Inventario) y Dónde hablamos (Grupos y redes).
+  - Quien es Pivot ve lo mismo con un lápiz y el bloque «Para Pivots › Ajustes de la liga».
+  - El tour de Liga se ajustó a esto.
 - Novedades (2026-12-05): `EncabezadoSeccion` ya no lleva ícono (texto chico en mayúsculas, como Progreso y Liga) y los próximos eventos muestran un bloque con el día y el número en vez de un ícono.
 - Crear liga (2026-12-05):
   - Los pasos cambian con `SharedAxisTransition` (primero sale uno y después entra el otro; antes se encimaban).

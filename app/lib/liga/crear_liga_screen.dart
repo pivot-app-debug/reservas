@@ -1831,7 +1831,7 @@ class _BienvenidaPivotState extends State<_BienvenidaPivot> {
       (
         Icons.settings_rounded,
         'Todo se cambia en Ajustes de la liga',
-        'En Ajustes de la liga, con el ícono del engranaje, están los pagos, las reglas y los datos de la liga; los equipos y Pivots están en Liga, en Equipos, y el equipo técnico en Progreso.',
+        'En Liga, con «Más sobre la liga», están los ajustes, los pagos, las reglas y los datos de la liga. El equipo técnico está en Progreso.',
       ),
       (
         Icons.qr_code_2_rounded,

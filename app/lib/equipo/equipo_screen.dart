@@ -1,6 +1,5 @@
 import 'package:material_symbols_icons/symbols.dart';
 
-import '../core/atajos_color.dart';
 import '../finanzas/tesoreria_repo.dart' show TesoreriaRepo, plata;
 import '../core/navegacion.dart';
 import '../core/deporte.dart';
@@ -76,22 +75,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     if (_pivot) PestanaLiga.miLiga,
   ];
 
-  static String _nombreLiga(PestanaLiga x) => switch (x) {
-    PestanaLiga.comunidad => 'Equipos',
-    PestanaLiga.redes => 'Comunicación',
-    PestanaLiga.inventario => 'Inventario',
-    PestanaLiga.finanzas => 'Finanzas',
-    PestanaLiga.miLiga => 'Ajustes de la liga',
-  };
-
-  static IconData _iconoLiga(PestanaLiga x) => switch (x) {
-    PestanaLiga.comunidad => Symbols.groups_rounded,
-    PestanaLiga.redes => Symbols.forum_rounded,
-    PestanaLiga.inventario => Symbols.inventory_2_rounded,
-    PestanaLiga.finanzas => Symbols.account_balance_wallet_rounded,
-    PestanaLiga.miLiga => Symbols.settings_rounded,
-  };
-
   // Lo que hay adentro de cada atajo, para verlo sin entrar.
   int? _enlaces;
   num? _totalCuentas;
@@ -113,37 +96,70 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   /// de la barra (Victor, 2026-11-27).
   bool get _conFinanzas => _atajos().contains(PestanaLiga.finanzas);
 
-  // Comunicación, Finanzas, Inventario y Reglas de la liga en una grilla de
-  // 2 × 2 (Victor, 2026-12-04): antes Inventario iba en la barra y Reglas en Mi perfil.
-  List<AtajoColor> _atajosColor() => [
-    for (final x in _atajos().where((x) => x == PestanaLiga.redes || x == PestanaLiga.finanzas || x == PestanaLiga.inventario))
-      AtajoColor(
-        icono: _iconoLiga(x),
-        seccion: switch (x) {
-          PestanaLiga.redes => 'redes',
-          PestanaLiga.inventario => 'mantenimiento',
-          PestanaLiga.finanzas => 'reservas',
-          _ => 'organizacion',
-        },
-        titulo: x == PestanaLiga.miLiga ? 'Ajustes' : _nombreLiga(x),
-        punto: x == PestanaLiga.inventario && _avisos.inventario,
-        detalle: switch (x) {
-          PestanaLiga.redes =>
-            _enlaces == null ? null : (_enlaces == 0 ? 'Grupos y redes de la liga' : (_enlaces == 1 ? '1 grupo o red' : '$_enlaces grupos y redes')),
-          PestanaLiga.finanzas => _totalCuentas == null ? null : '${plata(_totalCuentas!)} en cuentas',
-          PestanaLiga.inventario => 'Equipamiento de la liga',
-          _ => 'Reglas, cuotas y equipos',
-        },
-        alTocar: () => _abrirAtajo(x),
+  Widget _pastillaMas(PivotPaleta p) => Material(
+    color: p.suave,
+    borderRadius: BorderRadius.circular(PivotRadios.chip),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: _abrirMas,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
+        child: Row(
+          children: [
+            Icon(Icons.stadium_outlined, color: p.sobreSuave),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Más sobre la liga',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.sobreSuave),
+              ),
+            ),
+            if (_avisos.inventario)
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: p.marca, shape: BoxShape.circle),
+              ),
+            Icon(Icons.chevron_right_rounded, color: p.sobreSuave),
+          ],
+        ),
       ),
-    AtajoColor(
-      icono: Icons.rule_rounded,
-      seccion: 'organizacion',
-      titulo: 'Reglas',
-      detalle: 'Cuota, puntos, equipos y premios',
-      alTocar: () => SubAjustes.abrir(context, ReglasLigaScreen(sesion: repo.sesion)),
     ),
-  ];
+  );
+
+  /// Una sola vista: cómo funciona la liga, cómo está hoy y dónde se habla.
+  /// Quien es Pivot ve lo mismo con un lápiz en cada bloque (Victor, 2026-12-05).
+  void _abrirMas() {
+    _focoBusqueda.unfocus();
+    final s = repo.sesion;
+    final atajos = _atajos();
+    SubAjustes.abrir(
+      context,
+      _MasSobreLaLiga(
+        pivot: _pivot,
+        filasComo: [('Reglas de la liga', 'Pago mensual, puntos, equipos y premios', () => SubAjustes.abrir(context, ReglasLigaScreen(sesion: s)))],
+        filasHoy: [
+          if (atajos.contains(PestanaLiga.finanzas))
+            ('Finanzas', _totalCuentas == null ? 'Cuentas de la liga' : '${plata(_totalCuentas!)} en cuentas', () => _abrirAtajo(PestanaLiga.finanzas)),
+          if (atajos.contains(PestanaLiga.inventario))
+            ('Inventario', _avisos.inventario ? 'Hay algo por revisar' : 'Equipamiento de la liga', () => _abrirAtajo(PestanaLiga.inventario)),
+        ],
+        filasDonde: [
+          if (atajos.contains(PestanaLiga.redes))
+            (
+              'Grupos y redes',
+              _enlaces == null
+                  ? 'Dónde habla la liga'
+                  : (_enlaces == 0 ? 'Todavía no hay enlaces' : (_enlaces == 1 ? '1 grupo o red' : '$_enlaces grupos y redes')),
+              () => _abrirAtajo(PestanaLiga.redes),
+            ),
+        ],
+        alEditar: _pivot ? () => _abrirAtajo(PestanaLiga.miLiga) : null,
+      ),
+    ).then((_) {
+      if (mounted) _cargarAtajos();
+    });
+  }
 
   void _abrirAtajo(PestanaLiga x) {
     final s = repo.sesion;
@@ -222,16 +238,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           // Inventario y Ajustes se abren menos: íconos al lado del buscador
           // (Victor, 2026-11-27).
           // Mismos íconos (y trazo) que el resto de la app (QA 2026-11-27).
-          actions: [
-            if (_pivot)
-              IconButton(
-                key: ClavesTour.ligaAjustes,
-                tooltip: 'Ajustes de la liga',
-                onPressed: () => _abrirAtajo(PestanaLiga.miLiga),
-                icon: const Icon(Icons.settings_outlined),
-              ),
-            const SizedBox(width: 4),
-          ],
+          // Ajustes de la liga pasó a «Más sobre la liga» (Victor, 2026-12-05).
+          actions: const [SizedBox(width: 4)],
         ),
         body: _comunidad(context, p),
       ),
@@ -310,16 +318,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           ),
           PasoTour(
             clave: ClavesTour.ligaAtajos,
-            titulo: 'Atajos',
-            texto: _conFinanzas ? 'Los grupos y redes de la liga, y las finanzas.' : 'Los grupos y redes de la liga, y el inventario. $equipamiento',
+            titulo: 'Más sobre la liga',
+            texto: 'Reglas, grupos y redes, inventario${_conFinanzas ? ', finanzas' : ''}${_pivot ? ' y los ajustes de la liga' : ''}. $equipamiento',
           ),
-          if (_conFinanzas)
-            PasoTour(
-              clave: ClavesTour.ligaInventario,
-              titulo: 'Inventario',
-              texto: '$equipamiento${_pivot ? ' Como Pivot, también gestionas el de la liga.' : ''}',
-            ),
-          if (_pivot) PasoTour(clave: ClavesTour.ligaAjustes, titulo: 'Ajustes de la liga', texto: 'Reglas, cuotas, equipos y las funciones de la liga.'),
         ],
       );
     });
@@ -408,9 +409,11 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                 child: ListenableBuilder(
                   listenable: _avisos,
+                  // Una pastilla en vez de la grilla de 4 (Victor, 2026-12-05):
+                  // más lugar para las personas.
                   builder: (context, _) => KeyedSubtree(
                     key: ClavesTour.ligaAtajos,
-                    child: GrillaAtajos(atajos: _atajosColor()),
+                    child: KeyedSubtree(key: ClavesTour.ligaAjustes, child: _pastillaMas(p)),
                   ),
                 ),
               ),
@@ -1224,6 +1227,88 @@ class _HojaFiltros extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// «Más sobre la liga» (Victor, 2026-12-05): reemplaza la grilla de 4 y el
+/// engranaje. Lo mismo para todas las personas; quien es Pivot tiene además
+/// el lápiz para editar los ajustes de la liga.
+class _MasSobreLaLiga extends StatelessWidget {
+  const _MasSobreLaLiga({required this.pivot, required this.filasComo, required this.filasHoy, required this.filasDonde, this.alEditar});
+  final bool pivot;
+  final List<(String, String, VoidCallback)> filasComo, filasHoy, filasDonde;
+  final VoidCallback? alEditar;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    Widget titulo(String t, {VoidCallback? editar}) => Padding(
+      padding: const EdgeInsets.fromLTRB(4, 18, 0, 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              t,
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: p.textoSecundario),
+            ),
+          ),
+          if (editar != null)
+            IconButton(tooltip: 'Editar', visualDensity: VisualDensity.compact, icon: const Icon(Icons.edit_outlined, size: 20), onPressed: editar),
+        ],
+      ),
+    );
+    Widget bloque(List<(String, String, VoidCallback)> filas) => Material(
+      color: p.tarjeta,
+      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (final (i, (t, d, f)) in filas.indexed) ...[
+            if (i > 0) Divider(height: 1, indent: 16, color: p.borde),
+            InkWell(
+              onTap: f,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            t,
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.texto),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(d, style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+    return Scaffold(
+      appBar: AppBar(title: const Text('Más sobre la liga')),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 32 + MediaQuery.paddingOf(context).bottom),
+        children: [
+          titulo('CÓMO FUNCIONA', editar: alEditar),
+          bloque(filasComo),
+          if (filasHoy.isNotEmpty) ...[titulo('LA LIGA HOY'), bloque(filasHoy)],
+          if (filasDonde.isNotEmpty) ...[titulo('DÓNDE HABLAMOS'), bloque(filasDonde)],
+          if (alEditar != null) ...[
+            titulo('PARA PIVOTS'),
+            bloque([('Ajustes de la liga', 'Datos, pagos, reglas, equipos y permisos', alEditar!)]),
+          ],
+        ],
       ),
     );
   }
