@@ -28,7 +28,8 @@ void main() {
     // Novedades: primero los próximos eventos, después las notificaciones.
     // Novedades: una sola lista con pills a Tareas y Pagos (2026-11-26).
     expect(find.text('Novedades'), findsOneWidget);
-    expect(find.text('Próximos 7 días'), findsOneWidget);
+    // Títulos en mayúsculas desde 2026-12-05.
+    expect(find.text('PRÓXIMOS 7 DÍAS'), findsOneWidget);
     expect(find.text('No hay eventos en los próximos 7 días.'), findsOneWidget);
     expect(find.text('Crear un evento'), findsNothing);
     expect(find.text('Pagos'), findsWidgets);
