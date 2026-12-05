@@ -9,6 +9,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 - Antes de guardar cambios en equipos, puntos y premios aparece un repaso de qué cambia y desde cuándo.
 - Reglas de la liga sugiere mejoras según cómo está armada la liga.
 - Pagos sin terminar explica qué significa cada caso.
+- Progreso: Habilidades y Pruebas como tarjetas resumen con su explicación; «¿Cómo se evalúa?» en Evaluar; la lista de habilidades se ordena y edita ahí mismo.
 - Fiestas: «Organizan» en lugar de «Dudas»; invitar a alguien responde al instante; la lista de asistencia se pliega bien; sin secciones de comida por dieta; botón para cerrar el amigo secreto el día del cierre; vista previa de la playlist.
 - Si se cancela una clase que ya pagaste, lo pagado vuelve solo como saldo a favor y te llega un aviso; tu saldo se ve en Mis pagos.
 - Sin conexión: el calendario, las fiestas (con fotos y nombres) y Progreso se ven sin señal; evaluaciones, notas, marcas y lo que anotas en una fiesta se guardan y se suben solos al volver la conexión.

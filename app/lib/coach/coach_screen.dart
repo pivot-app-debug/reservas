@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../core/banner_ayuda.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/services.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -255,7 +257,24 @@ class _CoachScreenState extends State<CoachScreen> {
                   return TabBarView(
                     children: [
                       _lista(context, key: const PageStorageKey('mi-progreso'), [?widget.encabezado, ..._proximo(context), ..._sinFecha(context)]),
-                      _lista(context, key: const PageStorageKey('evaluar'), [TarjetasPorEvaluar(sesion: s), ..._evaluar(context)]),
+                      _lista(context, key: const PageStorageKey('evaluar'), [
+                        // Cómo se evalúa (Victor, 2026-12-05).
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 4),
+                          child: BannerAyuda(
+                            clave: 'ayuda.evaluar',
+                            titulo: '¿Cómo se evalúa?',
+                            texto: 'Se evalúa persona por persona. Pivot te sugiere a quién evaluar primero: quienes vienen seguido y hace tiempo no tienen evaluación.',
+                            pasos: [
+                              (Icons.person_search_outlined, 'Toca a una persona (o búscala con los filtros de nivel y equipo).'),
+                              (Icons.fact_check_outlined, 'Marca cada habilidad de su nivel como lograda, en proceso o todavía no.'),
+                              (Icons.notifications_active_outlined, 'La persona ve el cambio en Mi progreso y recibe un aviso cuando completa un grupo.'),
+                            ],
+                          ),
+                        ),
+                        TarjetasPorEvaluar(sesion: s),
+                        ..._evaluar(context),
+                      ]),
                       // Reglamento arriba de todo (QA Victor, 2026-12-04).
                       _lista(context, key: const PageStorageKey('contenidos'), [
                         ...widget.contenidosArriba,
@@ -419,36 +438,124 @@ class _CoachScreenState extends State<CoachScreen> {
     ];
   }
 
-  /// Últimas 5 habilidades, con «Ver todas» y «Agregar» (QA 2026-11-27).
+  /// Habilidades en Contenidos (Victor, 2026-12-05): una tarjeta con el
+  /// resumen (cuántas, en qué grupos) que abre la lista, sin un ícono por
+  /// habilidad, y la explicación desplegable.
   List<Widget> _habilidades(BuildContext context) {
-    final l = [for (final x in (_d?['habilidadesRecientes'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+    final habs = [for (final x in (_d?['habilidades'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+    final grupos = <String>[];
+    for (final h in habs) {
+      final g = '${h['categoria'] ?? ''}'.split(' › ').first.trim();
+      if (g.isNotEmpty && !grupos.contains(g)) grupos.add(g);
+    }
+    void abrir({bool nueva = false}) => _abrir(HabilidadesEquipoScreen(sesion: s, lista: true, nueva: nueva));
     return [
-      _encabezadoSeccion(
-        context,
-        'HABILIDADES',
-        alVer: () => _abrir(HabilidadesEquipoScreen(sesion: s, lista: true)),
-        alAgregar: () => _abrir(HabilidadesEquipoScreen(sesion: s, lista: true, nueva: true)),
+      _tituloSeccion(context, 'HABILIDADES'),
+      const BannerAyuda(
+        clave: 'ayuda.habilidades',
+        titulo: '¿Qué son las habilidades?',
+        texto: 'La lista de lo que se aprende en la liga, ordenada en grupos y niveles. Cada persona va logrando habilidades y así sube de nivel.',
+        pasos: [
+          (Icons.account_tree_outlined, 'Se arman en grupos (y subgrupos) dentro de cada nivel.'),
+          (Icons.fact_check_outlined, 'El equipo técnico marca cuáles logra cada persona desde Evaluar.'),
+          (Icons.trending_up_rounded, 'Cada persona ve en Mi progreso cuánto le falta para completar su nivel.'),
+        ],
       ),
-      // Vacía: tarjeta como la de Cursos (Victor, 2026-11-28).
-      if (l.isEmpty)
+      if (habs.isEmpty)
         TarjetaCrear(
           icono: Icons.military_tech_rounded,
           seccion: 'entrenamientos',
           titulo: 'Todavía no hay habilidades',
           texto: 'Arma la lista de la liga: cada habilidad suma a los niveles de cada persona.',
           boton: 'Agregar una habilidad',
-          alTocar: () => _abrir(HabilidadesEquipoScreen(sesion: s, lista: true, nueva: true)),
+          alTocar: () => abrir(nueva: true),
         )
       else
-        for (final h in l)
-          _filaSeccion(
-            context,
-            Icons.military_tech_outlined,
-            '${h['nombre'] ?? ''}',
-            ['${h['categoria'] ?? ''}', NivelesCoach.nombre('${h['nivel'] ?? ''}')].where((x) => x.isNotEmpty).join(' · '),
-            () => _abrir(HabilidadesEquipoScreen(sesion: s, lista: true)),
-          ),
+        _tarjetaResumen(
+          context,
+          titulo: '${habs.length} ${habs.length == 1 ? 'habilidad' : 'habilidades'}',
+          detalle: grupos.length == 1 ? 'En 1 grupo' : 'En ${grupos.length} grupos',
+          etiquetas: grupos,
+          boton: 'Ver y ordenar habilidades',
+          alTocar: abrir,
+        ),
     ];
+  }
+
+  Widget _tituloSeccion(BuildContext context, String t) => Padding(
+    padding: const EdgeInsets.fromLTRB(2, 18, 0, 8),
+    child: Text(
+      t,
+      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: context.pivot.textoSecundario),
+    ),
+  );
+
+  /// Tarjeta tocable con un resumen: número grande, detalle, etiquetas de
+  /// texto (sin íconos) y un enlace al final.
+  Widget _tarjetaResumen(
+    BuildContext context, {
+    required String titulo,
+    required String detalle,
+    required List<String> etiquetas,
+    required String boton,
+    required VoidCallback alTocar,
+  }) {
+    final p = context.pivot;
+    return Material(
+      color: p.tarjeta,
+      borderRadius: BorderRadius.circular(PivotRadios.grande),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: alTocar,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                titulo,
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.texto),
+              ),
+              const SizedBox(height: 2),
+              Text(detalle, style: TextStyle(fontSize: 13.5, color: p.textoSecundario)),
+              if (etiquetas.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final e in etiquetas.take(6))
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                        child: Text(
+                          e,
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.sobreSuave),
+                        ),
+                      ),
+                    if (etiquetas.length > 6)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 5),
+                        child: Text('y ${etiquetas.length - 6} más', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+                      ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Text(
+                    boton,
+                    style: TextStyle(fontWeight: FontWeight.w700, color: p.marcaTexto),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: p.marcaTexto),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   // ─── Pestaña Evaluar (Victor, 2026-12-04) ────────────────────────────────
@@ -608,24 +715,25 @@ class _CoachScreenState extends State<CoachScreen> {
     ];
   }
 
-  /// Últimas 5 pruebas, con «Ver todas» y «Agregar».
+  /// Pruebas en Contenidos (Victor, 2026-12-05): tarjeta resumen y explicación.
   List<Widget> _pruebas(BuildContext context) {
     final todas = _pruebasL ?? [for (final x in (_d?['pruebas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
-    final l = todas.where((x) => x['activa'] != false).toList().reversed.take(5).toList();
-    final nombres = {for (final j in _jugadorxs) '${j['username']}': '${j['nombre']}'};
-    // Individuales (para algunas personas): se dice para quién (QA 2026-12-03).
-    String detalle(Map<String, dynamic> x) {
-      final quienes = [for (final u in (x['personas'] as List? ?? const [])) nombres['$u'] ?? '$u'];
-      final unidad = '${x['unidad'] ?? ''}'.isEmpty ? 'Prueba' : 'En ${x['unidad']}';
-      if (quienes.isEmpty) return unidad;
-      final para = quienes.length <= 2 ? quienes.join(' y ') : '${quienes.take(2).join(', ')} y ${quienes.length - 2} más';
-      return '$unidad · Individual: $para';
-    }
-
+    final activas = todas.where((x) => x['activa'] != false).toList().reversed.toList();
+    final individuales = activas.where((x) => (x['personas'] as List? ?? const []).isNotEmpty).length;
     void abrir() => _abrir(PruebasCoachScreen(sesion: s, jugadorxs: _jugadorxs));
     return [
-      _encabezadoSeccion(context, 'PRUEBAS', alVer: abrir, alAgregar: abrir),
-      if (l.isEmpty)
+      _tituloSeccion(context, 'PRUEBAS'),
+      const BannerAyuda(
+        clave: 'ayuda.pruebas',
+        titulo: '¿Qué es una prueba?',
+        texto: 'Una medición que se repite para ver el progreso: tiempos, vueltas, repeticiones o lo que quieras medir.',
+        pasos: [
+          (Icons.timer_outlined, 'La creas con su unidad (segundos, vueltas…) y si es para todo el equipo o para algunas personas.'),
+          (Icons.play_circle_outline_rounded, 'En un entrenamiento la tomas en vivo y anotas la marca de cada persona.'),
+          (Icons.show_chart_rounded, 'Cada persona ve sus marcas y cómo mejora en Mi progreso.'),
+        ],
+      ),
+      if (activas.isEmpty)
         TarjetaCrear(
           icono: Icons.timer_rounded,
           seccion: 'entrenamientos',
@@ -635,48 +743,16 @@ class _CoachScreenState extends State<CoachScreen> {
           alTocar: abrir,
         )
       else
-        for (final x in l)
-          _filaSeccion(
-            context,
-            (x['personas'] as List? ?? const []).isEmpty ? Icons.timer_outlined : Icons.person_outline_rounded,
-            '${x['nombre'] ?? ''}',
-            detalle(x),
-            abrir,
-          ),
+        _tarjetaResumen(
+          context,
+          titulo: '${activas.length} ${activas.length == 1 ? 'prueba' : 'pruebas'}',
+          detalle: individuales == 0 ? 'Para todo el equipo' : '$individuales ${individuales == 1 ? 'individual' : 'individuales'}',
+          etiquetas: [for (final x in activas) '${x['nombre'] ?? ''}'],
+          boton: 'Ver y tomar pruebas',
+          alTocar: abrir,
+        ),
     ];
   }
-
-  Widget _encabezadoSeccion(BuildContext context, String t, {required VoidCallback alVer, required VoidCallback alAgregar}) => Padding(
-    padding: const EdgeInsets.fromLTRB(2, 14, 0, 4),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            t,
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: context.pivot.textoSecundario),
-          ),
-        ),
-        TextButton(onPressed: alVer, child: const Text('Ver todas')),
-        TextButton.icon(onPressed: alAgregar, icon: const Icon(Icons.add_rounded, size: 18), label: const Text('Agregar')),
-      ],
-    ),
-  );
-
-  Widget _filaSeccion(BuildContext context, IconData i, String titulo, String sub, VoidCallback alTocar) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Material(
-      color: context.pivot.tarjeta,
-      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        leading: Icon(i, color: context.pivot.marcaTexto),
-        title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: sub.isEmpty ? null : Text(sub),
-        trailing: const Icon(Icons.chevron_right_rounded),
-        onTap: alTocar,
-      ),
-    ),
-  );
 
   /// Herramientas, con nombres que dicen qué hacen (Victor, 2026-11-26).
   Widget _atajos(BuildContext context) {

@@ -38,6 +38,12 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
   - Escrituras encolables (`_encolable`: coachGuardar evaluar/nota/plan/nivel, coachPruebas marca, socialAnotarComida, socialQuitarAporte, socialParticipar, socialAnotarTraer, socialQuitarTraer, socialMensaje): sin red van a `ColaOffline` (vía `api.encolarSinRed`, que pone EventosRepo) y devuelven `{exito: true, enCola: true}`. La cola sube con `post(..., sinCola: true)`.
   - Avatares con `cached_network_image`: se ven sin conexión.
   - El calendario ya se guardaba (`eventos.cache`) y Asistiré/No asistiré ya iban a la cola. Liga y Perfil siguen necesitando conexión.
+- Progreso (2026-12-05):
+  - Contenidos: Habilidades y Pruebas son una tarjeta resumen (`_tarjetaResumen`: número, detalle, etiquetas de texto y enlace), sin un ícono por fila.
+  - Desplegables «¿Qué son las habilidades?», «¿Qué es una prueba?» y, en Evaluar, «¿Cómo se evalúa?».
+  - Agregar al equipo técnico abre con `SubAjustes.abrir` (antes la pantalla se ponía gris un momento).
+  - Habilidades: solo la lista; se quitó «Marcar habilidades» (`_MarcarPersonas` y sus pantallas), que se hace desde Evaluar. Todo se gestiona ahí mismo: flechas para ordenar los grupos principales, menú para renombrar o borrar, y subgrupos y habilidades que se agregan escribiendo dentro del grupo.
+  - Servidor: `coachGuardar` con `renombrarSubgrupo` y `quitarSubgrupo` (apaga sus habilidades). `quitarNivel` con `forzar` apaga sus habilidades y las pasa al primer nivel que queda.
 - Fiestas (2026-12-05):
   - «¿Dudas? Pregúntales» y «Encargadxs» ahora dicen «Organizan» (tarjeta, barra, asistente y «A cargo de …»).
   - El detalle del evento arma todo desde el inicio (`scrollCacheExtent` grande): «Invita a alguien» y los atajos de la fiesta no hacían nada si `SocialEnEvento` no se había dibujado.

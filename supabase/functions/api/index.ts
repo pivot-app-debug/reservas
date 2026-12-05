@@ -7446,9 +7446,25 @@ async function coachGuardar(params: Record<string, any>): Promise<Record<string,
     const clave = String(params.clave ?? '');
     const nv = await _nivelesLiga();
     if (nv.length <= 1) return { exito: false, error: 'Tiene que quedar al menos un nivel.' };
-    const { count } = await supabase.from('coach_habilidades').select('id', { count: 'exact', head: true }).eq('nivel', clave);
-    if (count) return { exito: false, error: 'Ese nivel tiene habilidades. Muévelas a otro nivel primero.' };
+    const { count } = await supabase.from('coach_habilidades').select('id', { count: 'exact', head: true }).eq('nivel', clave).eq('activa', true);
+    // Borrar un grupo principal con habilidades (Victor, 2026-12-05): se apagan
+    // (su historial se conserva) y pasan al primer nivel que queda.
+    if (count && params.forzar !== true && params.forzar !== 'true') return { exito: false, error: 'Ese grupo tiene habilidades.', conHabilidades: count };
+    const destino = nv.find((n: any) => n.clave !== clave)?.clave;
+    await supabase.from('coach_habilidades').update({ activa: false, nivel: destino }).eq('nivel', clave);
     await supabase.from('coach_niveles').delete().eq('clave', clave);
+  } else if (accion === 'renombrarSubgrupo' || accion === 'quitarSubgrupo') {
+    // Subgrupos desde la lista (Victor, 2026-12-05). Un subgrupo es la
+    // categoría de sus habilidades: se renombra en todas o se apagan todas.
+    const nivel = String(params.nivel ?? ''), de = String(params.de ?? '').trim();
+    if (!de) return { exito: false, error: 'Falta el subgrupo.' };
+    if (accion === 'renombrarSubgrupo') {
+      const a = String(params.a ?? '').trim().slice(0, 60);
+      if (!a) return { exito: false, error: 'Escribe el nuevo nombre.' };
+      await supabase.from('coach_habilidades').update({ categoria: a }).eq('nivel', nivel).eq('categoria', de);
+    } else {
+      await supabase.from('coach_habilidades').update({ activa: false }).eq('nivel', nivel).eq('categoria', de);
+    }
   } else if (accion === 'ordenNiveles') {
     let claves: string[] = [];
     try { claves = JSON.parse(String(params.claves ?? '[]')).map(String); } catch { claves = []; }

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../ajustes/componentes.dart' show SubAjustes;
 import '../core/tema.dart';
 import '../equipo/funciones_tecnicas.dart';
 import '../eventos/widgets_comunes.dart' show AvatarPersona;
@@ -48,11 +49,9 @@ class _EquipoTecnicoSeccionState extends State<EquipoTecnicoSeccion> {
   }
 
   Future<void> _sumar() async {
-    final elegida = await Navigator.of(context).push<Map<String, dynamic>>(
-      MaterialPageRoute(
-        builder: (_) => NombrarCoachScreen(sesion: s, coaches: _l ?? const []),
-      ),
-    );
+    // Con la misma transición de las subsecciones (Victor, 2026-12-05: la
+    // pantalla se ponía gris un momento).
+    final elegida = await SubAjustes.abrir<Map<String, dynamic>>(context, NombrarCoachScreen(sesion: s, coaches: _l ?? const []));
     if (elegida == null || !mounted) return;
     final eq = await elegirEquiposCoach(context, s, const []);
     if (eq == null) return;
