@@ -44,10 +44,7 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
   - `PivotEstilos.tituloSeccion`: 59 títulos hechos a mano lo usan ahora. `TituloSeccion` es el alias de `EncabezadoSeccion`, sin ícono.
   - Asistentes: `EncabezadoPasos` en `core/asistente.dart` («Paso N de M» con barra) lo usan `Asistente` (eventos, fiestas, cursos, tareas, inventario…) y Crear liga. Todos pasan de paso con `Movimiento.pasoAsistente`.
   - `TarjetaSocial` (fiestas) pone el título afuera, en mayúsculas chicas, y la tarjeta solo con el contenido, como Liga. Los títulos sueltos de eventos y fiestas usan `PivotEstilos.tituloSeccion`.
-- Liga (2026-12-05):
-  - La portada ya no tiene la grilla de 4 atajos ni el engranaje: una pastilla «Más sobre la liga» (`_pastillaMas`) abre `_MasSobreLaLiga`, con los bloques Cómo funciona (Reglas), La liga hoy (Finanzas si tiene acceso, Inventario) y Dónde hablamos (Grupos y redes).
-  - Quien es Pivot ve lo mismo con un lápiz y el bloque «Para Pivots › Ajustes de la liga».
-  - El tour de Liga se ajustó a esto.
+- Liga (2026-12-05): «Más sobre la liga» es un desplegable más de la lista, como los equipos (`_kLiga` en `_seccion`, cerrado por defecto). Adentro tiene las mini secciones (`GrillaAtajos`): Comunicación, Finanzas o Inventario, Reglas y, para Pivots, «Ajustes de la liga». Se quitaron el engranaje de la barra y la pantalla aparte.
 - Novedades (2026-12-05): `EncabezadoSeccion` ya no lleva ícono (texto chico en mayúsculas, como Progreso y Liga) y los próximos eventos muestran un bloque con el día y el número en vez de un ícono.
 - Crear liga (2026-12-05):
   - Los pasos cambian con `SharedAxisTransition` (primero sale uno y después entra el otro; antes se encimaban).
