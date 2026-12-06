@@ -22,7 +22,7 @@ Cada pieza vive en un solo lugar. Cambiarla ahí la cambia en toda la app. El im
 | Pieza | Componente | Cuándo |
 |---|---|---|
 | Título de sección | `TituloSeccion` (alias de `EncabezadoSeccion`) | Encima de cada bloque. Texto chico en mayúsculas, sin ícono, fuera de la tarjeta. Puede llevar un número a la derecha. |
-| Sección desplegable | `SeccionDesplegable` (`core/desplegable.dart`) | Igual a los equipos de Liga. Para agrupar contenidos que no hace falta ver todos juntos (Habilidades, Pruebas, Cursos). Las explicaciones van adentro. |
+| Sección desplegable | `SeccionDesplegable` (`core/desplegable.dart`) | Igual a los equipos de Liga. Para agrupar contenidos que no hace falta ver todos juntos (Habilidades, Pruebas, Cursos). Con `grupo` e `id`, siempre hay una abierta y al abrir otra se cierra la anterior. Regla: dentro de un desplegable, la explicación no es otro desplegable sino el botón (i) del título (`info`), que abre `mostrarInfo`. |
 | Pregunta plegable | `PreguntaPlegable` (`liga/perfil_liga.dart`) | Pregunta con la respuesta elegida debajo; al tocarla se abren las opciones. Al responder se cierra y abre la siguiente. Perfil de la liga y asistente de crear liga (textos en futuro). |
 | Guardar cambios | `BotonGuardarCambios` + `ProtegerCambios` (`core/cambios_sin_guardar.dart`) | En pantallas que se guardan con botón: «Guardar» aparece abajo solo con cambios, y al volver atrás pregunta «Hay cambios sin guardar». Ya en Perfil de la liga; el resto se pasa en el QA. |
 | Bloque de filas | `GrupoAjustes` + `FilaAjuste` | Listas de opciones o de datos que se tocan (como en Mi perfil). Filas separadas por línea fina. |

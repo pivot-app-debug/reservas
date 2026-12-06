@@ -215,6 +215,9 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
 
     // Cursos como desplegable, igual que Habilidades y Pruebas (Victor, 2026-12-05).
     return SeccionDesplegable(
+      grupo: contenidosAbierto,
+      id: 'cursos',
+      info: QueEsUnCurso.info(persona: !s.esAdmin),
       titulo: 'Cursos',
       cantidad: l.isEmpty ? null : l.length,
       accion: s.esAdmin && l.isNotEmpty
@@ -223,8 +226,6 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
       hijo: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          QueEsUnCurso(persona: !s.esAdmin),
-          const SizedBox(height: 8),
           if (l.isEmpty && s.esAdmin)
             TarjetaCrear(
               icono: Icons.school_rounded,
@@ -363,11 +364,14 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
           ),
           // Contenidos: además de Habilidades y Pruebas, Cursos y Reglamento.
           contenidosArriba: [
-            if (Deporte.esDerby)
+            if (Deporte.esDerby) ...[
               KeyedSubtree(
                 key: ClavesTour.progresoReglamento,
                 child: TarjetaReglamento(sesion: s),
               ),
+              // Margen antes del primer desplegable (Victor, 2026-12-05).
+              const SizedBox(height: 16),
+            ],
           ],
           contenidosExtra: [KeyedSubtree(key: ClavesTour.progresoCursos, child: _carrusel(context))],
           herramienta: _herramienta,

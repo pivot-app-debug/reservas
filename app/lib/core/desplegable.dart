@@ -7,28 +7,83 @@ import 'tema.dart';
 /// «Más sobre la liga») para usar en cualquier pantalla. Título a la
 /// izquierda, número opcional, flecha que gira y contenido que se pliega.
 /// Ver DISENO.md.
+///
+/// Con [grupo] e [id] funciona como en Liga: siempre hay una abierta y al
+/// abrir otra se cierra la anterior (Victor, 2026-12-05). [info] pone un
+/// botón (i) que abre la explicación en una ventana: dentro de un desplegable
+/// la ayuda no es otro desplegable.
 class SeccionDesplegable extends StatefulWidget {
-  const SeccionDesplegable({super.key, required this.titulo, required this.hijo, this.cantidad, this.abierta = false, this.accion});
+  const SeccionDesplegable({
+    super.key,
+    required this.titulo,
+    required this.hijo,
+    this.cantidad,
+    this.abierta = false,
+    this.accion,
+    this.grupo,
+    this.id,
+    this.info,
+  });
   final String titulo;
   final Widget hijo;
   final int? cantidad;
 
-  /// Si empieza abierta.
+  /// Si empieza abierta (sin [grupo]).
   final bool abierta;
 
   /// Botón opcional a la derecha del título (por ejemplo «Crear»).
   final Widget? accion;
+
+  /// Grupo de desplegables con una sola abierta, y la clave de esta.
+  final ValueNotifier<String>? grupo;
+  final String? id;
+
+  /// Explicación (título y texto) que se abre con el botón (i).
+  final (String, String)? info;
 
   @override
   State<SeccionDesplegable> createState() => _SeccionDesplegableState();
 }
 
 class _SeccionDesplegableState extends State<SeccionDesplegable> {
-  late bool _abierta = widget.abierta;
+  late bool _propia = widget.abierta;
+
+  bool get _abierta => widget.grupo == null ? _propia : widget.grupo!.value == widget.id;
+
+  void _tocar() {
+    final g = widget.grupo;
+    if (g == null) return setState(() => _propia = !_propia);
+    // En grupo siempre queda una abierta: tocar la abierta no la cierra.
+    if (g.value != widget.id) g.value = widget.id!;
+  }
+
+  void _cambio() => setState(() {});
+
+  @override
+  void initState() {
+    super.initState();
+    widget.grupo?.addListener(_cambio);
+  }
+
+  @override
+  void didUpdateWidget(SeccionDesplegable viejo) {
+    super.didUpdateWidget(viejo);
+    if (viejo.grupo != widget.grupo) {
+      viejo.grupo?.removeListener(_cambio);
+      widget.grupo?.addListener(_cambio);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.grupo?.removeListener(_cambio);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
+    final info = widget.info;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Column(
@@ -46,7 +101,7 @@ class _SeccionDesplegableState extends State<SeccionDesplegable> {
               type: MaterialType.transparency,
               child: InkWell(
                 borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                onTap: () => setState(() => _abierta = !_abierta),
+                onTap: _tocar,
                 child: SizedBox(
                   height: 48,
                   child: Padding(
@@ -71,6 +126,13 @@ class _SeccionDesplegableState extends State<SeccionDesplegable> {
                           ),
                         ],
                         const Spacer(),
+                        if (info != null)
+                          IconButton(
+                            tooltip: info.$1,
+                            visualDensity: VisualDensity.compact,
+                            icon: Icon(Icons.info_outline_rounded, color: p.textoSecundario),
+                            onPressed: () => mostrarInfo(context, info.$1, info.$2),
+                          ),
                         ?widget.accion,
                         AnimatedRotation(
                           turns: _abierta ? 0.5 : 0,
@@ -84,14 +146,42 @@ class _SeccionDesplegableState extends State<SeccionDesplegable> {
               ),
             ),
           ),
-          AnimatedSize(
+          // Se pliega con el contenido a la vista, también al cerrar (antes el
+          // contenido desaparecía de golpe y solo se achicaba el espacio).
+          AnimatedSwitcher(
             duration: Movimiento.largo,
-            curve: Movimiento.curva,
-            alignment: Alignment.topCenter,
-            child: _abierta ? Padding(padding: const EdgeInsets.only(top: 8), child: widget.hijo) : const SizedBox(width: double.infinity),
+            switchInCurve: Movimiento.curva,
+            switchOutCurve: Movimiento.curvaSalida,
+            transitionBuilder: Movimiento.plegable,
+            layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
+            child: _abierta
+                ? Padding(key: const ValueKey('abierta'), padding: const EdgeInsets.only(top: 8), child: widget.hijo)
+                : const SizedBox(key: ValueKey('cerrada'), width: double.infinity),
           ),
         ],
       ),
     );
   }
 }
+
+/// Ventana con una explicación, con fundido y escala como el resto de la app.
+/// Es la ayuda que va dentro de un desplegable (botón (i)).
+Future<void> mostrarInfo(BuildContext context, String titulo, String texto) => showGeneralDialog<void>(
+  context: context,
+  barrierDismissible: true,
+  barrierLabel: 'Cerrar',
+  transitionDuration: Movimiento.medio,
+  transitionBuilder: (_, a, _, hijo) => FadeTransition(
+    opacity: CurvedAnimation(parent: a, curve: Movimiento.curva),
+    child: ScaleTransition(
+      scale: Tween(begin: 0.94, end: 1.0).animate(CurvedAnimation(parent: a, curve: Movimiento.curva)),
+      child: hijo,
+    ),
+  ),
+  pageBuilder: (d, _, _) => AlertDialog(
+    icon: const Icon(Icons.info_outline_rounded),
+    title: Text(titulo),
+    content: SingleChildScrollView(child: Text(texto, style: const TextStyle(height: 1.45))),
+    actions: [FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Entendido'))],
+  ),
+);

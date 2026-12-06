@@ -718,6 +718,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       if (_avanzado && _armarEntrenamientos == true) await CrearEventoScreen.pedirEntrenamientos();
       if (_perfilCompleto) await CompletarPerfil.pedir();
       if (!_avanzado) await SugerenciaReglas.marcarPendiente();
+      if (_validar(_Paso.herramientas) != null) await marcarPerfilLigaPendiente(true);
       if (!mounted) return;
       await Navigator.of(context).pushReplacement(
         PageRouteBuilder(

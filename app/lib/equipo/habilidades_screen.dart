@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ajustes/componentes.dart' show SubAjustes;
 
@@ -73,11 +74,17 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   List<Map<String, dynamic>>? _l;
   final Set<String> _abiertos = {};
 
-  /// Campo abierto para escribir: «hab:nivel:subgrupo», «sub:nivel» o «nivel».
+  /// Campo abierto para escribir: «hab:nivel\u0001subgrupo», «sub:nivel» o «nivel».
   String? _escribiendo;
   final _campo = TextEditingController();
-  final _campo2 = TextEditingController();
+  final _foco = FocusNode();
   bool _ocupado = false;
+
+  /// Subgrupos creados sin habilidades todavía (Victor, 2026-12-05). El
+  /// servidor guarda el subgrupo en cada habilidad, así que hasta tener la
+  /// primera quedan en el teléfono.
+  Map<String, List<String>> _vacios = {};
+  static const _claveVacios = 'habilidades_subgrupos_vacios';
 
   Sesion get s => widget.sesion;
 
@@ -93,13 +100,45 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   void initState() {
     super.initState();
     _cargar();
+    _leerVacios();
+    _foco.addListener(() {
+      // Al salir del campo: si hay texto se guarda, si no se cierra.
+      // Se espera un momento: al pasar a otro campo el foco sale y vuelve.
+      if (_foco.hasFocus || _escribiendo == null) return;
+      final k = _escribiendo;
+      Future<void>.delayed(const Duration(milliseconds: 200), () {
+        if (mounted && !_foco.hasFocus && _escribiendo == k) _enviar(cerrar: true);
+      });
+    });
   }
 
   @override
   void dispose() {
     _campo.dispose();
-    _campo2.dispose();
+    _foco.dispose();
     super.dispose();
+  }
+
+  Future<void> _leerVacios() async {
+    try {
+      final pr = await SharedPreferences.getInstance();
+      final m = jsonDecode(pr.getString(_claveVacios) ?? '{}') as Map;
+      final v = {
+        for (final e in m.entries) '${e.key}': ([for (final x in (e.value as List)) '$x']),
+      };
+      if (mounted) setState(() => _vacios = v);
+    } catch (_) {}
+  }
+
+  Future<void> _guardarVacios() async {
+    try {
+      final pr = await SharedPreferences.getInstance();
+      await pr.setString(_claveVacios, jsonEncode(_vacios));
+    } catch (_) {}
+  }
+
+  void _quitarVacio(String nivel, String sub) {
+    if (_vacios[nivel]?.remove(sub) ?? false) _guardarVacios();
   }
 
   Future<void> _cargar() async {
@@ -149,28 +188,72 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   void _escribir(String? clave) => setState(() {
     _escribiendo = clave;
     _campo.clear();
-    _campo2.clear();
   });
 
-  Future<void> _guardarEscrito() async {
+  /// Guarda lo escrito (Enter o salir del campo). Las habilidades dejan el
+  /// campo abierto para seguir sumando; un subgrupo nuevo pasa directo a su
+  /// primera habilidad. Sin texto, el campo se cierra.
+  Future<void> _enviar({bool cerrar = false}) async {
     final k = _escribiendo;
     final t = _campo.text.trim();
-    if (k == null || t.isEmpty) return;
+    if (k == null) return;
+    if (t.isEmpty) return _escribir(null);
     if (k == 'nivel') {
-      if (await _hacer({'accion': 'guardarNivel', 'clave': '', 'nombre': t}, ok: 'Grupo principal agregado')) _escribir(null);
+      _escribir(null);
+      await _hacer({'accion': 'guardarNivel', 'clave': '', 'nombre': t});
     } else if (k.startsWith('sub:')) {
       final nivel = k.substring(4);
-      final primera = _campo2.text.trim();
-      if (primera.isEmpty) return;
-      if (await _hacer({'accion': 'habilidad', 'id': '', 'categoria': t, 'nombre': primera, 'nivel': nivel}, ok: 'Subgrupo agregado')) _escribir(null);
+      setState(() {
+        final l = _vacios[nivel] ??= [];
+        if (!l.contains(t)) l.add(t);
+        _abiertos.add(nivel);
+      });
+      _guardarVacios();
+      _escribir(cerrar ? null : 'hab:$nivel\u0001$t');
     } else if (k.startsWith('hab:')) {
       final partes = k.substring(4).split('\u0001');
+      _campo.clear();
+      if (cerrar) _escribir(null);
       if (await _hacer({'accion': 'habilidad', 'id': '', 'categoria': partes[1], 'nombre': t, 'nivel': partes[0]})) {
-        // Queda abierto para seguir sumando.
-        _campo.clear();
+        _quitarVacio(partes[0], partes[1]);
       }
     }
   }
+
+  /// Arrastrar una habilidad a otro subgrupo (o a otro grupo).
+  Future<void> _mover(Map<String, dynamic> h, String nivel, String sub) async {
+    if ('${h['nivel'] ?? NivelesCoach.primero}' == nivel && '${h['categoria']}' == sub) return;
+    if (await _hacer({
+      'accion': 'habilidad',
+      'id': h['id'],
+      'nombre': h['nombre'],
+      'categoria': sub,
+      'nivel': nivel,
+      'activa': true,
+    }, ok: '«${h['nombre']}» pasó a $sub')) {
+      _quitarVacio(nivel, sub);
+    }
+  }
+
+  /// Campo para escribir sin botones: Enter guarda, salir guarda o cierra.
+  Widget _campoRapido(String pista) => Padding(
+    padding: const EdgeInsets.only(top: 4, bottom: 6),
+    child: TextField(
+      controller: _campo,
+      focusNode: _foco,
+      autofocus: true,
+      textCapitalization: TextCapitalization.sentences,
+      textInputAction: TextInputAction.done,
+      onEditingComplete: () {}, // no suelta el teclado al guardar
+      onSubmitted: (_) => _enviar(),
+      decoration: InputDecoration(hintText: pista, isDense: true),
+    ),
+  );
+
+  Widget _botonAnadir(String texto, VoidCallback f) => Align(
+    alignment: Alignment.centerLeft,
+    child: TextButton.icon(onPressed: f, icon: const Icon(Icons.add_rounded), label: Text(texto)),
+  );
 
   Future<String?> _pedirNombre(String titulo, String actual) async {
     final c = TextEditingController(text: actual);
@@ -244,6 +327,11 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   }
 
   Future<void> _menuSubgrupo(String nivel, String sub, int n) async {
+    if (n == 0) {
+      // Subgrupo sin habilidades todavía: solo está en el teléfono.
+      setState(() => _quitarVacio(nivel, sub));
+      return;
+    }
     final op = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -270,47 +358,6 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     }
   }
 
-  Widget _campoEscritura({required String pista, String? pista2, required String boton}) {
-    final p = context.pivot;
-    return Padding(
-      padding: const EdgeInsets.only(top: 6, bottom: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            controller: _campo,
-            autofocus: true,
-            textCapitalization: TextCapitalization.sentences,
-            textInputAction: pista2 == null ? TextInputAction.done : TextInputAction.next,
-            onSubmitted: pista2 == null ? (_) => _guardarEscrito() : null,
-            decoration: InputDecoration(hintText: pista, isDense: true),
-          ),
-          if (pista2 != null) ...[
-            const SizedBox(height: 8),
-            TextField(
-              controller: _campo2,
-              textCapitalization: TextCapitalization.sentences,
-              onSubmitted: (_) => _guardarEscrito(),
-              decoration: InputDecoration(hintText: pista2, isDense: true),
-            ),
-          ],
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton(
-                onPressed: () => _escribir(null),
-                child: Text('Listo', style: TextStyle(color: p.textoSecundario)),
-              ),
-              const SizedBox(width: 6),
-              FilledButton(onPressed: _ocupado ? null : _guardarEscrito, child: Text(boton)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
@@ -325,10 +372,87 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     }
 
     final niveles = NivelesCoach.lista;
+    Widget habilidad(Map<String, dynamic> h) {
+      final fila = Padding(
+        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 2),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text('${h['nombre']}', style: TextStyle(fontSize: 15, color: p.texto)),
+            ),
+            Icon(Icons.drag_indicator_rounded, size: 18, color: p.textoSecundario.withValues(alpha: 0.6)),
+          ],
+        ),
+      );
+      // Mantener presionada para arrastrarla a otro subgrupo (Victor, 2026-12-05).
+      return LongPressDraggable<Map<String, dynamic>>(
+        data: h,
+        feedback: Material(
+          color: p.tarjeta,
+          elevation: 6,
+          borderRadius: BorderRadius.circular(PivotRadios.chip),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Text(
+              '${h['nombre']}',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.texto),
+            ),
+          ),
+        ),
+        childWhenDragging: Opacity(opacity: 0.35, child: fila),
+        child: InkWell(borderRadius: BorderRadius.circular(PivotRadios.chip), onTap: () => editar(h), child: fila),
+      );
+    }
+
+    Widget subgrupo(String nivel, String sub, List<Map<String, dynamic>> habs) {
+      final clave = 'hab:$nivel\u0001$sub';
+      return DragTarget<Map<String, dynamic>>(
+        onWillAcceptWithDetails: (d) => '${d.data['nivel'] ?? NivelesCoach.primero}' != nivel || '${d.data['categoria']}' != sub,
+        onAcceptWithDetails: (d) => _mover(d.data, nivel, sub),
+        builder: (context, candidatos, _) => AnimatedContainer(
+          duration: Movimiento.corto,
+          margin: const EdgeInsets.only(bottom: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          decoration: BoxDecoration(color: candidatos.isNotEmpty ? p.suave : Colors.transparent, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: Text(sub.toUpperCase(), style: PivotEstilos.tituloSeccion(p))),
+                  IconButton(
+                    tooltip: 'Añadir habilidad',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _escribir(clave),
+                    icon: const Icon(Icons.add_rounded, size: 20),
+                  ),
+                  IconButton(
+                    tooltip: habs.isEmpty ? 'Quitar' : 'Opciones',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _menuSubgrupo(nivel, sub, habs.length),
+                    icon: Icon(habs.isEmpty ? Icons.close_rounded : Icons.more_horiz_rounded, size: 20),
+                  ),
+                ],
+              ),
+              for (final h in habs) habilidad(h),
+              AnimatedSize(
+                duration: Movimiento.corto,
+                curve: Movimiento.curva,
+                child: _escribiendo == clave ? _campoRapido('Nueva habilidad en $sub') : const SizedBox(width: double.infinity),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     Widget nivelCard(int idx, NivelCoach nv) {
       final nivel = nv.clave;
       final g = porGrupo(nivel);
       final n = g.values.fold<int>(0, (a, x) => a + x.length);
+      for (final v in _vacios[nivel] ?? const <String>[]) {
+        g.putIfAbsent(v, () => []);
+      }
       final abierto = _abiertos.contains(nivel);
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
@@ -353,14 +477,10 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                               nv.nombre,
                               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
                             ),
-                            Text(
-                              '$n ${n == 1 ? 'habilidad' : 'habilidades'} · ${g.length} ${g.length == 1 ? 'subgrupo' : 'subgrupos'}',
-                              style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
-                            ),
+                            Text('$n ${n == 1 ? 'habilidad' : 'habilidades'}', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
                           ],
                         ),
                       ),
-                      // Ordenar aquí mismo (Victor, 2026-12-05).
                       IconButton(
                         tooltip: 'Subir',
                         visualDensity: VisualDensity.compact,
@@ -383,69 +503,27 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                   ),
                 ),
               ),
-              AnimatedSize(
+              AnimatedSwitcher(
                 duration: Movimiento.medio,
-                curve: Movimiento.curva,
-                alignment: Alignment.topCenter,
+                switchInCurve: Movimiento.curva,
+                switchOutCurve: Movimiento.curvaSalida,
+                transitionBuilder: Movimiento.plegable,
+                layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
                 child: !abierto
-                    ? const SizedBox(width: double.infinity)
+                    ? const SizedBox(key: ValueKey('c'), width: double.infinity)
                     : Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 8, 10),
+                        key: const ValueKey('a'),
+                        padding: const EdgeInsets.fromLTRB(10, 0, 8, 10),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            if (g.isEmpty)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 4),
-                                child: Text('Todavía no hay habilidades aquí.', style: TextStyle(color: p.textoSecundario)),
-                              ),
-                            for (final e in g.entries) ...[
-                              Row(
-                                children: [
-                                  Expanded(child: Text(e.key.toUpperCase(), style: PivotEstilos.tituloSeccion(p))),
-                                  IconButton(
-                                    tooltip: 'Agregar habilidad',
-                                    visualDensity: VisualDensity.compact,
-                                    onPressed: () => _escribir('hab:$nivel\u0001${e.key}'),
-                                    icon: const Icon(Icons.add_rounded, size: 20),
-                                  ),
-                                  IconButton(
-                                    tooltip: 'Opciones del subgrupo',
-                                    visualDensity: VisualDensity.compact,
-                                    onPressed: () => _menuSubgrupo(nivel, e.key, e.value.length),
-                                    icon: const Icon(Icons.more_horiz_rounded, size: 20),
-                                  ),
-                                ],
-                              ),
-                              for (final h in e.value)
-                                InkWell(
-                                  borderRadius: BorderRadius.circular(PivotRadios.chip),
-                                  onTap: () => editar(h),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 2),
-                                    child: Text('${h['nombre']}', style: TextStyle(fontSize: 15, color: p.texto)),
-                                  ),
-                                ),
-                              AnimatedSize(
-                                duration: Movimiento.corto,
-                                child: _escribiendo == 'hab:$nivel\u0001${e.key}'
-                                    ? _campoEscritura(pista: 'Nueva habilidad en ${e.key}', boton: 'Agregar')
-                                    : const SizedBox(width: double.infinity),
-                              ),
-                              const SizedBox(height: 6),
-                            ],
+                            for (final e in g.entries) subgrupo(nivel, e.key, e.value),
                             AnimatedSize(
                               duration: Movimiento.corto,
+                              curve: Movimiento.curva,
                               child: _escribiendo == 'sub:$nivel'
-                                  ? _campoEscritura(pista: 'Nombre del subgrupo', pista2: 'Su primera habilidad', boton: 'Crear subgrupo')
-                                  : Align(
-                                      alignment: Alignment.centerLeft,
-                                      child: TextButton.icon(
-                                        onPressed: () => _escribir('sub:$nivel'),
-                                        icon: const Icon(Icons.add_rounded),
-                                        label: const Text('Subgrupo'),
-                                      ),
-                                    ),
+                                  ? Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: _campoRapido('Nombre del subgrupo'))
+                                  : _botonAnadir('Añadir subgrupo', () => _escribir('sub:$nivel')),
                             ),
                           ],
                         ),
@@ -457,30 +535,21 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
       );
     }
 
+    // Sin texto de introducción ni botones de guardar: se escribe y listo (Victor, 2026-12-05).
     return ListView(
       padding: EdgeInsets.fromLTRB(16, altoBarra(context) + 8, 16, 96 + MediaQuery.paddingOf(context).bottom),
       children: [
-        Text(
-          'Grupos principales (los niveles), subgrupos y habilidades. Toca una habilidad para editarla. Borrar algo no borra lo que cada persona ya logró.',
-          style: TextStyle(fontSize: 14, height: 1.35, color: p.textoSecundario),
-        ),
-        const SizedBox(height: 12),
         for (final (i, nv) in niveles.indexed) nivelCard(i, nv),
         AnimatedSize(
           duration: Movimiento.corto,
+          curve: Movimiento.curva,
           child: _escribiendo == 'nivel'
               ? Material(
                   color: p.tarjeta,
                   borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
-                    child: _campoEscritura(pista: 'Nombre del grupo principal', boton: 'Agregar'),
-                  ),
+                  child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4), child: _campoRapido('Nombre del grupo')),
                 )
-              : Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(onPressed: () => _escribir('nivel'), icon: const Icon(Icons.add_rounded), label: const Text('Grupo principal')),
-                ),
+              : _botonAnadir('Añadir grupo', () => _escribir('nivel')),
         ),
       ],
     );

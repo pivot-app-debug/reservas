@@ -9,7 +9,6 @@ import '../core/config_liga.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
 import '../core/moneda.dart';
-import '../core/selector_plazo.dart';
 import 'recompensas_screen.dart' show textoRecompensa;
 import '../core/movimiento.dart';
 
@@ -29,7 +28,10 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
   static const _porDefecto = 15; // igual que el servidor cuando no hay fecha guardada
   ConfigLiga get c => widget.config;
   late final bool _sinGuardar = c.cuotaVenceDia < 1 || c.cuotaVenceDia > 28;
-  late int _dia = _sinGuardar ? _porDefecto : c.cuotaVenceDia, _gracia = c.cuotaGraciaDias;
+  late int _dia = _sinGuardar ? _porDefecto : c.cuotaVenceDia;
+
+  /// Sin días de margen: el recargo se aplica apenas pasa la fecha límite (Victor, 2026-12-05).
+  static const _gracia = 0;
   late bool _conRecargo = c.cuotaRecargo > 0;
   // Recargo nuevo en porcentaje por defecto (Victor, 2026-11-16); el guardado se respeta.
   late bool _porcentaje = c.cuotaRecargo > 0 ? c.recargoPorcentaje : true, _mensual = c.recargoMensual;
@@ -255,15 +257,6 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
                               ),
                             ),
                             const SizedBox(height: 16),
-                            _Etiqueta('Días de margen después de la fecha límite'),
-                            SelectorNumero(
-                              valor: _gracia,
-                              min: 0,
-                              max: 20,
-                              etiqueta: _gracia == 1 ? 'día' : 'días',
-                              alCambiar: (v) => setState(() => _gracia = v.toInt()),
-                            ),
-                            const SizedBox(height: 8),
                           ],
                         ),
                 ),

@@ -106,6 +106,17 @@ class Curso {
 class QueEsUnCurso extends StatelessWidget {
   const QueEsUnCurso({super.key, this.persona = false});
   final bool persona;
+
+  /// Para el botón (i) del desplegable Cursos (Victor, 2026-12-05).
+  static (String, String) info({required bool persona}) => (
+    '¿Qué es un curso?',
+    persona
+        ? 'Un grupo de clases para aprender o mejorar tus habilidades, con su propio precio. Algunos están abiertos a toda la liga y otros solo para ciertos equipos o personas.\n\n'
+              'Te inscribes aquí y, si tiene precio, pagas con los medios de la liga. Sus clases aparecen en tu calendario. Si tiene evaluación, ves tu resultado aquí y las habilidades aprobadas quedan en tu ficha deportiva.'
+        : 'Un grupo de clases con inscripción, para quienes empiezan o para practicar algo más avanzado. Cada clase tiene sus temas y, al final, puede haber una evaluación.\n\n'
+              'Eliges las clases y cada una aparece en el calendario. Le pones precio y, si quieres, un cupo; las personas se inscriben desde el + del calendario. Si tiene evaluación, ese día evalúas a cada persona en los temas de las clases.',
+  );
+
   // Colapsable y recordado (Victor, 2026-11-20).
   @override
   Widget build(BuildContext context) => BannerAyuda(

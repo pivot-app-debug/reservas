@@ -396,6 +396,7 @@ class _PerfilLigaScreenState extends State<PerfilLigaScreen> {
         if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo guardar el pago al equipo técnico.'}');
       }
       m.showSnackBar(const SnackBar(content: Text('Perfil de la liga guardado.')));
+      await marcarPerfilLigaPendiente(false);
       if (!mounted) return;
       // Se reconstruye antes de salir para que no pregunte por cambios sin guardar.
       setState(() => _inicial = jsonEncode(_x.json()));
@@ -451,15 +452,26 @@ class _PerfilLigaScreenState extends State<PerfilLigaScreen> {
   }
 }
 
-/// Si la liga todavía no respondió el perfil, a un Pivot se lo recuerda una
-/// ventana cada 7 días al abrir Liga (Victor, 2026-12-05).
+/// El perfil quedó sin responder al crear la liga (modo rápido). Se guarda en
+/// el teléfono: las ligas que ya existían no lo tienen, así que no se les
+/// pregunta (Victor, 2026-12-05).
+const _clavePendiente = 'perfil_liga_pendiente';
+
+Future<void> marcarPerfilLigaPendiente(bool pendiente) async {
+  try {
+    final pr = await SharedPreferences.getInstance();
+    pendiente ? await pr.setBool(_clavePendiente, true) : await pr.remove(_clavePendiente);
+  } catch (_) {}
+}
+
+/// Si el perfil quedó pendiente, a un Pivot se lo recuerda una ventana cada
+/// 7 días al abrir Liga.
 Future<void> recordarPerfilLiga(BuildContext context, Sesion s) async {
   if (!s.esAdmin || s.adminToken == null) return;
-  final r = ConfigLiga.de(s).reglas;
-  if (r.isEmpty || (r.containsKey('finanzasActiva') && r.containsKey('personalPagaCuota'))) return;
   const clave = 'perfil_liga_recordado';
   try {
     final pr = await SharedPreferences.getInstance();
+    if (pr.getBool(_clavePendiente) != true) return;
     final ultima = DateTime.tryParse(pr.getString(clave) ?? '');
     if (ultima != null && DateTime.now().difference(ultima).inDays < 7) return;
     await pr.setString(clave, DateTime.now().toIso8601String());
@@ -467,9 +479,20 @@ Future<void> recordarPerfilLiga(BuildContext context, Sesion s) async {
     return;
   }
   if (!context.mounted) return;
-  final responder = await showDialog<bool>(
+  // Entra con fundido y escala, como el resto de la app.
+  final responder = await showGeneralDialog<bool>(
     context: context,
-    builder: (d) => AlertDialog(
+    barrierDismissible: true,
+    barrierLabel: 'Cerrar',
+    transitionDuration: Movimiento.medio,
+    transitionBuilder: (_, a, _, hijo) => FadeTransition(
+      opacity: CurvedAnimation(parent: a, curve: Movimiento.curva),
+      child: ScaleTransition(
+        scale: Tween(begin: 0.94, end: 1.0).animate(CurvedAnimation(parent: a, curve: Movimiento.curva)),
+        child: hijo,
+      ),
+    ),
+    pageBuilder: (d, _, _) => AlertDialog(
       icon: const Icon(Icons.quiz_outlined),
       title: const Text('Personaliza tu liga'),
       content: const Text('Responde tres preguntas simples y Pivot muestra solo lo que tu liga usa. Toma un minuto.'),

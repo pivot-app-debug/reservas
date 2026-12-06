@@ -73,6 +73,22 @@ String errorCoach(Object e) => e is ApiException ? e.message : 'No se pudo carga
 /// herramientas con nombres claros. Sin cursos (viven en Cursos) ni "Ajustes
 /// de coach". Es la pestaña Entrenamiento de la bandeja ([embebida]) y lo que
 /// abre Liga → Coaches para quien es coach.
+/// Contenidos de Progreso: qué desplegable está abierto. Siempre hay uno
+/// (Habilidades al empezar) y al abrir otro se cierra el anterior (Victor, 2026-12-05).
+final contenidosAbierto = ValueNotifier<String>('habilidades');
+
+const infoHabilidades = (
+  '¿Qué son las habilidades?',
+  'La lista de lo que se aprende en la liga, ordenada en grupos y niveles. Cada persona va logrando habilidades y así sube de nivel.\n\n'
+      'Se arman en grupos dentro de cada nivel. El equipo técnico marca cuáles logra cada persona desde Evaluar, y cada persona ve en Mi progreso cuánto le falta para completar su nivel.',
+);
+
+const infoPruebas = (
+  '¿Qué es una prueba?',
+  'Una medición que se repite para ver el progreso: tiempos, vueltas, repeticiones o lo que quieras medir.\n\n'
+      'La creas con su unidad (segundos, vueltas) y eliges quiénes participan. En un entrenamiento la empiezas y anotas la marca de cada persona. Cada persona ve sus marcas y cómo mejora en Mi progreso.',
+);
+
 class CoachScreen extends StatefulWidget {
   const CoachScreen({
     super.key,
@@ -287,10 +303,16 @@ class _CoachScreenState extends State<CoachScreen> {
                             children: [
                               // Desplegables como en Liga (Victor, 2026-12-05).
                               SeccionDesplegable(
+                                grupo: contenidosAbierto,
+                                id: 'habilidades',
+                                info: infoHabilidades,
                                 titulo: 'Habilidades',
                                 hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _habilidades(context)),
                               ),
                               SeccionDesplegable(
+                                grupo: contenidosAbierto,
+                                id: 'pruebas',
+                                info: infoPruebas,
                                 titulo: 'Pruebas',
                                 hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _pruebas(context)),
                               ),
@@ -323,10 +345,16 @@ class _CoachScreenState extends State<CoachScreen> {
                         children: [
                           // Desplegables como en Liga (Victor, 2026-12-05).
                           SeccionDesplegable(
+                            grupo: contenidosAbierto,
+                            id: 'habilidades',
+                            info: infoHabilidades,
                             titulo: 'Habilidades',
                             hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _habilidades(context)),
                           ),
                           SeccionDesplegable(
+                            grupo: contenidosAbierto,
+                            id: 'pruebas',
+                            info: infoPruebas,
                             titulo: 'Pruebas',
                             hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _pruebas(context)),
                           ),
@@ -478,16 +506,6 @@ class _CoachScreenState extends State<CoachScreen> {
     }
     void abrir({bool nueva = false}) => _abrir(HabilidadesEquipoScreen(sesion: s, lista: true, nueva: nueva));
     return [
-      const BannerAyuda(
-        clave: 'ayuda.habilidades',
-        titulo: '¿Qué son las habilidades?',
-        texto: 'La lista de lo que se aprende en la liga, ordenada en grupos y niveles. Cada persona va logrando habilidades y así sube de nivel.',
-        pasos: [
-          (Icons.account_tree_outlined, 'Se arman en grupos (y subgrupos) dentro de cada nivel.'),
-          (Icons.fact_check_outlined, 'El equipo técnico marca cuáles logra cada persona desde Evaluar.'),
-          (Icons.trending_up_rounded, 'Cada persona ve en Mi progreso cuánto le falta para completar su nivel.'),
-        ],
-      ),
       if (habs.isEmpty)
         TarjetaCrear(
           icono: Icons.military_tech_rounded,
@@ -755,16 +773,6 @@ class _CoachScreenState extends State<CoachScreen> {
     final individuales = activas.where((x) => (x['personas'] as List? ?? const []).isNotEmpty).length;
     void abrir() => _abrir(PruebasCoachScreen(sesion: s, jugadorxs: _jugadorxs));
     return [
-      const BannerAyuda(
-        clave: 'ayuda.pruebas',
-        titulo: '¿Qué es una prueba?',
-        texto: 'Una medición que se repite para ver el progreso: tiempos, vueltas, repeticiones o lo que quieras medir.',
-        pasos: [
-          (Icons.timer_outlined, 'La creas con su unidad (segundos, vueltas…) y si es para todo el equipo o para algunas personas.'),
-          (Icons.play_circle_outline_rounded, 'En un entrenamiento la tomas en vivo y anotas la marca de cada persona.'),
-          (Icons.show_chart_rounded, 'Cada persona ve sus marcas y cómo mejora en Mi progreso.'),
-        ],
-      ),
       if (activas.isEmpty)
         TarjetaCrear(
           icono: Icons.timer_rounded,
