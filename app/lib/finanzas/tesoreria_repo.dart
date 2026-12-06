@@ -33,6 +33,13 @@ const categoriasTesoreria = {
   'otro': 'Otro',
 };
 
+/// Categorías que tienen sentido para un ingreso (Victor, 2026-12-05): sin
+/// cobros como comisiones, pago al equipo técnico, alquiler o viajes.
+const categoriasIngreso = ['cuota', 'clase', 'merch', 'evento', 'equipamiento', 'prestamo', 'abono', 'donacion', 'otro'];
+
+/// Y para un gasto: sin cuotas ni clases.
+const categoriasGasto = ['equipamiento', 'alquiler', 'viaje', 'prestamo', 'coaches', 'comision', 'merch', 'evento', 'otro'];
+
 // 'deuna' es la clave guardada de las billeteras virtuales (sin marcas en pantalla).
 const tiposCuenta = {'efectivo': 'Efectivo', 'deuna': 'Billetera virtual', 'banco': 'Cuenta bancaria', 'otro': 'Otra'};
 

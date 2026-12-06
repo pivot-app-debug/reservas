@@ -119,7 +119,7 @@ const entradasLiga = [
     dentro: 'cobros',
   ),
   // Dentro de Tesorería.
-  EntradaAjuste('cuotas', 'Cuotas del mes', 'Finanzas', 'quién pagó mensualidad desglose debe mes pagos', dentro: 'tesoreria'),
+  EntradaAjuste('cuotas', 'Registro de pago de cuotas', 'Finanzas', 'quién pagó mensualidad desglose debe mes pagos', dentro: 'tesoreria'),
   EntradaAjuste('saldos', 'Saldos de personas', 'Finanzas', 'deudas préstamos a favor debe', dentro: 'tesoreria'),
   EntradaAjuste('pagoCoaches', 'Pago al equipo técnico', 'Finanzas', 'coach entrenadorx entrenador porcentaje 25 pagar sueldo le debe', dentro: 'tesoreria'),
   EntradaAjuste('cobrosBanco', 'Cobros del banco', 'Finanzas', 'mantenimiento comisión banco sms notificación cargo mensual programado', dentro: 'tesoreria'),

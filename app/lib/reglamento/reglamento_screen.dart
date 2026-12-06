@@ -392,13 +392,22 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
               alignment: WrapAlignment.end,
               children: [
                 TextButton(onPressed: () => ReglamentoRepo.marcarVisto(s), child: const Text('Ya lo revisé')),
+                // Antes no mostraba nada mientras leía o si fallaba (Victor, 2026-12-05).
                 TextButton(
                   onPressed: () async {
                     final m = ScaffoldMessenger.of(context);
-                    final txt = await ReglamentoRepo.actualizarAhora(s);
-                    m.showSnackBar(SnackBar(content: Text(txt)));
+                    m.showSnackBar(const SnackBar(content: Text('Leyendo el documento del reglamento…'), duration: Duration(seconds: 30)));
+                    String txt;
+                    try {
+                      txt = await ReglamentoRepo.actualizarAhora(s);
+                    } catch (_) {
+                      txt = 'No se pudo leer el documento. Revisa tu conexión e inténtalo de nuevo.';
+                    }
+                    m
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(SnackBar(content: Text(txt)));
                   },
-                  child: const Text('Leer el documento ahora'),
+                  child: const Text('Actualizar desde el documento'),
                 ),
               ],
             ),

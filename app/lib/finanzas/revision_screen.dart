@@ -108,7 +108,7 @@ class _RevisionTesoreriaScreenState extends State<RevisionTesoreriaScreen> {
                   Text(
                     (r['total'] as num? ?? 0) == 0
                         ? 'Todo cuadra: no hay pagos sin registrar, duplicados ni deudas pendientes de revisar.'
-                        : 'Esto no cuadra en Tesorería. Revísalo y corrígelo desde Movimientos o Cuotas del mes.',
+                        : 'Esto no cuadra en Tesorería. Revísalo y corrígelo desde Movimientos o Registro de pago de cuotas.',
                     style: TextStyle(fontSize: 13.5, color: p.textoSecundario),
                   ),
                   const SizedBox(height: 12),

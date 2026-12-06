@@ -573,7 +573,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
     Widget atajo(IconData i, String t, VoidCallback f) => Padding(
       padding: const EdgeInsets.only(top: 8),
       child: OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44), alignment: Alignment.centerLeft),
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), alignment: Alignment.centerLeft),
         onPressed: f,
         icon: Icon(i),
         label: Text(t),

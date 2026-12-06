@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ajustes/componentes.dart' show SubAjustes;
 import '../core/api.dart';
@@ -7,6 +8,8 @@ import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'reglas_screen.dart';
+import '../eventos/anticipada_screen.dart';
+import '../eventos/eventos_repo.dart';
 import '../core/movimiento.dart';
 
 /// Reglas de la liga en tarjetas (Victor, 2026-12-04; claude/reglas-en-tarjetas.md):
@@ -24,6 +27,26 @@ class ReglasLigaScreen extends StatefulWidget {
 class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
   List<Map<String, dynamic>>? _t;
   List<Map<String, dynamic>> _sugerencias = const [];
+
+  /// Sugerencias que la persona descartó, guardadas en el teléfono (Victor, 2026-12-05).
+  Set<String> _descartadas = {};
+  static const _claveDescartadas = 'reglas_sugerencias_descartadas';
+
+  Future<void> _leerDescartadas() async {
+    try {
+      final pr = await SharedPreferences.getInstance();
+      if (mounted) setState(() => _descartadas = (pr.getStringList(_claveDescartadas) ?? const []).toSet());
+    } catch (_) {}
+  }
+
+  Future<void> _descartar(String texto) async {
+    setState(() => _descartadas = {..._descartadas, texto});
+    try {
+      final pr = await SharedPreferences.getInstance();
+      await pr.setStringList(_claveDescartadas, _descartadas.toList());
+    } catch (_) {}
+  }
+
   List<Map<String, dynamic>> _usadas = const [];
   String _mesPasado = '';
   String _busca = '';
@@ -63,6 +86,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
   void initState() {
     super.initState();
     _cargar();
+    _leerDescartadas();
   }
 
   Future<void> _cargar() async {
@@ -173,6 +197,19 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
                             if (_gestiona) _bloque(context, 'EN LA LIGA', _lineas(t['liga']), destacado: true),
                             _bloque(context, 'EN CADA EQUIPO', _lineas(t['equipos'])),
                             if (t['noAplica'] != null) _bloque(context, 'TU CASO', ['${t['noAplica']}']) else _bloque(context, 'TU CASO', _lineas(t['tuyo'])),
+                            // Atajo a la acción recomendada (Victor, 2026-12-05).
+                            if (_icono(id) == Icons.flight_takeoff_rounded) // la tarjeta de ausencias
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: FilledButton.tonalIcon(
+                                    onPressed: () => SubAjustes.abrir<void>(context, AnticipadaScreen(repo: EventosRepo(s))),
+                                    icon: const Icon(Icons.event_available_outlined),
+                                    label: const Text('Asistencia anticipada'),
+                                  ),
+                                ),
+                              ),
                             if (_gestiona)
                               Align(
                                 alignment: Alignment.centerLeft,
@@ -292,12 +329,9 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
                         const SizedBox(height: 16),
                       ],
                       // Sugerencias según cómo está armada la liga (2026-12-04).
-                      if (_gestiona && _busca.trim().isEmpty && _sugerencias.isNotEmpty) ...[
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-                          child: Text('SUGERENCIAS PARA TU LIGA', style: PivotEstilos.tituloSeccion(context.pivot)),
-                        ),
-                        for (final x in _sugerencias)
+                      // Sin encabezado y descartables (Victor, 2026-12-05).
+                      if (_gestiona && _busca.trim().isEmpty && _sugerencias.any((x) => !_descartadas.contains('${x['texto']}'))) ...[
+                        for (final x in _sugerencias.where((x) => !_descartadas.contains('${x['texto']}')))
                           Padding(
                             padding: const EdgeInsets.only(bottom: 10),
                             child: Material(
@@ -308,7 +342,11 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
                                 contentPadding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
                                 leading: Icon(Icons.lightbulb_outline_rounded, color: context.pivot.sobreSuave),
                                 title: Text('${x['texto']}', style: TextStyle(height: 1.4, color: context.pivot.sobreSuave)),
-                                trailing: Icon(Icons.chevron_right_rounded, color: context.pivot.sobreSuave),
+                                trailing: IconButton(
+                                  tooltip: 'Descartar',
+                                  icon: Icon(Icons.close_rounded, color: context.pivot.sobreSuave),
+                                  onPressed: () => _descartar('${x['texto']}'),
+                                ),
                                 onTap: () => SubAjustes.abrir<void>(context, ReglasScreen(sesion: s)).then((_) => _cargar()),
                               ),
                             ),

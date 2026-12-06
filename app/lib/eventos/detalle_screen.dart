@@ -919,7 +919,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                 return Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                     onPressed: () => _kSocial.currentState?.abrirInvitados(),
                     icon: const Icon(Icons.person_add_alt_1_outlined),
                     label: Text(n == 0 ? 'Invita a alguien' : 'Tus invitadxs ($n de ${e.maxInvitados})'),

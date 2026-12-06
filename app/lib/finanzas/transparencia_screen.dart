@@ -157,7 +157,7 @@ class _TransparenciaScreenState extends State<TransparenciaScreen> {
             ),
             const SizedBox(height: 6),
             _linea(p, 'Ingresos', (c['ingresos'] as num?) ?? 0),
-            _linea(p, 'Egresos', (c['egresos'] as num?) ?? 0),
+            _linea(p, 'Gastos', (c['egresos'] as num?) ?? 0),
             _linea(p, 'Resultado del año', (c['resultado'] as num?) ?? 0, fuerte: true),
             _linea(p, 'Saldo al 31 de diciembre', (c['saldoFinal'] as num?) ?? 0, fuerte: true),
             if (((c['categorias'] as Map?) ?? const {}).isNotEmpty) ...[
@@ -177,7 +177,7 @@ class _TransparenciaScreenState extends State<TransparenciaScreen> {
           ),
           const SizedBox(height: 6),
           _linea(p, 'Ingresos', (meses[k]['ingresos'] as num?) ?? 0),
-          _linea(p, 'Egresos', (meses[k]['egresos'] as num?) ?? 0),
+          _linea(p, 'Gastos', (meses[k]['egresos'] as num?) ?? 0),
           ..._gastos(p, (meses[k]['gastos'] as Map?) ?? const {}),
         ]),
     ];

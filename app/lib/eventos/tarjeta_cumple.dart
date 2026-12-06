@@ -203,7 +203,7 @@ class _MensajeGrupoState extends State<_MensajeGrupo> {
         final grupos = r.enlaces.where((e) => e.red == 'whatsapp' && e.url.isNotEmpty).toList();
         final numero = _numeroPrivado();
         final estilo = FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(40),
+          minimumSize: const Size.fromHeight(48),
           backgroundColor: context.pivot.suave,
           foregroundColor: context.pivot.sobreSuave,
         );

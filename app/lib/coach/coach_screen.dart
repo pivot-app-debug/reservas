@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../core/banner_ayuda.dart';
+import '../core/desplegable.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/services.dart';
@@ -281,7 +282,20 @@ class _CoachScreenState extends State<CoachScreen> {
                         ...widget.contenidosArriba,
                         KeyedSubtree(
                           key: ClavesTour.progresoHabilidades,
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [..._habilidades(context), ..._pruebas(context)]),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // Desplegables como en Liga (Victor, 2026-12-05).
+                              SeccionDesplegable(
+                                titulo: 'Habilidades',
+                                hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _habilidades(context)),
+                              ),
+                              SeccionDesplegable(
+                                titulo: 'Pruebas',
+                                hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _pruebas(context)),
+                              ),
+                            ],
+                          ),
                         ),
                         ...widget.contenidosExtra,
                       ]),
@@ -304,7 +318,20 @@ class _CoachScreenState extends State<CoachScreen> {
                   if (widget.encabezado != null)
                     KeyedSubtree(
                       key: ClavesTour.progresoHabilidades,
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [..._habilidades(context), ..._pruebas(context)]),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Desplegables como en Liga (Victor, 2026-12-05).
+                          SeccionDesplegable(
+                            titulo: 'Habilidades',
+                            hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _habilidades(context)),
+                          ),
+                          SeccionDesplegable(
+                            titulo: 'Pruebas',
+                            hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _pruebas(context)),
+                          ),
+                        ],
+                      ),
                     ),
                   ..._sinFecha(context),
                 ]);
@@ -451,7 +478,6 @@ class _CoachScreenState extends State<CoachScreen> {
     }
     void abrir({bool nueva = false}) => _abrir(HabilidadesEquipoScreen(sesion: s, lista: true, nueva: nueva));
     return [
-      _tituloSeccion(context, 'HABILIDADES'),
       const BannerAyuda(
         clave: 'ayuda.habilidades',
         titulo: '¿Qué son las habilidades?',
@@ -482,11 +508,6 @@ class _CoachScreenState extends State<CoachScreen> {
         ),
     ];
   }
-
-  Widget _tituloSeccion(BuildContext context, String t) => Padding(
-    padding: const EdgeInsets.fromLTRB(2, 18, 0, 8),
-    child: Text(t, style: PivotEstilos.tituloSeccion(context.pivot)),
-  );
 
   /// Tarjeta tocable con un resumen: número grande, detalle, etiquetas de
   /// texto (sin íconos) y un enlace al final.
@@ -560,6 +581,18 @@ class _CoachScreenState extends State<CoachScreen> {
   String? _fNivel, _fEquipo;
   bool _fVienen = false;
 
+  /// ¿La persona está aprendiendo [nivel]? Es decir, su nivel es el anterior.
+  bool _aprendiendo(Map<String, dynamic> x, String nivel) {
+    final claves = NivelesCoach.lista.map((n) => n.clave).toList();
+    final i = claves.indexOf(nivel);
+    if (i < 0) return false;
+    var actual = '${x['nivel'] ?? 'sin'}';
+    if (actual == 'basicas') actual = 'basica';
+    if (actual == 'avanzadas') actual = 'avanzada';
+    final j = claves.indexOf(actual); // 'sin' o desconocido = -1
+    return j == i - 1;
+  }
+
   int _diasDesde(Map<String, dynamic> x) {
     final f = DateTime.tryParse('${x['ultimaEvaluacion'] ?? ''}');
     return f == null ? 9999 : Fechas.diasEntre(f, Fechas.hoy());
@@ -573,7 +606,9 @@ class _CoachScreenState extends State<CoachScreen> {
     final p = context.pivot;
     final todas = _jugadorxs.where((x) => x['estado'] == 'Activx' || x['estado'] == null).toList();
     final filtradas = todas.where((x) {
-      if (_fNivel != null && x['nivel'] != _fNivel) return false;
+      // El nivel de una persona es el último que domina: para evaluar «Habilidades
+      // básicas» se sugiere a quien todavía está aprendiéndolas (Victor, 2026-12-05).
+      if (_fNivel != null && !_aprendiendo(x, _fNivel!)) return false;
       if (_fEquipo != null && x['equipo'] != _fEquipo) return false;
       if (_fVienen && ((x['asistencias30'] as num?) ?? 0) < 4) return false;
       return true;
@@ -720,7 +755,6 @@ class _CoachScreenState extends State<CoachScreen> {
     final individuales = activas.where((x) => (x['personas'] as List? ?? const []).isNotEmpty).length;
     void abrir() => _abrir(PruebasCoachScreen(sesion: s, jugadorxs: _jugadorxs));
     return [
-      _tituloSeccion(context, 'PRUEBAS'),
       const BannerAyuda(
         clave: 'ayuda.pruebas',
         titulo: '¿Qué es una prueba?',

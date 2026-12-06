@@ -358,7 +358,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
               child: FilledButton.tonalIcon(
                 onPressed: () => _registrar('egreso'),
                 icon: const Icon(Icons.remove_circle_outline_rounded),
-                label: const Text('Egreso'),
+                label: const Text('Gasto'),
               ),
             ),
           ],
@@ -690,7 +690,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
         child: _fila(
           context,
           Icons.receipt_long_outlined,
-          'Cuotas del mes',
+          'Registro de pago de cuotas',
           'Quién pagó, cuánto, cuándo y con qué medio',
           () => _abrir(CuotasMesScreen(repo: repo)),
         ),
@@ -714,7 +714,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
           context,
           Icons.account_balance_outlined,
           'Cobros del banco',
-          'Mantenimiento, SMS y comisiones que se registran solos cada mes',
+          'Cobros de mantenimiento del banco, recurrentes o de una vez',
           () => _abrir(
             CobrosProgramadosScreen(
               repo: repo,
@@ -748,7 +748,9 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
           child: SwitchListTile(
             secondary: Icon(Icons.visibility_outlined, color: p.marcaTexto),
             title: const Text('Transparencia', style: TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: const Text('El equipo ve totales y en qué se gasta. Nunca pagos ni deudas de otras personas.'),
+            subtitle: const Text(
+              'Al activarla, todo el equipo puede ver los movimientos de la liga. Los datos personales ligados a personas nunca se muestran; esos solo los ven Pivots.',
+            ),
             value: r['transparencia'] == true,
             onChanged: (v) => _hacer(() => repo.accion('transparencia', {'activa': v}), v ? 'El equipo ya ve los totales' : 'Solo Pivots ven Finanzas'),
           ),
@@ -1106,7 +1108,10 @@ class _MovimientoScreenState extends State<MovimientoScreen> {
                   runSpacing: 8,
                   children: [
                     for (final e in categoriasTesoreria.entries)
-                      ChoiceChip(label: Text(e.value), selected: _categoria == e.key, onSelected: (_) => setState(() => _categoria = e.key)),
+                      if (widget.tipo == 'ingreso'
+                          ? categoriasIngreso.contains(e.key)
+                          : (widget.tipo == 'egreso' ? categoriasGasto.contains(e.key) : true) || e.key == _categoria)
+                        ChoiceChip(label: Text(e.value), selected: _categoria == e.key, onSelected: (_) => setState(() => _categoria = e.key)),
                   ],
                 ),
               ],
@@ -1280,7 +1285,7 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
           [
             const ['Concepto', 'Monto'],
             ['Ingresos', (t['ingresos'] as num?) ?? 0],
-            ['Egresos', (t['egresos'] as num?) ?? 0],
+            ['Gastos', (t['egresos'] as num?) ?? 0],
             ['Diferencia', ((t['ingresos'] as num?) ?? 0) - ((t['egresos'] as num?) ?? 0)],
           ],
           anchos: const [20, 14],
@@ -1789,6 +1794,42 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
     _cargar();
   }
 
+  Future<void> _elegirMes() async {
+    var anio = _mes.year;
+    final elegido = await showDialog<DateTime>(
+      context: context,
+      builder: (d) => StatefulBuilder(
+        builder: (d, set) => AlertDialog(
+          title: Row(
+            children: [
+              IconButton(tooltip: 'Año anterior', onPressed: () => set(() => anio--), icon: const Icon(Icons.chevron_left_rounded)),
+              Expanded(child: Text('$anio', textAlign: TextAlign.center)),
+              IconButton(tooltip: 'Año siguiente', onPressed: () => set(() => anio++), icon: const Icon(Icons.chevron_right_rounded)),
+            ],
+          ),
+          content: SizedBox(
+            width: 300,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (var m = 1; m <= 12; m++)
+                  ChoiceChip(
+                    label: Text(Fechas.mes(DateTime(anio, m)).substring(0, 3)),
+                    selected: _mes.year == anio && _mes.month == m,
+                    onSelected: (_) => Navigator.pop(d, DateTime(anio, m)),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (elegido == null) return;
+    _mes = elegido;
+    _cargar();
+  }
+
   static const _grupos = [
     ('pagado', 'Pagaron'),
     ('en_revision', 'En revisión'),
@@ -1829,7 +1870,7 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         flexibleSpace: const Vidrio(child: SizedBox.expand()),
-        title: const Text('Cuotas del mes'),
+        title: const Text('Registro de pago de cuotas'),
       ),
       body: Column(
         children: [
@@ -1838,11 +1879,24 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
             child: Row(
               children: [
                 IconButton(tooltip: 'Mes anterior', onPressed: () => _mover(-1), icon: const Icon(Icons.chevron_left_rounded)),
+                // Tocar el mes abre un selector de mes y año (Victor, 2026-12-05).
                 Expanded(
-                  child: Text(
-                    '${Fechas.mes(_mes)[0].toUpperCase()}${Fechas.mes(_mes).substring(1)} ${_mes.year}',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(PivotRadios.chip),
+                    onTap: _elegirMes,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            '${Fechas.mes(_mes)[0].toUpperCase()}${Fechas.mes(_mes).substring(1)} ${_mes.year}',
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                          ),
+                          const Icon(Icons.arrow_drop_down_rounded),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
                 IconButton(tooltip: 'Mes siguiente', onPressed: () => _mover(1), icon: const Icon(Icons.chevron_right_rounded)),

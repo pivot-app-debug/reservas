@@ -78,7 +78,7 @@ class _CobrosProgramadosScreenState extends State<CobrosProgramadosScreen> {
               TextField(
                 controller: nombre,
                 maxLength: 80,
-                decoration: const InputDecoration(labelText: 'Qué cobra el banco', hintText: 'Por ejemplo: Notificaciones SMS'),
+                decoration: const InputDecoration(labelText: 'Qué cobra el banco', hintText: 'Por ejemplo: mantenimiento de la cuenta'),
               ),
               TextField(
                 controller: monto,
@@ -204,7 +204,7 @@ class _CobrosProgramadosScreenState extends State<CobrosProgramadosScreen> {
                 const BannerAyuda(
                   clave: 'cobros_banco',
                   titulo: 'Para qué sirve',
-                  texto: 'El banco descuenta solo algunas cosas, como el mantenimiento o las notificaciones SMS. Anótalas aquí una vez y la app las registra cada mes, así la cuenta coincide con el estado de cuenta.',
+                  texto: 'Sirve para que los saldos no se descuadren: registra los cobros de mantenimiento del banco, los que se repiten cada mes o uno que viste una sola vez. Pivot registra los que se repiten cada mes por su cuenta.',
                   pasos: [
                     (Icons.receipt_long_outlined, 'Pon el monto total que aparece en el estado de cuenta, con IVA.'),
                     (Icons.history_rounded, 'Si el cobro viene de antes, elige desde qué mes: se registran también esos meses.'),

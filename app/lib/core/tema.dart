@@ -368,26 +368,30 @@ ThemeData construirTema(Brightness brillo) {
         (s) => fuente(12, s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500, s.contains(WidgetState.selected) ? p.texto : p.textoSecundario),
       ),
     ),
+    // Botones más altos y visibles en toda la app (Victor, 2026-12-05: se
+    // veían «aplastados»). Ver DISENO.md.
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(64, 40),
+        minimumSize: const Size(64, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         backgroundColor: p.marca,
         foregroundColor: p.sobreMarca,
         shape: const StadiumBorder(),
-        textStyle: fuente(13, FontWeight.w600),
+        textStyle: fuente(14.5, FontWeight.w700),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(64, 40),
+        minimumSize: const Size(64, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         foregroundColor: p.texto,
         side: BorderSide(color: p.borde),
         shape: const StadiumBorder(),
-        textStyle: fuente(13, FontWeight.w600),
+        textStyle: fuente(14.5, FontWeight.w700),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(foregroundColor: p.marcaTexto, textStyle: fuente(14, FontWeight.w600)),
+      style: TextButton.styleFrom(foregroundColor: p.marcaTexto, minimumSize: const Size(48, 44), textStyle: fuente(14.5, FontWeight.w700)),
     ),
     // Pestañas iguales en toda la app (Victor, 2026-12-05): las de Progreso.
     tabBarTheme: TabBarThemeData(

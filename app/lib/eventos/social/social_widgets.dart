@@ -643,7 +643,7 @@ class _AmigoSecretoTarjetaState extends State<AmigoSecretoTarjeta> {
         }
         contenido.add(
           OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
             onPressed: () => setState(() => _visible = !_visible),
             icon: Icon(_visible ? Icons.visibility_off_outlined : Icons.visibility_outlined),
             label: Text(_visible ? 'Ocultar' : 'Ver mi amigo secreto'),
@@ -1620,7 +1620,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
         if (e.asiste) ...[
           const SizedBox(height: 8),
           OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
             onPressed: t.alAgregar,
             icon: const Icon(Icons.add_rounded),
             label: const Text('Agregar algo'),

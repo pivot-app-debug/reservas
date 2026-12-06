@@ -6,6 +6,7 @@ library;
 export '../ajustes/componentes.dart' show GrupoAjustes, FilaAjuste, SubAjustes, abrirFormulario;
 export 'asistente.dart' show Asistente, EncabezadoPasos;
 export 'banner_ayuda.dart' show BannerAyuda;
+export 'desplegable.dart' show SeccionDesplegable;
 export 'encabezado_seccion.dart' show EncabezadoSeccion, TituloSeccion, TarjetaCrear;
 export 'movimiento.dart' show Movimiento;
 export 'tema.dart' show PivotPaleta, PivotRadios, PivotEstilos, BordesDifuminados;

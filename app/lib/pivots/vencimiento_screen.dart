@@ -239,6 +239,21 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
                               selected: {_mensual},
                               onSelectionChanged: (x) => setState(() => _mensual = x.first),
                             ),
+                            // Qué significa cada opción, justo debajo (Victor, 2026-12-05).
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: AnimatedSwitcher(
+                                duration: Movimiento.medio,
+                                transitionBuilder: Movimiento.fundido,
+                                child: Text(
+                                  _mensual
+                                      ? 'El recargo se suma otra vez por cada mes que pasa sin pagar.'
+                                      : 'El recargo se cobra una vez en cada pago atrasado. Si otro mes vuelve a pagar tarde, se cobra de nuevo.',
+                                  key: ValueKey(_mensual),
+                                  style: TextStyle(fontSize: 13, height: 1.35, color: context.pivot.textoSecundario),
+                                ),
+                              ),
+                            ),
                             const SizedBox(height: 16),
                             _Etiqueta('Días de margen después de la fecha límite'),
                             SelectorNumero(

@@ -21,6 +21,7 @@ import 'coach_screen.dart';
 import 'equipo_tecnico.dart';
 import 'mi_progreso_hero.dart';
 import 'niveles_coach.dart';
+import '../core/desplegable.dart';
 import '../core/movimiento.dart';
 
 /// Entreno en la barra de abajo (Victor, 2026-11-26; rediseño del
@@ -212,111 +213,108 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
       ].join(' · ').ifEmpty('Inscripciones abiertas');
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
-          child: Row(
-            children: [
-              Expanded(child: Text('CURSOS', style: PivotEstilos.tituloSeccion(p))),
-              // Cursos solo en la portada, sin subsección (QA 2026-11-28).
-              if (s.esAdmin && l.isNotEmpty)
-                TextButton.icon(onPressed: () => _directo('nuevo'), icon: const Icon(Icons.add_rounded, size: 18), label: const Text('Crear')),
-            ],
-          ),
-        ),
-        QueEsUnCurso(persona: !s.esAdmin),
-        const SizedBox(height: 8),
-        if (l.isEmpty && s.esAdmin)
-          TarjetaCrear(
-            icono: Icons.school_rounded,
-            seccion: 'entrenamientos',
-            titulo: 'Todavía no hay cursos',
-            texto: 'Arma el primero: sus clases quedan en el calendario.',
-            boton: 'Crear un curso',
-            alTocar: () => _directo('nuevo'),
-          )
-        else if (l.isEmpty)
-          Material(
-            color: p.tarjeta,
-            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-            child: ListTile(
-              leading: Icon(Icons.school_outlined, color: p.marcaTexto),
-              title: const Text('No hay cursos abiertos ahora'),
-              subtitle: const Text('Cuando abran uno para ti, aparece aquí.'),
-            ),
-          )
-        else
-          SizedBox(
-            height: 156,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: l.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 10),
-              itemBuilder: (context, i) {
-                final c = l[i];
-                return SizedBox(
-                  width: 220,
-                  child: Material(
-                    color: p.tarjeta,
-                    borderRadius: BorderRadius.circular(PivotRadios.tarjeta + 4),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      // Abre ese curso para inscribirse.
-                      onTap: () => s.esAdmin
-                          ? _directo('${c['id']}')
-                          : SubAjustes.abrir<void>(context, CursosAbiertosScreen(sesion: s, destacado: '${c['id']}')).then((_) => _cargar()),
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 38,
-                                  height: 38,
-                                  decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip)),
-                                  child: Icon(Symbols.school_rounded, color: sobre, fill: 1, size: 22),
-                                ),
-                                const Spacer(),
-                                if (nuevos.contains('${c['id']}'))
+    // Cursos como desplegable, igual que Habilidades y Pruebas (Victor, 2026-12-05).
+    return SeccionDesplegable(
+      titulo: 'Cursos',
+      cantidad: l.isEmpty ? null : l.length,
+      accion: s.esAdmin && l.isNotEmpty
+          ? TextButton.icon(onPressed: () => _directo('nuevo'), icon: const Icon(Icons.add_rounded, size: 18), label: const Text('Crear'))
+          : null,
+      hijo: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          QueEsUnCurso(persona: !s.esAdmin),
+          const SizedBox(height: 8),
+          if (l.isEmpty && s.esAdmin)
+            TarjetaCrear(
+              icono: Icons.school_rounded,
+              seccion: 'entrenamientos',
+              titulo: 'Todavía no hay cursos',
+              texto: 'Arma el primero: sus clases quedan en el calendario.',
+              boton: 'Crear un curso',
+              alTocar: () => _directo('nuevo'),
+            )
+          else if (l.isEmpty)
+            Material(
+              color: p.tarjeta,
+              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+              child: ListTile(
+                leading: Icon(Icons.school_outlined, color: p.marcaTexto),
+                title: const Text('No hay cursos abiertos ahora'),
+                subtitle: const Text('Cuando abran uno para ti, aparece aquí.'),
+              ),
+            )
+          else
+            SizedBox(
+              height: 156,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: l.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 10),
+                itemBuilder: (context, i) {
+                  final c = l[i];
+                  return SizedBox(
+                    width: 220,
+                    child: Material(
+                      color: p.tarjeta,
+                      borderRadius: BorderRadius.circular(PivotRadios.tarjeta + 4),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        // Abre ese curso para inscribirse.
+                        onTap: () => s.esAdmin
+                            ? _directo('${c['id']}')
+                            : SubAjustes.abrir<void>(context, CursosAbiertosScreen(sesion: s, destacado: '${c['id']}')).then((_) => _cargar()),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                    decoration: BoxDecoration(color: p.marca, borderRadius: BorderRadius.circular(PivotRadios.chip)),
-                                    child: Text(
-                                      'Nuevo',
-                                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: p.sobreMarca),
-                                    ),
+                                    width: 38,
+                                    height: 38,
+                                    decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                                    child: Icon(Symbols.school_rounded, color: sobre, fill: 1, size: 22),
                                   ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              '${c['nombre'] ?? 'Curso'}',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
-                            ),
-                            const Spacer(),
-                            Text(
-                              detalle(c),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
-                            ),
-                          ],
+                                  const Spacer(),
+                                  if (nuevos.contains('${c['id']}'))
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(color: p.marca, borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                                      child: Text(
+                                        'Nuevo',
+                                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: p.sobreMarca),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                '${c['nombre'] ?? 'Curso'}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
+                              ),
+                              const Spacer(),
+                              Text(
+                                detalle(c),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
-          ),
-        const SizedBox(height: 6),
-      ],
+          const SizedBox(height: 6),
+        ],
+      ),
     );
   }
 

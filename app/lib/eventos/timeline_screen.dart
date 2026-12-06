@@ -1967,7 +1967,7 @@ class _TarjetaEvento extends StatelessWidget {
                           ? Padding(
                               padding: const EdgeInsets.only(top: 12),
                               child: FilledButton.tonal(
-                                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(40), backgroundColor: p.suave, foregroundColor: p.sobreSuave),
+                                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48), backgroundColor: p.suave, foregroundColor: p.sobreSuave),
                                 onPressed: alAbrir,
                                 child: const Text('¿Vas a ir? Responde'),
                               ),
@@ -1979,13 +1979,13 @@ class _TarjetaEvento extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 12),
                         child: ev.enCurso
                             ? FilledButton.icon(
-                                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(42)),
+                                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                                 onPressed: () => _abrirTomarAsistencia(context),
                                 icon: const Icon(Icons.how_to_reg_rounded, size: 20),
                                 label: const Text('Tomar asistencia'),
                               )
                             : OutlinedButton.icon(
-                                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(40)),
+                                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                                 onPressed: () => _abrirTomarAsistencia(context),
                                 icon: const Icon(Icons.how_to_reg_outlined, size: 20),
                                 label: Text(ev.asistentes.isEmpty ? 'Tomar asistencia' : 'Editar asistencia'),

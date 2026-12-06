@@ -22,6 +22,7 @@ Cada pieza vive en un solo lugar. Cambiarla ahí la cambia en toda la app. El im
 | Pieza | Componente | Cuándo |
 |---|---|---|
 | Título de sección | `TituloSeccion` (alias de `EncabezadoSeccion`) | Encima de cada bloque. Texto chico en mayúsculas, sin ícono, fuera de la tarjeta. Puede llevar un número a la derecha. |
+| Sección desplegable | `SeccionDesplegable` (`core/desplegable.dart`) | Igual a los equipos de Liga. Para agrupar contenidos que no hace falta ver todos juntos (Habilidades, Pruebas, Cursos). Las explicaciones van adentro. |
 | Bloque de filas | `GrupoAjustes` + `FilaAjuste` | Listas de opciones o de datos que se tocan (como en Mi perfil). Filas separadas por línea fina. |
 | Tarjeta | `Card` (usa `cardTheme`) o `Material(color: p.tarjeta, borderRadius: PivotRadios.tarjeta)` | Contenido propio, como un resumen o un formulario corto. Sin sombra. |
 | Tarjeta resumen que abre algo | Número o título grande, detalle gris, etiquetas de texto y un enlace en rojo al final | Para los contenidos de Progreso (Habilidades, Pruebas). |
@@ -67,7 +68,7 @@ Nunca un corte brusco: todo cambio visible se anima.
 - **Secundario:** `OutlinedButton` o `TextButton`.
 - **Peligro:** se confirma con un diálogo antes de actuar.
 
-Las formas y tamaños están en el tema. No se les da forma propia.
+Las formas y tamaños están en el tema: 48 de alto, letra de 14,5 en negrita. No se les da forma ni alto propios.
 
 ## 7. Íconos
 

@@ -88,7 +88,7 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
         [
           const ['Concepto', 'Monto'],
           ['Ingresos', (r['ingresos'] as num?) ?? 0],
-          ['Egresos', (r['egresos'] as num?) ?? 0],
+          ['Gastos', (r['egresos'] as num?) ?? 0],
           ['Resultado del año', (r['resultado'] as num?) ?? 0],
           ['Saldo al 31 de diciembre', (r['saldoFinal'] as num?) ?? 0],
           for (final c in _lista('cuentas')) ['Cuenta: ${c['nombre']}', (c['saldo'] as num?) ?? 0],
@@ -98,7 +98,7 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
       HojaXlsx(
         'Por mes',
         [
-          const ['Mes', 'Ingresos', 'Egresos'],
+          const ['Mes', 'Ingresos', 'Gastos'],
           for (final k in meses.keys.toList()..sort()) [k, (meses[k]['ingresos'] as num?) ?? 0, (meses[k]['egresos'] as num?) ?? 0],
         ],
         anchos: const [12, 14, 14],
@@ -106,7 +106,7 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
       HojaXlsx(
         'Por categoría',
         [
-          const ['Categoría', 'Ingresos', 'Egresos'],
+          const ['Categoría', 'Ingresos', 'Gastos'],
           for (final k in cats.keys) [k, (cats[k]['ingresos'] as num?) ?? 0, (cats[k]['egresos'] as num?) ?? 0],
         ],
         anchos: const [24, 14, 14],
@@ -309,7 +309,7 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
     num n(String k) => (r[k] as num?) ?? 0;
     return [
       _fila(p, Icons.south_west_rounded, 'Ingresos', plata(n('ingresos'))),
-      _fila(p, Icons.north_east_rounded, 'Egresos', plata(n('egresos'))),
+      _fila(p, Icons.north_east_rounded, 'Gastos', plata(n('egresos'))),
       _fila(p, Icons.equalizer_rounded, 'Resultado del año', plata(n('resultado'))),
       _fila(p, Icons.account_balance_wallet_outlined, 'Saldo al 31 de diciembre', plata(n('saldoFinal'))),
       _texto(p, 'Si las cuentas de la liga son visibles para todo el equipo, este resumen también lo será (solo totales, sin datos de personas).'),
