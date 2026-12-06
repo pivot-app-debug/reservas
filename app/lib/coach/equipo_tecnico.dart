@@ -8,6 +8,7 @@ import '../equipo/funciones_tecnicas.dart';
 import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import '../sesion/sesion.dart';
 import 'coach_screen.dart' show NombrarCoachScreen, elegirEquiposCoach, errorCoach;
+import 'estadisticas_coach.dart';
 import 'mi_estimado.dart';
 import '../core/movimiento.dart';
 
@@ -301,6 +302,8 @@ class _PersonaTecnicaScreenState extends State<_PersonaTecnicaScreen> {
           // Lo que lleva este mes, solo si eres tú (antes en Mi perfil).
           if (propio && s.esCoach) ...[MiEstimado(sesion: s), const SizedBox(height: 12)],
           if (!pendiente) fila(Icons.groups_outlined, 'Equipos', equipos.isEmpty ? 'Todos los equipos' : equipos.join(', ')),
+          // Rendimiento como coach (Victor, 2026-12-06).
+          if (!pendiente) EstadisticasCoach(sesion: s, username: '${c['username']}'),
           // Sin «Funciones» (Victor, 2026-11-28): los roles ya se ven en Liga.
           const SizedBox(height: 16),
           if (pendiente && widget.pivot)
