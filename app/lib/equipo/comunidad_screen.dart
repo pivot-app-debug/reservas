@@ -277,6 +277,7 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
                 if (deGrupo.contains(e.red)) (i, e),
             ];
             final redes = [
+              ...grupos,
               for (final (i, e) in repo.enlaces.indexed)
                 if (!deGrupo.contains(e.red)) (i, e),
             ];
@@ -319,38 +320,9 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
                 else ...[
                   // Por tipo (Victor, 2026-12-06): grupos en filas grandes y redes
                   // como íconos redondos, en lugar de mosaicos mezclados.
-                  if (grupos.isNotEmpty)
-                    Material(
-                      color: p.tarjeta,
-                      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        children: [
-                          for (final (k, (i, e)) in grupos.indexed) ...[
-                            if (k > 0) Divider(height: 1, indent: 68, color: p.suave),
-                            ListTile(
-                              contentPadding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
-                              leading: _IconoRed(red: e.red, icono: e.icono),
-                              title: Text(
-                                e.nombre,
-                                style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
-                              ),
-                              subtitle: Text('${e.nombreRed} · grupo', style: TextStyle(color: p.textoSecundario)),
-                              trailing: repo.esPivot
-                                  ? IconButton(
-                                      tooltip: 'Opciones',
-                                      icon: const Icon(Icons.more_vert_rounded),
-                                      onPressed: _guardando ? null : () => _opciones(i),
-                                    )
-                                  : FilledButton.tonal(onPressed: () => abrirEnlace(context, e.url), child: Text(e.accion)),
-                              onTap: _guardando ? null : () => abrirEnlace(context, e.url),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
+                  // Grupos y redes juntos como íconos redondos, para que ocupen poco
+                  // (Victor, 2026-12-06); primero los grupos.
                   if (redes.isNotEmpty) ...[
-                    if (grupos.isNotEmpty) titulo('REDES'),
                     Wrap(
                       spacing: 14,
                       runSpacing: 14,
@@ -382,13 +354,13 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
                     if (repo.esPivot)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
-                        child: Text('Mantén presionada una red para editarla.', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+                        child: Text('Mantén presionado un grupo o una red para editarlo.', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
                       ),
                   ],
                 ],
                 // Lo de Pivots junto, en una tarjeta (Victor, 2026-12-06).
                 if (repo.esPivot) ...[
-                  titulo('PARA PIVOTS'),
+                  const SizedBox(height: 16),
                   Material(
                     color: p.tarjeta,
                     borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
@@ -409,7 +381,7 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
                       ],
                     ),
                   ),
-                  titulo('OTRAS LIGAS EN PIVOT'),
+                  const SizedBox(height: 16),
                   FilasDirectorio(sesion: repo.sesion),
                 ],
               ],

@@ -192,7 +192,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         if (mounted) recordarPerfilLiga(context, repo.sesion);
       });
     }
-    if (!_pivot) {
+    // También para Pivots (Victor, 2026-12-06): son parte del equipo.
+    {
       final inv = InventarioRepo(repo.sesion);
       inv
           .cargar()
@@ -463,7 +464,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
             ),
           // Tu equipamiento y «Solicitar equipamiento de emergencia», arriba de
           // todo para que siempre se vea (Victor, 2026-12-05).
-          if (!repo.hayFiltros && !_pivot && repo.sesion.datos.isNotEmpty && _reglaPrestamo != null)
+          if (!repo.hayFiltros && repo.sesion.datos.isNotEmpty && _reglaPrestamo != null)
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
