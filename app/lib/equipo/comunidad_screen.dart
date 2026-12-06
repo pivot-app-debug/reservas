@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../core/encabezado_seccion.dart' show TarjetaCrear;
+import '../liga/directorio_screen.dart' show FilasDirectorio;
+
 import '../core/vidrio.dart' show altoBarra;
 
 import '../core/config_liga.dart';
@@ -265,75 +268,75 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
             cuerpo = const Esqueleto(forma: FormaEsqueleto.tarjetas, key: ValueKey('c'));
           } else if (!repo.cargado) {
             cuerpo = Center(key: const ValueKey('e'), child: Text(repo.error!));
-          } else if (repo.enlaces.isEmpty) {
-            cuerpo = Center(
-              key: const ValueKey('vacio'),
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.groups_2_outlined, size: 56, color: p.textoSecundario),
-                    const SizedBox(height: 12),
-                    Text(
-                      repo.esPivot
-                          ? 'Agrega los grupos y redes de la liga para que todo el equipo los encuentre aquí.'
-                          : 'La liga todavía no agregó sus grupos ni redes.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: p.textoSecundario),
-                    ),
-                    if (repo.esPivot) ...[
-                      const SizedBox(height: 16),
-                      FilledButton.icon(onPressed: _guardando ? null : () => _editar(), icon: const Icon(Icons.add_rounded), label: const Text('Agregar')),
-                      if (repo.sesion.tieneArea('liga')) ...[const SizedBox(height: 8), _BotonAvisos(sesion: repo.sesion)],
-                    ],
-                  ],
-                ),
+          } else {
+            // Dos secciones marcadas y, para Pivots, Otras ligas en Pivot (Victor, 2026-12-05).
+            final n = repo.enlaces.length;
+            Widget titulo(String t, {Widget? accion}) => Padding(
+              padding: const EdgeInsets.fromLTRB(4, 14, 0, 8),
+              child: Row(
+                children: [
+                  Expanded(child: Text(t, style: PivotEstilos.tituloSeccion(p))),
+                  ?accion,
+                ],
               ),
             );
-          } else {
-            final n = repo.enlaces.length;
             cuerpo = ListView(
               key: const ValueKey('lista'),
-              padding: EdgeInsets.fromLTRB(16, 8 + (widget.embebida ? altoBarra(context) : 0), 16, 40 + MediaQuery.paddingOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(16, 0 + (widget.embebida ? altoBarra(context) : 0), 16, 40 + MediaQuery.paddingOf(context).bottom),
               children: [
-                GridView.builder(
-                  // Sin el relleno automático de arriba y abajo (Victor, 2026-11-22).
-                  padding: EdgeInsets.zero,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 1.25,
-                  ),
-                  itemCount: n + (repo.esPivot ? 1 : 0),
-                  itemBuilder: (context, i) {
-                    if (i == n) {
-                      return _Mosaico(
-                        icono: Icons.add_rounded,
-                        titulo: 'Agregar',
-                        sub: 'Grupo o red',
-                        resaltado: true,
-                        alTocar: _guardando ? null : () => _editar(),
-                      );
-                    }
-                    final e = repo.enlaces[i];
-                    return _Mosaico(
-                      red: e.red,
-                      icono: e.icono,
-                      titulo: e.nombre,
-                      sub: e.nombreRed,
-                      // Pivots: abrir, editar o eliminar; el resto, abrir.
-                      alTocar: _guardando ? null : (repo.esPivot ? () => _opciones(i) : () => abrirEnlace(context, e.url)),
-                    );
-                  },
+                titulo(
+                  'COMUNIDADES',
+                  accion: repo.esPivot
+                      ? IconButton(
+                          tooltip: 'Agregar un grupo o red',
+                          onPressed: _guardando ? null : () => _editar(),
+                          icon: Icon(Icons.add_rounded, color: p.marcaTexto),
+                        )
+                      : null,
                 ),
-                // Canal de comunicación de la liga, debajo de las tarjetas
-                // (Victor, 2026-11-16; antes en la barra). Solo Pivots.
-                if (repo.esPivot) ...[const SizedBox(height: 16), _BotonCanal(sesion: repo.sesion)],
-                if (repo.esPivot && repo.sesion.tieneArea('liga')) ...[const SizedBox(height: 8), _BotonAvisos(sesion: repo.sesion)],
+                if (n == 0)
+                  repo.esPivot
+                      ? TarjetaCrear(
+                          icono: Icons.groups_2_outlined,
+                          titulo: 'Todavía no hay grupos ni redes',
+                          texto: 'Agrega los grupos y redes de la liga para que todo el equipo los encuentre aquí.',
+                          boton: 'Agregar un grupo o red',
+                          alTocar: _guardando ? null : () => _editar(),
+                        )
+                      : Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: Text('La liga todavía no agregó sus grupos ni redes.', style: TextStyle(color: p.textoSecundario)),
+                        )
+                else
+                  GridView.builder(
+                    padding: EdgeInsets.zero,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      childAspectRatio: 1.25,
+                    ),
+                    itemCount: n,
+                    itemBuilder: (context, i) {
+                      final e = repo.enlaces[i];
+                      return _Mosaico(
+                        red: e.red,
+                        icono: e.icono,
+                        titulo: e.nombre,
+                        sub: e.nombreRed,
+                        alTocar: _guardando ? null : (repo.esPivot ? () => _opciones(i) : () => abrirEnlace(context, e.url)),
+                      );
+                    },
+                  ),
+                if (repo.esPivot) ...[
+                  titulo('CÓMO NOS COMUNICAMOS'),
+                  _BotonCanal(sesion: repo.sesion),
+                  if (repo.sesion.tieneArea('liga')) ...[const SizedBox(height: 8), _BotonAvisos(sesion: repo.sesion)],
+                  titulo('OTRAS LIGAS EN PIVOT'),
+                  FilasDirectorio(sesion: repo.sesion),
+                ],
               ],
             );
           }
@@ -388,17 +391,16 @@ class _BotonCanal extends StatelessWidget {
 }
 
 class _Mosaico extends StatelessWidget {
-  const _Mosaico({required this.icono, required this.titulo, required this.sub, this.red, this.alTocar, this.resaltado = false});
+  const _Mosaico({required this.icono, required this.titulo, required this.sub, this.red, this.alTocar});
   final IconData icono;
   final String titulo, sub;
   final String? red;
   final VoidCallback? alTocar;
-  final bool resaltado;
 
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
-    final (degradado, sobre) = PivotPaleta.seccion(red == 'whatsapp' ? 'notificaciones' : (resaltado ? 'salud' : 'privacidad'), Theme.of(context).brightness);
+    final (degradado, sobre) = PivotPaleta.seccion(red == 'whatsapp' ? 'notificaciones' : 'privacidad', Theme.of(context).brightness);
     return Stack(
       clipBehavior: Clip.none,
       children: [

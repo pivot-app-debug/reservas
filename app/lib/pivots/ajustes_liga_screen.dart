@@ -315,9 +315,7 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                     ),
                   ],
                 ),
-                // Directorio de ligas y panel de Pivot (Victor, 2026-11-17).
-                _titulo(context, 'PIVOT'),
-                FilasDirectorio(sesion: sesion),
+                // Ligas en Pivot y el panel pasaron a Comunidad (Victor, 2026-12-05).
               ],
             ),
           ),

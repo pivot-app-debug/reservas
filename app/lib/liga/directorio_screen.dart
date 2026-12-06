@@ -352,23 +352,58 @@ class _PanelPivotScreenState extends State<PanelPivotScreen> {
           : ListView(
               padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
               children: [
-                Text(
-                  '${l.length} ${l.length == 1 ? 'liga' : 'ligas'} · ${l.fold<int>(0, (a, x) => a + ((x['personas'] as num?) ?? 0).toInt())} personas',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.texto),
+                // Números arriba y cada liga en su tarjeta (Victor, 2026-12-05).
+                Builder(
+                  builder: (context) {
+                    final personas = l.fold<int>(0, (a, x) => a + ((x['personas'] as num?) ?? 0).toInt());
+                    final activas = l.where((x) => ((x['marcas30'] as num?) ?? 0) > 0).length;
+                    final mes = DateTime.now().toIso8601String().substring(0, 7);
+                    final nuevas = l.where((x) => '${x['creada_en'] ?? ''}'.startsWith(mes)).length;
+                    Widget dato(String t, int n) => Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(t, style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+                            const SizedBox(height: 4),
+                            Text(
+                              '$n',
+                              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: p.texto),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                    return Column(
+                      children: [
+                        Row(children: [dato('Ligas', l.length), const SizedBox(width: 10), dato('Personas', personas)]),
+                        const SizedBox(height: 10),
+                        Row(children: [dato('Activas en 30 días', activas), const SizedBox(width: 10), dato('Nuevas este mes', nuevas)]),
+                      ],
+                    );
+                  },
                 ),
-                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+                  child: Text('LIGAS', style: PivotEstilos.tituloSeccion(p)),
+                ),
                 for (final x in l)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('${x['nombre']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text(
-                      [
-                        [x['ciudad'], x['pais']].where((v) => '${v ?? ''}'.isNotEmpty).join(', '),
-                        '${x['personas']} personas',
-                        '${x['marcas30']} marcas de asistencia en 30 días',
-                        'creada ${'${x['creada_en'] ?? ''}'.split('T').first}',
-                        if (x['visible'] == false) 'oculta',
-                      ].where((v) => v.isNotEmpty).join(' · '),
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                    child: ListTile(
+                      title: Text('${x['nombre']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: Text(
+                        [
+                          [x['ciudad'], x['pais']].where((v) => '${v ?? ''}'.isNotEmpty).join(', '),
+                          '${x['personas']} personas',
+                          '${x['marcas30']} marcas de asistencia en 30 días',
+                          'creada ${'${x['creada_en'] ?? ''}'.split('T').first}',
+                          if (x['visible'] == false) 'oculta',
+                        ].where((v) => v.isNotEmpty).join(' · '),
+                      ),
                     ),
                   ),
               ],
