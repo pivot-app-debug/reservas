@@ -9,6 +9,8 @@ import '../core/tema.dart';
 import '../finanzas/tesoreria_repo.dart';
 import 'categorias_screen.dart' show elegirYSubirLogo;
 import '../core/vidrio.dart';
+import '../equipo/equipo_modelos.dart' show Integrante;
+import '../equipo/equipo_repo.dart';
 
 /// Logo de un medio de pago (o su ícono sobre su color de énfasis).
 class LogoMedio extends StatelessWidget {
@@ -51,6 +53,76 @@ class _FormasPagoScreenState extends State<FormasPagoScreen> {
   late List<Map<String, dynamic>> _medios = [for (final m in c.medios) Map.of(m.m)];
   late final _whatsapp = TextEditingController(text: c.whatsappComprobante);
   bool _ocupado = false;
+
+  List<Integrante> get _conTelefono => [
+    for (final x in EquipoRepo.de(c.sesion).personas ?? const <Integrante>[])
+      if (x.telefono.isNotEmpty) x,
+  ]..sort((a, b) => a.nombreMostrar.toLowerCase().compareTo(b.nombreMostrar.toLowerCase()));
+
+  String _numero(Integrante x) => x.prefijo.isEmpty ? x.telefono : '${x.prefijo}${x.telefono.replaceFirst(RegExp(r'^0+'), '')}';
+
+  String _nombreWhatsapp() {
+    final n = _whatsapp.text.trim();
+    final x = _conTelefono.where((x) => _numero(x) == n || x.telefono == n).firstOrNull;
+    return x == null ? '+$n' : '${x.nombreMostrar} · +$n';
+  }
+
+  Future<void> _elegirWhatsapp() async {
+    final repo = EquipoRepo.de(c.sesion);
+    if (repo.personas == null) await repo.cargar().catchError((_) {});
+    if (!mounted) return;
+    final gente = _conTelefono;
+    final manual = TextEditingController(text: _whatsapp.text.trim());
+    var aMano = gente.isEmpty;
+    final elegido = await showDialog<String>(
+      context: context,
+      builder: (d) => StatefulBuilder(
+        builder: (d, set) => AlertDialog(
+          title: const Text('¿Quién recibe los comprobantes?'),
+          contentPadding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+          content: SizedBox(
+            width: 360,
+            height: aMano ? null : 380,
+            child: aMano
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: TextField(
+                      controller: manual,
+                      autofocus: true,
+                      keyboardType: TextInputType.phone,
+                      decoration: const InputDecoration(labelText: 'Número de WhatsApp', helperText: 'Con código de país, sin +'),
+                    ),
+                  )
+                : ListView(
+                    children: [
+                      for (final x in gente)
+                        ListTile(
+                          title: Text(x.nombreMostrar),
+                          subtitle: Text('+${_numero(x)}'),
+                          trailing: _numero(x) == _whatsapp.text.trim() ? const Icon(Icons.check_rounded) : null,
+                          onTap: () => Navigator.pop(d, _numero(x)),
+                        ),
+                      ListTile(
+                        leading: const Icon(Icons.dialpad_rounded),
+                        title: const Text('Escribir un número'),
+                        subtitle: const Text('Para alguien sin WhatsApp en su perfil'),
+                        onTap: () => set(() => aMano = true),
+                      ),
+                    ],
+                  ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
+            if (aMano) FilledButton(onPressed: () => Navigator.pop(d, manual.text.replaceAll(RegExp(r'[^0-9]'), '')), child: const Text('Listo')),
+          ],
+        ),
+      ),
+    );
+    manual.dispose();
+    if (elegido == null || elegido == _whatsapp.text.trim()) return;
+    setState(() => _whatsapp.text = elegido);
+    await _guardar(ok: 'Los comprobantes llegarán a ese WhatsApp');
+  }
 
   Future<void> _guardar({String ok = 'Guardado'}) async {
     setState(() => _ocupado = true);
@@ -185,20 +257,17 @@ class _FormasPagoScreenState extends State<FormasPagoScreen> {
               ],
             ),
             const SizedBox(height: 12),
+            // Elegir a alguien del equipo con WhatsApp o escribir un número (Victor, 2026-12-05).
             Material(
               color: p.tarjeta,
               borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                child: TextField(
-                  controller: _whatsapp,
-                  keyboardType: TextInputType.phone,
-                  onSubmitted: (_) => _guardar(),
-                  decoration: const InputDecoration(
-                    labelText: 'WhatsApp para comprobantes',
-                    helperText: 'Con código de país, sin +. Se guarda al tocar Listo en el teclado.',
-                  ),
-                ),
+              clipBehavior: Clip.antiAlias,
+              child: ListTile(
+                leading: Icon(Icons.chat_outlined, color: p.marcaTexto),
+                title: const Text('Comprobantes por WhatsApp'),
+                subtitle: Text(_whatsapp.text.trim().isEmpty ? 'Nadie todavía' : _nombreWhatsapp()),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: _ocupado ? null : _elegirWhatsapp,
               ),
             ),
           ],
@@ -230,6 +299,37 @@ class _MedioScreenState extends State<_MedioScreen> {
   ];
   List<Map<String, dynamic>> _cuentas = const [];
   bool _subiendo = false;
+
+  static const _tiposDato = ['N.º de cuenta', 'Tipo de cuenta', 'Titular', 'CI', 'DNI', 'Alias', 'Teléfono', 'Correo'];
+
+  /// Datos con un nombre propio (elegido «Otro»).
+  late final Set<TextEditingController> _otros = {
+    for (final (e, _) in _datos)
+      if (e.text.trim().isNotEmpty && !_tiposDato.contains(e.text.trim())) e,
+  };
+
+  Widget _tipoDato(TextEditingController e) {
+    final actual = e.text.trim();
+    final valor = _otros.contains(e) ? '__otro' : (_tiposDato.contains(actual) ? actual : null);
+    return DropdownButtonFormField<String>(
+      initialValue: valor,
+      isExpanded: true,
+      decoration: const InputDecoration(labelText: 'Dato', isDense: true, border: InputBorder.none),
+      items: [
+        for (final o in _tiposDato) DropdownMenuItem(value: o, child: Text(o)),
+        const DropdownMenuItem(value: '__otro', child: Text('Otro')),
+      ],
+      onChanged: (x) => setState(() {
+        if (x == '__otro') {
+          _otros.add(e);
+          e.clear();
+        } else if (x != null) {
+          _otros.remove(e);
+          e.text = x;
+        }
+      }),
+    );
+  }
 
   @override
   void initState() {
@@ -317,17 +417,32 @@ class _MedioScreenState extends State<_MedioScreen> {
           Center(
             child: Column(
               children: [
+                // Cámara en la esquina para subir el logo (Victor, 2026-12-05).
                 InkWell(
                   borderRadius: BorderRadius.circular(24),
                   onTap: _subiendo ? null : _logo,
                   child: Stack(
+                    clipBehavior: Clip.none,
                     children: [
                       LogoMedio(medio: medio, tamano: 84),
                       if (_subiendo) const Positioned.fill(child: Center(child: CircularProgressIndicator())),
+                      Positioned(
+                        right: -6,
+                        bottom: -6,
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: p.marca,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: p.fondo, width: 2),
+                          ),
+                          child: Icon(Icons.photo_camera_outlined, size: 16, color: p.sobreMarca),
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                TextButton(onPressed: _subiendo ? null : _logo, child: Text(medio.logo.isEmpty ? 'Agregar logo (150 × 150)' : 'Cambiar logo')),
+                const SizedBox(height: 8),
                 if (medio.logo.isNotEmpty) TextButton(onPressed: () => setState(() => _m['logo'] = ''), child: const Text('Quitar logo')),
               ],
             ),
@@ -385,6 +500,7 @@ class _MedioScreenState extends State<_MedioScreen> {
           ],
           if (_tipo != 'efectivo') ...[
             _titulo('Datos para pagar (se pueden copiar)'),
+            // Cada dato en su tarjeta, con el tipo elegido de una lista (Victor, 2026-12-05).
             ReorderableListView(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -392,41 +508,59 @@ class _MedioScreenState extends State<_MedioScreen> {
               onReorderItem: (de, a) => setState(() => _datos.insert(a, _datos.removeAt(de))),
               children: [
                 for (final (i, (e, v)) in _datos.indexed)
-                  Row(
+                  Padding(
                     key: ObjectKey(e),
-                    children: [
-                      SizedBox(
-                        width: 110,
-                        child: TextField(
-                          controller: e,
-                          decoration: const InputDecoration(labelText: 'Dato'),
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Material(
+                      color: p.tarjeta,
+                      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 8, 4, 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(child: _tipoDato(e)),
+                                IconButton(tooltip: 'Quitar', onPressed: () => setState(() => _datos.removeAt(i)), icon: const Icon(Icons.close_rounded)),
+                                ReorderableDragStartListener(
+                                  index: i,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                                    child: Icon(Icons.drag_indicator_rounded, color: p.textoSecundario),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (_otros.contains(e))
+                              Padding(
+                                padding: const EdgeInsets.only(right: 10, bottom: 8),
+                                child: TextField(
+                                  controller: e,
+                                  textCapitalization: TextCapitalization.sentences,
+                                  decoration: const InputDecoration(labelText: 'Nombre del dato', isDense: true),
+                                ),
+                              ),
+                            Padding(
+                              padding: const EdgeInsets.only(right: 10),
+                              child: TextField(
+                                controller: v,
+                                decoration: const InputDecoration(labelText: 'Valor', isDense: true),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: TextField(
-                          controller: v,
-                          decoration: const InputDecoration(labelText: 'Valor'),
-                        ),
-                      ),
-                      IconButton(tooltip: 'Quitar', onPressed: () => setState(() => _datos.removeAt(i)), icon: const Icon(Icons.close_rounded)),
-                      ReorderableDragStartListener(
-                        index: i,
-                        child: Padding(
-                          padding: const EdgeInsets.only(right: 4),
-                          child: Icon(Icons.drag_indicator_rounded, color: context.pivot.textoSecundario),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
               ],
             ),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
-                onPressed: () => setState(() => _datos.add((TextEditingController(), TextEditingController()))),
+                onPressed: () => setState(() => _datos.add((TextEditingController(text: _tiposDato.first), TextEditingController()))),
                 icon: const Icon(Icons.add_rounded),
-                label: const Text('Agregar dato (titular, número, teléfono…)'),
+                label: const Text('Agregar dato'),
               ),
             ),
           ],
