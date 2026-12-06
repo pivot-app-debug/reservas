@@ -737,6 +737,23 @@ class _CoachScreenState extends State<CoachScreen> {
     // Con menos de 3 personas para sugerir, los filtros sobran (Victor, 2026-12-06).
     final candidatas = todas.where((x) => _diasDesde(x) > 14 && ((x['asistencias30'] as num?) ?? 0) > 0).length;
     final conFiltros = candidatas >= 3 || _fNivel != null || _fEquipo != null || _fVienen;
+    // Nadie por evaluar y sin filtros puestos: solo la tarjeta, sin título (Victor, 2026-12-06).
+    final sinNadie = candidatas == 0 && _fNivel == null && _fEquipo == null && !_fVienen;
+    if (sinNadie) {
+      return [
+        const SizedBox(height: 12),
+        Material(
+          color: p.tarjeta,
+          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+          child: ListTile(
+            leading: Icon(Icons.check_circle_outline_rounded, color: p.marcaTexto),
+            title: const Text('Nadie por evaluar por ahora'),
+            subtitle: const Text('Cuando alguien que viene a entrenar lleve más de 2 semanas sin evaluarse, aparece aquí.'),
+          ),
+        ),
+        ..._recientesEvaluadas(context, recientes),
+      ];
+    }
     return [
       _titulo(context, 'SUGERIDAS PARA EVALUAR'),
       if (conFiltros) ...[
@@ -833,6 +850,17 @@ class _CoachScreenState extends State<CoachScreen> {
                 ),
               ),
       ),
+      ..._recientesEvaluadas(context, recientes),
+    ];
+  }
+
+  List<Widget> _recientesEvaluadas(BuildContext context, List<Map<String, dynamic>> recientes) {
+    String cuando(Map<String, dynamic> x) {
+      final d = _diasDesde(x);
+      return d == 0 ? 'Última evaluación: hoy' : (d == 1 ? 'Última evaluación: ayer' : 'Última evaluación: hace $d días');
+    }
+
+    return [
       if (recientes.isNotEmpty) ...[
         _titulo(context, 'EVALUADAS HACE POCO'),
         for (final x in recientes)
@@ -1609,7 +1637,9 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
     }
   }
 
-  final Set<String> _logrosAbiertos = {};
+  // Uno abierto a la vez: Estás trabajando o un logro (Victor, 2026-12-06).
+  String? _abiertoProgreso = 'trabajando';
+  void _alternar(String k) => setState(() => _abiertoProgreso = _abiertoProgreso == k ? null : k);
 
   /// Las habilidades de un nivel, por grupo.
   /// Habilidades de un nivel por grupo. Con [logros], un grupo completo es un
@@ -1647,10 +1677,8 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
             titulo: c.key,
             fecha: fecha,
             grupo: true,
-            abierto: _logrosAbiertos.contains('$nivel|${c.key}'),
-            alAbrir: () => setState(
-              () => _logrosAbiertos.contains('$nivel|${c.key}') ? _logrosAbiertos.remove('$nivel|${c.key}') : _logrosAbiertos.add('$nivel|${c.key}'),
-            ),
+            abierto: _abiertoProgreso == '$nivel|${c.key}',
+            alAbrir: () => _alternar('$nivel|${c.key}'),
             hijos: filas(c.value),
           )
         else if (logros != null)
@@ -1709,7 +1737,13 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                   if (habs.isNotEmpty) CurvaProgreso(habs: habs),
                   if (widget.username == null) PorQueAvanzas(d: d, habs: habs, sesion: s),
                   // Todos los grupos en curso en una sola tarjeta (Victor, 2026-12-06).
-                  EnLoQueTrabajas(habs: habs, completos: logros, fila: (h) => _filaHab(context, h)),
+                  EnLoQueTrabajas(
+                    habs: habs,
+                    completos: logros,
+                    fila: (h) => _filaHab(context, h),
+                    abierto: _abiertoProgreso == 'trabajando',
+                    alAbrir: () => _alternar('trabajando'),
+                  ),
                   if (_puedeEditar)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
@@ -1726,8 +1760,8 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                         _LogroNivel(
                           titulo: n.nombre,
                           fecha: logros[n.clave]!,
-                          abierto: _logrosAbiertos.contains(n.clave),
-                          alAbrir: () => setState(() => _logrosAbiertos.contains(n.clave) ? _logrosAbiertos.remove(n.clave) : _logrosAbiertos.add(n.clave)),
+                          abierto: _abiertoProgreso == n.clave,
+                          alAbrir: () => _alternar(n.clave),
                           hijos: _filasNivel(context, habs, n.clave),
                         )
                       // Nivel en curso: solo sus grupos ya completos, como logros.
@@ -1803,54 +1837,62 @@ class _LogroNivel extends StatelessWidget {
             color: p.tarjeta,
             borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
             clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: alAbrir,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    Container(
-                      width: grupo ? 36 : 44,
-                      height: grupo ? 36 : 44,
-                      decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip + 2)),
-                      child: Icon(grupo ? Icons.verified_rounded : Icons.military_tech_rounded, color: sobre, size: grupo ? 20 : 24),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            grupo ? 'Grupo completo' : 'Logro completado',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.marcaTexto),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                InkWell(
+                  onTap: alAbrir,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: grupo ? 36 : 44,
+                          height: grupo ? 36 : 44,
+                          decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip + 2)),
+                          child: Icon(grupo ? Icons.verified_rounded : Icons.military_tech_rounded, color: sobre, size: grupo ? 20 : 24),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                grupo ? 'Grupo completo' : 'Logro completado',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.marcaTexto),
+                              ),
+                              Text(
+                                titulo,
+                                style: TextStyle(fontSize: grupo ? 15 : 16, fontWeight: FontWeight.w800, color: p.texto),
+                              ),
+                              Text(
+                                abierto
+                                    ? 'Toca para plegar sus habilidades'
+                                    : (cuando == null ? 'Toca para ver sus habilidades' : 'Desde el ${Fechas.corta(cuando)} · toca para ver sus habilidades'),
+                                style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                              ),
+                            ],
                           ),
-                          Text(
-                            titulo,
-                            style: TextStyle(fontSize: grupo ? 15 : 16, fontWeight: FontWeight.w800, color: p.texto),
-                          ),
-                          Text(
-                            abierto
-                                ? 'Toca para plegar sus habilidades'
-                                : (cuando == null ? 'Toca para ver sus habilidades' : 'Desde el ${Fechas.corta(cuando)} · toca para ver sus habilidades'),
-                            style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
-                          ),
-                        ],
-                      ),
+                        ),
+                        AnimatedRotation(
+                          turns: abierto ? 0.5 : 0,
+                          duration: Movimiento.medio,
+                          child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
+                        ),
+                      ],
                     ),
-                    AnimatedRotation(
-                      turns: abierto ? 0.5 : 0,
-                      duration: Movimiento.medio,
-                      child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+                // Las habilidades se abren dentro de la misma tarjeta, sin saltos (Victor, 2026-12-06).
+                Plegable(
+                  abierto: abierto,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 10, 8),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: hijos),
+                  ),
+                ),
+              ],
             ),
-          ),
-          // Sin saltos al abrir y cerrar (Victor, 2026-12-06).
-          Plegable(
-            abierto: abierto,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: hijos),
           ),
         ],
       ),
@@ -2263,43 +2305,129 @@ class _ProgresoFicha extends StatelessWidget {
         // Tu último feedback en una tarjeta; el historial por tema al tocarla (Victor, 2026-12-06).
         if (feedback.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Builder(
-            builder: (context) {
-              Map<String, dynamic>? ult;
-              String tema = '';
-              for (final t in feedback) {
-                for (final x in (t['items'] as List? ?? const [])) {
-                  final m = Map<String, dynamic>.from(x as Map);
-                  if (ult == null || '${m['fecha']}'.compareTo('${ult['fecha']}') > 0) {
-                    ult = m;
-                    tema = '${t['tema']}';
-                  }
-                }
-              }
-              final u = ult;
-              return TarjetaUltimo(
-                etiqueta: 'Tu último feedback',
-                titulo: tema,
-                texto: u == null ? '' : [if (u['nota'] != null) '${u['nota']}/10', if ('${u['comentario'] ?? ''}'.isNotEmpty) '${u['comentario']}'].join(' · '),
-                pie: u == null ? '' : '${u['coachNombre']} · ${Fechas.corta(DateTime.parse('${u['fecha']}'))}',
-                icono: Icons.forum_outlined,
-                cantidad: feedback.length,
-                textoCantidad: feedback.length == 1 ? '1 tema' : '${feedback.length} temas',
-                alTocar: () => SubAjustes.abrir<void>(
-                  context,
-                  Scaffold(
-                    appBar: AppBar(title: const Text('Feedback')),
-                    body: ListView(
-                      padding: const EdgeInsets.all(16),
-                      children: [for (final t in feedback) _TarjetaTema(t: t)],
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
+          // Tu feedback: los últimos 6 al abrirla y el historial abajo (Victor, 2026-12-06).
+          _TuFeedback(feedback: feedback),
         ],
       ],
+    );
+  }
+}
+
+class _TuFeedback extends StatefulWidget {
+  const _TuFeedback({required this.feedback});
+  final List<Map<String, dynamic>> feedback;
+
+  @override
+  State<_TuFeedback> createState() => _TuFeedbackState();
+}
+
+class _TuFeedbackState extends State<_TuFeedback> {
+  bool _abierto = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final (degradado, sobre) = PivotPaleta.seccion('entrenamientos', Theme.of(context).brightness);
+    final items = <Map<String, dynamic>>[
+      for (final t in widget.feedback)
+        for (final x in (t['items'] as List? ?? const [])) {...Map<String, dynamic>.from(x as Map), 'tema': '${t['tema']}'},
+    ]..sort((a, b) => '${b['fecha']}'.compareTo('${a['fecha']}'));
+    final ult = items.firstOrNull;
+    String texto(Map<String, dynamic> u) =>
+        [if (u['nota'] != null) '${u['nota']}/10', if ('${u['comentario'] ?? ''}'.isNotEmpty) '${u['comentario']}'].join(' · ');
+    String pie(Map<String, dynamic> u) => '${u['coachNombre']} · ${Fechas.corta(DateTime.parse('${u['fecha']}'))}';
+    return Material(
+      color: p.tarjeta,
+      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: () => setState(() => _abierto = !_abierto),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip + 2)),
+                    child: Icon(Icons.forum_outlined, color: sobre),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Tu feedback',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.marcaTexto),
+                        ),
+                        if (ult != null) ...[
+                          Text(
+                            '${ult['tema']}',
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+                          ),
+                          Text(
+                            texto(ult),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(height: 1.35, color: p.texto),
+                          ),
+                          Text(pie(ult), style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+                        ],
+                      ],
+                    ),
+                  ),
+                  AnimatedRotation(
+                    turns: _abierto ? 0.5 : 0,
+                    duration: Movimiento.medio,
+                    child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Plegable(
+            abierto: _abierto,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 10, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final u in items.skip(1).take(5))
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        '${u['tema']}',
+                        style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                      ),
+                      subtitle: Text('${texto(u)}\n${pie(u)}', style: TextStyle(height: 1.35, color: p.textoSecundario)),
+                    ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => SubAjustes.abrir<void>(
+                        context,
+                        Scaffold(
+                          appBar: AppBar(title: const Text('Historial de feedback')),
+                          body: ListView(
+                            padding: const EdgeInsets.all(16),
+                            children: [for (final t in widget.feedback) _TarjetaTema(t: t)],
+                          ),
+                        ),
+                      ),
+                      icon: const Icon(Icons.history_rounded),
+                      label: const Text('Ver historial de feedback'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

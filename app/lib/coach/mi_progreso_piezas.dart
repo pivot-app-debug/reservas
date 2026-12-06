@@ -268,7 +268,10 @@ class PorQueAvanzas extends StatelessWidget {
 /// Un grupo de habilidades que todavía no está completo: lo que falta a la
 /// vista y lo logrado plegado, con animación.
 class GrupoFicha extends StatefulWidget {
-  const GrupoFicha({super.key, required this.titulo, required this.habs, required this.fila, this.subtitulo});
+  const GrupoFicha({super.key, required this.titulo, required this.habs, required this.fila, this.subtitulo, this.plano = false});
+
+  /// Dentro de otra tarjeta: sin fondo propio (Victor, 2026-12-06).
+  final bool plano;
   final String titulo;
   final String? subtitulo;
   final List<Map<String, dynamic>> habs;
@@ -287,13 +290,13 @@ class _GrupoFichaState extends State<GrupoFicha> {
     final faltan = widget.habs.where((h) => h['nivel'] != 'logrado').toList();
     final logradas = widget.habs.where((h) => h['nivel'] == 'logrado').toList();
     return Padding(
-      padding: const EdgeInsets.only(top: 10),
+      padding: EdgeInsets.only(top: widget.plano ? 4 : 10),
       child: Material(
-        color: p.tarjeta,
+        color: widget.plano ? Colors.transparent : p.tarjeta,
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
         clipBehavior: Clip.antiAlias,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 10, 6),
+          padding: widget.plano ? EdgeInsets.zero : const EdgeInsets.fromLTRB(14, 12, 10, 6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -377,7 +380,11 @@ String? faltaParaNivel(List<Map<String, dynamic>> habs, Set<String> logros) {
 /// todavía no completas, de todos los niveles, en una sola tarjeta. Cada uno
 /// con lo que falta a la vista y lo logrado plegado.
 class EnLoQueTrabajas extends StatelessWidget {
-  const EnLoQueTrabajas({super.key, required this.habs, required this.completos, required this.fila});
+  const EnLoQueTrabajas({super.key, required this.habs, required this.completos, required this.fila, this.abierto = true, this.alAbrir});
+
+  /// Abierta o plegada, como los logros (uno a la vez; Victor, 2026-12-06).
+  final bool abierto;
+  final VoidCallback? alAbrir;
   final List<Map<String, dynamic>> habs;
 
   /// Niveles y grupos ya completos ('nivel' o 'nivel|grupo').
@@ -405,59 +412,85 @@ class EnLoQueTrabajas extends StatelessWidget {
     // ícono que palpita suave para que se sienta que está en curso.
     final (degradado, sobre) = PivotPaleta.seccion('entrenamientos', Theme.of(context).brightness);
     final faltan = [for (final (_, _, hs) in grupos) ...hs.where((h) => h['nivel'] != 'logrado')].length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Material(
-            color: p.tarjeta,
-            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  _Palpita(
-                    activo: grupos.isNotEmpty,
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip + 2)),
-                      child: Icon(grupos.isEmpty ? Icons.military_tech_rounded : Icons.trending_up_rounded, color: sobre),
+    // Una sola tarjeta, igual a la de los logros: arriba el resumen y, al
+    // abrirla, cada grupo adentro (Victor, 2026-12-06).
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Material(
+        color: p.tarjeta,
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            InkWell(
+              onTap: grupos.isEmpty ? null : alAbrir,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    _Palpita(
+                      activo: grupos.isNotEmpty,
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip + 2)),
+                        child: Icon(grupos.isEmpty ? Icons.military_tech_rounded : Icons.trending_up_rounded, color: sobre),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          grupos.isEmpty ? 'Completaste todos los niveles' : 'Estás trabajando',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.marcaTexto),
-                        ),
-                        Text(
-                          grupos.isEmpty
-                              ? 'Sigue sumando habilidades'
-                              : grupos.length == 1
-                              ? grupos.first.$1
-                              : '${grupos.length} grupos en curso',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
-                        ),
-                        if (grupos.isNotEmpty)
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            faltan == 1 ? 'Te falta 1 habilidad' : 'Te faltan $faltan habilidades',
-                            style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                            grupos.isEmpty ? 'Completaste todos los niveles' : 'Estás trabajando',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.marcaTexto),
                           ),
-                      ],
+                          Text(
+                            grupos.isEmpty
+                                ? 'Sigue sumando habilidades'
+                                : grupos.length == 1
+                                ? grupos.first.$1
+                                : '${grupos.length} grupos en curso',
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+                          ),
+                          if (grupos.isNotEmpty)
+                            Text(
+                              faltan == 1 ? 'Te falta 1 habilidad' : 'Te faltan $faltan habilidades',
+                              style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                    if (grupos.isNotEmpty)
+                      AnimatedRotation(
+                        turns: abierto ? 0.5 : 0,
+                        duration: Movimiento.medio,
+                        child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
+            Plegable(
+              abierto: abierto && grupos.isNotEmpty,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 10, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, (grupo, nivel, hs)) in grupos.indexed) ...[
+                      if (i > 0) Divider(height: 16, color: p.suave),
+                      GrupoFicha(titulo: grupo, subtitulo: grupos.length > 1 ? nivel : null, habs: hs, fila: fila, plano: true),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
-        for (final (grupo, nivel, hs) in grupos) GrupoFicha(titulo: grupo, subtitulo: nivel, habs: hs, fila: fila),
-      ],
+      ),
     );
   }
 }
