@@ -18,6 +18,7 @@ import 'que_lleva_calculo.dart';
 import 'social_editar_tarjetas.dart';
 import 'social_juego_screen.dart';
 import 'social_repo.dart';
+import 'social_vista.dart' show estadosSociales, versionSocial;
 import '../../core/movimiento.dart';
 
 /// Piezas del evento Social que comparten la cuenta del equipo (detalle del
@@ -667,7 +668,15 @@ class _AmigoSecretoTarjetaState extends State<AmigoSecretoTarjeta> {
                       style: TextStyle(fontWeight: FontWeight.w600, color: p.marcaTexto),
                     ),
                   ),
-                if (ficha != null) AmigoAsignadoTarjeta(ficha: ficha, idEvento: e.idEvento, tope: e.topeAmigo, simbolo: widget.simbolo),
+                if (ficha != null)
+                  AmigoAsignadoTarjeta(
+                    ficha: ficha,
+                    idEvento: e.idEvento,
+                    tope: e.topeAmigo,
+                    simbolo: widget.simbolo,
+                    repo: widget.repo,
+                    alCambiar: widget.alCambiar,
+                  ),
               ],
             ),
           ),
@@ -2514,8 +2523,21 @@ class OjoAmigo extends StatelessWidget {
 
 /// Tarjeta con lo básico de la persona que te toca; al tocarla se abre el detalle.
 class AmigoAsignadoTarjeta extends StatelessWidget {
-  const AmigoAsignadoTarjeta({super.key, required this.ficha, required this.idEvento, this.tope, this.simbolo, this.margen = EdgeInsets.zero});
+  const AmigoAsignadoTarjeta({
+    super.key,
+    required this.ficha,
+    required this.idEvento,
+    this.tope,
+    this.simbolo,
+    this.margen = EdgeInsets.zero,
+    this.repo,
+    this.alCambiar,
+  });
   final FichaAmigo ficha;
+
+  /// Para las preguntas anónimas en el detalle.
+  final SocialRepo? repo;
+  final VoidCallback? alCambiar;
   final String idEvento;
   final num? tope;
   final String? simbolo;
@@ -2543,7 +2565,8 @@ class AmigoAsignadoTarjeta extends StatelessWidget {
             PageRouteBuilder<void>(
               transitionDuration: Movimiento.largo,
               reverseTransitionDuration: Movimiento.medio,
-              pageBuilder: (_, _, _) => _AmigoDetalleScreen(ficha: ficha, visible: visible, tope: tope, simbolo: simbolo),
+              pageBuilder: (_, _, _) =>
+                  _AmigoDetalleScreen(ficha: ficha, visible: visible, tope: tope, simbolo: simbolo, idEvento: idEvento, repo: repo, alCambiar: alCambiar),
               transitionsBuilder: (_, a, _, h) => FadeTransition(
                 opacity: a,
                 child: SlideTransition(
@@ -2602,8 +2625,11 @@ class AmigoAsignadoTarjeta extends StatelessWidget {
 }
 
 class _AmigoDetalleScreen extends StatelessWidget {
-  const _AmigoDetalleScreen({required this.ficha, required this.visible, this.tope, this.simbolo});
+  const _AmigoDetalleScreen({required this.ficha, required this.visible, this.tope, this.simbolo, required this.idEvento, this.repo, this.alCambiar});
   final FichaAmigo ficha;
+  final String idEvento;
+  final SocialRepo? repo;
+  final VoidCallback? alCambiar;
   final ValueNotifier<bool> visible;
   final num? tope;
   final String? simbolo;
@@ -2628,7 +2654,18 @@ class _AmigoDetalleScreen extends StatelessWidget {
               ? ListView(
                   key: const ValueKey('si'),
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                  children: [FichaAmigoVista(ficha: ficha, tope: tope, simbolo: simbolo)],
+                  children: [
+                    FichaAmigoVista(ficha: ficha, tope: tope, simbolo: simbolo),
+                    // Preguntas anónimas (Victor, 2026-12-06), al día con el evento.
+                    if (repo != null && alCambiar != null)
+                      ValueListenableBuilder<int>(
+                        valueListenable: versionSocial,
+                        builder: (_, _, _) {
+                          final e = estadosSociales[idEvento];
+                          return e == null ? const SizedBox.shrink() : PreguntasAmigoTarjeta(repo: repo!, estado: e, alCambiar: alCambiar!);
+                        },
+                      ),
+                  ],
                 )
               : Center(
                   key: const ValueKey('no'),
@@ -2739,6 +2776,175 @@ class GirarRuletaTarjeta extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Preguntas anónimas al amigo secreto (Victor, 2026-12-06) ─────────────
+
+/// Escribir una pregunta o una respuesta en una ventana (no en una hoja de abajo).
+Future<String?> escribirTextoAmigo(BuildContext context, {required String titulo, String? arriba, required String pista, required String boton}) async {
+  final c = TextEditingController();
+  final r = await showDialog<String>(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: Text(titulo),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (arriba != null) ...[Text(arriba, style: const TextStyle(fontWeight: FontWeight.w700)), const SizedBox(height: 10)],
+          TextField(
+            controller: c,
+            autofocus: true,
+            maxLength: 300,
+            minLines: 2,
+            maxLines: 5,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(hintText: pista),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
+        FilledButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: Text(boton)),
+      ],
+    ),
+  );
+  c.dispose();
+  return (r == null || r.isEmpty) ? null : r;
+}
+
+/// Lo que le preguntaste a quien te tocó, con sus respuestas, y el botón
+/// para preguntar algo más. Nunca se dice quién pregunta.
+class PreguntasAmigoTarjeta extends StatefulWidget {
+  const PreguntasAmigoTarjeta({super.key, required this.repo, required this.estado, required this.alCambiar});
+  final SocialRepo repo;
+  final EstadoSocial estado;
+  final VoidCallback alCambiar;
+
+  @override
+  State<PreguntasAmigoTarjeta> createState() => _PreguntasAmigoTarjetaState();
+}
+
+class _PreguntasAmigoTarjetaState extends State<PreguntasAmigoTarjeta> {
+  bool _ocupado = false;
+
+  Future<void> _preguntar() async {
+    final t = await escribirTextoAmigo(
+      context,
+      titulo: 'Pregunta anónima',
+      arriba: 'Tu amigo secreto no sabrá quién pregunta.',
+      pista: 'Por ejemplo: ¿prefieres algo para entrenar o para la casa?',
+      boton: 'Enviar',
+    );
+    if (t == null || !mounted) return;
+    setState(() => _ocupado = true);
+    final m = ScaffoldMessenger.of(context);
+    try {
+      await widget.repo.preguntarAmigo(t);
+      m.showSnackBar(const SnackBar(content: Text('Pregunta enviada. Te avisamos cuando responda.')));
+      widget.alCambiar();
+    } catch (e) {
+      m.showSnackBar(SnackBar(content: Text('$e')));
+    }
+    if (mounted) setState(() => _ocupado = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final l = widget.estado.preguntasHechas;
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+      decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('PREGUNTAS ANÓNIMAS', style: PivotEstilos.tituloSeccion(p)),
+          const SizedBox(height: 6),
+          if (l.isEmpty) Text('Pregúntale lo que quieras para acertar con el regalo. No sabrá que eres tú.', style: TextStyle(color: p.textoSecundario)),
+          for (final x in l)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${x['pregunta']}',
+                    style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                  ),
+                  Text(
+                    '${x['respuesta'] ?? ''}'.isEmpty ? 'Sin respuesta todavía' : '${x['respuesta']}',
+                    style: TextStyle(color: '${x['respuesta'] ?? ''}'.isEmpty ? p.textoSecundario : p.marcaTexto),
+                  ),
+                ],
+              ),
+            ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _ocupado ? null : _preguntar,
+              icon: const Icon(Icons.help_outline_rounded),
+              label: const Text('Hacer una pregunta'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Preguntas que te hizo tu amigo secreto, para responder (portada del evento).
+class PreguntasRecibidasTarjeta extends StatelessWidget {
+  const PreguntasRecibidasTarjeta({super.key, required this.repo, required this.estado, required this.alCambiar});
+  final SocialRepo repo;
+  final EstadoSocial estado;
+  final VoidCallback alCambiar;
+
+  static Future<void> responder(BuildContext context, SocialRepo repo, Map<String, dynamic> x, VoidCallback alCambiar) async {
+    final t = await escribirTextoAmigo(context, titulo: 'Tu amigo secreto pregunta', arriba: '${x['pregunta']}', pista: 'Tu respuesta', boton: 'Responder');
+    if (t == null || !context.mounted) return;
+    final m = ScaffoldMessenger.of(context);
+    try {
+      await repo.responderAmigo('${x['id']}', t);
+      m.showSnackBar(const SnackBar(content: Text('Respuesta enviada.')));
+      alCambiar();
+    } catch (e) {
+      m.showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final pendientes = estado.preguntasRecibidas.where((x) => '${x['respuesta'] ?? ''}'.isEmpty).toList();
+    if (pendientes.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 10, 8),
+        decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.grande)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              pendientes.length == 1 ? 'Tu amigo secreto te hizo una pregunta' : 'Tu amigo secreto te hizo ${pendientes.length} preguntas',
+              style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave),
+            ),
+            for (final x in pendientes)
+              Row(
+                children: [
+                  Expanded(
+                    child: Text('${x['pregunta']}', style: TextStyle(color: p.sobreSuave)),
+                  ),
+                  TextButton(onPressed: () => responder(context, repo, x, alCambiar), child: const Text('Responder')),
+                ],
+              ),
+          ],
         ),
       ),
     );

@@ -52,6 +52,7 @@ export const ACCIONES_SOCIAL = new Set([
   'socialEquipo', 'socialAprobar', 'socialRechazar',
         'socialAnotarTraer', 'socialQuitarTraer', 'socialMensaje', 'socialAportarRegalo', 'socialLiberarMensajes', 'socialComidaEditar', 'socialInvitadoNombre',
                   'socialJuego', 'socialEditarPieza', 'socialParticipar', 'socialSinRespuesta', 'socialDejaDeIr',
+  'socialPreguntarAmigo', 'socialResponderAmigo',
 ]);
 
 /// Plantilla de reglas del regalo robado (editable por quien organiza).
@@ -194,6 +195,8 @@ export async function accionSocial(action: string, params: Record<string, any>, 
             case 'socialSinRespuesta': return await socialSinRespuesta(params, deps);
       case 'socialDejaDeIr': return await socialDejaDeIr(params, deps);
       case 'socialLiberarMensajes': return await socialLiberarMensajes(params, deps);
+      case 'socialPreguntarAmigo': return await socialPreguntarAmigo(params, deps);
+      case 'socialResponderAmigo': return await socialResponderAmigo(params, deps);
     }
     return { exito: false, error: 'Acción desconocida: ' + action };
   } catch (e) {
@@ -721,6 +724,18 @@ async function socialGet(params: Record<string, any>, deps: DepsSocial): Promise
                 telefono: r.telefono ?? '', prefijo: r.prefijo ?? '', email: r.email ?? '', pronombres: r.pronombres ?? '', organiza: r.username === cfg.creador, yo: r.username === q.username,
       })).sort((a: any, b: any) => Number(b.organiza) - Number(a.organiza));
     }
+  }
+  // Preguntas anónimas del amigo secreto (Victor, 2026-12-06): las que hice a
+  // quien me tocó y las que me hicieron a mí (sin decir quién).
+  if (q.clave && cfg.amigo_secreto) {
+    try {
+      const { data: pr } = await db.from('social_preguntas_amigo').select('id, de, para, pregunta, respuesta, creada, respondida')
+        .eq('id_evento', q.idEvento).or(`de.eq.${q.clave},para.eq.${q.clave}`).order('creada');
+      out.preguntasAmigo = {
+        hechas: (pr ?? []).filter((x: any) => x.de === q.clave).map((x: any) => ({ id: x.id, pregunta: x.pregunta, respuesta: x.respuesta, creada: x.creada })),
+        recibidas: (pr ?? []).filter((x: any) => x.para === q.clave).map((x: any) => ({ id: x.id, pregunta: x.pregunta, respuesta: x.respuesta, creada: x.creada })),
+      };
+    } catch { /* tabla nueva: si falta, no se muestra */ }
   }
   // Mensajes para la persona homenajeada: después del evento o cuando se liberan.
   if (yoHomenajeadx && piezas.homenaje && piezas.homenaje.mensajes !== false && mensajesAbiertos(cfg, _termino(ev))) {
@@ -1540,6 +1555,64 @@ async function socialRevelar(params: Record<string, any>, deps: DepsSocial): Pro
     await db.from('social_sorteo').update({ revelado_en: new Date().toISOString() }).eq('id_evento', q.idEvento).eq('da', q.clave);
   }
   return { exito: true, ficha: await _ficha(db, liga, mio.recibe) };
+}
+
+// ─── Preguntas anónimas al amigo secreto (Victor, 2026-12-06) ─────────────
+
+const MAX_PREGUNTAS_AMIGO = 10;
+
+/// Quien regala pregunta a quien le tocó, sin que sepa quién pregunta.
+async function socialPreguntarAmigo(params: Record<string, any>, deps: DepsSocial): Promise<Record<string, any>> {
+  const db = deps.db, liga = deps.ligaEnCurso();
+  const q = await _quien(params, deps);
+  if ('error' in q) return { exito: false, error: q.error };
+  if (!q.clave) return { exito: false, error: 'Solo quienes participan pueden preguntar.' };
+  const pregunta = _texto(params.pregunta, 300);
+  if (!pregunta) return { exito: false, error: 'Escribe tu pregunta.' };
+  const { data: mio } = await db.from('social_sorteo').select('recibe, revelado_en').eq('id_evento', q.idEvento).eq('da', q.clave).maybeSingle();
+  if (!mio || !mio.revelado_en) return { exito: false, error: 'Primero gira tu ruleta para saber a quién le regalas.' };
+  const { count } = await db.from('social_preguntas_amigo').select('id', { count: 'exact', head: true }).eq('id_evento', q.idEvento).eq('de', q.clave);
+  if ((count ?? 0) >= MAX_PREGUNTAS_AMIGO) return { exito: false, error: `Ya hiciste ${MAX_PREGUNTAS_AMIGO} preguntas. Espera las respuestas.` };
+  const { error } = await db.from('social_preguntas_amigo').insert({ liga_id: liga, id_evento: q.idEvento, de: q.clave, para: mio.recibe, pregunta });
+  if (error) return { exito: false, error: 'No se pudo enviar: ' + error.message };
+  if (deps.push && !String(mio.recibe).startsWith('inv:')) {
+    try {
+      await deps.push({
+        tipo: 'social',
+        include_external_user_ids: [mio.recibe],
+        headings: { es: 'Tu amigo secreto te hizo una pregunta' },
+        contents: { es: pregunta.length > 90 ? pregunta.substring(0, 90) + '…' : pregunta },
+        url: _url(deps, q.idEvento),
+      });
+    } catch { /* el aviso no frena la pregunta */ }
+  }
+  return { exito: true };
+}
+
+/// Quien recibe responde; quien preguntó recibe el aviso sin revelarse.
+async function socialResponderAmigo(params: Record<string, any>, deps: DepsSocial): Promise<Record<string, any>> {
+  const db = deps.db;
+  const q = await _quien(params, deps);
+  if ('error' in q) return { exito: false, error: q.error };
+  if (!q.clave) return { exito: false, error: 'Inicia sesión para responder.' };
+  const respuesta = _texto(params.respuesta, 300);
+  if (!respuesta) return { exito: false, error: 'Escribe tu respuesta.' };
+  const { data: pr } = await db.from('social_preguntas_amigo').select('id, de, para').eq('id', String(params.id ?? '')).eq('id_evento', q.idEvento).maybeSingle();
+  if (!pr || pr.para !== q.clave) return { exito: false, error: 'No encontramos esa pregunta.' };
+  const { error } = await db.from('social_preguntas_amigo').update({ respuesta, respondida: new Date().toISOString() }).eq('id', pr.id);
+  if (error) return { exito: false, error: 'No se pudo guardar: ' + error.message };
+  if (deps.push && !String(pr.de).startsWith('inv:')) {
+    try {
+      await deps.push({
+        tipo: 'social',
+        include_external_user_ids: [pr.de],
+        headings: { es: 'Tu amigo secreto te respondió' },
+        contents: { es: respuesta.length > 90 ? respuesta.substring(0, 90) + '…' : respuesta },
+        url: _url(deps, q.idEvento),
+      });
+    } catch { /* el aviso no frena la respuesta */ }
+  }
+  return { exito: true };
 }
 
 // ─── Comida compartida ────────────────────────────────────────────────────

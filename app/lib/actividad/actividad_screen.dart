@@ -10,7 +10,7 @@ import '../core/movimiento.dart';
 import '../eventos/social/ruletas_pendientes.dart';
 import '../eventos/social/social_repo.dart';
 import '../eventos/social/social_vista.dart' show estadosSociales, guardarEstadoSocial;
-import '../eventos/social/social_widgets.dart' show girarRuletaAmigo;
+import '../eventos/social/social_widgets.dart' show PreguntasRecibidasTarjeta, girarRuletaAmigo;
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -462,19 +462,25 @@ class _RuletaPendienteState extends State<_RuletaPendiente> {
       final e = await _repo!.cargar();
       guardarEstadoSocial(widget.evento.id, e);
       RuletasPendientes.marcar(widget.evento.id, e.modulo('amigoSecreto') && e.estadoAmigo == 'por_revelar');
+      RuletasPendientes.marcarPreguntas(widget.evento.id, e.preguntasSinResponder > 0);
     } catch (_) {}
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<Set<String>>(
-    valueListenable: RuletasPendientes.ids,
-    builder: (context, ids, _) {
-      final listo = _repo != null && ids.contains(widget.evento.id);
-      return AnimatedSize(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([RuletasPendientes.ids, RuletasPendientes.preguntas]),
+    builder: (context, _) {
+      final listo = _repo != null && RuletasPendientes.ids.value.contains(widget.evento.id);
+      // Preguntas de tu amigo secreto sin responder (Victor, 2026-12-06).
+      final est = estadosSociales[widget.evento.id];
+      final pregunta = _repo == null || est == null || !RuletasPendientes.preguntas.value.contains(widget.evento.id)
+          ? null
+          : est.preguntasRecibidas.where((x) => '${x['respuesta'] ?? ''}'.isEmpty).firstOrNull;
+      final filaPregunta = AnimatedSize(
         duration: Movimiento.medio,
         curve: Movimiento.curva,
         alignment: Alignment.topCenter,
-        child: !listo
+        child: pregunta == null
             ? const SizedBox(width: double.infinity)
             : Padding(
                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
@@ -487,21 +493,52 @@ class _RuletaPendienteState extends State<_RuletaPendiente> {
                       decoration: BoxDecoration(color: context.pivot.marca, shape: BoxShape.circle),
                     ),
                     Expanded(
-                      child: Text('Tu ruleta del amigo secreto está lista.', style: TextStyle(fontSize: 13, color: context.pivot.texto)),
+                      child: Text('Tu amigo secreto te hizo una pregunta.', style: TextStyle(fontSize: 13, color: context.pivot.texto)),
                     ),
-                    FilledButton.icon(
-                      onPressed: () async {
-                        final estado = estadosSociales[widget.evento.id] ?? await _repo!.cargar();
-                        if (!context.mounted) return;
-                        await girarRuletaAmigo(context, repo: _repo!, estado: estado, alCambiar: _cargar);
-                      },
-                      icon: const Icon(Icons.casino_outlined, size: 18),
-                      label: const Text('Girar'),
+                    FilledButton.tonal(
+                      onPressed: () => PreguntasRecibidasTarjeta.responder(context, _repo!, pregunta, _cargar),
+                      child: const Text('Responder'),
                     ),
                   ],
                 ),
               ),
       );
+      return Column(mainAxisSize: MainAxisSize.min, children: [_ruleta(context, listo), filaPregunta]);
     },
   );
+
+  Widget _ruleta(BuildContext context, bool listo) {
+    return AnimatedSize(
+      duration: Movimiento.medio,
+      curve: Movimiento.curva,
+      alignment: Alignment.topCenter,
+      child: !listo
+          ? const SizedBox(width: double.infinity)
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 9,
+                    height: 9,
+                    margin: const EdgeInsets.only(right: 8),
+                    decoration: BoxDecoration(color: context.pivot.marca, shape: BoxShape.circle),
+                  ),
+                  Expanded(
+                    child: Text('Tu ruleta del amigo secreto está lista.', style: TextStyle(fontSize: 13, color: context.pivot.texto)),
+                  ),
+                  FilledButton.icon(
+                    onPressed: () async {
+                      final estado = estadosSociales[widget.evento.id] ?? await _repo!.cargar();
+                      if (!context.mounted) return;
+                      await girarRuletaAmigo(context, repo: _repo!, estado: estado, alCambiar: _cargar);
+                    },
+                    icon: const Icon(Icons.casino_outlined, size: 18),
+                    label: const Text('Girar'),
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
 }

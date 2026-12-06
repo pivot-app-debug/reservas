@@ -247,6 +247,21 @@ class _PedirNombreState extends State<_PedirNombre> {
           textAlign: TextAlign.center,
           style: TextStyle(color: p.textoSecundario),
         ),
+        // Llegó después del sorteo del amigo secreto (Victor, 2026-12-06).
+        if (e.modulo('amigoSecreto') && e.sorteado) ...[
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+            child: Text(
+              e.modulo('regaloRobado')
+                  ? 'El amigo secreto ya se sorteó, así que esta vez no participas en él. Sí puedes participar del regalo robado.'
+                  : 'El amigo secreto ya se sorteó, así que esta vez no participas en él.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: p.sobreSuave),
+            ),
+          ),
+        ],
         const SizedBox(height: 20),
         TextField(
           controller: _nombre,

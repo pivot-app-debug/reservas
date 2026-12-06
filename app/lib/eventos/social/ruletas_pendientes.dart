@@ -13,6 +13,19 @@ import 'social_vista.dart' show guardarEstadoSocial;
 abstract final class RuletasPendientes {
   /// Ids de los eventos con la ruleta por girar.
   static final ids = ValueNotifier<Set<String>>(<String>{});
+
+  /// Fiestas con preguntas de tu amigo secreto sin responder (Victor, 2026-12-06).
+  static final preguntas = ValueNotifier<Set<String>>(<String>{});
+
+  /// Hay algo para hacer: el punto de Novedades.
+  static bool get hayAlgo => ids.value.isNotEmpty || preguntas.value.isNotEmpty;
+
+  static void marcarPreguntas(String id, bool hay) {
+    final s = {...preguntas.value};
+    hay ? s.add(id) : s.remove(id);
+    if (!setEquals(s, preguntas.value)) preguntas.value = s;
+  }
+
   static final _revisados = <String>{};
 
   static String _clave(String id) => 'ruleta_pendiente_$id';
@@ -44,6 +57,7 @@ abstract final class RuletasPendientes {
         final est = await SocialRepo.miembro(repo.sesion.api, idEvento: e.id, adminToken: repo.sesion.adminToken).cargar();
         guardarEstadoSocial(e.id, est);
         marcar(e.id, est.modulo('amigoSecreto') && est.estadoAmigo == 'por_revelar');
+        marcarPreguntas(e.id, est.preguntasSinResponder > 0);
       } catch (_) {}
     }
   }

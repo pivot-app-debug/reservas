@@ -5,6 +5,7 @@ import '../../core/fechas.dart';
 import '../../core/tema.dart';
 import '../widgets_comunes.dart';
 import 'que_lleva_calculo.dart';
+import 'ruletas_pendientes.dart';
 import 'social_repo.dart';
 import 'social_widgets.dart';
 import '../../core/movimiento.dart';
@@ -22,6 +23,9 @@ final versionSocial = ValueNotifier<int>(0);
 void guardarEstadoSocial(String idEvento, EstadoSocial e) {
   estadosSociales[idEvento] = e;
   versionSocial.value++;
+  // Los puntos de Novedades siguen al estado más reciente (Victor, 2026-12-06).
+  RuletasPendientes.marcarPreguntas(idEvento, e.preguntasSinResponder > 0);
+  if (e.modulo('amigoSecreto') && e.estadoAmigo == 'revelado') RuletasPendientes.marcar(idEvento, false);
 }
 
 /// Subsección de una pieza de la fiesta: se refresca sola al guardar y el
@@ -713,6 +717,8 @@ class ActividadesSocial extends StatelessWidget {
           child: Text('ACTIVIDADES DEL EVENTO', style: PivotEstilos.tituloSeccion(p)),
         ),
         if (alPistas != null && e.modulo('amigoSecreto') && e.asiste && e.participaAmigo) MisPistasTarjeta(estado: e, alTocar: alPistas!),
+        // Lo que te preguntó tu amigo secreto, para responder (Victor, 2026-12-06).
+        if (repo != null && alCambiar != null && e.modulo('amigoSecreto')) PreguntasRecibidasTarjeta(repo: repo!, estado: e, alCambiar: alCambiar!),
         // Una sola tarjeta para el amigo secreto en la portada: primero la ruleta
         // y, al girarla, a quién le regalas, con un fundido (Victor, 2026-12-06).
         if (e.modulo('amigoSecreto') &&
@@ -734,6 +740,8 @@ class ActividadesSocial extends StatelessWidget {
                     idEvento: e.idEvento,
                     tope: e.topeAmigo,
                     simbolo: simbolo,
+                    repo: repo,
+                    alCambiar: alCambiar,
                     margen: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                   ),
           ),

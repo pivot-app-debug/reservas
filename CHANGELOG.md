@@ -2,6 +2,10 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-06 (tarea de las 2 AM, tanda 4: preguntas anónimas e invitadxs tardíxs)
+- Preguntas anónimas al amigo secreto: en el detalle de A quién le regalas, «Hacer una pregunta» (hasta 10); quien recibe la ve en la portada del evento y en Novedades (con punto) y responde ahí; a quien pregunta le llega la respuesta sin revelarse. Tabla `social_preguntas_amigo` (migración 20261206070000) con limpieza diaria 3 días después de la fiesta (cron `limpiar-preguntas-amigo`); acciones `socialPreguntarAmigo` y `socialResponderAmigo` en social.ts.
+- Si el amigo secreto ya se sorteó: quien invita ve que su invitadx queda fuera (y que sí puede jugar el regalo robado), y la persona invitada lo ve al abrir el enlace.
+
 ## 2026-12-06 (tarea de las 2 AM, tanda 3: Contenidos y Calendario)
 - Contenidos: el botón (i) solo se ve con la sección abierta; nuevo desplegable Planes de entrenamiento con los próximos 6 entrenamientos (Ver plan o Armar plan), los planes sin fecha y Ver todos en el Calendario; sin Equipo técnico.
 - Calendario: los entrenamientos muestran Armar plan (equipo técnico y Pivots) o Ver plan (todxs), sin entrar al detalle.

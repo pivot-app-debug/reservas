@@ -48,6 +48,10 @@ class SocialRepo {
   /// 'sortear', 'empezar', 'abrir', 'robar', 'siguiente', 'final', 'deshacer', 'reiniciar'.
   Future<Map<String, dynamic>> juego(String accion, [Map<String, Object?> extra = const {}]) => _post('socialJuego', {'accion': accion, ...extra});
 
+  /// Preguntas anónimas al amigo secreto (Victor, 2026-12-06).
+  Future<void> preguntarAmigo(String pregunta) => _post('socialPreguntarAmigo', {'pregunta': pregunta});
+  Future<void> responderAmigo(String id, String respuesta) => _post('socialResponderAmigo', {'id': id, 'respuesta': respuesta});
+
   /// El +1 escribe su nombre al abrir su enlace.
   Future<void> nombrarme(String nombre) => _post('socialInvitadoNombre', {'nombre': nombre});
 
@@ -283,6 +287,16 @@ class EstadoSocial {
 
   /// A quien le regalas no va a la fiesta: le entregas el regalo después.
   bool get amigoEntregaDespues => (raw['amigo'] as Map?)?['entregaDespues'] == true;
+
+  /// Preguntas anónimas: las que hice a quien me tocó y las que me hicieron.
+  List<Map<String, dynamic>> get preguntasHechas => [
+    for (final x in ((raw['preguntasAmigo'] as Map?)?['hechas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map),
+  ];
+  List<Map<String, dynamic>> get preguntasRecibidas => [
+    for (final x in ((raw['preguntasAmigo'] as Map?)?['recibidas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map),
+  ];
+  int get preguntasSinResponder => preguntasRecibidas.where((x) => '${x['respuesta'] ?? ''}'.isEmpty).length;
+
   FichaAmigo? get ficha => (raw['amigo'] as Map?)?['ficha'] is Map ? FichaAmigo(Map<String, dynamic>.from((raw['amigo'] as Map)['ficha'] as Map)) : null;
   List<CategoriaComida> get comida => [for (final x in (raw['comida'] as List? ?? const [])) CategoriaComida(Map<String, dynamic>.from(x as Map))];
 }

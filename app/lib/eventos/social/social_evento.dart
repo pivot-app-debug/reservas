@@ -332,6 +332,19 @@ class SocialEnEventoState extends State<SocialEnEvento> {
           '${max == 1 ? 'Esa persona decide' : 'Cada una decide'} si participa en algunas actividades del evento y no necesita registrarse en Pivot.',
           style: TextStyle(color: p.textoSecundario),
         ),
+        // Si el amigo secreto ya se sorteó, quien invita lo sabe antes (Victor, 2026-12-06).
+        if (e.asiste && e.modulo('amigoSecreto') && e.sorteado)
+          Container(
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+            child: Text(
+              e.modulo('regaloRobado') && e.juegoRobado['estado'] == null
+                  ? 'El amigo secreto ya se sorteó: quien invites ahora queda fuera de esa actividad. Sí puede participar del regalo robado.'
+                  : 'El amigo secreto ya se sorteó: quien invites ahora queda fuera de esa actividad.',
+              style: TextStyle(color: p.sobreSuave),
+            ),
+          ),
         const SizedBox(height: 8),
         if (!e.asiste)
           Text('Marca Asistiré para invitar a alguien.', style: TextStyle(color: p.textoSecundario))
