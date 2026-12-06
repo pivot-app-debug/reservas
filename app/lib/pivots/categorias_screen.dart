@@ -3017,7 +3017,7 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
                 children: [
                   const BannerAyuda(
                     titulo: '¿Quién es Personal de liga?',
-                    texto: 'Gente que acompaña a la liga sin jugar: Bench, coaches, NSO o SO.',
+                    texto: 'Personas que acompañan a la liga sin ser jugadores en algún equipo de la liga.',
                     pasos: [
                       (Icons.money_off_rounded, 'No paga cuota ni suma puntos.'),
                       (Icons.groups_outlined, 'No está en ningún equipo ni en los cambios de equipo.'),

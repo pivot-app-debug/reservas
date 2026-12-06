@@ -2,6 +2,11 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-06 (QA de Victor, tanda F1: Liga)
+- Equipo técnico: ícono de credencial a la izquierda y el de Progreso a la derecha.
+- Personal de liga como sección debajo de Pivots; sin nadie no se despliega y lleva a su sección (Pivots: invitación; resto: Aún no hay personal de liga). Texto nuevo: Personas que acompañan a la liga sin ser jugadores en algún equipo de la liga.
+- Salió Equipos y puntos de Más sobre la liga; los Pivots crean equipos con el FAB Crear un equipo. Cada equipo (nombre, logo, orden, enlace) se abre desde su título.
+
 ## 2026-12-06 (QA de Victor, tanda E1: Progreso y Evaluar)
 - Mi progreso: Estás trabajando es una sola tarjeta igual a Logro completado; al abrirla, cada grupo va adentro. Uno abierto a la vez entre Estás trabajando y los logros. Las habilidades de un logro se abren dentro de su tarjeta.
 - Tu feedback (antes Tu último feedback): al abrirla muestra los últimos 6 y abajo Ver historial de feedback.

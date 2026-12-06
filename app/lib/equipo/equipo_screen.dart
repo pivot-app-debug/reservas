@@ -24,7 +24,7 @@ import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
 import '../coach/equipo_tecnico.dart' show EquipoTecnicoScreen;
 import '../eventos/eventos_repo.dart';
 import '../finanzas/tesoreria_screen.dart';
-import '../pivots/categorias_screen.dart' show CategoriasScreen, LogoEquipo, VerEquipoScreen, textoRequisitosEquipo;
+import '../pivots/categorias_screen.dart' show LogoEquipo, NuevoEquipoScreen, PersonalLigaScreen, VerEquipoScreen, textoRequisitosEquipo;
 import '../pivots/ajustes_liga_screen.dart' show AjustesLigaScreen;
 import '../pivots/archivadas_screen.dart' show ArchivadasScreen;
 import '../pivots/pivots_screen.dart' show PivotsScreen;
@@ -146,19 +146,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       detalle: 'Cuota, puntos, equipos y premios',
       alTocar: () => SubAjustes.abrir(context, ReglasLigaScreen(sesion: repo.sesion)),
     ),
-    // Para Pivots: Equipos y puntos y Perfil de la liga. Ajustes de la liga
-    // se abre tocando el título del desplegable (Victor, 2026-12-05).
-    if (_pivot) ...[
-      AtajoColor(
-        icono: Icons.groups_rounded,
-        seccion: 'organizacion',
-        titulo: 'Equipos y puntos',
-        detalle: 'Equipos, puntos para subir, enlaces y personal de cada uno',
-        alTocar: () => SubAjustes.abrir(context, CategoriasScreen(sesion: repo.sesion)),
-      ),
-      // Perfil de la liga vive dentro de Reglas (Victor, 2026-12-06); Equipos y
-      // puntos queda sola en su fila, a lo ancho.
-    ],
+    // Equipos y puntos salió: crear un equipo va en el FAB y sus reglas en Reglas (Victor, 2026-12-06).
   ];
 
   void _abrirAtajo(PestanaLiga x) {
@@ -263,6 +251,19 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           // Ajustes de la liga pasó a «Más sobre la liga» (Victor, 2026-12-05).
           actions: const [SizedBox(width: 4)],
         ),
+        // Crear un equipo con un FAB; salió Equipos y puntos (Victor, 2026-12-06).
+        floatingActionButton: _pivot
+            ? FloatingActionButton.extended(
+                heroTag: 'crearEquipo',
+                onPressed: () async {
+                  await SubAjustes.abrir(context, NuevoEquipoScreen(sesion: repo.sesion));
+                  _cargarTiers();
+                  repo.cargar(forzar: true);
+                },
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Crear un equipo'),
+              )
+            : null,
         body: _comunidad(context, p),
       ),
     );
@@ -392,7 +393,13 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       // Coaches (Victor, 2026-11-22): quienes son coach, estén en un equipo o inactivxs.
       final l =
           personas.where((x) {
-            final matchesGroup = g == 'Coaches' ? x.esCoach : (g == 'Pivots' ? x.esAdminMiembro : x.grupo == g);
+            final matchesGroup = g == 'Coaches'
+                ? x.esCoach
+                : g == 'Pivots'
+                ? x.esAdminMiembro
+                : g == 'Personal'
+                ? x.personalLiga
+                : x.grupo == g;
             return matchesGroup && repo.pasaRoles(x);
           }).toList()..sort((a, b) {
             // Tu fila primero; después por nombre.
@@ -411,11 +418,14 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       if (coaches) 'Coaches',
       // Toda la liga ve quiénes son Pivots (Victor, 2026-12-04).
       'Pivots',
+      // Personal de liga, debajo de Pivots (Victor, 2026-12-06).
+      'Personal',
     ];
     final grupos = {for (final g in secciones) g: grupo(g)};
     final conGente = [
       for (final g in secciones)
-        if (grupos[g]!.isNotEmpty) g,
+        // Personal de liga se ve aunque no haya nadie: sin gente no se despliega.
+        if (grupos[g]!.isNotEmpty || g == 'Personal') g,
     ];
     final abierto = _abierto == _kLiga || conGente.contains(_abierto) ? _abierto : (conGente.contains(mio) ? mio : conGente.firstOrNull);
 
@@ -551,6 +561,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     _kLiga => 'Más sobre la liga',
     'Inactivxs' => 'Sin actividad',
     'Coaches' => 'Equipo técnico',
+    'Personal' => 'Personal de liga',
     _ => grupo,
   };
 
@@ -569,6 +580,24 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => ArchivadasScreen(repo: repo)));
     } else if (titulo == 'Pivots') {
       SubAjustes.abrir(context, PivotsScreen(sesion: s));
+    } else if (titulo == 'Personal') {
+      final gente = repo.personas?.where((x) => x.personalLiga).toList() ?? const [];
+      if (_pivot) {
+        SubAjustes.abrir(context, PersonalLigaScreen(sesion: s));
+      } else {
+        SubAjustes.abrir(
+          context,
+          SubAjustes(
+            titulo: 'Personal de liga',
+            hijos: [
+              if (gente.isEmpty)
+                const Padding(padding: EdgeInsets.all(16), child: Text('Aún no hay personal de liga.'))
+              else
+                for (final x in gente) _fila(context, x, Fechas.hoy()),
+            ],
+          ),
+        );
+      }
     } else {
       SubAjustes.abrir(context, VerEquipoScreen(sesion: s, nombre: titulo));
     }
@@ -680,7 +709,10 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                 // Abierta: tocar de nuevo lleva al equipo o a los ajustes de
                 // coaches (Victor, 2026-11-22).
                 onTap: () {
-                  if (!abierta) {
+                  // Personal de liga sin nadie: no se despliega, lleva a su sección (Victor, 2026-12-06).
+                  if (titulo == 'Personal' && n == 0) {
+                    _entrar(titulo);
+                  } else if (!abierta) {
                     setState(() => _abierto = titulo);
                   } else if (titulo == _kLiga) {
                     // Abierto: el título lleva a Ajustes de la liga (Pivots) o lo cierra.
@@ -755,8 +787,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   IconData _iconoTitulo(String titulo) => switch (titulo) {
     _kLiga => Symbols.info_rounded,
     'Inactivxs' => Symbols.bedtime_rounded,
-    'Coaches' => Symbols.sports_rounded,
+    'Coaches' => Symbols.badge_rounded,
     'Pivots' => Symbols.shield_person_rounded,
+    'Personal' => Symbols.diversity_3_rounded,
     _ => Symbols.groups_rounded,
   };
 
@@ -764,8 +797,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   IconData _iconoEntrar(String titulo) => switch (titulo) {
     _kLiga => Symbols.settings_rounded, // tuerca (Victor, 2026-12-06)
     'Inactivxs' => Icons.inventory_2_outlined,
-    'Coaches' => Symbols.sports_rounded,
+    'Coaches' => Icons.trending_up_rounded, // el de Progreso (Victor, 2026-12-06)
     'Pivots' => Symbols.manage_accounts_rounded,
+    'Personal' => Icons.chevron_right_rounded,
     _ => Symbols.group_rounded,
   };
 
