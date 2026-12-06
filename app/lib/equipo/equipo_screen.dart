@@ -2,7 +2,6 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../finanzas/tesoreria_repo.dart' show TesoreriaRepo, plata;
 import '../core/atajos_color.dart';
-import 'inventario_modelos.dart' show InventarioRepo;
 import '../liga/perfil_liga.dart' show recordarPerfilLiga;
 import '../core/navegacion.dart';
 import '../core/deporte.dart';
@@ -170,7 +169,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   String? _abierto;
 
   /// Regla de préstamo de la liga (para la tarjeta de tu equipamiento).
-  String? _reglaPrestamo;
 
   /// Clave del desplegable «Más sobre la liga».
   static const _kLiga = '__liga';
@@ -191,16 +189,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       Future.delayed(const Duration(seconds: 2), () {
         if (mounted) recordarPerfilLiga(context, repo.sesion);
       });
-    }
-    // También para Pivots (Victor, 2026-12-06): son parte del equipo.
-    {
-      final inv = InventarioRepo(repo.sesion);
-      inv
-          .cargar()
-          .then((_) {
-            if (mounted) setState(() => _reglaPrestamo = inv.reglaPrestamo);
-          })
-          .catchError((_) {});
     }
     Navegacion.pestanaActual.addListener(_tour);
     _reloj = Timer.periodic(const Duration(seconds: 4), (_) {
@@ -462,19 +450,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                 ),
               ],
             ),
-          // Tu equipamiento y «Solicitar equipamiento de emergencia», arriba de
-          // todo para que siempre se vea (Victor, 2026-12-05).
-          if (!repo.hayFiltros && repo.sesion.datos.isNotEmpty && _reglaPrestamo != null)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: TuEquipamiento(
-                  sesion: repo.sesion,
-                  regla: _reglaPrestamo!,
-                  alPedir: () => SubAjustes.abrir(context, InventarioScreen(sesion: repo.sesion, pedirAlAbrir: true)),
-                ),
-              ),
-            ),
+          // Tu equipamiento pasó a Mi perfil, arriba de todo (Victor, 2026-12-06).
           if (repo.hayFiltros) SliverToBoxAdapter(child: _filtrosActivos(p)),
           // Cosas para llevar hoy o mañana, para Pivots (Victor, 2026-11-22).
           if (!repo.hayFiltros && _pivot && EventosRepo.actual != null)
@@ -766,7 +742,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                         // Abierta: ícono de la acción (gestionar, archivadas o ver).
                         child: Icon(
                           abierta && (_seEntra(titulo) || (titulo == _kLiga && _pivot))
-                              ? (_pivot ? _iconoEntrar(titulo) : Icons.chevron_right_rounded)
+                              ? _iconoEntrar(titulo)
                               : (abierta ? Icons.expand_less_rounded : Icons.expand_more_rounded),
                           key: ValueKey('${abierta && (_seEntra(titulo) || (titulo == _kLiga && _pivot))}-$abierta'),
                           color: abierta && (_seEntra(titulo) || (titulo == _kLiga && _pivot)) ? p.marcaTexto : p.textoSecundario,
@@ -790,19 +766,13 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     'Inactivxs' => Symbols.bedtime_rounded,
     'Coaches' => Symbols.badge_rounded,
     'Pivots' => Symbols.shield_person_rounded,
-    'Personal' => Symbols.diversity_3_rounded,
+    'Personal' => Icons.volunteer_activism_outlined,
     _ => Symbols.groups_rounded,
   };
 
   /// Ícono para entrar a cada sección, en lugar del filtro (Victor, 2026-12-05).
-  IconData _iconoEntrar(String titulo) => switch (titulo) {
-    _kLiga => Symbols.settings_rounded, // tuerca (Victor, 2026-12-06)
-    'Inactivxs' => Icons.inventory_2_outlined,
-    'Coaches' => Icons.trending_up_rounded, // el de Progreso (Victor, 2026-12-06)
-    'Pivots' => Symbols.manage_accounts_rounded,
-    'Personal' => Icons.chevron_right_rounded,
-    _ => Symbols.group_rounded,
-  };
+  // Una tuerca en todos (Victor, 2026-12-06): ver si no eres Pivot, configurar si lo eres.
+  IconData _iconoEntrar(String titulo) => Symbols.settings_rounded;
 
   Widget _encabezado(PivotPaleta p, String titulo, int n) {
     final contenido = Container(

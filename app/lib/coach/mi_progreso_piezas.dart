@@ -290,7 +290,7 @@ class _GrupoFichaState extends State<GrupoFicha> {
     final faltan = widget.habs.where((h) => h['nivel'] != 'logrado').toList();
     final logradas = widget.habs.where((h) => h['nivel'] == 'logrado').toList();
     return Padding(
-      padding: EdgeInsets.only(top: widget.plano ? 4 : 10),
+      padding: EdgeInsets.only(top: widget.plano ? 6 : 10),
       child: Material(
         color: widget.plano ? Colors.transparent : p.tarjeta,
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
@@ -476,7 +476,8 @@ class EnLoQueTrabajas extends StatelessWidget {
             Plegable(
               abierto: abierto && grupos.isNotEmpty,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 10, 8),
+                // Aire arriba y abajo para que no se corten las letras (Victor, 2026-12-06).
+                padding: const EdgeInsets.fromLTRB(14, 6, 10, 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

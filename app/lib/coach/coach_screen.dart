@@ -570,10 +570,13 @@ class _CoachScreenState extends State<CoachScreen> {
   /// Habilidades en Contenidos (Victor, 2026-12-05): una tarjeta con el
   /// resumen (cuántas, en qué grupos) que abre la lista, sin un ícono por
   /// habilidad, y la explicación desplegable.
-  List<Widget> _habilidades(BuildContext context) => [
-    // Los grupos y sus habilidades aquí mismo, sin subsección (Victor, 2026-12-06).
-    if (_puedeGestionarHabilidades) HabilidadesEnLinea(sesion: s) else ..._habilidadesResumen(context),
-  ];
+  List<Widget> _habilidades(BuildContext context) {
+    if (_puedeGestionarHabilidades) HabilidadesEnLinea.precargar(s);
+    return [
+      // Los grupos y sus habilidades aquí mismo, sin subsección (Victor, 2026-12-06).
+      if (_puedeGestionarHabilidades) HabilidadesEnLinea(sesion: s) else ..._habilidadesResumen(context),
+    ];
+  }
 
   bool get _puedeGestionarHabilidades => s.esCoach || s.esAdmin;
 
@@ -748,7 +751,7 @@ class _CoachScreenState extends State<CoachScreen> {
     final sinNadie = candidatas == 0 && _fNivel == null && _fEquipo == null && !_fVienen;
     if (sinNadie) {
       return [
-        const SizedBox(height: 12),
+        // Pegada a Cómo se evalúa, sin tanto espacio (Victor, 2026-12-06).
         Material(
           color: p.tarjeta,
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),

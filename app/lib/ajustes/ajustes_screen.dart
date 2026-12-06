@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+
+import '../equipo/inventario_modelos.dart' show InventarioRepo;
+import '../equipo/inventario_screen.dart' show InventarioScreen, TuEquipamiento;
+
 import 'package:image_picker/image_picker.dart';
 
 import '../coach/coach_screen.dart';
@@ -46,6 +50,14 @@ class _AjustesScreenState extends State<AjustesScreen> {
   Sesion get sesion => widget.sesion;
   EventosRepo get eventos => widget.eventos;
   final _scroll = ScrollController();
+  String? _reglaPrestamo;
+
+  void _cargarEquipamiento() {
+    final inv = InventarioRepo(sesion);
+    inv.cargar().then((_) {
+      if (mounted) setState(() => _reglaPrestamo = inv.reglaPrestamo);
+    }, onError: (_) {});
+  }
 
   void _subir() {
     if (Navegacion.arriba.value.$1 == 'Mi perfil' && _scroll.hasClients) {
@@ -105,6 +117,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
     NotificacionesScreen.precargar(sesion.api);
     Navegacion.arriba.addListener(_subir);
     revisarTransparencia(sesion);
+    _cargarEquipamiento();
   }
 
   @override
@@ -168,6 +181,17 @@ class _AjustesScreenState extends State<AjustesScreen> {
               // de la ficha; después pagos y datos personales; al final, la app.
 
               BannerAvisos(api: sesion.api),
+              // Tu equipamiento y Solicitar equipamiento de emergencia, arriba
+              // de todo en Mi perfil (Victor, 2026-12-06; antes en Liga).
+              if (conFicha && _reglaPrestamo != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: TuEquipamiento(
+                    sesion: sesion,
+                    regla: _reglaPrestamo!,
+                    alPedir: () => SubAjustes.abrir(context, InventarioScreen(sesion: sesion, pedirAlAbrir: true)),
+                  ),
+                ),
               if (conFicha) MiPerfilEditable(sesion: sesion),
               // Lo que llevas como entrenadorx este mes (Victor, 2026-11-27: antes en Entreno).
               // Herramientas de la liga salió de Mi perfil (Victor, 2026-11-22):

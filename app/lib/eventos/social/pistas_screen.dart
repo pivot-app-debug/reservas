@@ -26,7 +26,6 @@ const _sugerenciasSobreMi = [
   'Me encanta lo hecho a mano', 'Tomo café todos los días', 'No tomo alcohol', 'Me gusta lo personalizado',
 ];
 const _sugerenciasNo = ['Ropa', 'Perfumes', 'Dulces', 'Alcohol', 'Peluches', 'Adornos', 'Tazas', 'Cosas con olor fuerte', 'Maquillaje'];
-const _tallasCamiseta = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
 class _PistasScreenState extends State<PistasScreen> {
   late final PerfilSocial _p = PerfilSocial.desde(widget.inicial.aJson());
@@ -143,10 +142,8 @@ class _PistasScreenState extends State<PistasScreen> {
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
-    final ideas = _p.gustos.where((g) => !_p.wishlist.any((w) => w.texto.toLowerCase() == g.toLowerCase())).toList();
     Widget seccion(String id, String titulo, int? n, Widget hijo, {(String, String)? info, Widget? accion}) =>
         SeccionDesplegable(grupo: _abierto, id: id, titulo: titulo, cantidad: n == null || n == 0 ? null : n, info: info, accion: accion, hijo: hijo);
-    final tallas = (_p.tallas['camiseta'] ?? '').isNotEmpty ? 1 : 0;
     // Ordenado en desplegables, sin botones sueltos; Guardar aparece solo con cambios (Victor, 2026-12-05).
     return ProtegerCambios(
       hayCambios: _cambios,
@@ -182,32 +179,7 @@ class _PistasScreenState extends State<PistasScreen> {
               _p.noRegalar.length,
               _ListaPistas(items: _p.noRegalar, sugerencias: _sugerenciasNo, alCambiar: () => _cambio(() {})),
             ),
-            seccion(
-              'tallas',
-              'Talla de camiseta',
-              tallas,
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('Camiseta', style: TextStyle(color: p.textoSecundario)),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final t in _tallasCamiseta)
-                        ChoiceChip(
-                          label: Text(t),
-                          selected: _p.tallas['camiseta'] == t,
-                          onSelected: (x) => _cambio(() => x ? _p.tallas['camiseta'] = t : _p.tallas.remove('camiseta')),
-                        ),
-                    ],
-                  ),
-
-                  // Sin medias: solo camiseta (Victor, 2026-12-06).
-                ],
-              ),
-            ),
+            // Sin tallas (Victor, 2026-12-06): cualquier duda se le pregunta a la persona.
             seccion(
               'deseos',
               'Regalos que me gustaría recibir',
@@ -239,30 +211,23 @@ class _PistasScreenState extends State<PistasScreen> {
                         ],
                       ),
                     ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: _p.wishlist.length >= 20 ? null : () => _editarDeseo(),
-                      icon: const Icon(Icons.add_rounded),
-                      label: const Text('Agregar un regalo'),
+                  // Mismo + que en las pistas (Victor, 2026-12-06).
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: ActionChip(
+                        avatar: Icon(Icons.add_rounded, size: 18, color: p.sobreMarca),
+                        label: Text(
+                          'Otro',
+                          style: TextStyle(color: p.sobreMarca, fontWeight: FontWeight.w700),
+                        ),
+                        backgroundColor: p.marca,
+                        side: BorderSide.none,
+                        onPressed: _p.wishlist.length >= 20 ? null : () => _editarDeseo(),
+                      ),
                     ),
                   ),
-                  if (ideas.isNotEmpty) ...[
-                    Text('Ideas desde lo que te gusta', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final g in ideas.take(8))
-                          ActionChip(
-                            avatar: const Icon(Icons.add_rounded, size: 16),
-                            label: Text(g),
-                            onPressed: _p.wishlist.length >= 20 ? null : () => _cambio(() => _p.wishlist.add(ItemDeseo(texto: g))),
-                          ),
-                      ],
-                    ),
-                  ],
                 ],
               ),
             ),

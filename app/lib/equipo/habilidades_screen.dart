@@ -1,6 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+
+import '../core/encabezado_seccion.dart' show BotonCrear;
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ajustes/componentes.dart' show SubAjustes;
@@ -79,12 +82,22 @@ class HabilidadesEnLinea extends StatelessWidget {
   const HabilidadesEnLinea({super.key, required this.sesion});
   final Sesion sesion;
 
+  /// Trae la lista antes de abrir el desplegable.
+  static Future<void> precargar(Sesion s) async {
+    if (_ListaHabilidadesState._cache != null) return;
+    try {
+      final r = await s.api.get('getHabilidades');
+      NivelesCoach.actualizar(r['niveles']);
+      _ListaHabilidadesState._cache = [for (final h in (r['habilidades'] as List? ?? const [])) Map<String, dynamic>.from(h as Map)];
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) => _ListaHabilidades(sesion: sesion, embebida: true);
 }
 
 class _ListaHabilidadesState extends State<_ListaHabilidades> {
-  List<Map<String, dynamic>>? _l;
+  List<Map<String, dynamic>>? _l = _cache;
   final Set<String> _abiertos = {};
 
   /// Campo abierto para escribir: «hab:nivel\u0001subgrupo», «sub:nivel» o «nivel».
@@ -154,11 +167,15 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     if (_vacios[nivel]?.remove(sub) ?? false) _guardarVacios();
   }
 
+  /// Lo último cargado: al abrir el desplegable se ve enseguida, sin trabarse (Victor, 2026-12-06).
+  static List<Map<String, dynamic>>? _cache;
+
   Future<void> _cargar() async {
     try {
       final r = await s.api.get('getHabilidades');
       NivelesCoach.actualizar(r['niveles']);
-      if (mounted) setState(() => _l = [for (final h in (r['habilidades'] as List? ?? const [])) Map<String, dynamic>.from(h as Map)]);
+      _cache = [for (final h in (r['habilidades'] as List? ?? const [])) Map<String, dynamic>.from(h as Map)];
+      if (mounted) setState(() => _l = _cache);
     } catch (_) {
       if (mounted) setState(() => _l ??= const []);
     }
@@ -263,10 +280,8 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     ),
   );
 
-  Widget _botonAnadir(String texto, VoidCallback f) => Align(
-    alignment: Alignment.centerLeft,
-    child: TextButton.icon(onPressed: f, icon: const Icon(Icons.add_rounded), label: Text(texto)),
-  );
+  // Mismo botón que Crear una prueba (Victor, 2026-12-06).
+  Widget _botonAnadir(String texto, VoidCallback f) => BotonCrear(texto: texto, alTocar: f);
 
   Future<String?> _pedirNombre(String titulo, String actual) async {
     final c = TextEditingController(text: actual);
