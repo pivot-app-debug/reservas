@@ -118,7 +118,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
 
   List<String> _lineas(Object? v) => [for (final x in (v as List? ?? const [])) '$x'];
 
-  Widget _bloque(BuildContext context, String titulo, List<String> lineas, {bool destacado = false}) {
+  Widget _bloque(BuildContext context, String titulo, List<String> lineas, {bool destacado = false, Widget? extra}) {
     final p = context.pivot;
     if (lineas.isEmpty) return const SizedBox.shrink();
     return Container(
@@ -138,6 +138,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
               padding: const EdgeInsets.only(top: 2),
               child: Text(l, style: TextStyle(height: 1.4, color: destacado ? p.sobreSuave : p.texto)),
             ),
+          ?extra,
         ],
       ),
     );
@@ -155,7 +156,12 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => setState(() => abierta ? _abiertas.remove(id) : _abiertas.add(id)),
+          // Una abierta a la vez (Victor, 2026-12-05).
+          onTap: () => setState(() {
+            final era = abierta;
+            _abiertas.clear();
+            if (!era) _abiertas.add(id);
+          }),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -196,19 +202,29 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
                           children: [
                             if (_gestiona) _bloque(context, 'EN LA LIGA', _lineas(t['liga']), destacado: true),
                             _bloque(context, 'EN CADA EQUIPO', _lineas(t['equipos'])),
-                            if (t['noAplica'] != null) _bloque(context, 'TU CASO', ['${t['noAplica']}']) else _bloque(context, 'TU CASO', _lineas(t['tuyo'])),
-                            // Atajo a la acción recomendada (Victor, 2026-12-05).
-                            if (_icono(id) == Icons.flight_takeoff_rounded) // la tarjeta de ausencias
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(top: 8),
-                                  child: FilledButton.tonalIcon(
-                                    onPressed: () => SubAjustes.abrir<void>(context, AnticipadaScreen(repo: EventosRepo(s))),
-                                    icon: const Icon(Icons.event_available_outlined),
-                                    label: const Text('Asistencia anticipada'),
-                                  ),
-                                ),
+                            if (t['noAplica'] != null)
+                              _bloque(context, 'TU CASO', ['${t['noAplica']}'])
+                            else
+                              _bloque(
+                                context,
+                                'TU CASO',
+                                _lineas(t['tuyo']),
+                                // Atajo dentro de «Tu caso», sutil (Victor, 2026-12-05).
+                                extra: _icono(id) == Icons.flight_takeoff_rounded
+                                    ? Padding(
+                                        padding: const EdgeInsets.only(top: 6),
+                                        child: TextButton.icon(
+                                          style: TextButton.styleFrom(
+                                            padding: EdgeInsets.zero,
+                                            minimumSize: const Size(0, 36),
+                                            alignment: Alignment.centerLeft,
+                                          ),
+                                          onPressed: () => SubAjustes.abrir<void>(context, AnticipadaScreen(repo: EventosRepo(s))),
+                                          icon: const Icon(Icons.event_available_outlined, size: 18),
+                                          label: const Text('Crea una asistencia anticipada'),
+                                        ),
+                                      )
+                                    : null,
                               ),
                             if (_gestiona)
                               Align(
