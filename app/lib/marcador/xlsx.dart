@@ -46,7 +46,7 @@ class LibroXlsx {
   String _xml(String hoja) => _hojas[hoja] ??= () {
     final ruta = _rutas[hoja];
     final f = ruta == null ? null : _zip.findFile(ruta);
-    if (f == null) throw FormatException('Falta la hoja «$hoja».');
+    if (f == null) throw FormatException('Falta la hoja "$hoja".');
     return utf8.decode(f.content as List<int>);
   }();
 

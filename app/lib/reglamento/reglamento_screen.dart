@@ -186,7 +186,7 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
               onChanged: _alEscribir,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
-                hintText: 'Busca o pregunta: «¿puedo bloquear con el codo?»',
+                hintText: 'Busca o pregunta: "¿puedo bloquear con el codo?"',
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: _consulta.isEmpty
                     ? null
@@ -511,7 +511,7 @@ class ResultadosReglamento extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 40),
         child: Text(
-          'No encontramos nada con «$consulta». Prueba con otras palabras, por ejemplo «codo», «jammer líder» o «corte».',
+          'No encontramos nada con "$consulta". Prueba con otras palabras, por ejemplo "codo", "jammer líder" o "corte".',
           textAlign: TextAlign.center,
           style: TextStyle(color: p.textoSecundario),
         ),
@@ -1100,7 +1100,7 @@ class _GlosarioScreenState extends State<GlosarioScreen> {
                 Padding(
                   padding: const EdgeInsets.only(top: 30),
                   child: Text(
-                    'No hay términos con «$_q».',
+                    'No hay términos con "$_q".',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: p.textoSecundario),
                   ),

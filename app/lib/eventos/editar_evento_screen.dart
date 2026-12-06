@@ -232,8 +232,8 @@ class _EditarEventoScreenState extends State<EditarEventoScreen> {
   Widget _pasoAlcance(BuildContext context) {
     final p = context.pivot;
     final resumen = [
-      if (_cambiaLugar) 'Lugar: ${_ev.lugar} → $_lugar',
-      if (_cambiaHorario) 'Horario: ${_ev.rangoHorario} → $_inicio${_fin.isEmpty ? '' : ' – $_fin'}',
+      if (_cambiaLugar) 'Lugar: antes ${_ev.lugar}, ahora $_lugar',
+      if (_cambiaHorario) 'Horario: antes ${_ev.rangoHorario}, ahora $_inicio${_fin.isEmpty ? '' : ' – $_fin'}',
       if (_cambiaInfo) 'Información adicional',
     ];
     return ListView(

@@ -834,7 +834,7 @@ class FilaMovimiento extends StatelessWidget {
         : (tipo == 'transferencia' ? 'Transferencia' : (categoriasTesoreria['${m['categoria']}'] ?? 'Movimiento'));
     final sub = [
       _corta('${m['fecha']}'),
-      if (tipo == 'transferencia') '${m['cuenta']} → ${m['cuentaDestino']}' else '${m['cuenta']}',
+      if (tipo == 'transferencia') 'De ${m['cuenta']} a ${m['cuentaDestino']}' else '${m['cuenta']}',
       if (m['personaNombre'] != null) '${m['personaNombre']}',
       // Etiqueta del evento (caja del encuentro, 2026-11-28).
       if ('${m['etiqueta'] ?? ''}'.isNotEmpty) '#${m['etiqueta']}',
@@ -1851,7 +1851,7 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
   static const _explicacion = {
     'debe': 'Su equipo paga por mes y vino a más entrenamientos que sus clases de gracia, sin pago registrado.',
     'no_vino': 'Su equipo paga por mes, pero no vino a entrenar o está dentro de sus clases de gracia. Todavía no debe.',
-    'sin_cobro': 'Este mes no se cobra para su equipo (Reglas de la liga → Meses y periodos sin cobro).',
+    'sin_cobro': 'Este mes no se cobra para su equipo (Reglas de la liga, Meses y periodos sin cobro).',
   };
   static const _porQueDebeAntes = 'Está activx, paga cuota y no tiene pago, exención ni excepción registrada este mes.';
 

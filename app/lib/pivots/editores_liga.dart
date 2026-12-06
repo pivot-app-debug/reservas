@@ -235,7 +235,7 @@ Future<void> guardarReglaLiga(BuildContext context, ConfigLiga c, Map<String, Ob
     String texto(Object? v) => switch (v) {
       'bloqueo' => 'a quien debe le aparece la pantalla de pago al abrir la app',
       'no' => 'no se le avisa nada a quien debe',
-      _ => 'a quien debe le aparece un aviso al marcar «Asistiré»',
+      _ => 'a quien debe le aparece un aviso al marcar "Asistiré"',
     };
     final seguir = await repasarCambio(
       context,

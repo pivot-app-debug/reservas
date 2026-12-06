@@ -96,8 +96,8 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
             clave: ClavesTour.progresoProximos,
             titulo: 'Entrenamientos de la semana',
             texto: tecnico
-                ? 'Los de los próximos 7 días. «Armar» crea el plan en pasos y «Ver plan» lo muestra aquí mismo.'
-                : 'Los de los próximos 7 días. Si el equipo técnico comparte el plan, lo ves con «Ver plan».',
+                ? 'Los de los próximos 7 días. "Armar" crea el plan en pasos y "Ver plan" lo muestra aquí mismo.'
+                : 'Los de los próximos 7 días. Si el equipo técnico comparte el plan, lo ves con "Ver plan".',
           ),
           PasoTour(
             clave: ClavesTour.progresoCursos,
@@ -108,7 +108,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
             PasoTour(
               clave: ClavesTour.progresoHabilidades,
               titulo: 'Habilidades y pruebas',
-              texto: 'La lista de habilidades de la liga y las pruebas para medir el progreso. «Agregar» suma una nueva.',
+              texto: 'La lista de habilidades de la liga y las pruebas para medir el progreso. "Agregar" suma una nueva.',
             ),
           ...reglamento,
         ],

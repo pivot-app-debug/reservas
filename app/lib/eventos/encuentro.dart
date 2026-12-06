@@ -38,15 +38,15 @@ class AyudaEncuentro extends StatelessWidget {
       titulo: '¿Cómo se arma un partido o un torneo?',
       texto: 'Primero creas el evento en el calendario; después, en el evento, se organiza todo lo demás.',
       pasos: [
-        (Icons.event_rounded, 'Elige «Partido» para un 1 vs 1 o «Torneo» para un triangular o un torneo, con su día, hora y lugar.'),
+        (Icons.event_rounded, 'Elige "Partido" para un 1 vs 1 o "Torneo" para un triangular o un torneo, con su día, hora y lugar.'),
         (Icons.how_to_reg_rounded, 'En un partido de tu equipo, el equipo técnico abre la postulación y arma el roster.'),
-        (Icons.emoji_events_rounded, 'Un Pivot toca «Organizar» en el evento: equipos, horario de partidos, oficiales, tareas, equipamiento y caja.'),
+        (Icons.emoji_events_rounded, 'Un Pivot toca "Organizar" en el evento: equipos, horario de partidos, oficiales, tareas, equipamiento y caja.'),
       ],
     ),
     'que' => const BannerAyuda(
       clave: 'ayuda.encuentro',
       titulo: '¿Qué es un encuentro?',
-      texto: 'Lo que organiza la liga en un evento «Partido» o «Torneo»: un partido 1 vs 1, un triangular o un torneo. Lo gestionan los Pivots.',
+      texto: 'Lo que organiza la liga en un evento "Partido" o "Torneo": un partido 1 vs 1, un triangular o un torneo. Lo gestionan los Pivots.',
       pasos: [
         (Icons.groups_rounded, 'Equipos: los de la liga y los invitados de fuera, con su inscripción.'),
         (Icons.schedule_rounded, 'Partidos: los cruces salen solos y el horario se corre si hay atrasos.'),
@@ -60,8 +60,8 @@ class AyudaEncuentro extends StatelessWidget {
       titulo: '¿Cómo se cargan los equipos?',
       texto: 'Agrega cada equipo que juega: los de la liga y los de otras ligas.',
       pasos: [
-        (Icons.mail_outline_rounded, '«Invitado» mientras no confirma; «Inscrito» cuando confirma; «Pagó la inscripción» cuando pagó.'),
-        (Icons.auto_awesome_rounded, 'Solo los equipos inscritos o que pagaron entran al «Armar partidos».'),
+        (Icons.mail_outline_rounded, '"Invitado" mientras no confirma; "Inscrito" cuando confirma; "Pagó la inscripción" cuando pagó.'),
+        (Icons.auto_awesome_rounded, 'Solo los equipos inscritos o que pagaron entran al "Armar partidos".'),
       ],
     ),
     'oficiales' => const BannerAyuda(
@@ -71,7 +71,7 @@ class AyudaEncuentro extends StatelessWidget {
       pasos: [
         (Icons.person_search_rounded, 'Elige a alguien de la liga (le llega un aviso) o escribe el nombre de alguien de fuera.'),
         (Icons.badge_rounded, 'Ponle su rol (Head Referee, JR, PLT, SK, SBO…) y si es para un partido o para todo el encuentro.'),
-        (Icons.check_circle_outline_rounded, 'Marca «Confirmó» cuando te confirme.'),
+        (Icons.check_circle_outline_rounded, 'Marca "Confirmó" cuando te confirme.'),
       ],
     ),
     'logistica' => const BannerAyuda(
@@ -93,7 +93,7 @@ class AyudaEncuentro extends StatelessWidget {
       pasos: [
         (Icons.diversity_3_rounded, 'Si usa Pivot: elígela de la lista. A sus Pivots les llega el aviso, aceptan desde su app y ven el horario en vivo.'),
         (Icons.link_rounded, 'Si no usa Pivot: abre la inscripción con enlace y compártelo. Se inscriben desde una página web y te llega el aviso.'),
-        (Icons.how_to_reg_rounded, 'Los equipos que aceptan o se inscriben quedan como «Inscrito» y entran al «Armar partidos».'),
+        (Icons.how_to_reg_rounded, 'Los equipos que aceptan o se inscriben quedan como "Inscrito" y entran al "Armar partidos".'),
       ],
     ),
     _ => const BannerAyuda(
@@ -414,8 +414,8 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
               titulo: '¿Cómo funciona el horario?',
               texto: 'Cada partido ocupa un bloque (duración más descanso) desde la hora de inicio.',
               pasos: [
-                (Icons.playlist_add_check_rounded, 'Inscribe los equipos y toca «Armar partidos»: los cruces salen solos según el formato.'),
-                (Icons.play_arrow_rounded, 'El día del evento toca «Empezar» y «Terminar» en cada partido.'),
+                (Icons.playlist_add_check_rounded, 'Inscribe los equipos y toca "Armar partidos": los cruces salen solos según el formato.'),
+                (Icons.play_arrow_rounded, 'El día del evento toca "Empezar" y "Terminar" en cada partido.'),
                 (Icons.update_rounded, 'Si un partido se atrasa, los siguientes se corren solos y todos ven el horario nuevo.'),
               ],
             ),
@@ -894,7 +894,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
             const Text('Abrir la inscripción', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
             Text(
-              'Te damos un enlace para compartir. Quien se inscribe queda como «Inscrito» y te llega el aviso.',
+              'Te damos un enlace para compartir. Quien se inscribe queda como "Inscrito" y te llega el aviso.',
               style: TextStyle(color: c.pivot.textoSecundario),
             ),
             const SizedBox(height: 12),
@@ -1528,7 +1528,7 @@ class CajaEncuentro extends StatelessWidget {
       builder: (c) => AlertDialog(
         title: const Text('¿Cerrar la caja?'),
         content: Text(
-          'Pasa a Finanzas como ingresos con la etiqueta «${datos.nombre}»:\n\n'
+          'Pasa a Finanzas como ingresos con la etiqueta "${datos.nombre}":\n\n'
           '${porCuenta.entries.map((e) => '• ${cuenta(e.key)}: ${plata(e.value as num)}').join('\n')}\n\n'
           'Después no se pueden anotar más ventas.',
         ),
@@ -1753,7 +1753,7 @@ class _InvitacionesTorneoScreenState extends State<InvitacionesTorneoScreen> {
             ),
             if ('${i['mensaje'] ?? ''}'.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text('«${i['mensaje']}»', style: const TextStyle(fontStyle: FontStyle.italic)),
+              Text('"${i['mensaje']}"', style: const TextStyle(fontStyle: FontStyle.italic)),
             ],
             if ((i['equipos'] as List? ?? const []).isNotEmpty) ...[
               const SizedBox(height: 8),

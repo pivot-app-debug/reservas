@@ -611,10 +611,10 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
                 titulo: '¿Qué son los pagos sin terminar?',
                 texto: 'Personas que empezaron a pagar una clase o una cuota y no terminaron. Es solo informativo: no hay nada que aprobar.',
                 pasos: [
-                  (Icons.hourglass_bottom_rounded, '«Dejó la suscripción a medias»: eligió una clase o un mes para pagar y salió sin elegir cómo pagar.'),
+                  (Icons.hourglass_bottom_rounded, '"Dejó la suscripción a medias": eligió una clase o un mes para pagar y salió sin elegir cómo pagar.'),
                   (
                     Icons.receipt_long_outlined,
-                    '«Salió a pagar y falta el comprobante»: fue a pagar (por ejemplo con DeUna) y no subió el comprobante. Puede que no haya pagado o que le falte subirlo.',
+                    '"Salió a pagar y falta el comprobante": fue a pagar (por ejemplo con DeUna) y no subió el comprobante. Puede que no haya pagado o que le falte subirlo.',
                   ),
                   (Icons.close_rounded, 'Puedes quitarlo con la X. Igual desaparece solo a los 7 días.'),
                 ],

@@ -1113,7 +1113,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       texto: 'Tu liga quedará lista en pocos pasos y con ciertos valores por defecto. Cuando quieras, desde Ajustes podrás cambiar o agregar configuraciones que se adapten a tu liga.',
       pasos: '2 pasos más: el resumen y tu perfil',
       queSeCrea: [
-        (Icons.groups_outlined, 'Un equipo, «Equipo principal», donde entra la gente nueva.'),
+        (Icons.groups_outlined, 'Un equipo, "Equipo principal", donde entra la gente nueva.'),
         (Icons.money_off_rounded, 'Sin pago mensual ni clases sueltas, y sin formas de pago.'),
         (Icons.event_busy_outlined, 'Sin entrenamientos: los creas después en el calendario.'),
         (Icons.badge_outlined, 'Los roles de siempre: Jammer, Blocker, Pivot, equipo técnico, SO y NSO.'),
@@ -1824,12 +1824,12 @@ class _BienvenidaPivotState extends State<_BienvenidaPivot> {
       (
         Icons.settings_rounded,
         'Todo se cambia en Ajustes de la liga',
-        'En Liga, con «Más sobre la liga», están los ajustes, los pagos, las reglas y los datos de la liga. El equipo técnico está en Progreso.',
+        'En Liga, con "Más sobre la liga", están los ajustes, los pagos, las reglas y los datos de la liga. El equipo técnico está en Progreso.',
       ),
       (
         Icons.qr_code_2_rounded,
         'Invita a tu gente',
-        'En Liga, en Equipos, con «Gestionar» en cada equipo, tienes el enlace y el código QR de inscripción de cada equipo para compartirlo.',
+        'En Liga, en Equipos, con "Gestionar" en cada equipo, tienes el enlace y el código QR de inscripción de cada equipo para compartirlo.',
       ),
       (
         Icons.group_add_rounded,

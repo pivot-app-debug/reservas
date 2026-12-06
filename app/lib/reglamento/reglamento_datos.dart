@@ -354,7 +354,7 @@ class Reglamento {
     final out = <(String, Termino)>[];
     for (final g in glosario) {
       for (final nombre in g.t.split(',')) {
-        final n = nombre.replaceAll(RegExp(r'«|»'), '').trim();
+        final n = nombre.replaceAll(RegExp(r'"|"'), '').trim();
         if (n.length >= 4) out.add((n, g));
       }
     }

@@ -401,7 +401,7 @@ class _ReagendarScreenState extends State<ReagendarScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(_res.mensual ? '¿Cambiar de mes?' : '¿Cambiar de fecha?'),
-        content: Text('${_res.titulo}\n→ $_nuevaTexto\n\nTu reserva vuelve a quedar pendiente hasta que el equipo la revise.'),
+        content: Text('${_res.titulo}\nAhora: $_nuevaTexto\n\nTu reserva vuelve a quedar pendiente hasta que el equipo la revise.'),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Volver')),
           FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Confirmar')),

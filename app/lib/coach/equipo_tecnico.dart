@@ -292,7 +292,7 @@ class _PersonaTecnicaScreenState extends State<_PersonaTecnicaScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                'Pidió sumarse al equipo técnico${'${c['mensaje'] ?? ''}'.isEmpty ? '' : ': «${c['mensaje']}»'}',
+                'Pidió sumarse al equipo técnico${'${c['mensaje'] ?? ''}'.isEmpty ? '' : ': "${c['mensaje']}"'}',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: p.marcaTexto),
               ),

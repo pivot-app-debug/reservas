@@ -230,7 +230,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
       'categoria': sub,
       'nivel': nivel,
       'activa': true,
-    }, ok: '«${h['nombre']}» pasó a $sub')) {
+    }, ok: '"${h['nombre']}" pasó a $sub')) {
       _quitarVacio(nivel, sub);
     }
   }
@@ -316,7 +316,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
       if (t != null) await _hacer({'accion': 'guardarNivel', 'clave': nv.clave, 'nombre': t});
     } else if (op == 'borrar') {
       final ok = await _confirmar(
-        '¿Borrar «${nv.nombre}»?',
+        '¿Borrar "${nv.nombre}"?',
         n == 0
             ? 'El grupo está vacío.'
             : 'Sus $n ${n == 1 ? 'habilidad se apaga' : 'habilidades se apagan'}: dejan de contar para los niveles, pero lo que cada persona ya logró queda en su historial.',
@@ -350,7 +350,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
       if (t != null) await _hacer({'accion': 'renombrarSubgrupo', 'nivel': nivel, 'de': sub, 'a': t});
     } else if (op == 'borrar') {
       final ok = await _confirmar(
-        '¿Borrar «$sub»?',
+        '¿Borrar "$sub"?',
         'Sus $n ${n == 1 ? 'habilidad se apaga' : 'habilidades se apagan'}: dejan de contar, pero lo ya logrado queda en el historial de cada persona.',
         'Borrar',
       );

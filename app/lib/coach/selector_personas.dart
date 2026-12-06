@@ -144,7 +144,7 @@ class _SelectorPersonasState extends State<SelectorPersonas> {
                             if (_q.text.trim().isNotEmpty && resultados.isEmpty)
                               Padding(
                                 padding: const EdgeInsets.all(12),
-                                child: Text('Nadie coincide con «${_q.text.trim()}».', style: TextStyle(color: p.textoSecundario)),
+                                child: Text('Nadie coincide con "${_q.text.trim()}".', style: TextStyle(color: p.textoSecundario)),
                               ),
                           ],
                         ),

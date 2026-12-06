@@ -102,7 +102,7 @@ class EstadoAvisos {
     'bloqueados' when kIsWeb =>
       'Están bloqueadas en este navegador. Toca el candado o el ícono junto a la dirección, entra a Permisos y permite las notificaciones.',
     'bloqueados' => 'Están apagadas en tu teléfono. Toca "Activar" y enciende las notificaciones de Pivot en los ajustes.',
-    'instalar' => 'En iPhone solo llegan si agregas Pivot a tu pantalla de inicio: toca Compartir → Agregar a inicio y abre Pivot desde ahí.',
+    'instalar' => 'En iPhone solo llegan si agregas Pivot a tu pantalla de inicio: toca Compartir y luego Agregar a inicio y abre Pivot desde ahí.',
     'sin_soporte' => 'Este navegador no permite notificaciones. Usa Chrome, Edge o Firefox, o la app de Android.',
     _ => 'Así te enteras de entrenamientos, cambios de horario, pagos y novedades de tu liga a tiempo.',
   };
@@ -117,8 +117,8 @@ class EstadoAvisos {
         '¿Ya tienes Pivot en tu pantalla de inicio? Ábrelo desde ese ícono, no desde Safari.',
         'Si no lo tienes: abre Pivot en Safari.',
         'Toca Compartir (el cuadrado con la flecha hacia arriba).',
-        'Elige «Agregar a inicio» y luego «Agregar».',
-        'Abre Pivot desde el ícono de tu pantalla de inicio y toca «Activar».',
+        'Elige "Agregar a inicio" y luego "Agregar".',
+        'Abre Pivot desde el ícono de tu pantalla de inicio y toca "Activar".',
       ];
     }
     if (e == 'sin_soporte') {
@@ -127,40 +127,40 @@ class EstadoAvisos {
         return esIosWeb()
             ? const [
                 'Estás en el navegador de otra app (WhatsApp, Instagram…), y ahí no llegan notificaciones.',
-                'Toca los tres puntos o el ícono de compartir y elige «Abrir en Safari».',
+                'Toca los tres puntos o el ícono de compartir y elige "Abrir en Safari".',
                 'En Safari, agrega Pivot a tu pantalla de inicio (Compartir › Agregar a inicio) y ábrelo desde ese ícono.',
               ]
             : const [
                 'Estás en el navegador de otra app (WhatsApp, Instagram…), y ahí no llegan notificaciones.',
-                'Toca los tres puntos de arriba y elige «Abrir en Chrome» (o «Abrir en el navegador»).',
-                'En Chrome, toca «Activar» y permite las notificaciones.',
+                'Toca los tres puntos de arriba y elige "Abrir en Chrome" (o "Abrir en el navegador").',
+                'En Chrome, toca "Activar" y permite las notificaciones.',
               ];
       }
-      return const ['Abre Pivot en Chrome, Edge o Firefox, o instala la app de Android.', 'Inicia sesión y toca «Activar».'];
+      return const ['Abre Pivot en Chrome, Edge o Firefox, o instala la app de Android.', 'Inicia sesión y toca "Activar".'];
     }
     // Bloqueadas.
     return switch (kIsWeb ? navegadorWeb() : 'app') {
-      'app' => const ['Toca «Abrir ajustes».', 'Entra a Notificaciones.', 'Activa «Permitir notificaciones» para Pivot y vuelve a la app.'],
+      'app' => const ['Toca "Abrir ajustes".', 'Entra a Notificaciones.', 'Activa "Permitir notificaciones" para Pivot y vuelve a la app.'],
       'android' => const [
         'Toca los tres puntos de Chrome › Configuración › Configuración de sitios › Notificaciones.',
-        'Busca Pivot en la lista y elige «Permitir».',
-        'Vuelve a Pivot y toca «Ya las activé».',
+        'Busca Pivot en la lista y elige "Permitir".',
+        'Vuelve a Pivot y toca "Ya las activé".',
       ],
-      'ios' => const ['Abre Ajustes del iPhone › Notificaciones › Pivot.', 'Activa «Permitir notificaciones».', 'Vuelve a Pivot y toca «Ya las activé».'],
+      'ios' => const ['Abre Ajustes del iPhone › Notificaciones › Pivot.', 'Activa "Permitir notificaciones".', 'Vuelve a Pivot y toca "Ya las activé".'],
       'safari' => const [
         'En la barra de menú: Safari › Configuración › Sitios web › Notificaciones.',
-        'Junto a Pivot elige «Permitir».',
-        'Vuelve y toca «Ya las activé».',
+        'Junto a Pivot elige "Permitir".',
+        'Vuelve y toca "Ya las activé".',
       ],
       'firefox' => const [
         'Toca el ícono a la izquierda de la dirección.',
-        'En «Enviar notificaciones», quita el bloqueo.',
-        'Recarga la página y toca «Activar».',
+        'En "Enviar notificaciones", quita el bloqueo.',
+        'Recarga la página y toca "Activar".',
       ],
       _ => const [
         'Toca el ícono a la izquierda de la dirección (candado o ajustes).',
-        'En «Notificaciones», elige «Permitir».',
-        'Recarga la página y toca «Ya las activé».',
+        'En "Notificaciones", elige "Permitir".',
+        'Recarga la página y toca "Ya las activé".',
       ],
     };
   }

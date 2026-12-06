@@ -228,7 +228,7 @@ class _ActividadScreenState extends State<ActividadScreen> {
                         c.$2,
                         style: TextStyle(fontWeight: FontWeight.w600, color: p.texto),
                       ),
-                      subtitle: Text('Nuevo · míralo en Progreso → Cursos', style: TextStyle(color: p.textoSecundario)),
+                      subtitle: Text('Nuevo · míralo en Progreso, en Cursos', style: TextStyle(color: p.textoSecundario)),
                       trailing: Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
                       onTap: _irACursos,
                     ),

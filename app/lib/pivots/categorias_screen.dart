@@ -1069,7 +1069,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
               dia > 0 ? 'Fecha límite: la cuota del mes se paga hasta el día $dia.' : 'Fecha límite: la cuota no tiene una fecha límite fija.',
             ),
           ],
-          (Icons.receipt_long_outlined, 'Cada pago queda registrado. Puedes verlo en Calendario → Actividad → Pagos y suscripciones.'),
+          (Icons.receipt_long_outlined, 'Cada pago queda registrado. Puedes verlo en Calendario, en Actividad, Pagos y suscripciones.'),
         ],
       ),
       if (porMes && recompensa['activa'] != false && textoPremioPago.isNotEmpty)

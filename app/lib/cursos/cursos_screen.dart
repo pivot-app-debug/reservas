@@ -577,7 +577,7 @@ class _CursosScreenState extends State<CursosScreen> {
         context: context,
         builder: (d) => AlertDialog(
           title: const Text('Tienes un curso a medio armar'),
-          content: Text('«${_nombreBorrador ?? 'Sin nombre'}». Si empiezas uno nuevo, ese borrador se descarta.'),
+          content: Text('"${_nombreBorrador ?? 'Sin nombre'}". Si empiezas uno nuevo, ese borrador se descarta.'),
           actions: [
             TextButton(onPressed: () => Navigator.of(d).pop('nuevo'), child: const Text('Empezar uno nuevo')),
             FilledButton(onPressed: () => Navigator.of(d).pop('reanudar'), child: const Text('Reanudar')),
@@ -705,7 +705,7 @@ class _CursosScreenState extends State<CursosScreen> {
                                                 style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave),
                                               ),
                                               Text(
-                                                _nombreBorrador == null ? 'Sigue donde lo dejaste.' : '«$_nombreBorrador»: sigue donde lo dejaste.',
+                                                _nombreBorrador == null ? 'Sigue donde lo dejaste.' : '"$_nombreBorrador": sigue donde lo dejaste.',
                                                 style: TextStyle(fontSize: 13, color: p.sobreSuave),
                                               ),
                                             ],

@@ -81,7 +81,7 @@ class _MisLigasScreenState extends State<MisLigasScreen> {
                       pasos: [
                         (Icons.swap_horiz_rounded, 'Toca una liga para entrar en ella, sin cerrar sesión.'),
                         (Icons.notifications_outlined, 'Te llegan los avisos de todas tus ligas.'),
-                        (Icons.group_add_outlined, 'Para sumarte a otra liga usa su enlace de inscripción o búscala en «Ligas en Pivot».'),
+                        (Icons.group_add_outlined, 'Para sumarte a otra liga usa su enlace de inscripción o búscala en "Ligas en Pivot".'),
                       ],
                     ),
                     for (final x in l)

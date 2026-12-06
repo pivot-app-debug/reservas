@@ -371,7 +371,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
                         Padding(
                           padding: const EdgeInsets.all(16),
                           child: Text(
-                            'No hay reglas que digan «${_busca.trim()}». Prueba con otra palabra.',
+                            'No hay reglas que digan "${_busca.trim()}". Prueba con otra palabra.',
                             textAlign: TextAlign.center,
                             style: TextStyle(color: context.pivot.textoSecundario),
                           ),

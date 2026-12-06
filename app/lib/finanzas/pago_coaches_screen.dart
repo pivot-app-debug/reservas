@@ -494,7 +494,7 @@ class _Mes extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
                   d['modo'] == 'fijo'
-                      ? 'Monto fijo: ${d['entrenamientos']} entrenamientos → ${plata((d['repartido'] as num?) ?? 0)}'
+                      ? 'Monto fijo: ${d['entrenamientos']} entrenamientos, ${plata((d['repartido'] as num?) ?? 0)}'
                       : '${d['equipo']}: cobrado ${plata((d['cobrado'] as num?) ?? 0)} × ${d['porcentaje']} % = ${plata((d['bolsa'] as num?) ?? 0)}',
                   style: TextStyle(fontSize: 13, color: p.textoSecundario),
                 ),

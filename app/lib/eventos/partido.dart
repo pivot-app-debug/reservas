@@ -29,13 +29,13 @@ class ComoFuncionaPartido extends StatelessWidget {
   Widget build(BuildContext context) => const BannerAyuda(
     clave: 'ayuda.partido',
     titulo: '¿Cómo funciona un partido?',
-    texto: 'En un partido no se marca «Asistiré»: te postulas y el equipo técnico arma el roster.',
+    texto: 'En un partido no se marca "Asistiré": te postulas y el equipo técnico arma el roster.',
     pasos: [
-      (Icons.how_to_reg_rounded, 'Responde «Me postulo» o «No puedo» antes de la fecha límite. Puedes cambiar tu respuesta mientras esté abierta.'),
+      (Icons.how_to_reg_rounded, 'Responde "Me postulo" o "No puedo" antes de la fecha límite. Puedes cambiar tu respuesta mientras esté abierta.'),
       (Icons.lock_clock_rounded, 'Al pasar la fecha límite se cierra la postulación y el equipo técnico elige quién juega.'),
       (Icons.sports_rounded, 'El equipo técnico define la posición de cada persona (Jammer, Blocker o Pivot) y quién va de suplente.'),
       (Icons.campaign_rounded, 'Cuando se anuncia el roster te llega un aviso con tu posición, o el aviso de que esta vez no quedaste.'),
-      (Icons.event_available_rounded, 'Jugar el partido cuenta como asistencia: al día siguiente quedas con «A tiempo».'),
+      (Icons.event_available_rounded, 'Jugar el partido cuenta como asistencia: al día siguiente quedas con "A tiempo".'),
     ],
   );
 }
@@ -177,7 +177,7 @@ class _PartidoEnEventoState extends State<PartidoEnEvento> {
       builder: (c) => AlertDialog(
         title: Text(d.anunciado ? '¿Anunciar los cambios?' : '¿Anunciar el roster?'),
         content: Text(
-          d.anunciado ? 'Le avisamos a quienes están en el roster que cambió.' : 'A quienes quedaron les llega su posición y quedan con «Asistiré». A quienes se postularon y no quedaron les avisamos que ya está el roster. La postulación se cierra.',
+          d.anunciado ? 'Le avisamos a quienes están en el roster que cambió.' : 'A quienes quedaron les llega su posición y quedan con "Asistiré". A quienes se postularon y no quedaron les avisamos que ya está el roster. La postulación se cierra.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),

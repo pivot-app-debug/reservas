@@ -162,7 +162,7 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
           ),
           if (premio == null) ...[
             const SizedBox(height: 10),
-            const _Ejemplo('La recompensa por pagar a tiempo está apagada. Se enciende en Reglas → Recompensas → Por pagar a tiempo.'),
+            const _Ejemplo('La recompensa por pagar a tiempo está apagada. Se enciende en Reglas, en Recompensas, Por pagar a tiempo.'),
           ],
           if (_sinGuardar) ...[
             const SizedBox(height: 10),

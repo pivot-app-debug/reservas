@@ -82,7 +82,7 @@ class _MarcadorScreenState extends State<MarcadorScreen> {
                       (Icons.groups_2_rounded, 'Line-ups: jammer, pivot y blockers de cada jam; se cargan durante el line-up para el jam que viene.'),
                       (Icons.front_hand_rounded, 'Faltas: el número de la persona y el código (Penalty Tracker).'),
                       (Icons.event_seat_rounded, 'Caja: quién entra y sale de la caja de penalizaciones, con su tiempo.'),
-                      (Icons.undo_rounded, 'Si te equivocas, «Deshacer» anula tu última acción sin borrar nada.'),
+                      (Icons.undo_rounded, 'Si te equivocas, "Deshacer" anula tu última acción sin borrar nada.'),
                     ],
                   ),
                   _Reloj(
@@ -805,7 +805,7 @@ class _FaltasMarcadorState extends State<FaltasMarcador> {
               const SizedBox(height: 6),
               Text('Toca el número y después el código.', style: TextStyle(color: p.textoSecundario)),
               const SizedBox(height: 10),
-              if (numeros.isEmpty) Text('Este equipo no tiene roster: cárgalo en «Equipos y rosters».', style: TextStyle(color: p.textoSecundario)),
+              if (numeros.isEmpty) Text('Este equipo no tiene roster: cárgalo en "Equipos y rosters".', style: TextStyle(color: p.textoSecundario)),
               for (final n in numeros)
                 Card(
                   margin: const EdgeInsets.only(bottom: 6),
@@ -1150,7 +1150,7 @@ class _LineupsMarcadorState extends State<LineupsMarcador> {
               if (numeros.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: Text('Este equipo no tiene roster: cárgalo en «Equipos y rosters».', style: TextStyle(color: p.textoSecundario)),
+                  child: Text('Este equipo no tiene roster: cárgalo en "Equipos y rosters".', style: TextStyle(color: p.textoSecundario)),
                 ),
               fila('★ Jammer', [?_jammer], (n) => _jammer = _jammer == n ? null : n),
               SwitchListTile(
@@ -1257,7 +1257,7 @@ class RedLocalMarcador extends StatelessWidget {
           );
         } else if (a != null) {
           hijos.addAll([
-            const Text('Este teléfono es el anfitrión. En los demás, toca «Conectarme al anfitrión» y escribe:'),
+            const Text('Este teléfono es el anfitrión. En los demás, toca "Conectarme al anfitrión" y escribe:'),
             const SizedBox(height: 8),
             SelectableText(
               'Dirección: ${a.ip ?? '¿sin Wi-Fi?'}:${a.puerto}\nCódigo: ${a.codigo}',
@@ -1418,7 +1418,7 @@ class _StatsbookMarcadorState extends State<StatsbookMarcador> {
                   pasos: [
                     (Icons.download_rounded, 'Descarga el statsbook en blanco desde resources.wftda.org/stats (carta o A4, sin abrirlo en Google Sheets).'),
                     (Icons.upload_file_rounded, 'Súbelo aquí una sola vez: queda guardado en este dispositivo para todos los partidos.'),
-                    (Icons.table_view_rounded, 'Al terminar el partido, toca «Armar el statsbook» y envíalo a los equipos o guárdalo.'),
+                    (Icons.table_view_rounded, 'Al terminar el partido, toca "Armar el statsbook" y envíalo a los equipos o guárdalo.'),
                     (Icons.fact_check_rounded, 'Revísalo en Excel antes de mandarlo a WFTDA: completa oficiales, firmas y lo que el marcador no anota.'),
                   ],
                 ),

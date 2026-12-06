@@ -162,7 +162,7 @@ class _InvitadoSocialScreenState extends State<InvitadoSocialScreen> {
                 texto: 'Aquí tienes todo lo de la fiesta en un solo lugar. No necesitas crear una cuenta.',
                 pasos: [
                   (Icons.event_available_outlined, 'Arriba ves la fecha, el lugar y cómo llegar.'),
-                  if (e.modulo('comida')) (Icons.restaurant_outlined, 'En «Qué lleva cada quien» eliges qué vas a llevar.'),
+                  if (e.modulo('comida')) (Icons.restaurant_outlined, 'En "Qué lleva cada quien" eliges qué vas a llevar.'),
                   if (e.modulo('amigoSecreto') || e.modulo('regaloRobado')) (Icons.redeem_outlined, 'En los juegos de regalos ves tu parte y el presupuesto.'),
                   (Icons.refresh_rounded, 'Desliza hacia abajo para ver los cambios más recientes.'),
                 ],

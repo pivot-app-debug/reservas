@@ -341,7 +341,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
             clave: ClavesTour.ligaBuscador,
             titulo: 'Busca en la liga',
             texto:
-                'Por nombre, rol (${Deporte.ejemploRolBusqueda}), equipo o pronombres; un mes («abril») o «cumpleaños»; «whatsapp» o «grupos»; o una sección («inventario», «tareas»).',
+                'Por nombre, rol (${Deporte.ejemploRolBusqueda}), equipo o pronombres; un mes ("abril") o "cumpleaños"; "whatsapp" o "grupos"; o una sección ("inventario", "tareas").',
           ),
           PasoTour(
             clave: ClavesTour.ligaAtajos,
@@ -972,13 +972,13 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           Icon(Icons.search_off_rounded, size: 40, color: p.textoSecundario),
           const SizedBox(height: 12),
           Text(
-            'No hay resultados para «${_busqueda.text.trim()}».',
+            'No hay resultados para "${_busqueda.text.trim()}".',
             textAlign: TextAlign.center,
             style: TextStyle(color: p.texto),
           ),
           const SizedBox(height: 8),
           Text(
-            'Prueba con un nombre, un rol (${Deporte.ejemploRolBusqueda}), un mes («diciembre»), «cumpleaños», «whatsapp», «grupos» o una sección como «inventario» o «tareas».',
+            'Prueba con un nombre, un rol (${Deporte.ejemploRolBusqueda}), un mes ("diciembre"), "cumpleaños", "whatsapp", "grupos" o una sección como "inventario" o "tareas".',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, color: p.textoSecundario),
           ),

@@ -111,7 +111,7 @@ class _RecurrentesScreenState extends State<RecurrentesScreen> {
       titulo: 'Personas fijas',
       contenido: (set) => [
         Text(
-          'Se asignan solas cada vez que aparece «${r.titulo}». Hasta ${r.cupos == 1 ? '1 persona' : '${r.cupos} personas'} (los cupos). Si alguien se archiva o borra su cuenta, sale de aquí y su cupo queda libre.',
+          'Se asignan solas cada vez que aparece "${r.titulo}". Hasta ${r.cupos == 1 ? '1 persona' : '${r.cupos} personas'} (los cupos). Si alguien se archiva o borra su cuenta, sale de aquí y su cupo queda libre.',
           style: TextStyle(color: context.pivot.textoSecundario),
         ),
         const SizedBox(height: 8),
