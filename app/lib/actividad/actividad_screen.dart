@@ -6,6 +6,11 @@ import '../tareas/tareas_modelos.dart';
 
 import 'package:flutter/material.dart';
 
+import '../core/movimiento.dart';
+import '../eventos/social/social_repo.dart';
+import '../eventos/social/social_vista.dart' show estadosSociales, guardarEstadoSocial;
+import '../eventos/social/social_widgets.dart' show girarRuletaAmigo;
+
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/encabezado_seccion.dart';
@@ -348,11 +353,28 @@ class _SeccionEventos extends StatelessWidget {
         child: FondoFestivo(
           clave: e.socialIcono ?? '',
           animada: !e.finalizado,
-          child: Builder(builder: (c) => _tile(c, c.pivot, e)),
+          child: Builder(
+            builder: (c) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _tile(c, c.pivot, e),
+                _RuletaPendiente(eventos: eventos, evento: e),
+              ],
+            ),
+          ),
         ),
       );
     }
-    return Card(margin: const EdgeInsets.only(top: 8), child: _tile(context, p, e));
+    return Card(
+      margin: const EdgeInsets.only(top: 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _tile(context, p, e),
+          _RuletaPendiente(eventos: eventos, evento: e),
+        ],
+      ),
+    );
   }
 
   /// Fecha en un bloque (día y número) en vez de un ícono (Victor, 2026-12-05).
@@ -407,4 +429,67 @@ class _SeccionEventos extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// En Novedades, dentro de la fiesta: «Girar mi ruleta» cuando el sorteo del
+/// amigo secreto ya se hizo y todavía no la giraste (Victor, 2026-12-05).
+class _RuletaPendiente extends StatefulWidget {
+  const _RuletaPendiente({required this.eventos, required this.evento});
+  final EventosRepo eventos;
+  final Evento evento;
+
+  @override
+  State<_RuletaPendiente> createState() => _RuletaPendienteState();
+}
+
+class _RuletaPendienteState extends State<_RuletaPendiente> {
+  EstadoSocial? _e;
+  SocialRepo? _repo;
+
+  @override
+  void initState() {
+    super.initState();
+    final ev = widget.evento;
+    if (ev.tipo != kTipoSocial || !ev.socialSorteado || ev.cancelado || ev.finalizado) return;
+    final s = widget.eventos.sesion;
+    _repo = SocialRepo.miembro(s.api, idEvento: ev.id, adminToken: s.adminToken);
+    _e = estadosSociales[ev.id];
+    _cargar();
+  }
+
+  Future<void> _cargar() async {
+    try {
+      final e = await _repo!.cargar();
+      guardarEstadoSocial(widget.evento.id, e);
+      if (mounted) setState(() => _e = e);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final e = _e;
+    final listo = e != null && e.modulo('amigoSecreto') && e.estadoAmigo == 'por_revelar';
+    return AnimatedSize(
+      duration: Movimiento.medio,
+      curve: Movimiento.curva,
+      alignment: Alignment.topCenter,
+      child: !listo
+          ? const SizedBox(width: double.infinity)
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text('Tu ruleta del amigo secreto está lista.', style: TextStyle(fontSize: 13, color: context.pivot.texto)),
+                  ),
+                  FilledButton.icon(
+                    onPressed: () => girarRuletaAmigo(context, repo: _repo!, estado: e, alCambiar: _cargar),
+                    icon: const Icon(Icons.casino_outlined, size: 18),
+                    label: const Text('Girar'),
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
 }
