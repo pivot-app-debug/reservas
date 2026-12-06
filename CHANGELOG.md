@@ -2,6 +2,15 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-05 (tanda 2, mockups aplicados)
+- Mi progreso: la pestaña muestra el progreso completo; curva de los últimos 6 meses comparada con el año anterior; tarjeta «por qué avanzas lento» con Pedir evaluación y Escribir a mi coach (WhatsApp); cada grupo en curso con lo que falta a la vista y lo logrado plegado; el nivel dice qué habilidades faltan; notas: las últimas 3 y Ver todas. Los próximos entrenamientos y el equipo técnico pasan a Contenidos. Sin la barra de progreso ni las asistencias en 30 días.
+- Amigo secreto: tarjeta de a quién le regalas con un ojo (el mismo en la portada del evento y en el detalle, recordado en el teléfono) y vista detallada con sus pistas y su lista. Mis pistas en desplegables, uno abierto a la vez, y Guardar solo con cambios.
+- Lugar: el elegido va primero y pregunta si los datos están bien o hay que corregirlos.
+- Forma de pago: cada dato en su tarjeta con el tipo elegido de una lista (N.º de cuenta, Titular, CI, DNI, Alias u otro); cámara en la esquina del logo; comprobantes por WhatsApp a alguien del equipo o a un número escrito.
+- Comunidad: secciones Comunidades (con +), Cómo nos comunicamos y Otras ligas en Pivot; el Panel de Pivot muestra números. Salen de Ajustes de la liga.
+- Pago al equipo técnico: Cómo se paga en una sección; cada persona con desde cuándo cobra, deuda, lo del año y Pagarle; estadísticas con barras por mes en su subsección.
+- Liga: tarjeta de requisitos arriba de cada equipo. Reglas: Cambiar y las sugerencias llevan al ajuste exacto y lo resaltan; botón Crear regla; historial de cambios con el equipo en una pastilla; Todos los ajustes de reglas al final. Ajustes de la liga sin Funciones de la liga (se eligen en Perfil de la liga).
+
 ## 2026-12-05 (Contenidos, Habilidades, Pruebas y fiesta)
 - Fecha límite de pago sin días de margen: el recargo se aplica apenas pasa la fecha.
 - Contenidos: siempre hay un desplegable abierto (Habilidades al empezar) y al abrir otro se cierra el anterior; se pliegan con animación también al cerrar; la ayuda es un botón (i) que abre una ventana; margen bajo Reglamento.

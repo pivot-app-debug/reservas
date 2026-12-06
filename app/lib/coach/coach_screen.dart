@@ -22,6 +22,7 @@ import '../eventos/modelos.dart';
 import '../eventos/widgets_comunes.dart';
 import '../eventos/detalle_screen.dart' show DetalleScreen;
 import 'por_evaluar.dart';
+import 'mi_progreso_piezas.dart';
 import 'armar_plan_screen.dart';
 import '../core/atajos_color.dart';
 import 'prueba_en_vivo.dart';
@@ -102,11 +103,16 @@ class CoachScreen extends StatefulWidget {
     this.pestanas = false,
     this.contenidosExtra = const [],
     this.contenidosArriba = const [],
+    this.miProgreso,
     this.enfoque,
   });
 
   /// Lo que va primero en «Contenidos» (Reglamento).
   final List<Widget> contenidosArriba;
+
+  /// Pestaña Mi progreso completa (la ficha de la persona). Con ella, los
+  /// próximos entrenamientos van en Contenidos.
+  final Widget? miProgreso;
 
   /// Texto «Para enfocarte: …» de la tarjeta número i de próximos
   /// entrenamientos (según tus evaluaciones). Null: sin sugerencia.
@@ -274,7 +280,10 @@ class _CoachScreenState extends State<CoachScreen> {
                 if (widget.pestanas) {
                   return TabBarView(
                     children: [
-                      _lista(context, key: const PageStorageKey('mi-progreso'), [?widget.encabezado, ..._proximo(context), ..._sinFecha(context)]),
+                      // Mi progreso completo en su pestaña; los entrenamientos y el equipo
+                      // técnico pasan a Contenidos (Victor, 2026-12-05).
+                      widget.miProgreso ??
+                          _lista(context, key: const PageStorageKey('mi-progreso'), [?widget.encabezado, ..._proximo(context), ..._sinFecha(context)]),
                       _lista(context, key: const PageStorageKey('evaluar'), [
                         // Cómo se evalúa (Victor, 2026-12-05).
                         const Padding(
@@ -296,6 +305,7 @@ class _CoachScreenState extends State<CoachScreen> {
                       // Reglamento arriba de todo (QA Victor, 2026-12-04).
                       _lista(context, key: const PageStorageKey('contenidos'), [
                         ...widget.contenidosArriba,
+                        if (widget.miProgreso != null) ...[..._proximo(context), ..._sinFecha(context)],
                         KeyedSubtree(
                           key: ClavesTour.progresoHabilidades,
                           child: Column(
@@ -1551,6 +1561,9 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
             ),
             hijos: filas(c.value),
           )
+        else if (logros != null)
+          // Grupo en curso: lo que falta a la vista y lo logrado plegado (Victor, 2026-12-05).
+          GrupoFicha(titulo: c.key, habs: c.value, fila: (h) => filas([h]).first)
         else ...[
           const SizedBox(height: 12),
           Text(c.key.toUpperCase(), style: PivotEstilos.tituloSeccion(p)),
@@ -1565,7 +1578,6 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
     final p = context.pivot;
     final d = _d;
     final habs = [for (final h in (d?['habilidades'] as List? ?? const [])) Map<String, dynamic>.from(h as Map)];
-    final logradas = habs.where((h) => h['nivel'] == 'logrado').length;
     final logros = {for (final x in (d?['logros'] as List? ?? const [])) '${(x as Map)['clave']}': '${x['fecha'] ?? ''}'};
     final notas = [for (final n in (d?['notas'] as List? ?? const [])) Map<String, dynamic>.from(n as Map)];
     return Scaffold(
@@ -1600,27 +1612,10 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                 key: const ValueKey('l'),
                 padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _Dato(valor: '$logradas de ${habs.length}', texto: 'habilidades logradas'),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _Dato(valor: '${d['asistencias30']}', texto: 'asistencias en 30 días'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(PivotRadios.chip),
-                    child: LinearProgressIndicator(
-                      value: habs.isEmpty ? 0 : logradas / habs.length,
-                      minHeight: 8,
-                      backgroundColor: p.apagadoFondo,
-                      color: p.marca,
-                    ),
-                  ),
+                  // Curva de los últimos meses y por qué avanzas lento, en lugar de
+                  // la barra y las asistencias (Victor, 2026-12-05).
+                  if (habs.isNotEmpty) CurvaProgreso(habs: habs),
+                  if (widget.username == null) PorQueAvanzas(d: d, habs: habs, sesion: s),
                   _NivelFicha(d: d, habs: habs),
                   if (_puedeEditar)
                     Padding(
@@ -1663,7 +1658,7 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                       _puedeEditar ? 'Todavía no hay notas. Toca "Nota" para escribir o dictar una.' : 'Todavía no hay notas para ti.',
                       style: TextStyle(color: p.textoSecundario),
                     ),
-                  for (final n in notas)
+                  for (final n in notas.take(3))
                     Container(
                       margin: const EdgeInsets.only(bottom: 8),
                       padding: const EdgeInsets.all(12),
@@ -1698,6 +1693,42 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                         ],
                       ),
                     ),
+                  // Las últimas 3 y el resto en su subsección (Victor, 2026-12-05).
+                  if (notas.length > 3)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => SubAjustes.abrir<void>(
+                          context,
+                          Scaffold(
+                            appBar: AppBar(title: const Text('Notas')),
+                            body: ListView(
+                              padding: const EdgeInsets.all(16),
+                              children: [
+                                for (final n in notas)
+                                  Container(
+                                    margin: const EdgeInsets.only(bottom: 8),
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text('${n['texto']}', style: TextStyle(height: 1.35, color: p.texto)),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          '${n['coachNombre']} · ${Fechas.corta(DateTime.parse('${n['fecha']}').toLocal())}',
+                                          style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        child: Text('Ver todas las notas (${notas.length})'),
+                      ),
+                    ),
                 ],
               ),
       ),
@@ -1720,15 +1751,8 @@ class _NivelFicha extends StatelessWidget {
     final logros = {for (final x in (d['logros'] as List? ?? const [])) '${(x as Map)['clave']}'};
     final enProceso = habs.where((h) => h['nivel'] == 'proceso').map((h) => '${h['nombre']}').toList();
     // El primer nivel sin completar y cuánto le falta (niveles de la liga).
-    String siguiente = 'Completaste todos los niveles. Sigue sumando habilidades.';
-    for (final n in NivelesCoach.lista) {
-      final hs = habs.where((h) => '${h['tipo'] ?? NivelesCoach.primero}' == n.clave).toList();
-      if (hs.isEmpty || logros.contains(n.clave)) continue;
-      final ok = hs.where((h) => h['nivel'] == 'logrado').length;
-      final falta = (hs.length - ok).clamp(1, hs.length);
-      siguiente = 'Para completar «${n.nombre}» te ${falta == 1 ? 'falta 1 habilidad' : 'faltan $falta habilidades'}.';
-      break;
-    }
+    // Con los nombres de lo que falta, no solo cuántas (Victor, 2026-12-05).
+    final siguiente = faltaParaNivel(habs, logros) ?? 'Completaste todos los niveles. Sigue sumando habilidades.';
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Container(
@@ -1839,29 +1863,6 @@ class _LogroNivel extends StatelessWidget {
             alignment: Alignment.topCenter,
             child: abierto ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: hijos) : const SizedBox(width: double.infinity),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Dato extends StatelessWidget {
-  const _Dato({required this.valor, required this.texto});
-  final String valor, texto;
-  @override
-  Widget build(BuildContext context) {
-    final p = context.pivot;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            valor,
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.texto),
-          ),
-          Text(texto, style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
         ],
       ),
     );
