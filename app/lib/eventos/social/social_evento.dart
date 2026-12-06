@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../ajustes/componentes.dart' show SubAjustes;
+
 import '../../core/desplegable.dart';
 
 import '../../equipo/comunidad_screen.dart' show ComunidadRepo;
@@ -399,6 +401,27 @@ class SocialEnEventoState extends State<SocialEnEvento> {
 
   Future<void> recargar() => _cargar();
 
+  /// Consultas o dudas (Victor, 2026-12-06): quienes no organizan ven a
+  /// quienes organizan desde un FAB, en su propia subsección.
+  void abrirConsultas() {
+    final e = _estado;
+    if (e == null) return;
+    SubAjustes.abrir<void>(
+      context,
+      SubAjustes(
+        titulo: 'Consultas o dudas',
+        hijos: [
+          if (e.aCargo.isEmpty)
+            const Text('Todavía no hay a quién preguntar.')
+          else
+            SinMarcoSocial(
+              child: ACargoTarjeta(personas: e.aCargo, redes: _redes, grupos: _grupos),
+            ),
+        ],
+      ),
+    );
+  }
+
   Future<void> abrirQueLleva() => abrirSubseccionSocial(
     context,
     idEvento: _id,
@@ -760,7 +783,8 @@ class SocialEnEventoState extends State<SocialEnEvento> {
           ),
           // Quiénes organizan y los grupos de WhatsApp, al final y plegado
           // (antes en el botón «?» de la barra; Victor, 2026-12-05).
-          if (e.aCargo.isNotEmpty)
+          // Para quienes no organizan, esto vive en el FAB Consultas o dudas.
+          if (e.aCargo.isNotEmpty && e.organiza)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
               child: SeccionDesplegable(

@@ -2522,6 +2522,236 @@ class OjoAmigo extends StatelessWidget {
 }
 
 /// Tarjeta con lo básico de la persona que te toca; al tocarla se abre el detalle.
+/// Abre la ficha de tu amigo secreto (pistas, deseos y preguntas).
+Future<void> abrirAmigoDetalle(
+  BuildContext context, {
+  required FichaAmigo ficha,
+  required String idEvento,
+  num? tope,
+  String? simbolo,
+  SocialRepo? repo,
+  VoidCallback? alCambiar,
+}) {
+  final visible = amigoVisible(idEvento);
+  return Navigator.of(context).push(
+    PageRouteBuilder<void>(
+      transitionDuration: Movimiento.largo,
+      reverseTransitionDuration: Movimiento.medio,
+      pageBuilder: (_, _, _) =>
+          _AmigoDetalleScreen(ficha: ficha, visible: visible, tope: tope, simbolo: simbolo, idEvento: idEvento, repo: repo, alCambiar: alCambiar),
+      transitionsBuilder: (_, a, _, h) => FadeTransition(
+        opacity: a,
+        child: SlideTransition(
+          position: Tween(begin: const Offset(0, 0.04), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Movimiento.curva)),
+          child: h,
+        ),
+      ),
+    ),
+  );
+}
+
+/// Una sola tarjeta para el amigo secreto (Victor, 2026-12-06): antes del
+/// sorteo dice cómo vas; con la ruleta lista, la giras aquí; después muestra
+/// a quién le regalas, con el ojo para ocultarlo. Mismo estilo que Mis pistas.
+class AmigoSecretoUnaTarjeta extends StatelessWidget {
+  const AmigoSecretoUnaTarjeta({
+    super.key,
+    required this.titulo,
+    required this.texto,
+    this.ficha,
+    this.idEvento = '',
+    this.tope,
+    this.simbolo,
+    this.alGirar,
+    this.alAbrir,
+    this.alGestionar,
+    this.repo,
+    this.alCambiar,
+  });
+
+  final String titulo;
+
+  /// Cómo vas antes del sorteo (sin ruleta ni amigo todavía).
+  final String texto;
+
+  /// Ya giraste: a quién le regalas.
+  final FichaAmigo? ficha;
+  final String idEvento;
+  final num? tope;
+  final String? simbolo;
+
+  /// La ruleta está lista para girar.
+  final VoidCallback? alGirar;
+
+  /// Abre la subsección del amigo secreto (antes del sorteo).
+  final VoidCallback? alAbrir;
+
+  /// Quien organiza: inscripción, sorteo y exclusiones.
+  final VoidCallback? alGestionar;
+  final SocialRepo? repo;
+  final VoidCallback? alCambiar;
+
+  @override
+  Widget build(BuildContext context) {
+    const t = PivotPaleta.sobreSeccion;
+    final f = ficha;
+    final visible = f == null ? null : amigoVisible(idEvento);
+    void tocar() {
+      if (f != null) {
+        abrirAmigoDetalle(context, ficha: f, idEvento: idEvento, tope: tope, simbolo: simbolo, repo: repo, alCambiar: alCambiar);
+      } else if (alGirar != null) {
+        alGirar!();
+      } else {
+        alAbrir?.call();
+      }
+    }
+
+    Widget cuerpo() {
+      if (f != null) {
+        final pf = f.perfil;
+        final pistas = pf.gustos.length + pf.sobreMi.length + pf.noRegalar.length;
+        final resumen = [
+          if (pistas > 0) pistas == 1 ? '1 pista' : '$pistas pistas',
+          if (pf.wishlist.isNotEmpty) pf.wishlist.length == 1 ? '1 deseo' : '${pf.wishlist.length} deseos',
+        ];
+        return ValueListenableBuilder<bool>(
+          key: const ValueKey('amigo'),
+          valueListenable: visible!,
+          builder: (_, v, _) => Row(
+            children: [
+              AnimatedSwitcher(
+                duration: Movimiento.medio,
+                transitionBuilder: Movimiento.fundido,
+                child: v
+                    ? AvatarPersona(key: const ValueKey('si'), nombre: f.nombre, foto: f.foto, tamano: 44)
+                    : CircleAvatar(
+                        key: const ValueKey('no'),
+                        radius: 22,
+                        backgroundColor: t.withValues(alpha: 0.18),
+                        child: const Icon(Icons.redeem_rounded, color: t),
+                      ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Le regalas a', style: TextStyle(fontSize: 12, color: t.withValues(alpha: 0.85))),
+                    AnimatedSwitcher(
+                      duration: Movimiento.medio,
+                      transitionBuilder: Movimiento.fundido,
+                      child: Text(
+                        v ? f.nombre : '••••••',
+                        key: ValueKey(v),
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: t),
+                      ),
+                    ),
+                    Text(
+                      resumen.isEmpty ? 'Todavía no agregó pistas' : resumen.join(' · '),
+                      style: TextStyle(fontSize: 12.5, color: t.withValues(alpha: 0.85)),
+                    ),
+                  ],
+                ),
+              ),
+              OjoAmigo(visible: visible, color: t),
+            ],
+          ),
+        );
+      }
+      if (alGirar != null) {
+        return Row(
+          key: const ValueKey('girar'),
+          children: [
+            const Icon(Icons.casino_outlined, color: t, size: 30),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text('Tu ruleta está lista. Gírala para descubrir a quién le regalas.', style: TextStyle(height: 1.35, color: t)),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: t, foregroundColor: context.pivot.marcaTexto),
+              onPressed: alGirar,
+              child: const Text('Girar'),
+            ),
+          ],
+        );
+      }
+      return Text(
+        texto,
+        key: ValueKey('texto$texto'),
+        style: TextStyle(fontSize: 13.5, height: 1.35, color: t.withValues(alpha: 0.92)),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      child: Container(
+        decoration: BoxDecoration(gradient: PivotPaleta.degradadoMarca, borderRadius: BorderRadius.circular(PivotRadios.grande)),
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: tocar,
+            child: Stack(
+              children: [
+                Positioned(right: -10, top: -16, child: Icon(Icons.redeem_rounded, size: 110, color: t.withValues(alpha: 0.12))),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.redeem_rounded, color: t),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              titulo,
+                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: t),
+                            ),
+                          ),
+                          if (tope != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(color: t.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(PivotRadios.boton)),
+                              child: Text(
+                                'Tope ${montoSocial(tope, simbolo)}',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: t),
+                              ),
+                            ),
+                          if (alGestionar != null)
+                            IconButton(
+                              tooltip: 'Organizar el amigo secreto',
+                              icon: const Icon(Icons.tune_rounded, color: t),
+                              onPressed: alGestionar,
+                            )
+                          else
+                            const Padding(
+                              padding: EdgeInsets.all(8),
+                              child: Icon(Icons.chevron_right_rounded, color: t),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      AnimatedSwitcher(
+                        duration: Movimiento.largo,
+                        switchInCurve: Movimiento.curva,
+                        transitionBuilder: Movimiento.plegable,
+                        layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topLeft, children: [...previos, ?actual]),
+                        child: cuerpo(),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class AmigoAsignadoTarjeta extends StatelessWidget {
   const AmigoAsignadoTarjeta({
     super.key,
@@ -2561,21 +2791,7 @@ class AmigoAsignadoTarjeta extends StatelessWidget {
         borderRadius: BorderRadius.circular(PivotRadios.grande),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => Navigator.of(context).push(
-            PageRouteBuilder<void>(
-              transitionDuration: Movimiento.largo,
-              reverseTransitionDuration: Movimiento.medio,
-              pageBuilder: (_, _, _) =>
-                  _AmigoDetalleScreen(ficha: ficha, visible: visible, tope: tope, simbolo: simbolo, idEvento: idEvento, repo: repo, alCambiar: alCambiar),
-              transitionsBuilder: (_, a, _, h) => FadeTransition(
-                opacity: a,
-                child: SlideTransition(
-                  position: Tween(begin: const Offset(0, 0.04), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Movimiento.curva)),
-                  child: h,
-                ),
-              ),
-            ),
-          ),
+          onTap: () => abrirAmigoDetalle(context, ficha: ficha, idEvento: idEvento, tope: tope, simbolo: simbolo, repo: repo, alCambiar: alCambiar),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
             child: ValueListenableBuilder<bool>(

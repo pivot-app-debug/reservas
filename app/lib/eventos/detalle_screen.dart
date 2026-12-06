@@ -430,6 +430,14 @@ class _DetalleScreenState extends State<DetalleScreen> {
                   icon: const Icon(Icons.edit_calendar_outlined),
                   label: const Text('Editar evento'),
                 )
+              // Quien no organiza pregunta desde aquí (Victor, 2026-12-06).
+              : ev.tipo == kTipoSocial && !ev.cancelado
+              ? FloatingActionButton.extended(
+                  tooltip: 'Consultas o dudas',
+                  onPressed: () => _kSocial.currentState?.abrirConsultas(),
+                  icon: const Icon(Icons.help_outline_rounded),
+                  label: const Text('Consultas o dudas'),
+                )
               : null,
           body: ListView(
             // Todo armado desde el inicio (Victor, 2026-12-05): «Invita a alguien»

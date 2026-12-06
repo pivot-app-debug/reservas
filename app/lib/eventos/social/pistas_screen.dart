@@ -303,10 +303,19 @@ class _ListaPistas extends StatefulWidget {
 
 class _ListaPistasState extends State<_ListaPistas> {
   final _campo = TextEditingController();
+  // Al tocar el campo cambia de color para que se sienta el cambio (Victor, 2026-12-06).
+  final _foco = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _foco.addListener(() => setState(() {}));
+  }
 
   @override
   void dispose() {
     _campo.dispose();
+    _foco.dispose();
     super.dispose();
   }
 
@@ -352,10 +361,14 @@ class _ListaPistasState extends State<_ListaPistas> {
             const SizedBox(height: 8),
             TextField(
               controller: _campo,
+              focusNode: _foco,
               maxLength: 60,
               textInputAction: TextInputAction.done,
               decoration: InputDecoration(
-                hintText: 'Escribe y presiona Enter',
+                hintText: 'Agregar una pista',
+                prefixIcon: _foco.hasFocus ? null : const Icon(Icons.add_rounded),
+                filled: true,
+                fillColor: _foco.hasFocus ? context.pivot.suave : context.pivot.tarjeta,
                 counterText: '',
                 suffixIcon: IconButton(tooltip: 'Agregar', icon: const Icon(Icons.add_rounded), onPressed: () => _agregar(_campo.text)),
               ),

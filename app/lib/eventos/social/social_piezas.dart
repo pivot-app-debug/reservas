@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/desplegable.dart' show mostrarInfo;
 import '../../core/tema.dart';
 import '../widgets_comunes.dart';
 import 'social_repo.dart';
@@ -114,11 +113,6 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
     final servicio = servicioPlaylist(link);
     final escuchar = servicio == null ? 'Escuchar' : 'Escuchar en $servicio';
     void compartir() => SharePlus.instance.share(ShareParams(text: '¡Agrega tus canciones a la playlist de la fiesta! $link'));
-    void info() => mostrarInfo(
-      context,
-      'Sobre la playlist',
-      'La playlist debe ser pública y colaborativa para que todxs puedan agregar canciones. Si no puedes agregar, contacta a quien la creó.',
-    );
     // En la barra solo el lápiz; agregar, escuchar, compartir e info van junto
     // a la portada, en una cabecera fija que se achica al bajar (Victor, 2026-12-06).
     final barra = widget.alEditar == null ? null : IconButton(tooltip: 'Editar', icon: const Icon(Icons.edit_outlined), onPressed: widget.alEditar);
@@ -154,24 +148,19 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    // El nombre ya está en la barra (Victor, 2026-12-06).
                     Text(
-                      '${v?['nombre'] ?? 'Playlist de la fiesta'}',
+                      v == null ? (servicio ?? 'Playlist') : '${canciones.length} ${canciones.length == 1 ? 'canción' : 'canciones'}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: compacta ? 15 : 17, fontWeight: FontWeight.w800, color: p.texto),
+                      style: TextStyle(fontSize: compacta ? 14 : 15, fontWeight: FontWeight.w700, color: p.texto),
                     ),
-                    if (!compacta)
-                      Text(
-                        v == null ? (servicio ?? 'Playlist') : '${canciones.length} ${canciones.length == 1 ? 'canción' : 'canciones'}',
-                        style: TextStyle(fontSize: 13, color: p.textoSecundario),
-                      ),
                   ],
                 ),
               ),
               IconButton(tooltip: 'Agregar canciones', icon: const Icon(Icons.playlist_add_rounded), onPressed: () => _abrir(context, link)),
               IconButton(tooltip: escuchar, icon: const Icon(Icons.play_circle_outline_rounded), onPressed: () => _abrir(context, link)),
               IconButton(tooltip: 'Compartir', icon: const Icon(Icons.ios_share_rounded), onPressed: compartir),
-              IconButton(tooltip: 'Sobre la playlist', icon: const Icon(Icons.info_outline_rounded), onPressed: info),
             ],
           ),
         );
@@ -235,36 +224,62 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
                               ),
                             ],
                           ),
-                        const SizedBox(height: 6),
-                        for (final (i, c) in visibles.indexed)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 5),
+                        // El aviso va en una tarjeta chica arriba de la primera
+                        // canción y se pierde al bajar (Victor, 2026-12-06).
+                        if (subseccion)
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                            decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.chip)),
                             child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                SizedBox(
-                                  width: 28,
-                                  child: Text('${i + 1}', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
-                                ),
+                                Icon(Icons.info_outline_rounded, size: 18, color: p.sobreSuave),
+                                const SizedBox(width: 8),
                                 Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '${c['titulo']}',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(color: p.texto),
-                                      ),
-                                      Text(
-                                        '${c['artista']}',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
-                                      ),
-                                    ],
+                                  child: Text(
+                                    'La playlist debe ser pública y colaborativa para que todxs puedan agregar canciones. Si no puedes agregar, contacta a quien la creó.',
+                                    style: TextStyle(fontSize: 12.5, height: 1.35, color: p.sobreSuave),
                                   ),
                                 ),
                               ],
+                            ),
+                          ),
+                        const SizedBox(height: 6),
+                        // Tocar una canción abre la playlist (Victor, 2026-12-06).
+                        for (final (i, c) in visibles.indexed)
+                          InkWell(
+                            borderRadius: BorderRadius.circular(PivotRadios.chip),
+                            onTap: () => _abrir(context, link),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 5),
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 28,
+                                    child: Text('${i + 1}', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+                                  ),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '${c['titulo']}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(color: p.texto),
+                                        ),
+                                        Text(
+                                          '${c['artista']}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         if (!subseccion && canciones.length > 5)

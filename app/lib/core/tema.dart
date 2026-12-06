@@ -409,7 +409,12 @@ ThemeData construirTema(Brightness brillo) {
         selectedForegroundColor: p.sobreSuave,
         foregroundColor: p.texto,
         side: BorderSide(color: p.borde),
-        textStyle: fuente(13, FontWeight.w600),
+        // Mismo alto y letra que los demás botones (Victor, 2026-12-06): los
+        // botones combinados (Asistiré y No asistiré, etc.) se veían más chicos.
+        minimumSize: const Size(0, 48),
+        visualDensity: VisualDensity.standard,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        textStyle: fuente(14.5, FontWeight.w700),
       ),
     ),
     chipTheme: ChipThemeData(

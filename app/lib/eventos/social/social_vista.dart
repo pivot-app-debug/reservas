@@ -572,8 +572,10 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Pestañas como las de Progreso (Victor, 2026-12-05).
+        // Que se lea completo El resto lleva en pantallas angostas (Victor, 2026-12-06).
         TabBar(
           controller: _tabs,
+          labelPadding: const EdgeInsets.symmetric(horizontal: 4),
           tabs: const [
             Tab(text: 'Yo llevo'),
             Tab(text: 'El resto lleva'),
@@ -596,17 +598,28 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
           ],
         ),
         const SizedBox(height: 16),
-        AnimatedSwitcher(
-          duration: Movimiento.medio,
-          child: KeyedSubtree(
-            key: ValueKey(_vista),
-            child: ComidaTarjeta(
-              repo: widget.repo,
-              estado: widget.estado,
-              alCambiar: widget.alCambiar,
-              vista: _vista,
-              asisten: widget.asisten,
-              alAgregar: () => _tabs.animateTo(2),
+        // Deslizar de lado a lado cambia de pestaña (Victor, 2026-12-06).
+        GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragEnd: (d) {
+            final v = d.primaryVelocity ?? 0;
+            if (v.abs() < 250) return;
+            final i = (_tabs.index + (v < 0 ? 1 : -1)).clamp(0, 2);
+            if (i != _tabs.index) _tabs.animateTo(i);
+          },
+          child: AnimatedSwitcher(
+            duration: Movimiento.medio,
+            transitionBuilder: Movimiento.fundido,
+            child: KeyedSubtree(
+              key: ValueKey(_vista),
+              child: ComidaTarjeta(
+                repo: widget.repo,
+                estado: widget.estado,
+                alCambiar: widget.alCambiar,
+                vista: _vista,
+                asisten: widget.asisten,
+                alAgregar: () => _tabs.animateTo(2),
+              ),
             ),
           ),
         ),
@@ -645,30 +658,7 @@ class ActividadesSocial extends StatelessWidget {
     if (nombrePlaylist == null && linkPlaylist.isNotEmpty && repo != null && !SocialRepo.vistasPlaylist.containsKey(linkPlaylist)) {
       repo!.vistaPlaylist(linkPlaylist).then((_) => versionSocial.value++, onError: (_) {});
     }
-    // Con la tarjeta de la ruleta o de a quién le regalas, la fila del amigo
-    // secreto sobra para quien no organiza: es la misma cosa (Victor, 2026-12-06).
-    final amigoArriba =
-        e.modulo('amigoSecreto') && ((e.estadoAmigo == 'por_revelar' && repo != null && alCambiar != null) || (e.estadoAmigo == 'revelado' && e.ficha != null));
     final cards = <_CardPieza>[
-      if (e.modulo('amigoSecreto') && (!amigoArriba || e.puedeArea('amigo')))
-        _CardPieza(
-          gradiente: PivotPaleta.degradadoMarca,
-          icono: Icons.redeem_rounded,
-          titulo: 'Amigo secreto',
-          estado: e.asiste ? (e.participaAmigo ? 'Participas' : 'No participas') : null,
-          estadoActivo: e.participaAmigo,
-          destacado: e.topeAmigo != null ? 'Tope ${montoSocial(e.topeAmigo, simbolo)}' : null,
-          texto: !e.asiste
-              ? 'Marca Asistiré para participar.'
-              : !e.participaAmigo
-              ? (e.inscripcionAbierta ? 'Todavía puedes sumarte.' : 'Esta vez no participas.')
-              : e.sorteado
-              ? 'Ya puedes ver a quién le regalas.'
-              : cierre != null
-              ? 'Sorteo el ${Fechas.corta(cierre)}'
-              : 'Sorteo cuando cierre la inscripción',
-          alTocar: () => alAbrir('amigo'),
-        ),
       if (e.modulo('regaloRobado'))
         _CardPieza(
           gradiente: PivotPaleta.festivo('navidad').$1,
@@ -716,35 +706,33 @@ class ActividadesSocial extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
           child: Text('ACTIVIDADES DEL EVENTO', style: PivotEstilos.tituloSeccion(p)),
         ),
+        // Una sola tarjeta para el amigo secreto: cómo vas, la ruleta y a quién
+        // le regalas, con el mismo estilo que Mis pistas (Victor, 2026-12-06).
+        if (e.modulo('amigoSecreto'))
+          AmigoSecretoUnaTarjeta(
+            titulo: 'Amigo secreto',
+            texto: !e.asiste
+                ? 'Marca Asistiré para participar.'
+                : !e.participaAmigo
+                ? (e.inscripcionAbierta ? 'No participas. Todavía puedes sumarte.' : 'Esta vez no participas.')
+                : cierre != null
+                ? 'Participas. Sorteo el ${Fechas.corta(cierre)}.'
+                : 'Participas. El sorteo es cuando cierre la inscripción.',
+            ficha: e.estadoAmigo == 'revelado' ? e.ficha : null,
+            idEvento: e.idEvento,
+            tope: e.topeAmigo,
+            simbolo: simbolo,
+            alGirar: e.estadoAmigo == 'por_revelar' && repo != null && alCambiar != null
+                ? () => girarRuletaAmigo(context, repo: repo!, estado: e, simbolo: simbolo, alCambiar: alCambiar!)
+                : null,
+            alAbrir: () => alAbrir('amigo'),
+            alGestionar: e.puedeArea('amigo') ? () => alAbrir('amigo') : null,
+            repo: repo,
+            alCambiar: alCambiar,
+          ),
         if (alPistas != null && e.modulo('amigoSecreto') && e.asiste && e.participaAmigo) MisPistasTarjeta(estado: e, alTocar: alPistas!),
         // Lo que te preguntó tu amigo secreto, para responder (Victor, 2026-12-06).
         if (repo != null && alCambiar != null && e.modulo('amigoSecreto')) PreguntasRecibidasTarjeta(repo: repo!, estado: e, alCambiar: alCambiar!),
-        // Una sola tarjeta para el amigo secreto en la portada: primero la ruleta
-        // y, al girarla, a quién le regalas, con un fundido (Victor, 2026-12-06).
-        if (e.modulo('amigoSecreto') &&
-            ((e.estadoAmigo == 'por_revelar' && repo != null && alCambiar != null) || (e.estadoAmigo == 'revelado' && e.ficha != null)))
-          AnimatedSwitcher(
-            duration: Movimiento.largo,
-            switchInCurve: Movimiento.curva,
-            switchOutCurve: Movimiento.curvaSalida,
-            transitionBuilder: Movimiento.plegable,
-            layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
-            child: e.estadoAmigo == 'por_revelar'
-                ? GirarRuletaTarjeta(
-                    key: const ValueKey('girar'),
-                    alGirar: () => girarRuletaAmigo(context, repo: repo!, estado: e, simbolo: simbolo, alCambiar: alCambiar!),
-                  )
-                : AmigoAsignadoTarjeta(
-                    key: const ValueKey('amigo'),
-                    ficha: e.ficha!,
-                    idEvento: e.idEvento,
-                    tope: e.topeAmigo,
-                    simbolo: simbolo,
-                    repo: repo,
-                    alCambiar: alCambiar,
-                    margen: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                  ),
-          ),
         // Filas a lo ancho, con el título y el estado completos (Victor, 2026-12-04).
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),

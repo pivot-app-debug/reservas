@@ -2,6 +2,14 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-06 (QA de Victor, tanda A: fiestas)
+- Fiestas: quien no organiza ve el FAB Consultas o dudas (abre Organizan con sus contactos y grupos); el desplegable Organizan queda solo para quienes organizan.
+- Playlist: tocar una canción abre la playlist; la cabecera ya no repite el nombre (solo cuántas canciones) y el aviso de pública y colaborativa va en una tarjeta chica arriba de la primera canción, que se pierde al bajar.
+- Amigo secreto en una sola tarjeta (`AmigoSecretoUnaTarjeta`, estilo Mis pistas): cómo vas antes del sorteo, Girar cuando la ruleta está lista y Le regalas a con el ojo para ocultar. Quien organiza tiene el botón de ajustes en la misma tarjeta. Se quitó la fila Amigo secreto de las actividades.
+- Mis pistas: el campo dice Agregar una pista y cambia de color al tocarlo.
+- Qué llevar: deslizar de lado a lado cambia de pestaña; las pestañas con menos margen para que se lea El resto lleva.
+- Botones combinados (SegmentedButton) con el mismo alto y letra que los demás botones, desde el tema.
+
 ## 2026-12-06 (tarea de las 2 AM, tanda 6: Finanzas y plan de pago)
 - Devolví plata al equipo: ya no pide «¿Para qué fue?». Al elegir a una persona y escribir el monto, sugiere el préstamo que coincide («¿Estás devolviendo esto?») y lo usa como concepto.
 - Pago al equipo técnico: Cuenta las cuotas y Cuenta las clases sueltas pasan al editor del porcentaje de toda la liga.
