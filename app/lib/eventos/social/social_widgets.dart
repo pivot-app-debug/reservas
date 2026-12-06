@@ -532,25 +532,7 @@ class AmigoSecretoTarjeta extends StatefulWidget {
 }
 
 class _AmigoSecretoTarjetaState extends State<AmigoSecretoTarjeta> {
-  Future<void> _girar() async {
-    final ficha = await Navigator.of(context).push<FichaAmigo>(
-      PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 350),
-        reverseTransitionDuration: Movimiento.medio,
-        pageBuilder: (_, _, _) => EspacioBarraAbajo(
-          child: RuletaScreen(repo: widget.repo, tope: widget.estado.topeAmigo, simbolo: widget.simbolo),
-        ),
-        transitionsBuilder: (_, a, _, child) => FadeTransition(
-          opacity: a,
-          child: SlideTransition(
-            position: Tween(begin: const Offset(0, 0.06), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Movimiento.curva)),
-            child: child,
-          ),
-        ),
-      ),
-    );
-    if (ficha != null) widget.alCambiar();
-  }
+  Future<void> _girar() => girarRuletaAmigo(context, repo: widget.repo, estado: widget.estado, simbolo: widget.simbolo, alCambiar: widget.alCambiar);
 
   Future<void> _pistas() async {
     final cambio = await Navigator.of(context).push<bool>(
@@ -625,7 +607,7 @@ class _AmigoSecretoTarjetaState extends State<AmigoSecretoTarjeta> {
           ),
         );
       case 'por_revelar':
-        contenido.add(Text('¡Ya se hizo el sorteo! Gira tu ruleta para saber a quién le regalas.', style: TextStyle(color: p.texto)));
+        contenido.add(Text('Gira tu ruleta para descubrir a quién le regalas.', style: TextStyle(color: p.texto)));
         contenido.add(const SizedBox(height: 12));
         contenido.add(
           FilledButton.icon(
@@ -2604,6 +2586,92 @@ class _AmigoDetalleScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Abre la ruleta del amigo secreto (desde la tarjeta o desde la portada del evento).
+Future<void> girarRuletaAmigo(
+  BuildContext context, {
+  required SocialRepo repo,
+  required EstadoSocial estado,
+  String? simbolo,
+  required VoidCallback alCambiar,
+}) async {
+  final ficha = await Navigator.of(context).push<FichaAmigo>(
+    PageRouteBuilder(
+      transitionDuration: const Duration(milliseconds: 350),
+      reverseTransitionDuration: Movimiento.medio,
+      pageBuilder: (_, _, _) => EspacioBarraAbajo(
+        child: RuletaScreen(repo: repo, tope: estado.topeAmigo, simbolo: simbolo),
+      ),
+      transitionsBuilder: (_, a, _, child) => FadeTransition(
+        opacity: a,
+        child: SlideTransition(
+          position: Tween(begin: const Offset(0, 0.06), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Movimiento.curva)),
+          child: child,
+        ),
+      ),
+    ),
+  );
+  if (ficha != null) alCambiar();
+}
+
+/// En la portada del evento: la ruleta lista para girar, sin entrar a Amigo secreto.
+class GirarRuletaTarjeta extends StatelessWidget {
+  const GirarRuletaTarjeta({super.key, required this.alGirar});
+  final VoidCallback alGirar;
+
+  @override
+  Widget build(BuildContext context) {
+    const t = PivotPaleta.sobreSeccion;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: Movimiento.largo,
+        curve: Movimiento.curva,
+        builder: (_, v, hijo) => Opacity(
+          opacity: v,
+          child: Transform.translate(offset: Offset(0, 10 * (1 - v)), child: hijo),
+        ),
+        child: Container(
+          decoration: BoxDecoration(gradient: PivotPaleta.degradadoMarca, borderRadius: BorderRadius.circular(PivotRadios.grande)),
+          clipBehavior: Clip.antiAlias,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: alGirar,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    const Icon(Icons.casino_outlined, color: t, size: 32),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Tu ruleta está lista',
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: t),
+                          ),
+                          Text('Gírala para descubrir a quién le regalas.', style: TextStyle(color: t)),
+                        ],
+                      ),
+                    ),
+                    FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: t, foregroundColor: context.pivot.marcaTexto),
+                      onPressed: alGirar,
+                      child: const Text('Girar'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

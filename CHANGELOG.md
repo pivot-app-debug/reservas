@@ -2,6 +2,10 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-05 (ruleta del amigo secreto)
+- El aviso del sorteo ahora dice «¡Gira tu ruleta del amigo secreto!» y la tarjeta, «Gira tu ruleta para descubrir a quién le regalas»: lo que falta es girarla.
+- Con la ruleta lista, aparece en la portada del evento una tarjeta «Tu ruleta está lista» con Girar, sin entrar a Amigo secreto (`GirarRuletaTarjeta`, `girarRuletaAmigo`).
+
 ## 2026-12-05 (tanda 2, mockups aplicados)
 - Mi progreso: la pestaña muestra el progreso completo; curva de los últimos 6 meses comparada con el año anterior; tarjeta «por qué avanzas lento» con Pedir evaluación y Escribir a mi coach (WhatsApp); cada grupo en curso con lo que falta a la vista y lo logrado plegado; el nivel dice qué habilidades faltan; notas: las últimas 3 y Ver todas. Los próximos entrenamientos y el equipo técnico pasan a Contenidos. Sin la barra de progreso ni las asistencias en 30 días.
 - Amigo secreto: tarjeta de a quién le regalas con un ojo (el mismo en la portada del evento y en el detalle, recordado en el teléfono) y vista detallada con sus pistas y su lista. Mis pistas en desplegables, uno abierto a la vez, y Guardar solo con cambios.

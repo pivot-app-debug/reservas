@@ -590,10 +590,13 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
 /// Actividades del evento en cards que se deslizan (amigo secreto, regalo
 /// robado, playlist, dress code, premios). Cada una abre su subsección.
 class ActividadesSocial extends StatelessWidget {
-  const ActividadesSocial({super.key, required this.estado, required this.alAbrir, this.simbolo, this.alPistas, this.repo});
+  const ActividadesSocial({super.key, required this.estado, required this.alAbrir, this.simbolo, this.alPistas, this.repo, this.alCambiar});
 
-  /// Para traer el nombre de la playlist.
+  /// Para traer el nombre de la playlist y girar la ruleta.
   final SocialRepo? repo;
+
+  /// Recargar el evento después de girar la ruleta.
+  final VoidCallback? alCambiar;
 
   /// Abre «Mis pistas»; si está, se muestra la tarjeta de deseos arriba.
   final VoidCallback? alPistas;
@@ -682,6 +685,11 @@ class ActividadesSocial extends StatelessWidget {
           child: Text('ACTIVIDADES DEL EVENTO', style: PivotEstilos.tituloSeccion(p)),
         ),
         if (alPistas != null && e.modulo('amigoSecreto') && e.asiste && e.participaAmigo) MisPistasTarjeta(estado: e, alTocar: alPistas!),
+        // La ruleta lista para girar, en la portada (Victor, 2026-12-05).
+        if (repo != null && alCambiar != null && e.modulo('amigoSecreto') && e.estadoAmigo == 'por_revelar')
+          GirarRuletaTarjeta(
+            alGirar: () => girarRuletaAmigo(context, repo: repo!, estado: e, simbolo: simbolo, alCambiar: alCambiar!),
+          ),
         // Justo debajo de Mis pistas: a quién le regalas (Victor, 2026-12-05).
         if (e.modulo('amigoSecreto') && e.estadoAmigo == 'revelado' && e.ficha != null)
           AmigoAsignadoTarjeta(

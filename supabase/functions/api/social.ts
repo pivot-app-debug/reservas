@@ -2100,8 +2100,9 @@ async function socialSortear(params: Record<string, any>, deps: DepsSocial): Pro
       await deps.push({
         tipo: 'social',
         include_external_user_ids: miembros,
-        headings: { es: '¡Ya hay amigo secreto!' },
-        contents: { es: 'Ya se hizo el sorteo. Entra al evento para descubrir a quién le regalas.' },
+        // Lo que falta es girar la ruleta: se dice así (Victor, 2026-12-05).
+        headings: { es: '¡Gira tu ruleta del amigo secreto!' },
+        contents: { es: 'Entra al evento y gira tu ruleta para descubrir a quién le regalas.' },
         url: _url(deps, idEvento),
       });
     } catch { /* el aviso no frena el sorteo */ }

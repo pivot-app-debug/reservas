@@ -731,6 +731,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
             valueListenable: versionSocial,
             builder: (context, _, _) => ActividadesSocial(
               repo: _social,
+              alCambiar: _cargar,
               estado: e,
               alAbrir: abrirActividad,
               alPistas: () async {
