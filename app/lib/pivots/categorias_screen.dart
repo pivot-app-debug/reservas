@@ -38,6 +38,7 @@ import '../core/esqueleto.dart';
 import '../finanzas/tesoreria_repo.dart';
 import '../finanzas/tesoreria_screen.dart' show FondosViajeScreen;
 import 'reglas_screen.dart' show ReglasScreen;
+import 'reglas_liga_screen.dart' show ReglasLigaScreen;
 import 'recompensas_screen.dart' show RecompensasPagoScreen, textoRecompensa;
 import 'vencimiento_screen.dart' show VencimientoScreen;
 import '../core/movimiento.dart';
@@ -268,7 +269,6 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
 
   List<Map<String, dynamic>>? _tiers;
   List<_Persona> _gente = const [];
-  Map<String, dynamic> _reglas = const {};
   String? _error;
 
   Sesion get s => widget.sesion;
@@ -295,7 +295,7 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
         setState(() {
           _tiers = l;
           _gente = g;
-          _reglas = r[2];
+
           _error = null;
         });
         final x = widget.resaltar;
@@ -336,16 +336,6 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
     }
   }
 
-  // ─── Cuándo se aplican los cambios de equipo ───────────────────────────
-  Map<String, dynamic> get _corte => (_reglas['corte'] as Map<String, dynamic>?) ?? const {'modo': 'revisar', 'dia': 1, 'avisoDias': 7, 'autoAprobar': true};
-
-  (DateTime, DateTime) _fechasCorte(int dia, int aviso) => fechasCorteEquipos(dia, aviso);
-
-  Future<void> _editarCorte() async {
-    final r = await editarCorteEquipos(context, s, _tiers, corte: _corte);
-    if (r != null && mounted) setState(() => _reglas = {..._reglas, 'corte': r});
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = _tiers;
@@ -379,32 +369,7 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
                       texto: 'Bench, coaches, NSO y SO que no juegan · invitar',
                       alTocar: () => SubAjustes.abrir<void>(context, PersonalLigaScreen(sesion: s)),
                     ),
-                    const SizedBox(height: 8),
-                    _Seccion('REGLAS'),
-                    Resaltable(
-                      id: 'corte',
-                      resaltado: _resaltado,
-                      child: _Fila(
-                        icono: Icons.event_repeat_rounded,
-                        titulo: 'Cuándo se aplican los cambios',
-                        texto: _corte['modo'] == 'auto'
-                            ? 'Automático'
-                            : (_corte['autoAprobar'] == false
-                                  ? 'Revisar antes · manual, cada cambio espera a un Pivot'
-                                  : 'Revisar antes · lo no revisado se aplica el ${Fechas.corta(_fechasCorte((_corte['dia'] as num?)?.toInt() ?? 1, 0).$1)}'),
-                        alTocar: _editarCorte,
-                      ),
-                    ),
-                    Resaltable(
-                      id: 'historial',
-                      resaltado: _resaltado,
-                      child: _Fila(
-                        icono: Icons.history_rounded,
-                        titulo: 'Historial de cambios',
-                        texto: 'Últimos 6 meses',
-                        alTocar: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => HistorialAjustesScreen(sesion: s))),
-                      ),
-                    ),
+                    // Cuándo se aplican los cambios y el historial viven en Reglas de la liga (Victor, 2026-12-06).
                   ],
                 ),
               ),
@@ -936,7 +901,19 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
 /// Resumen de un equipo: cada fila se cambia por separado en una hoja corta
 /// que muestra a quién afecta (Victor, 2026-11-13).
 class _EquipoScreen extends StatefulWidget {
-  const _EquipoScreen({required this.sesion, required this.tiers, required this.indice, required this.gente, this.soloLectura = false, this.buscar});
+  const _EquipoScreen({
+    required this.sesion,
+    required this.tiers,
+    required this.indice,
+    required this.gente,
+    this.soloLectura = false,
+    this.buscar,
+    this.embebido = false,
+  });
+
+  /// Dentro de Reglas de la liga (Victor, 2026-12-06): solo las reglas del
+  /// equipo, sin barra, logo, nombre ni orden.
+  final bool embebido;
   final Sesion sesion;
   final List<Map<String, dynamic>> tiers;
   final int indice;
@@ -1030,7 +1007,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     );
   }
 
-  List<Widget> _reglasDelEquipo(BuildContext context) {
+  List<Widget> _reglasDelEquipo(BuildContext context, {bool conLiga = true}) {
     final c = ConfigLiga.de(s);
     final porMes = const {'mes', 'elige', 'segun_equipamiento'}.contains('${c.cobroEquipo(_nombre)['modo']}');
     final g = c.graciaClases(_nombre);
@@ -1224,44 +1201,46 @@ class _EquipoScreenState extends State<_EquipoScreen> {
           if (await editarQueCuentaEquipo(context, s, _nombre)) _cargarReglas();
         },
       ),
-      const SizedBox(height: 8),
-      const _Seccion('DE TODA LA LIGA'),
-      if (t['califica_fondos_viaje'] == true)
-        BannerAyuda(
-          clave: 'equipo_fondos_$_nombre',
-          titulo: 'Fondos de viaje',
-          texto: 'Quienes están en $_nombre participan de los fondos de viaje: cuando la liga viaja a un torneo, aporta parte del costo según sus reglas.',
-        ),
-      _Fila(
-        icono: Icons.rule_folder_outlined,
-        titulo: 'Reglas de la liga',
-        texto: 'Cobros, asistencia, puntos, equipamiento y privacidad · cada equipo puede cambiar sus pagos',
-        alTocar: () => abrir(ReglasScreen(sesion: s)),
-      ),
-      if (s.tieneArea('finanzas'))
+      if (conLiga) ...[
+        const SizedBox(height: 8),
+        const _Seccion('DE TODA LA LIGA'),
+        if (t['califica_fondos_viaje'] == true)
+          BannerAyuda(
+            clave: 'equipo_fondos_$_nombre',
+            titulo: 'Fondos de viaje',
+            texto: 'Quienes están en $_nombre participan de los fondos de viaje: cuando la liga viaja a un torneo, aporta parte del costo según sus reglas.',
+          ),
         _Fila(
-          icono: Icons.flight_takeoff_rounded,
-          titulo: 'Fondos de viaje',
-          texto: 'Cuánto se da para viajar y cómo se reparte',
-          alTocar: () => abrir(FondosViajeScreen(repo: TesoreriaRepo(s))),
+          icono: Icons.rule_folder_outlined,
+          titulo: 'Reglas de la liga',
+          texto: 'Cobros, asistencia, puntos, equipamiento y privacidad · cada equipo puede cambiar sus pagos',
+          alTocar: () => abrir(ReglasScreen(sesion: s)),
         ),
+        if (s.tieneArea('finanzas'))
+          _Fila(
+            icono: Icons.flight_takeoff_rounded,
+            titulo: 'Fondos de viaje',
+            texto: 'Cuánto se da para viajar y cómo se reparte',
+            alTocar: () => abrir(FondosViajeScreen(repo: TesoreriaRepo(s))),
+          ),
 
-      for (final (id, icono, titulo, texto) in const [
-        ('corte', Icons.event_repeat_rounded, 'Cuándo se aplican los cambios', 'Cuándo se sube o baja de equipo'),
-        ('historial', Icons.history_rounded, 'Historial de cambios', 'Últimos 6 meses'),
-      ])
-        _Fila(
-          icono: icono,
-          titulo: titulo,
-          texto: '$texto · cambia para todos los equipos',
-          alTocar: () => id == 'historial'
-              ? Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => HistorialAjustesScreen(sesion: s, grupo: 'equipos'),
-                  ),
-                )
-              : editarCorteEquipos(context, s, widget.tiers),
-        ),
+        for (final (id, icono, titulo, texto) in const [
+          ('corte', Icons.event_repeat_rounded, 'Cuándo se aplican los cambios', 'Cuándo se sube o baja de equipo'),
+          ('historial', Icons.history_rounded, 'Historial de cambios', 'Últimos 6 meses'),
+        ])
+          _Fila(
+            icono: icono,
+            titulo: titulo,
+            texto: '$texto · cambia para todos los equipos',
+            alTocar: () => id == 'historial'
+                ? Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => HistorialAjustesScreen(sesion: s, grupo: 'equipos'),
+                    ),
+                  )
+                : editarCorteEquipos(context, s, widget.tiers),
+          ),
+      ],
     ];
   }
 
@@ -1582,6 +1561,23 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     final r = _Regla.de(t);
     final otros = widget.tiers.where((x) => x['es_default'] != true).toList();
     final pos = otros.indexWhere((x) => x['id'] == t['id']);
+    if (widget.embebido) {
+      return AbsorbPointer(
+        absorbing: _ocupado,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _bannerSubir(),
+            if (!_piso) ...[
+              _Fila(icono: Icons.verified_outlined, titulo: '¿Qué pide para seguir en $_nombre?', texto: 'Pide ${r.texto}.', alTocar: _mantener),
+              _Fila(icono: Icons.trending_up_rounded, titulo: '¿Cómo se sube desde $_nombreDebajo?', texto: '${r.textoSubir}.', alTocar: _subir),
+              _Fila(icono: Icons.trending_down_rounded, titulo: '¿Cuándo se baja?', texto: '${r.textoBajar}.', alTocar: _bajar),
+            ],
+            ..._reglasDelEquipo(context, conLiga: false),
+          ],
+        ),
+      );
+    }
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
@@ -1738,9 +1734,6 @@ class _EquipoScreenState extends State<_EquipoScreen> {
               _bannerSubir(),
               _Fila(icono: Icons.badge_outlined, titulo: 'Nombre del equipo', texto: _nombre, alTocar: _renombrar),
               if (!_piso) ...[
-                _Fila(icono: Icons.verified_outlined, titulo: 'Mantenerse en el equipo', texto: 'Pide ${r.texto}.', alTocar: _mantener),
-                _Fila(icono: Icons.trending_up_rounded, titulo: 'Ascenso al equipo', texto: 'Desde $_nombreDebajo: ${r.textoSubir}.', alTocar: _subir),
-                _Fila(icono: Icons.trending_down_rounded, titulo: 'Descenso del equipo', texto: '${r.textoBajar}.', alTocar: _bajar),
                 if (otros.length > 1)
                   _Fila(
                     icono: Icons.swap_vert_rounded,
@@ -1760,9 +1753,16 @@ class _EquipoScreenState extends State<_EquipoScreen> {
                     ),
                   ),
               ],
-              // Reglas del equipo dentro del equipo (Victor, 2026-11-16); las
-              // de toda la liga que lo afectan, con su etiqueta.
-              ..._reglasDelEquipo(context),
+              // Las reglas del equipo viven en Reglas de la liga (Victor, 2026-12-06).
+              _Fila(
+                icono: Icons.rule_rounded,
+                titulo: 'Reglas de $_nombre',
+                texto: 'Cobros, gracia, puntos, equipamiento y cómo se sube o baja',
+                alTocar: () async {
+                  await SubAjustes.abrir<void>(context, ReglasLigaScreen(sesion: s, equipo: _nombre));
+                  if (mounted) setState(() {});
+                },
+              ),
               if (!_piso) ...[
                 const SizedBox(height: 16),
                 Center(
@@ -2405,6 +2405,57 @@ class _AjustesEquipoScreenState extends State<AjustesEquipoScreen> {
       );
     }
     return _EquipoScreen(sesion: widget.sesion, tiers: l, indice: i, gente: _gente, buscar: widget.buscar);
+  }
+}
+
+/// Reglas de un equipo dentro de Reglas de la liga (Victor, 2026-12-06).
+class ReglasDeEquipo extends StatefulWidget {
+  const ReglasDeEquipo({super.key, required this.sesion, required this.nombre});
+  final Sesion sesion;
+  final String nombre;
+
+  @override
+  State<ReglasDeEquipo> createState() => _ReglasDeEquipoState();
+}
+
+class _ReglasDeEquipoState extends State<ReglasDeEquipo> {
+  List<Map<String, dynamic>>? _tiers;
+  List<_Persona> _gente = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    final s = widget.sesion, token = {'adminToken': s.adminToken};
+    Future.wait([s.api.get('getTiers', token), s.api.get('adminDatosCategorias', token)]).then((r) {
+      if (!mounted) return;
+      setState(() {
+        _tiers = [
+          for (final t in (r[0]['tiers'] as List? ?? const []))
+            if (t is Map<String, dynamic>) t,
+        ]..sort((a, b) => ((a['orden'] as num?) ?? 0).compareTo((b['orden'] as num?) ?? 0));
+        _gente = [
+          for (final p in (r[1]['personas'] as List? ?? const []))
+            if (p is Map<String, dynamic>) _Persona(p),
+        ];
+      });
+    }, onError: (_) {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = _tiers;
+    final i = l?.indexWhere((t) => '${t['nombre']}' == widget.nombre) ?? -1;
+    return AnimatedSize(
+      duration: Movimiento.medio,
+      curve: Movimiento.curva,
+      alignment: Alignment.topCenter,
+      child: l == null || i < 0
+          ? const Padding(
+              padding: EdgeInsets.all(16),
+              child: Center(child: CircularProgressIndicator.adaptive()),
+            )
+          : _EquipoScreen(sesion: widget.sesion, tiers: l, indice: i, gente: _gente, embebido: true),
+    );
   }
 }
 

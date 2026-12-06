@@ -8,10 +8,13 @@ import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'reglas_screen.dart';
-import 'categorias_screen.dart' show CategoriasScreen, HistorialAjustesScreen;
+import 'categorias_screen.dart' show CategoriasScreen, HistorialAjustesScreen, ReglasDeEquipo, editarCorteEquipos;
+import '../core/desplegable.dart';
 import '../eventos/anticipada_screen.dart';
 import '../eventos/eventos_repo.dart';
 import '../core/movimiento.dart';
+import '../core/config_liga.dart';
+import 'recompensas_screen.dart' show textoRecompensa;
 import '../equipo/equipo_repo.dart';
 import '../liga/perfil_liga.dart' show PerfilLigaScreen;
 
@@ -20,8 +23,11 @@ import '../liga/perfil_liga.dart' show PerfilLigaScreen;
 /// quien gestiona reglas ve ejemplos de la liga; quien consulta, su caso solo
 /// si la regla le aplica, o «No te aplica» y por qué.
 class ReglasLigaScreen extends StatefulWidget {
-  const ReglasLigaScreen({super.key, required this.sesion});
+  const ReglasLigaScreen({super.key, required this.sesion, this.equipo});
   final Sesion sesion;
+
+  /// Abre con las reglas de ese equipo desplegadas (desde el equipo).
+  final String? equipo;
 
   @override
   State<ReglasLigaScreen> createState() => _ReglasLigaScreenState();
@@ -91,6 +97,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
     _cargar();
     _leerDescartadas();
     _contarActivas();
+    _cargarEquipos();
   }
 
   Future<void> _cargar() async {
@@ -120,6 +127,23 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
     'equipos': 'equipos',
     'ausencias': 'estados',
   };
+
+  /// Equipos de la liga, para sus reglas en desplegables (Victor, 2026-12-06).
+  List<Map<String, dynamic>> _equipos = const [];
+  late final _equipoAbierto = ValueNotifier<String>(widget.equipo == null ? '' : 'eq_${widget.equipo}');
+
+  Future<void> _cargarEquipos() async {
+    try {
+      final r = await s.api.get('getTiers', {'adminToken': s.adminToken});
+      if (!mounted) return;
+      setState(
+        () => _equipos = [
+          for (final t in (r['tiers'] as List? ?? const []))
+            if (t is Map<String, dynamic>) t,
+        ]..sort((a, b) => ((a['orden'] as num?) ?? 0).compareTo((b['orden'] as num?) ?? 0)),
+      );
+    } catch (_) {}
+  }
 
   /// Personas activas de la liga (todos los equipos), para no sugerir un
   /// recargo en ligas chicas (Victor, 2026-12-06: solo con más de 25).
@@ -207,6 +231,78 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
     if (op != null && mounted) await _irAjuste(op);
   }
 
+  /// Lo que se puede quitar de cada tarjeta: (texto del menú, qué pasa, cambios).
+  List<(String, String, Map<String, Object?>)> _quitables(String id) {
+    final c = ConfigLiga.de(s);
+    final r = c.recompensaPago;
+    return [
+      if (id == 'cuota' && c.cuotaRecargo > 0)
+        ('Quitar el recargo', 'Desde ahora no se suma recargo a las cuotas que se paguen tarde. Lo ya cobrado no cambia.', {'cuotaRecargo': 0}),
+      if (id == 'clases' && c.cuponBienvenida)
+        (
+          'Quitar la clase gratis de bienvenida',
+          'Las personas nuevas ya no reciben una clase gratis. Las que ya la tienen la conservan.',
+          {'cuponBienvenida': false},
+        ),
+      if (id == 'premios' && r['activa'] != false && textoRecompensa(r).isNotEmpty)
+        (
+          'Quitar la recompensa por pagar a tiempo',
+          'Desde ahora nadie recibe la recompensa por pagar a tiempo. Lo ya dado no cambia.',
+          {
+            'recompensaPago': {...r, 'activa': false},
+          },
+        ),
+    ];
+  }
+
+  Future<void> _opcionesRegla(String id, String titulo) async {
+    final quitar = _quitables(id);
+    final op = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (h) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(leading: const Icon(Icons.tune_rounded), title: const Text('Cambiar esta regla'), onTap: () => Navigator.pop(h, -1)),
+            for (final (i, q) in quitar.indexed)
+              ListTile(leading: const Icon(Icons.remove_circle_outline_rounded), title: Text(q.$1), onTap: () => Navigator.pop(h, i)),
+            if (quitar.isEmpty)
+              ListTile(
+                enabled: false,
+                leading: const Icon(Icons.info_outline_rounded),
+                title: const Text('Esta regla no se puede quitar'),
+                subtitle: Text('$titulo es parte de cómo funciona la liga. Se puede cambiar, no quitar.'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (op == null || !mounted) return;
+    if (op == -1) return _irAjuste(_ajustePorTarjeta[id] ?? '');
+    final q = quitar[op];
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text('¿${q.$1}?'),
+        content: Text('${q.$2} Es un cambio importante para toda la liga.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Volver')),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Quitar')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await ConfigLiga.de(s).guardarReglas(q.$3);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Listo. La regla ya no se aplica.')));
+      await _cargar();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo quitar.')));
+    }
+  }
+
   static IconData _icono(String id) => switch (id) {
     'cuota' => Icons.payments_outlined,
     'clases' => Icons.confirmation_number_outlined,
@@ -282,6 +378,13 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
                       duration: Movimiento.medio,
                       child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
                     ),
+                    // Tres puntos para cambiar o quitar la regla (Victor, 2026-12-06).
+                    if (_gestiona)
+                      IconButton(
+                        tooltip: 'Opciones de la regla',
+                        icon: Icon(Icons.more_vert_rounded, color: p.textoSecundario),
+                        onPressed: () => _opcionesRegla(id, '${t['titulo']}'),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -517,6 +620,36 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
                         const SizedBox(height: 6),
                       ],
                       for (final t in l.where(_coincide)) _tarjeta(context, t),
+                      // Reglas de cada equipo aquí mismo, en desplegables (Victor, 2026-12-06):
+                      // todas las reglas en un solo lugar.
+                      if (_gestiona && _busca.trim().isEmpty && _equipos.isNotEmpty) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
+                          child: Text('REGLAS DE CADA EQUIPO', style: PivotEstilos.tituloSeccion(context.pivot)),
+                        ),
+                        for (final e in _equipos)
+                          SeccionDesplegable(
+                            grupo: _equipoAbierto,
+                            id: 'eq_${e['nombre']}',
+                            titulo: '${e['nombre']}',
+                            hijo: ReglasDeEquipo(sesion: s, nombre: '${e['nombre']}'),
+                          ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Material(
+                            color: context.pivot.tarjeta,
+                            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                            clipBehavior: Clip.antiAlias,
+                            child: ListTile(
+                              leading: Icon(Icons.event_repeat_rounded, color: context.pivot.marcaTexto),
+                              title: const Text('Cuándo se aplican los cambios de equipo'),
+                              subtitle: const Text('Cuándo se sube o baja de equipo, para todos'),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () => editarCorteEquipos(context, s, _equipos),
+                            ),
+                          ),
+                        ),
+                      ],
                       // El historial de cambios vive en Reglas, con el equipo en una pastilla (Victor, 2026-12-05).
                       if (_gestiona && _busca.trim().isEmpty)
                         Padding(

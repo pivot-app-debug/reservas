@@ -2,6 +2,10 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-06 (pendientes: reglas en un solo lugar)
+- Reglas de la liga reúne todo: arriba las reglas de la liga; debajo REGLAS DE CADA EQUIPO con un desplegable por equipo (`ReglasDeEquipo`, modo embebido de la pantalla del equipo) con cómo se sube y se baja como preguntas, cobros, gracia, equipamiento y puntos; y Cuándo se aplican los cambios de equipo. Equipos y puntos queda para nombre, logo, orden y gente; desde un equipo, Reglas de ese equipo abre Reglas con su desplegable abierto. Salió de Equipos y puntos la sección Reglas (cuándo se aplican e historial).
+- Tres puntos en cada tarjeta de Reglas: Cambiar esta regla y, cuando aplica, quitar el recargo, la clase gratis de bienvenida o la recompensa por pagar a tiempo, con confirmación. Las demás reglas dicen que se pueden cambiar pero no quitar.
+
 ## 2026-12-06 (pendientes: cursos y equipo técnico)
 - Mi progreso muestra los cursos de la persona con su resultado (aprobado y a qué equipo pasó, terminado o en marcha). Acción `cursosDePersona` (cursos_persona.ts).
 - Ficha de cada persona del equipo técnico: rendimiento del último año (evaluaciones, feedback, notas y planes; actividad por mes; puntualidad en entrenamientos y cancelados) y, para Finanzas, acceso a lo que cobra. Acción `estadisticasCoach` (coach_estadisticas.ts).
