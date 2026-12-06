@@ -8,6 +8,7 @@ import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'reglas_screen.dart';
+import 'categorias_screen.dart' show HistorialAjustesScreen;
 import '../eventos/anticipada_screen.dart';
 import '../eventos/eventos_repo.dart';
 import '../core/movimiento.dart';
@@ -370,6 +371,23 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
                         const SizedBox(height: 6),
                       ],
                       for (final t in l.where(_coincide)) _tarjeta(context, t),
+                      // El historial de cambios vive en Reglas, con el equipo en una pastilla (Victor, 2026-12-05).
+                      if (_gestiona && _busca.trim().isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Material(
+                            color: context.pivot.tarjeta,
+                            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                            clipBehavior: Clip.antiAlias,
+                            child: ListTile(
+                              leading: Icon(Icons.history_rounded, color: context.pivot.marcaTexto),
+                              title: const Text('Historial de cambios'),
+                              subtitle: const Text('Qué cambió en las reglas y en cada equipo, y quién lo hizo'),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => HistorialAjustesScreen(sesion: s))),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),

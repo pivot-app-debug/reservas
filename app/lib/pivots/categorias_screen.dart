@@ -547,6 +547,17 @@ class HistorialAjustesScreen extends StatefulWidget {
 
 class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
   List<Map<String, dynamic>>? _items;
+
+  /// Nombre del equipo del cambio, si es de un equipo.
+  static String? _equipoDe(Map<String, dynamic> h) {
+    for (final k in const ['despues', 'antes']) {
+      final v = h[k];
+      if (v is Map && '${v['nombre'] ?? ''}'.trim().isNotEmpty && (h['clave'] == 'equipo' || h['clave'] == 'logo')) return '${v['nombre']}'.trim();
+    }
+    final e = '${h['equipo'] ?? ''}'.trim();
+    return e.isEmpty ? null : e;
+  }
+
   int _desdeAnio = DateTime.now().year;
   String _periodo = '6m'; // '6m' | 'mes' | 'anio:<n>' | 'todo' | 'rango'
   DateTimeRange? _rango;
@@ -882,6 +893,16 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
                                                 style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
                                               ),
                                             ),
+                                            // A qué equipo fue el cambio (Victor, 2026-12-05).
+                                            if (_equipoDe(h) != null)
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                                decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                                                child: Text(
+                                                  _equipoDe(h)!,
+                                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.sobreSuave),
+                                                ),
+                                              ),
                                           ],
                                         ),
                                         const SizedBox(height: 4),

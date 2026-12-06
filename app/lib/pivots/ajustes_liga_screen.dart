@@ -260,8 +260,7 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                 // Equipos y puntos visible de nuevo: ahí se crean equipos (Victor, 2026-11-28).
                 // Equipos y puntos, Reglas y Perfil de la liga pasaron a Liga ›
                 // «Más sobre la liga» (Victor, 2026-12-05).
-                _titulo(context, 'FUNCIONES DE LA LIGA'),
-                GrupoHerramientasLiga(sesion: sesion),
+                // Finanzas y Progreso se prenden o apagan en Perfil de la liga (Victor, 2026-12-05).
                 _titulo(context, 'DATOS DE LA LIGA'),
                 GrupoAjustes(
                   pie: 'El país define el prefijo de teléfono y los números de emergencia. La zona horaria se aplicará a los horarios cuando la app admita varias ligas; por ahora todo usa la hora de Ecuador.',
