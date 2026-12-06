@@ -8,6 +8,9 @@ import 'package:flutter/foundation.dart';
 import 'equipo/inventario_screen.dart';
 
 import 'package:flutter/material.dart';
+
+import 'eventos/anticipada_screen.dart';
+
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/actualizacion.dart';
@@ -264,6 +267,9 @@ class _RaizState extends State<_Raiz> {
         _navegador.currentState?.push(MaterialPageRoute(builder: (_) => InventarioScreen(sesion: widget.sesion)));
       case 'torneos':
         _navegador.currentState?.push(MaterialPageRoute(builder: (_) => InvitacionesTorneoScreen(sesion: widget.sesion)));
+      // Aviso de 2 semanas sin venir (Victor, 2026-12-06): reportar la ausencia.
+      case 'ausencia':
+        _navegador.currentState?.push(MaterialPageRoute(builder: (_) => AnticipadaScreen(repo: _repo)));
       case 'reglamento':
         _navegador.currentState?.push(MaterialPageRoute(builder: (_) => ReglamentoScreen(sesion: widget.sesion)));
       case 'equipo':

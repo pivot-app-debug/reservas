@@ -2,6 +2,11 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-06 (tarea de las 2 AM, tanda 5: avisos de Progreso)
+- Aviso a quien lleva 2 semanas sin venir (solo si en su liga se tomó asistencia en al menos 3 entrenamientos de esas 2 semanas, y como mucho cada 3 semanas): al tocarlo abre Asistencia anticipada para reportar la ausencia, que aprueba un Pivot.
+- Los lunes, aviso al equipo técnico con quienes vienen pero llevan más de 30 días sin evaluación.
+- `avisos_progreso.ts` (acción `avisosDiariosProgreso`), cron `avisos-progreso` 9:23 de Ecuador y función `cron_secreto_ok` con el secreto del vault (migración 20261206071000). En la app, `pantalla: ausencia` abre Asistencia anticipada.
+
 ## 2026-12-06 (tarea de las 2 AM, tanda 4: preguntas anónimas e invitadxs tardíxs)
 - Preguntas anónimas al amigo secreto: en el detalle de A quién le regalas, «Hacer una pregunta» (hasta 10); quien recibe la ve en la portada del evento y en Novedades (con punto) y responde ahí; a quien pregunta le llega la respuesta sin revelarse. Tabla `social_preguntas_amigo` (migración 20261206070000) con limpieza diaria 3 días después de la fiesta (cron `limpiar-preguntas-amigo`); acciones `socialPreguntarAmigo` y `socialResponderAmigo` en social.ts.
 - Si el amigo secreto ya se sorteó: quien invita ve que su invitadx queda fuera (y que sí puede jugar el regalo robado), y la persona invitada lo ve al abrir el enlace.
