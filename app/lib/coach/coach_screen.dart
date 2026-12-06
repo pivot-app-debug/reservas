@@ -767,30 +767,73 @@ class _CoachScreenState extends State<CoachScreen> {
   }
 
   /// Pruebas en Contenidos (Victor, 2026-12-05): tarjeta resumen y explicación.
+  /// Pruebas en Contenidos (Victor, 2026-12-05): las últimas 5 se empiezan
+  /// desde aquí mismo; «Ver todas» abre la lista completa.
   List<Widget> _pruebas(BuildContext context) {
+    final p = context.pivot;
     final todas = _pruebasL ?? [for (final x in (_d?['pruebas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
     final activas = todas.where((x) => x['activa'] != false).toList().reversed.toList();
-    final individuales = activas.where((x) => (x['personas'] as List? ?? const []).isNotEmpty).length;
-    void abrir() => _abrir(PruebasCoachScreen(sesion: s, jugadorxs: _jugadorxs));
-    return [
-      if (activas.isEmpty)
+    void verTodas() => _abrir(PruebasCoachScreen(sesion: s, jugadorxs: _jugadorxs));
+    void crear() => _abrir(PruebasCoachScreen(sesion: s, jugadorxs: _jugadorxs, nueva: true));
+    if (activas.isEmpty) {
+      return [
         TarjetaCrear(
           icono: Icons.timer_rounded,
           seccion: 'entrenamientos',
           titulo: 'Todavía no hay pruebas',
           texto: 'Crea una para medir el progreso: vueltas, tiempos o lo que quieras.',
           boton: 'Crear una prueba',
-          alTocar: abrir,
-        )
-      else
-        _tarjetaResumen(
-          context,
-          titulo: '${activas.length} ${activas.length == 1 ? 'prueba' : 'pruebas'}',
-          detalle: individuales == 0 ? 'Para todo el equipo' : '$individuales ${individuales == 1 ? 'individual' : 'individuales'}',
-          etiquetas: [for (final x in activas) '${x['nombre'] ?? ''}'],
-          boton: 'Ver y tomar pruebas',
-          alTocar: abrir,
+          alTocar: crear,
         ),
+      ];
+    }
+    return [
+      Material(
+        color: p.tarjeta,
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            for (final (i, x) in activas.take(5).indexed) ...[
+              if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: p.suave),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${x['nombre'] ?? ''}',
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.texto),
+                          ),
+                          Text(
+                            [
+                              'En ${x['unidad'] ?? ''}',
+                              (x['personas'] as List? ?? const []).isEmpty ? 'todo el equipo' : '${(x['personas'] as List).length} personas',
+                            ].join(' · '),
+                            style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                          ),
+                        ],
+                      ),
+                    ),
+                    BotonEmpezarPrueba(sesion: s, prueba: x, jugadorxs: _jugadorxs, alTerminar: _cargar),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      const SizedBox(height: 4),
+      Row(
+        children: [
+          TextButton.icon(onPressed: crear, icon: const Icon(Icons.add_rounded), label: const Text('Crear prueba')),
+          const Spacer(),
+          TextButton(onPressed: verTodas, child: Text(activas.length > 5 ? 'Ver todas (${activas.length})' : 'Editar pruebas')),
+        ],
+      ),
     ];
   }
 
@@ -880,8 +923,11 @@ class _CoachScreenState extends State<CoachScreen> {
 
 /// Pruebas de progreso en su propia pantalla (antes, tercera vista de Coach).
 class PruebasCoachScreen extends StatelessWidget {
-  const PruebasCoachScreen({super.key, required this.sesion, required this.jugadorxs});
+  const PruebasCoachScreen({super.key, required this.sesion, required this.jugadorxs, this.nueva = false});
   final Sesion sesion;
+
+  /// Abre el formulario de una prueba nueva apenas entra.
+  final bool nueva;
   final List<Map<String, dynamic>> jugadorxs;
 
   @override
@@ -890,7 +936,7 @@ class PruebasCoachScreen extends StatelessWidget {
     appBar: barraCoach('Pruebas'),
     body: ListView(
       padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
-      children: [_PruebasCoach(sesion: sesion, jugadorxs: jugadorxs)],
+      children: [_PruebasCoach(sesion: sesion, jugadorxs: jugadorxs, nueva: nueva)],
     ),
   );
 }
@@ -2385,8 +2431,9 @@ class _TarjetaTema extends StatelessWidget {
 
 /// Pruebas del coach: crear, editar y a quién se le hacen.
 class _PruebasCoach extends StatefulWidget {
-  const _PruebasCoach({required this.sesion, required this.jugadorxs});
+  const _PruebasCoach({required this.sesion, required this.jugadorxs, this.nueva = false});
   final Sesion sesion;
+  final bool nueva;
   final List<Map<String, dynamic>> jugadorxs;
   @override
   State<_PruebasCoach> createState() => _PruebasCoachState();
@@ -2399,6 +2446,7 @@ class _PruebasCoachState extends State<_PruebasCoach> {
   void initState() {
     super.initState();
     _llamar({'accion': 'listar'});
+    if (widget.nueva) WidgetsBinding.instance.addPostFrameCallback((_) => _editar());
   }
 
   Future<void> _llamar(Map<String, Object?> q) async {
@@ -2529,12 +2577,7 @@ class _PruebasCoachState extends State<_PruebasCoach> {
             ),
             trailing: x['activa'] == false
                 ? const Icon(Icons.edit_outlined, size: 18)
-                : TextButton.icon(
-                    // Prueba en vivo con temporizador (Victor, 2026-11-26).
-                    onPressed: () => SubAjustes.abrir<bool>(context, PruebaEnVivoScreen(sesion: widget.sesion, prueba: x, jugadorxs: widget.jugadorxs)),
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: const Text('En vivo'),
-                  ),
+                : BotonEmpezarPrueba(sesion: widget.sesion, prueba: x, jugadorxs: widget.jugadorxs),
             onTap: () => _editar(x),
           ),
         Align(
@@ -3464,4 +3507,21 @@ class IconoRecuadroCoach extends StatelessWidget {
       child: Icon(icono, color: sobre),
     );
   }
+}
+
+/// Pill «Empezar» de una prueba (antes «En vivo», Victor 2026-12-05).
+class BotonEmpezarPrueba extends StatelessWidget {
+  const BotonEmpezarPrueba({super.key, required this.sesion, required this.prueba, required this.jugadorxs, this.alTerminar});
+  final Sesion sesion;
+  final Map<String, dynamic> prueba;
+  final List<Map<String, dynamic>> jugadorxs;
+  final VoidCallback? alTerminar;
+
+  @override
+  Widget build(BuildContext context) => FilledButton.tonalIcon(
+    style: FilledButton.styleFrom(minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 14), shape: const StadiumBorder()),
+    onPressed: () => SubAjustes.abrir<bool>(context, PruebaEnVivoScreen(sesion: sesion, prueba: prueba, jugadorxs: jugadorxs)).then((_) => alTerminar?.call()),
+    icon: const Icon(Icons.play_arrow_rounded, size: 20),
+    label: const Text('Empezar'),
+  );
 }

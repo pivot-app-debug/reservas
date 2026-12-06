@@ -38,6 +38,63 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
   }();
   late final Set<String> _participan = {for (final j in _personas) '${j['username']}'};
 
+  /// Elegir a otras personas del equipo para esta vez.
+  Future<void> _agregarPersonas() async {
+    final ya = {for (final j in _personas) '${j['username']}'};
+    final resto = widget.jugadorxs.where((j) => !ya.contains('${j['username']}')).toList()
+      ..sort((a, b) => '${a['nombre']}'.toLowerCase().compareTo('${b['nombre']}'.toLowerCase()));
+    final elegidas = <String>{};
+    var busca = '';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => StatefulBuilder(
+        builder: (d, set) {
+          final l = resto.where((j) => '${j['nombre']}'.toLowerCase().contains(busca.toLowerCase())).toList();
+          return AlertDialog(
+            title: const Text('Agregar personas'),
+            contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            content: SizedBox(
+              width: 360,
+              height: 380,
+              child: Column(
+                children: [
+                  TextField(
+                    decoration: const InputDecoration(hintText: 'Buscar', prefixIcon: Icon(Icons.search_rounded), isDense: true),
+                    onChanged: (v) => set(() => busca = v),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: ListView(
+                      children: [
+                        for (final j in l)
+                          CheckboxListTile(
+                            contentPadding: EdgeInsets.zero,
+                            secondary: AvatarPersona(nombre: '${j['nombre']}', foto: '${j['foto'] ?? ''}', tamano: 32),
+                            title: Text('${j['nombre']}'),
+                            value: elegidas.contains('${j['username']}'),
+                            onChanged: (v) => set(() => v == true ? elegidas.add('${j['username']}') : elegidas.remove('${j['username']}')),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
+              FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Agregar')),
+            ],
+          );
+        },
+      ),
+    );
+    if (ok != true || elegidas.isEmpty || !mounted) return;
+    setState(() {
+      _personas.addAll(resto.where((j) => elegidas.contains('${j['username']}')));
+      _participan.addAll(elegidas);
+    });
+  }
+
   _Fase _fase = _Fase.preparar;
   int _minutos = 5;
   final _reloj = Stopwatch();
@@ -263,6 +320,9 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
                 selected: _participan.contains('${j['username']}'),
                 onSelected: (v) => setState(() => v ? _participan.add('${j['username']}') : _participan.remove('${j['username']}')),
               ),
+            // Sumar a alguien que no estaba en la prueba (Victor, 2026-12-05).
+            if (widget.jugadorxs.length > _personas.length)
+              ActionChip(avatar: const Icon(Icons.person_add_alt_1_rounded, size: 18), label: const Text('Agregar'), onPressed: _agregarPersonas),
           ],
         ),
         if (_personas.isEmpty) Text('No hay personas para esta prueba.', style: TextStyle(color: p.textoSecundario)),

@@ -677,7 +677,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                         // Abierta: ícono de la acción (gestionar, archivadas o ver).
                         child: Icon(
                           abierta && (_seEntra(titulo) || (titulo == _kLiga && _pivot))
-                              ? (_pivot ? (titulo == 'Inactivxs' ? Icons.inventory_2_outlined : Icons.tune_rounded) : Icons.chevron_right_rounded)
+                              ? (_pivot ? _iconoEntrar(titulo) : Icons.chevron_right_rounded)
                               : (abierta ? Icons.expand_less_rounded : Icons.expand_more_rounded),
                           key: ValueKey('${abierta && (_seEntra(titulo) || (titulo == _kLiga && _pivot))}-$abierta'),
                           color: abierta && (_seEntra(titulo) || (titulo == _kLiga && _pivot)) ? p.marcaTexto : p.textoSecundario,
@@ -694,6 +694,15 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       ),
     );
   }
+
+  /// Ícono para entrar a cada sección, en lugar del filtro (Victor, 2026-12-05).
+  IconData _iconoEntrar(String titulo) => switch (titulo) {
+    _kLiga => Symbols.info_rounded,
+    'Inactivxs' => Icons.inventory_2_outlined,
+    'Coaches' => Symbols.sports_rounded,
+    'Pivots' => Symbols.manage_accounts_rounded,
+    _ => Symbols.group_rounded,
+  };
 
   Widget _encabezado(PivotPaleta p, String titulo, int n) {
     final contenido = Container(
