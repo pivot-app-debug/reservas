@@ -17,7 +17,7 @@ import '../finanzas/tesoreria_screen.dart';
 import 'buscador_liga.dart';
 import '../finanzas/tesoreria_repo.dart';
 import '../finanzas/cobros_screen.dart';
-import 'reglas_screen.dart';
+import 'reglas_liga_screen.dart';
 import 'editores_liga.dart';
 import 'archivadas_screen.dart';
 import 'avisos_screen.dart';
@@ -133,7 +133,7 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
       case 'cobros':
         SubAjustes.abrir(context, CobrosScreen(sesion: sesion, resaltar: e.id));
       case 'reglas':
-        SubAjustes.abrir(context, ReglasScreen(sesion: sesion, resaltar: e.id));
+        SubAjustes.abrir(context, ReglasLigaScreen(sesion: sesion));
       case 'viajes':
         SubAjustes.abrir(context, FondosViajeScreen(repo: _tesRepo));
       case 'pivots':
@@ -250,7 +250,7 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                       ('invitar', Icons.qr_code_2_rounded, 'Invita a tu gente con el enlace de cada equipo', () => _abrir(CategoriasScreen(sesion: sesion))),
                     if (_pivot)
                       ('perfil', Icons.quiz_outlined, 'Responde el perfil de la liga para ajustar Pivot', () => _abrir(PerfilLigaScreen(sesion: sesion))),
-                    ('reglas', Icons.rule_rounded, 'Revisa las reglas de la liga: cuota, asistencia y estados', () => _abrir(ReglasScreen(sesion: sesion))),
+                    ('reglas', Icons.rule_rounded, 'Revisa las reglas de la liga: cuota, asistencia y estados', () => _abrir(ReglasLigaScreen(sesion: sesion))),
                     ('pivots', Icons.group_add_rounded, 'Suma otro Pivot y reparte las áreas', () => _abrir(PivotsScreen(sesion: sesion))),
                   ],
                 ),

@@ -37,7 +37,6 @@ import '../core/moneda.dart';
 import '../core/esqueleto.dart';
 import '../finanzas/tesoreria_repo.dart';
 import '../finanzas/tesoreria_screen.dart' show FondosViajeScreen;
-import 'reglas_screen.dart' show ReglasScreen;
 import 'reglas_liga_screen.dart' show ReglasLigaScreen;
 import 'recompensas_screen.dart' show RecompensasPagoScreen, textoRecompensa;
 import 'vencimiento_screen.dart' show VencimientoScreen;
@@ -1214,7 +1213,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
           icono: Icons.rule_folder_outlined,
           titulo: 'Reglas de la liga',
           texto: 'Cobros, asistencia, puntos, equipamiento y privacidad · cada equipo puede cambiar sus pagos',
-          alTocar: () => abrir(ReglasScreen(sesion: s)),
+          alTocar: () => abrir(ReglasLigaScreen(sesion: s)),
         ),
         if (s.tieneArea('finanzas'))
           _Fila(

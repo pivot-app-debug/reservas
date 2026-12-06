@@ -21,8 +21,12 @@ import 'vencimiento_screen.dart';
 /// app se marcan "Fija por ahora" hasta que exista el asistente de reglas.
 /// Filtro por equipo: muestra las de toda la liga y las de ese equipo.
 class ReglasScreen extends StatefulWidget {
-  const ReglasScreen({super.key, required this.sesion, this.equipo, this.resaltar});
+  const ReglasScreen({super.key, required this.sesion, this.equipo, this.resaltar, this.embebido = false});
   final Sesion sesion;
+
+  /// Dentro de Reglas de la liga, pestaña Liga (Victor, 2026-12-06): solo las
+  /// filas, sin barra ni texto de arriba. La vista vieja deja de abrirse sola.
+  final bool embebido;
   final String? equipo;
   final String? resaltar;
 
@@ -166,6 +170,213 @@ class _ReglasScreenState extends State<ReglasScreen> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     final c = ConfigLiga.de(s);
+    Widget lista(List<Widget> hijos) => widget.embebido
+        ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: hijos)
+        : ListView(padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 40 + MediaQuery.paddingOf(context).bottom), children: hijos);
+    final cuerpo = ListenableBuilder(
+      listenable: c,
+      builder: (context, _) => lista([
+        if (!widget.embebido) ...[
+          Text(
+            'Las reglas de toda la liga. Un cambio rige desde que lo guardas; lo anterior no cambia.',
+            style: TextStyle(fontSize: 14, height: 1.4, color: p.texto),
+          ),
+          const SizedBox(height: 12),
+        ],
+        GrupoAjustes(
+          titulo: 'Pagos',
+          filas: [
+            _regla(
+              'vencimiento',
+              Icons.event_busy_outlined,
+              'Fecha límite de pago',
+              textoVencimiento(c),
+              editar: () => SubAjustes.abrir(context, VencimientoScreen(config: c)),
+            ),
+            _regla(
+              'reservas',
+              Icons.event_available_outlined,
+              'Reservas por clase',
+              'Se ven las ${c.reservaClasesVisibles} próximas; ${c.reservaCierraHoras == 0 ? 'se reserva hasta que empieza' : 'cierra ${c.reservaCierraHoras} ${c.reservaCierraHoras == 1 ? 'hora' : 'horas'} antes'}; sin aprobar se cierra ${c.sinAprobarHoras} ${c.sinAprobarHoras == 1 ? 'hora' : 'horas'} después',
+              editar: () => SubAjustes.abrir(context, ReservasReglasScreen(config: c)),
+            ),
+            _regla(
+              'cupon',
+              Icons.local_activity_outlined,
+              'Clase gratis de bienvenida',
+              !c.cuponBienvenida
+                  ? 'Apagada'
+                  : (!c.cuponVuelve ? 'Una por persona nueva; no vuelve si cancela' : 'Una por persona nueva; vuelve si cancela a tiempo'),
+              editar: () => SubAjustes.abrir(context, ClaseBienvenidaScreen(config: c)),
+            ),
+            _regla(
+              'sinCobro',
+              Icons.money_off_rounded,
+              'Meses y periodos sin cobro',
+              textoPeriodosSinCobro(c),
+              editar: () => SubAjustes.abrir(context, PeriodosSinCobroScreen(config: c, equipos: _equipos)),
+            ),
+            _regla('sinReserva', Icons.person_off_outlined, 'Vino sin reserva', 'Si debía pagar esa clase, queda la deuda del valor por clase'),
+            _regla('sinPago', Icons.how_to_reg_outlined, 'Asistiré sin pago', 'Si paga por mes y no ha pagado, al marcar Asistiré se le pide pagar'),
+          ],
+        ),
+        const SizedBox(height: 16),
+        GrupoAjustes(
+          titulo: 'Recompensas',
+          pie: 'Se dan solas y le llega un aviso a la persona. Un cambio rige desde que lo guardas; lo ya dado no cambia.',
+          filas: [
+            _regla(
+              'puntoExtra',
+              Icons.star_outline_rounded,
+              'Por pagar a tiempo',
+              resumenRecompensa(c),
+              editar: () => SubAjustes.abrir(context, RecompensasPagoScreen(config: c)),
+            ),
+            _regla(
+              'racha3',
+              Icons.local_fire_department_outlined,
+              'Racha de asistencia',
+              'Cada 3 asistencias seguidas, 2 puntos extra',
+              seccion: 'entrenamientos',
+            ),
+            for (final r in _recompensas)
+              Resaltable(
+                id: 'rec_${r.id}',
+                resaltado: _resaltado,
+                child: FilaAjuste(
+                  icono: Icons.emoji_events_outlined,
+                  seccion: 'entrenamientos',
+                  titulo: r.nombre,
+                  valor: '${r.resumen}${r.otorgadas > 0 ? ' · ${r.otorgadas} ${r.otorgadas == 1 ? 'vez' : 'veces'} dada' : ''}',
+                  derecha: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ChipAlcance(equipo: r.equipo),
+                      Switch(value: r.activa, onChanged: (v) => _activarRecompensa(r, v)),
+                    ],
+                  ),
+                  alTocar: () => _abrirRecompensa(r),
+                ),
+              ),
+            FilaAjuste(
+              icono: Icons.add_rounded,
+              titulo: 'Nueva recompensa',
+              valor: 'Premia la asistencia con puntos, clases o descuentos',
+              alTocar: _abrirRecompensa,
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        GrupoAjustes(
+          titulo: 'Estados',
+          filas: [
+            _regla(
+              'estados',
+              Icons.person_pin_outlined,
+              'Estados',
+              'Lesionadx, De viaje, Enfermedad, Situación personal, Otro e Inactividad',
+              seccion: 'entrenamientos',
+              editar: () => SubAjustes.abrir(context, EstadosScreen(config: c)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        GrupoAjustes(
+          titulo: 'Asistencia',
+          filas: [
+            _regla(
+              'tiposEvento',
+              Icons.category_outlined,
+              'Tipos de evento',
+              c.tiposEventoExtra.isEmpty
+                  ? 'Entrenamiento, Partido, Torneo, Asamblea, Evento social y Otro'
+                  : 'Los de siempre y ${c.tiposEventoExtra.join(', ')}',
+              seccion: 'entrenamientos',
+              editar: () => SubAjustes.abrir(context, TiposEventoScreen(config: c)),
+            ),
+            _regla(
+              'tolerancia',
+              Icons.timer_outlined,
+              'Tolerancia para llegadas tarde',
+              '${c.toleranciaMin} minutos: después se sugiere marcar Tarde',
+              seccion: 'entrenamientos',
+              editar: () => numeroLiga(context, c, 'Tolerancia para llegadas tarde', 'toleranciaMin', c.toleranciaMin, 0, 120, 'minutos'),
+            ),
+            _regla(
+              'rectificaciones',
+              Icons.fact_check_outlined,
+              'Rectificaciones',
+              'Pedidos para corregir una asistencia mal tomada. Se revisan en ${c.rectificacionDias} días',
+              seccion: 'entrenamientos',
+              editar: () => numeroLiga(context, c, 'Días para revisar una rectificación', 'rectificacionDias', c.rectificacionDias, 1, 60, 'días'),
+            ),
+            _regla(
+              'minimo',
+              Icons.groups_2_outlined,
+              'Pocas personas en un evento',
+              c.eventosMinPersonas == 0 ? 'No se sugiere cancelar' : 'Con menos de ${c.eventosMinPersonas}, se sugiere cancelar',
+              seccion: 'entrenamientos',
+              editar: () => numeroLiga(context, c, 'Sugerir cancelar con menos de', 'eventosMinPersonas', c.eventosMinPersonas, 0, 200, 'personas'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        GrupoAjustes(
+          titulo: 'Deudas',
+          pie: 'Solo cuenta lo que la app tiene registrado. El equipo técnico y las personas exentas nunca se bloquean; los Pivots sí, como cualquier persona, y quien ya mandó su comprobante puede seguir usando la app.',
+          filas: [
+            _regla(
+              'deuda',
+              Icons.lock_clock_outlined,
+              'Si alguien debe',
+              switch (c.deudaModo) {
+                'bloqueo' => 'Pantalla de pago al abrir la app',
+                'no' => 'No se le avisa',
+                _ => 'Aviso al marcar Asistiré',
+              },
+              seccion: 'recaudacion',
+              editar: () => _elegirDeuda(c),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        GrupoAjustes(
+          titulo: 'Privacidad',
+          pie: 'Los Pivots siempre ven todo. Cada persona siempre ve sus propios puntos.',
+          filas: [
+            _regla(
+              'ranking',
+              Icons.leaderboard_outlined,
+              'Puntos de otras personas',
+              (_ranking ?? c.rankingVisible) ? 'Todo el equipo ve los puntos de todas las personas' : 'Cada persona solo ve sus puntos',
+              seccion: 'privacidad',
+              interruptor: _ranking ?? c.rankingVisible,
+              editar: () async {
+                // Cambia al instante y se guarda por detrás (Victor, 2026-11-16).
+                final v = !(_ranking ?? c.rankingVisible);
+                setState(() => _ranking = v);
+                await guardarReglaLiga(context, c, {'rankingVisible': v});
+                if (mounted) setState(() => _ranking = null);
+              },
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Icon(Icons.lock_outline_rounded, size: 16, color: p.textoSecundario),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                'Fija por ahora: funciona igual que en la web y se podrá cambiar con el asistente de reglas.',
+                style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+              ),
+            ),
+          ],
+        ),
+      ]),
+    );
+    if (widget.embebido) return cuerpo;
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
@@ -176,210 +387,7 @@ class _ReglasScreenState extends State<ReglasScreen> {
         title: const Text('Reglas de la liga', style: TextStyle(fontWeight: FontWeight.w700)),
         actions: [LupaSeccion(seccion: 'reglas', donde: 'Reglas', resaltado: _resaltado)],
       ),
-      body: ListenableBuilder(
-        listenable: c,
-        builder: (context, _) => ListView(
-          padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
-          children: [
-            Text(
-              'Las reglas de toda la liga. Lo de cada equipo (cobros, clases de gracia, equipamiento, puntos y requisitos) está dentro de cada equipo, en Liga, Equipos. Un cambio rige desde que lo guardas; lo anterior no cambia.',
-              style: TextStyle(fontSize: 14, height: 1.4, color: p.texto),
-            ),
-            const SizedBox(height: 12),
-            GrupoAjustes(
-              titulo: 'Pagos',
-              filas: [
-                _regla(
-                  'vencimiento',
-                  Icons.event_busy_outlined,
-                  'Fecha límite de pago',
-                  textoVencimiento(c),
-                  editar: () => SubAjustes.abrir(context, VencimientoScreen(config: c)),
-                ),
-                _regla(
-                  'reservas',
-                  Icons.event_available_outlined,
-                  'Reservas por clase',
-                  'Se ven las ${c.reservaClasesVisibles} próximas; ${c.reservaCierraHoras == 0 ? 'se reserva hasta que empieza' : 'cierra ${c.reservaCierraHoras} ${c.reservaCierraHoras == 1 ? 'hora' : 'horas'} antes'}; sin aprobar se cierra ${c.sinAprobarHoras} ${c.sinAprobarHoras == 1 ? 'hora' : 'horas'} después',
-                  editar: () => SubAjustes.abrir(context, ReservasReglasScreen(config: c)),
-                ),
-                _regla(
-                  'cupon',
-                  Icons.local_activity_outlined,
-                  'Clase gratis de bienvenida',
-                  !c.cuponBienvenida
-                      ? 'Apagada'
-                      : (!c.cuponVuelve ? 'Una por persona nueva; no vuelve si cancela' : 'Una por persona nueva; vuelve si cancela a tiempo'),
-                  editar: () => SubAjustes.abrir(context, ClaseBienvenidaScreen(config: c)),
-                ),
-                _regla(
-                  'sinCobro',
-                  Icons.money_off_rounded,
-                  'Meses y periodos sin cobro',
-                  textoPeriodosSinCobro(c),
-                  editar: () => SubAjustes.abrir(context, PeriodosSinCobroScreen(config: c, equipos: _equipos)),
-                ),
-                _regla('sinReserva', Icons.person_off_outlined, 'Vino sin reserva', 'Si debía pagar esa clase, queda la deuda del valor por clase'),
-                _regla('sinPago', Icons.how_to_reg_outlined, 'Asistiré sin pago', 'Si paga por mes y no ha pagado, al marcar Asistiré se le pide pagar'),
-              ],
-            ),
-            const SizedBox(height: 16),
-            GrupoAjustes(
-              titulo: 'Recompensas',
-              pie: 'Se dan solas y le llega un aviso a la persona. Un cambio rige desde que lo guardas; lo ya dado no cambia.',
-              filas: [
-                _regla(
-                  'puntoExtra',
-                  Icons.star_outline_rounded,
-                  'Por pagar a tiempo',
-                  resumenRecompensa(c),
-                  editar: () => SubAjustes.abrir(context, RecompensasPagoScreen(config: c)),
-                ),
-                _regla(
-                  'racha3',
-                  Icons.local_fire_department_outlined,
-                  'Racha de asistencia',
-                  'Cada 3 asistencias seguidas, 2 puntos extra',
-                  seccion: 'entrenamientos',
-                ),
-                for (final r in _recompensas)
-                  Resaltable(
-                    id: 'rec_${r.id}',
-                    resaltado: _resaltado,
-                    child: FilaAjuste(
-                      icono: Icons.emoji_events_outlined,
-                      seccion: 'entrenamientos',
-                      titulo: r.nombre,
-                      valor: '${r.resumen}${r.otorgadas > 0 ? ' · ${r.otorgadas} ${r.otorgadas == 1 ? 'vez' : 'veces'} dada' : ''}',
-                      derecha: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ChipAlcance(equipo: r.equipo),
-                          Switch(value: r.activa, onChanged: (v) => _activarRecompensa(r, v)),
-                        ],
-                      ),
-                      alTocar: () => _abrirRecompensa(r),
-                    ),
-                  ),
-                FilaAjuste(
-                  icono: Icons.add_rounded,
-                  titulo: 'Nueva recompensa',
-                  valor: 'Premia la asistencia con puntos, clases o descuentos',
-                  alTocar: _abrirRecompensa,
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            GrupoAjustes(
-              titulo: 'Estados',
-              filas: [
-                _regla(
-                  'estados',
-                  Icons.person_pin_outlined,
-                  'Estados',
-                  'Lesionadx, De viaje, Enfermedad, Situación personal, Otro e Inactividad',
-                  seccion: 'entrenamientos',
-                  editar: () => SubAjustes.abrir(context, EstadosScreen(config: c)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            GrupoAjustes(
-              titulo: 'Asistencia',
-              filas: [
-                _regla(
-                  'tiposEvento',
-                  Icons.category_outlined,
-                  'Tipos de evento',
-                  c.tiposEventoExtra.isEmpty
-                      ? 'Entrenamiento, Partido, Torneo, Asamblea, Evento social y Otro'
-                      : 'Los de siempre y ${c.tiposEventoExtra.join(', ')}',
-                  seccion: 'entrenamientos',
-                  editar: () => SubAjustes.abrir(context, TiposEventoScreen(config: c)),
-                ),
-                _regla(
-                  'tolerancia',
-                  Icons.timer_outlined,
-                  'Tolerancia para llegadas tarde',
-                  '${c.toleranciaMin} minutos: después se sugiere marcar Tarde',
-                  seccion: 'entrenamientos',
-                  editar: () => numeroLiga(context, c, 'Tolerancia para llegadas tarde', 'toleranciaMin', c.toleranciaMin, 0, 120, 'minutos'),
-                ),
-                _regla(
-                  'rectificaciones',
-                  Icons.fact_check_outlined,
-                  'Rectificaciones',
-                  'Pedidos para corregir una asistencia mal tomada. Se revisan en ${c.rectificacionDias} días',
-                  seccion: 'entrenamientos',
-                  editar: () => numeroLiga(context, c, 'Días para revisar una rectificación', 'rectificacionDias', c.rectificacionDias, 1, 60, 'días'),
-                ),
-                _regla(
-                  'minimo',
-                  Icons.groups_2_outlined,
-                  'Pocas personas en un evento',
-                  c.eventosMinPersonas == 0 ? 'No se sugiere cancelar' : 'Con menos de ${c.eventosMinPersonas}, se sugiere cancelar',
-                  seccion: 'entrenamientos',
-                  editar: () => numeroLiga(context, c, 'Sugerir cancelar con menos de', 'eventosMinPersonas', c.eventosMinPersonas, 0, 200, 'personas'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            GrupoAjustes(
-              titulo: 'Deudas',
-              pie: 'Solo cuenta lo que la app tiene registrado. El equipo técnico y las personas exentas nunca se bloquean; los Pivots sí, como cualquier persona, y quien ya mandó su comprobante puede seguir usando la app.',
-              filas: [
-                _regla(
-                  'deuda',
-                  Icons.lock_clock_outlined,
-                  'Si alguien debe',
-                  switch (c.deudaModo) {
-                    'bloqueo' => 'Pantalla de pago al abrir la app',
-                    'no' => 'No se le avisa',
-                    _ => 'Aviso al marcar Asistiré',
-                  },
-                  seccion: 'recaudacion',
-                  editar: () => _elegirDeuda(c),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            GrupoAjustes(
-              titulo: 'Privacidad',
-              pie: 'Los Pivots siempre ven todo. Cada persona siempre ve sus propios puntos.',
-              filas: [
-                _regla(
-                  'ranking',
-                  Icons.leaderboard_outlined,
-                  'Puntos de otras personas',
-                  (_ranking ?? c.rankingVisible) ? 'Todo el equipo ve los puntos de todas las personas' : 'Cada persona solo ve sus puntos',
-                  seccion: 'privacidad',
-                  interruptor: _ranking ?? c.rankingVisible,
-                  editar: () async {
-                    // Cambia al instante y se guarda por detrás (Victor, 2026-11-16).
-                    final v = !(_ranking ?? c.rankingVisible);
-                    setState(() => _ranking = v);
-                    await guardarReglaLiga(context, c, {'rankingVisible': v});
-                    if (mounted) setState(() => _ranking = null);
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Icon(Icons.lock_outline_rounded, size: 16, color: p.textoSecundario),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'Fija por ahora: funciona igual que en la web y se podrá cambiar con el asistente de reglas.',
-                    style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+      body: cuerpo,
     );
   }
 }
