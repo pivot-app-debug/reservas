@@ -2,6 +2,14 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-06 (textos de Reglas del servidor)
+- El correo del dueño de la plataforma sale del código: `ADMIN_PRINCIPAL` se lee del secreto de las funciones.
+- Cuota y pagos (Pivots): quien todavía no usó su clase de gracia ya no cuenta como que debe pagar; se dice aparte. Las clases de gracia se explican con todas las letras (N clases al mes sin que se pida pagar; desde la siguiente, hay que pagar) en la liga y en tu caso.
+- Clases sueltas: a quien paga cuota pero su equipo le deja elegir, se le sugiere pagar por clase si va a venir poco.
+- Equipos y cambios de equipo: el mes de gracia se dice como tiempo para ponerse al día sin que te cambien de equipo.
+- Premios, tu caso: quien no paga cuota ve que el premio por pagar a tiempo no le aplica; quien paga ve cuándo lo recibe.
+- La sugerencia de recargo solo sale con más de 25 personas activas.
+
 ## 2026-12-06 (pendientes: reglas en un solo lugar)
 - Reglas de la liga reúne todo: arriba las reglas de la liga; debajo REGLAS DE CADA EQUIPO con un desplegable por equipo (`ReglasDeEquipo`, modo embebido de la pantalla del equipo) con cómo se sube y se baja como preguntas, cobros, gracia, equipamiento y puntos; y Cuándo se aplican los cambios de equipo. Equipos y puntos queda para nombre, logo, orden y gente; desde un equipo, Reglas de ese equipo abre Reglas con su desplegable abierto. Salió de Equipos y puntos la sección Reglas (cuándo se aplican e historial).
 - Tres puntos en cada tarjeta de Reglas: Cambiar esta regla y, cuando aplica, quitar el recargo, la clase gratis de bienvenida o la recompensa por pagar a tiempo, con confirmación. Las demás reglas dicen que se pueden cambiar pero no quitar.

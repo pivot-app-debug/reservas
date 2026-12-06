@@ -15,7 +15,9 @@ function _depsSocial(): DepsSocial {
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const GOOGLE_CLIENT_ID = '632992894668-gnbb5cclsmfdcnve0g34kmue1c72h73q.apps.googleusercontent.com';
-const ADMIN_PRINCIPAL  = 'victordbh@gmail.com';
+// Dueño de la plataforma: se lee del secreto ADMIN_PRINCIPAL (Victor, 2026-12-06),
+// para no tener el correo escrito en el código.
+const ADMIN_PRINCIPAL  = (Deno.env.get('ADMIN_PRINCIPAL') ?? '').trim().toLowerCase();
 
 
 // URL pública de la SPA -- destino de los `url`/`web_buttons` de las push
@@ -5140,12 +5142,25 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
     if (gestiona && pagan.length) {
       const mesClave = `${vAnio}-${String(vMes).padStart(2, '0')}`;
       const est = await _estadosCuotaMes(pagan.map((p: any) => p.username), mesClave);
-      const pagaron = Object.values(est).filter((e) => e !== 'debe').length, faltan = pagan.length - pagaron;
-      cuota.liga = [`Este mes ${pagan.length} ${pagan.length === 1 ? 'persona paga' : 'personas pagan'} cuota: ${pagaron} ya ${pagaron === 1 ? 'pagó' : 'pagaron'} y ${faltan} todavía no.${recargo && faltan ? ` Si pagan después del ${vence} de ${mesV}, se les suma el recargo.` : ''}`];
+      const pagaron = Object.values(est).filter((e) => e !== 'debe').length;
+      // Quien todavía no pasó sus clases de gracia no tiene que pagar aún (Victor, 2026-12-06).
+      const debeMes = await _debeCuotaMes(pagan.filter((p: any) => est[p.username] === 'debe'), mesClave);
+      const sinPagar = pagan.filter((p: any) => est[p.username] === 'debe');
+      const enGracia = sinPagar.filter((p: any) => debeMes[p.username] && debeMes[p.username].debe === false).length;
+      const faltan = sinPagar.length - enGracia;
+      const partes = [`${pagaron} ya ${pagaron === 1 ? 'pagó' : 'pagaron'}`, `${faltan} ${faltan === 1 ? 'debe pagar' : 'deben pagar'}`];
+      if (enGracia) partes.push(`${enGracia} ${enGracia === 1 ? 'todavía no tiene' : 'todavía no tienen'} que pagar porque no ${enGracia === 1 ? 'usó' : 'usaron'} su clase de gracia`);
+      cuota.liga = [`Este mes ${pagan.length} ${pagan.length === 1 ? 'persona paga' : 'personas pagan'} cuota: ${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}.${recargo && faltan ? ` Si pagan después del ${vence} de ${mesV}, se les suma el recargo.` : ''}`];
     }
     const eqs = [...new Set(activos.map((p: any) => String(p.categoria ?? '')).filter(Boolean))];
     cuota.equipos = eqs.map((e) => ({ e, c: precioDe(e) })).filter((x) => x.c.mensual != null && Number(x.c.mensual) !== mensualLiga)
       .map((x) => `${x.e} sigue las reglas de la liga, con una diferencia: su cuota es de ${plata(Number(x.c.mensual))} en vez de ${plata(mensualLiga)}.`);
+    // Clases de gracia dichas con todas las letras (Victor, 2026-12-06).
+    const textoGracia = (n: number) => `${n === 1 ? '1 clase' : `${n} clases`} al mes sin que se te pida pagar. Desde la siguiente, hay que pagar la cuota del mes`;
+    for (const [e, n] of Object.entries(r.graciaClases ?? {})) {
+      const g = Number(n) || 0;
+      if (g > 0 && _cobroEquipo(r, e).modo === 'mes') cuota.equipos.push(`En ${e} tienes ${textoGracia(g)}.`);
+    }
     if (yoFila) {
       const paga = /^s[ií]$/i.test(String(yoFila.paga_cuota ?? '').trim());
       if (yoFila.personal_liga && yoFila.exenta_cuota) cuota.noAplica = 'No te aplica: el personal de liga no paga cuota.';
@@ -5157,6 +5172,8 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
         cuota.tuyo = [vence
           ? `Tu cuota de ${mesV} es de ${plata(mio)}. Si la pagas hasta el ${vence} de ${mesV}, pagas ${plata(mio)}.${recargo ? ` Desde el ${vence + 1} de ${mesV}, pagas ${plata(mio + extra)}.` : ''}`
           : `Tu cuota es de ${plata(mio)} al mes.`];
+        const gMia = Number((r.graciaClases ?? {})[String(yoFila.categoria ?? '')]) || 0;
+        if (gMia > 0 && _cobroEquipo(r, yoFila.categoria).modo === 'mes') cuota.tuyo.push(`Tienes ${textoGracia(gMia)}.`);
       }
     }
   }
@@ -5171,8 +5188,14 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
       clase.tuyo = [`Si vienes a 3 clases en el mes, pagas ${plata(claseLiga * 3)}. Si vas a venir a ${n} clases o más, te conviene la cuota mensual de ${plata(mensualLiga)}.`];
     }
     if (yoFila && /^s[ií]$/i.test(String(yoFila.paga_cuota ?? '').trim()) && !yoFila.exenta_cuota) {
-      delete clase.tuyo;
-      clase.noAplica = 'No te aplica: pagas cuota mensual y tus clases ya están incluidas.';
+      // Si su equipo deja elegir, la misma cuenta le sirve: si viene poco, paga menos (Victor, 2026-12-06).
+      if (_cobroEquipo(r, yoFila.categoria).modo === 'elige' && mensualLiga > 0) {
+        const n = Math.ceil(mensualLiga / claseLiga);
+        clase.tuyo = [`Pagas cuota mensual, pero en tu equipo puedes elegir pagar por clase. Si en un mes vas a venir a menos de ${n} clases, te conviene pagar cada clase a ${plata(claseLiga)}.`];
+      } else {
+        delete clase.tuyo;
+        clase.noAplica = 'No te aplica: pagas cuota mensual y tus clases ya están incluidas.';
+      }
     }
   } else {
     clase.regla = ['No se venden clases sueltas: se entrena con la cuota mensual.'];
@@ -5210,21 +5233,21 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
       const c = Number(t.min_clases) || 0, pt = Number(t.min_puntos) || 0;
       const pide = [c ? `venir a ${c} ${c === 1 ? 'clase' : 'clases'} al mes` : '', pt ? `sumar ${pt} puntos${t.puntos_fuente === 'tareas' ? ' de tareas' : ''}` : ''].filter(Boolean).join(t.logica === 'Y' ? ' y ' : ' o ');
       const g = Number(t.meses_gracia_demotion) || 0;
-      return `Para estar en ${t.nombre} hay que ${pide || 'cumplir lo que pide el equipo'}. ${g ? `Quien no cumple tiene ${g === 1 ? '1 mes' : `${g} meses`} de gracia; si tampoco cumple, pasa a ${def?.nombre ?? 'otro equipo'}.` : `Quien no cumple pasa a ${def?.nombre ?? 'otro equipo'}.`}`;
+      return `Para estar en ${t.nombre} hay que ${pide || 'cumplir lo que pide el equipo'}. ${g ? `Quien no cumple tiene ${g === 1 ? '1 mes' : `${g} meses`} para ponerse al día sin que lo cambien de equipo; si en ese tiempo tampoco cumple, pasa a ${def?.nombre ?? 'otro equipo'}.` : `Quien no cumple pasa a ${def?.nombre ?? 'otro equipo'}.`}`;
     });
     eqT.regla.push(corte.modo === 'auto' && corte.autoAprobar
       ? `Los cambios se revisan el ${corte.dia} de cada mes y se aplican solos.`
       : `Los cambios se revisan el ${corte.dia} de cada mes: Pivot los propone y un Pivot los aprueba. Nada cambia solo.`);
     if (gestiona) {
       const riesgo = activos.filter((p: any) => p.tier_riesgo_desde).length;
-      eqT.liga = [riesgo ? `Hoy ${riesgo} ${riesgo === 1 ? 'persona está' : 'personas están'} en su mes de gracia.` : 'Hoy nadie está en su mes de gracia.'];
+      eqT.liga = [riesgo ? `Hoy ${riesgo} ${riesgo === 1 ? 'persona está' : 'personas están'} en su tiempo para ponerse al día antes de cambiar de equipo.` : 'Hoy nadie está en su tiempo para ponerse al día.'];
     }
     const congela = (r.estados ?? {})[String(yoFila?.estado_miembro ?? '')]?.congela === true;
     if (yoFila?.personal_liga) eqT.noAplica = 'No te aplica: el personal de liga no cambia de equipo.';
     else if (congela) eqT.noAplica = `No te aplica por ahora: estás «${yoFila?.estado_miembro}» y tu equipo queda como está hasta que vuelvas. El mes en que vuelvas tampoco cuenta.`;
     else if (yoFila?.categoria) {
       const t = noDef.find((x: any) => x.nombre === yoFila.categoria);
-      if (t && yoFila.tier_riesgo_hasta) eqT.tuyo = [`Estás en tu mes de gracia en ${t.nombre}. Si este mes cumples lo que pide el equipo, sigues en ${t.nombre}.`];
+      if (t && yoFila.tier_riesgo_hasta) eqT.tuyo = [`Estás en tu tiempo para ponerte al día en ${t.nombre}: si este mes cumples lo que pide el equipo, sigues en ${t.nombre}; si no, pasas a ${def?.nombre ?? 'otro equipo'}.`];
       else if (t) eqT.tuyo = [`Estás en ${t.nombre}. Para seguir, cada mes tienes que cumplir lo que pide el equipo.`];
       else {
         const sup = noDef[noDef.length - 1];
@@ -5243,6 +5266,17 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
   if (rp.activa && vence) lineas.push(`Quien paga la cuota hasta el día ${vence} recibe ${_textoRecompensa(rp)}.`);
   for (const x of reglasRec ?? []) lineas.push(`${x.equipo ? `En ${x.equipo}, quien` : 'Quien'} logra ${_textoCondicion(x.condicion)} recibe ${_textoRecompensa(_limpiarPremio(x.premio))}.`);
   prem.regla = lineas.length ? lineas : ['La liga no tiene premios por ahora.'];
+  // Tu caso en Premios (Victor, 2026-12-06): quien no paga cuota no recibe el premio por pagar a tiempo.
+  if (yoFila && lineas.length) {
+    const pagaYo = /^s[ií]$/i.test(String(yoFila.paga_cuota ?? '').trim()) && !yoFila.exenta_cuota;
+    const otros = (reglasRec ?? []).filter((x: any) => !x.equipo || x.equipo === yoFila.categoria).length;
+    if (rp.activa && vence && !pagaYo) {
+      if (otros) prem.tuyo = ['El premio por pagar a tiempo no te aplica porque no pagas cuota mensual. Los demás premios sí.'];
+      else prem.noAplica = 'No te aplica: el premio es por pagar la cuota a tiempo y tú no pagas cuota mensual.';
+    } else if (rp.activa && vence && pagaYo) {
+      prem.tuyo = [`Si pagas tu cuota hasta el día ${vence}, recibes ${_textoRecompensa(rp)}.`];
+    }
+  }
   if (gestiona && lineas.length) {
     const mesAnt = mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`;
     const { count } = await supabase.from('recompensas_otorgadas').select('id', { count: 'exact', head: true }).like('periodo', `${mesAnt}%`);
@@ -5267,7 +5301,7 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
   // Sugerencias para quien gestiona (2026-12-04): según cómo está armada la liga.
   const sugerencias: { texto: string; tema: string }[] = [];
   if (gestiona) {
-    if (mensualLiga > 0 && vence && !recargo) sugerencias.push({ tema: 'cuota', texto: `Cobran cuota con vencimiento el día ${vence}, pero sin recargo. Muchas ligas suman un recargo pequeño después del vencimiento, con unos días de gracia, para que la gente pague a tiempo.` });
+    if (mensualLiga > 0 && vence && !recargo && activos.length > 25) sugerencias.push({ tema: 'cuota', texto: `Cobran cuota con vencimiento el día ${vence}, pero sin recargo. Muchas ligas suman un recargo pequeño después del vencimiento, con unos días de gracia, para que la gente pague a tiempo.` });
     if (mensualLiga > 0 && vence && !rp.activa) sugerencias.push({ tema: 'premios', texto: `Un premio por pagar hasta el día ${vence} (por ejemplo, 1 punto extra) ayuda a que se pague antes, sin castigar a nadie.` });
     if ((tiers ?? []).length > 1 && !noDef.some((t: any) => Number(t.min_clases) || Number(t.min_puntos))) sugerencias.push({ tema: 'equipos', texto: 'Tienen varios equipos, pero ninguno pide algo para estar en él. Si un equipo pide un mínimo de clases al mes, Pivot propone solo los cambios de equipo.' });
     const { count: tareasMes } = await supabase.from('asignaciones_tareas').select('id', { count: 'exact', head: true }).eq('estado', 'aprobada').gte('fecha_revision', `${y}-${String(mo).padStart(2, '0')}-01`);
