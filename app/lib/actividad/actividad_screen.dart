@@ -5,6 +5,7 @@ import '../tareas/tarea_screen.dart' show TareaScreen;
 import '../tareas/tareas_modelos.dart';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/movimiento.dart';
 import '../eventos/social/social_repo.dart';
@@ -446,6 +447,30 @@ class _RuletaPendienteState extends State<_RuletaPendiente> {
   EstadoSocial? _e;
   SocialRepo? _repo;
 
+  /// Se ve al instante: lo último que se supo en este teléfono (o, si nunca se
+  /// supo, que el sorteo ya se hizo) y después se confirma con el servidor
+  /// (Victor, 2026-12-05: tardaba en aparecer).
+  bool? _pendiente;
+  static final _recordado = <String, bool>{};
+  String get _clave => 'ruleta_pendiente_${widget.evento.id}';
+
+  Future<void> _leerRecordado() async {
+    try {
+      final pr = await SharedPreferences.getInstance();
+      final v = pr.getBool(_clave);
+      if (v != null) _recordado[widget.evento.id] = v;
+      if (mounted && _e == null) setState(() => _pendiente = v ?? true);
+    } catch (_) {}
+  }
+
+  Future<void> _recordar(bool v) async {
+    _recordado[widget.evento.id] = v;
+    try {
+      final pr = await SharedPreferences.getInstance();
+      await pr.setBool(_clave, v);
+    } catch (_) {}
+  }
+
   @override
   void initState() {
     super.initState();
@@ -454,6 +479,8 @@ class _RuletaPendienteState extends State<_RuletaPendiente> {
     final s = widget.eventos.sesion;
     _repo = SocialRepo.miembro(s.api, idEvento: ev.id, adminToken: s.adminToken);
     _e = estadosSociales[ev.id];
+    _pendiente = _e == null ? _recordado[ev.id] : null;
+    if (_e == null && _pendiente == null) _leerRecordado();
     _cargar();
   }
 
@@ -461,6 +488,7 @@ class _RuletaPendienteState extends State<_RuletaPendiente> {
     try {
       final e = await _repo!.cargar();
       guardarEstadoSocial(widget.evento.id, e);
+      _recordar(e.modulo('amigoSecreto') && e.estadoAmigo == 'por_revelar');
       if (mounted) setState(() => _e = e);
     } catch (_) {}
   }
@@ -468,7 +496,7 @@ class _RuletaPendienteState extends State<_RuletaPendiente> {
   @override
   Widget build(BuildContext context) {
     final e = _e;
-    final listo = e != null && e.modulo('amigoSecreto') && e.estadoAmigo == 'por_revelar';
+    final listo = e != null ? e.modulo('amigoSecreto') && e.estadoAmigo == 'por_revelar' : _pendiente == true;
     return AnimatedSize(
       duration: Movimiento.medio,
       curve: Movimiento.curva,
@@ -483,7 +511,12 @@ class _RuletaPendienteState extends State<_RuletaPendiente> {
                     child: Text('Tu ruleta del amigo secreto está lista.', style: TextStyle(fontSize: 13, color: context.pivot.texto)),
                   ),
                   FilledButton.icon(
-                    onPressed: () => girarRuletaAmigo(context, repo: _repo!, estado: e, alCambiar: _cargar),
+                    onPressed: () async {
+                      // Si todavía no llegó el estado, se trae antes de abrir la ruleta.
+                      final estado = e ?? await _repo!.cargar();
+                      if (!context.mounted) return;
+                      await girarRuletaAmigo(context, repo: _repo!, estado: estado, alCambiar: _cargar);
+                    },
                     icon: const Icon(Icons.casino_outlined, size: 18),
                     label: const Text('Girar'),
                   ),
