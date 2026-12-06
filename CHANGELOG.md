@@ -2,6 +2,11 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-06 (QA de Victor, tanda C: Liga y Reglas)
+- Liga: el logo del equipo queda solo en el título; la tarjeta de requisitos ya no lo lleva y no aparece si el equipo no pide mínimos (Mirlxs). Los títulos sin logo llevan un ícono (Más sobre la liga, equipos, Sin actividad, Equipo técnico y Pivots).
+- Más sobre la liga: salió Perfil de la liga; Equipos y puntos queda sola a lo ancho. El perfil se abre desde Reglas de la liga con Armar las reglas con preguntas.
+- Reglas de la liga: las sugerencias tienen título y se abren para leer el párrafo, con Ir al ajuste. La de recargo solo aparece con más de 25 personas activas entre todos los equipos.
+
 ## 2026-12-06 (QA de Victor, tanda B: calendario, Progreso y Contenidos)
 - Calendario: salió Armar plan de las tarjetas. En el detalle, sin plan no hay tarjeta vacía: el equipo técnico ve un botón sobrio Armar el plan (como Asistencia anticipada) y el resto no ve nada.
 - Mi progreso: En lo que estás trabajando pasa a Estás trabajando, con estilo de logro (sin fondo de color) y el ícono que palpita suave; los grupos en curso van debajo. Tu última nota (o nota de voz) y Tu último feedback son tarjetas con su etiqueta adentro, sin título de sección; Pruebas tampoco lleva título.

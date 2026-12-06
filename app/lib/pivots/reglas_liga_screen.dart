@@ -12,6 +12,8 @@ import 'categorias_screen.dart' show CategoriasScreen, HistorialAjustesScreen;
 import '../eventos/anticipada_screen.dart';
 import '../eventos/eventos_repo.dart';
 import '../core/movimiento.dart';
+import '../equipo/equipo_repo.dart';
+import '../liga/perfil_liga.dart' show PerfilLigaScreen;
 
 /// Reglas de la liga en tarjetas (Victor, 2026-12-04; claude/reglas-en-tarjetas.md):
 /// seis temas en frases completas. El servidor (`reglasLiga`) arma los textos:
@@ -88,6 +90,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
     super.initState();
     _cargar();
     _leerDescartadas();
+    _contarActivas();
   }
 
   Future<void> _cargar() async {
@@ -117,6 +120,43 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
     'equipos': 'equipos',
     'ausencias': 'estados',
   };
+
+  /// Personas activas de la liga (todos los equipos), para no sugerir un
+  /// recargo en ligas chicas (Victor, 2026-12-06: solo con más de 25).
+  int? _activas;
+  final _sugAbiertas = <String>{};
+
+  Future<void> _contarActivas() async {
+    try {
+      final repo = EquipoRepo.de(s);
+      if (repo.personas == null) await repo.cargar();
+      if (mounted) setState(() => _activas = (repo.personas ?? const []).where((x) => !x.inactivx).length);
+    } catch (_) {}
+  }
+
+  bool _sugerenciaVisible(Map<String, dynamic> x) {
+    final t = '${x['texto']}';
+    if (_descartadas.contains(t)) return false;
+    if (t.toLowerCase().contains('recargo') && (_activas == null || _activas! <= 25)) return false;
+    return true;
+  }
+
+  /// Título corto de una sugerencia (Victor, 2026-12-06): el párrafo se abre al tocarla.
+  static String _tituloSugerencia(Map<String, dynamic> x) {
+    final propio = '${x['titulo'] ?? ''}'.trim();
+    if (propio.isNotEmpty) return propio;
+    return switch (_ajusteDeSugerencia('${x['texto']}')) {
+      'vencimiento' => 'Fecha límite de pago',
+      'cupon' => 'Clase de bienvenida',
+      'reservas' => 'Clases sueltas',
+      'puntoExtra' => 'Recompensas',
+      'deuda' => 'Deudas',
+      'tolerancia' => 'Llegadas tarde',
+      'sinCobro' => 'Meses sin cobro',
+      'equipos' => 'Equipos y puntos',
+      _ => 'Una idea para tu liga',
+    };
+  }
 
   /// Ajuste de una sugerencia, por lo que dice.
   static String _ajusteDeSugerencia(String t) {
@@ -410,26 +450,69 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
                       ],
                       // Sugerencias según cómo está armada la liga (2026-12-04).
                       // Sin encabezado y descartables (Victor, 2026-12-05).
-                      if (_gestiona && _busca.trim().isEmpty && _sugerencias.any((x) => !_descartadas.contains('${x['texto']}'))) ...[
-                        for (final x in _sugerencias.where((x) => !_descartadas.contains('${x['texto']}')))
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: Material(
-                              color: context.pivot.suave,
-                              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                              clipBehavior: Clip.antiAlias,
-                              child: ListTile(
-                                contentPadding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-                                leading: Icon(Icons.lightbulb_outline_rounded, color: context.pivot.sobreSuave),
-                                title: Text('${x['texto']}', style: TextStyle(height: 1.4, color: context.pivot.sobreSuave)),
-                                trailing: IconButton(
-                                  tooltip: 'Descartar',
-                                  icon: Icon(Icons.close_rounded, color: context.pivot.sobreSuave),
-                                  onPressed: () => _descartar('${x['texto']}'),
+                      if (_gestiona && _busca.trim().isEmpty && _sugerencias.any(_sugerenciaVisible)) ...[
+                        for (final x in _sugerencias.where(_sugerenciaVisible))
+                          Builder(
+                            builder: (context) {
+                              final p = context.pivot;
+                              final texto = '${x['texto']}';
+                              final abierta = _sugAbiertas.contains(texto);
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: Material(
+                                  color: p.suave,
+                                  borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      InkWell(
+                                        onTap: () => setState(() => abierta ? _sugAbiertas.remove(texto) : _sugAbiertas.add(texto)),
+                                        child: Padding(
+                                          padding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
+                                          child: Row(
+                                            children: [
+                                              Icon(Icons.lightbulb_outline_rounded, color: p.sobreSuave),
+                                              const SizedBox(width: 12),
+                                              Expanded(
+                                                child: Text(
+                                                  _tituloSugerencia(x),
+                                                  style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave),
+                                                ),
+                                              ),
+                                              AnimatedRotation(
+                                                turns: abierta ? 0.5 : 0,
+                                                duration: Movimiento.medio,
+                                                child: Icon(Icons.expand_more_rounded, color: p.sobreSuave),
+                                              ),
+                                              IconButton(
+                                                tooltip: 'Descartar',
+                                                icon: Icon(Icons.close_rounded, color: p.sobreSuave),
+                                                onPressed: () => _descartar(texto),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      Plegable(
+                                        abierto: abierta,
+                                        child: Padding(
+                                          padding: const EdgeInsets.fromLTRB(52, 0, 16, 12),
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(texto, style: TextStyle(height: 1.4, color: p.sobreSuave)),
+                                              const SizedBox(height: 8),
+                                              FilledButton.tonal(onPressed: () => _irAjuste(_ajusteDeSugerencia(texto)), child: const Text('Ir al ajuste')),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                onTap: () => _irAjuste(_ajusteDeSugerencia('${x['texto']}')),
-                              ),
-                            ),
+                              );
+                            },
                           ),
                         const SizedBox(height: 6),
                       ],
@@ -448,6 +531,27 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
                               subtitle: const Text('Qué cambió en las reglas y en cada equipo, y quién lo hizo'),
                               trailing: const Icon(Icons.chevron_right_rounded),
                               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => HistorialAjustesScreen(sesion: s))),
+                            ),
+                          ),
+                        ),
+                      // Perfil de la liga vive aquí (Victor, 2026-12-06): son las mismas
+                      // reglas, armadas respondiendo preguntas.
+                      if (_gestiona && _busca.trim().isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Material(
+                            color: context.pivot.tarjeta,
+                            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                            clipBehavior: Clip.antiAlias,
+                            child: ListTile(
+                              leading: Icon(Icons.quiz_outlined, color: context.pivot.marcaTexto),
+                              title: const Text('Armar las reglas con preguntas'),
+                              subtitle: const Text('El perfil de la liga: respondes y las reglas se ajustan'),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () async {
+                                await SubAjustes.abrir<void>(context, PerfilLigaScreen(sesion: s));
+                                _cargar();
+                              },
                             ),
                           ),
                         ),

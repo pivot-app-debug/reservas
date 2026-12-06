@@ -3,7 +3,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../finanzas/tesoreria_repo.dart' show TesoreriaRepo, plata;
 import '../core/atajos_color.dart';
 import 'inventario_modelos.dart' show InventarioRepo;
-import '../liga/perfil_liga.dart' show PerfilLigaScreen, recordarPerfilLiga;
+import '../liga/perfil_liga.dart' show recordarPerfilLiga;
 import '../core/navegacion.dart';
 import '../core/deporte.dart';
 
@@ -153,16 +153,11 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         icono: Icons.groups_rounded,
         seccion: 'organizacion',
         titulo: 'Equipos y puntos',
-        detalle: 'Equipos, enlaces y personal',
+        detalle: 'Equipos, puntos para subir, enlaces y personal de cada uno',
         alTocar: () => SubAjustes.abrir(context, CategoriasScreen(sesion: repo.sesion)),
       ),
-      AtajoColor(
-        icono: Icons.quiz_outlined,
-        seccion: 'organizacion',
-        titulo: 'Perfil de la liga',
-        detalle: 'Personaliza tu liga respondiendo simples preguntas',
-        alTocar: () => SubAjustes.abrir(context, PerfilLigaScreen(sesion: repo.sesion)),
-      ),
+      // Perfil de la liga vive dentro de Reglas (Victor, 2026-12-06); Equipos y
+      // puntos queda sola en su fila, a lo ancho.
     ],
   ];
 
@@ -518,7 +513,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                     abierto: g == abierto,
                     child: Column(
                       children: [
-                        if (_tiers[g] != null) _tarjetaEquipo(p, g, _tiers[g]!),
+                        // Sin mínimos (como Mirlxs) no hay tarjeta de requisitos (Victor, 2026-12-06).
+                        if (_tiers[g] != null && textoRequisitosEquipo(_tiers[g]!) != 'No pide un mínimo') _tarjetaEquipo(p, g, _tiers[g]!),
                         for (final x in grupos[g]!) g == 'Coaches' ? _filaCoach(context, p, x) : _fila(context, x, hoy),
                         _accionesSeccion(g),
                       ],
@@ -638,8 +634,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
           child: Row(
             children: [
-              LogoEquipo(nombre: g, url: t['logo'] as String?),
-              const SizedBox(width: 12),
+              // El logo queda solo en el título del equipo (Victor, 2026-12-06).
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -706,6 +701,10 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                       if ('${_tiers[titulo]?['logo'] ?? ''}'.isNotEmpty) ...[
                         LogoEquipo(nombre: titulo, url: _tiers[titulo]!['logo'] as String?, tamano: 26),
                         const SizedBox(width: 10),
+                      ] else ...[
+                        // Un ícono por título cuando no hay logo (Victor, 2026-12-06).
+                        Icon(_iconoTitulo(titulo), size: 22, color: abierta ? p.marcaTexto : p.textoSecundario),
+                        const SizedBox(width: 10),
                       ],
                       AnimatedDefaultTextStyle(
                         duration: dur,
@@ -751,6 +750,15 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       ),
     );
   }
+
+  /// Ícono junto al título de cada sección (Victor, 2026-12-06).
+  IconData _iconoTitulo(String titulo) => switch (titulo) {
+    _kLiga => Symbols.info_rounded,
+    'Inactivxs' => Symbols.bedtime_rounded,
+    'Coaches' => Symbols.sports_rounded,
+    'Pivots' => Symbols.shield_person_rounded,
+    _ => Symbols.groups_rounded,
+  };
 
   /// Ícono para entrar a cada sección, en lugar del filtro (Victor, 2026-12-05).
   IconData _iconoEntrar(String titulo) => switch (titulo) {
