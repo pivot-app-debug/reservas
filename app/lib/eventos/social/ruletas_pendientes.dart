@@ -1,0 +1,50 @@
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../eventos_repo.dart';
+import '../modelos.dart';
+import '../tipos_evento.dart';
+import 'social_repo.dart';
+import 'social_vista.dart' show guardarEstadoSocial;
+
+/// Fiestas con la ruleta del amigo secreto lista para girar (Victor,
+/// 2026-12-05). Prende el punto de Novedades y el de la fiesta, y no se
+/// apagan hasta que la persona gira su ruleta.
+abstract final class RuletasPendientes {
+  /// Ids de los eventos con la ruleta por girar.
+  static final ids = ValueNotifier<Set<String>>(<String>{});
+  static final _revisados = <String>{};
+
+  static String _clave(String id) => 'ruleta_pendiente_$id';
+
+  static void marcar(String id, bool pendiente) {
+    final s = {...ids.value};
+    pendiente ? s.add(id) : s.remove(id);
+    if (!setEquals(s, ids.value)) ids.value = s;
+    SharedPreferences.getInstance().then((pr) => pr.setBool(_clave(id), pendiente), onError: (_) {});
+  }
+
+  static bool esSocialSorteado(Evento e) => e.tipo == kTipoSocial && e.socialSorteado && !e.cancelado && !e.finalizado;
+
+  /// Primero lo que recuerda el teléfono (al instante) y después el servidor.
+  static Future<void> revisar(EventosRepo repo) async {
+    final eventos = repo.eventos.where(esSocialSorteado).where((e) => !_revisados.contains(e.id)).toList();
+    if (eventos.isEmpty) return;
+    _revisados.addAll(eventos.map((e) => e.id));
+    try {
+      final pr = await SharedPreferences.getInstance();
+      final s = {...ids.value};
+      for (final e in eventos) {
+        if (pr.getBool(_clave(e.id)) ?? true) s.add(e.id);
+      }
+      ids.value = s;
+    } catch (_) {}
+    for (final e in eventos) {
+      try {
+        final est = await SocialRepo.miembro(repo.sesion.api, idEvento: e.id, adminToken: repo.sesion.adminToken).cargar();
+        guardarEstadoSocial(e.id, est);
+        marcar(e.id, est.modulo('amigoSecreto') && est.estadoAmigo == 'por_revelar');
+      } catch (_) {}
+    }
+  }
+}

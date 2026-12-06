@@ -184,6 +184,9 @@ class EstadoSocial {
   Map<String, dynamic>? get social => raw['social'] is Map ? Map<String, dynamic>.from(raw['social'] as Map) : null;
   bool get configurado => social != null;
   Map<String, dynamic> get evento => Map<String, dynamic>.from((raw['evento'] as Map?) ?? const {});
+
+  /// Id del evento (el servidor lo manda como idEvento).
+  String get idEvento => '${evento['idEvento'] ?? evento['id'] ?? raw['idEvento'] ?? ''}';
   Map<String, dynamic> get yo => Map<String, dynamic>.from((raw['yo'] as Map?) ?? const {});
   Map<String, dynamic> get conteo => Map<String, dynamic>.from((raw['conteo'] as Map?) ?? const {});
   Map<String, dynamic>? get admin => raw['admin'] is Map ? Map<String, dynamic>.from(raw['admin'] as Map) : null;

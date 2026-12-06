@@ -13,6 +13,7 @@ import '../../core/tema.dart';
 import '../widgets_comunes.dart';
 import 'mensajeria.dart';
 import 'pistas_screen.dart';
+import 'ruletas_pendientes.dart';
 import 'que_lleva_calculo.dart';
 import 'social_editar_tarjetas.dart';
 import 'social_juego_screen.dart';
@@ -630,7 +631,7 @@ class _AmigoSecretoTarjetaState extends State<AmigoSecretoTarjeta> {
           );
         }
         // Tarjeta con lo básico y el ojo; el detalle se abre al tocarla (Victor, 2026-12-05).
-        if (ficha != null) contenido.add(AmigoAsignadoTarjeta(ficha: ficha, idEvento: '${e.evento['id'] ?? ''}', tope: e.topeAmigo, simbolo: widget.simbolo));
+        if (ficha != null) contenido.add(AmigoAsignadoTarjeta(ficha: ficha, idEvento: e.idEvento, tope: e.topeAmigo, simbolo: widget.simbolo));
     }
     contenido.add(const SizedBox(height: 12));
     final fuera = estado == 'fuera' || (e.asiste && !e.participaAmigo);
@@ -2616,7 +2617,12 @@ Future<void> girarRuletaAmigo(
       ),
     ),
   );
-  if (ficha != null) alCambiar();
+  if (ficha != null) {
+    // Ya la giró: se apagan el punto de Novedades y el botón (Victor, 2026-12-05).
+    final id = estado.idEvento;
+    if (id.isNotEmpty) RuletasPendientes.marcar(id, false);
+    alCambiar();
+  }
 }
 
 /// En la portada del evento: la ruleta lista para girar, sin entrar a Amigo secreto.

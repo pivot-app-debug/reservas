@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 ## 2026-12-05 (ruleta del amigo secreto)
 - El aviso del sorteo ahora dice «¡Gira tu ruleta del amigo secreto!» y la tarjeta, «Gira tu ruleta para descubrir a quién le regalas»: lo que falta es girarla.
+- Punto en Novedades (y en el Calendario de la barra) mientras haya una ruleta del amigo secreto por girar; en la fiesta, punto y botón Girar hasta girarla (`RuletasPendientes` en eventos/social/ruletas_pendientes.dart, recordado en el teléfono y confirmado con el servidor).
 - En Novedades, la fiesta muestra «Tu ruleta del amigo secreto está lista» con Girar (`_RuletaPendiente`).
 - Con la ruleta lista, aparece en la portada del evento una tarjeta «Tu ruleta está lista» con Girar, sin entrar a Amigo secreto (`GirarRuletaTarjeta`, `girarRuletaAmigo`).
 

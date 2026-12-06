@@ -3,6 +3,9 @@ import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import 'social/ruletas_pendientes.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/sincroniza.dart';
@@ -187,6 +190,9 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
   void initState() {
     super.initState();
     repo.cargar();
+    // Ruletas del amigo secreto por girar: punto en Novedades (Victor, 2026-12-05).
+    repo.addListener(_revisarRuletas);
+    RuletasPendientes.ids.addListener(_alCambiarRuletas);
     WidgetsBinding.instance.addPostFrameCallback((_) => _abrirEntrenamientosPedidos());
     // Pivots: deja guardada la lista del equipo para tomar asistencia sin señal.
     if (repo.sesion.esAdmin || repo.sesion.esCoach) unawaited(repo.roster().then((_) {}, onError: (_) {}));
@@ -283,6 +289,8 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
 
   @override
   void dispose() {
+    repo.removeListener(_revisarRuletas);
+    RuletasPendientes.ids.removeListener(_alCambiarRuletas);
     _posiciones.itemPositions.removeListener(_alDesplazar);
     widget.irAHoy?.removeListener(_irAHoy);
     RelojMinuto.instancia.removeListener(_alPasarMinuto);
@@ -670,6 +678,12 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
 
   // ─── Construcción ───────────────────────────────────────────────────────
 
+  void _revisarRuletas() => RuletasPendientes.revisar(repo);
+
+  void _alCambiarRuletas() {
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -923,7 +937,9 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
           Builder(
             builder: (context) {
               // El punto sigue hasta la barra de abajo (Victor, 2026-11-22).
-              final hay = (_bandeja.esPivot && _bandeja.total > 0) || _cursos.nuevos || _tareas.disponibles.isNotEmpty;
+              // También si hay una ruleta del amigo secreto por girar (Victor, 2026-12-05).
+              final hay =
+                  (_bandeja.esPivot && _bandeja.total > 0) || _cursos.nuevos || _tareas.disponibles.isNotEmpty || RuletasPendientes.ids.value.isNotEmpty;
               if (Navegacion.puntoCalendario.value != hay) {
                 WidgetsBinding.instance.addPostFrameCallback((_) => Navegacion.puntoCalendario.value = hay);
               }
@@ -934,7 +950,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
             key: _kBandeja,
             tooltip: _bandeja.hayNovedades ? 'Novedades (hay algo nuevo)' : 'Novedades',
             icon: Badge(
-              isLabelVisible: (_bandeja.esPivot && _bandeja.total > 0) || _bandeja.hayNovedades || _cursos.nuevos,
+              isLabelVisible: (_bandeja.esPivot && _bandeja.total > 0) || _bandeja.hayNovedades || _cursos.nuevos || RuletasPendientes.ids.value.isNotEmpty,
               smallSize: 9,
               backgroundColor: p.marca,
               label: _bandeja.esPivot && _bandeja.total > 0 ? Text('${_bandeja.total}') : null,
