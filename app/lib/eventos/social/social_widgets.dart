@@ -732,7 +732,7 @@ class _AmigoSecretoTarjetaState extends State<AmigoSecretoTarjeta> {
         contentPadding: EdgeInsets.zero,
         leading: Icon(Icons.lightbulb_outline_rounded, color: fuera ? p.textoSecundario : p.marcaTexto),
         title: Text(
-          'Mis pistas y lista de deseos',
+          'Mis pistas',
           style: TextStyle(color: p.texto, fontWeight: FontWeight.w600),
         ),
         subtitle: Text(
@@ -740,7 +740,7 @@ class _AmigoSecretoTarjetaState extends State<AmigoSecretoTarjeta> {
               ? 'No hace falta: esta vez no participas'
               : pf.vacio
               ? 'Cuéntale a tu amigo secreto qué te gusta'
-              : '${pf.gustos.length + pf.sobreMi.length + pf.noRegalar.length} pistas · ${pf.wishlist.length} en tu lista de deseos',
+              : '${pf.gustos.length + pf.sobreMi.length + pf.noRegalar.length} pistas · ${pf.wishlist.length} regalos que te gustaría recibir',
         ),
         trailing: const Icon(Icons.chevron_right_rounded),
         onTap: fuera ? null : _pistas,

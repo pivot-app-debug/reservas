@@ -90,7 +90,7 @@ class _PistasScreenState extends State<PistasScreen> {
       context: context,
       builder: (d) => AlertDialog(
         scrollable: true,
-        title: Text(item == null ? 'Agregar a mi lista de deseos' : 'Editar'),
+        title: Text(item == null ? 'Agregar un regalo' : 'Editar'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -210,7 +210,7 @@ class _PistasScreenState extends State<PistasScreen> {
             ),
             seccion(
               'deseos',
-              'Mi lista de deseos',
+              'Regalos que me gustaría recibir',
               _p.wishlist.length,
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -244,7 +244,7 @@ class _PistasScreenState extends State<PistasScreen> {
                     child: TextButton.icon(
                       onPressed: _p.wishlist.length >= 20 ? null : () => _editarDeseo(),
                       icon: const Icon(Icons.add_rounded),
-                      label: const Text('Agregar deseo'),
+                      label: const Text('Agregar un regalo'),
                     ),
                   ),
                   if (ideas.isNotEmpty) ...[

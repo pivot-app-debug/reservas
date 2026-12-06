@@ -2381,7 +2381,7 @@ export async function cronSocialPendientes(deps: DepsSocial): Promise<number> {
       const sinDeseos = !pf || (!(pf.wishlist ?? []).length && !(pf.gustos ?? []).length && !String(pf.wishlist_link ?? '').trim());
       const pendientes: [string, string, string | null][] = [];
       if (amigoAbierto && !participa) pendientes.push(['amigo', 'No participas del amigo secreto. ¿Quieres participar?', cierreAmigo]);
-      if (cfg.amigo_secreto && participa && (amigoAbierto || cfg.sorteado_en) && sinDeseos) pendientes.push(['deseos', 'Tu lista de deseos está vacía. ¿La completas para tu amigo secreto?', cierreAmigo ?? ev.fecha]);
+      if (cfg.amigo_secreto && participa && (amigoAbierto || cfg.sorteado_en) && sinDeseos) pendientes.push(['deseos', 'Todavía no dejas pistas ni regalos que te gustaría recibir. ¿Los completas para tu amigo secreto?', cierreAmigo ?? ev.fecha]);
       if (haySecciones && !conComida.has(u)) pendientes.push(['comida', 'Todavía no anotas qué llevas al evento. ¿Lo anotas ahora?', ev.fecha]);
       // +1 de esta persona que no respondió (Victor, 2026-11-28): se le avisa
       // a quien invitó. Desde el 2026-12-03 (QA Victor) se repite cada 2 días,

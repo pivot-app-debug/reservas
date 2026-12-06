@@ -311,7 +311,7 @@ class MisPistasTarjeta extends StatelessWidget {
                           SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Mis pistas y lista de deseos',
+                              'Mis pistas',
                               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: t),
                             ),
                           ),
@@ -783,7 +783,7 @@ class PendientesFiesta extends StatelessWidget {
     if (e.asiste && e.modulo('amigoSecreto') && !e.participaAmigo && e.inscripcionAbierta && !e.sorteado)
       (Icons.redeem_rounded, 'No participas del amigo secreto. ¿Quieres participar?', 'Participar', 'amigo'),
     if (e.asiste && e.modulo('amigoSecreto') && e.participaAmigo && e.perfil.vacio)
-      (Icons.list_alt_rounded, 'No completaste tu lista de deseos. ¿La completas?', 'Completar', 'deseos'),
+      (Icons.list_alt_rounded, 'No completaste tus pistas. ¿Las completas?', 'Completar', 'deseos'),
     if (e.asiste && e.modulo('comida') && e.seccionesParte.isNotEmpty && e.miParte < 1)
       (
         Icons.restaurant_rounded,
