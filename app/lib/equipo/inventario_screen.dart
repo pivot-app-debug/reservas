@@ -1314,6 +1314,48 @@ class _ReglasPrestamoScreenState extends State<ReglasPrestamoScreen> {
         if (ok != true) return;
         await repo.borrarRegla(r!);
       } else {
+        // Reglas repetidas o que se contradicen (Victor, 2026-12-06): mismo
+        // equipo, misma lista y fechas que se cruzan.
+        bool cruza(ReglaPrestamo o) {
+          if (o.id == r?.id || !o.activa || !activa) return false;
+          if ((o.equipo ?? '') != equipo || (o.listaId ?? '') != (lista ?? '')) return false;
+          final d1 = fechas?.start, h1 = fechas?.end, d2 = o.desde, h2 = o.hasta;
+          if (d1 == null || d2 == null) return true;
+          return !(h1!.isBefore(d2) || h2!.isBefore(d1));
+        }
+
+        final choca = (_reglas ?? const <ReglaPrestamo>[]).where(cruza).toList();
+        if (choca.isNotEmpty) {
+          final o = choca.first;
+          final igual = o.presta == presta;
+          final ok = await showDialog<bool>(
+            context: context,
+            builder: (d) => AlertDialog(
+              title: Text(igual ? 'Ya hay una regla igual' : 'Esta regla choca con otra'),
+              content: Text(
+                igual
+                    ? 'Ya existe una regla para ${equipo.isEmpty ? 'todos' : equipo} que dice lo mismo en esas fechas. No hace falta otra.'
+                    : 'Ya existe una regla para ${equipo.isEmpty ? 'todos' : equipo} que dice "${ReglaPrestamo.opciones[o.presta]?.$1 ?? o.presta}" en esas fechas. '
+                          'Si guardas esta, la otra se desactiva para que no se contradigan.',
+              ),
+              actions: [
+                TextButton(onPressed: () => Navigator.of(d).pop(false), child: const Text('Volver')),
+                if (!igual) FilledButton(onPressed: () => Navigator.of(d).pop(true), child: const Text('Guardar y desactivar la otra')),
+              ],
+            ),
+          );
+          if (ok != true) return;
+          for (final x in choca) {
+            await repo.guardarRegla({
+              'equipo': x.equipo ?? '',
+              'presta': x.presta,
+              'listaId': x.listaId ?? '',
+              'desde': x.desde == null ? '' : iso(x.desde!),
+              'hasta': x.hasta == null ? '' : iso(x.hasta!),
+              'activa': false,
+            }, id: x.id);
+          }
+        }
         await repo.guardarRegla({
           'equipo': equipo,
           'presta': presta,

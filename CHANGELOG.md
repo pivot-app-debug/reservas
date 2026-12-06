@@ -6,6 +6,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 - Devolví plata al equipo: ya no pide «¿Para qué fue?». Al elegir a una persona y escribir el monto, sugiere el préstamo que coincide («¿Estás devolviendo esto?») y lo usa como concepto.
 - Pago al equipo técnico: Cuenta las cuotas y Cuenta las clases sueltas pasan al editor del porcentaje de toda la liga.
 - Plan de pago desde Asistiré: en el aviso de cuota, además de la excepción, «Pagar varios meses: pedir un plan» (cuánto puede pagar por mes y por cuántos meses). Llega a Pivots de Finanzas con aviso; en Planes de pago aparece arriba con Armar su plan (editor lleno con la persona, meses y precio) o Descartar; al guardar se le avisa a la persona. Texto que diferencia plan de excepción.
+- Inventario: al guardar una regla de préstamo que repite otra (mismo equipo, lista y fechas que se cruzan) avisa que no hace falta; si la contradice, ofrece guardar y desactivar la otra.
 - `pedidos_plan.ts` (`pedirPlanPago`, `pedidosPlanPago`, `cerrarPedidoPlan`, ruteadas por social.ts), tabla `pedidos_plan_pago` (migración 20261206073000). Preguntas del amigo secreto aisladas por liga y `cron_secreto_ok` para `liga_api` (migración 20261206072000).
 
 ## 2026-12-06 (tarea de las 2 AM, tanda 5: avisos de Progreso)
