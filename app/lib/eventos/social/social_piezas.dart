@@ -145,7 +145,7 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
         else ...[
           if (v == null && servicio != 'Spotify' && subseccion)
             Text(
-              'La lista de canciones se puede ver aquí solo con playlists de Spotify. Ábrela con el botón de escuchar.',
+              'La lista de canciones de esta playlist no se puede mostrar aquí. Ábrela con el botón de escuchar.',
               style: TextStyle(color: p.textoSecundario),
             ),
           AnimatedSize(
