@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/desplegable.dart' show mostrarInfo;
 import '../../core/tema.dart';
 import '../widgets_comunes.dart';
 import 'social_repo.dart';
@@ -106,18 +107,47 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
     final nota = '${widget.datos['nota'] ?? ''}';
     final v = _vista;
     final canciones = [for (final c in (v?['canciones'] as List? ?? const [])) Map<String, dynamic>.from(c as Map)];
-    final visibles = _todas ? canciones : canciones.take(5).toList();
+    // En su subsección se ve toda la lista y las acciones van fijas en la barra (Victor, 2026-12-05).
+    final subseccion = SinMarcoSocial.de(context);
+    final visibles = _todas || subseccion ? canciones : canciones.take(5).toList();
     final portada = '${v?['portada'] ?? ''}';
+    final servicio = servicioPlaylist(link);
+    final escuchar = servicio == null ? 'Escuchar' : 'Escuchar en $servicio';
+    void compartir() => SharePlus.instance.share(ShareParams(text: '¡Agrega tus canciones a la playlist de la fiesta! $link'));
+    void info() => mostrarInfo(
+      context,
+      'Sobre la playlist',
+      'La playlist debe ser pública y colaborativa para que todxs puedan agregar canciones. Si no puedes agregar, contacta a quien la creó.',
+    );
+    final barra = link.isEmpty
+        ? (widget.alEditar == null ? null : IconButton(tooltip: 'Editar', icon: const Icon(Icons.edit_outlined), onPressed: widget.alEditar))
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(tooltip: 'Agregar canciones', icon: const Icon(Icons.playlist_add_rounded), onPressed: () => _abrir(context, link)),
+              IconButton(tooltip: escuchar, icon: const Icon(Icons.play_circle_outline_rounded), onPressed: () => _abrir(context, link)),
+              IconButton(tooltip: 'Compartir', icon: const Icon(Icons.ios_share_rounded), onPressed: compartir),
+              IconButton(tooltip: 'Sobre la playlist', icon: const Icon(Icons.info_outline_rounded), onPressed: info),
+              if (widget.alEditar != null) IconButton(tooltip: 'Editar', icon: const Icon(Icons.edit_outlined), onPressed: widget.alEditar),
+            ],
+          );
+    final notaTexto = nota.isEmpty ? null : Text(nota, style: TextStyle(height: 1.4, color: p.texto));
     return TarjetaSocial(
-      titulo: 'Playlist colaborativa',
+      titulo: v?['nombre'] == null ? 'Playlist colaborativa' : 'Playlist ${v!['nombre']}',
       icono: Icons.queue_music_rounded,
-      accion: widget.alEditar == null ? null : IconButton(tooltip: 'Editar', icon: const Icon(Icons.edit_outlined), onPressed: widget.alEditar),
+      accion: subseccion
+          ? barra
+          : (widget.alEditar == null ? null : IconButton(tooltip: 'Editar', icon: const Icon(Icons.edit_outlined), onPressed: widget.alEditar)),
       children: [
-        if (nota.isNotEmpty) Text(nota, style: TextStyle(color: p.texto)),
+        if (!subseccion) ?notaTexto,
         if (link.isEmpty)
           Text('Quien organiza todavía no compartió el enlace.', style: TextStyle(color: p.textoSecundario))
         else ...[
-          // Vista previa: qué canciones hay (Victor, 2026-12-05).
+          if (v == null && servicio != 'Spotify' && subseccion)
+            Text(
+              'La lista de canciones se puede ver aquí solo con playlists de Spotify. Ábrela con el botón de escuchar.',
+              style: TextStyle(color: p.textoSecundario),
+            ),
           AnimatedSize(
             duration: Movimiento.medio,
             curve: Movimiento.curva,
@@ -161,7 +191,7 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
                             child: Row(
                               children: [
                                 SizedBox(
-                                  width: 24,
+                                  width: 28,
                                   child: Text('${i + 1}', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
                                 ),
                                 Expanded(
@@ -186,7 +216,7 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
                               ],
                             ),
                           ),
-                        if (canciones.length > 5)
+                        if (!subseccion && canciones.length > 5)
                           Align(
                             alignment: Alignment.centerLeft,
                             child: TextButton(
@@ -198,45 +228,54 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
                     ),
                   ),
           ),
-          // Escuchar, agregar y compartir (Victor, 2026-12-05).
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: FilledButton.icon(
-              onPressed: () => _abrir(context, link),
-              icon: const Icon(Icons.playlist_add_rounded),
-              label: const Text('Agregar canciones'),
+          if (subseccion) ...[
+            // El texto de quien organiza va después de la última canción.
+            if (notaTexto != null) ...[const SizedBox(height: 14), notaTexto],
+          ] else ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: FilledButton.icon(
+                onPressed: () => _abrir(context, link),
+                icon: const Icon(Icons.playlist_add_rounded),
+                label: const Text('Agregar canciones'),
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _abrir(context, link),
-                  icon: const Icon(Icons.play_arrow_rounded),
-                  label: Text(link.contains('spotify') ? 'Escuchar en Spotify' : 'Escuchar'),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(onPressed: () => _abrir(context, link), icon: const Icon(Icons.play_arrow_rounded), label: Text(escuchar)),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => SharePlus.instance.share(ShareParams(text: '¡Agrega tus canciones a la playlist de la fiesta! $link')),
-                  icon: const Icon(Icons.ios_share_rounded),
-                  label: const Text('Compartir'),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(onPressed: compartir, icon: const Icon(Icons.ios_share_rounded), label: const Text('Compartir')),
                 ),
-              ),
-            ],
-          ),
-          // Victor, 2026-11-20.
-          const SizedBox(height: 8),
-          Text(
-            'La playlist deberá ser pública y colaborativa. En caso de no poder agregar canciones, contacta a quien la creó.',
-            style: TextStyle(fontSize: 12, color: p.textoSecundario),
-          ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'La playlist debe ser pública y colaborativa. Si no puedes agregar canciones, contacta a quien la creó.',
+              style: TextStyle(fontSize: 12, color: p.textoSecundario),
+            ),
+          ],
         ],
       ],
     );
   }
+}
+
+/// Nombre del servicio de música del enlace, para «Escuchar en …».
+String? servicioPlaylist(String link) {
+  final l = link.toLowerCase();
+  if (l.contains('spotify')) return 'Spotify';
+  if (l.contains('music.youtube')) return 'YouTube Music';
+  if (l.contains('youtube') || l.contains('youtu.be')) return 'YouTube';
+  if (l.contains('music.apple') || l.contains('itunes.apple')) return 'Apple Music';
+  if (l.contains('deezer')) return 'Deezer';
+  if (l.contains('tidal')) return 'Tidal';
+  if (l.contains('soundcloud')) return 'SoundCloud';
+  if (l.contains('music.amazon') || l.contains('amazon.')) return 'Amazon Music';
+  return null;
 }
 
 class DressTarjeta extends StatelessWidget {

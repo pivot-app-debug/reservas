@@ -22,7 +22,7 @@ import '../../core/movimiento.dart';
 /// evento) y lx invitadx +1 sin cuenta (InvitadoSocialScreen).
 
 class TarjetaSocial extends StatelessWidget {
-  const TarjetaSocial({super.key, required this.titulo, this.icono, required this.children, this.accion, this.estado, this.estadoActivo = true});
+  const TarjetaSocial({super.key, required this.titulo, this.icono, required this.children, this.accion, this.estado, this.estadoActivo = true, this.fab});
   final String titulo;
   final IconData? icono;
   final List<Widget> children;
@@ -33,6 +33,8 @@ class TarjetaSocial extends StatelessWidget {
   final String? estado;
 
   /// Rosada si te toca o ya estás; gris si es solo un dato.
+  /// Botón flotante cuando la tarjeta está en su subsección.
+  final Widget? fab;
   final bool estadoActivo;
 
   @override
@@ -44,6 +46,8 @@ class TarjetaSocial extends StatelessWidget {
     if (sinMarco != null) {
       final barra = sinMarco.accion;
       if (barra != null) WidgetsBinding.instance.addPostFrameCallback((_) => barra.value = accion);
+      final flotante = sinMarco.fab;
+      if (flotante != null) WidgetsBinding.instance.addPostFrameCallback((_) => flotante.value = fab);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -154,10 +158,13 @@ class BannerTopeRegalo extends StatelessWidget {
 
 /// Marca que una tarjeta va dentro de otra (filas de "Detalles").
 class SinMarcoSocial extends InheritedWidget {
-  const SinMarcoSocial({super.key, required super.child, this.accion});
+  const SinMarcoSocial({super.key, required super.child, this.accion, this.fab});
 
   /// Si está, el lápiz de la tarjeta va a la barra de la pantalla.
   final ValueNotifier<Widget?>? accion;
+
+  /// Botón flotante de la subsección (por ejemplo «Editar» en Qué llevar).
+  final ValueNotifier<Widget?>? fab;
   static bool de(BuildContext context) => context.dependOnInheritedWidgetOfExactType<SinMarcoSocial>() != null;
   @override
   bool updateShouldNotify(SinMarcoSocial oldWidget) => false;
@@ -1406,14 +1413,44 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
     return TarjetaSocial(
       titulo: 'Qué llevar',
       icono: Icons.restaurant_rounded,
-      // Lápiz: cuánto come y toma cada persona; "+": agregar con sugerencias (Victor, 2026-11-20).
-      accion: admin
+      // Quien organiza edita con el botón flotante «Editar» de la pestaña Falta
+      // (Victor, 2026-12-05); fuera de la subsección siguen los íconos.
+      accion: admin && !SinMarcoSocial.de(context)
           ? Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(tooltip: 'Cuánto come y toma cada persona', icon: const Icon(Icons.edit_outlined), onPressed: () => t._consumo(context)),
                 IconButton(tooltip: 'Agregar sección', icon: const Icon(Icons.add_rounded), onPressed: () => t._agregar(context)),
               ],
+            )
+          : null,
+      fab: admin
+          ? FloatingActionButton.extended(
+              onPressed: () async {
+                final op = await showModalBottomSheet<String>(
+                  context: context,
+                  showDragHandle: true,
+                  builder: (h) => SafeArea(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ListTile(
+                          leading: const Icon(Icons.tune_rounded),
+                          title: const Text('Editar las porciones'),
+                          subtitle: const Text('Cuánto come y toma cada persona'),
+                          onTap: () => Navigator.pop(h, 'porciones'),
+                        ),
+                        ListTile(leading: const Icon(Icons.add_rounded), title: const Text('Agregar una sección'), onTap: () => Navigator.pop(h, 'seccion')),
+                      ],
+                    ),
+                  ),
+                );
+                if (!context.mounted) return;
+                if (op == 'porciones') t._consumo(context);
+                if (op == 'seccion') t._agregar(context);
+              },
+              icon: const Icon(Icons.edit_outlined),
+              label: const Text('Editar'),
             )
           : null,
       children: [
@@ -1446,8 +1483,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Ten en cuenta: entre quienes van hay estas alergias o restricciones: ${e.comidaAlergias.join(', ')}. '
-                    'Si llevas algo que las tenga, avísalo en lo que escribes.',
+                    'Ten en cuenta: entre quienes van hay estas alergias o restricciones: ${e.comidaAlergias.join(', ')}.',
                     style: TextStyle(color: p.sobreSuave),
                   ),
                 ),

@@ -101,8 +101,23 @@ class SocialRepo {
     if (borrar) 'accion': 'borrar',
   });
 
-  /// Nombre, portada y canciones de la playlist (solo Spotify).
-  Future<Map<String, dynamic>> vistaPlaylist(String link) => api.get('playlistVistaPrevia', {'link': link});
+  /// Nombre, portada y canciones de la playlist (solo Spotify). Se recuerda
+  /// por enlace para mostrar el nombre en la tarjeta y en la barra.
+  Future<Map<String, dynamic>> vistaPlaylist(String link) => vistasPlaylist[link] ??= api
+      .get('playlistVistaPrevia', {'link': link})
+      .then(
+        (r) {
+          if (r['exito'] == true && '${r['nombre'] ?? ''}'.trim().isNotEmpty) nombresPlaylist[link] = '${r['nombre']}'.trim();
+          return r;
+        },
+        onError: (Object e) {
+          vistasPlaylist.remove(link);
+          throw e;
+        },
+      );
+
+  static final vistasPlaylist = <String, Future<Map<String, dynamic>>>{};
+  static final nombresPlaylist = <String, String>{};
 
   Future<Map<String, dynamic>> sortear({bool rehacer = false}) => _post('socialSortear', {'rehacer': rehacer});
 

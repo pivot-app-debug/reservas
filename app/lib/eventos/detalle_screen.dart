@@ -404,13 +404,8 @@ class _DetalleScreenState extends State<DetalleScreen> {
                     final n => 'Faltan $n días',
                   },
                 ),
-              if (ev.tipo == kTipoSocial && !ev.cancelado)
-                ValueListenableBuilder<int>(
-                  valueListenable: versionSocial,
-                  builder: (_, _, _) => (estadosSociales[ev.id]?.aCargo.isNotEmpty ?? false)
-                      ? IconButton(tooltip: 'Organizan', icon: const Icon(Icons.help_outline_rounded), onPressed: () => _kSocial.currentState?.abrirDudas())
-                      : const SizedBox(width: 8),
-                ),
+              // «Organizan» pasó a un desplegable al final del evento (Victor, 2026-12-05).
+              if (ev.tipo == kTipoSocial && !ev.cancelado) const SizedBox(width: 8),
             ],
           ),
           floatingActionButton: _esAdmin

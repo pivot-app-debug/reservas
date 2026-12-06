@@ -2,6 +2,15 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-05 (Contenidos, Habilidades, Pruebas y fiesta)
+- Fecha límite de pago sin días de margen: el recargo se aplica apenas pasa la fecha.
+- Contenidos: siempre hay un desplegable abierto (Habilidades al empezar) y al abrir otro se cierra el anterior; se pliegan con animación también al cerrar; la ayuda es un botón (i) que abre una ventana; margen bajo Reglamento.
+- Habilidades: «Añadir grupo» y «Añadir subgrupo» abren el teclado y se guardan al escribir, sin botones; un subgrupo puede quedar sin habilidades; + suma habilidades una tras otra; mantener presionada una habilidad para arrastrarla a otro subgrupo.
+- Pruebas: las últimas 5 se empiezan desde Contenidos con la pastilla «Empezar» (antes «En vivo»); «Ver todas» y «Crear prueba»; en una prueba se puede agregar gente que no estaba.
+- Liga: cada desplegable tiene su ícono para entrar (equipos, equipo técnico, Pivots, información) en lugar del filtro.
+- Perfil de la liga: el recordatorio solo aparece si la liga se creó sin responderlo, y la ventana entra con fundido.
+- Fiesta: la playlist se ve completa con agregar, escuchar, compartir e información fijos en la barra; el título lleva el nombre de la playlist; «Escuchar en» dice el servicio (Spotify, YouTube Music, Apple Music y otros). Qué llevar: botón flotante «Editar» en Falta (porciones o nueva sección) y «¿Hay que llegar al 100 %?» debajo de las pestañas. «Ten en cuenta» sin la última frase. «Organizan» pasa de la barra a un desplegable al final del evento.
+
 ## 2026-12-05 (cambios del doc, tanda 1d)
 - Perfil de la liga: sin «¿Para qué sirve?»; preguntas plegables (también en crear liga, con textos en futuro); Guardar aparece abajo solo con cambios y se avisa al salir sin guardar; a Pivots se les recuerda responderlo cada 7 días si falta. En Liga dice «Personaliza tu liga respondiendo simples preguntas».
 - Cobros del banco y Planes de pago: tarjeta de crear cuando no hay ninguno y FAB cuando ya hay. Planes de pago con «¿Qué es un plan de pago?» (ejemplo y diferencia con la excepción de cuota).

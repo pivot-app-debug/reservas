@@ -33,9 +33,21 @@ Future<void> abrirSubseccionSocial(
   required Widget Function(EstadoSocial e) contenido,
 }) {
   final accion = ValueNotifier<Widget?>(null);
+  final fab = ValueNotifier<Widget?>(null);
   return Navigator.of(context).push<void>(
     MaterialPageRoute(
       builder: (_) => Scaffold(
+        floatingActionButton: ValueListenableBuilder<Widget?>(
+          valueListenable: fab,
+          builder: (_, f, _) => AnimatedSwitcher(
+            duration: Movimiento.medio,
+            transitionBuilder: (h, a) => ScaleTransition(
+              scale: CurvedAnimation(parent: a, curve: Movimiento.curva),
+              child: h,
+            ),
+            child: f ?? const SizedBox.shrink(),
+          ),
+        ),
         appBar: AppBar(
           title: Text(titulo),
           actions: [
@@ -53,8 +65,8 @@ Future<void> abrirSubseccionSocial(
               final e = estadosSociales[idEvento];
               if (e == null) return const Center(child: CircularProgressIndicator());
               return ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                children: [SinMarcoSocial(accion: accion, child: contenido(e))],
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                children: [SinMarcoSocial(accion: accion, fab: fab, child: contenido(e))],
               );
             },
           ),
@@ -531,6 +543,17 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Pestañas como las de Progreso (Victor, 2026-12-05).
+        TabBar(
+          controller: _tabs,
+          tabs: const [
+            Tab(text: 'Yo llevo'),
+            Tab(text: 'El resto lleva'),
+            Tab(text: 'Falta'),
+          ],
+        ),
+        const SizedBox(height: 12),
+        // Debajo de las pestañas (Victor, 2026-12-05).
         // Mucha gente creía que llegar al 100 % era obligatorio (QA Victor, 2026-12-03).
         const BannerAyuda(
           clave: 'ayuda.social.que_llevar',
@@ -542,15 +565,6 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
             (Icons.groups_outlined, 'Si se suma o se baja alguien, las cantidades sugeridas se ajustan solas.'),
             (Icons.restaurant_outlined, 'Las dietas y alergias de quienes van (sin nombres) cambian lo que se sugiere llevar.'),
             (Icons.volunteer_activism_outlined, 'Lo importante es coordinar para que no falte nada ni sobre demasiado.'),
-          ],
-        ),
-        // Pestañas como las de Progreso (Victor, 2026-12-05).
-        TabBar(
-          controller: _tabs,
-          tabs: const [
-            Tab(text: 'Yo llevo'),
-            Tab(text: 'El resto lleva'),
-            Tab(text: 'Falta'),
           ],
         ),
         const SizedBox(height: 16),
@@ -576,7 +590,10 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
 /// Actividades del evento en cards que se deslizan (amigo secreto, regalo
 /// robado, playlist, dress code, premios). Cada una abre su subsección.
 class ActividadesSocial extends StatelessWidget {
-  const ActividadesSocial({super.key, required this.estado, required this.alAbrir, this.simbolo, this.alPistas});
+  const ActividadesSocial({super.key, required this.estado, required this.alAbrir, this.simbolo, this.alPistas, this.repo});
+
+  /// Para traer el nombre de la playlist.
+  final SocialRepo? repo;
 
   /// Abre «Mis pistas»; si está, se muestra la tarjeta de deseos arriba.
   final VoidCallback? alPistas;
@@ -591,6 +608,12 @@ class ActividadesSocial extends StatelessWidget {
     final p = context.pivot;
     final e = estado;
     final cierre = e.cierre;
+    final linkPlaylist = '${e.playlist?['link'] ?? ''}';
+    final nombrePlaylist = SocialRepo.nombresPlaylist[linkPlaylist];
+    // Trae el nombre una vez; al llegar, la tarjeta se vuelve a dibujar.
+    if (nombrePlaylist == null && linkPlaylist.isNotEmpty && repo != null && !SocialRepo.vistasPlaylist.containsKey(linkPlaylist)) {
+      repo!.vistaPlaylist(linkPlaylist).then((_) => versionSocial.value++, onError: (_) {});
+    }
     final cards = <_CardPieza>[
       if (e.modulo('amigoSecreto'))
         _CardPieza(
@@ -625,10 +648,11 @@ class ActividadesSocial extends StatelessWidget {
       // Todas con el mismo estilo de degradado que las de regalo (QA Victor,
       // 2026-12-03: la playlist se veía distinta y se perdía).
       if (e.playlist != null)
+        // Con el nombre de la playlist cuando se conoce (Victor, 2026-12-05).
         _CardPieza(
           gradiente: PivotPaleta.degradadoNoche,
           icono: Icons.queue_music_rounded,
-          titulo: 'Playlist',
+          titulo: nombrePlaylist == null ? 'Playlist' : 'Playlist $nombrePlaylist',
           texto: '${e.playlist!['link'] ?? ''}'.isEmpty ? 'Sin enlace todavía.' : 'Agrega tus canciones.',
           alTocar: () => alAbrir('playlist'),
         ),

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/desplegable.dart';
+
 import '../../equipo/comunidad_screen.dart' show ComunidadRepo;
 
 import 'package:flutter/services.dart';
@@ -396,13 +398,19 @@ class SocialEnEventoState extends State<SocialEnEvento> {
     ),
   );
 
+  static String _tituloPlaylist(Map<String, dynamic>? pl) {
+    final n = SocialRepo.nombresPlaylist['${pl?['link'] ?? ''}'];
+    return n == null ? 'Playlist' : 'Playlist $n';
+  }
+
   Future<void> abrirActividad(String que) => abrirSubseccionSocial(
     context,
     idEvento: _id,
     titulo: switch (que) {
       'amigo' => 'Amigo secreto',
       'robado' => 'Regalo robado',
-      'playlist' => 'Playlist',
+      // Con el nombre de la playlist (Victor, 2026-12-05).
+      'playlist' => _tituloPlaylist(estadosSociales[_id]?.playlist),
       'dress' => 'Dress code',
       _ => 'Premios',
     },
@@ -718,18 +726,42 @@ class SocialEnEventoState extends State<SocialEnEvento> {
               key: _kComida,
               child: QueLlevaResumen(repo: _social, estado: e, alCambiar: _cargar, alAbrir: abrirQueLleva),
             ),
-          ActividadesSocial(
-            estado: e,
-            alAbrir: abrirActividad,
-            alPistas: () async {
-              final cambio = await Navigator.of(context).push<bool>(
-                MaterialPageRoute(
-                  builder: (_) => PistasScreen(repo: _social, inicial: e.perfil),
-                ),
-              );
-              if (cambio == true) _cargar();
-            },
+          // Se redibuja cuando llega el nombre de la playlist.
+          ValueListenableBuilder<int>(
+            valueListenable: versionSocial,
+            builder: (context, _, _) => ActividadesSocial(
+              repo: _social,
+              estado: e,
+              alAbrir: abrirActividad,
+              alPistas: () async {
+                final cambio = await Navigator.of(context).push<bool>(
+                  MaterialPageRoute(
+                    builder: (_) => PistasScreen(repo: _social, inicial: e.perfil),
+                  ),
+                );
+                if (cambio == true) _cargar();
+              },
+            ),
           ),
+          // Quiénes organizan y los grupos de WhatsApp, al final y plegado
+          // (antes en el botón «?» de la barra; Victor, 2026-12-05).
+          if (e.aCargo.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: SeccionDesplegable(
+                titulo: 'Organizan',
+                cantidad: e.aCargo.length,
+                hijo: SinMarcoSocial(
+                  child: ACargoTarjeta(
+                    personas: e.aCargo,
+                    redes: _redes,
+                    grupos: _grupos,
+                    alTocarPersona: e.organiza && e.editable?['misPermisos'] is! List ? (u) => _rolDe(e, u) : null,
+                    alEditar: e.organiza && e.editable?['misPermisos'] is! List ? _editarResponsables : null,
+                  ),
+                ),
+              ),
+            ),
         ],
       );
     }
