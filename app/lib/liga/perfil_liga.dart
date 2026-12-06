@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/banner_ayuda.dart';
 import '../core/config_liga.dart';
+import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'crear_liga_widgets.dart';
@@ -246,7 +247,7 @@ class _PerfilLigaScreenState extends State<PerfilLigaScreen> {
         child: AnimatedSwitcher(
           duration: duracionAsistente,
           child: _cargando
-              ? const Center(child: CircularProgressIndicator())
+              ? const Esqueleto(arriba: 8)
               : ListView(
                   key: const ValueKey('l'),
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),

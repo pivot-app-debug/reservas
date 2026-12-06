@@ -1546,7 +1546,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
           titulo: 'Liga',
           texto: () {
             final l = [
-              'Comunicación',
+              'Comunidad',
               'Inventario',
               if (repo.sesion.tieneArea('finanzas') && FuncionesLiga.finanzas(repo.sesion)) 'Finanzas',
               if (_esAdmin) 'los Ajustes de la liga',

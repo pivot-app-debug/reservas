@@ -2,6 +2,8 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../finanzas/tesoreria_repo.dart' show TesoreriaRepo, plata;
 import '../core/atajos_color.dart';
+import 'inventario_modelos.dart' show InventarioRepo;
+import '../liga/perfil_liga.dart' show PerfilLigaScreen;
 import '../core/navegacion.dart';
 import '../core/deporte.dart';
 
@@ -22,7 +24,7 @@ import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
 import '../coach/coach_screen.dart' show CoachScreen, CoachesScreen;
 import '../eventos/eventos_repo.dart';
 import '../finanzas/tesoreria_screen.dart';
-import '../pivots/categorias_screen.dart' show VerEquipoScreen;
+import '../pivots/categorias_screen.dart' show CategoriasScreen, VerEquipoScreen;
 import '../pivots/ajustes_liga_screen.dart' show AjustesLigaScreen;
 import '../pivots/archivadas_screen.dart' show ArchivadasScreen;
 import '../pivots/pivots_screen.dart' show PivotsScreen;
@@ -79,7 +81,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
 
   static String _nombreLiga(PestanaLiga x) => switch (x) {
     PestanaLiga.comunidad => 'Equipos',
-    PestanaLiga.redes => 'Comunicación',
+    PestanaLiga.redes => 'Comunidad',
     PestanaLiga.inventario => 'Inventario',
     PestanaLiga.finanzas => 'Finanzas',
     PestanaLiga.miLiga => 'Ajustes de la liga',
@@ -144,15 +146,24 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       detalle: 'Cuota, puntos, equipos y premios',
       alTocar: () => SubAjustes.abrir(context, ReglasLigaScreen(sesion: repo.sesion)),
     ),
-    // Ajustes de la liga como una mini sección más (Victor, 2026-12-05).
-    if (_pivot)
+    // Para Pivots: Equipos y puntos y Perfil de la liga. Ajustes de la liga
+    // se abre tocando el título del desplegable (Victor, 2026-12-05).
+    if (_pivot) ...[
       AtajoColor(
-        icono: Icons.settings_rounded,
+        icono: Icons.groups_rounded,
         seccion: 'organizacion',
-        titulo: 'Ajustes de la liga',
-        detalle: 'Datos, pagos, equipos y permisos',
-        alTocar: () => _abrirAtajo(PestanaLiga.miLiga),
+        titulo: 'Equipos y puntos',
+        detalle: 'Equipos, enlaces y personal',
+        alTocar: () => SubAjustes.abrir(context, CategoriasScreen(sesion: repo.sesion)),
       ),
+      AtajoColor(
+        icono: Icons.quiz_outlined,
+        seccion: 'organizacion',
+        titulo: 'Perfil de la liga',
+        detalle: 'Preguntas que ajustan Pivot',
+        alTocar: () => SubAjustes.abrir(context, PerfilLigaScreen(sesion: repo.sesion)),
+      ),
+    ],
   ];
 
   void _abrirAtajo(PestanaLiga x) {
@@ -175,6 +186,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   /// Sección abierta del acordeón; null = la tuya (o la primera con gente).
   String? _abierto;
 
+  /// Regla de préstamo de la liga (para la tarjeta de tu equipamiento).
+  String? _reglaPrestamo;
+
   /// Clave del desplegable «Más sobre la liga».
   static const _kLiga = '__liga';
 
@@ -188,6 +202,15 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     super.initState();
     repo.cargar(forzar: repo.personas != null); // al abrir, siempre al día
     _cargarAtajos();
+    if (!_pivot) {
+      final inv = InventarioRepo(repo.sesion);
+      inv
+          .cargar()
+          .then((_) {
+            if (mounted) setState(() => _reglaPrestamo = inv.reglaPrestamo);
+          })
+          .catchError((_) {});
+    }
     Navegacion.pestanaActual.addListener(_tour);
     _reloj = Timer.periodic(const Duration(seconds: 4), (_) {
       if (!_scrolleando && mounted) _tick.value++;
@@ -426,6 +449,19 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                 ),
               ],
             ),
+          // Tu equipamiento y «Solicitar equipamiento de emergencia», arriba de
+          // todo para que siempre se vea (Victor, 2026-12-05).
+          if (!repo.hayFiltros && !_pivot && repo.sesion.datos.isNotEmpty && _reglaPrestamo != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: TuEquipamiento(
+                  sesion: repo.sesion,
+                  regla: _reglaPrestamo!,
+                  alPedir: () => SubAjustes.abrir(context, InventarioScreen(sesion: repo.sesion, pedirAlAbrir: true)),
+                ),
+              ),
+            ),
           if (repo.hayFiltros) SliverToBoxAdapter(child: _filtrosActivos(p)),
           // Cosas para llevar hoy o mañana, para Pivots (Victor, 2026-11-22).
           if (!repo.hayFiltros && _pivot && EventosRepo.actual != null)
@@ -594,7 +630,12 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                   if (!abierta) {
                     setState(() => _abierto = titulo);
                   } else if (titulo == _kLiga) {
-                    setState(() => _abierto = null);
+                    // Abierto: el título lleva a Ajustes de la liga (Pivots) o lo cierra.
+                    if (_pivot) {
+                      _abrirAtajo(PestanaLiga.miLiga);
+                    } else {
+                      setState(() => _abierto = null);
+                    }
                   } else if (_seEntra(titulo)) {
                     _entrar(titulo);
                   }
@@ -629,11 +670,11 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                         ),
                         // Abierta: ícono de la acción (gestionar, archivadas o ver).
                         child: Icon(
-                          abierta && _seEntra(titulo)
+                          abierta && (_seEntra(titulo) || (titulo == _kLiga && _pivot))
                               ? (_pivot ? (titulo == 'Inactivxs' ? Icons.inventory_2_outlined : Icons.tune_rounded) : Icons.chevron_right_rounded)
                               : (abierta ? Icons.expand_less_rounded : Icons.expand_more_rounded),
-                          key: ValueKey('${abierta && _seEntra(titulo)}-$abierta'),
-                          color: abierta && _seEntra(titulo) ? p.marcaTexto : p.textoSecundario,
+                          key: ValueKey('${abierta && (_seEntra(titulo) || (titulo == _kLiga && _pivot))}-$abierta'),
+                          color: abierta && (_seEntra(titulo) || (titulo == _kLiga && _pivot)) ? p.marcaTexto : p.textoSecundario,
                         ),
                       ),
                     ],

@@ -236,17 +236,8 @@ class _FichaState extends State<_Ficha> {
                 // Un solo botón que abre la subsección (QA 2026-11-27).
                 KeyedSubtree(
                   key: _kPivot,
-                  child: GrupoAjustes(
-                    filas: [
-                      FilaAjuste(
-                        icono: Icons.admin_panel_settings_outlined,
-                        seccion: 'organizacion',
-                        titulo: 'Funciones de Pivot',
-                        valor: 'Equipo, estado, pagos, permisos y más',
-                        alTocar: () => SubAjustes.abrir<void>(context, _FuncionesPivotScreen(repo: repo, username: p.username)),
-                      ),
-                    ],
-                  ),
+                  // Desplegable en la misma ficha (Victor, 2026-12-05).
+                  child: _FuncionesPivotPlegable(repo: repo, p: p),
                 ),
               ],
             ],
@@ -316,30 +307,6 @@ class _Accion extends StatelessWidget {
 
 /// Sección de administración (solo admins; web `_eqAdminBloqueHtml()`).
 /// Subsección con las funciones de Pivot de una persona; se actualiza sola
-/// cuando cambia algo (equipo, estado…).
-class _FuncionesPivotScreen extends StatelessWidget {
-  const _FuncionesPivotScreen({required this.repo, required this.username});
-  final EquipoRepo repo;
-  final String username;
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: repo,
-    builder: (context, _) {
-      final p = repo.persona(username);
-      return Scaffold(
-        appBar: AppBar(title: Text(p == null ? 'Funciones de Pivot' : 'Funciones de Pivot · ${p.nombreMostrar}')),
-        body: p == null
-            ? const SizedBox.shrink()
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                children: [_Administracion(repo: repo, p: p)],
-              ),
-      );
-    },
-  );
-}
-
 class _Administracion extends StatefulWidget {
   const _Administracion({required this.repo, required this.p});
   final EquipoRepo repo;
@@ -1116,6 +1083,73 @@ class _NoPagaMesScreen extends StatelessWidget {
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+/// «Funciones de Pivot» como desplegable dentro de la ficha (Victor, 2026-12-05).
+class _FuncionesPivotPlegable extends StatefulWidget {
+  const _FuncionesPivotPlegable({required this.repo, required this.p});
+  final EquipoRepo repo;
+  final Integrante p;
+
+  @override
+  State<_FuncionesPivotPlegable> createState() => _FuncionesPivotPlegableState();
+}
+
+class _FuncionesPivotPlegableState extends State<_FuncionesPivotPlegable> {
+  bool _abierto = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pivot;
+    return Material(
+      color: pal.tarjeta,
+      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: () => setState(() => _abierto = !_abierto),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Funciones de Pivot',
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: pal.texto),
+                        ),
+                        Text('Equipo, estado, pagos, permisos y más', style: TextStyle(fontSize: 13, color: pal.textoSecundario)),
+                      ],
+                    ),
+                  ),
+                  AnimatedRotation(
+                    turns: _abierto ? 0.5 : 0,
+                    duration: Movimiento.medio,
+                    child: Icon(Icons.expand_more_rounded, color: pal.textoSecundario),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          AnimatedSize(
+            duration: Movimiento.medio,
+            curve: Movimiento.curva,
+            alignment: Alignment.topCenter,
+            child: _abierto
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                    child: _Administracion(repo: widget.repo, p: widget.p),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+        ],
       ),
     );
   }

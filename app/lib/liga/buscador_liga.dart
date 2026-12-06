@@ -82,7 +82,7 @@ class BuscadorLiga {
   BuscadorLiga._();
 
   static const titulos = {
-    AccesoLiga.comunicacion: ('Comunicación', 'Grupos, redes y enlaces de la liga'),
+    AccesoLiga.comunicacion: ('Comunidad', 'Grupos, redes y enlaces de la liga'),
     AccesoLiga.inventario: ('Inventario', 'Equipamiento de la liga y préstamos'),
     AccesoLiga.tuEquipamiento: ('Tu equipamiento', 'Cambia tu talla o lo que usas de la liga'),
     AccesoLiga.emergencia: ('Equipamiento de emergencia', 'Pide equipamiento de la liga si el tuyo no está disponible'),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../ajustes/componentes.dart' show SubAjustes;
 import '../core/api.dart';
 import '../core/banner_ayuda.dart';
+import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'reglas_screen.dart';
@@ -204,27 +205,28 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
         child: AnimatedSwitcher(
           duration: Movimiento.medio,
           child: l == null
-              ? Center(
-                  key: const ValueKey('c'),
-                  child: _error == null
-                      ? const CircularProgressIndicator()
-                      : Padding(
+              ? (_error == null
+                    // Skeleton en vez de la rueda de carga (Victor, 2026-12-05).
+                    ? const Esqueleto(key: ValueKey('c'), arriba: 8)
+                    : Center(
+                        key: const ValueKey('e'),
+                        child: Padding(
                           padding: const EdgeInsets.all(24),
                           child: Text(_error!, textAlign: TextAlign.center),
                         ),
-                )
+                      ))
               : RefreshIndicator(
                   key: const ValueKey('l'),
                   onRefresh: _cargar,
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                     children: [
-                      BannerAyuda(
-                        titulo: _gestiona ? 'Así funciona tu liga' : '¿Qué reglas tiene la liga?',
-                        texto: _gestiona
-                            ? 'Cada tarjeta dice la regla, cómo está la liga hoy y cómo le afecta a cada persona. Toca una para ver el detalle o cambiarla.'
-                            : 'Cada tarjeta dice la regla y cómo te afecta. Toca una para ver tu caso.',
-                      ),
+                      // «Así funciona tu liga» se quitó para Pivots: no agregaba (Victor, 2026-12-05).
+                      if (!_gestiona)
+                        const BannerAyuda(
+                          titulo: '¿Qué reglas tiene la liga?',
+                          texto: 'Cada tarjeta dice la regla y cómo te afecta. Toca una para ver tu caso.',
+                        ),
                       // Buscador de reglas (Victor, 2026-12-04): «cuota», «ponerse al día»…
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),

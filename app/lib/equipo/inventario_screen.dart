@@ -30,8 +30,11 @@ import '../core/movimiento.dart';
 /// (temporal con recordatorio cada 7 días o permanente) y pedidos para usar
 /// equipamiento. Pivots crean listas y registran; todos ven y avisan.
 class InventarioScreen extends StatefulWidget {
-  const InventarioScreen({super.key, required this.sesion, this.embebida = false});
+  const InventarioScreen({super.key, required this.sesion, this.embebida = false, this.pedirAlAbrir = false});
   final Sesion sesion;
+
+  /// Desde la tarjeta de Liga: abre directo «Pedir equipamiento».
+  final bool pedirAlAbrir;
 
   /// Dentro de la pestaña Inventario de Liga: sin barra propia.
   final bool embebida;
@@ -42,6 +45,7 @@ class InventarioScreen extends StatefulWidget {
 
 class _InventarioScreenState extends State<InventarioScreen> {
   late final InventarioRepo repo = InventarioRepo(widget.sesion);
+  bool _pedidoHecho = false;
   bool _cargado = false;
   String? _error;
   bool _guardando = false;
@@ -67,6 +71,12 @@ class _InventarioScreenState extends State<InventarioScreen> {
         _error = null;
         _reservas = res.whereType<Map<String, dynamic>>().toList();
       });
+      if (widget.pedirAlAbrir && !_pedidoHecho) {
+        _pedidoHecho = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _prestamo(ModoPrestamo.uso);
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _error = e is ApiException ? e.message : 'No se pudo cargar. Revisa tu conexión.');
     }
@@ -324,7 +334,7 @@ class _InventarioScreenState extends State<InventarioScreen> {
             // Una sola tarjeta según la persona (Victor, 2026-11-14): sin
             // equipamiento propio, "Tu equipamiento" (talla y protecciones);
             // con equipamiento propio, la roja de emergencia.
-            if (widget.sesion.datos.isNotEmpty) _TuEquipamiento(sesion: widget.sesion, regla: repo.reglaPrestamo, alPedir: () => _prestamo(ModoPrestamo.uso)),
+            // La tarjeta de tu equipamiento ahora está arriba de todo en Liga (Victor, 2026-12-05).
             for (final e in seccionesInventario.entries)
               if (repo.listas.any((l) => l.seccion == e.key)) ...[
                 Padding(
@@ -1044,8 +1054,10 @@ bool tieneEquipoPropio(Map<String, dynamic> d) {
   return '${d['necesitaPatines'] ?? ''}' != 'Sí' && (pro.isEmpty || pro == 'No');
 }
 
-class _TuEquipamiento extends StatelessWidget {
-  const _TuEquipamiento({required this.sesion, required this.regla, required this.alPedir});
+/// Tu equipamiento y «Solicitar equipamiento de emergencia»: arriba de todo en
+/// Liga, para que se vea siempre (Victor, 2026-12-05).
+class TuEquipamiento extends StatelessWidget {
+  const TuEquipamiento({super.key, required this.sesion, required this.regla, required this.alPedir});
   final Sesion sesion;
   final String regla;
   final VoidCallback alPedir;

@@ -26,7 +26,6 @@ import 'salud_liga_screen.dart';
 import 'categorias_screen.dart';
 import 'pivots_screen.dart';
 import '../liga/perfil_liga.dart';
-import 'reglas_liga_screen.dart';
 
 /// Mi perfil → Ajustes de la liga (solo Pivots, Victor 2026-11-13): un solo
 /// lugar para lo que configura la liga. Los roles se editan desde la hoja de
@@ -259,44 +258,9 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                 // Liga → Equipos y Comunicación (Victor, QA 2026-11-26); el
                 // buscador de arriba sigue llevando a cada uno.
                 // Equipos y puntos visible de nuevo: ahí se crean equipos (Victor, 2026-11-28).
-                if (_pivot) ...[
-                  _titulo(context, 'EQUIPOS'),
-                  GrupoAjustes(
-                    filas: [
-                      FilaAjuste(
-                        icono: Icons.groups_rounded,
-                        seccion: 'organizacion',
-                        titulo: 'Equipos y puntos',
-                        valor: 'Crear equipos, enlaces de invitación y Personal de liga',
-                        alTocar: () => _abrir(CategoriasScreen(sesion: sesion)),
-                      ),
-                    ],
-                  ),
-                ],
+                // Equipos y puntos, Reglas y Perfil de la liga pasaron a Liga ›
+                // «Más sobre la liga» (Victor, 2026-12-05).
                 _titulo(context, 'FUNCIONES DE LA LIGA'),
-                // Cuestionario del perfil de la liga (Victor, 2026-12-04).
-                if (_pivot)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: GrupoAjustes(
-                      filas: [
-                        FilaAjuste(
-                          icono: Icons.rule_rounded,
-                          seccion: 'organizacion',
-                          titulo: 'Reglas de la liga',
-                          valor: 'Cómo está cada regla y a quién afecta',
-                          alTocar: () => _abrir(ReglasLigaScreen(sesion: sesion)),
-                        ),
-                        FilaAjuste(
-                          icono: Icons.quiz_outlined,
-                          seccion: 'organizacion',
-                          titulo: 'Perfil de la liga',
-                          valor: 'Preguntas que ajustan Pivot a tu liga',
-                          alTocar: () => _abrir(PerfilLigaScreen(sesion: sesion)),
-                        ),
-                      ],
-                    ),
-                  ),
                 GrupoHerramientasLiga(sesion: sesion),
                 _titulo(context, 'DATOS DE LA LIGA'),
                 GrupoAjustes(

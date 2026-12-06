@@ -38,7 +38,7 @@ const entradasLiga = [
     'reglas cobros asistencia puntos equipamiento privacidad',
     dentro: 'reglas',
   ),
-  EntradaAjuste('avisos', 'Avisos al equipo', 'Liga › Comunicación', 'notificaciones mensaje enviar programar push anuncio quién recibe', dentro: 'avisos'),
+  EntradaAjuste('avisos', 'Avisos al equipo', 'Liga › Comunidad', 'notificaciones mensaje enviar programar push anuncio quién recibe', dentro: 'avisos'),
   EntradaAjuste(
     'archivadas',
     'Personas archivadas',
