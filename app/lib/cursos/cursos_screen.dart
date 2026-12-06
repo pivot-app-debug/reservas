@@ -540,9 +540,14 @@ class _CursosScreenState extends State<CursosScreen> {
           _reanudado = true;
           WidgetsBinding.instance.addPostFrameCallback((_) async {
             if (!mounted) return;
-            final c = _cursos?.where((x) => x.id == d).firstOrNull;
+            final editar = d.startsWith('editar:');
+            final id = editar ? d.substring(7) : d;
+            final c = _cursos?.where((x) => x.id == id).firstOrNull;
             if (d == 'nuevo') {
               await _editar();
+            } else if (editar && c != null) {
+              // Editar directo desde Contenidos (Victor, 2026-12-06).
+              await _editar(c);
             } else if (c != null) {
               await _abrir(c);
             }

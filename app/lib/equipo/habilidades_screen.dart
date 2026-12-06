@@ -64,10 +64,23 @@ class _HabilidadesEquipoScreenState extends State<HabilidadesEquipoScreen> {
 }
 
 class _ListaHabilidades extends StatefulWidget {
-  const _ListaHabilidades({super.key, required this.sesion});
+  const _ListaHabilidades({super.key, required this.sesion, this.embebida = false});
   final Sesion sesion;
+
+  /// Dentro del desplegable Habilidades de Contenidos (Victor, 2026-12-06).
+  final bool embebida;
   @override
   State<_ListaHabilidades> createState() => _ListaHabilidadesState();
+}
+
+/// Habilidades con sus grupos, para agregar, editar y ordenar ahí mismo, sin
+/// entrar a otra pantalla (Victor, 2026-12-06).
+class HabilidadesEnLinea extends StatelessWidget {
+  const HabilidadesEnLinea({super.key, required this.sesion});
+  final Sesion sesion;
+
+  @override
+  Widget build(BuildContext context) => _ListaHabilidades(sesion: sesion, embebida: true);
 }
 
 class _ListaHabilidadesState extends State<_ListaHabilidades> {
@@ -536,23 +549,23 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     }
 
     // Sin texto de introducción ni botones de guardar: se escribe y listo (Victor, 2026-12-05).
-    return ListView(
-      padding: EdgeInsets.fromLTRB(16, altoBarra(context) + 8, 16, 96 + MediaQuery.paddingOf(context).bottom),
-      children: [
-        for (final (i, nv) in niveles.indexed) nivelCard(i, nv),
-        AnimatedSize(
-          duration: Movimiento.corto,
-          curve: Movimiento.curva,
-          child: _escribiendo == 'nivel'
-              ? Material(
-                  color: p.tarjeta,
-                  borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                  child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4), child: _campoRapido('Nombre del grupo')),
-                )
-              : _botonAnadir('Añadir grupo', () => _escribir('nivel')),
-        ),
-      ],
-    );
+    Widget lista(List<Widget> hijos) => widget.embebida
+        ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: hijos)
+        : ListView(padding: EdgeInsets.fromLTRB(16, altoBarra(context) + 8, 16, 96 + MediaQuery.paddingOf(context).bottom), children: hijos);
+    return lista([
+      for (final (i, nv) in niveles.indexed) nivelCard(i, nv),
+      AnimatedSize(
+        duration: Movimiento.corto,
+        curve: Movimiento.curva,
+        child: _escribiendo == 'nivel'
+            ? Material(
+                color: p.tarjeta,
+                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4), child: _campoRapido('Nombre del grupo')),
+              )
+            : _botonAnadir('Añadir grupo', () => _escribir('nivel')),
+      ),
+    ]);
   }
 }
 

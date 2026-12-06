@@ -7666,6 +7666,13 @@ async function coachPruebas(params: Record<string, any>): Promise<Record<string,
     });
   } else if (accion === 'borrarMarca') {
     await supabase.from('coach_marcas').delete().eq('id', String(params.id ?? '')).eq('coach', c.user);
+  } else if (accion === 'borrar') {
+    // Borrar una prueba (Victor, 2026-12-06): si ya tiene resultados, se deja
+    // de usar para no perderlos; si no, se borra.
+    const id = String(params.id ?? '');
+    const { count } = await supabase.from('coach_marcas').select('id', { count: 'exact', head: true }).eq('prueba_id', id);
+    if ((count ?? 0) > 0) await supabase.from('coach_pruebas').update({ activa: false }).eq('id', id);
+    else await supabase.from('coach_pruebas').delete().eq('id', id);
   }
   const { data } = await supabase.from('coach_pruebas').select('*').order('created_at');
   return {

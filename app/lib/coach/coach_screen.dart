@@ -570,7 +570,14 @@ class _CoachScreenState extends State<CoachScreen> {
   /// Habilidades en Contenidos (Victor, 2026-12-05): una tarjeta con el
   /// resumen (cuántas, en qué grupos) que abre la lista, sin un ícono por
   /// habilidad, y la explicación desplegable.
-  List<Widget> _habilidades(BuildContext context) {
+  List<Widget> _habilidades(BuildContext context) => [
+    // Los grupos y sus habilidades aquí mismo, sin subsección (Victor, 2026-12-06).
+    if (_puedeGestionarHabilidades) HabilidadesEnLinea(sesion: s) else ..._habilidadesResumen(context),
+  ];
+
+  bool get _puedeGestionarHabilidades => s.esCoach || s.esAdmin;
+
+  List<Widget> _habilidadesResumen(BuildContext context) {
     final habs = [for (final x in (_d?['habilidades'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
     final grupos = <String>[];
     for (final h in habs) {
@@ -879,70 +886,7 @@ class _CoachScreenState extends State<CoachScreen> {
   /// Pruebas en Contenidos (Victor, 2026-12-05): tarjeta resumen y explicación.
   /// Pruebas en Contenidos (Victor, 2026-12-05): las últimas 5 se empiezan
   /// desde aquí mismo; «Ver todas» abre la lista completa.
-  List<Widget> _pruebas(BuildContext context) {
-    final p = context.pivot;
-    final todas = _pruebasL ?? [for (final x in (_d?['pruebas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
-    final activas = todas.where((x) => x['activa'] != false).toList().reversed.toList();
-    void verTodas() => _abrir(PruebasCoachScreen(sesion: s, jugadorxs: _jugadorxs));
-    void crear() => _abrir(PruebasCoachScreen(sesion: s, jugadorxs: _jugadorxs, nueva: true));
-    if (activas.isEmpty) {
-      return [
-        TarjetaCrear(
-          icono: Icons.timer_rounded,
-          seccion: 'entrenamientos',
-          titulo: 'Todavía no hay pruebas',
-          texto: 'Crea una para medir el progreso: vueltas, tiempos o lo que quieras.',
-          boton: 'Crear una prueba',
-          alTocar: crear,
-        ),
-      ];
-    }
-    return [
-      Material(
-        color: p.tarjeta,
-        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          children: [
-            for (final (i, x) in activas.take(5).indexed) ...[
-              if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: p.suave),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${x['nombre'] ?? ''}',
-                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.texto),
-                          ),
-                          Text(
-                            [
-                              'En ${x['unidad'] ?? ''}',
-                              (x['personas'] as List? ?? const []).isEmpty ? 'todo el equipo' : '${(x['personas'] as List).length} personas',
-                            ].join(' · '),
-                            style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
-                          ),
-                        ],
-                      ),
-                    ),
-                    BotonEmpezarPrueba(sesion: s, prueba: x, jugadorxs: _jugadorxs, alTerminar: _cargar),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-      Align(
-        alignment: Alignment.centerRight,
-        child: TextButton(onPressed: verTodas, child: Text(activas.length > 5 ? 'Ver todas (${activas.length})' : 'Editar pruebas')),
-      ),
-      BotonCrear(texto: 'Crear una prueba', alTocar: crear),
-    ];
-  }
+  List<Widget> _pruebas(BuildContext context) => [_PruebasCoach(sesion: s, jugadorxs: _jugadorxs, embebida: true, alCambiar: _cargar)];
 
   /// Herramientas, con nombres que dicen qué hacen (Victor, 2026-11-26).
   Widget _atajos(BuildContext context) {
@@ -2582,8 +2526,12 @@ class _TarjetaTema extends StatelessWidget {
 
 /// Pruebas del coach: crear, editar y a quién se le hacen.
 class _PruebasCoach extends StatefulWidget {
-  const _PruebasCoach({required this.sesion, required this.jugadorxs, this.nueva = false});
+  const _PruebasCoach({required this.sesion, required this.jugadorxs, this.nueva = false, this.embebida = false, this.alCambiar});
   final Sesion sesion;
+
+  /// Dentro del desplegable Pruebas de Contenidos, sin subsección (Victor, 2026-12-06).
+  final bool embebida;
+  final VoidCallback? alCambiar;
   final bool nueva;
   final List<Map<String, dynamic>> jugadorxs;
   @override
@@ -2605,6 +2553,7 @@ class _PruebasCoachState extends State<_PruebasCoach> {
       final r = await widget.sesion.api.post('coachPruebas', q);
       if (r['exito'] == false) throw ApiException('${r['error']}');
       if (mounted) setState(() => _l = [for (final x in (r['pruebas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)]);
+      if (q['accion'] != 'listar') widget.alCambiar?.call();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorCoach(e))));
     }
@@ -2696,11 +2645,98 @@ class _PruebasCoachState extends State<_PruebasCoach> {
     });
   }
 
+  Future<void> _borrar(Map<String, dynamic> x) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text('¿Borrar ${x['nombre']}?'),
+        content: const Text('Si ya tiene resultados anotados, queda guardada pero deja de usarse.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Volver')),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Borrar')),
+        ],
+      ),
+    );
+    if (ok == true) await _llamar({'accion': 'borrar', 'id': x['id']});
+  }
+
+  Future<void> _opciones(Map<String, dynamic> x) async {
+    final op = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (h) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('Editar'), onTap: () => Navigator.pop(h, 'editar')),
+            ListTile(leading: const Icon(Icons.delete_outline_rounded), title: const Text('Borrar'), onTap: () => Navigator.pop(h, 'borrar')),
+          ],
+        ),
+      ),
+    );
+    if (op == 'editar') await _editar(x);
+    if (op == 'borrar') await _borrar(x);
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
     final l = _l;
     if (l == null) return const EsqueletoFilas();
+    if (widget.embebida) {
+      // Todas las pruebas aquí mismo, con tres puntos para editar o borrar (Victor, 2026-12-06).
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (l.isEmpty)
+            TarjetaCrear(
+              icono: Icons.timer_rounded,
+              seccion: 'entrenamientos',
+              titulo: 'Todavía no hay pruebas',
+              texto: 'Crea una para medir el progreso: vueltas, tiempos o lo que quieras.',
+              boton: 'Crear una prueba',
+              alTocar: _editar,
+            )
+          else ...[
+            Material(
+              color: p.tarjeta,
+              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  for (final (i, x) in l.reversed.indexed) ...[
+                    if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: p.suave),
+                    ListTile(
+                      contentPadding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+                      title: Text(
+                        '${x['nombre']}',
+                        style: TextStyle(fontWeight: FontWeight.w700, color: x['activa'] == false ? p.apagado : p.texto),
+                      ),
+                      subtitle: Text(
+                        [
+                          'En ${x['unidad']}',
+                          (x['personas'] as List? ?? const []).isEmpty ? 'todo el equipo' : '${(x['personas'] as List).length} personas',
+                          if (x['activa'] == false) 'sin usar',
+                        ].join(' · '),
+                        style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (x['activa'] != false) BotonEmpezarPrueba(sesion: widget.sesion, prueba: x, jugadorxs: widget.jugadorxs),
+                          IconButton(tooltip: 'Opciones', icon: const Icon(Icons.more_vert_rounded), onPressed: () => _opciones(x)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            BotonCrear(texto: 'Crear una prueba', alTocar: _editar),
+          ],
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

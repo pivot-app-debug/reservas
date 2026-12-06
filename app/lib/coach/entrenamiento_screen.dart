@@ -155,6 +155,45 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
   void _abrirProgreso() => SubAjustes.abrir<void>(context, FichaDeportivaScreen(sesion: s)).then((_) => _cargar());
 
   /// Curso nuevo o el detalle de uno, sin pasar por la lista de Cursos.
+  Future<void> _opcionesCurso(Map<String, dynamic> c) async {
+    final op = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (h) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('Editar'), onTap: () => Navigator.pop(h, 'editar')),
+            ListTile(
+              leading: const Icon(Icons.flag_outlined),
+              title: const Text('Terminar el curso'),
+              subtitle: const Text('Deja de verse para inscribirse; lo pagado y las notas quedan.'),
+              onTap: () => Navigator.pop(h, 'terminar'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || op == null) return;
+    if (op == 'editar') return _directo('editar:${c['id']}');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text('¿Terminar ${c['nombre'] ?? 'el curso'}?'),
+        content: const Text('Deja de aparecer para inscribirse. Lo pagado, las inscripciones y las notas no se borran.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Volver')),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Terminar')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await s.api.post('adminCursos', {'adminToken': s.adminToken, 'accion': 'estado', 'id': c['id'], 'estado': 'terminado'});
+    } catch (_) {}
+    _cargar();
+  }
+
   void _directo(String que) {
     if (_cursos.nuevos) {
       marcarCursosVistos(_cursos.ids);
@@ -240,6 +279,31 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
                 leading: Icon(Icons.school_outlined, color: p.marcaTexto),
                 title: const Text('No hay cursos abiertos ahora'),
                 subtitle: const Text('Cuando abran uno para ti, aparece aquí.'),
+              ),
+            )
+          // Pivots: todos los cursos aquí mismo, con tres puntos para editar o
+          // terminar, y Crear un curso abajo (Victor, 2026-12-06).
+          else if (s.esAdmin)
+            Material(
+              color: p.tarjeta,
+              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  for (final (i, c) in l.indexed) ...[
+                    if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: p.suave),
+                    ListTile(
+                      contentPadding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+                      onTap: () => _directo('${c['id']}'),
+                      title: Text(
+                        '${c['nombre'] ?? 'Curso'}',
+                        style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                      ),
+                      subtitle: Text(detalle(c), style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+                      trailing: IconButton(tooltip: 'Opciones', icon: const Icon(Icons.more_vert_rounded), onPressed: () => _opcionesCurso(c)),
+                    ),
+                  ],
+                ],
               ),
             )
           else
