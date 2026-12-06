@@ -587,3 +587,103 @@ class TarjetaUltimo extends StatelessWidget {
     );
   }
 }
+
+/// Cursos de la persona en Mi progreso (Victor, 2026-12-06): cada curso con
+/// su resultado. Sin cursos, no se muestra nada.
+class CursosDePersona extends StatefulWidget {
+  const CursosDePersona({super.key, required this.sesion, this.username});
+  final Sesion sesion;
+
+  /// Null: los míos.
+  final String? username;
+
+  @override
+  State<CursosDePersona> createState() => _CursosDePersonaState();
+}
+
+class _CursosDePersonaState extends State<CursosDePersona> {
+  List<Map<String, dynamic>> _cursos = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _cargar();
+  }
+
+  Future<void> _cargar() async {
+    try {
+      final r = await widget.sesion.api.post('cursosDePersona', {
+        if (widget.username != null) 'username': widget.username,
+        if (widget.username != null) 'adminToken': widget.sesion.adminToken,
+      });
+      if (!mounted || r['exito'] == false) return;
+      setState(() => _cursos = [for (final x in (r['cursos'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)]);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final (degradado, sobre) = PivotPaleta.seccion('entrenamientos', Theme.of(context).brightness);
+    return AnimatedSize(
+      duration: Movimiento.medio,
+      curve: Movimiento.curva,
+      alignment: Alignment.topCenter,
+      child: _cursos.isEmpty
+          ? const SizedBox(width: double.infinity)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final c in _cursos)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Material(
+                      color: p.tarjeta,
+                      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip + 2)),
+                              child: Icon(c['resultado'] == 'aprobado' ? Icons.workspace_premium_rounded : Icons.school_rounded, color: sobre),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(switch (c['resultado']) {
+                                    'aprobado' => 'Curso aprobado',
+                                    'no_aprobado' => 'Curso terminado',
+                                    _ => c['terminado'] == true ? 'Curso terminado' : 'Curso en marcha',
+                                  }, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.marcaTexto)),
+                                  Text(
+                                    '${c['nombre']}',
+                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+                                  ),
+                                  Text(
+                                    [
+                                      if (c['resultado'] == 'aprobado' && c['equipo'] != null) 'Pasaste a ${c['equipo']}',
+                                      if (c['resultado'] == 'aprobado' && c['equipo'] == null) 'Aprobaste la evaluación final',
+                                      if (c['resultado'] == 'no_aprobado') 'Sin aprobar la evaluación final esta vez',
+                                      if (c['hasta'] != null && DateTime.tryParse('${c['hasta']}') != null)
+                                        (c['terminado'] == true ? 'Terminó el ' : 'Termina el ') + Fechas.corta(DateTime.parse('${c['hasta']}')),
+                                    ].join(' · '),
+                                    style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+    );
+  }
+}

@@ -1744,6 +1744,8 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                         ..._filasNivel(context, habs, n.clave, logros),
                       ],
                   _ProgresoFicha(d: d, puedeEditar: _puedeEditar, alMarca: (pr) => _nuevaMarca(pr)),
+                  // Resultados de cursos (Victor, 2026-12-06).
+                  CursosDePersona(sesion: s, username: widget.username),
                   // Sin notas no se muestra nada; con notas, la última en una tarjeta
                   // que abre el historial (Victor, 2026-12-06).
                   if (notas.isNotEmpty) ...[
