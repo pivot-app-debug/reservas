@@ -24,7 +24,7 @@ import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
 import '../coach/coach_screen.dart' show CoachScreen, CoachesScreen;
 import '../eventos/eventos_repo.dart';
 import '../finanzas/tesoreria_screen.dart';
-import '../pivots/categorias_screen.dart' show CategoriasScreen, VerEquipoScreen;
+import '../pivots/categorias_screen.dart' show CategoriasScreen, LogoEquipo, VerEquipoScreen, textoRequisitosEquipo;
 import '../pivots/ajustes_liga_screen.dart' show AjustesLigaScreen;
 import '../pivots/archivadas_screen.dart' show ArchivadasScreen;
 import '../pivots/pivots_screen.dart' show PivotsScreen;
@@ -202,6 +202,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     super.initState();
     repo.cargar(forzar: repo.personas != null); // al abrir, siempre al día
     _cargarAtajos();
+    _cargarTiers();
     // Perfil de la liga sin responder: se recuerda de vez en cuando (2026-12-05).
     if (_pivot) {
       Future.delayed(const Duration(seconds: 2), () {
@@ -516,7 +517,11 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                   child: _Plegable(
                     abierto: g == abierto,
                     child: Column(
-                      children: [for (final x in grupos[g]!) g == 'Coaches' ? _filaCoach(context, p, x) : _fila(context, x, hoy), _accionesSeccion(g)],
+                      children: [
+                        if (_tiers[g] != null) _tarjetaEquipo(p, g, _tiers[g]!),
+                        for (final x in grupos[g]!) g == 'Coaches' ? _filaCoach(context, p, x) : _fila(context, x, hoy),
+                        _accionesSeccion(g),
+                      ],
                     ),
                   ),
                 ),
@@ -607,6 +612,58 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   /// de cada sección es el ícono del encabezado; «Crear equipo» vive en
   /// Equipos y puntos.
   Widget _accionesSeccion(String g) => const SizedBox(height: 8);
+
+  /// Equipos de la liga con sus requisitos, para la tarjeta de arriba de cada uno.
+  Map<String, Map<String, dynamic>> _tiers = {};
+
+  Future<void> _cargarTiers() async {
+    try {
+      final r = await repo.sesion.api.get('getEquipoPublico');
+      if (!mounted) return;
+      setState(
+        () => _tiers = {
+          for (final t in (r['tiers'] as List? ?? const []))
+            if (t is Map<String, dynamic>) '${t['nombre']}': t,
+        },
+      );
+    } catch (_) {}
+  }
+
+  /// Tarjeta arriba de cada equipo: logo, lo que pide y acceso al detalle
+  /// (Victor, 2026-12-05; reemplaza Equipos y puntos).
+  Widget _tarjetaEquipo(PivotPaleta p, String g, Map<String, dynamic> t) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+    child: Material(
+      color: p.suave,
+      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _entrar(g),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+          child: Row(
+            children: [
+              LogoEquipo(nombre: g, url: t['logo'] as String?),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Requisitos de $g',
+                      style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave),
+                    ),
+                    Text(textoRequisitosEquipo(t), style: TextStyle(fontSize: 13, height: 1.3, color: p.sobreSuave)),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: p.sobreSuave),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 
   /// Encabezado del acordeón: tarjeta con nombre, cantidad y flecha.
   /// Tocar la abierta no hace nada (siempre queda una abierta).

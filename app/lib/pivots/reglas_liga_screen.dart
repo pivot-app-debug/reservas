@@ -8,7 +8,7 @@ import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'reglas_screen.dart';
-import 'categorias_screen.dart' show HistorialAjustesScreen;
+import 'categorias_screen.dart' show CategoriasScreen, HistorialAjustesScreen;
 import '../eventos/anticipada_screen.dart';
 import '../eventos/eventos_repo.dart';
 import '../core/movimiento.dart';
@@ -106,6 +106,65 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
     } catch (e) {
       if (mounted) setState(() => _error = e is ApiException ? e.message : 'No se pudieron cargar las reglas. Revisa tu conexión.');
     }
+  }
+
+  /// Qué ajuste cambia cada tarjeta (fila de ReglasScreen que se resalta).
+  static const _ajustePorTarjeta = {
+    'cuota': 'vencimiento',
+    'clases': 'reservas',
+    'premios': 'puntoExtra',
+    'puntos': 'equipos',
+    'equipos': 'equipos',
+    'ausencias': 'estados',
+  };
+
+  /// Ajuste de una sugerencia, por lo que dice.
+  static String _ajusteDeSugerencia(String t) {
+    final x = t.toLowerCase();
+    if (x.contains('recargo') || x.contains('fecha límite') || x.contains('vencimiento')) return 'vencimiento';
+    if (x.contains('bienvenida') || x.contains('clase gratis')) return 'cupon';
+    if (x.contains('reserva') || x.contains('por clase') || x.contains('clases sueltas')) return 'reservas';
+    if (x.contains('recompensa') || x.contains('premio') || x.contains('a tiempo')) return 'puntoExtra';
+    if (x.contains('debe') || x.contains('deuda')) return 'deuda';
+    if (x.contains('tarde') || x.contains('tolerancia')) return 'tolerancia';
+    if (x.contains('sin cobro') || x.contains('vacaciones')) return 'sinCobro';
+    if (x.contains('equipo') || x.contains('puntos')) return 'equipos';
+    return '';
+  }
+
+  /// Abre el ajuste exacto resaltado; equipos y puntos van a cada equipo.
+  Future<void> _irAjuste(String clave) async {
+    if (clave == 'equipos') {
+      await SubAjustes.abrir<void>(context, CategoriasScreen(sesion: s));
+    } else {
+      await SubAjustes.abrir<void>(context, ReglasScreen(sesion: s, resaltar: clave.isEmpty ? null : clave));
+    }
+    _cargar();
+  }
+
+  /// FAB «Crear regla»: lo que se puede sumar como regla nueva.
+  Future<void> _crearRegla() async {
+    final op = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (h) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.emoji_events_outlined),
+              title: const Text('Una recompensa'),
+              subtitle: const Text('Puntos, clases o descuentos por asistir'),
+              onTap: () => Navigator.pop(h, 'puntoExtra'),
+            ),
+            ListTile(leading: const Icon(Icons.money_off_rounded), title: const Text('Meses o periodos sin cobro'), onTap: () => Navigator.pop(h, 'sinCobro')),
+            ListTile(leading: const Icon(Icons.category_outlined), title: const Text('Un tipo de evento'), onTap: () => Navigator.pop(h, 'tiposEvento')),
+            ListTile(leading: const Icon(Icons.groups_outlined), title: const Text('Requisitos de un equipo'), onTap: () => Navigator.pop(h, 'equipos')),
+          ],
+        ),
+      ),
+    );
+    if (op != null && mounted) await _irAjuste(op);
   }
 
   static IconData _icono(String id) => switch (id) {
@@ -233,7 +292,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
                                 child: Padding(
                                   padding: const EdgeInsets.only(top: 8),
                                   child: TextButton.icon(
-                                    onPressed: () => SubAjustes.abrir<void>(context, ReglasScreen(sesion: s)).then((_) => _cargar()),
+                                    // Lleva al ajuste exacto y lo resalta (Victor, 2026-12-05).
+                                    onPressed: () => _irAjuste(_ajustePorTarjeta[id] ?? ''),
                                     icon: const Icon(Icons.edit_outlined),
                                     label: const Text('Cambiar'),
                                   ),
@@ -254,6 +314,9 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
   Widget build(BuildContext context) {
     final l = _t;
     return Scaffold(
+      floatingActionButton: _gestiona && _t != null
+          ? FloatingActionButton.extended(onPressed: _crearRegla, icon: const Icon(Icons.add_rounded), label: const Text('Crear regla'))
+          : null,
       appBar: AppBar(title: const Text('Reglas de la liga')),
       body: SafeArea(
         child: AnimatedSwitcher(
@@ -364,7 +427,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
                                   icon: Icon(Icons.close_rounded, color: context.pivot.sobreSuave),
                                   onPressed: () => _descartar('${x['texto']}'),
                                 ),
-                                onTap: () => SubAjustes.abrir<void>(context, ReglasScreen(sesion: s)).then((_) => _cargar()),
+                                onTap: () => _irAjuste(_ajusteDeSugerencia('${x['texto']}')),
                               ),
                             ),
                           ),
@@ -385,6 +448,23 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> {
                               subtitle: const Text('Qué cambió en las reglas y en cada equipo, y quién lo hizo'),
                               trailing: const Icon(Icons.chevron_right_rounded),
                               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => HistorialAjustesScreen(sesion: s))),
+                            ),
+                          ),
+                        ),
+                      // Lo que no está en las tarjetas (reservas, deudas, privacidad…), en una lista.
+                      if (_gestiona && _busca.trim().isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10, bottom: 80),
+                          child: Material(
+                            color: context.pivot.tarjeta,
+                            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                            clipBehavior: Clip.antiAlias,
+                            child: ListTile(
+                              leading: Icon(Icons.tune_rounded, color: context.pivot.marcaTexto),
+                              title: const Text('Todos los ajustes de reglas'),
+                              subtitle: const Text('Reservas, estados, asistencia, deudas y privacidad'),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () => _irAjuste(''),
                             ),
                           ),
                         ),
