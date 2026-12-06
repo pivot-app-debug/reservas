@@ -88,7 +88,8 @@ class EnlaceComunidad {
 
   /// Nombre sugerido para la red reconocida.
   static String nombreSugerido(String red) => switch (red) {
-    'whatsapp' => 'Grupo de WhatsApp',
+    // Sin nombre genérico: que se ponga el del grupo (Victor, 2026-12-06).
+    'whatsapp' => '',
     'correo' => 'Correo de la liga',
     'web' => 'Sitio web',
     _ => (redes[red] ?? redes['otro']!).$1,
@@ -494,7 +495,7 @@ Future<EnlaceComunidad?> mostrarHojaEnlace(BuildContext context, {EnlaceComunida
                 controller: nombre,
                 textCapitalization: TextCapitalization.sentences,
                 onChanged: (_) => nombreTocado = true,
-                decoration: const InputDecoration(labelText: 'Nombre', hintText: 'Ej. Grupo del equipo'),
+                decoration: const InputDecoration(labelText: 'Nombre del grupo o la red', hintText: 'Ej. Quindes general'),
               ),
               const SizedBox(height: 14),
               Text('Red', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
@@ -529,7 +530,11 @@ Future<EnlaceComunidad?> mostrarHojaEnlace(BuildContext context, {EnlaceComunida
               FilledButton(
                 onPressed: () {
                   if (url.text.trim().isEmpty) return;
-                  final n = nombre.text.trim().isEmpty ? EnlaceComunidad.nombreSugerido(red) : nombre.text.trim();
+                  final n = nombre.text.trim().isNotEmpty
+                      ? nombre.text.trim()
+                      : (EnlaceComunidad.nombreSugerido(red).isNotEmpty
+                            ? EnlaceComunidad.nombreSugerido(red)
+                            : (EnlaceComunidad.redes[red] ?? EnlaceComunidad.redes['otro']!).$1);
                   final limpio = EnlaceComunidad.limpiar(url.text);
                   final enlace = red == 'whatsapp' ? EnlaceComunidad.normalizarWhatsapp(limpio) : limpio;
                   Navigator.of(hoja).pop(EnlaceComunidad(red, n, enlace));

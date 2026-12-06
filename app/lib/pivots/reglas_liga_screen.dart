@@ -127,14 +127,17 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     'cuota': 'vencimiento',
     'clases': 'reservas',
     'premios': 'puntoExtra',
-    'puntos': 'equipos',
-    'equipos': 'equipos',
+    'puntos': 'equipos:puntos por asistencia',
+    'equipos': 'equipos:qué pide',
     'ausencias': 'estados',
   };
 
   /// Equipos de la liga, para la pestaña Equipos (Victor, 2026-12-06).
   List<Map<String, dynamic>> _equipos = const [];
   late String? _equipoSel = widget.equipo;
+
+  /// Regla a marcar en la pestaña Equipos al venir desde Cambiar.
+  String? _resaltar;
   late final _pestanas = TabController(length: 2, vsync: this, initialIndex: widget.equipo == null ? 0 : 1);
   final _kMas = GlobalKey();
 
@@ -206,6 +209,37 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   /// montos de la cuota y de la clase, a Finanzas; lo de cada equipo, a la
   /// pestaña Equipos; el resto abre su editor. Ya no se pasa por la vista vieja.
   Future<void> _irAjuste(String clave) async {
+    // Lo de cada equipo (Victor, 2026-12-06): primero a qué equipo, después a esa regla.
+    if (clave.startsWith('equipos')) {
+      final nombres = [for (final e in _equipos) '${e['nombre']}'];
+      final eq = nombres.length <= 1
+          ? nombres.firstOrNull
+          : await showModalBottomSheet<String>(
+              context: context,
+              showDragHandle: true,
+              builder: (h) => SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+                      child: Text('¿A qué equipo se lo cambias?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    ),
+                    for (final n in nombres) ListTile(leading: const Icon(Icons.groups_outlined), title: Text(n), onTap: () => Navigator.pop(h, n)),
+                    const SizedBox(height: 8),
+                  ],
+                ),
+              ),
+            );
+      if (eq == null || !mounted) return;
+      final i = clave.indexOf(':');
+      setState(() {
+        _equipoSel = eq;
+        _resaltar = i < 0 ? null : clave.substring(i + 1);
+      });
+      _pestanas.animateTo(1);
+      return;
+    }
     final c = ConfigLiga.de(s);
     Future<void> abrir(Widget w) => SubAjustes.abrir<void>(context, w);
     Future<String?> elegir(List<(String, String, IconData)> ops) => showModalBottomSheet<String>(
@@ -245,8 +279,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         await abrir(EstadosScreen(config: c));
       case 'tiposEvento':
         await abrir(TiposEventoScreen(config: c));
-      case 'equipos':
-        _pestanas.animateTo(1);
       default:
         // Lo demás (deudas, tolerancia, privacidad…) está en Más reglas de la liga.
         _pestanas.animateTo(0);
@@ -754,7 +786,15 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
           runSpacing: 8,
           children: [
             for (final n in nombres)
-              ChoiceChip(showCheckmark: false, label: Text(n), selected: n == elegido, onSelected: (_) => setState(() => _equipoSel = n)),
+              ChoiceChip(
+                showCheckmark: false,
+                label: Text(n),
+                selected: n == elegido,
+                onSelected: (_) => setState(() {
+                  _equipoSel = n;
+                  _resaltar = null;
+                }),
+              ),
           ],
         ),
         const SizedBox(height: 12),
@@ -762,19 +802,44 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
           AnimatedSwitcher(
             duration: Movimiento.medio,
             transitionBuilder: Movimiento.fundido,
-            child: ReglasDeEquipo(key: ValueKey(elegido), sesion: s, nombre: elegido),
+            child: ReglasDeEquipo(key: ValueKey('$elegido|$_resaltar'), sesion: s, nombre: elegido, resaltar: _resaltar),
           ),
-        const SizedBox(height: 12),
-        Material(
-          color: p.tarjeta,
-          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-          clipBehavior: Clip.antiAlias,
-          child: ListTile(
-            leading: Icon(Icons.event_repeat_rounded, color: p.marcaTexto),
-            title: const Text('Cuándo se aplican los cambios de equipo'),
-            subtitle: const Text('Cuándo se sube o baja de equipo, para todos'),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => editarCorteEquipos(context, s, _equipos),
+        // Solo cuando ya se ven las reglas del equipo (Victor, 2026-12-06).
+        ValueListenableBuilder<bool>(
+          valueListenable: ReglasDeEquipo.cargado,
+          builder: (_, listo, _) => AnimatedSwitcher(
+            duration: Movimiento.medio,
+            transitionBuilder: Movimiento.fundido,
+            child: !listo
+                ? const SizedBox.shrink()
+                : Container(
+                    margin: const EdgeInsets.only(top: 2),
+                    decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.event_repeat_rounded, color: p.marcaTexto),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                'Cuándo se aplican los cambios de equipo',
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text('Cuándo se sube o baja de equipo, para todos los equipos.', style: TextStyle(height: 1.4, color: p.texto)),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(onPressed: () => editarCorteEquipos(context, s, _equipos), child: const Text('Cambiar')),
+                        ),
+                      ],
+                    ),
+                  ),
           ),
         ),
       ],

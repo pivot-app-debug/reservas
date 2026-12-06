@@ -2345,7 +2345,7 @@ class ACargoTarjeta extends StatelessWidget {
           const SizedBox(height: 8),
           OutlinedButton.icon(
             icon: const Icon(Icons.forum_outlined),
-            label: Text(grupos.length == 1 ? 'Abrir el grupo de WhatsApp' : 'Grupos de WhatsApp'),
+            label: Text(grupos.length == 1 ? grupos.first.$1 : 'Grupos de WhatsApp'),
             onPressed: () async {
               if (grupos.length == 1) {
                 await launchUrl(Uri.parse(grupos.first.$2), mode: LaunchMode.externalApplication);

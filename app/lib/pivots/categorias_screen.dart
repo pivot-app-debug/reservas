@@ -458,6 +458,49 @@ class _Fila extends StatelessWidget {
 
   Widget _dibujar(BuildContext context) {
     final p = context.pivot;
+    final est = _EstiloTarjetas.de(context);
+    if (est != null) {
+      // Reglas del equipo con el estilo de las tarjetas de la liga (Victor, 2026-12-06):
+      // título, lo que dice y Cambiar; la que se pidió cambiar, marcada.
+      final marcada = est.resaltar != null && titulo.toLowerCase().contains(est.resaltar!);
+      return Padding(
+        key: marcada ? est.claveResaltada : null,
+        padding: const EdgeInsets.only(bottom: 10),
+        child: AnimatedContainer(
+          duration: Movimiento.largo,
+          decoration: BoxDecoration(
+            color: p.tarjeta,
+            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+            border: Border.all(color: marcada ? p.marca : p.tarjeta, width: 2),
+          ),
+          padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(icono, color: p.marcaTexto),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      titulo,
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(texto, style: TextStyle(height: 1.4, color: p.texto)),
+              if (alTocar != null || final_ != null)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: final_ ?? TextButton(onPressed: alTocar, child: const Text('Cambiar')),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
@@ -474,6 +517,16 @@ class _Fila extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Dentro de Reglas, pestaña Equipos: las filas se ven como tarjetas.
+class _EstiloTarjetas extends InheritedWidget {
+  const _EstiloTarjetas({required super.child, this.resaltar, this.claveResaltada});
+  final String? resaltar;
+  final GlobalKey? claveResaltada;
+  static _EstiloTarjetas? de(BuildContext c) => c.dependOnInheritedWidgetOfExactType<_EstiloTarjetas>();
+  @override
+  bool updateShouldNotify(_EstiloTarjetas o) => o.resaltar != resaltar;
 }
 
 class _Nota extends StatelessWidget {
@@ -908,11 +961,15 @@ class _EquipoScreen extends StatefulWidget {
     this.soloLectura = false,
     this.buscar,
     this.embebido = false,
+    this.resaltar,
   });
 
   /// Dentro de Reglas de la liga (Victor, 2026-12-06): solo las reglas del
   /// equipo, sin barra, logo, nombre ni orden.
   final bool embebido;
+
+  /// Parte del título de la regla a marcar (desde Cambiar en Reglas).
+  final String? resaltar;
   final Sesion sesion;
   final List<Map<String, dynamic>> tiers;
   final int indice;
@@ -931,6 +988,7 @@ class _EquipoScreen extends StatefulWidget {
 
 class _EquipoScreenState extends State<_EquipoScreen> {
   late Map<String, dynamic> t = Map.of(widget.tiers[widget.indice]);
+  final _kResaltada = GlobalKey();
   bool _ocupado = false;
 
   /// Reglas de la liga (puntos y qué cuenta como clase de este equipo).
@@ -943,6 +1001,12 @@ class _EquipoScreenState extends State<_EquipoScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.resaltar != null) {
+      Future<void>.delayed(Movimiento.largo, () {
+        final c = _kResaltada.currentContext;
+        if (c != null && c.mounted) Scrollable.ensureVisible(c, duration: Movimiento.medio, curve: Movimiento.curva, alignment: 0.2);
+      });
+    }
     if (!widget.soloLectura) _cargarReglas();
     s.api.get('getRecompensasEquipo', {'equipo': _nombre}).then((r) {
       if (mounted && r['exito'] == true) setState(() => _premios = [for (final x in (r['reglas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)]);
@@ -1561,19 +1625,23 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     final otros = widget.tiers.where((x) => x['es_default'] != true).toList();
     final pos = otros.indexWhere((x) => x['id'] == t['id']);
     if (widget.embebido) {
-      return AbsorbPointer(
-        absorbing: _ocupado,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _bannerSubir(),
-            if (!_piso) ...[
-              _Fila(icono: Icons.verified_outlined, titulo: '¿Qué pide para seguir en $_nombre?', texto: 'Pide ${r.texto}.', alTocar: _mantener),
-              _Fila(icono: Icons.trending_up_rounded, titulo: '¿Cómo se sube desde $_nombreDebajo?', texto: '${r.textoSubir}.', alTocar: _subir),
-              _Fila(icono: Icons.trending_down_rounded, titulo: '¿Cuándo se baja?', texto: '${r.textoBajar}.', alTocar: _bajar),
+      // Sin los desplegables de información (Victor, 2026-12-06): las tarjetas ya dicen lo suyo.
+      return _EstiloTarjetas(
+        resaltar: widget.resaltar,
+        claveResaltada: _kResaltada,
+        child: AbsorbPointer(
+          absorbing: _ocupado,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!_piso) ...[
+                _Fila(icono: Icons.verified_outlined, titulo: '¿Qué pide para seguir en $_nombre?', texto: 'Pide ${r.texto}.', alTocar: _mantener),
+                _Fila(icono: Icons.trending_up_rounded, titulo: '¿Cómo se sube desde $_nombreDebajo?', texto: '${r.textoSubir}.', alTocar: _subir),
+                _Fila(icono: Icons.trending_down_rounded, titulo: '¿Cuándo se baja?', texto: '${r.textoBajar}.', alTocar: _bajar),
+              ],
+              ..._reglasDelEquipo(context, conLiga: false).where((w) => w is! BannerAyuda),
             ],
-            ..._reglasDelEquipo(context, conLiga: false),
-          ],
+          ),
         ),
       );
     }
@@ -1603,16 +1671,8 @@ class _EquipoScreenState extends State<_EquipoScreen> {
                   decoration: InputDecoration(hintText: 'Buscar en $_nombre', border: InputBorder.none, filled: false),
                 ),
         ),
-        actions: [
-          IconButton(
-            tooltip: _q == null ? 'Buscar' : 'Cerrar búsqueda',
-            icon: Icon(_q == null ? Icons.search_rounded : Icons.close_rounded),
-            onPressed: () => setState(() {
-              _q = _q == null ? '' : null;
-              _ctlQ.clear();
-            }),
-          ),
-        ],
+        // Sin buscador (Victor, 2026-12-06): las reglas tienen su propia sección.
+        // Solo queda si se llega desde el buscador de la liga.
         bottom: _ocupado ? const PreferredSize(preferredSize: Size.fromHeight(2), child: LinearProgressIndicator(minHeight: 2)) : null,
       ),
       body: AbsorbPointer(
@@ -2409,33 +2469,43 @@ class _AjustesEquipoScreenState extends State<AjustesEquipoScreen> {
 
 /// Reglas de un equipo dentro de Reglas de la liga (Victor, 2026-12-06).
 class ReglasDeEquipo extends StatefulWidget {
-  const ReglasDeEquipo({super.key, required this.sesion, required this.nombre});
+  const ReglasDeEquipo({super.key, required this.sesion, required this.nombre, this.resaltar});
   final Sesion sesion;
   final String nombre;
+  final String? resaltar;
+
+  /// Ya hay reglas para mostrar: lo de abajo (cuándo se aplican) espera a esto.
+  static final cargado = ValueNotifier<bool>(false);
 
   @override
   State<ReglasDeEquipo> createState() => _ReglasDeEquipoState();
 }
 
 class _ReglasDeEquipoState extends State<ReglasDeEquipo> {
-  List<Map<String, dynamic>>? _tiers;
-  List<_Persona> _gente = const [];
+  // Lo último cargado: al cambiar de equipo no se vuelve a esperar (Victor, 2026-12-06).
+  static List<Map<String, dynamic>>? _cacheTiers;
+  static List<_Persona> _cacheGente = const [];
+  List<Map<String, dynamic>>? _tiers = _cacheTiers;
+  List<_Persona> _gente = _cacheGente;
 
   @override
   void initState() {
     super.initState();
     final s = widget.sesion, token = {'adminToken': s.adminToken};
     Future.wait([s.api.get('getTiers', token), s.api.get('adminDatosCategorias', token)]).then((r) {
+      _cacheTiers = [
+        for (final t in (r[0]['tiers'] as List? ?? const []))
+          if (t is Map<String, dynamic>) t,
+      ]..sort((a, b) => ((a['orden'] as num?) ?? 0).compareTo((b['orden'] as num?) ?? 0));
+      _cacheGente = [
+        for (final p in (r[1]['personas'] as List? ?? const []))
+          if (p is Map<String, dynamic>) _Persona(p),
+      ];
+      ReglasDeEquipo.cargado.value = true;
       if (!mounted) return;
       setState(() {
-        _tiers = [
-          for (final t in (r[0]['tiers'] as List? ?? const []))
-            if (t is Map<String, dynamic>) t,
-        ]..sort((a, b) => ((a['orden'] as num?) ?? 0).compareTo((b['orden'] as num?) ?? 0));
-        _gente = [
-          for (final p in (r[1]['personas'] as List? ?? const []))
-            if (p is Map<String, dynamic>) _Persona(p),
-        ];
+        _tiers = _cacheTiers;
+        _gente = _cacheGente;
       });
     }, onError: (_) {});
   }
@@ -2449,11 +2519,8 @@ class _ReglasDeEquipoState extends State<ReglasDeEquipo> {
       curve: Movimiento.curva,
       alignment: Alignment.topCenter,
       child: l == null || i < 0
-          ? const Padding(
-              padding: EdgeInsets.all(16),
-              child: Center(child: CircularProgressIndicator.adaptive()),
-            )
-          : _EquipoScreen(sesion: widget.sesion, tiers: l, indice: i, gente: _gente, embebido: true),
+          ? const Esqueleto(forma: FormaEsqueleto.tarjetas)
+          : _EquipoScreen(sesion: widget.sesion, tiers: l, indice: i, gente: _gente, embebido: true, resaltar: widget.resaltar),
     );
   }
 }

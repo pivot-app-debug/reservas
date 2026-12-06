@@ -2,6 +2,12 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-06 (notas de la tarde, parte 2: Reglas)
+- Reglas, pestaña Equipos: las reglas de cada equipo son tarjetas como las de la liga (título, lo que dice y Cambiar), sin los desplegables de información. Carga con esqueleto y recuerda lo último cargado al cambiar de equipo; Cuándo se aplican los cambios aparece recién cuando ya se ven las reglas.
+- Cambiar en Asistencia y puntos o en Equipos pregunta a qué equipo, abre ese equipo y marca la regla exacta (`_EquipoScreen(resaltar:)`, `_EstiloTarjetas`).
+- Más reglas de la liga ya no repite lo de las tarjetas (fecha límite, reservas, recompensas, estados); quedan Pagos (con Si alguien debe), Asistencia (con la racha) y Privacidad. Sin menciones al asistente de reglas.
+- Comunidad: los grupos de WhatsApp muestran su nombre en vez de Grupo de WhatsApp. Ficha de un equipo sin buscador.
+
 ## 2026-12-06 (notas de la tarde, parte 1)
 - Mis pistas sin tallas; Regalos que me gustaría recibir con el mismo + Otro y sin Ideas desde lo que te gusta.
 - Progreso: más aire dentro de Estás trabajando y de los logros (no se cortan las letras). Evaluar: Nadie por evaluar pegado a Cómo se evalúa.

@@ -18,7 +18,7 @@ import 'vencimiento_screen.dart';
 /// Reglas de la liga en un solo lugar (Victor, 2026-11-14), por tema y con
 /// a quién aplica cada una ("Toda la liga" o "Solo Quindes"). Las que hoy
 /// se pueden cambiar abren su editor; las que todavía están escritas en la
-/// app se marcan "Fija por ahora" hasta que exista el asistente de reglas.
+/// app llevan un candado: se explican en vez de editarse.
 /// Filtro por equipo: muestra las de toda la liga y las de ese equipo.
 class ReglasScreen extends StatefulWidget {
   const ReglasScreen({super.key, required this.sesion, this.equipo, this.resaltar, this.embebido = false});
@@ -102,7 +102,7 @@ class _ReglasScreenState extends State<ReglasScreen> {
     context: context,
     builder: (d) => AlertDialog(
       title: Text(titulo),
-      content: const Text('Por ahora esta regla está escrita en la app y funciona igual que en la web. Se podrá cambiar con el asistente de reglas.'),
+      content: const Text('Esta regla funciona igual en todas las ligas y por ahora no se puede cambiar.'),
       actions: [TextButton(onPressed: () => Navigator.of(d).pop(), child: const Text('Entendido'))],
     ),
   );
@@ -129,6 +129,22 @@ class _ReglasScreenState extends State<ReglasScreen> {
       ),
     );
   }
+
+  Widget _racha() =>
+      _regla('racha3', Icons.local_fire_department_outlined, 'Racha de asistencia', 'Cada 3 asistencias seguidas, 2 puntos extra', seccion: 'entrenamientos');
+
+  Widget _reglaDeuda(ConfigLiga c) => _regla(
+    'deuda',
+    Icons.lock_clock_outlined,
+    'Si alguien debe',
+    switch (c.deudaModo) {
+      'bloqueo' => 'Pantalla de pago al abrir la app',
+      'no' => 'No se le avisa',
+      _ => 'Aviso al marcar Asistiré',
+    },
+    seccion: 'recaudacion',
+    editar: () => _elegirDeuda(c),
+  );
 
   /// Qué pasa si alguien debe (Victor, 2026-11-26). Solo elegir: hoja de abajo.
   Future<void> _elegirDeuda(ConfigLiga c) async {
@@ -183,23 +199,27 @@ class _ReglasScreenState extends State<ReglasScreen> {
           ),
           const SizedBox(height: 12),
         ],
+        // Embebida en Reglas (Victor, 2026-12-06): sin lo que ya dicen las tarjetas
+        // de arriba (cuota, clases sueltas, premios y ausencias).
         GrupoAjustes(
           titulo: 'Pagos',
           filas: [
-            _regla(
-              'vencimiento',
-              Icons.event_busy_outlined,
-              'Fecha límite de pago',
-              textoVencimiento(c),
-              editar: () => SubAjustes.abrir(context, VencimientoScreen(config: c)),
-            ),
-            _regla(
-              'reservas',
-              Icons.event_available_outlined,
-              'Reservas por clase',
-              'Se ven las ${c.reservaClasesVisibles} próximas; ${c.reservaCierraHoras == 0 ? 'se reserva hasta que empieza' : 'cierra ${c.reservaCierraHoras} ${c.reservaCierraHoras == 1 ? 'hora' : 'horas'} antes'}; sin aprobar se cierra ${c.sinAprobarHoras} ${c.sinAprobarHoras == 1 ? 'hora' : 'horas'} después',
-              editar: () => SubAjustes.abrir(context, ReservasReglasScreen(config: c)),
-            ),
+            if (!widget.embebido)
+              _regla(
+                'vencimiento',
+                Icons.event_busy_outlined,
+                'Fecha límite de pago',
+                textoVencimiento(c),
+                editar: () => SubAjustes.abrir(context, VencimientoScreen(config: c)),
+              ),
+            if (!widget.embebido)
+              _regla(
+                'reservas',
+                Icons.event_available_outlined,
+                'Reservas por clase',
+                'Se ven las ${c.reservaClasesVisibles} próximas; ${c.reservaCierraHoras == 0 ? 'se reserva hasta que empieza' : 'cierra ${c.reservaCierraHoras} ${c.reservaCierraHoras == 1 ? 'hora' : 'horas'} antes'}; sin aprobar se cierra ${c.sinAprobarHoras} ${c.sinAprobarHoras == 1 ? 'hora' : 'horas'} después',
+                editar: () => SubAjustes.abrir(context, ReservasReglasScreen(config: c)),
+              ),
             _regla(
               'cupon',
               Icons.local_activity_outlined,
@@ -218,72 +238,77 @@ class _ReglasScreenState extends State<ReglasScreen> {
             ),
             _regla('sinReserva', Icons.person_off_outlined, 'Vino sin reserva', 'Si debía pagar esa clase, queda la deuda del valor por clase'),
             _regla('sinPago', Icons.how_to_reg_outlined, 'Asistiré sin pago', 'Si paga por mes y no ha pagado, al marcar Asistiré se le pide pagar'),
+            if (widget.embebido) _reglaDeuda(c),
           ],
         ),
-        const SizedBox(height: 16),
-        GrupoAjustes(
-          titulo: 'Recompensas',
-          pie: 'Se dan solas y le llega un aviso a la persona. Un cambio rige desde que lo guardas; lo ya dado no cambia.',
-          filas: [
-            _regla(
-              'puntoExtra',
-              Icons.star_outline_rounded,
-              'Por pagar a tiempo',
-              resumenRecompensa(c),
-              editar: () => SubAjustes.abrir(context, RecompensasPagoScreen(config: c)),
-            ),
-            _regla(
-              'racha3',
-              Icons.local_fire_department_outlined,
-              'Racha de asistencia',
-              'Cada 3 asistencias seguidas, 2 puntos extra',
-              seccion: 'entrenamientos',
-            ),
-            for (final r in _recompensas)
-              Resaltable(
-                id: 'rec_${r.id}',
-                resaltado: _resaltado,
-                child: FilaAjuste(
-                  icono: Icons.emoji_events_outlined,
-                  seccion: 'entrenamientos',
-                  titulo: r.nombre,
-                  valor: '${r.resumen}${r.otorgadas > 0 ? ' · ${r.otorgadas} ${r.otorgadas == 1 ? 'vez' : 'veces'} dada' : ''}',
-                  derecha: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ChipAlcance(equipo: r.equipo),
-                      Switch(value: r.activa, onChanged: (v) => _activarRecompensa(r, v)),
-                    ],
-                  ),
-                  alTocar: () => _abrirRecompensa(r),
-                ),
+        if (!widget.embebido) ...[
+          const SizedBox(height: 16),
+          GrupoAjustes(
+            titulo: 'Recompensas',
+            pie: 'Se dan solas y le llega un aviso a la persona. Un cambio rige desde que lo guardas; lo ya dado no cambia.',
+            filas: [
+              _regla(
+                'puntoExtra',
+                Icons.star_outline_rounded,
+                'Por pagar a tiempo',
+                resumenRecompensa(c),
+                editar: () => SubAjustes.abrir(context, RecompensasPagoScreen(config: c)),
               ),
-            FilaAjuste(
-              icono: Icons.add_rounded,
-              titulo: 'Nueva recompensa',
-              valor: 'Premia la asistencia con puntos, clases o descuentos',
-              alTocar: _abrirRecompensa,
+              _regla(
+                'racha3',
+                Icons.local_fire_department_outlined,
+                'Racha de asistencia',
+                'Cada 3 asistencias seguidas, 2 puntos extra',
+                seccion: 'entrenamientos',
+              ),
+              for (final r in _recompensas)
+                Resaltable(
+                  id: 'rec_${r.id}',
+                  resaltado: _resaltado,
+                  child: FilaAjuste(
+                    icono: Icons.emoji_events_outlined,
+                    seccion: 'entrenamientos',
+                    titulo: r.nombre,
+                    valor: '${r.resumen}${r.otorgadas > 0 ? ' · ${r.otorgadas} ${r.otorgadas == 1 ? 'vez' : 'veces'} dada' : ''}',
+                    derecha: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ChipAlcance(equipo: r.equipo),
+                        Switch(value: r.activa, onChanged: (v) => _activarRecompensa(r, v)),
+                      ],
+                    ),
+                    alTocar: () => _abrirRecompensa(r),
+                  ),
+                ),
+              FilaAjuste(
+                icono: Icons.add_rounded,
+                titulo: 'Nueva recompensa',
+                valor: 'Premia la asistencia con puntos, clases o descuentos',
+                alTocar: _abrirRecompensa,
+              ),
+            ],
+          ),
+          if (!widget.embebido) const SizedBox(height: 16),
+          if (!widget.embebido)
+            GrupoAjustes(
+              titulo: 'Estados',
+              filas: [
+                _regla(
+                  'estados',
+                  Icons.person_pin_outlined,
+                  'Estados',
+                  'Lesionadx, De viaje, Enfermedad, Situación personal, Otro e Inactividad',
+                  seccion: 'entrenamientos',
+                  editar: () => SubAjustes.abrir(context, EstadosScreen(config: c)),
+                ),
+              ],
             ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        GrupoAjustes(
-          titulo: 'Estados',
-          filas: [
-            _regla(
-              'estados',
-              Icons.person_pin_outlined,
-              'Estados',
-              'Lesionadx, De viaje, Enfermedad, Situación personal, Otro e Inactividad',
-              seccion: 'entrenamientos',
-              editar: () => SubAjustes.abrir(context, EstadosScreen(config: c)),
-            ),
-          ],
-        ),
+        ],
         const SizedBox(height: 16),
         GrupoAjustes(
           titulo: 'Asistencia',
           filas: [
+            if (widget.embebido) _racha(),
             _regla(
               'tiposEvento',
               Icons.category_outlined,
@@ -320,25 +345,27 @@ class _ReglasScreenState extends State<ReglasScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        GrupoAjustes(
-          titulo: 'Deudas',
-          pie: 'Solo cuenta lo que la app tiene registrado. El equipo técnico y las personas exentas nunca se bloquean; los Pivots sí, como cualquier persona, y quien ya mandó su comprobante puede seguir usando la app.',
-          filas: [
-            _regla(
-              'deuda',
-              Icons.lock_clock_outlined,
-              'Si alguien debe',
-              switch (c.deudaModo) {
-                'bloqueo' => 'Pantalla de pago al abrir la app',
-                'no' => 'No se le avisa',
-                _ => 'Aviso al marcar Asistiré',
-              },
-              seccion: 'recaudacion',
-              editar: () => _elegirDeuda(c),
-            ),
-          ],
-        ),
+        if (!widget.embebido) ...[
+          const SizedBox(height: 16),
+          GrupoAjustes(
+            titulo: 'Deudas',
+            pie: 'Solo cuenta lo que la app tiene registrado. El equipo técnico y las personas exentas nunca se bloquean; los Pivots sí, como cualquier persona, y quien ya mandó su comprobante puede seguir usando la app.',
+            filas: [
+              _regla(
+                'deuda',
+                Icons.lock_clock_outlined,
+                'Si alguien debe',
+                switch (c.deudaModo) {
+                  'bloqueo' => 'Pantalla de pago al abrir la app',
+                  'no' => 'No se le avisa',
+                  _ => 'Aviso al marcar Asistiré',
+                },
+                seccion: 'recaudacion',
+                editar: () => _elegirDeuda(c),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 16),
         GrupoAjustes(
           titulo: 'Privacidad',
@@ -358,19 +385,6 @@ class _ReglasScreenState extends State<ReglasScreen> {
                 await guardarReglaLiga(context, c, {'rankingVisible': v});
                 if (mounted) setState(() => _ranking = null);
               },
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Icon(Icons.lock_outline_rounded, size: 16, color: p.textoSecundario),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                'Fija por ahora: funciona igual que en la web y se podrá cambiar con el asistente de reglas.',
-                style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
-              ),
             ),
           ],
         ),
