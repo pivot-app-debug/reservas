@@ -98,5 +98,20 @@ class TarjetaCrear extends StatelessWidget {
   }
 }
 
+/// Botón para crear algo al final de una sección que ya tiene contenido
+/// (Victor, 2026-12-06): el mismo en Cursos, Pruebas, Habilidades y Planes.
+/// Si la sección está vacía, va TarjetaCrear.
+class BotonCrear extends StatelessWidget {
+  const BotonCrear({super.key, required this.texto, required this.alTocar});
+  final String texto;
+  final VoidCallback? alTocar;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 10),
+    child: OutlinedButton.icon(onPressed: alTocar, icon: const Icon(Icons.add_rounded), label: Text(texto)),
+  );
+}
+
 /// Nombre del sistema de diseño para el título de sección (DISENO.md).
 typedef TituloSeccion = EncabezadoSeccion;

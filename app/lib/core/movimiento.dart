@@ -48,3 +48,31 @@ abstract final class Movimiento {
     child: SizeTransition(sizeFactor: a, alignment: Alignment.topCenter, child: hijo),
   );
 }
+
+/// Plegar o desplegar sin saltos (Victor, 2026-12-06): el contenido se queda
+/// dibujado mientras se cierra, recortado y con fundido, en lugar de
+/// desaparecer de golpe y después achicar una caja vacía.
+class Plegable extends StatelessWidget {
+  const Plegable({super.key, required this.abierto, required this.child});
+  final bool abierto;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: abierto ? 1 : 0),
+      duration: Movimiento.medio,
+      curve: Movimiento.curva,
+      child: child,
+      builder: (_, v, hijo) => v == 0
+          ? const SizedBox(width: double.infinity)
+          : ClipRect(
+              child: Align(
+                alignment: Alignment.topCenter,
+                heightFactor: v,
+                child: Opacity(opacity: v, child: hijo),
+              ),
+            ),
+    );
+  }
+}

@@ -2,6 +2,13 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-06 (QA de Victor, tanda B: calendario, Progreso y Contenidos)
+- Calendario: salió Armar plan de las tarjetas. En el detalle, sin plan no hay tarjeta vacía: el equipo técnico ve un botón sobrio Armar el plan (como Asistencia anticipada) y el resto no ve nada.
+- Mi progreso: En lo que estás trabajando pasa a Estás trabajando, con estilo de logro (sin fondo de color) y el ícono que palpita suave; los grupos en curso van debajo. Tu última nota (o nota de voz) y Tu último feedback son tarjetas con su etiqueta adentro, sin título de sección; Pruebas tampoco lleva título.
+- Plegar y desplegar sin saltos: `Plegable` (core/movimiento.dart) en los logros y en Logradas de cada grupo.
+- Evaluar: con menos de 3 personas para sugerir, no se muestran los filtros.
+- Contenidos: Planes de entrenamiento muestra solo los entrenamientos con plan y termina con Armar un plan, que abre el asistente para elegir el entrenamiento. Todas las secciones crean igual: TarjetaCrear si están vacías y `BotonCrear` al final si tienen contenido (Cursos, Pruebas, Habilidades y Planes).
+
 ## 2026-12-06 (QA de Victor, tanda A: fiestas)
 - Fiestas: quien no organiza ve el FAB Consultas o dudas (abre Organizan con sus contactos y grupos); el desplegable Organizan queda solo para quienes organizan.
 - Playlist: tocar una canción abre la playlist; la cabecera ya no repite el nombre (solo cuántas canciones) y el aviso de pública y colaborativa va en una tarjeta chica arriba de la primera canción, que se pierde al bajar.

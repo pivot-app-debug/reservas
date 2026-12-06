@@ -12,7 +12,7 @@ import 'package:speech_to_text/speech_to_text.dart';
 import '../ajustes/componentes.dart';
 import '../core/api.dart';
 import '../core/esqueleto.dart';
-import '../core/encabezado_seccion.dart' show TarjetaCrear;
+import '../core/encabezado_seccion.dart' show TarjetaCrear, BotonCrear;
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../core/tour.dart';
@@ -32,7 +32,6 @@ import '../equipo/habilidades_screen.dart';
 import '../ajustes/herramientas_liga.dart';
 import '../sesion/sesion.dart';
 import '../core/movimiento.dart';
-import '../core/navegacion.dart';
 
 /// Coach (Victor, 2026-11-16; rediseño 2026-11-19): portada con atajos
 /// (en Ajustes → Herramientas de la liga), ficha deportiva, plan y evaluación
@@ -397,15 +396,27 @@ class _CoachScreenState extends State<CoachScreen> {
   /// sin fecha y Ver todos, que lleva al Calendario.
   List<Widget> _planesEntrenamiento(BuildContext context) {
     final p = context.pivot;
-    final todos = _proximos.take(6).toList();
+    // Solo los entrenamientos que ya tienen plan (Victor, 2026-12-06); para
+    // armar uno, el botón del final abre el asistente y ahí se elige cuál.
+    for (final e in _proximos.take(12)) {
+      if (PlanEnEvento.cache[e.id] == null) {
+        PlanEnEvento.precargar(s, e.id).then((_) {
+          if (mounted) setState(() {});
+        }, onError: (_) {});
+      }
+    }
+    final conPlan = [
+      for (final e in _proximos.take(12))
+        if ((PlanEnEvento.cache[e.id]?['planes'] as List? ?? const []).isNotEmpty) e,
+    ];
     final sinFecha = _sinFecha(context);
-    if (todos.isEmpty && sinFecha.isEmpty) return const [];
+    if (conPlan.isEmpty && sinFecha.isEmpty && (!s.esCoach || _proximos.isEmpty)) return const [];
     return [
       SeccionDesplegable(
         grupo: contenidosAbierto,
         id: 'planes',
         titulo: 'Planes de entrenamiento',
-        cantidad: todos.length,
+        cantidad: conPlan.isEmpty ? null : conPlan.length,
         info: const (
           '¿Qué son los planes de entrenamiento?',
           'El plan de cada entrenamiento: qué se va a trabajar, con ejercicios y tiempos. El equipo técnico lo arma y todo el equipo lo puede consultar antes de ir.',
@@ -413,28 +424,34 @@ class _CoachScreenState extends State<CoachScreen> {
         hijo: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (todos.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text('No hay entrenamientos próximos.', style: TextStyle(color: p.textoSecundario)),
-              ),
-            for (final (i, e) in todos.indexed) _tarjetaEntrenamiento(context, e, i),
-            ...sinFecha,
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () {
-                  Navigator.of(context).popUntil((r) => r.isFirst);
-                  Navegacion.ir.value = Pestana.calendario;
-                },
-                icon: const Icon(Icons.calendar_month_outlined),
-                label: const Text('Ver todos en el Calendario'),
-              ),
-            ),
+            if (conPlan.isEmpty && sinFecha.isEmpty && s.esCoach)
+              TarjetaCrear(
+                icono: Icons.assignment_outlined,
+                seccion: 'entrenamientos',
+                titulo: 'Todavía no hay planes',
+                texto: 'Elige uno de los próximos entrenamientos y arma qué se va a trabajar.',
+                boton: 'Armar un plan',
+                alTocar: _armarNuevo,
+              )
+            else ...[
+              if (conPlan.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text('Los próximos entrenamientos todavía no tienen plan.', style: TextStyle(color: p.textoSecundario)),
+                ),
+              for (final (i, e) in conPlan.indexed) _tarjetaEntrenamiento(context, e, i),
+              ...sinFecha,
+              if (s.esCoach && _proximos.isNotEmpty) BotonCrear(texto: 'Armar un plan', alTocar: _armarNuevo),
+            ],
           ],
         ),
       ),
     ];
+  }
+
+  Future<void> _armarNuevo() async {
+    final ok = await SubAjustes.abrir<bool>(context, ArmarPlanScreen(sesion: s, entrenamientos: _proximos));
+    if (ok == true && mounted) setState(() {});
   }
 
   Widget _tarjetaEntrenamiento(BuildContext context, Evento e, int indice) {
@@ -580,6 +597,7 @@ class _CoachScreenState extends State<CoachScreen> {
           boton: 'Ver y ordenar habilidades',
           alTocar: abrir,
         ),
+      if (habs.isNotEmpty) BotonCrear(texto: 'Agregar una habilidad', alTocar: () => abrir(nueva: true)),
     ];
   }
 
@@ -716,22 +734,27 @@ class _CoachScreenState extends State<CoachScreen> {
       padding: const EdgeInsets.only(right: 6),
       child: FilterChip(showCheckmark: false, label: Text(t), selected: sel, onSelected: (_) => setState(f)),
     );
+    // Con menos de 3 personas para sugerir, los filtros sobran (Victor, 2026-12-06).
+    final candidatas = todas.where((x) => _diasDesde(x) > 14 && ((x['asistencias30'] as num?) ?? 0) > 0).length;
+    final conFiltros = candidatas >= 3 || _fNivel != null || _fEquipo != null || _fVienen;
     return [
       _titulo(context, 'SUGERIDAS PARA EVALUAR'),
-      SizedBox(
-        height: 40,
-        child: BordesDifuminados(
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              for (final n in NivelesCoach.lista) chip(n.nombre, _fNivel == n.clave, () => _fNivel = _fNivel == n.clave ? null : n.clave),
-              for (final e in equipos) chip(e, _fEquipo == e, () => _fEquipo = _fEquipo == e ? null : e),
-              chip('Vienen seguido', _fVienen, () => _fVienen = !_fVienen),
-            ],
+      if (conFiltros) ...[
+        SizedBox(
+          height: 40,
+          child: BordesDifuminados(
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final n in NivelesCoach.lista) chip(n.nombre, _fNivel == n.clave, () => _fNivel = _fNivel == n.clave ? null : n.clave),
+                for (final e in equipos) chip(e, _fEquipo == e, () => _fEquipo = _fEquipo == e ? null : e),
+                chip('Vienen seguido', _fVienen, () => _fVienen = !_fVienen),
+              ],
+            ),
           ),
         ),
-      ),
-      const SizedBox(height: 10),
+        const SizedBox(height: 10),
+      ],
       AnimatedSwitcher(
         duration: Movimiento.medio,
         child: top.isEmpty
@@ -885,14 +908,11 @@ class _CoachScreenState extends State<CoachScreen> {
           ],
         ),
       ),
-      const SizedBox(height: 4),
-      Row(
-        children: [
-          TextButton.icon(onPressed: crear, icon: const Icon(Icons.add_rounded), label: const Text('Crear prueba')),
-          const Spacer(),
-          TextButton(onPressed: verTodas, child: Text(activas.length > 5 ? 'Ver todas (${activas.length})' : 'Editar pruebas')),
-        ],
+      Align(
+        alignment: Alignment.centerRight,
+        child: TextButton(onPressed: verTodas, child: Text(activas.length > 5 ? 'Ver todas (${activas.length})' : 'Editar pruebas')),
       ),
+      BotonCrear(texto: 'Crear una prueba', alTocar: crear),
     ];
   }
 
@@ -1312,6 +1332,24 @@ class _PlanEnEventoState extends State<PlanEnEvento> {
     final esCoach = _r?['esCoach'] == true;
     final planes = _planes;
     final varios = planes.length > 1 || planes.any((x) => '${x['equipo'] ?? ''}'.isNotEmpty);
+    final evaluar = esCoach && widget.evento.finalizado && FuncionesLiga.coach(widget.sesion);
+    // Sin plan (Victor, 2026-12-06): nada de tarjeta vacía. Al equipo técnico,
+    // un botón sobrio como el de Asistencia anticipada; al resto, nada.
+    if (_r == null || (planes.isEmpty && !evaluar)) {
+      return AnimatedSize(
+        duration: Movimiento.medio,
+        curve: Movimiento.curva,
+        child: _r != null && esCoach && !widget.evento.finalizado
+            ? Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(onPressed: _armar, icon: const Icon(Icons.assignment_outlined), label: const Text('Armar el plan')),
+                ),
+              )
+            : const SizedBox(width: double.infinity),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Container(
@@ -1334,11 +1372,7 @@ class _PlanEnEventoState extends State<PlanEnEvento> {
                 if (esCoach) TextButton(onPressed: _armar, child: Text(planes.isEmpty ? 'Armar' : 'Armar o editar')),
               ],
             ),
-            // Mismo alto mientras carga: no se "expande" al abrir.
-            if (_r == null)
-              Text('Cargando…', style: TextStyle(color: p.textoSecundario))
-            else if (planes.isEmpty)
-              Text('Todavía sin plan.', style: TextStyle(color: p.textoSecundario)),
+            if (planes.isEmpty) Text('Todavía sin plan.', style: TextStyle(color: p.textoSecundario)),
             for (final pl in planes) ...[
               if (varios)
                 Padding(
@@ -1369,7 +1403,7 @@ class _PlanEnEventoState extends State<PlanEnEvento> {
             ],
             // Al terminar: los entrenamientos se evalúan siempre desde aquí
             // (Victor, 2026-11-19); el resto, feedback por persona.
-            if (esCoach && widget.evento.finalizado && FuncionesLiga.coach(widget.sesion))
+            if (evaluar)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 // Una sola pantalla para evaluar, sea el evento que sea (Victor, 2026-11-20).
@@ -1713,10 +1747,9 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                   // Sin notas no se muestra nada; con notas, la última en una tarjeta
                   // que abre el historial (Victor, 2026-12-06).
                   if (notas.isNotEmpty) ...[
-                    const SizedBox(height: 22),
-                    Text('TU ÚLTIMA NOTA', style: PivotEstilos.tituloSeccion(p)),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 12),
                     TarjetaUltimo(
+                      etiqueta: notas.first['porVoz'] == true ? 'Tu última nota de voz' : 'Tu última nota',
                       texto: '${notas.first['texto']}',
                       pie: '${notas.first['coachNombre']} · ${Fechas.corta(DateTime.parse('${notas.first['fecha']}').toLocal())}',
                       icono: notas.first['porVoz'] == true ? Icons.mic_none_rounded : Icons.sticky_note_2_outlined,
@@ -1812,11 +1845,10 @@ class _LogroNivel extends StatelessWidget {
               ),
             ),
           ),
-          AnimatedSize(
-            duration: Movimiento.medio,
-            curve: Movimiento.curva,
-            alignment: Alignment.topCenter,
-            child: abierto ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: hijos) : const SizedBox(width: double.infinity),
+          // Sin saltos al abrir y cerrar (Victor, 2026-12-06).
+          Plegable(
+            abierto: abierto,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: hijos),
           ),
         ],
       ),
@@ -2218,21 +2250,17 @@ class _ProgresoFicha extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pivot;
     final pruebas = [for (final x in (d['pruebas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
     final feedback = [for (final x in (d['feedback'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
-    Widget titulo(String t) => Padding(
-      padding: const EdgeInsets.only(top: 22, bottom: 6),
-      child: Text(t, style: PivotEstilos.tituloSeccion(p)),
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (pruebas.isNotEmpty) titulo('PRUEBAS'),
+        // Sin título de sección: cada tarjeta dice lo suyo (Victor, 2026-12-06).
+        if (pruebas.isNotEmpty) const SizedBox(height: 12),
         for (final pr in pruebas) _TarjetaPrueba(pr: pr, puedeEditar: puedeEditar, alMarca: () => alMarca(pr)),
         // Tu último feedback en una tarjeta; el historial por tema al tocarla (Victor, 2026-12-06).
         if (feedback.isNotEmpty) ...[
-          titulo('TU ÚLTIMO FEEDBACK'),
+          const SizedBox(height: 12),
           Builder(
             builder: (context) {
               Map<String, dynamic>? ult;
@@ -2248,6 +2276,7 @@ class _ProgresoFicha extends StatelessWidget {
               }
               final u = ult;
               return TarjetaUltimo(
+                etiqueta: 'Tu último feedback',
                 titulo: tema,
                 texto: u == null ? '' : [if (u['nota'] != null) '${u['nota']}/10', if ('${u['comentario'] ?? ''}'.isNotEmpty) '${u['comentario']}'].join(' · '),
                 pie: u == null ? '' : '${u['coachNombre']} · ${Fechas.corta(DateTime.parse('${u['fecha']}'))}',

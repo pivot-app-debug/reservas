@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../ajustes/componentes.dart' show SubAjustes;
 import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
 import '../core/deporte.dart';
-import '../core/encabezado_seccion.dart' show TarjetaCrear;
+import '../core/encabezado_seccion.dart' show TarjetaCrear, BotonCrear;
 import '../core/fechas.dart';
 import '../core/navegacion.dart';
 import '../core/tour.dart';
@@ -220,9 +220,6 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
       info: QueEsUnCurso.info(persona: !s.esAdmin),
       titulo: 'Cursos',
       cantidad: l.isEmpty ? null : l.length,
-      accion: s.esAdmin && l.isNotEmpty
-          ? TextButton.icon(onPressed: () => _directo('nuevo'), icon: const Icon(Icons.add_rounded, size: 18), label: const Text('Crear'))
-          : null,
       hijo: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -313,6 +310,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
                 },
               ),
             ),
+          if (l.isNotEmpty && s.esAdmin) BotonCrear(texto: 'Crear un curso', alTocar: () => _directo('nuevo')),
           const SizedBox(height: 6),
         ],
       ),

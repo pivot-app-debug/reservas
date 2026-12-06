@@ -347,15 +347,9 @@ class _GrupoFichaState extends State<GrupoFicha> {
                     ),
                   ),
                 ),
-                AnimatedSwitcher(
-                  duration: Movimiento.medio,
-                  switchInCurve: Movimiento.curva,
-                  switchOutCurve: Movimiento.curvaSalida,
-                  transitionBuilder: Movimiento.plegable,
-                  layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
-                  child: _logradas
-                      ? Column(key: const ValueKey('si'), children: [for (final h in logradas) widget.fila(h)])
-                      : const SizedBox(key: ValueKey('no'), width: double.infinity),
+                Plegable(
+                  abierto: _logradas,
+                  child: Column(children: [for (final h in logradas) widget.fila(h)]),
                 ),
               ],
             ],
@@ -407,37 +401,98 @@ class EnLoQueTrabajas extends StatelessWidget {
         grupos.add((e.key, n.nombre, e.value));
       }
     }
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
-        decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.stairs_outlined, color: p.sobreSuave),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    grupos.isEmpty ? 'Completaste todos los niveles' : 'En lo que estás trabajando',
-                    style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave),
+    // Estilo de logro (Victor, 2026-12-06): sin el fondo de color, con el
+    // ícono que palpita suave para que se sienta que está en curso.
+    final (degradado, sobre) = PivotPaleta.seccion('entrenamientos', Theme.of(context).brightness);
+    final faltan = [for (final (_, _, hs) in grupos) ...hs.where((h) => h['nivel'] != 'logrado')].length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Material(
+            color: p.tarjeta,
+            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  _Palpita(
+                    activo: grupos.isNotEmpty,
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip + 2)),
+                      child: Icon(grupos.isEmpty ? Icons.military_tech_rounded : Icons.trending_up_rounded, color: sobre),
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          grupos.isEmpty ? 'Completaste todos los niveles' : 'Estás trabajando',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.marcaTexto),
+                        ),
+                        Text(
+                          grupos.isEmpty
+                              ? 'Sigue sumando habilidades'
+                              : grupos.length == 1
+                              ? grupos.first.$1
+                              : '${grupos.length} grupos en curso',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+                        ),
+                        if (grupos.isNotEmpty)
+                          Text(
+                            faltan == 1 ? 'Te falta 1 habilidad' : 'Te faltan $faltan habilidades',
+                            style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            if (grupos.isEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(0, 4, 0, 8),
-                child: Text('Sigue sumando habilidades.', style: TextStyle(color: p.sobreSuave)),
-              )
-            else
-              for (final (grupo, nivel, hs) in grupos) GrupoFicha(titulo: grupo, subtitulo: nivel, habs: hs, fila: fila),
-            const SizedBox(height: 8),
-          ],
+          ),
         ),
-      ),
+        for (final (grupo, nivel, hs) in grupos) GrupoFicha(titulo: grupo, subtitulo: nivel, habs: hs, fila: fila),
+      ],
+    );
+  }
+}
+
+/// Un latido suave y lento, para lo que está en curso.
+class _Palpita extends StatefulWidget {
+  const _Palpita({required this.child, this.activo = true});
+  final Widget child;
+  final bool activo;
+
+  @override
+  State<_Palpita> createState() => _PalpitaState();
+}
+
+class _PalpitaState extends State<_Palpita> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.activo) _c.repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.activo) return widget.child;
+    return ScaleTransition(
+      scale: Tween(begin: 1.0, end: 1.07).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
+      child: widget.child,
     );
   }
 }
@@ -451,10 +506,14 @@ class TarjetaUltimo extends StatelessWidget {
     required this.icono,
     required this.alTocar,
     this.titulo,
+    this.etiqueta,
     this.cantidad = 1,
     this.textoCantidad,
   });
   final String texto, pie;
+
+  /// Etiqueta chica arriba, en lugar de un título de sección afuera (Victor, 2026-12-06).
+  final String? etiqueta;
   final String? titulo, textoCantidad;
   final IconData icono;
   final int cantidad;
@@ -474,12 +533,27 @@ class TarjetaUltimo extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icono, color: p.marcaTexto),
+              Builder(
+                builder: (context) {
+                  final (degradado, sobre) = PivotPaleta.seccion('entrenamientos', Theme.of(context).brightness);
+                  return Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip + 2)),
+                    child: Icon(icono, color: sobre),
+                  );
+                },
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (etiqueta != null)
+                      Text(
+                        etiqueta!,
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.marcaTexto),
+                      ),
                     if (titulo != null && titulo!.isNotEmpty)
                       Text(
                         titulo!,
