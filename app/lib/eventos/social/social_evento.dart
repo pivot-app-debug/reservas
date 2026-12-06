@@ -400,7 +400,8 @@ class SocialEnEventoState extends State<SocialEnEvento> {
 
   static String _tituloPlaylist(Map<String, dynamic>? pl) {
     final n = SocialRepo.nombresPlaylist['${pl?['link'] ?? ''}'];
-    return n == null ? 'Playlist' : 'Playlist $n';
+    // Solo el nombre de la playlist en la barra (Victor, 2026-12-06).
+    return n ?? 'Playlist';
   }
 
   Future<void> abrirActividad(String que) => abrirSubseccionSocial(

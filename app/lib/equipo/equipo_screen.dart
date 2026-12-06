@@ -707,6 +707,11 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   child: Row(
                     children: [
+                      // Logo del equipo junto al título, si tiene (Victor, 2026-12-06).
+                      if ('${_tiers[titulo]?['logo'] ?? ''}'.isNotEmpty) ...[
+                        LogoEquipo(nombre: titulo, url: _tiers[titulo]!['logo'] as String?, tamano: 26),
+                        const SizedBox(width: 10),
+                      ],
                       AnimatedDefaultTextStyle(
                         duration: dur,
                         style: Theme.of(context).textTheme.titleMedium!
@@ -754,7 +759,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
 
   /// Ícono para entrar a cada sección, en lugar del filtro (Victor, 2026-12-05).
   IconData _iconoEntrar(String titulo) => switch (titulo) {
-    _kLiga => Symbols.info_rounded,
+    _kLiga => Symbols.settings_rounded, // tuerca (Victor, 2026-12-06)
     'Inactivxs' => Icons.inventory_2_outlined,
     'Coaches' => Symbols.sports_rounded,
     'Pivots' => Symbols.manage_accounts_rounded,

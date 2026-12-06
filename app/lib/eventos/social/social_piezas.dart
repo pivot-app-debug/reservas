@@ -119,18 +119,66 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
       'Sobre la playlist',
       'La playlist debe ser pública y colaborativa para que todxs puedan agregar canciones. Si no puedes agregar, contacta a quien la creó.',
     );
-    final barra = link.isEmpty
-        ? (widget.alEditar == null ? null : IconButton(tooltip: 'Editar', icon: const Icon(Icons.edit_outlined), onPressed: widget.alEditar))
-        : Row(
-            mainAxisSize: MainAxisSize.min,
+    // En la barra solo el lápiz; agregar, escuchar, compartir e info van junto
+    // a la portada, en una cabecera fija que se achica al bajar (Victor, 2026-12-06).
+    final barra = widget.alEditar == null ? null : IconButton(tooltip: 'Editar', icon: const Icon(Icons.edit_outlined), onPressed: widget.alEditar);
+    final marco = SinMarcoSocial.marco(context);
+    if (subseccion && marco?.cabecera != null && link.isNotEmpty) {
+      Widget cabecera(bool compacta) {
+        final tam = compacta ? 44.0 : 72.0;
+        return Container(
+          color: p.fondo,
+          padding: EdgeInsets.fromLTRB(16, compacta ? 6 : 12, 8, compacta ? 6 : 12),
+          child: Row(
             children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(PivotRadios.chip),
+                child: AnimatedContainer(
+                  duration: Movimiento.medio,
+                  curve: Movimiento.curva,
+                  width: tam,
+                  height: tam,
+                  color: p.suave,
+                  child: portada.isEmpty
+                      ? Icon(Icons.queue_music_rounded, color: p.sobreSuave)
+                      : Image.network(
+                          portada,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Icon(Icons.queue_music_rounded, color: p.sobreSuave),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${v?['nombre'] ?? 'Playlist de la fiesta'}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: compacta ? 15 : 17, fontWeight: FontWeight.w800, color: p.texto),
+                    ),
+                    if (!compacta)
+                      Text(
+                        v == null ? (servicio ?? 'Playlist') : '${canciones.length} ${canciones.length == 1 ? 'canción' : 'canciones'}',
+                        style: TextStyle(fontSize: 13, color: p.textoSecundario),
+                      ),
+                  ],
+                ),
+              ),
               IconButton(tooltip: 'Agregar canciones', icon: const Icon(Icons.playlist_add_rounded), onPressed: () => _abrir(context, link)),
               IconButton(tooltip: escuchar, icon: const Icon(Icons.play_circle_outline_rounded), onPressed: () => _abrir(context, link)),
               IconButton(tooltip: 'Compartir', icon: const Icon(Icons.ios_share_rounded), onPressed: compartir),
               IconButton(tooltip: 'Sobre la playlist', icon: const Icon(Icons.info_outline_rounded), onPressed: info),
-              if (widget.alEditar != null) IconButton(tooltip: 'Editar', icon: const Icon(Icons.edit_outlined), onPressed: widget.alEditar),
             ],
-          );
+          ),
+        );
+      }
+
+      WidgetsBinding.instance.addPostFrameCallback((_) => marco!.cabecera!.value = cabecera);
+    }
     final notaTexto = nota.isEmpty ? null : Text(nota, style: TextStyle(height: 1.4, color: p.texto));
     return TarjetaSocial(
       titulo: v?['nombre'] == null ? 'Playlist colaborativa' : 'Playlist ${v!['nombre']}',
@@ -159,31 +207,34 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(
-                          children: [
-                            if (portada.isNotEmpty)
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(PivotRadios.chip),
-                                child: Image.network(portada, width: 56, height: 56, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox(width: 56)),
+                        if (!subseccion)
+                          Row(
+                            children: [
+                              if (portada.isNotEmpty)
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(PivotRadios.chip),
+                                  child: Image.network(portada, width: 56, height: 56, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox(width: 56)),
+                                ),
+                              if (portada.isNotEmpty) const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${v['nombre'] ?? ''}',
+                                      style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                                    ),
+                                    Text(
+                                      canciones.isEmpty
+                                          ? 'Todavía no tiene canciones'
+                                          : '${canciones.length} ${canciones.length == 1 ? 'canción' : 'canciones'}',
+                                      style: TextStyle(fontSize: 13, color: p.textoSecundario),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            if (portada.isNotEmpty) const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '${v['nombre'] ?? ''}',
-                                    style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
-                                  ),
-                                  Text(
-                                    canciones.isEmpty ? 'Todavía no tiene canciones' : '${canciones.length} ${canciones.length == 1 ? 'canción' : 'canciones'}',
-                                    style: TextStyle(fontSize: 13, color: p.textoSecundario),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
+                            ],
+                          ),
                         const SizedBox(height: 6),
                         for (final (i, c) in visibles.indexed)
                           Padding(

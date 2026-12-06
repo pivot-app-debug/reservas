@@ -83,7 +83,7 @@ class _Persona {
 
 /// Lo que pide un equipo (fila de `config_tiers`).
 /// Lo que pide un equipo, en una frase (para la tarjeta del equipo en Liga).
-String textoRequisitosEquipo(Map<String, dynamic> t) => t['es_default'] == true ? 'Equipo inicial: no pide un mínimo' : 'Pide ${_Regla.de(t).texto}';
+String textoRequisitosEquipo(Map<String, dynamic> t) => t['es_default'] == true ? 'No pide un mínimo' : 'Pide ${_Regla.de(t).texto}';
 
 class _Regla {
   _Regla({
@@ -443,7 +443,7 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
                         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
                       ),
                       const SizedBox(height: 2),
-                      Text(piso ? 'Equipo inicial: no pide un mínimo.' : 'Pide ${r.texto}.', style: TextStyle(fontSize: 14, color: p.texto)),
+                      Text(piso ? 'No pide un mínimo.' : 'Pide ${r.texto}.', style: TextStyle(fontSize: 14, color: p.texto)),
                       const SizedBox(height: 2),
                       Text(
                         piso || miembros.isEmpty ? '$total ${total == 1 ? 'persona' : 'personas'}' : 'Hoy lo cumplen $cumplen de ${miembros.length}.',

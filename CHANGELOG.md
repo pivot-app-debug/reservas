@@ -2,6 +2,10 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-06 (tarea de las 2 AM, tanda 1: Liga y fiesta)
+- Liga: tuerca en Más sobre la liga; logo de cada equipo junto a su título; «No pide un mínimo» sin «Equipo inicial:».
+- Fiesta: quien ya está en el amigo secreto no ve el aviso rojo de cierre en Tu asistencia; la ruleta revela con «Te tocó:», la persona en grande y sus datos en tarjetas; la ruleta y a quién le regalas son una sola tarjeta que pasa de una a otra con un fundido (también en la subsección), y la fila Amigo secreto se oculta para quien no organiza. Playlist: en la barra solo el nombre y el lápiz; portada, nombre y botones en una cabecera fija que se achica al bajar.
+
 ## 2026-12-05 (ruleta del amigo secreto)
 - El aviso del sorteo ahora dice «¡Gira tu ruleta del amigo secreto!» y la tarjeta, «Gira tu ruleta para descubrir a quién le regalas»: lo que falta es girarla.
 - Punto en Novedades (y en el Calendario de la barra) mientras haya una ruleta del amigo secreto por girar; en la fiesta, punto y botón Girar hasta girarla (`RuletasPendientes` en eventos/social/ruletas_pendientes.dart, recordado en el teléfono y confirmado con el servidor).

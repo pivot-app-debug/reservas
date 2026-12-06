@@ -160,7 +160,10 @@ class BannerTopeRegalo extends StatelessWidget {
 
 /// Marca que una tarjeta va dentro de otra (filas de "Detalles").
 class SinMarcoSocial extends InheritedWidget {
-  const SinMarcoSocial({super.key, required super.child, this.accion, this.fab});
+  const SinMarcoSocial({super.key, required super.child, this.accion, this.fab, this.cabecera});
+
+  /// Cabecera fija arriba de la subsección (recibe si está compacta).
+  final ValueNotifier<Widget Function(bool compacta)?>? cabecera;
 
   /// Si está, el lápiz de la tarjeta va a la barra de la pantalla.
   final ValueNotifier<Widget?>? accion;
@@ -168,6 +171,7 @@ class SinMarcoSocial extends InheritedWidget {
   /// Botón flotante de la subsección (por ejemplo «Editar» en Qué llevar).
   final ValueNotifier<Widget?>? fab;
   static bool de(BuildContext context) => context.dependOnInheritedWidgetOfExactType<SinMarcoSocial>() != null;
+  static SinMarcoSocial? marco(BuildContext context) => context.getInheritedWidgetOfExactType<SinMarcoSocial>();
   @override
   bool updateShouldNotify(SinMarcoSocial oldWidget) => false;
 }
@@ -412,36 +416,45 @@ void avisarSocial(BuildContext context, String texto) {
 // ─── Ficha del amigo secreto ──────────────────────────────────────────────
 
 class FichaAmigoVista extends StatelessWidget {
-  const FichaAmigoVista({super.key, required this.ficha, this.tope, this.simbolo});
+  const FichaAmigoVista({super.key, required this.ficha, this.tope, this.simbolo, this.cabecera = true});
   final FichaAmigo ficha;
   final num? tope;
   final String? simbolo;
+
+  /// false: sin la fila de nombre (la ruleta lo muestra grande arriba).
+  final bool cabecera;
 
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
     final pf = ficha.perfil;
-    Widget bloque(String titulo, List<String> items, {bool apagado = false}) {
-      if (items.isEmpty) return const SizedBox.shrink();
-      return Padding(
-        padding: const EdgeInsets.only(top: 12),
+    // Cada bloque en su tarjeta, ordenado (Victor, 2026-12-06).
+    Widget tarjeta(String titulo, Widget hijo) => Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              titulo,
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.textoSecundario),
-            ),
-            const SizedBox(height: 6),
+            Text(titulo, style: PivotEstilos.tituloSeccion(p)),
+            const SizedBox(height: 8),
+            hijo,
+          ],
+        ),
+      ),
+    );
+    Widget bloque(String titulo, List<String> items, {bool apagado = false}) => items.isEmpty
+        ? const SizedBox.shrink()
+        : tarjeta(
+            titulo,
             Wrap(
               spacing: 6,
               runSpacing: 6,
               children: [for (final t in items) Etiqueta(texto: t, apagada: apagado)],
             ),
-          ],
-        ),
-      );
-    }
+          );
 
     final tallas = [
       if ((pf.tallas['camiseta'] ?? '').isNotEmpty) 'Camiseta: ${pf.tallas['camiseta']}',
@@ -450,55 +463,56 @@ class FichaAmigoVista extends StatelessWidget {
     ];
     final deseos = pf.wishlist;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            AvatarPersona(nombre: ficha.nombre, foto: ficha.foto, tamano: 52),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    ficha.nombre,
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.texto),
-                  ),
-                  if (ficha.invitadxDe != null) Text('Invitadx de ${ficha.invitadxDe}', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
-                  if (tope != null) ...[const SizedBox(height: 6), Etiqueta(texto: 'Tope ${montoSocial(tope, simbolo)}')],
-                ],
-              ),
-            ),
-          ],
-        ),
-        if (pf.vacio)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text('Todavía no agregó pistas. Vuelve a mirar más adelante.', style: TextStyle(color: p.textoSecundario)),
-          ),
-        bloque('Le gusta', pf.gustos),
-        bloque('Sobre su persona', pf.sobreMi),
-        bloque('Prefiere que no le regalen', pf.noRegalar, apagado: true),
-        bloque('Tallas', tallas),
-        if (deseos.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Text('LISTA DE DESEOS', style: PivotEstilos.tituloSeccion(p)),
-          for (final d in deseos)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              leading: Icon(Icons.card_giftcard_rounded, color: p.textoSecundario),
-              title: Text(d.texto, style: TextStyle(color: p.texto)),
-              subtitle: d.nota.isEmpty ? null : Text(d.nota),
-              trailing: d.link.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Abrir enlace',
-                      icon: const Icon(Icons.open_in_new_rounded),
-                      onPressed: () => launchUrl(Uri.parse(d.link), mode: LaunchMode.externalApplication),
+        if (cabecera)
+          Row(
+            children: [
+              AvatarPersona(nombre: ficha.nombre, foto: ficha.foto, tamano: 52),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      ficha.nombre,
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.texto),
                     ),
+                    if (ficha.invitadxDe != null) Text('Invitadx de ${ficha.invitadxDe}', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+                    if (tope != null) ...[const SizedBox(height: 6), Etiqueta(texto: 'Tope ${montoSocial(tope, simbolo)}')],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        if (pf.vacio) tarjeta('PISTAS', Text('Todavía no agregó pistas. Vuelve a mirar más adelante.', style: TextStyle(color: p.textoSecundario))),
+        bloque('LE GUSTA', pf.gustos),
+        bloque('SOBRE SU PERSONA', pf.sobreMi),
+        bloque('PREFIERE QUE NO LE REGALEN', pf.noRegalar, apagado: true),
+        bloque('TALLAS', tallas),
+        if (deseos.isNotEmpty)
+          tarjeta(
+            'LISTA DE DESEOS',
+            Column(
+              children: [
+                for (final d in deseos)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    leading: Icon(Icons.card_giftcard_rounded, color: p.textoSecundario),
+                    title: Text(d.texto, style: TextStyle(color: p.texto)),
+                    subtitle: d.nota.isEmpty ? null : Text(d.nota),
+                    trailing: d.link.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Abrir enlace',
+                            icon: const Icon(Icons.open_in_new_rounded),
+                            onPressed: () => launchUrl(Uri.parse(d.link), mode: LaunchMode.externalApplication),
+                          ),
+                  ),
+              ],
             ),
-        ],
+          ),
         // Wishlist externa (Wishdeck, Amazon u otra).
         if (pf.wishlistLink.isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -533,6 +547,16 @@ class AmigoSecretoTarjeta extends StatefulWidget {
 }
 
 class _AmigoSecretoTarjetaState extends State<AmigoSecretoTarjeta> {
+  Widget _fundidoAmigo(String estado, Widget hijo) => AnimatedSwitcher(
+    key: const ValueKey('amigo-principal'),
+    duration: Movimiento.largo,
+    switchInCurve: Movimiento.curva,
+    switchOutCurve: Movimiento.curvaSalida,
+    transitionBuilder: Movimiento.plegable,
+    layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
+    child: KeyedSubtree(key: ValueKey(estado), child: hijo),
+  );
+
   Future<void> _girar() => girarRuletaAmigo(context, repo: widget.repo, estado: widget.estado, simbolo: widget.simbolo, alCambiar: widget.alCambiar);
 
   Future<void> _pistas() async {
@@ -607,31 +631,47 @@ class _AmigoSecretoTarjetaState extends State<AmigoSecretoTarjeta> {
             ),
           ),
         );
+      // La ruleta y lo que te tocó ocupan el mismo lugar y pasan de uno a otro
+      // con un fundido, sin corte (Victor, 2026-12-06).
       case 'por_revelar':
-        contenido.add(Text('Gira tu ruleta para descubrir a quién le regalas.', style: TextStyle(color: p.texto)));
-        contenido.add(const SizedBox(height: 12));
         contenido.add(
-          FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-            onPressed: _girar,
-            icon: const Icon(Icons.casino_outlined),
-            label: const Text('Girar mi ruleta'),
+          _fundidoAmigo(
+            'por_revelar',
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Gira tu ruleta para descubrir a quién le regalas.', style: TextStyle(color: p.texto)),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                  onPressed: _girar,
+                  icon: const Icon(Icons.casino_outlined),
+                  label: const Text('Girar mi ruleta'),
+                ),
+              ],
+            ),
           ),
         );
       case 'revelado':
-        if (e.amigoEntregaDespues) {
-          contenido.add(
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Text(
-                'Tu amigo secreto no podrá ir a la fiesta, pero sigue participando: entrégale tu regalo después.',
-                style: TextStyle(fontWeight: FontWeight.w600, color: p.marcaTexto),
-              ),
+        contenido.add(
+          _fundidoAmigo(
+            'revelado',
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (e.amigoEntregaDespues)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(
+                      'Tu amigo secreto no podrá ir a la fiesta, pero sigue participando: entrégale tu regalo después.',
+                      style: TextStyle(fontWeight: FontWeight.w600, color: p.marcaTexto),
+                    ),
+                  ),
+                if (ficha != null) AmigoAsignadoTarjeta(ficha: ficha, idEvento: e.idEvento, tope: e.topeAmigo, simbolo: widget.simbolo),
+              ],
             ),
-          );
-        }
-        // Tarjeta con lo básico y el ojo; el detalle se abre al tocarla (Victor, 2026-12-05).
-        if (ficha != null) contenido.add(AmigoAsignadoTarjeta(ficha: ficha, idEvento: e.idEvento, tope: e.topeAmigo, simbolo: widget.simbolo));
+          ),
+        );
     }
     contenido.add(const SizedBox(height: 12));
     final fuera = estado == 'fuera' || (e.asiste && !e.participaAmigo);
@@ -751,16 +791,37 @@ class _RuletaScreenState extends State<RuletaScreen> with SingleTickerProviderSt
                       key: const ValueKey('revelado'),
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        // «Te tocó:» y la persona en grande; abajo sus datos ordenados (Victor, 2026-12-06).
                         Text(
-                          '¡Te tocó!',
+                          'Te tocó:',
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: p.marcaTexto),
+                          style: TextStyle(fontSize: 16, color: p.textoSecundario),
                         ),
-                        const SizedBox(height: 16),
-                        FichaAmigoVista(ficha: _ficha!, tope: widget.tope, simbolo: widget.simbolo),
+                        const SizedBox(height: 12),
+                        Center(
+                          child: AvatarPersona(nombre: _ficha!.nombre, foto: _ficha!.foto, tamano: 92),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          _ficha!.nombre,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: p.texto),
+                        ),
+                        if (_ficha!.invitadxDe != null)
+                          Text(
+                            'Invitadx de ${_ficha!.invitadxDe}',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: p.textoSecundario),
+                          ),
+                        if (widget.tope != null) ...[
+                          const SizedBox(height: 8),
+                          Center(child: Etiqueta(texto: 'Tope ${montoSocial(widget.tope, widget.simbolo)}')),
+                        ],
+                        const SizedBox(height: 8),
+                        FichaAmigoVista(ficha: _ficha!, tope: widget.tope, simbolo: widget.simbolo, cabecera: false),
                         const SizedBox(height: 20),
                         Text(
-                          'Es secreto: no se lo cuentes a nadie. Lo puedes volver a ver en "Ver mi amigo secreto".',
+                          'Es secreto: no se lo cuentes a nadie. Lo vuelves a ver en la tarjeta A quién le regalas.',
                           textAlign: TextAlign.center,
                           style: TextStyle(color: p.textoSecundario),
                         ),

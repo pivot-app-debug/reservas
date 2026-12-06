@@ -791,8 +791,9 @@ class _DetalleScreenState extends State<DetalleScreen> {
         'La inscripción al amigo secreto cerró el ${Fechas.corta(c)}. Si marcas Asistiré antes de que se haga el sorteo, todavía entras.',
       );
     }
+    // Quien ya está adentro no ve aviso: lo que le falta es girar su ruleta (Victor, 2026-12-06).
     return ev.miEstado == EstadoRsvp.asistire
-        ? (Icons.event_busy_rounded, 'La inscripción al amigo secreto cerró el ${Fechas.corta(c)} y el sorteo ya se hizo.')
+        ? null
         : (Icons.event_busy_rounded, 'El sorteo del amigo secreto ya se hizo. Si marcas Asistiré, vienes a la fiesta pero no participas en el amigo secreto.');
   }
 

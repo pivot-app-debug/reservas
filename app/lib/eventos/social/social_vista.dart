@@ -34,6 +34,8 @@ Future<void> abrirSubseccionSocial(
 }) {
   final accion = ValueNotifier<Widget?>(null);
   final fab = ValueNotifier<Widget?>(null);
+  final cabecera = ValueNotifier<Widget Function(bool compacta)?>(null);
+  final compacta = ValueNotifier<bool>(false);
   return Navigator.of(context).push<void>(
     MaterialPageRoute(
       builder: (_) => Scaffold(
@@ -58,17 +60,39 @@ Future<void> abrirSubseccionSocial(
             const SizedBox(width: 4),
           ],
         ),
+        // Cabecera fija opcional (la playlist): se achica al bajar (Victor, 2026-12-06).
         body: SafeArea(
-          child: ValueListenableBuilder<int>(
-            valueListenable: versionSocial,
-            builder: (context, _, _) {
-              final e = estadosSociales[idEvento];
-              if (e == null) return const Center(child: CircularProgressIndicator());
-              return ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                children: [SinMarcoSocial(accion: accion, fab: fab, child: contenido(e))],
-              );
-            },
+          child: Column(
+            children: [
+              ValueListenableBuilder<Widget Function(bool)?>(
+                valueListenable: cabecera,
+                builder: (_, c, _) => c == null
+                    ? const SizedBox.shrink()
+                    : ValueListenableBuilder<bool>(
+                        valueListenable: compacta,
+                        builder: (_, k, _) => AnimatedSize(duration: Movimiento.medio, curve: Movimiento.curva, child: c(k)),
+                      ),
+              ),
+              Expanded(
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (n) {
+                    if (n.metrics.axis == Axis.vertical) compacta.value = n.metrics.pixels > 24;
+                    return false;
+                  },
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: versionSocial,
+                    builder: (context, _, _) {
+                      final e = estadosSociales[idEvento];
+                      if (e == null) return const Center(child: CircularProgressIndicator());
+                      return ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                        children: [SinMarcoSocial(accion: accion, fab: fab, cabecera: cabecera, child: contenido(e))],
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -617,8 +641,12 @@ class ActividadesSocial extends StatelessWidget {
     if (nombrePlaylist == null && linkPlaylist.isNotEmpty && repo != null && !SocialRepo.vistasPlaylist.containsKey(linkPlaylist)) {
       repo!.vistaPlaylist(linkPlaylist).then((_) => versionSocial.value++, onError: (_) {});
     }
+    // Con la tarjeta de la ruleta o de a quién le regalas, la fila del amigo
+    // secreto sobra para quien no organiza: es la misma cosa (Victor, 2026-12-06).
+    final amigoArriba =
+        e.modulo('amigoSecreto') && ((e.estadoAmigo == 'por_revelar' && repo != null && alCambiar != null) || (e.estadoAmigo == 'revelado' && e.ficha != null));
     final cards = <_CardPieza>[
-      if (e.modulo('amigoSecreto'))
+      if (e.modulo('amigoSecreto') && (!amigoArriba || e.puedeArea('amigo')))
         _CardPieza(
           gradiente: PivotPaleta.degradadoMarca,
           icono: Icons.redeem_rounded,
@@ -685,14 +713,30 @@ class ActividadesSocial extends StatelessWidget {
           child: Text('ACTIVIDADES DEL EVENTO', style: PivotEstilos.tituloSeccion(p)),
         ),
         if (alPistas != null && e.modulo('amigoSecreto') && e.asiste && e.participaAmigo) MisPistasTarjeta(estado: e, alTocar: alPistas!),
-        // La ruleta lista para girar, en la portada (Victor, 2026-12-05).
-        if (repo != null && alCambiar != null && e.modulo('amigoSecreto') && e.estadoAmigo == 'por_revelar')
-          GirarRuletaTarjeta(
-            alGirar: () => girarRuletaAmigo(context, repo: repo!, estado: e, simbolo: simbolo, alCambiar: alCambiar!),
+        // Una sola tarjeta para el amigo secreto en la portada: primero la ruleta
+        // y, al girarla, a quién le regalas, con un fundido (Victor, 2026-12-06).
+        if (e.modulo('amigoSecreto') &&
+            ((e.estadoAmigo == 'por_revelar' && repo != null && alCambiar != null) || (e.estadoAmigo == 'revelado' && e.ficha != null)))
+          AnimatedSwitcher(
+            duration: Movimiento.largo,
+            switchInCurve: Movimiento.curva,
+            switchOutCurve: Movimiento.curvaSalida,
+            transitionBuilder: Movimiento.plegable,
+            layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
+            child: e.estadoAmigo == 'por_revelar'
+                ? GirarRuletaTarjeta(
+                    key: const ValueKey('girar'),
+                    alGirar: () => girarRuletaAmigo(context, repo: repo!, estado: e, simbolo: simbolo, alCambiar: alCambiar!),
+                  )
+                : AmigoAsignadoTarjeta(
+                    key: const ValueKey('amigo'),
+                    ficha: e.ficha!,
+                    idEvento: e.idEvento,
+                    tope: e.topeAmigo,
+                    simbolo: simbolo,
+                    margen: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  ),
           ),
-        // Justo debajo de Mis pistas: a quién le regalas (Victor, 2026-12-05).
-        if (e.modulo('amigoSecreto') && e.estadoAmigo == 'revelado' && e.ficha != null)
-          AmigoAsignadoTarjeta(ficha: e.ficha!, idEvento: e.idEvento, tope: e.topeAmigo, simbolo: simbolo, margen: const EdgeInsets.fromLTRB(16, 0, 16, 10)),
         // Filas a lo ancho, con el título y el estado completos (Victor, 2026-12-04).
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
