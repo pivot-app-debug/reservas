@@ -71,6 +71,9 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
     var modo = '${actual['modo'] ?? 'porcentaje'}';
     final pct = TextEditingController(text: '${actual['porcentaje'] ?? 25}');
     final monto = TextEditingController(text: '${actual['monto'] ?? 0}');
+    // Qué cuenta para el porcentaje, dentro del mismo editor (Victor, 2026-12-06).
+    final incluye = Map<String, dynamic>.from(regla['incluye'] as Map? ?? const {});
+    var cuotas = incluye['cuotas'] != false, clases = incluye['clases'] != false;
     final ok = await abrirFormulario<bool>(
       context,
       builder: (c) => StatefulBuilder(
@@ -117,10 +120,27 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
                     decoration: const InputDecoration(
                       labelText: 'Porcentaje de lo cobrado',
                       suffixText: '%',
-                      helperText: 'De cada cuota y clase pagada, esta parte va al equipo técnico.',
+                      helperText: 'De lo que se cobra, esta parte va al equipo técnico.',
                     ),
-                  )
-                else
+                  ),
+                if (modo == 'porcentaje' && equipo == null) ...[
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Cuenta las cuotas'),
+                    subtitle: const Text('Para toda la liga y cada equipo.'),
+                    value: cuotas,
+                    onChanged: (v) => set(() => cuotas = v),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Cuenta las clases sueltas'),
+                    subtitle: const Text('Para toda la liga y cada equipo.'),
+                    value: clases,
+                    onChanged: (v) => set(() => clases = v),
+                  ),
+                ],
+                if (modo != 'porcentaje')
                   TextField(
                     controller: monto,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -144,6 +164,7 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
     final nueva = {'modo': modo, 'porcentaje': p, 'monto': m};
     if (equipo == null) {
       regla['liga'] = nueva;
+      if (modo == 'porcentaje') regla['incluye'] = {...incluye, 'cuotas': cuotas, 'clases': clases};
     } else if (propia) {
       porEquipo[equipo] = nueva;
     } else {
@@ -340,24 +361,6 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
                         titulo: 'Toda la liga',
                         valor: textoRegla(regla['liga'] as Map?),
                         alTocar: () => _editar(),
-                      ),
-                      FilaAjuste(
-                        icono: Icons.receipt_long_outlined,
-                        seccion: 'cuota',
-                        titulo: 'Cuenta las cuotas',
-                        derecha: Switch(
-                          value: (regla['incluye'] as Map?)?['cuotas'] != false,
-                          onChanged: (v) => _cambiar((r) => r['incluye'] = {...Map<String, dynamic>.from(r['incluye'] as Map? ?? const {}), 'cuotas': v}),
-                        ),
-                      ),
-                      FilaAjuste(
-                        icono: Icons.confirmation_number_outlined,
-                        seccion: 'cuota',
-                        titulo: 'Cuenta las clases sueltas',
-                        derecha: Switch(
-                          value: (regla['incluye'] as Map?)?['clases'] != false,
-                          onChanged: (v) => _cambiar((r) => r['incluye'] = {...Map<String, dynamic>.from(r['incluye'] as Map? ?? const {}), 'clases': v}),
-                        ),
                       ),
                       for (final e in equipos)
                         FilaAjuste(

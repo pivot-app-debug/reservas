@@ -2,6 +2,12 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-06 (tarea de las 2 AM, tanda 6: Finanzas y plan de pago)
+- Devolví plata al equipo: ya no pide «¿Para qué fue?». Al elegir a una persona y escribir el monto, sugiere el préstamo que coincide («¿Estás devolviendo esto?») y lo usa como concepto.
+- Pago al equipo técnico: Cuenta las cuotas y Cuenta las clases sueltas pasan al editor del porcentaje de toda la liga.
+- Plan de pago desde Asistiré: en el aviso de cuota, además de la excepción, «Pagar varios meses: pedir un plan» (cuánto puede pagar por mes y por cuántos meses). Llega a Pivots de Finanzas con aviso; en Planes de pago aparece arriba con Armar su plan (editor lleno con la persona, meses y precio) o Descartar; al guardar se le avisa a la persona. Texto que diferencia plan de excepción.
+- `pedidos_plan.ts` (`pedirPlanPago`, `pedidosPlanPago`, `cerrarPedidoPlan`, ruteadas por social.ts), tabla `pedidos_plan_pago` (migración 20261206073000). Preguntas del amigo secreto aisladas por liga y `cron_secreto_ok` para `liga_api` (migración 20261206072000).
+
 ## 2026-12-06 (tarea de las 2 AM, tanda 5: avisos de Progreso)
 - Aviso a quien lleva 2 semanas sin venir (solo si en su liga se tomó asistencia en al menos 3 entrenamientos de esas 2 semanas, y como mucho cada 3 semanas): al tocarlo abre Asistencia anticipada para reportar la ausencia, que aprueba un Pivot.
 - Los lunes, aviso al equipo técnico con quienes vienen pero llevan más de 30 días sin evaluación.

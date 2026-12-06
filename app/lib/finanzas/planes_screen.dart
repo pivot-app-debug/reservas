@@ -11,6 +11,7 @@ import '../core/tema.dart';
 import '../core/vidrio.dart';
 import '../sesion/sesion.dart';
 import '../core/movimiento.dart';
+import 'tesoreria_repo.dart' show plata;
 
 /// Planes de pago (Victor, 2026-11-16): N meses o N clases con precio
 /// propio, para todos, algunos equipos o algunas personas. Quitar un plan lo
@@ -33,10 +34,94 @@ class _PlanesScreenState extends State<PlanesScreen> {
 
   Sesion get s => widget.sesion;
 
+  /// Pedidos de plan que llegan desde Asistiré (Victor, 2026-12-06).
+  List<Map<String, dynamic>> _pedidos = const [];
+
+  Future<void> _cargarPedidos() async {
+    try {
+      final r = await s.api.post('pedidosPlanPago', {'adminToken': s.adminToken});
+      if (r['exito'] == false || !mounted) return;
+      setState(() => _pedidos = [for (final x in (r['pedidos'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)]);
+    } catch (_) {}
+  }
+
+  Future<void> _cerrarPedido(Map<String, dynamic> x, {required bool avisar}) async {
+    try {
+      await s.api.post('cerrarPedidoPlan', {'adminToken': s.adminToken, 'id': x['id'], 'avisar': avisar});
+    } catch (_) {}
+    await _cargarPedidos();
+  }
+
+  /// Arma el plan con lo que pidió la persona; al guardarlo, se le avisa.
+  Future<void> _armarDesdePedido(Map<String, dynamic> x) async {
+    final meses = (x['meses'] as num?)?.toInt() ?? 1;
+    final monto = (x['monto'] as num?) ?? 0;
+    final ok = await Navigator.of(context).push<Map<String, Object?>>(
+      MaterialPageRoute(
+        builder: (_) => _EditorPlan(
+          plan: {
+            'nombre': 'Plan de ${x['nombre']}',
+            'tipo': 'meses',
+            'cantidad': meses,
+            'precio': monto * meses,
+            'personas': ['${x['username']}'],
+          },
+          equipos: _equipos,
+          gente: _gente,
+        ),
+      ),
+    );
+    if (ok == null) return;
+    if (await _llamar({'accion': 'guardar', 'plan': ok})) {
+      await _cerrarPedido(x, avisar: true);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Plan guardado. Le avisamos a ${x['nombre']}.')));
+    }
+  }
+
+  Widget _pedido(BuildContext context, Map<String, dynamic> x) {
+    final p = context.pivot;
+    final meses = (x['meses'] as num?)?.toInt() ?? 1;
+    final nota = '${x['nota'] ?? ''}'.trim();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: p.suave,
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${x['nombre']} pide un plan',
+                style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Puede pagar ${plata((x['monto'] as num?) ?? 0)} por mes durante $meses ${meses == 1 ? 'mes' : 'meses'}.',
+                style: TextStyle(height: 1.4, color: p.sobreSuave),
+              ),
+              if (nota.isNotEmpty) Text(nota, style: TextStyle(height: 1.4, color: p.sobreSuave)),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(onPressed: () => _cerrarPedido(x, avisar: false), child: const Text('Descartar')),
+                  FilledButton.tonal(onPressed: () => _armarDesdePedido(x), child: const Text('Armar su plan')),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
     _llamar({'accion': 'listar'});
+    _cargarPedidos();
     s.api.get('getTiers', {'adminToken': s.adminToken}).then((r) {
       if (mounted) setState(() => _equipos = [for (final t in (r['tiers'] as List? ?? const [])) '${(t as Map)['nombre']}']);
     }, onError: (_) {});
@@ -153,6 +238,7 @@ class _PlanesScreenState extends State<PlanesScreen> {
                     ],
                   ),
                   const SizedBox(height: 8),
+                  for (final x in _pedidos) _pedido(context, x),
                   if (l.isEmpty)
                     TarjetaCrear(
                       icono: Icons.calendar_month_outlined,

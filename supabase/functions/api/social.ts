@@ -27,6 +27,7 @@
 // primera versión); solo `socialCrear` y las piezas nuevas fallan con aviso.
 
 import { avisosDiariosProgreso } from './avisos_progreso.ts';
+import { ACCIONES_PLAN, accionPlan } from './pedidos_plan.ts';
 import { type ParticipanteSorteo, sortearAmigoSecreto } from './social_sorteo.ts';
 import { aplicar, type EstadoJuego, nuevoJuego, plantillaReglasRobado, reglasJuego, vistaJuego } from './social_juego.ts';
 import {
@@ -54,6 +55,7 @@ export const ACCIONES_SOCIAL = new Set([
         'socialAnotarTraer', 'socialQuitarTraer', 'socialMensaje', 'socialAportarRegalo', 'socialLiberarMensajes', 'socialComidaEditar', 'socialInvitadoNombre',
                   'socialJuego', 'socialEditarPieza', 'socialParticipar', 'socialSinRespuesta', 'socialDejaDeIr',
   'socialPreguntarAmigo', 'socialResponderAmigo', 'avisosDiariosProgreso',
+  ...ACCIONES_PLAN,
 ]);
 
 /// Plantilla de reglas del regalo robado (editable por quien organiza).
@@ -200,6 +202,7 @@ export async function accionSocial(action: string, params: Record<string, any>, 
       case 'socialResponderAmigo': return await socialResponderAmigo(params, deps);
       // Avisos diarios de Progreso (cron con secreto; Victor, 2026-12-06).
       case 'avisosDiariosProgreso': return await avisosDiariosProgreso(params, deps);
+      case 'pedirPlanPago': case 'pedidosPlanPago': case 'cerrarPedidoPlan': return await accionPlan(action, params, deps);
     }
     return { exito: false, error: 'Acción desconocida: ' + action };
   } catch (e) {

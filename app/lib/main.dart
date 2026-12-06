@@ -9,6 +9,8 @@ import 'equipo/inventario_screen.dart';
 
 import 'package:flutter/material.dart';
 
+import 'finanzas/planes_screen.dart';
+
 import 'eventos/anticipada_screen.dart';
 
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -270,6 +272,9 @@ class _RaizState extends State<_Raiz> {
       // Aviso de 2 semanas sin venir (Victor, 2026-12-06): reportar la ausencia.
       case 'ausencia':
         _navegador.currentState?.push(MaterialPageRoute(builder: (_) => AnticipadaScreen(repo: _repo)));
+      // Pedido de plan de pago (Victor, 2026-12-06).
+      case 'planes':
+        _navegador.currentState?.push(MaterialPageRoute(builder: (_) => PlanesScreen(sesion: widget.sesion)));
       case 'reglamento':
         _navegador.currentState?.push(MaterialPageRoute(builder: (_) => ReglamentoScreen(sesion: widget.sesion)));
       case 'equipo':

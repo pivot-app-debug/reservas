@@ -2674,12 +2674,49 @@ class _PlataDelEquipoScreenState extends State<PlataDelEquipoScreen> {
   String? cuenta;
   late final monto = TextEditingController();
   late final concepto = TextEditingController();
+  // Devolver (Victor, 2026-12-06): préstamos abiertos de la persona elegida,
+  // para sugerir a cuál corresponde la devolución por persona y monto.
+  var _prestamos = <Map<String, dynamic>>[];
+  Map<String, dynamic>? _elegido;
 
   @override
   void initState() {
     super.initState();
     cuenta = widget.cuentas.isEmpty ? null : '${widget.cuentas.first['id']}';
     concepto.text = widget.devolver ? 'Devolución' : '';
+  }
+
+  Future<void> _cargarPrestamos() async {
+    _prestamos = [];
+    _elegido = null;
+    if (!widget.devolver || gente.length != 1) return setState(() {});
+    try {
+      final r = await widget.repo.accion('saldoPersona', {'username': gente.first.username});
+      final movs = [for (final m in (r['movimientos'] as List? ?? const [])) m as Map<String, dynamic>];
+      if (!mounted) return;
+      setState(
+        () => _prestamos = [
+          for (final m in movs)
+            if (m['tipo'] == 'prestamo' && m['anulado'] != true) m,
+        ],
+      );
+    } catch (_) {}
+  }
+
+  Map<String, dynamic>? get _coincide {
+    final total = double.tryParse(monto.text.replaceAll(',', '.')) ?? 0;
+    if (total <= 0 || _elegido != null) return null;
+    for (final m in _prestamos) {
+      if (((m['monto'] as num?) ?? 0).toDouble() == total) return m;
+    }
+    return null;
+  }
+
+  void _usarPrestamo(Map<String, dynamic> m) {
+    setState(() {
+      _elegido = m;
+      concepto.text = 'Devolución: ${m['concepto']}';
+    });
   }
 
   @override
@@ -2745,13 +2782,23 @@ class _PlataDelEquipoScreenState extends State<PlataDelEquipoScreen> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final x in gente) InputChip(label: Text(x.nombreMostrar), onDeleted: () => setState(() => gente.remove(x))),
+                  for (final x in gente)
+                    InputChip(
+                      label: Text(x.nombreMostrar),
+                      onDeleted: () {
+                        setState(() => gente.remove(x));
+                        _cargarPrestamos();
+                      },
+                    ),
                   ActionChip(
                     avatar: const Icon(Icons.person_add_alt_rounded, size: 18),
                     label: Text(gente.isEmpty ? '¿Quién?' : 'Agregar'),
                     onPressed: () async {
                       final x = await elegirPersona(context, widget.repo.sesion);
-                      if (x != null && !gente.any((g) => g.username == x.username)) setState(() => gente.add(x));
+                      if (x != null && !gente.any((g) => g.username == x.username)) {
+                        setState(() => gente.add(x));
+                        _cargarPrestamos();
+                      }
                     },
                   ),
                 ],
@@ -2769,10 +2816,56 @@ class _PlataDelEquipoScreenState extends State<PlataDelEquipoScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              TextField(
-                controller: concepto,
-                decoration: const InputDecoration(labelText: '¿Para qué fue?'),
-              ),
+              if (!widget.devolver)
+                TextField(
+                  controller: concepto,
+                  decoration: const InputDecoration(labelText: '¿Para qué fue?'),
+                )
+              else
+                AnimatedSwitcher(
+                  duration: Movimiento.medio,
+                  child: _elegido != null
+                      ? Card(
+                          key: const ValueKey('elegido'),
+                          child: ListTile(
+                            leading: const Icon(Icons.check_circle_rounded),
+                            title: Text('Devuelve: ${_elegido!['concepto']}'),
+                            subtitle: Text('${_corta('${_elegido!['fecha']}')} · ${plata((_elegido!['monto'] as num?) ?? 0)}'),
+                            trailing: IconButton(
+                              tooltip: 'Quitar',
+                              icon: const Icon(Icons.close_rounded),
+                              onPressed: () => setState(() {
+                                _elegido = null;
+                                concepto.text = 'Devolución';
+                              }),
+                            ),
+                          ),
+                        )
+                      : _coincide != null
+                      ? Card(
+                          key: ValueKey('sugiere${_coincide!['id']}'),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('¿Estás devolviendo esto?', style: TextStyle(fontWeight: FontWeight.w700)),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${_coincide!['concepto']} · ${_corta('${_coincide!['fecha']}')} · ${plata((_coincide!['monto'] as num?) ?? 0)}',
+                                  style: TextStyle(color: p.textoSecundario),
+                                ),
+                                const SizedBox(height: 8),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: FilledButton.tonal(onPressed: () => _usarPrestamo(_coincide!), child: const Text('Sí, es esto')),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      : const SizedBox.shrink(key: ValueKey('nada')),
+                ),
               const SizedBox(height: 14),
               Text(widget.devolver ? '¿A qué cuenta entra?' : '¿De qué cuenta salió?', style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),

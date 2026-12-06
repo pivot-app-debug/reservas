@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 
 import '../ajustes/componentes.dart' show SubAjustes;
 import '../ajustes/excepcion_screen.dart' show ExcepcionScreen;
+import '../ajustes/pedir_plan_screen.dart';
 
 import 'package:url_launcher/url_launcher.dart';
 
@@ -758,6 +759,20 @@ class _DetalleScreenState extends State<DetalleScreen> {
                 },
                 icon: const Icon(Icons.volunteer_activism_outlined),
                 label: const Text('No puedo pagar: pedir una excepción'),
+              ),
+              // Plan de pago, distinto de la excepción (Victor, 2026-12-06).
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(h).pop(false);
+                  SubAjustes.abrir<void>(context, PedirPlanScreen(sesion: repo.sesion));
+                },
+                icon: const Icon(Icons.calendar_month_outlined),
+                label: const Text('Pagar varios meses: pedir un plan'),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'La excepción es para no pagar o pagar menos cada mes. El plan es para pagar varios meses con un precio armado para ti.',
+                style: TextStyle(fontSize: 12, height: 1.4, color: h.pivot.textoSecundario),
               ),
               TextButton(onPressed: () => Navigator.of(h).pop(false), child: const Text('Ahora no')),
             ],
