@@ -83,6 +83,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
           _estado = e;
           _error = null;
         });
+        _intentarAccion();
         // Recién marcó Asistiré: ¿participa del amigo secreto y del regalo robado?
         if (!_preguntado && e.asiste && !e.respondioParticipa) {
           _preguntado = true;
@@ -95,6 +96,31 @@ class SocialEnEventoState extends State<SocialEnEvento> {
   }
 
   bool _preguntado = false;
+
+  /// Lo que pidió una notificación del amigo secreto (Victor, 2026-12-06):
+  /// 'amigo:responder' abre la ventana para responder la pregunta;
+  /// 'amigo:ver' abre la ficha de tu amigo con la respuesta.
+  String? _accionPendiente;
+
+  void ejecutar(String accion) {
+    _accionPendiente = accion;
+    _intentarAccion();
+  }
+
+  void _intentarAccion() {
+    final a = _accionPendiente, e = _estado;
+    if (a == null || e == null || !mounted) return;
+    _accionPendiente = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (a == 'amigo:responder') {
+        final x = e.preguntasRecibidas.where((x) => '${x['respuesta'] ?? ''}'.isEmpty).firstOrNull;
+        if (x != null) PreguntasRecibidasTarjeta.responder(context, _social, x, _cargar);
+      } else if (a == 'amigo:ver' && e.ficha != null && e.estadoAmigo == 'revelado') {
+        abrirAmigoDetalle(context, ficha: e.ficha!, idEvento: e.idEvento, tope: e.topeAmigo, repo: _social, alCambiar: _cargar);
+      }
+    });
+  }
 
   Future<void> _configurar() async {
     final ok = await Navigator.of(context).push<bool>(

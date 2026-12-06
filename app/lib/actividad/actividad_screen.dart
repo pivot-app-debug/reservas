@@ -10,7 +10,7 @@ import '../core/movimiento.dart';
 import '../eventos/social/ruletas_pendientes.dart';
 import '../eventos/social/social_repo.dart';
 import '../eventos/social/social_vista.dart' show estadosSociales, guardarEstadoSocial;
-import '../eventos/social/social_widgets.dart' show PreguntasRecibidasTarjeta, girarRuletaAmigo;
+import '../eventos/social/social_widgets.dart' show PreguntasRecibidasTarjeta, abrirAmigoDetalle, girarRuletaAmigo;
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -463,12 +463,13 @@ class _RuletaPendienteState extends State<_RuletaPendiente> {
       guardarEstadoSocial(widget.evento.id, e);
       RuletasPendientes.marcar(widget.evento.id, e.modulo('amigoSecreto') && e.estadoAmigo == 'por_revelar');
       RuletasPendientes.marcarPreguntas(widget.evento.id, e.preguntasSinResponder > 0);
+      await RuletasPendientes.marcarRespuestas(widget.evento.id, e);
     } catch (_) {}
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([RuletasPendientes.ids, RuletasPendientes.preguntas]),
+    listenable: Listenable.merge([RuletasPendientes.ids, RuletasPendientes.preguntas, RuletasPendientes.respuestas]),
     builder: (context, _) {
       final listo = _repo != null && RuletasPendientes.ids.value.contains(widget.evento.id);
       // Preguntas de tu amigo secreto sin responder (Victor, 2026-12-06).
@@ -503,7 +504,37 @@ class _RuletaPendienteState extends State<_RuletaPendiente> {
                 ),
               ),
       );
-      return Column(mainAxisSize: MainAxisSize.min, children: [_ruleta(context, listo), filaPregunta]);
+      // Te respondieron (Victor, 2026-12-06): con punto hasta que abras la ficha de tu amigo.
+      final respondio = _repo != null && est != null && est.ficha != null && RuletasPendientes.respuestas.value.contains(widget.evento.id);
+      final filaRespuesta = AnimatedSize(
+        duration: Movimiento.medio,
+        curve: Movimiento.curva,
+        alignment: Alignment.topCenter,
+        child: !respondio
+            ? const SizedBox(width: double.infinity)
+            : Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 9,
+                      height: 9,
+                      margin: const EdgeInsets.only(right: 8),
+                      decoration: BoxDecoration(color: context.pivot.marca, shape: BoxShape.circle),
+                    ),
+                    Expanded(
+                      child: Text('Tu amigo secreto te respondió.', style: TextStyle(fontSize: 13, color: context.pivot.texto)),
+                    ),
+                    FilledButton.tonal(
+                      onPressed: () =>
+                          abrirAmigoDetalle(context, ficha: est.ficha!, idEvento: est.idEvento, tope: est.topeAmigo, repo: _repo, alCambiar: _cargar),
+                      child: const Text('Ver'),
+                    ),
+                  ],
+                ),
+              ),
+      );
+      return Column(mainAxisSize: MainAxisSize.min, children: [_ruleta(context, listo), filaPregunta, filaRespuesta]);
     },
   );
 

@@ -235,7 +235,13 @@ class _RaizState extends State<_Raiz> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _navegador.currentState?.push(
         MaterialPageRoute(
-          builder: (_) => DetalleScreen(repo: _repo, eventoId: a.eventoId, abrirCancelar: a.accion == 'cancelar', abrirNoAsistire: a.accion == 'no-asistire'),
+          builder: (_) => DetalleScreen(
+            repo: _repo,
+            eventoId: a.eventoId,
+            abrirCancelar: a.accion == 'cancelar',
+            abrirNoAsistire: a.accion == 'no-asistire',
+            accionSocial: (a.pantalla ?? '').startsWith('amigo:') ? a.pantalla : null,
+          ),
         ),
       );
     });

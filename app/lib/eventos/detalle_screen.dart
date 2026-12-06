@@ -47,7 +47,10 @@ import '../core/movimiento.dart';
 enum _Grupo { asisten, noAsisten, noJugador, sinRespuesta }
 
 class DetalleScreen extends StatefulWidget {
-  const DetalleScreen({super.key, required this.repo, required this.eventoId, this.abrirCancelar = false, this.abrirNoAsistire = false});
+  const DetalleScreen({super.key, required this.repo, required this.eventoId, this.abrirCancelar = false, this.abrirNoAsistire = false, this.accionSocial});
+
+  /// Lo que pide una notificación de la fiesta (por ejemplo 'amigo:responder').
+  final String? accionSocial;
   final EventosRepo repo;
   final String eventoId;
 
@@ -68,6 +71,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
 
   /// Sube al editar el Social o fiesta para recargar sus piezas.
   final _kSocial = GlobalKey<SocialEnEventoState>();
+  bool _accionSocialHecha = false;
 
   // Tour del detalle de un evento (Victor, 2026-11-15).
   final _kResumen = GlobalKey(debugLabel: 'tour-ev-resumen');
@@ -364,6 +368,10 @@ class _DetalleScreenState extends State<DetalleScreen> {
               _avisar(e.toString());
             }
           });
+        }
+        if (widget.accionSocial != null && !_accionSocialHecha) {
+          _accionSocialHecha = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) => _kSocial.currentState?.ejecutar(widget.accionSocial!));
         }
         if (widget.abrirCancelar && !_confirmacionPedida) {
           _confirmacionPedida = true;

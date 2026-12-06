@@ -17,8 +17,42 @@ abstract final class RuletasPendientes {
   /// Fiestas con preguntas de tu amigo secreto sin responder (Victor, 2026-12-06).
   static final preguntas = ValueNotifier<Set<String>>(<String>{});
 
+  /// Fiestas con respuestas de tu amigo secreto que todavía no viste (Victor, 2026-12-06).
+  static final respuestas = ValueNotifier<Set<String>>(<String>{});
+
   /// Hay algo para hacer: el punto de Novedades.
-  static bool get hayAlgo => ids.value.isNotEmpty || preguntas.value.isNotEmpty;
+  static bool get hayAlgo => ids.value.isNotEmpty || preguntas.value.isNotEmpty || respuestas.value.isNotEmpty;
+
+  static const _vistas = 'respuestas_amigo_vistas';
+
+  static List<String> _respondidas(EstadoSocial e) => [
+    for (final x in e.preguntasHechas)
+      if ('${x['respuesta'] ?? ''}'.isNotEmpty) '${x['id']}',
+  ];
+
+  /// Prende el punto si hay respuestas que no viste.
+  static Future<void> marcarRespuestas(String id, EstadoSocial e) async {
+    try {
+      final pr = await SharedPreferences.getInstance();
+      final vistas = (pr.getStringList(_vistas) ?? const <String>[]).toSet();
+      final hay = _respondidas(e).any((x) => !vistas.contains(x));
+      final s = {...respuestas.value};
+      hay ? s.add(id) : s.remove(id);
+      if (!setEquals(s, respuestas.value)) respuestas.value = s;
+    } catch (_) {}
+  }
+
+  /// Ya las vio (abrió la ficha de su amigo): se apaga el punto.
+  static Future<void> verRespuestas(String id, EstadoSocial? e) async {
+    if (e == null) return;
+    try {
+      final pr = await SharedPreferences.getInstance();
+      final vistas = {...(pr.getStringList(_vistas) ?? const <String>[]), ..._respondidas(e)};
+      await pr.setStringList(_vistas, vistas.toList());
+      final s = {...respuestas.value}..remove(id);
+      respuestas.value = s;
+    } catch (_) {}
+  }
 
   static void marcarPreguntas(String id, bool hay) {
     final s = {...preguntas.value};
@@ -58,6 +92,7 @@ abstract final class RuletasPendientes {
         guardarEstadoSocial(e.id, est);
         marcar(e.id, est.modulo('amigoSecreto') && est.estadoAmigo == 'por_revelar');
         marcarPreguntas(e.id, est.preguntasSinResponder > 0);
+        await marcarRespuestas(e.id, est);
       } catch (_) {}
     }
   }

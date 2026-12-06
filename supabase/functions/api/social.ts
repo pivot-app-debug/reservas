@@ -1594,7 +1594,9 @@ async function socialPreguntarAmigo(params: Record<string, any>, deps: DepsSocia
         include_external_user_ids: [mio.recibe],
         headings: { es: 'Tu amigo secreto te hizo una pregunta' },
         contents: { es: pregunta.length > 90 ? pregunta.substring(0, 90) + '…' : pregunta },
-        url: _url(deps, q.idEvento),
+        // Abre directo la ventana para responder (Victor, 2026-12-06).
+        url: _url(deps, q.idEvento) + '&abrir=amigo:responder',
+        data: { pantalla: 'amigo:responder' },
       });
     } catch { /* el aviso no frena la pregunta */ }
   }
@@ -1620,7 +1622,9 @@ async function socialResponderAmigo(params: Record<string, any>, deps: DepsSocia
         include_external_user_ids: [pr.de],
         headings: { es: 'Tu amigo secreto te respondió' },
         contents: { es: respuesta.length > 90 ? respuesta.substring(0, 90) + '…' : respuesta },
-        url: _url(deps, q.idEvento),
+        // Abre directo la ficha de tu amigo con la respuesta (Victor, 2026-12-06).
+        url: _url(deps, q.idEvento) + '&abrir=amigo:ver',
+        data: { pantalla: 'amigo:ver' },
       });
     } catch { /* el aviso no frena la respuesta */ }
   }

@@ -2,6 +2,12 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-06 (saldo a favor primero y avisos del amigo secreto)
+- Saldo a favor: se usa siempre primero y entero al suscribirse (servidor, `guardarReserva`), sin interruptor ni deslizador en la app. Si cubre todo, la reserva queda en 0, con medio Saldo a favor, y se confirma sola (`_setEstadoReserva`, extraído de `adminSetEstadoReserva`); si no alcanza, solo se paga la diferencia.
+- Bandeja: si alguien con saldo a favor sin usar tiene una reserva con pago, aparece el aviso para revisar que no pague dos veces (`saldoSinUsar`).
+- Caso Gringa la Vikinga (clase del 07/12): su reserva pendiente pasó a pagada con su saldo a favor de la clase cancelada del 05/12 (saldo en 0), confirmada y con Asistiré.
+- Amigo secreto: la notificación de pregunta abre directo la ventana para responder y la de respuesta abre la ficha de tu amigo (`abrir=amigo:responder|ver`, `DetalleScreen.accionSocial`). En Novedades aparece Tu amigo secreto te respondió, con punto hasta que abras su ficha.
+
 ## 2026-12-06 (textos de Reglas del servidor)
 - El correo del dueño de la plataforma sale del código: `ADMIN_PRINCIPAL` se lee del secreto de las funciones.
 - Cuota y pagos (Pivots): quien todavía no usó su clase de gracia ya no cuenta como que debe pagar; se dice aparte. Las clases de gracia se explican con todas las letras (N clases al mes sin que se pida pagar; desde la siguiente, hay que pagar) en la liga y en tu caso.

@@ -2533,6 +2533,8 @@ Future<void> abrirAmigoDetalle(
   VoidCallback? alCambiar,
 }) {
   final visible = amigoVisible(idEvento);
+  // Al abrir la ficha, las respuestas quedan vistas (Victor, 2026-12-06).
+  RuletasPendientes.verRespuestas(idEvento, estadosSociales[idEvento]);
   return Navigator.of(context).push(
     PageRouteBuilder<void>(
       transitionDuration: Movimiento.largo,

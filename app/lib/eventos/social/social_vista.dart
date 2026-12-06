@@ -25,6 +25,7 @@ void guardarEstadoSocial(String idEvento, EstadoSocial e) {
   versionSocial.value++;
   // Los puntos de Novedades siguen al estado más reciente (Victor, 2026-12-06).
   RuletasPendientes.marcarPreguntas(idEvento, e.preguntasSinResponder > 0);
+  RuletasPendientes.marcarRespuestas(idEvento, e);
   if (e.modulo('amigoSecreto') && e.estadoAmigo == 'revelado') RuletasPendientes.marcar(idEvento, false);
 }
 

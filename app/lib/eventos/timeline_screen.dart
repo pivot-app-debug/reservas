@@ -194,6 +194,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     repo.addListener(_revisarRuletas);
     RuletasPendientes.ids.addListener(_alCambiarRuletas);
     RuletasPendientes.preguntas.addListener(_alCambiarRuletas);
+    RuletasPendientes.respuestas.addListener(_alCambiarRuletas);
     WidgetsBinding.instance.addPostFrameCallback((_) => _abrirEntrenamientosPedidos());
     // Pivots: deja guardada la lista del equipo para tomar asistencia sin señal.
     if (repo.sesion.esAdmin || repo.sesion.esCoach) unawaited(repo.roster().then((_) {}, onError: (_) {}));
@@ -293,6 +294,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     repo.removeListener(_revisarRuletas);
     RuletasPendientes.ids.removeListener(_alCambiarRuletas);
     RuletasPendientes.preguntas.removeListener(_alCambiarRuletas);
+    RuletasPendientes.respuestas.removeListener(_alCambiarRuletas);
     _posiciones.itemPositions.removeListener(_alDesplazar);
     widget.irAHoy?.removeListener(_irAHoy);
     RelojMinuto.instancia.removeListener(_alPasarMinuto);

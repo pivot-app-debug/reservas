@@ -3374,12 +3374,18 @@ async function adminBandeja(params: Record<string, any>): Promise<Record<string,
     const { data: f } = await supabase.storage.from('comprobantes').createSignedUrls(conComp.map((r: any) => r.comprobante_path), 1800);
     (f ?? []).forEach((x: any, i: number) => { if (x?.signedUrl) firmas[conComp[i].id] = x.signedUrl; });
   }
+  const saldosBandeja: Record<string, number> = {};
+  for (const u of new Set((res.data ?? []).filter((r: any) => Number(r.monto) > 0).map((r: any) => String(r.nombre_usuario)))) {
+    saldosBandeja[u] = await _saldoDisponible(u);
+  }
   const items = {
     reservas: (res.data ?? []).map((r: any) => ({
       comprobante: firmas[r.id] ?? '', sinComprobante: Number(r.monto) > 0 && !r.comprobante_subido_en, comprobanteAvisos: Number(r.comprobante_avisos) || 0,
       comprobanteLimite: !r.comprobante_subido_en ? r.comprobante_limite ?? null : null,
       id: r.id, ...persona(r.nombre_usuario), tipo: r.tipo, mesTexto: r.mes_texto ?? '', talla: r.talla ?? '', protecciones: r.protecciones ?? '',
       monto: Number(r.monto) || 0, usoCupon: !!r.uso_cupon, creada: r.created_at, evento: evento(r.id_evento), medio: r.medio_pago ?? '', medioNombre: r.medio_nombre ?? '', fechaPago: r.fecha_pago ?? null, saldoAplicado: Number(r.saldo_aplicado) || 0,
+      // Saldo a favor que la persona no usó en esta reserva (Victor, 2026-12-06).
+      saldoSinUsar: Number(r.monto) > 0 ? Math.max(0, saldosBandeja[r.nombre_usuario] ?? 0) : 0,
     })),
     rectificaciones: (rect.data ?? []).map((r: any) => ({ id: r.id, ...persona(r.nombre), estadoSolicitado: r.estado_solicitado, fechaEvento: r.fecha_evento, creada: r.created_at, evento: evento(r.id_evento) })),
     excepciones: excVisibles.map((r: any) => ({ id: r.id, ...persona(r.nombre), tipo: r.tipo, datos: r.datos, mesAplicacion: r.mes_aplicacion, creada: r.created_at })),
@@ -8691,8 +8697,11 @@ async function guardarReserva(params: Record<string, any>): Promise<Record<strin
     const disp = await _saldoDisponible(nombre);
         // La persona elige cuánto usar (Victor, 2026-11-21), también en clases.
     const tope = Number(params.saldoMonto) > 0 ? Number(params.saldoMonto) : Infinity;
-    if (pide === 'usar' && disp > 0) {
-      saldoAplicado = _num2(Math.min(disp, montoFinal, tope)); montoFinal = _num2(montoFinal - saldoAplicado);
+    // El saldo a favor se usa siempre primero (Victor, 2026-12-06): si cubre todo,
+    // se paga 0; si no, solo la diferencia. Así no se paga dos veces ni se infla.
+    void pide; void tope;
+    if (disp > 0) {
+      saldoAplicado = _num2(Math.min(disp, montoFinal)); montoFinal = _num2(montoFinal - saldoAplicado);
     } else if (disp < 0) {
       const obligada = await _deudaClases(nombre, disp);
       const deuda = pide === 'pagar' ? -disp : obligada;
@@ -8740,7 +8749,14 @@ async function guardarReserva(params: Record<string, any>): Promise<Record<strin
   }).select('id, monto').maybeSingle();
   // El id permite subir el comprobante justo después (2026-11-14).
     await supabase.from('reservas_en_curso').delete().eq('nombre', nombre);
-  return { exito: true, id: nueva?.id ?? null, monto: Number(nueva?.monto) || 0, saldoAplicado: saldoAplicado ?? 0 };
+  // Pagada entera con saldo a favor: no hay comprobante que revisar, se confirma sola (Victor, 2026-12-06).
+  let confirmada = false;
+  if (nueva?.id && Number(nueva.monto) === 0 && (saldoAplicado ?? 0) > 0) {
+    await supabase.from('reservas').update({ medio_pago: 'saldo', medio_nombre: 'Saldo a favor' }).eq('id', nueva.id);
+    const r = await _setEstadoReserva('saldo_a_favor', { id: nueva.id, estado: 'Confirmada' });
+    confirmada = r.exito === true;
+  }
+  return { exito: true, id: nueva?.id ?? null, monto: Number(nueva?.monto) || 0, saldoAplicado: saldoAplicado ?? 0, confirmada };
 }
 
 // Fin del mes que cubre una reserva mensual (mismo cálculo que
@@ -15753,6 +15769,12 @@ async function adminGetReservas(params: Record<string, any>): Promise<any[]> {
 async function adminSetEstadoReserva(params: Record<string, any>): Promise<Record<string, any>> {
   const adminEmail = await _validarAdminToken(params.adminToken);
   if (!adminEmail) return { exito: false, error: 'Sesión admin inválida.' };
+  return await _setEstadoReserva(adminEmail, params);
+}
+
+/** Cambia el estado de una reserva con todo lo que eso implica. `adminEmail` es quien lo hace
+ *  ('saldo_a_favor' cuando se confirma sola por estar pagada con saldo). */
+async function _setEstadoReserva(adminEmail: string, params: Record<string, any>): Promise<Record<string, any>> {
   const id = params.id ?? params.fila;
   const { estado } = params;
   if (!id || !estado) return { exito: false, error: 'Parámetros inválidos.' };

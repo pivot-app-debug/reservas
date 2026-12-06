@@ -778,6 +778,9 @@ class _CuentaCorte extends StatelessWidget {
         if (medio.isNotEmpty) medio,
         if (saldo > 0) 'Usó ${plata(saldo)} de su saldo a favor (ya descontado)',
         if (saldo < 0) 'Incluye ${plata(-saldo)} que debía al equipo',
+        // Tenía saldo a favor y no lo usó (Victor, 2026-12-06): revisar antes de aprobar.
+        if ((m['saldoSinUsar'] as num? ?? 0) > 0)
+          'Atención: tiene ${plata(m['saldoSinUsar'] as num)} a favor que no usó. Revisa que no esté pagando dos veces antes de aprobar.',
         if (equipo.isNotEmpty) 'Equipamiento del equipo: $equipo',
       ];
       return ('$que · ${m['usoCupon'] == true ? 'con cupón' : plata(m['monto'])}', detalles.isEmpty ? null : detalles.join('\n'));
