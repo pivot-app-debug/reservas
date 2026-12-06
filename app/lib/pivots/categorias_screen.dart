@@ -1038,7 +1038,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
                   ? 'Clase de gracia: este equipo no la usa.'
                   : g == 0
                   ? 'Clase de gracia: no hay. Hay que pagar la cuota del mes antes de marcar Asistiré.'
-                  : 'Clase de gracia: puedes venir a $g ${g == 1 ? 'entrenamiento' : 'entrenamientos'} del mes sin haber pagado. Después, para marcar Asistiré hay que pagar la cuota.',
+                  : 'Clase de gracia: cada mes tienes $g ${g == 1 ? 'entrenamiento' : 'entrenamientos'} en ${g == 1 ? 'el' : 'los'} que no se te pide pagar. Después, pagar la cuota es obligatorio para marcar Asistiré.',
             ),
             (
               Icons.event_busy_outlined,
@@ -1318,7 +1318,9 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     campo('min_puntos', (v) => v == 0 ? 'no se piden puntos para estar en $_nombre' : 'para estar en $_nombre hay que sumar $v puntos por período');
     campo(
       'meses_gracia_demotion',
-      (v) => v == 0 ? 'quien no cumple baja sin período de gracia' : 'quien no cumple tiene $v ${v == 1 ? 'período' : 'períodos'} de gracia antes de bajar',
+      (v) => v == 0
+          ? 'quien no cumple baja de equipo en el próximo corte'
+          : 'quien no cumple tiene $v ${v == 1 ? 'período' : 'períodos'} más para ponerse al día antes de bajar de equipo',
     );
     campo('meses_consecutivos_ascenso', (v) => 'para subir a $_nombre hay que cumplir $v ${v == 1 ? 'período' : 'períodos'} seguidos');
     return l;

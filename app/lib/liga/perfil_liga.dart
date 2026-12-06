@@ -1,13 +1,16 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api.dart';
-import '../core/banner_ayuda.dart';
+import '../core/cambios_sin_guardar.dart';
 import '../core/config_liga.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
+import '../ajustes/componentes.dart' show SubAjustes;
 import 'crear_liga_widgets.dart';
 
 /// Perfil de la liga (Victor, 2026-12-04, Bloque 4 de la hoja de ruta del
@@ -24,6 +27,9 @@ class PerfilLiga {
   final monto = TextEditingController();
   bool? finanzas;
   bool? personalPagaCuota;
+
+  /// Pregunta abierta: null = la primera sin responder; '' = ninguna.
+  String? abierta;
 
   /// Qué falta responder (null = listo).
   String? falta() {
@@ -66,14 +72,33 @@ class PerfilLiga {
 }
 
 /// Las preguntas, para usar dentro de una lista (asistente o pantalla).
-List<Widget> preguntasPerfilLiga(PerfilLiga x, {required String simbolo, required VoidCallback alCambiar}) {
-  Widget op(IconData i, String t, String? d, bool elegida, VoidCallback f) => OpcionGrande(
+/// Cada pregunta es un desplegable: se ve la pregunta y la respuesta elegida,
+/// y al tocarla se abren las opciones (Victor, 2026-12-05). Al responder se
+/// cierra y se abre la siguiente sin responder. [futuro]: textos del asistente
+/// de crear liga («¿Llevarán…?»). [conPago]: false sin acceso a Finanzas.
+List<Widget> preguntasPerfilLiga(PerfilLiga x, {required String simbolo, required VoidCallback alCambiar, bool futuro = false, bool conPago = true}) {
+  String? siguiente() {
+    if (x.equipoTecnico == null) return 'tecnico';
+    if (x.equipoTecnico! && conPago && (x.pagoTecnico == null || (x.pagoTecnico == 'fijo' && x.montoNumero == null))) return 'tecnico';
+    if (x.finanzas == null) return 'finanzas';
+    if (x.personalPagaCuota == null) return 'personal';
+    return null;
+  }
+
+  final abierta = x.abierta ?? siguiente();
+  void cerrar() => x.abierta = siguiente() ?? '';
+  Widget op(IconData i, String t, String? d, bool elegida, VoidCallback f, {bool sigue = false}) => OpcionGrande(
     icono: i,
     titulo: t,
     detalle: d,
     elegida: elegida,
     alTocar: () {
       f();
+      if (sigue) {
+        x.abierta = 'tecnico';
+      } else {
+        cerrar();
+      }
       alCambiar();
     },
   );
@@ -83,69 +108,206 @@ List<Widget> preguntasPerfilLiga(PerfilLiga x, {required String simbolo, require
     alignment: Alignment.topCenter,
     child: v ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: hijos) : const SizedBox(width: double.infinity),
   );
+  Widget pregunta(String clave, String texto, String? detalle, String? respuesta, List<Widget> opciones) => PreguntaPlegable(
+    texto: texto,
+    detalle: detalle,
+    respuesta: respuesta,
+    abierta: abierta == clave,
+    alTocar: () {
+      x.abierta = abierta == clave ? '' : clave;
+      alCambiar();
+    },
+    opciones: opciones,
+  );
+  final tecnico = switch ((x.equipoTecnico, x.pagoTecnico)) {
+    (null, _) => null,
+    (false, _) => 'No por ahora',
+    (_, 'porcentaje') when conPago => 'Sí, con el ${x.porcentaje} % de lo cobrado',
+    (_, 'fijo') when conPago => x.montoNumero == null ? 'Sí, con un monto fijo' : 'Sí, con $simbolo ${x.monto.text.trim()} por entrenamiento',
+    (_, 'no') when conPago => 'Sí, voluntario',
+    _ => 'Sí',
+  };
   return [
-    const PreguntaPaso('¿Tienen equipo técnico?', detalle: 'Entrenadores y bench que arman los entrenamientos y evalúan el progreso.'),
-    op(
-      Icons.sports_rounded,
-      'Sí, tenemos equipo técnico',
-      'Se activa Progreso: habilidades, pruebas y planes de entrenamiento.',
-      x.equipoTecnico == true,
-      () => x.equipoTecnico = true,
-    ),
-    op(Icons.do_not_disturb_on_outlined, 'No por ahora', 'Se puede activar después.', x.equipoTecnico == false, () => x.equipoTecnico = false),
-    abrir(x.equipoTecnico == true, [
-      const PreguntaPaso('¿Se le paga al equipo técnico por entrenar?'),
-      op(Icons.volunteer_activism_outlined, 'No, es voluntario', null, x.pagoTecnico == 'no', () => x.pagoTecnico = 'no'),
-      op(
-        Icons.percent_rounded,
-        'Un porcentaje de lo cobrado',
-        'De las cuotas y clases de cada mes, repartido por entrenamiento dado.',
-        x.pagoTecnico == 'porcentaje',
-        () => x.pagoTecnico = 'porcentaje',
-      ),
-      abrir(x.pagoTecnico == 'porcentaje', [
-        Contador(
-          etiqueta: 'Porcentaje para el equipo técnico',
-          valor: x.porcentaje,
-          min: 5,
-          max: 100,
-          sufijo: ' %',
-          alCambiar: (v) {
-            x.porcentaje = v;
-            alCambiar();
-          },
+    pregunta(
+      'tecnico',
+      futuro ? '¿Tendrán equipo técnico?' : '¿Tienen equipo técnico?',
+      'Entrenadores y bench que arman los entrenamientos y evalúan el progreso.',
+      tecnico,
+      [
+        op(
+          Icons.sports_rounded,
+          futuro ? 'Sí, tendremos equipo técnico' : 'Sí, tenemos equipo técnico',
+          'Se activa Progreso: habilidades, pruebas y planes de entrenamiento.',
+          x.equipoTecnico == true,
+          () => x.equipoTecnico = true,
+          sigue: conPago,
         ),
-      ]),
-      op(
-        Icons.payments_outlined,
-        'Un monto fijo por entrenamiento',
-        'Cada entrenador cobra lo mismo por cada entrenamiento que da.',
-        x.pagoTecnico == 'fijo',
-        () => x.pagoTecnico = 'fijo',
-      ),
-      abrir(x.pagoTecnico == 'fijo', [
-        TextField(
-          controller: x.monto,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          onChanged: (_) => alCambiar(),
-          decoration: InputDecoration(labelText: 'Monto por entrenamiento', prefixText: '$simbolo '),
-        ),
-        const SizedBox(height: 10),
-      ]),
-    ]),
-    const PreguntaPaso('¿Llevan las cuentas de la liga en Pivot?', detalle: 'Ingresos, gastos, saldos y cierre del año.'),
-    op(Icons.account_balance_wallet_outlined, 'Sí, en Pivot', 'Se activa Finanzas para los Pivots de esa área.', x.finanzas == true, () => x.finanzas = true),
-    op(
-      Icons.do_not_disturb_on_outlined,
-      'No, las llevamos aparte',
-      'Las cuotas y los pagos se registran igual.',
-      x.finanzas == false,
-      () => x.finanzas = false,
+        op(Icons.do_not_disturb_on_outlined, 'No por ahora', 'Se puede activar después.', x.equipoTecnico == false, () => x.equipoTecnico = false),
+        if (conPago)
+          abrir(x.equipoTecnico == true, [
+            PreguntaPaso(futuro ? '¿Se le pagará al equipo técnico por entrenar?' : '¿Se le paga al equipo técnico por entrenar?'),
+            op(Icons.volunteer_activism_outlined, 'No, es voluntario', null, x.pagoTecnico == 'no', () => x.pagoTecnico = 'no'),
+            op(
+              Icons.percent_rounded,
+              'Un porcentaje de lo cobrado',
+              'De las cuotas y clases de cada mes, repartido por entrenamiento dado.',
+              x.pagoTecnico == 'porcentaje',
+              () => x.pagoTecnico = 'porcentaje',
+              sigue: true,
+            ),
+            abrir(x.pagoTecnico == 'porcentaje', [
+              Contador(
+                etiqueta: 'Porcentaje para el equipo técnico',
+                valor: x.porcentaje,
+                min: 5,
+                max: 100,
+                sufijo: ' %',
+                alCambiar: (v) {
+                  x.porcentaje = v;
+                  alCambiar();
+                },
+              ),
+            ]),
+            op(
+              Icons.payments_outlined,
+              'Un monto fijo por entrenamiento',
+              'Cada entrenador cobra lo mismo por cada entrenamiento que da.',
+              x.pagoTecnico == 'fijo',
+              () => x.pagoTecnico = 'fijo',
+              sigue: true,
+            ),
+            abrir(x.pagoTecnico == 'fijo', [
+              TextField(
+                controller: x.monto,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                onChanged: (_) => alCambiar(),
+                decoration: InputDecoration(labelText: 'Monto por entrenamiento', prefixText: '$simbolo '),
+              ),
+              const SizedBox(height: 10),
+            ]),
+          ]),
+      ],
     ),
-    const PreguntaPaso('¿El personal de liga paga cuota?', detalle: 'Quien solo es SO, NSO, equipo técnico u otro rol de personal, sin ningún rol de jugador.'),
-    op(Icons.money_off_rounded, 'No paga', 'Lo más común: ayuda a la liga sin pagar.', x.personalPagaCuota == false, () => x.personalPagaCuota = false),
-    op(Icons.payments_outlined, 'Sí, paga como todas las personas', null, x.personalPagaCuota == true, () => x.personalPagaCuota = true),
+    pregunta(
+      'finanzas',
+      futuro ? '¿Llevarán las cuentas de la liga en Pivot?' : '¿Llevan las cuentas de la liga en Pivot?',
+      'Ingresos, gastos, saldos y cierre del año.',
+      x.finanzas == null ? null : (x.finanzas! ? 'Sí, en Pivot' : 'No, aparte'),
+      [
+        op(
+          Icons.account_balance_wallet_outlined,
+          'Sí, en Pivot',
+          'Se activa Finanzas para los Pivots de esa área.',
+          x.finanzas == true,
+          () => x.finanzas = true,
+        ),
+        op(
+          Icons.do_not_disturb_on_outlined,
+          futuro ? 'No, las llevaremos aparte' : 'No, las llevamos aparte',
+          'Las cuotas y los pagos se registran igual.',
+          x.finanzas == false,
+          () => x.finanzas = false,
+        ),
+      ],
+    ),
+    pregunta(
+      'personal',
+      futuro ? '¿El personal de liga pagará cuota?' : '¿El personal de liga paga cuota?',
+      'Quien solo es SO, NSO, equipo técnico u otro rol de personal, sin ningún rol de jugador.',
+      x.personalPagaCuota == null ? null : (x.personalPagaCuota! ? 'Sí, paga' : 'No paga'),
+      [
+        op(Icons.money_off_rounded, 'No paga', 'Lo más común: ayuda a la liga sin pagar.', x.personalPagaCuota == false, () => x.personalPagaCuota = false),
+        op(Icons.payments_outlined, 'Sí, paga como todas las personas', null, x.personalPagaCuota == true, () => x.personalPagaCuota = true),
+      ],
+    ),
   ];
+}
+
+/// Una pregunta plegable: la pregunta y la respuesta elegida; al tocarla se
+/// abren las opciones con la animación de la app.
+class PreguntaPlegable extends StatelessWidget {
+  const PreguntaPlegable({super.key, required this.texto, required this.abierta, required this.alTocar, required this.opciones, this.detalle, this.respuesta});
+  final String texto;
+  final String? detalle, respuesta;
+  final bool abierta;
+  final VoidCallback alTocar;
+  final List<Widget> opciones;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: p.tarjeta,
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            InkWell(
+              onTap: alTocar,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            texto,
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+                          ),
+                          const SizedBox(height: 3),
+                          AnimatedSwitcher(
+                            duration: Movimiento.medio,
+                            transitionBuilder: Movimiento.fundido,
+                            child: Text(
+                              respuesta ?? 'Sin responder',
+                              key: ValueKey(respuesta),
+                              style: TextStyle(fontWeight: FontWeight.w600, color: respuesta == null ? p.textoSecundario : p.marcaTexto),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    AnimatedRotation(
+                      turns: abierta ? 0.5 : 0,
+                      duration: Movimiento.medio,
+                      curve: Movimiento.curva,
+                      child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            AnimatedSize(
+              duration: Movimiento.medio,
+              curve: Movimiento.curva,
+              alignment: Alignment.topCenter,
+              child: !abierta
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (detalle != null)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+                              child: Text(detalle!, style: TextStyle(height: 1.4, color: p.textoSecundario)),
+                            ),
+                          ...opciones,
+                        ],
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Ajustes de la liga › «Perfil de la liga»: las mismas preguntas, con las
@@ -163,6 +325,10 @@ class _PerfilLigaScreenState extends State<PerfilLigaScreen> {
   Map<String, dynamic>? _regla;
   bool _cargando = true, _guardando = false;
   String? _error;
+
+  /// Respuestas al abrir, para saber si hay cambios sin guardar.
+  String _inicial = '';
+  bool get _hayCambios => !_cargando && jsonEncode(_x.json()) != _inicial;
 
   Sesion get s => widget.sesion;
 
@@ -200,6 +366,7 @@ class _PerfilLigaScreenState extends State<PerfilLigaScreen> {
       _regla = null;
       _x.pagoTecnico ??= 'no';
     }
+    _inicial = jsonEncode(_x.json());
     if (mounted) setState(() => _cargando = false);
   }
 
@@ -229,7 +396,12 @@ class _PerfilLigaScreenState extends State<PerfilLigaScreen> {
         if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo guardar el pago al equipo técnico.'}');
       }
       m.showSnackBar(const SnackBar(content: Text('Perfil de la liga guardado.')));
-      if (mounted) Navigator.of(context).pop();
+      if (!mounted) return;
+      // Se reconstruye antes de salir para que no pregunte por cambios sin guardar.
+      setState(() => _inicial = jsonEncode(_x.json()));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.of(context).pop();
+      });
     } catch (e) {
       if (mounted) setState(() => _error = e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.');
     } finally {
@@ -240,49 +412,72 @@ class _PerfilLigaScreenState extends State<PerfilLigaScreen> {
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
-    final preguntas = preguntasPerfilLiga(_x, simbolo: ConfigLiga.de(s).moneda, alCambiar: () => setState(() => _error = null));
-    return Scaffold(
-      appBar: AppBar(title: const Text('Perfil de la liga')),
-      body: SafeArea(
-        child: AnimatedSwitcher(
-          duration: duracionAsistente,
-          child: _cargando
-              ? const Esqueleto(arriba: 8)
-              : ListView(
-                  key: const ValueKey('l'),
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-                  children: [
-                    const BannerAyuda(
-                      titulo: '¿Para qué sirve?',
-                      texto: 'Tus respuestas prenden o apagan partes de Pivot. Puedes rehacerlo cuando cambie algo en tu liga.',
-                    ),
-                    // Sin acceso a Finanzas no se muestra la pregunta del pago.
-                    for (final w in preguntas)
-                      if (_regla != null || w is! AnimatedSize) w,
-                    AnimatedSize(
-                      duration: duracionAsistente,
-                      child: _error == null
-                          ? const SizedBox(width: double.infinity)
-                          : Padding(
-                              padding: const EdgeInsets.only(top: 12),
-                              child: Text(
-                                _error!,
-                                style: TextStyle(color: p.marcaTexto, fontWeight: FontWeight.w600),
+    final preguntas = preguntasPerfilLiga(_x, simbolo: ConfigLiga.de(s).moneda, conPago: _regla != null, alCambiar: () => setState(() => _error = null));
+    // Guardar aparece abajo solo con cambios y se avisa al salir sin guardar (Victor, 2026-12-05).
+    return ProtegerCambios(
+      hayCambios: _hayCambios,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Perfil de la liga')),
+        bottomNavigationBar: BotonGuardarCambios(hayCambios: _hayCambios, guardando: _guardando, alGuardar: _guardar),
+        body: SafeArea(
+          child: AnimatedSwitcher(
+            duration: duracionAsistente,
+            child: _cargando
+                ? const Esqueleto(arriba: 8)
+                : ListView(
+                    key: const ValueKey('l'),
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                    children: [
+                      // Sin el desplegable «¿Para qué sirve?» (Victor, 2026-12-05).
+                      ...preguntas,
+                      AnimatedSize(
+                        duration: duracionAsistente,
+                        child: _error == null
+                            ? const SizedBox(width: double.infinity)
+                            : Padding(
+                                padding: const EdgeInsets.only(top: 12),
+                                child: Text(
+                                  _error!,
+                                  style: TextStyle(color: p.marcaTexto, fontWeight: FontWeight.w600),
+                                ),
                               ),
-                            ),
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                      onPressed: _guardando ? null : _guardar,
-                      child: _guardando
-                          ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: p.sobreMarca))
-                          : const Text('Guardar'),
-                    ),
-                  ],
-                ),
+                      ),
+                    ],
+                  ),
+          ),
         ),
       ),
     );
   }
+}
+
+/// Si la liga todavía no respondió el perfil, a un Pivot se lo recuerda una
+/// ventana cada 7 días al abrir Liga (Victor, 2026-12-05).
+Future<void> recordarPerfilLiga(BuildContext context, Sesion s) async {
+  if (!s.esAdmin || s.adminToken == null) return;
+  final r = ConfigLiga.de(s).reglas;
+  if (r.isEmpty || (r.containsKey('finanzasActiva') && r.containsKey('personalPagaCuota'))) return;
+  const clave = 'perfil_liga_recordado';
+  try {
+    final pr = await SharedPreferences.getInstance();
+    final ultima = DateTime.tryParse(pr.getString(clave) ?? '');
+    if (ultima != null && DateTime.now().difference(ultima).inDays < 7) return;
+    await pr.setString(clave, DateTime.now().toIso8601String());
+  } catch (_) {
+    return;
+  }
+  if (!context.mounted) return;
+  final responder = await showDialog<bool>(
+    context: context,
+    builder: (d) => AlertDialog(
+      icon: const Icon(Icons.quiz_outlined),
+      title: const Text('Personaliza tu liga'),
+      content: const Text('Responde tres preguntas simples y Pivot muestra solo lo que tu liga usa. Toma un minuto.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Más tarde')),
+        FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Responder ahora')),
+      ],
+    ),
+  );
+  if (responder == true && context.mounted) await SubAjustes.abrir(context, PerfilLigaScreen(sesion: s));
 }

@@ -413,7 +413,8 @@ class EventosRepo extends ChangeNotifier {
         .length;
     if (n > 0 && confirmadas + porVenir < n) return null;
     if (n == 0) return 'Para marcar Asistiré, paga primero tu cuota de ${Fechas.mes(ev.fecha)}.';
-    return 'Ya usaste ${n == 1 ? 'tu clase' : 'tus $n clases'} de gracia de ${Fechas.mes(ev.fecha)}. Paga tu cuota para marcar Asistiré.';
+    // Explicado con palabras simples (Victor, 2026-12-05).
+    return 'Ya usaste ${n == 1 ? 'la clase' : 'las $n clases'} de ${Fechas.mes(ev.fecha)} en ${n == 1 ? 'la que no se te pide' : 'las que no se te pide'} pagar. Desde ahora debes pagar tu cuota para marcar Asistiré.';
   }
 
   Future<bool> marcar(Evento ev, EstadoRsvp estado) async {

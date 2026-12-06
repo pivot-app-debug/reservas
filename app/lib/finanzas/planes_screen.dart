@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/api.dart';
+import '../core/banner_ayuda.dart';
+import '../core/encabezado_seccion.dart' show TarjetaCrear;
 import '../core/esqueleto.dart';
 import '../core/moneda.dart';
 import '../core/selector_plazo.dart';
@@ -126,7 +128,8 @@ class _PlanesScreenState extends State<PlanesScreen> {
         flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: const Text('Planes de pago', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
-      floatingActionButton: l == null
+      // El FAB solo cuando ya hay planes; sin planes, la tarjeta de crear (Victor, 2026-12-05).
+      floatingActionButton: l == null || l.isEmpty
           ? null
           : FloatingActionButton.extended(onPressed: _editar, icon: const Icon(Icons.add_rounded), label: const Text('Nuevo plan')),
       body: AnimatedSwitcher(
@@ -137,19 +140,27 @@ class _PlanesScreenState extends State<PlanesScreen> {
                 key: const ValueKey('l'),
                 padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
                 children: [
-                  Text(
-                    'Paquetes con precio propio: por ejemplo 3 meses con descuento o 10 clases. Se eligen al reservar.',
-                    style: TextStyle(fontSize: 15, height: 1.4, color: p.texto),
-                  ),
-                  const SizedBox(height: 14),
-                  if (l.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 24),
-                      child: Text(
-                        'Todavía no hay planes.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: p.textoSecundario),
+                  const BannerAyuda(
+                    titulo: '¿Qué es un plan de pago?',
+                    texto: 'Un paquete con precio propio para pagar un periodo más largo, normalmente con descuento. Las personas lo ven como una opción más al reservar o al pagar su cuota.',
+                    pasos: [
+                      (Icons.lightbulb_outline_rounded, 'Ejemplo: 3 meses de cuota por el precio de 2 y medio, o un paquete de 10 clases sueltas.'),
+                      (Icons.groups_outlined, 'Puede ser para todo el equipo, para algunos equipos o para personas específicas.'),
+                      (
+                        Icons.compare_arrows_rounded,
+                        'No es lo mismo que una excepción de cuota: la excepción quita o rebaja la cuota de una persona; el plan es un precio para pagar varios meses o clases juntas.',
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (l.isEmpty)
+                    TarjetaCrear(
+                      icono: Icons.calendar_month_outlined,
+                      seccion: 'recaudacion',
+                      titulo: 'Todavía no hay planes de pago',
+                      texto: 'Crea uno para que tu gente pueda pagar varios meses o clases juntas con un precio especial.',
+                      boton: 'Crear un plan de pago',
+                      alTocar: _editar,
                     ),
                   for (final x in l)
                     Padding(

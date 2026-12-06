@@ -892,7 +892,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     _Paso.roles => _pasoRoles(),
     _Paso.herramientas => [
       _titulo('Tu liga en Pivot', 'Con esto se prenden o apagan partes de la app. Se cambia cuando quieras en Ajustes de la liga, en Perfil de la liga.'),
-      ...preguntasPerfilLiga(_perfilLiga, simbolo: _monedaSimbolo, alCambiar: () => setState(() => _error = null)),
+      ...preguntasPerfilLiga(_perfilLiga, simbolo: _monedaSimbolo, futuro: true, alCambiar: () => setState(() => _error = null)),
     ],
     _Paso.premios => _pasoPremios(),
     _Paso.resumen => _pasoResumen(),

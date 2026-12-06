@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../ajustes/componentes.dart' show abrirFormulario;
 import '../core/api.dart';
 import '../core/banner_ayuda.dart';
+import '../core/encabezado_seccion.dart' show TarjetaCrear;
 import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
@@ -212,14 +213,15 @@ class _CobrosProgramadosScreenState extends State<CobrosProgramadosScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
+                // Sin cobros: tarjeta para crear, como en Clases; con cobros, el FAB (Victor, 2026-12-05).
                 if (l.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Text(
-                      'Todavía no hay cobros programados.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: p.textoSecundario),
-                    ),
+                  TarjetaCrear(
+                    icono: Icons.account_balance_outlined,
+                    seccion: 'recaudacion',
+                    titulo: 'Todavía no hay cobros del banco',
+                    texto: 'Registra un cobro que se repite cada mes o uno que viste una sola vez en el estado de cuenta.',
+                    boton: 'Agregar un cobro del banco',
+                    alTocar: _ocupado ? null : () => _editar(),
                   ),
                 for (final c in l)
                   Padding(
@@ -249,15 +251,11 @@ class _CobrosProgramadosScreenState extends State<CobrosProgramadosScreen> {
                       ),
                     ),
                   ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                  onPressed: _ocupado ? null : () => _editar(),
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text('Agregar un cobro del banco'),
-                ),
               ],
             ),
+      floatingActionButton: l == null || l.isEmpty
+          ? null
+          : FloatingActionButton(tooltip: 'Agregar un cobro del banco', onPressed: _ocupado ? null : () => _editar(), child: const Icon(Icons.add_rounded)),
     );
   }
 }

@@ -2,6 +2,13 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-05 (cambios del doc, tanda 1d)
+- Perfil de la liga: sin «¿Para qué sirve?»; preguntas plegables (también en crear liga, con textos en futuro); Guardar aparece abajo solo con cambios y se avisa al salir sin guardar; a Pivots se les recuerda responderlo cada 7 días si falta. En Liga dice «Personaliza tu liga respondiendo simples preguntas».
+- Cobros del banco y Planes de pago: tarjeta de crear cuando no hay ninguno y FAB cuando ya hay. Planes de pago con «¿Qué es un plan de pago?» (ejemplo y diferencia con la excepción de cuota).
+- Revisar cuentas: «¿Para qué sirve?» y un estado vacío con forma.
+- Pago al equipo técnico: «Cobrar la mitad al llegar tarde» con explicación; la sección se llama Equipo técnico; el desplegable aclara que un entrenamiento que no se da no se paga.
+- Clase de gracia y periodo para ponerse al día explicados con palabras simples.
+
 ## 2026-12-05 (cambios del doc, tanda 1c)
 - Botones más altos en toda la app (alto mínimo 48, texto 14.5 en negrita), desde `tema.dart`.
 - Nuevo `SeccionDesplegable` (`core/desplegable.dart`): Contenidos (Habilidades, Pruebas) y Cursos ahora son desplegables.

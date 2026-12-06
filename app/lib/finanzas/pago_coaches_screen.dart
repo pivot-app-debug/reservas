@@ -306,6 +306,10 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
                         'Cada entrenamiento se divide entre quienes del equipo técnico estuvieron a horario. Quien llegó tarde cobra la mitad de su parte.',
                       ),
                       (
+                        Icons.balance_rounded,
+                        'Un entrenamiento que alguien del equipo técnico no da, no se le paga. Así las cuentas son justas para el equipo.',
+                      ),
+                      (
                         Icons.event_busy_outlined,
                         'Entrenamientos cancelados o sin nadie del equipo técnico en la lista no se pagan: esa parte queda para el equipo.',
                       ),
@@ -365,14 +369,16 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
                       FilaAjuste(
                         icono: Icons.schedule_rounded,
                         seccion: 'entrenamientos',
-                        titulo: 'Quien llega tarde cobra la mitad',
+                        // Nombre y explicación más claros (Victor, 2026-12-05).
+                        titulo: 'Cobrar la mitad al llegar tarde',
+                        valor: 'Quien del equipo técnico llega tarde recibe la mitad de su parte de ese entrenamiento. Puedes cambiarlo cuando quieras.',
                         derecha: Switch(value: ((regla['tarde'] as num?) ?? 0.5) == 0.5, onChanged: (v) => _cambiar((r) => r['tarde'] = v ? 0.5 : 0)),
                       ),
                     ],
                   ),
                   if (coachesRegla.isNotEmpty || nombres.isNotEmpty)
                     GrupoAjustes(
-                      titulo: 'DESDE CUÁNDO COBRA CADA COACH',
+                      titulo: 'EQUIPO TÉCNICO',
                       filas: [
                         for (final u in {...coachesRegla.keys, ...nombres.keys})
                           FilaAjuste(

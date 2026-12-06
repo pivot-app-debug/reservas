@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/api.dart';
+import '../core/banner_ayuda.dart';
 import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
@@ -105,12 +106,38 @@ class _RevisionTesoreriaScreenState extends State<RevisionTesoreriaScreen> {
               child: ListView(
                 padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
                 children: [
-                  Text(
-                    (r['total'] as num? ?? 0) == 0
-                        ? 'Todo cuadra: no hay pagos sin registrar, duplicados ni deudas pendientes de revisar.'
-                        : 'Esto no cuadra en Tesorería. Revísalo y corrígelo desde Movimientos o Registro de pago de cuotas.',
-                    style: TextStyle(fontSize: 13.5, color: p.textoSecundario),
+                  // Qué es y cuándo usarlo, y un estado vacío con forma (Victor, 2026-12-05).
+                  const BannerAyuda(
+                    titulo: '¿Para qué sirve?',
+                    texto: 'Pivot revisa las cuentas por su cuenta y te muestra aquí lo que no cuadra: pagos aprobados que nunca entraron a una cuenta, cuotas pagadas dos veces o movimientos anulados que siguen contando. Úsalo antes de cerrar el mes o cuando un saldo no coincide con el banco.',
                   ),
+                  const SizedBox(height: 8),
+                  if ((r['total'] as num? ?? 0) == 0)
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(20, 28, 20, 28),
+                      decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                      child: Column(
+                        children: [
+                          Icon(Icons.verified_outlined, size: 44, color: p.marcaTexto),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Todo cuadra',
+                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.texto),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'No hay pagos sin registrar, duplicados ni deudas pendientes de revisar.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(height: 1.4, color: p.textoSecundario),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    Text(
+                      'Esto no cuadra en Tesorería. Revísalo y corrígelo desde Movimientos o Registro de pago de cuotas.',
+                      style: TextStyle(fontSize: 13.5, color: p.textoSecundario),
+                    ),
                   const SizedBox(height: 12),
                   _seccion(
                     context,

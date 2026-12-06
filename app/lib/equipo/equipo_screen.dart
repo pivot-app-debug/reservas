@@ -3,7 +3,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../finanzas/tesoreria_repo.dart' show TesoreriaRepo, plata;
 import '../core/atajos_color.dart';
 import 'inventario_modelos.dart' show InventarioRepo;
-import '../liga/perfil_liga.dart' show PerfilLigaScreen;
+import '../liga/perfil_liga.dart' show PerfilLigaScreen, recordarPerfilLiga;
 import '../core/navegacion.dart';
 import '../core/deporte.dart';
 
@@ -160,7 +160,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         icono: Icons.quiz_outlined,
         seccion: 'organizacion',
         titulo: 'Perfil de la liga',
-        detalle: 'Preguntas que ajustan Pivot',
+        detalle: 'Personaliza tu liga respondiendo simples preguntas',
         alTocar: () => SubAjustes.abrir(context, PerfilLigaScreen(sesion: repo.sesion)),
       ),
     ],
@@ -202,6 +202,12 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     super.initState();
     repo.cargar(forzar: repo.personas != null); // al abrir, siempre al día
     _cargarAtajos();
+    // Perfil de la liga sin responder: se recuerda de vez en cuando (2026-12-05).
+    if (_pivot) {
+      Future.delayed(const Duration(seconds: 2), () {
+        if (mounted) recordarPerfilLiga(context, repo.sesion);
+      });
+    }
     if (!_pivot) {
       final inv = InventarioRepo(repo.sesion);
       inv
