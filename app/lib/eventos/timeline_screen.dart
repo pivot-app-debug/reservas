@@ -4,6 +4,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../coach/armar_plan_screen.dart';
+import '../coach/coach_screen.dart' show PlanEnEvento;
+
 import 'social/ruletas_pendientes.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
@@ -2007,6 +2010,9 @@ class _TarjetaEvento extends StatelessWidget {
                                 label: Text(ev.asistentes.isEmpty ? 'Tomar asistencia' : 'Editar asistencia'),
                               ),
                       ),
+                    // Plan del entrenamiento sin entrar al detalle (Victor, 2026-12-06):
+                    // el equipo técnico lo arma; el resto lo consulta.
+                    if (ev.tipo == 'Entrenamiento' && !ev.cancelado && !apagado) _BotonPlan(repo: repo, ev: ev, alVer: alAbrir),
                     if (!apagado && miReal != null && tomarAsistencia) ...[
                       const SizedBox(height: 10),
                       PillAsistencia(repo: repo, ev: ev, texto: miReal.$1, icono: miReal.$2, completa: true),
@@ -2589,4 +2595,57 @@ class _RecorteArriba extends CustomClipper<Rect> {
   Rect getClip(Size size) => Rect.fromLTRB(0, arriba, size.width, size.height);
   @override
   bool shouldReclip(_RecorteArriba old) => old.arriba != arriba;
+}
+
+/// Armar plan (equipo técnico) o Ver plan, en la tarjeta del entrenamiento.
+class _BotonPlan extends StatefulWidget {
+  const _BotonPlan({required this.repo, required this.ev, required this.alVer});
+  final EventosRepo repo;
+  final Evento ev;
+  final VoidCallback alVer;
+
+  @override
+  State<_BotonPlan> createState() => _BotonPlanState();
+}
+
+class _BotonPlanState extends State<_BotonPlan> {
+  @override
+  void initState() {
+    super.initState();
+    if (PlanEnEvento.cache[widget.ev.id] == null) {
+      PlanEnEvento.precargar(widget.repo.sesion, widget.ev.id).then((_) {
+        if (mounted) setState(() {});
+      }, onError: (_) {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cache = PlanEnEvento.cache[widget.ev.id];
+    final hayPlan = (cache?['planes'] as List? ?? const []).isNotEmpty;
+    final coach = widget.repo.sesion.esCoach || widget.repo.sesion.esAdmin;
+    final Widget boton = cache == null
+        ? const SizedBox(width: double.infinity)
+        : hayPlan
+        ? TextButton.icon(onPressed: widget.alVer, icon: const Icon(Icons.event_note_outlined, size: 20), label: const Text('Ver plan'))
+        : coach
+        ? TextButton.icon(
+            onPressed: () async {
+              final ok = await SubAjustes.abrir<bool>(context, ArmarPlanScreen(sesion: widget.repo.sesion, entrenamientos: [widget.ev], inicial: widget.ev));
+              if (ok == true && mounted) setState(() {});
+            },
+            icon: const Icon(Icons.edit_note_rounded, size: 20),
+            label: const Text('Armar plan'),
+          )
+        : const SizedBox(width: double.infinity);
+    return AnimatedSize(
+      duration: Movimiento.medio,
+      curve: Movimiento.curva,
+      alignment: Alignment.topLeft,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Padding(padding: const EdgeInsets.only(top: 6), child: boton),
+      ),
+    );
+  }
 }

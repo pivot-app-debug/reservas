@@ -126,7 +126,8 @@ class _SeccionDesplegableState extends State<SeccionDesplegable> {
                           ),
                         ],
                         const Spacer(),
-                        if (info != null)
+                        // La ayuda solo se ve con la sección abierta (Victor, 2026-12-06).
+                        if (info != null && _abierta)
                           IconButton(
                             tooltip: info.$1,
                             visualDensity: VisualDensity.compact,

@@ -17,8 +17,11 @@ import '../core/movimiento.dart';
 /// equipos con los tres puntos; aprobar pedidos y quitar, solo Pivots. Quien
 /// entrena ve también lo que lleva este mes.
 class EquipoTecnicoSeccion extends StatefulWidget {
-  const EquipoTecnicoSeccion({super.key, required this.sesion});
+  const EquipoTecnicoSeccion({super.key, required this.sesion, this.abrirUsuario});
   final Sesion sesion;
+
+  /// Al cargar, abre la ficha técnica de esta persona (desde Liga).
+  final String? abrirUsuario;
 
   @override
   State<EquipoTecnicoSeccion> createState() => _EquipoTecnicoSeccionState();
@@ -30,6 +33,7 @@ class _EquipoTecnicoSeccionState extends State<EquipoTecnicoSeccion> {
   List<Map<String, dynamic>>? _l = _ultima;
   Sesion get s => widget.sesion;
   bool get _pivot => s.esAdmin && s.adminToken != null;
+  bool _abierta = false;
 
   @override
   void initState() {
@@ -43,6 +47,12 @@ class _EquipoTecnicoSeccionState extends State<EquipoTecnicoSeccion> {
       if (r['exito'] == false) throw Exception('${r['error']}');
       _ultima = [for (final c in (r['coaches'] as List? ?? const [])) Map<String, dynamic>.from(c as Map)];
       if (mounted) setState(() => _l = _ultima);
+      final u = widget.abrirUsuario;
+      if (u != null && !_abierta && mounted) {
+        _abierta = true;
+        final c = _ultima!.where((x) => '${x['username']}' == u).firstOrNull;
+        if (c != null) WidgetsBinding.instance.addPostFrameCallback((_) => _abrir(c));
+      }
     } catch (e) {
       if (mounted && q['accion'] != 'listar') ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorCoach(e))));
       if (mounted && _l == null) setState(() => _l = const []);
@@ -318,4 +328,22 @@ class _PersonaTecnicaScreenState extends State<_PersonaTecnicaScreen> {
       ),
     );
   }
+}
+
+/// Equipo técnico como subsección (Victor, 2026-12-06): se abre desde Liga
+/// para sumar personas y, al tocar a alguien, ver su ficha técnica con
+/// Cambiar equipos y Quitar del equipo técnico.
+class EquipoTecnicoScreen extends StatelessWidget {
+  const EquipoTecnicoScreen({super.key, required this.sesion, this.abrirUsuario});
+  final Sesion sesion;
+  final String? abrirUsuario;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Equipo técnico')),
+    body: ListView(
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
+      children: [EquipoTecnicoSeccion(sesion: sesion, abrirUsuario: abrirUsuario)],
+    ),
+  );
 }

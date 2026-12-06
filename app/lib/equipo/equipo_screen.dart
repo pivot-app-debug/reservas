@@ -21,7 +21,7 @@ import '../core/vidrio.dart';
 import '../eventos/widgets_comunes.dart';
 import '../ajustes/componentes.dart';
 import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
-import '../coach/coach_screen.dart' show CoachScreen, CoachesScreen;
+import '../coach/equipo_tecnico.dart' show EquipoTecnicoScreen;
 import '../eventos/eventos_repo.dart';
 import '../finanzas/tesoreria_screen.dart';
 import '../pivots/categorias_screen.dart' show CategoriasScreen, LogoEquipo, VerEquipoScreen, textoRequisitosEquipo;
@@ -561,14 +561,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   void _entrar(String titulo) {
     final s = repo.sesion;
     _focoBusqueda.unfocus();
-    // Entrenadorxs lleva a Entrenamiento en la barra de abajo (bug 2026-11-27).
-    if (titulo == 'Coaches' && s.esCoach && FuncionesLiga.coach(s)) {
-      Navegacion.entrenamiento.value = 'entrenamiento';
-      Navegacion.ir.value = Pestana.entrenamiento;
-      return;
-    }
+    // Equipo técnico se gestiona aquí, en su subsección (Victor, 2026-12-06).
     if (titulo == 'Coaches') {
-      SubAjustes.abrir(context, s.esCoach && EventosRepo.actual != null ? CoachScreen(sesion: s, eventos: EventosRepo.actual!) : CoachesScreen(sesion: s));
+      SubAjustes.abrir(context, EquipoTecnicoScreen(sesion: s));
     } else if (titulo == 'Inactivxs') {
       // Solo Pivots pueden ver personas archivadas
       if (!s.esAdmin) {

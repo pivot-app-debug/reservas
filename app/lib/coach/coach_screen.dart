@@ -32,6 +32,7 @@ import '../equipo/habilidades_screen.dart';
 import '../ajustes/herramientas_liga.dart';
 import '../sesion/sesion.dart';
 import '../core/movimiento.dart';
+import '../core/navegacion.dart';
 
 /// Coach (Victor, 2026-11-16; rediseño 2026-11-19): portada con atajos
 /// (en Ajustes → Herramientas de la liga), ficha deportiva, plan y evaluación
@@ -305,7 +306,8 @@ class _CoachScreenState extends State<CoachScreen> {
                       // Reglamento arriba de todo (QA Victor, 2026-12-04).
                       _lista(context, key: const PageStorageKey('contenidos'), [
                         ...widget.contenidosArriba,
-                        if (widget.miProgreso != null) ...[..._proximo(context), ..._sinFecha(context)],
+                        // Próximos entrenamientos en el desplegable Planes de entrenamiento (Victor, 2026-12-06).
+                        if (widget.miProgreso != null) ..._planesEntrenamiento(context),
                         KeyedSubtree(
                           key: ClavesTour.progresoHabilidades,
                           child: Column(
@@ -390,98 +392,142 @@ class _CoachScreenState extends State<CoachScreen> {
     if (ok == true && mounted) setState(() {});
   }
 
-  List<Widget> _proximo(BuildContext context) {
+  /// Planes de entrenamiento (Victor, 2026-12-06): un desplegable con los
+  /// próximos 6 entrenamientos, su plan (Ver plan) o Armar plan, los planes
+  /// sin fecha y Ver todos, que lleva al Calendario.
+  List<Widget> _planesEntrenamiento(BuildContext context) {
     final p = context.pivot;
+    final todos = _proximos.take(6).toList();
+    final sinFecha = _sinFecha(context);
+    if (todos.isEmpty && sinFecha.isEmpty) return const [];
+    return [
+      SeccionDesplegable(
+        grupo: contenidosAbierto,
+        id: 'planes',
+        titulo: 'Planes de entrenamiento',
+        cantidad: todos.length,
+        info: const (
+          '¿Qué son los planes de entrenamiento?',
+          'El plan de cada entrenamiento: qué se va a trabajar, con ejercicios y tiempos. El equipo técnico lo arma y todo el equipo lo puede consultar antes de ir.',
+        ),
+        hijo: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (todos.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text('No hay entrenamientos próximos.', style: TextStyle(color: p.textoSecundario)),
+              ),
+            for (final (i, e) in todos.indexed) _tarjetaEntrenamiento(context, e, i),
+            ...sinFecha,
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () {
+                  Navigator.of(context).popUntil((r) => r.isFirst);
+                  Navegacion.ir.value = Pestana.calendario;
+                },
+                icon: const Icon(Icons.calendar_month_outlined),
+                label: const Text('Ver todos en el Calendario'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  Widget _tarjetaEntrenamiento(BuildContext context, Evento e, int indice) {
+    final p = context.pivot;
+    final esCoach = s.esCoach;
+    final foco = widget.enfoque?.call(indice);
+    final cache = PlanEnEvento.cache[e.id];
+    if (cache == null) {
+      PlanEnEvento.precargar(s, e.id).then((_) {
+        if (mounted) setState(() {});
+      }, onError: (_) {});
+    }
+    final planes = [for (final x in (cache?['planes'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+    final abierto = _planAbierto.contains(e.id);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: p.tarjeta,
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            InkWell(
+              onTap: () => _abrirEvento(e),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+                child: Row(
+                  children: [
+                    const IconoRecuadroCoach(icono: Icons.sports_rounded),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${Fechas.dia(e.fecha)} ${Fechas.corta(e.fecha)} · ${e.horaInicio}',
+                            style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            [if (e.lugar.isNotEmpty) e.lugar, e.cantidadAsisten == 1 ? 'Viene 1 persona' : 'Vienen ${e.cantidadAsisten} personas'].join(' · '),
+                            style: TextStyle(fontSize: 13, color: p.textoSecundario),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (cache != null && planes.isNotEmpty)
+                      ActionChip(
+                        avatar: Icon(abierto ? Icons.expand_less_rounded : Icons.event_note_outlined, size: 18),
+                        label: const Text('Ver plan'),
+                        onPressed: () => setState(() => abierto ? _planAbierto.remove(e.id) : _planAbierto.add(e.id)),
+                      )
+                    else if (cache != null && esCoach)
+                      FilledButton.tonal(onPressed: () => _armarEn(e), child: const Text('Armar plan')),
+                  ],
+                ),
+              ),
+            ),
+            // Qué trabajar según tus evaluaciones (Victor, 2026-12-04).
+            if (foco != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.tips_and_updates_outlined, size: 18, color: p.marcaTexto),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(foco, style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario)),
+                    ),
+                  ],
+                ),
+              ),
+            AnimatedSize(
+              duration: Movimiento.medio,
+              curve: Movimiento.curva,
+              alignment: Alignment.topCenter,
+              child: abierto ? PlanEnEvento(sesion: s, evento: e) : const SizedBox(width: double.infinity),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _proximo(BuildContext context) {
     final todos = _proximos;
     if (todos.isEmpty) return const [];
     final limite = Fechas.hoy().add(const Duration(days: 7));
     var semana = todos.where((e) => !e.fecha.isAfter(limite)).toList();
     if (semana.isEmpty) semana = [todos.first];
     final lista = _verMas ? todos.take(semana.length + 6).toList() : semana;
-    final esCoach = s.esCoach;
-    Widget tarjeta(Evento e, int indice) {
-      final foco = widget.enfoque?.call(indice);
-      final cache = PlanEnEvento.cache[e.id];
-      if (cache == null) {
-        PlanEnEvento.precargar(s, e.id).then((_) {
-          if (mounted) setState(() {});
-        }, onError: (_) {});
-      }
-      final planes = [for (final x in (cache?['planes'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
-      final abierto = _planAbierto.contains(e.id);
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Material(
-          color: p.tarjeta,
-          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              InkWell(
-                onTap: () => _abrirEvento(e),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-                  child: Row(
-                    children: [
-                      const IconoRecuadroCoach(icono: Icons.sports_rounded),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${Fechas.dia(e.fecha)} ${Fechas.corta(e.fecha)} · ${e.horaInicio}',
-                              style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              [
-                                if (e.lugar.isNotEmpty) e.lugar,
-                                e.cantidadAsisten == 1 ? 'Viene 1 persona' : 'Vienen ${e.cantidadAsisten} personas',
-                              ].join(' · '),
-                              style: TextStyle(fontSize: 13, color: p.textoSecundario),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (cache != null && planes.isNotEmpty)
-                        ActionChip(
-                          avatar: Icon(abierto ? Icons.expand_less_rounded : Icons.event_note_outlined, size: 18),
-                          label: const Text('Ver plan'),
-                          onPressed: () => setState(() => abierto ? _planAbierto.remove(e.id) : _planAbierto.add(e.id)),
-                        )
-                      else if (cache != null && esCoach)
-                        FilledButton.tonal(onPressed: () => _armarEn(e), child: const Text('Armar')),
-                    ],
-                  ),
-                ),
-              ),
-              // Qué trabajar según tus evaluaciones (Victor, 2026-12-04).
-              if (foco != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.tips_and_updates_outlined, size: 18, color: p.marcaTexto),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(foco, style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario)),
-                      ),
-                    ],
-                  ),
-                ),
-              AnimatedSize(
-                duration: Movimiento.medio,
-                curve: Movimiento.curva,
-                alignment: Alignment.topCenter,
-                child: abierto ? PlanEnEvento(sesion: s, evento: e) : const SizedBox(width: double.infinity),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
+    Widget tarjeta(Evento e, int indice) => _tarjetaEntrenamiento(context, e, indice);
 
     return [
       _titulo(context, lista.length == 1 ? 'PRÓXIMO ENTRENAMIENTO' : 'PRÓXIMOS ENTRENAMIENTOS'),

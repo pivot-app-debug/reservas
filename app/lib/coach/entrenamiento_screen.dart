@@ -375,14 +375,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
           ],
           contenidosExtra: [
             KeyedSubtree(key: ClavesTour.progresoCursos, child: _carrusel(context)),
-            // El equipo técnico, al final de Contenidos (Victor, 2026-12-05).
-            if (!_soloTecnico) ...[
-              const SizedBox(height: 12),
-              KeyedSubtree(
-                key: ClavesTour.progresoTecnico,
-                child: EquipoTecnicoSeccion(sesion: s),
-              ),
-            ],
+            // El equipo técnico se gestiona desde Liga (Victor, 2026-12-06).
           ],
           // Quien juega ve su progreso completo en la primera pestaña.
           miProgreso: _soloTecnico ? null : FichaDeportivaScreen(sesion: s, embebida: true),
