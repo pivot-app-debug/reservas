@@ -2,6 +2,11 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-06 (Mis pistas)
+- Sin campo de Agregar una pista: las elegidas arriba y las sugerencias en una fila que se desliza, con un + Otra al final que abre una ventana para escribir una propia.
+- Tallas pasa a Talla de camiseta: sin medias.
+- Mi lista en otra app acepta hasta 5 enlaces (uno por línea en `wishlist_link`, `_links` en social.ts); quien regala ve un botón por lista.
+
 ## 2026-12-06 (QA de Victor, tanda E2: Contenidos sin subsecciones)
 - Pruebas: todas aquí mismo, cada una con Empezar y tres puntos (Editar o Borrar) y Crear una prueba abajo. Se acabó el error de la X que llevaba a la subsección. Borrar deja de usar la prueba si ya tiene resultados (acción `borrar` en `coachPruebas`).
 - Cursos (Pivots): todos aquí mismo en una lista, con tres puntos (Editar o Terminar el curso) y Crear un curso abajo; tocar uno abre su detalle.

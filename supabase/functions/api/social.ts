@@ -806,6 +806,10 @@ function _reglas(v: unknown): string | null {
   return t;
 }
 
+function _links(v: unknown): string {
+  return String(v ?? '').split(/\s+/).map((x) => _link(x)).filter(Boolean).slice(0, 5).join('\n');
+}
+
 function _link(v: unknown): string {
   let l = _texto(v, 500);
   if (l && !/^https?:\/\//i.test(l)) l = 'https://' + l;
@@ -1547,7 +1551,8 @@ async function socialGuardarPerfil(params: Record<string, any>, deps: DepsSocial
     gustos: _lista(p.gustos), sobre_mi: _lista(p.sobreMi), no_regalar: _lista(p.noRegalar),
         tallas, wishlist, updated_at: new Date().toISOString(),
     // Wishlist externa opcional (Wishdeck, Amazon u otra; Victor, 2026-11-20).
-    ...(p.wishlistLink !== undefined ? { wishlist_link: _link(p.wishlistLink) || null } : {}),
+    // Varias listas en otras apps, una por línea (Victor, 2026-12-06).
+    ...(p.wishlistLink !== undefined ? { wishlist_link: _links(p.wishlistLink) || null } : {}),
   };
   const { error } = await db.from('social_perfiles').upsert(fila, { onConflict: 'liga_id,clave' });
   if (error) return { exito: false, error: 'No se pudo guardar: ' + error.message };
