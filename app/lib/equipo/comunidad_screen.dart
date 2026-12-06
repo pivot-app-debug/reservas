@@ -271,6 +271,15 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
           } else {
             // Dos secciones marcadas y, para Pivots, Otras ligas en Pivot (Victor, 2026-12-05).
             final n = repo.enlaces.length;
+            const deGrupo = {'whatsapp', 'telegram', 'signal', 'discord', 'messenger'};
+            final grupos = [
+              for (final (i, e) in repo.enlaces.indexed)
+                if (deGrupo.contains(e.red)) (i, e),
+            ];
+            final redes = [
+              for (final (i, e) in repo.enlaces.indexed)
+                if (!deGrupo.contains(e.red)) (i, e),
+            ];
             Widget titulo(String t, {Widget? accion}) => Padding(
               padding: const EdgeInsets.fromLTRB(4, 14, 0, 8),
               child: Row(
@@ -307,33 +316,99 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           child: Text('La liga todavía no agregó sus grupos ni redes.', style: TextStyle(color: p.textoSecundario)),
                         )
-                else
-                  GridView.builder(
-                    padding: EdgeInsets.zero,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      childAspectRatio: 1.25,
+                else ...[
+                  // Por tipo (Victor, 2026-12-06): grupos en filas grandes y redes
+                  // como íconos redondos, en lugar de mosaicos mezclados.
+                  if (grupos.isNotEmpty)
+                    Material(
+                      color: p.tarjeta,
+                      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          for (final (k, (i, e)) in grupos.indexed) ...[
+                            if (k > 0) Divider(height: 1, indent: 68, color: p.suave),
+                            ListTile(
+                              contentPadding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
+                              leading: _IconoRed(red: e.red, icono: e.icono),
+                              title: Text(
+                                e.nombre,
+                                style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                              ),
+                              subtitle: Text('${e.nombreRed} · grupo', style: TextStyle(color: p.textoSecundario)),
+                              trailing: repo.esPivot
+                                  ? IconButton(
+                                      tooltip: 'Opciones',
+                                      icon: const Icon(Icons.more_vert_rounded),
+                                      onPressed: _guardando ? null : () => _opciones(i),
+                                    )
+                                  : FilledButton.tonal(onPressed: () => abrirEnlace(context, e.url), child: Text(e.accion)),
+                              onTap: _guardando ? null : () => abrirEnlace(context, e.url),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
-                    itemCount: n,
-                    itemBuilder: (context, i) {
-                      final e = repo.enlaces[i];
-                      return _Mosaico(
-                        red: e.red,
-                        icono: e.icono,
-                        titulo: e.nombre,
-                        sub: e.nombreRed,
-                        alTocar: _guardando ? null : (repo.esPivot ? () => _opciones(i) : () => abrirEnlace(context, e.url)),
-                      );
-                    },
-                  ),
+                  if (redes.isNotEmpty) ...[
+                    if (grupos.isNotEmpty) titulo('REDES'),
+                    Wrap(
+                      spacing: 14,
+                      runSpacing: 14,
+                      children: [
+                        for (final (i, e) in redes)
+                          InkWell(
+                            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                            onTap: _guardando ? null : () => abrirEnlace(context, e.url),
+                            onLongPress: repo.esPivot && !_guardando ? () => _opciones(i) : null,
+                            child: SizedBox(
+                              width: 72,
+                              child: Column(
+                                children: [
+                                  _IconoRed(red: e.red, icono: e.icono, tamano: 56),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    e.nombre,
+                                    maxLines: 2,
+                                    textAlign: TextAlign.center,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 12.5, height: 1.2, color: p.texto),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    if (repo.esPivot)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text('Mantén presionada una red para editarla.', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+                      ),
+                  ],
+                ],
+                // Lo de Pivots junto, en una tarjeta (Victor, 2026-12-06).
                 if (repo.esPivot) ...[
-                  titulo('CÓMO NOS COMUNICAMOS'),
-                  _BotonCanal(sesion: repo.sesion),
-                  if (repo.sesion.tieneArea('liga')) ...[const SizedBox(height: 8), _BotonAvisos(sesion: repo.sesion)],
+                  titulo('PARA PIVOTS'),
+                  Material(
+                    color: p.tarjeta,
+                    borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      children: [
+                        _FilaCanal(sesion: repo.sesion),
+                        if (repo.sesion.tieneArea('liga')) ...[
+                          Divider(height: 1, indent: 56, color: p.suave),
+                          ListTile(
+                            leading: Icon(Icons.campaign_outlined, color: p.marcaTexto),
+                            title: const Text('Avisos al equipo'),
+                            subtitle: const Text('Enviar ahora o programar'),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: () => SubAjustes.abrir<void>(context, AvisosScreen(sesion: repo.sesion)),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                   titulo('OTRAS LIGAS EN PIVOT'),
                   FilasDirectorio(sesion: repo.sesion),
                 ],
@@ -347,24 +422,9 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
   }
 }
 
-/// Avisos al equipo (Victor, QA 2026-11-26): vive en Comunicación, junto al
-/// canal, en vez de en los ajustes de la liga.
-class _BotonAvisos extends StatelessWidget {
-  const _BotonAvisos({required this.sesion});
-  final Sesion sesion;
-
-  @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
-    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-    onPressed: () => SubAjustes.abrir<void>(context, AvisosScreen(sesion: sesion)),
-    icon: const Icon(Icons.campaign_outlined),
-    label: const Text('Avisos al equipo: enviar ahora o programar'),
-  );
-}
-
 /// Canal con el que se escribe a las personas desde su ficha (Pivots).
-class _BotonCanal extends StatelessWidget {
-  const _BotonCanal({required this.sesion});
+class _FilaCanal extends StatelessWidget {
+  const _FilaCanal({required this.sesion});
   final Sesion sesion;
 
   @override
@@ -372,9 +432,12 @@ class _BotonCanal extends StatelessWidget {
     final c = ConfigLiga.de(sesion);
     return ListenableBuilder(
       listenable: c,
-      builder: (context, _) => OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-        onPressed: () => elegirLiga(
+      builder: (context, _) => ListTile(
+        leading: Icon(c.icono, color: context.pivot.marcaTexto),
+        title: const Text('Canal de comunicación'),
+        subtitle: Text(c.nombreCanal),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () => elegirLiga(
           context,
           c,
           'Canal de comunicación',
@@ -383,60 +446,30 @@ class _BotonCanal extends StatelessWidget {
           'canal',
           ayuda: 'La app con la que se escribe a las personas del equipo desde su ficha.',
         ),
-        icon: Icon(c.icono),
-        label: Text('Canal de comunicación: ${c.nombreCanal}'),
       ),
     );
   }
 }
 
-class _Mosaico extends StatelessWidget {
-  const _Mosaico({required this.icono, required this.titulo, required this.sub, this.red, this.alTocar});
+/// Ícono de una red con su degradado.
+class _IconoRed extends StatelessWidget {
+  const _IconoRed({required this.red, required this.icono, this.tamano = 42});
+  final String red;
   final IconData icono;
-  final String titulo, sub;
-  final String? red;
-  final VoidCallback? alTocar;
+  final double tamano;
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pivot;
     final (degradado, sobre) = PivotPaleta.seccion(red == 'whatsapp' ? 'notificaciones' : 'privacidad', Theme.of(context).brightness);
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned.fill(
-          child: Material(
-            color: p.tarjeta,
-            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-              onTap: alTocar,
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(12)),
-                      child: Icon(icono, color: sobre),
-                    ),
-                    const Spacer(),
-                    Text(
-                      titulo,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontWeight: FontWeight.w700, height: 1.2, color: p.texto),
-                    ),
-                    Text(sub, style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
+    return Container(
+      width: tamano,
+      height: tamano,
+      decoration: BoxDecoration(
+        gradient: degradado,
+        shape: tamano > 50 ? BoxShape.circle : BoxShape.rectangle,
+        borderRadius: tamano > 50 ? null : BorderRadius.circular(12),
+      ),
+      child: Icon(icono, color: sobre, size: tamano * 0.5),
     );
   }
 }
