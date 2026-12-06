@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/tema.dart';
@@ -197,13 +198,34 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
                     ),
                   ),
           ),
+          // Escuchar, agregar y compartir (Victor, 2026-12-05).
           Padding(
-            padding: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.only(top: 10),
             child: FilledButton.icon(
               onPressed: () => _abrir(context, link),
               icon: const Icon(Icons.playlist_add_rounded),
-              label: const Text('Agrega canciones a la playlist'),
+              label: const Text('Agregar canciones'),
             ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _abrir(context, link),
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: Text(link.contains('spotify') ? 'Escuchar en Spotify' : 'Escuchar'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => SharePlus.instance.share(ShareParams(text: '¡Agrega tus canciones a la playlist de la fiesta! $link')),
+                  icon: const Icon(Icons.ios_share_rounded),
+                  label: const Text('Compartir'),
+                ),
+              ),
+            ],
           ),
           // Victor, 2026-11-20.
           const SizedBox(height: 8),

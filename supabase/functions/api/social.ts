@@ -379,8 +379,10 @@ async function _dietasYAlergias(db: any, liga: string, idEvento: string, cfg: an
     const { count } = await db.from('social_comida_aportes').select('id', { count: 'exact', head: true }).eq('categoria_id', c.id);
     if (!count) await db.from('social_comida_categorias').delete().eq('id', c.id);
   }
-  const dietas = [...cuenta.values()].map(({ nombre, n }) => `${nombre.toLowerCase()} (${n} ${n === 1 ? 'persona' : 'personas'})`);
-  return [...dietas, ...alergias.values()];
+  // Las dietas ya no se avisan: cada quien lleva algo acorde (Victor, 2026-12-05).
+  // Solo alergias y restricciones.
+  void cuenta;
+  return [...alergias.values()];
 }
 
 /// Lo que come y toma cada persona en promedio (por defecto 2 porciones y 1 litro).

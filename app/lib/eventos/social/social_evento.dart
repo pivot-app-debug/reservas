@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../../equipo/comunidad_screen.dart' show ComunidadRepo;
+
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -42,6 +45,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
 
   /// Apps de mensajería de la liga (Comunidad en Equipo).
   List<String> _redes = const [];
+  List<(String, String)> _grupos = const [];
 
   bool get _esPivot => widget.repo.sesion.esAdmin && widget.repo.sesion.adminToken != null;
 
@@ -52,6 +56,17 @@ class SocialEnEventoState extends State<SocialEnEvento> {
     _cargar();
     mensajeriasDeLiga(widget.repo.sesion).then((r) {
       if (mounted) setState(() => _redes = r);
+    }).ignore();
+    final com = ComunidadRepo.de(widget.repo.sesion);
+    (com.cargado ? Future<void>.value() : com.cargar()).then((_) {
+      if (mounted) {
+        setState(
+          () => _grupos = [
+            for (final x in com.enlaces)
+              if (x.red == 'whatsapp') (x.nombre.isEmpty ? 'Grupo de WhatsApp' : x.nombre, x.url),
+          ],
+        );
+      }
     }).ignore();
   }
 
@@ -425,7 +440,13 @@ class SocialEnEventoState extends State<SocialEnEvento> {
     titulo: 'Organizan',
     contenido: (e) {
       final edita = e.organiza && e.editable?['misPermisos'] is! List;
-      return ACargoTarjeta(personas: e.aCargo, redes: _redes, alTocarPersona: edita ? (u) => _rolDe(e, u) : null, alEditar: edita ? _editarResponsables : null);
+      return ACargoTarjeta(
+        personas: e.aCargo,
+        redes: _redes,
+        grupos: _grupos,
+        alTocarPersona: edita ? (u) => _rolDe(e, u) : null,
+        alEditar: edita ? _editarResponsables : null,
+      );
     },
   );
 

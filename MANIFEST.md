@@ -44,6 +44,11 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
   - `PivotEstilos.tituloSeccion`: 59 títulos hechos a mano lo usan ahora. `TituloSeccion` es el alias de `EncabezadoSeccion`, sin ícono.
   - Asistentes: `EncabezadoPasos` en `core/asistente.dart` («Paso N de M» con barra) lo usan `Asistente` (eventos, fiestas, cursos, tareas, inventario…) y Crear liga. Todos pasan de paso con `Movimiento.pasoAsistente`.
   - `TarjetaSocial` (fiestas) pone el título afuera, en mayúsculas chicas, y la tarjeta solo con el contenido, como Liga. Los títulos sueltos de eventos y fiestas usan `PivotEstilos.tituloSeccion`.
+- Fiestas (05/12, noche):
+  - «Ten en cuenta» solo muestra alergias y restricciones; las dietas ya no se avisan.
+  - La tarjeta de pendientes aparece con fundido y dice cada pendiente con su botón debajo, sin «Te falta 1 cosa». El amigo secreto dice «Hoy es el último día…» o «Ya pasó la fecha…».
+  - Playlist: «Agregar canciones», «Escuchar en Spotify» y «Compartir».
+  - Organizan: botón «Grupos de WhatsApp» con los grupos de Comunidad (`ACargoTarjeta.grupos`).
 - Liga (05/12, noche):
   - «Más sobre la liga» tiene adentro Comunidad, Finanzas o Inventario, Reglas y, para Pivots, Equipos y puntos y Perfil de la liga. Tocar el título abierto lleva a Ajustes de la liga (Pivots) o lo cierra.
   - Ajustes de la liga ya no repite Reglas, Perfil ni Equipos y puntos.

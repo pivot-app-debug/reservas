@@ -1446,8 +1446,8 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Ten en cuenta: entre quienes van hay ${e.comidaAlergias.join(', ')}. '
-                    'Basta con que algún plato principal o acompañante sea apto; si llevas algo, avísalo en lo que escribes.',
+                    'Ten en cuenta: entre quienes van hay estas alergias o restricciones: ${e.comidaAlergias.join(', ')}. '
+                    'Si llevas algo que las tenga, avísalo en lo que escribes.',
                     style: TextStyle(color: p.sobreSuave),
                   ),
                 ),
@@ -2175,8 +2175,11 @@ String _aCargoDe(Map<String, dynamic> x) {
 
 /// Personas a cargo del evento con botones de contacto.
 class ACargoTarjeta extends StatelessWidget {
-  const ACargoTarjeta({super.key, required this.personas, this.redes = const [], this.alEditar, this.alTocarPersona});
+  const ACargoTarjeta({super.key, required this.personas, this.redes = const [], this.alEditar, this.alTocarPersona, this.grupos = const []});
   final List<Map<String, dynamic>> personas;
+
+  /// Grupos de WhatsApp de la liga (Comunidad): nombre y enlace (Victor, 2026-12-05).
+  final List<(String, String)> grupos;
 
   /// Quien organiza toca a unx encargadx para cambiar de qué está a cargo (Victor, 2026-11-22).
   final void Function(String usuario)? alTocarPersona;
@@ -2234,6 +2237,34 @@ class ACargoTarjeta extends StatelessWidget {
               );
             },
           ),
+        // Abajo de la lista: los grupos de WhatsApp de la liga para elegir uno.
+        if (grupos.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.forum_outlined),
+            label: Text(grupos.length == 1 ? 'Abrir el grupo de WhatsApp' : 'Grupos de WhatsApp'),
+            onPressed: () async {
+              if (grupos.length == 1) {
+                await launchUrl(Uri.parse(grupos.first.$2), mode: LaunchMode.externalApplication);
+                return;
+              }
+              final url = await showModalBottomSheet<String>(
+                context: context,
+                showDragHandle: true,
+                builder: (h) => SafeArea(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final (nombre, url) in grupos)
+                        ListTile(leading: const Icon(Icons.forum_outlined), title: Text(nombre), onTap: () => Navigator.pop(h, url)),
+                    ],
+                  ),
+                ),
+              );
+              if (url != null) await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+            },
+          ),
+        ],
       ],
     );
   }

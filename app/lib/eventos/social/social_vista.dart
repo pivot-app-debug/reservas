@@ -691,8 +691,8 @@ class PendientesFiesta extends StatelessWidget {
       (
         Icons.shuffle_rounded,
         Fechas.hoy().isAtSameMomentAs(e.cierre!)
-            ? 'Hoy cierra la inscripción del amigo secreto. Ciérrala y haz el sorteo: se avisa a todas las personas que participan.'
-            : 'La inscripción del amigo secreto ya cerró. Haz el sorteo: se avisa a todas las personas que participan.',
+            ? 'Hoy es el último día para inscribirse al amigo secreto. Cierra la inscripción y haz el sorteo.'
+            : 'Ya pasó la fecha de inscripción del amigo secreto. Cierra la inscripción y haz el sorteo.',
         'Cerrar y sortear',
         'sortear',
       ),
@@ -721,52 +721,43 @@ class PendientesFiesta extends StatelessWidget {
           ? const SizedBox(width: double.infinity)
           // Con el formato de las ayudas (como "¿Qué es un curso?"), pero
           // siempre abierto y con un botón por cosa (Victor, 2026-11-22).
-          : Container(
-              width: double.infinity,
-              margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-              decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.info_outline_rounded, size: 20, color: p.sobreSuave),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          l.length == 1 ? 'Te falta 1 cosa' : 'Te faltan ${l.length} cosas',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.sobreSuave),
-                        ),
+          // Aparece con fundido y dice directamente qué falta (Victor, 2026-12-05).
+          : TweenAnimationBuilder<double>(
+              key: ValueKey(l.map((x) => x.$4).join()),
+              tween: Tween(begin: 0, end: 1),
+              duration: Movimiento.largo,
+              curve: Movimiento.curva,
+              builder: (_, v, hijo) => Opacity(
+                opacity: v,
+                child: Transform.translate(offset: Offset(0, 12 * (1 - v)), child: hijo),
+              ),
+              child: Container(
+                width: double.infinity,
+                margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final (i, (_, texto, boton, que)) in l.indexed) ...[
+                      if (i > 0) Divider(height: 24, color: p.sobreSuave.withValues(alpha: 0.2)),
+                      Text(
+                        texto,
+                        style: TextStyle(fontSize: 15, height: 1.35, fontWeight: FontWeight.w700, color: p.sobreSuave),
+                      ),
+                      const SizedBox(height: 10),
+                      FilledButton(
+                        onPressed: switch (que) {
+                          'amigo' => alParticipar,
+                          'deseos' => alDeseos,
+                          'sortear' => alSortear,
+                          _ => alComida,
+                        },
+                        child: Text(boton),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 6),
-                  for (final (icono, texto, boton, que) in l)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Row(
-                        children: [
-                          Icon(icono, size: 18, color: p.sobreSuave),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(texto, style: TextStyle(height: 1.35, color: p.sobreSuave)),
-                          ),
-                          const SizedBox(width: 8),
-                          FilledButton.tonal(
-                            onPressed: switch (que) {
-                              'amigo' => alParticipar,
-                              'deseos' => alDeseos,
-                              'sortear' => alSortear,
-                              _ => alComida,
-                            },
-                            child: Text(boton),
-                          ),
-                        ],
-                      ),
-                    ),
-                  const SizedBox(height: 6),
-                ],
+                  ],
+                ),
               ),
             ),
     );
