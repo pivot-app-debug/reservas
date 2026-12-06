@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/espacio_barra.dart';
 
@@ -531,8 +532,6 @@ class AmigoSecretoTarjeta extends StatefulWidget {
 }
 
 class _AmigoSecretoTarjetaState extends State<AmigoSecretoTarjeta> {
-  bool _visible = false;
-
   Future<void> _girar() async {
     final ficha = await Navigator.of(context).push<FichaAmigo>(
       PageRouteBuilder(
@@ -648,30 +647,8 @@ class _AmigoSecretoTarjetaState extends State<AmigoSecretoTarjeta> {
             ),
           );
         }
-        contenido.add(
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-            onPressed: () => setState(() => _visible = !_visible),
-            icon: Icon(_visible ? Icons.visibility_off_outlined : Icons.visibility_outlined),
-            label: Text(_visible ? 'Ocultar' : 'Ver mi amigo secreto'),
-          ),
-        );
-        contenido.add(
-          AnimatedSwitcher(
-            duration: Movimiento.largo,
-            transitionBuilder: (c, a) => FadeTransition(
-              opacity: a,
-              child: SizeTransition(sizeFactor: a, child: c),
-            ),
-            child: _visible && ficha != null
-                ? Padding(
-                    key: const ValueKey('ficha'),
-                    padding: const EdgeInsets.only(top: 14),
-                    child: FichaAmigoVista(ficha: ficha, tope: e.topeAmigo, simbolo: widget.simbolo),
-                  )
-                : const SizedBox(key: ValueKey('oculta'), width: double.infinity),
-          ),
-        );
+        // Tarjeta con lo básico y el ojo; el detalle se abre al tocarla (Victor, 2026-12-05).
+        if (ficha != null) contenido.add(AmigoAsignadoTarjeta(ficha: ficha, idEvento: '${e.evento['id'] ?? ''}', tope: e.topeAmigo, simbolo: widget.simbolo));
     }
     contenido.add(const SizedBox(height: 12));
     final fuera = estado == 'fuera' || (e.asiste && !e.participaAmigo);
@@ -2453,6 +2430,181 @@ class _TuParte extends StatelessWidget {
                   ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ─── A quién le regalas (Victor, 2026-12-05) ─────────────────────────────
+
+/// Si el nombre de tu amigo secreto se ve, por evento. Es el mismo en la
+/// tarjeta de la portada y en la vista detallada, y se recuerda en el teléfono.
+final _amigoVisible = <String, ValueNotifier<bool>>{};
+
+ValueNotifier<bool> amigoVisible(String idEvento) => _amigoVisible.putIfAbsent(idEvento, () {
+  final v = ValueNotifier<bool>(false);
+  SharedPreferences.getInstance().then((pr) => v.value = pr.getBool('amigo_visible_$idEvento') ?? false, onError: (_) {});
+  v.addListener(() => SharedPreferences.getInstance().then((pr) => pr.setBool('amigo_visible_$idEvento', v.value), onError: (_) {}));
+  return v;
+});
+
+class OjoAmigo extends StatelessWidget {
+  const OjoAmigo({super.key, required this.visible, this.color});
+  final ValueNotifier<bool> visible;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: visible,
+    builder: (_, v, _) => IconButton(
+      tooltip: v ? 'Ocultar el nombre' : 'Mostrar el nombre',
+      onPressed: () => visible.value = !v,
+      icon: AnimatedSwitcher(
+        duration: Movimiento.medio,
+        transitionBuilder: Movimiento.fundido,
+        child: Icon(v ? Icons.visibility_outlined : Icons.visibility_off_outlined, key: ValueKey(v), color: color),
+      ),
+    ),
+  );
+}
+
+/// Tarjeta con lo básico de la persona que te toca; al tocarla se abre el detalle.
+class AmigoAsignadoTarjeta extends StatelessWidget {
+  const AmigoAsignadoTarjeta({super.key, required this.ficha, required this.idEvento, this.tope, this.simbolo, this.margen = EdgeInsets.zero});
+  final FichaAmigo ficha;
+  final String idEvento;
+  final num? tope;
+  final String? simbolo;
+  final EdgeInsets margen;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final visible = amigoVisible(idEvento);
+    final pf = ficha.perfil;
+    final pistas = pf.gustos.length + pf.sobreMi.length + pf.noRegalar.length;
+    final resumen = [
+      if (pistas > 0) pistas == 1 ? '1 pista' : '$pistas pistas',
+      if (pf.wishlist.isNotEmpty) pf.wishlist.length == 1 ? '1 deseo' : '${pf.wishlist.length} deseos',
+      if (tope != null) 'tope ${montoSocial(tope, simbolo)}',
+    ];
+    return Padding(
+      padding: margen,
+      child: Material(
+        color: p.tarjeta,
+        borderRadius: BorderRadius.circular(PivotRadios.grande),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => Navigator.of(context).push(
+            PageRouteBuilder<void>(
+              transitionDuration: Movimiento.largo,
+              reverseTransitionDuration: Movimiento.medio,
+              pageBuilder: (_, _, _) => _AmigoDetalleScreen(ficha: ficha, visible: visible, tope: tope, simbolo: simbolo),
+              transitionsBuilder: (_, a, _, h) => FadeTransition(
+                opacity: a,
+                child: SlideTransition(
+                  position: Tween(begin: const Offset(0, 0.04), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Movimiento.curva)),
+                  child: h,
+                ),
+              ),
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
+            child: ValueListenableBuilder<bool>(
+              valueListenable: visible,
+              builder: (_, v, _) => Row(
+                children: [
+                  AnimatedSwitcher(
+                    duration: Movimiento.medio,
+                    transitionBuilder: Movimiento.fundido,
+                    child: v
+                        ? AvatarPersona(key: const ValueKey('si'), nombre: ficha.nombre, foto: ficha.foto, tamano: 44)
+                        : CircleAvatar(
+                            key: const ValueKey('no'),
+                            radius: 22,
+                            backgroundColor: p.suave,
+                            child: Icon(Icons.redeem_rounded, color: p.sobreSuave),
+                          ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('A quién le regalas', style: TextStyle(fontSize: 12, color: p.textoSecundario)),
+                        AnimatedSwitcher(
+                          duration: Movimiento.medio,
+                          transitionBuilder: Movimiento.fundido,
+                          child: Text(
+                            v ? ficha.nombre : '••••••',
+                            key: ValueKey(v),
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+                          ),
+                        ),
+                        Text(resumen.isEmpty ? 'Todavía no agregó pistas' : resumen.join(' · '), style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+                      ],
+                    ),
+                  ),
+                  OjoAmigo(visible: visible, color: p.textoSecundario),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AmigoDetalleScreen extends StatelessWidget {
+  const _AmigoDetalleScreen({required this.ficha, required this.visible, this.tope, this.simbolo});
+  final FichaAmigo ficha;
+  final ValueNotifier<bool> visible;
+  final num? tope;
+  final String? simbolo;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Tu amigo secreto'),
+        actions: [
+          OjoAmigo(visible: visible),
+          const SizedBox(width: 4),
+        ],
+      ),
+      body: ValueListenableBuilder<bool>(
+        valueListenable: visible,
+        builder: (_, v, _) => AnimatedSwitcher(
+          duration: Movimiento.largo,
+          transitionBuilder: Movimiento.fundido,
+          child: v
+              ? ListView(
+                  key: const ValueKey('si'),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                  children: [FichaAmigoVista(ficha: ficha, tope: tope, simbolo: simbolo)],
+                )
+              : Center(
+                  key: const ValueKey('no'),
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.visibility_off_outlined, size: 44, color: p.textoSecundario),
+                        const SizedBox(height: 12),
+                        Text(
+                          'El nombre y las pistas están ocultos. Toca el ojo para verlos.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: p.textoSecundario),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+        ),
       ),
     );
   }

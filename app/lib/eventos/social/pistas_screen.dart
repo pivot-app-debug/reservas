@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/cambios_sin_guardar.dart';
+import '../../core/desplegable.dart';
 import '../../core/tema.dart';
 import 'social_repo.dart';
 import '../../core/movimiento.dart';
@@ -42,6 +44,7 @@ class _PistasScreenState extends State<PistasScreen> {
   void dispose() {
     _medias.dispose();
     _link.dispose();
+    _abierto.dispose();
     super.dispose();
   }
 
@@ -63,28 +66,15 @@ class _PistasScreenState extends State<PistasScreen> {
       await widget.repo.guardarPerfil(_p);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pistas guardadas. Quedan listas también para el próximo año.')));
-      Navigator.of(context).pop(true);
+      setState(() => _cambios = false);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.of(context).pop(true);
+      });
     } catch (e) {
       if (!mounted) return;
       setState(() => _guardando = false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
     }
-  }
-
-  Future<bool> _salir() async {
-    if (!_cambios) return true;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (d) => AlertDialog(
-        title: const Text('¿Salir sin guardar?'),
-        content: const Text('Tus cambios en las pistas no se guardarán.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Seguir editando')),
-          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Salir')),
-        ],
-      ),
-    );
-    return ok == true;
   }
 
   Future<void> _editarDeseo([ItemDeseo? item]) async {
@@ -142,141 +132,157 @@ class _PistasScreenState extends State<PistasScreen> {
     });
   }
 
+  /// Qué bloque está abierto: uno a la vez (Victor, 2026-12-05).
+  final _abierto = ValueNotifier<String>('gustos');
+
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
     final ideas = _p.gustos.where((g) => !_p.wishlist.any((w) => w.texto.toLowerCase() == g.toLowerCase())).toList();
-    return PopScope(
-      canPop: !_cambios,
-      onPopInvokedWithResult: (hecho, _) async {
-        if (hecho) return;
-        final nav = Navigator.of(context);
-        if (await _salir()) nav.pop(false);
-      },
+    Widget seccion(String id, String titulo, int? n, Widget hijo, {(String, String)? info, Widget? accion}) =>
+        SeccionDesplegable(grupo: _abierto, id: id, titulo: titulo, cantidad: n == null || n == 0 ? null : n, info: info, accion: accion, hijo: hijo);
+    final tallas = [if ((_p.tallas['camiseta'] ?? '').isNotEmpty) 1, if (_medias.text.trim().isNotEmpty) 1].length;
+    // Ordenado en desplegables, sin botones sueltos; Guardar aparece solo con cambios (Victor, 2026-12-05).
+    return ProtegerCambios(
+      hayCambios: _cambios,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Mis pistas')),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
-          children: [
-            Text('Ayuda a tu amigo secreto: solo la persona que te toque verá esto.', style: TextStyle(color: p.textoSecundario)),
-            _ListaPistas(titulo: 'Cosas que me gustan', items: _p.gustos, sugerencias: _sugerenciasGustos, alCambiar: () => _cambio(() {})),
-            _ListaPistas(titulo: 'Cosas sobre mí', items: _p.sobreMi, sugerencias: _sugerenciasSobreMi, alCambiar: () => _cambio(() {})),
-            _ListaPistas(titulo: 'No quiero que me regalen', items: _p.noRegalar, sugerencias: _sugerenciasNo, alCambiar: () => _cambio(() {})),
-            const SizedBox(height: 24),
-            Text(
-              'Tallas',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.texto),
-            ),
-            const SizedBox(height: 8),
-            Text('Camiseta', style: TextStyle(color: p.textoSecundario)),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final t in _tallasCamiseta)
-                  ChoiceChip(
-                    label: Text(t),
-                    selected: _p.tallas['camiseta'] == t,
-                    onSelected: (s) => _cambio(() => s ? _p.tallas['camiseta'] = t : _p.tallas.remove('camiseta')),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _medias,
-              maxLength: 30,
-              decoration: const InputDecoration(labelText: 'Medias (opcional)', hintText: 'Ej.: 38-40'),
-              onChanged: (_) => _cambios = true,
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Lista de deseos',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.texto),
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: _p.wishlist.length >= 20 ? null : () => _editarDeseo(),
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text('Agregar'),
-                ),
-              ],
-            ),
-
-            if (ideas.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Text('Ideas desde lo que te gusta', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final g in ideas)
-                    ActionChip(
-                      avatar: const Icon(Icons.add_rounded, size: 16),
-                      label: Text(g),
-                      onPressed: _p.wishlist.length >= 20 ? null : () => _cambio(() => _p.wishlist.add(ItemDeseo(texto: g))),
-                    ),
-                ],
+        appBar: AppBar(
+          title: const Text('Mis pistas'),
+          actions: [
+            IconButton(
+              tooltip: 'Sobre mis pistas',
+              icon: const Icon(Icons.info_outline_rounded),
+              onPressed: () => mostrarInfo(
+                context,
+                'Sobre mis pistas',
+                'Ayudan a tu amigo secreto a elegir tu regalo. Solo la persona que te toque las ve, y quedan guardadas para el próximo año.',
               ),
-            ],
-            AnimatedSize(
-              duration: Movimiento.medio,
-              curve: Movimiento.curva,
-              child: Column(
-                children: [
-                  for (final d in _p.wishlist)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      // Sin favoritos con estrella (Victor, 2026-11-20).
-                      leading: Icon(Icons.card_giftcard_rounded, color: p.textoSecundario),
-                      title: Text(d.texto),
-                      subtitle: (d.nota.isEmpty && d.link.isEmpty)
-                          ? null
-                          : Text([d.nota, if (d.link.isNotEmpty) 'Con enlace'].where((x) => x.isNotEmpty).join(' · ')),
-                      onTap: () => _editarDeseo(d),
-                      trailing: IconButton(
-                        tooltip: 'Quitar',
-                        icon: const Icon(Icons.delete_outline_rounded),
-                        onPressed: () => _cambio(() => _p.wishlist.remove(d)),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            // Wishlist externa (Victor, 2026-11-20): para quien prefiere armarla en otra app.
-            const SizedBox(height: 20),
-            Text(
-              '¿Prefieres armarla en otra app?',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.texto),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Puedes crear tu lista en Wishdeck (wishdeck.app), Amazon u otra app, con fotos y links de cualquier tienda, y pegar aquí el link para compartirla. '
-              'Solo la ve quien te regala. Ojo: cualquiera que tenga ese link puede abrir la lista.',
-              style: TextStyle(fontSize: 13, color: p.textoSecundario),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _link,
-              keyboardType: TextInputType.url,
-              decoration: const InputDecoration(labelText: 'Link de mi lista de deseos (opcional)', prefixIcon: Icon(Icons.link_rounded)),
-              onChanged: (_) => setState(() => _cambios = true),
             ),
           ],
         ),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-              onPressed: _guardando ? null : _guardar,
-              child: Text(_guardando ? 'Guardando…' : 'Guardar mis pistas'),
+        bottomNavigationBar: BotonGuardarCambios(hayCambios: _cambios, guardando: _guardando, alGuardar: _guardar, texto: 'Guardar mis pistas'),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          children: [
+            seccion(
+              'gustos',
+              'Lo que me gusta',
+              _p.gustos.length,
+              _ListaPistas(items: _p.gustos, sugerencias: _sugerenciasGustos, alCambiar: () => _cambio(() {})),
             ),
-          ),
+            seccion('sobre', 'Sobre mí', _p.sobreMi.length, _ListaPistas(items: _p.sobreMi, sugerencias: _sugerenciasSobreMi, alCambiar: () => _cambio(() {}))),
+            seccion(
+              'no',
+              'No quiero que me regalen',
+              _p.noRegalar.length,
+              _ListaPistas(items: _p.noRegalar, sugerencias: _sugerenciasNo, alCambiar: () => _cambio(() {})),
+            ),
+            seccion(
+              'tallas',
+              'Tallas',
+              tallas,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Camiseta', style: TextStyle(color: p.textoSecundario)),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final t in _tallasCamiseta)
+                        ChoiceChip(
+                          label: Text(t),
+                          selected: _p.tallas['camiseta'] == t,
+                          onSelected: (x) => _cambio(() => x ? _p.tallas['camiseta'] = t : _p.tallas.remove('camiseta')),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _medias,
+                    maxLength: 30,
+                    decoration: const InputDecoration(labelText: 'Medias (opcional)', hintText: 'Por ejemplo: 38-40'),
+                    onChanged: (_) => setState(() => _cambios = true),
+                  ),
+                ],
+              ),
+            ),
+            seccion(
+              'deseos',
+              'Mi lista de deseos',
+              _p.wishlist.length,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_p.wishlist.isNotEmpty)
+                    Material(
+                      color: p.tarjeta,
+                      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          for (final d in _p.wishlist)
+                            ListTile(
+                              leading: Icon(Icons.card_giftcard_rounded, color: p.textoSecundario),
+                              title: Text(d.texto),
+                              subtitle: (d.nota.isEmpty && d.link.isEmpty)
+                                  ? null
+                                  : Text([d.nota, if (d.link.isNotEmpty) 'Con enlace'].where((x) => x.isNotEmpty).join(' · ')),
+                              onTap: () => _editarDeseo(d),
+                              trailing: IconButton(
+                                tooltip: 'Quitar',
+                                icon: Icon(Icons.close_rounded, color: p.textoSecundario),
+                                onPressed: () => _cambio(() => _p.wishlist.remove(d)),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: _p.wishlist.length >= 20 ? null : () => _editarDeseo(),
+                      icon: const Icon(Icons.add_rounded),
+                      label: const Text('Agregar deseo'),
+                    ),
+                  ),
+                  if (ideas.isNotEmpty) ...[
+                    Text('Ideas desde lo que te gusta', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final g in ideas.take(8))
+                          ActionChip(
+                            avatar: const Icon(Icons.add_rounded, size: 16),
+                            label: Text(g),
+                            onPressed: _p.wishlist.length >= 20 ? null : () => _cambio(() => _p.wishlist.add(ItemDeseo(texto: g))),
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            seccion(
+              'otra',
+              'Mi lista en otra app',
+              _link.text.trim().isEmpty ? 0 : 1,
+              info: (
+                'Lista en otra app',
+                'Puedes crear tu lista en Wishdeck (wishdeck.app), Amazon u otra app, con fotos y enlaces de cualquier tienda, y pegar aquí el enlace. '
+                    'Solo la ve quien te regala, pero cualquiera que tenga ese enlace puede abrir la lista.',
+              ),
+              TextField(
+                controller: _link,
+                keyboardType: TextInputType.url,
+                decoration: const InputDecoration(labelText: 'Enlace de mi lista (opcional)', prefixIcon: Icon(Icons.link_rounded)),
+                onChanged: (_) => setState(() => _cambios = true),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -286,8 +292,7 @@ class _PistasScreenState extends State<PistasScreen> {
 /// Lista de pistas con un campo para escribir y sugerencias en chips que se
 /// agregan a la lista con un toque.
 class _ListaPistas extends StatefulWidget {
-  const _ListaPistas({required this.titulo, required this.items, required this.sugerencias, required this.alCambiar});
-  final String titulo;
+  const _ListaPistas({required this.items, required this.sugerencias, required this.alCambiar});
   final List<String> items;
   final List<String> sugerencias;
   final VoidCallback alCambiar;
@@ -317,10 +322,9 @@ class _ListaPistasState extends State<_ListaPistas> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pivot;
     final sugeridas = widget.sugerencias.where((s) => !_tiene(s)).toList();
     return Padding(
-      padding: const EdgeInsets.only(top: 20),
+      padding: EdgeInsets.zero,
       child: AnimatedSize(
         duration: Movimiento.medio,
         curve: Movimiento.curva,
@@ -328,11 +332,6 @@ class _ListaPistasState extends State<_ListaPistas> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              widget.titulo,
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.texto),
-            ),
-            const SizedBox(height: 8),
             if (widget.items.isNotEmpty)
               Wrap(
                 spacing: 6,
@@ -356,7 +355,7 @@ class _ListaPistasState extends State<_ListaPistas> {
               maxLength: 60,
               textInputAction: TextInputAction.done,
               decoration: InputDecoration(
-                hintText: 'Escribe y presiona Agregar',
+                hintText: 'Escribe y presiona Enter',
                 counterText: '',
                 suffixIcon: IconButton(tooltip: 'Agregar', icon: const Icon(Icons.add_rounded), onPressed: () => _agregar(_campo.text)),
               ),
@@ -368,7 +367,7 @@ class _ListaPistasState extends State<_ListaPistas> {
                 spacing: 6,
                 runSpacing: 6,
                 children: [
-                  for (final s in sugeridas.take(12)) ActionChip(avatar: const Icon(Icons.add_rounded, size: 16), label: Text(s), onPressed: () => _agregar(s)),
+                  for (final s in sugeridas.take(8)) ActionChip(avatar: const Icon(Icons.add_rounded, size: 16), label: Text(s), onPressed: () => _agregar(s)),
                 ],
               ),
             ],

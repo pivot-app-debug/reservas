@@ -682,6 +682,15 @@ class ActividadesSocial extends StatelessWidget {
           child: Text('ACTIVIDADES DEL EVENTO', style: PivotEstilos.tituloSeccion(p)),
         ),
         if (alPistas != null && e.modulo('amigoSecreto') && e.asiste && e.participaAmigo) MisPistasTarjeta(estado: e, alTocar: alPistas!),
+        // Justo debajo de Mis pistas: a quién le regalas (Victor, 2026-12-05).
+        if (e.modulo('amigoSecreto') && e.estadoAmigo == 'revelado' && e.ficha != null)
+          AmigoAsignadoTarjeta(
+            ficha: e.ficha!,
+            idEvento: '${e.evento['id'] ?? ''}',
+            tope: e.topeAmigo,
+            simbolo: simbolo,
+            margen: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          ),
         // Filas a lo ancho, con el título y el estado completos (Victor, 2026-12-04).
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
