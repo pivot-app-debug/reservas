@@ -14,26 +14,41 @@ import 'niveles_coach.dart';
 
 DateTime? _fecha(Map<String, dynamic> h) => DateTime.tryParse('${h['fecha'] ?? ''}')?.toLocal();
 
-/// Curva: habilidades logradas acumuladas en los últimos 6 meses, comparada
-/// con los mismos meses del año anterior (línea punteada).
-class CurvaProgreso extends StatelessWidget {
+/// Curva: habilidades logradas acumuladas, comparada con el mismo periodo del
+/// año anterior (punteada). Solo se muestra con datos de al menos 3 meses, y
+/// se elige 3, 6 o 12 meses según los datos que haya (Victor, 2026-12-06).
+class CurvaProgreso extends StatefulWidget {
   const CurvaProgreso({super.key, required this.habs});
   final List<Map<String, dynamic>> habs;
 
   @override
+  State<CurvaProgreso> createState() => _CurvaProgresoState();
+}
+
+class _CurvaProgresoState extends State<CurvaProgreso> {
+  int? _meses;
+
+  @override
   Widget build(BuildContext context) {
     final p = context.pivot;
-    final logradas = [for (final h in habs.where((h) => h['nivel'] == 'logrado')) ?_fecha(h)];
+    final logradas = [for (final h in widget.habs.where((h) => h['nivel'] == 'logrado')) ?_fecha(h)]..sort();
     final hoy = DateTime.now();
+    if (logradas.isEmpty) return const SizedBox.shrink();
+    final dias = hoy.difference(logradas.first).inDays;
+    final opciones = [if (dias >= 85) 3, if (dias >= 175) 6, if (dias >= 355) 12];
+    if (opciones.isEmpty) return const SizedBox.shrink();
+    final meses = opciones.contains(_meses) ? _meses! : (opciones.contains(6) ? 6 : opciones.last);
     int hasta(DateTime fin) => logradas.where((f) => !f.isAfter(fin)).length;
-    final fines = [for (var i = 5; i >= 0; i--) DateTime(hoy.year, hoy.month - i + 1, 0, 23, 59)];
+    final fines = [for (var i = meses - 1; i >= 0; i--) DateTime(hoy.year, hoy.month - i + 1, 0, 23, 59)];
     final esteAnio = [for (final f in fines) hasta(f).toDouble()];
     final anterior = [for (final f in fines) hasta(DateTime(f.year - 1, f.month + 1, 0, 23, 59)).toDouble()];
     final esteMes = logradas.where((f) => f.year == hoy.year && f.month == hoy.month).length;
-    final mesPasado = logradas.where((f) => f.year == DateTime(hoy.year, hoy.month - 1).year && f.month == DateTime(hoy.year, hoy.month - 1).month).length;
+    final pasado = DateTime(hoy.year, hoy.month - 1);
+    final mesPasado = logradas.where((f) => f.year == pasado.year && f.month == pasado.month).length;
     final dif = esteMes - mesPasado;
     final hayAnterior = anterior.any((x) => x > 0);
-    const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const nombres = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    final cada = meses == 12 ? 2 : 1;
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
       decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
@@ -48,13 +63,23 @@ class CurvaProgreso extends StatelessWidget {
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
                 ),
               ),
-              Text('Últimos 6 meses', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+              if (opciones.length > 1)
+                SegmentedButton<int>(
+                  showSelectedIcon: false,
+                  style: const ButtonStyle(visualDensity: VisualDensity.compact, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                  segments: [for (final o in opciones) ButtonSegment(value: o, label: Text(o == 12 ? '1 año' : '$o meses'))],
+                  selected: {meses},
+                  onSelectionChanged: (x) => setState(() => _meses = x.first),
+                )
+              else
+                Text('Últimos 3 meses', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
             ],
           ),
           const SizedBox(height: 10),
           SizedBox(
             height: 90,
             child: TweenAnimationBuilder<double>(
+              key: ValueKey(meses),
               tween: Tween(begin: 0, end: 1),
               duration: const Duration(milliseconds: 700),
               curve: Movimiento.curva,
@@ -67,7 +92,10 @@ class CurvaProgreso extends StatelessWidget {
           const SizedBox(height: 4),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [for (final f in fines) Text(meses[f.month - 1], style: TextStyle(fontSize: 11, color: p.textoSecundario))],
+            children: [
+              for (final (i, f) in fines.indexed)
+                Text(i % cada == (fines.length - 1) % cada ? nombres[f.month - 1] : '', style: TextStyle(fontSize: 11, color: p.textoSecundario)),
+            ],
           ),
           const SizedBox(height: 8),
           Text(
@@ -240,8 +268,9 @@ class PorQueAvanzas extends StatelessWidget {
 /// Un grupo de habilidades que todavía no está completo: lo que falta a la
 /// vista y lo logrado plegado, con animación.
 class GrupoFicha extends StatefulWidget {
-  const GrupoFicha({super.key, required this.titulo, required this.habs, required this.fila});
+  const GrupoFicha({super.key, required this.titulo, required this.habs, required this.fila, this.subtitulo});
   final String titulo;
+  final String? subtitulo;
   final List<Map<String, dynamic>> habs;
   final Widget Function(Map<String, dynamic> h) fila;
 
@@ -271,9 +300,15 @@ class _GrupoFichaState extends State<GrupoFicha> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      widget.titulo,
-                      style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: p.texto),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.titulo,
+                          style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: p.texto),
+                        ),
+                        if (widget.subtitulo != null) Text(widget.subtitulo!, style: TextStyle(fontSize: 12, color: p.textoSecundario)),
+                      ],
                     ),
                   ),
                   Container(
@@ -342,4 +377,139 @@ String? faltaParaNivel(List<Map<String, dynamic>> habs, Set<String> logros) {
     return 'Para completar ${n.nombre} te ${faltan.length == 1 ? 'falta' : 'faltan'}: $lista${faltan.length > 4 ? ' y ${faltan.length - 4} más' : ''}.';
   }
   return null;
+}
+
+/// En lo que estás trabajando (Victor, 2026-12-06): todos los grupos que
+/// todavía no completas, de todos los niveles, en una sola tarjeta. Cada uno
+/// con lo que falta a la vista y lo logrado plegado.
+class EnLoQueTrabajas extends StatelessWidget {
+  const EnLoQueTrabajas({super.key, required this.habs, required this.completos, required this.fila});
+  final List<Map<String, dynamic>> habs;
+
+  /// Niveles y grupos ya completos ('nivel' o 'nivel|grupo').
+  final Map<String, String> completos;
+  final Widget Function(Map<String, dynamic> h) fila;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    if (habs.isEmpty) return const SizedBox.shrink();
+    final grupos = <(String, String, List<Map<String, dynamic>>)>[];
+    for (final n in NivelesCoach.lista) {
+      if (completos.containsKey(n.clave)) continue;
+      final g = <String, List<Map<String, dynamic>>>{};
+      for (final h in habs.where((h) => '${h['tipo'] ?? NivelesCoach.primero}' == n.clave)) {
+        (g['${h['categoria']}'] ??= []).add(h);
+      }
+      for (final e in g.entries) {
+        if (completos.containsKey('${n.clave}|${e.key}')) continue;
+        if (e.value.every((h) => h['nivel'] == 'logrado')) continue;
+        grupos.add((e.key, n.nombre, e.value));
+      }
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+        decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.stairs_outlined, color: p.sobreSuave),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    grupos.isEmpty ? 'Completaste todos los niveles' : 'En lo que estás trabajando',
+                    style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave),
+                  ),
+                ),
+              ],
+            ),
+            if (grupos.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(0, 4, 0, 8),
+                child: Text('Sigue sumando habilidades.', style: TextStyle(color: p.sobreSuave)),
+              )
+            else
+              for (final (grupo, nivel, hs) in grupos) GrupoFicha(titulo: grupo, subtitulo: nivel, habs: hs, fila: fila),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Tarjeta con lo último (nota o feedback) que abre su historial al tocarla.
+class TarjetaUltimo extends StatelessWidget {
+  const TarjetaUltimo({
+    super.key,
+    required this.texto,
+    required this.pie,
+    required this.icono,
+    required this.alTocar,
+    this.titulo,
+    this.cantidad = 1,
+    this.textoCantidad,
+  });
+  final String texto, pie;
+  final String? titulo, textoCantidad;
+  final IconData icono;
+  final int cantidad;
+  final VoidCallback alTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Material(
+      color: p.tarjeta,
+      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: alTocar,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icono, color: p.marcaTexto),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (titulo != null && titulo!.isNotEmpty)
+                      Text(
+                        titulo!,
+                        style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
+                      ),
+                    if (texto.isNotEmpty)
+                      Text(
+                        texto,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(height: 1.35, color: p.texto),
+                      ),
+                    const SizedBox(height: 4),
+                    Text(pie, style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+                    if (cantidad > 1)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          'Ver el historial (${textoCantidad ?? cantidad})',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.marcaTexto),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

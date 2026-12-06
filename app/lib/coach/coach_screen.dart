@@ -647,7 +647,10 @@ class _CoachScreenState extends State<CoachScreen> {
         final d = _diasDesde(b).compareTo(_diasDesde(a));
         return d != 0 ? d : ((b['asistencias30'] as num?) ?? 0).compareTo((a['asistencias30'] as num?) ?? 0);
       });
-    final top = sugeridas.where((x) => _diasDesde(x) > 14).take(5).toList();
+    // Solo se sugiere a quien vino en los últimos 30 días: sin venir no hay
+    // qué evaluar (Victor, 2026-12-06). De quien no viene se encarga el aviso
+    // de ausencias.
+    final top = sugeridas.where((x) => _diasDesde(x) > 14 && ((x['asistencias30'] as num?) ?? 0) > 0).take(5).toList();
     final recientes = todas.where((x) => _diasDesde(x) <= 14).toList()..sort((a, b) => _diasDesde(a).compareTo(_diasDesde(b)));
     // Grupos en una fila que se desliza, primero los que tienen más gente (QA 2026-12-04).
     final cuantos = <String, int>{};
@@ -1531,6 +1534,15 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
   /// Las habilidades de un nivel, por grupo.
   /// Habilidades de un nivel por grupo. Con [logros], un grupo completo es un
   /// logro plegado (Victor, 2026-11-27); dentro de un nivel completo, no.
+  Widget _filaHab(BuildContext context, Map<String, dynamic> h) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    dense: true,
+    title: Text('${h['nombre']}', style: const TextStyle(fontSize: 15)),
+    subtitle: h['fecha'] == null ? null : Text('Desde el ${Fechas.corta(DateTime.parse('${h['fecha']}').toLocal())}'),
+    trailing: _Nivel(nivel: h['nivel'] as String?),
+    onTap: _puedeEditar ? () => _evaluar(h) : null,
+  );
+
   List<Widget> _filasNivel(BuildContext context, List<Map<String, dynamic>> habs, String nivel, [Map<String, String>? logros]) {
     final p = context.pivot;
     final g = <String, List<Map<String, dynamic>>>{};
@@ -1562,8 +1574,8 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
             hijos: filas(c.value),
           )
         else if (logros != null)
-          // Grupo en curso: lo que falta a la vista y lo logrado plegado (Victor, 2026-12-05).
-          GrupoFicha(titulo: c.key, habs: c.value, fila: (h) => filas([h]).first)
+          // Los grupos en curso están en En lo que estás trabajando (Victor, 2026-12-06).
+          const SizedBox.shrink()
         else ...[
           const SizedBox(height: 12),
           Text(c.key.toUpperCase(), style: PivotEstilos.tituloSeccion(p)),
@@ -1616,7 +1628,8 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                   // la barra y las asistencias (Victor, 2026-12-05).
                   if (habs.isNotEmpty) CurvaProgreso(habs: habs),
                   if (widget.username == null) PorQueAvanzas(d: d, habs: habs, sesion: s),
-                  _NivelFicha(d: d, habs: habs),
+                  // Todos los grupos en curso en una sola tarjeta (Victor, 2026-12-06).
+                  EnLoQueTrabajas(habs: habs, completos: logros, fila: (h) => _filaHab(context, h)),
                   if (_puedeEditar)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
@@ -1637,7 +1650,8 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                           alAbrir: () => setState(() => _logrosAbiertos.contains(n.clave) ? _logrosAbiertos.remove(n.clave) : _logrosAbiertos.add(n.clave)),
                           hijos: _filasNivel(context, habs, n.clave),
                         )
-                      else ...[
+                      // Nivel en curso: solo sus grupos ya completos, como logros.
+                      else if (logros.keys.any((k) => k.startsWith('${n.clave}|'))) ...[
                         const SizedBox(height: 20),
                         Text(
                           n.nombre,
@@ -1650,85 +1664,28 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                         ..._filasNivel(context, habs, n.clave, logros),
                       ],
                   _ProgresoFicha(d: d, puedeEditar: _puedeEditar, alMarca: (pr) => _nuevaMarca(pr)),
-                  const SizedBox(height: 22),
-                  Text('NOTAS', style: PivotEstilos.tituloSeccion(p)),
-                  const SizedBox(height: 6),
-                  if (notas.isEmpty)
-                    Text(
-                      _puedeEditar ? 'Todavía no hay notas. Toca "Nota" para escribir o dictar una.' : 'Todavía no hay notas para ti.',
-                      style: TextStyle(color: p.textoSecundario),
-                    ),
-                  for (final n in notas.take(3))
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('${n['texto']}', style: TextStyle(height: 1.35, color: p.texto)),
-                          const SizedBox(height: 6),
-                          Row(
-                            children: [
-                              if (n['porVoz'] == true) ...[Icon(Icons.mic_none_rounded, size: 14, color: p.textoSecundario), const SizedBox(width: 4)],
-                              Expanded(
-                                child: Text(
-                                  [
-                                    '${n['coachNombre']}',
-                                    Fechas.corta(DateTime.parse('${n['fecha']}').toLocal()),
-                                    if (_puedeEditar) 'Lo ven: ${textoQuienVe('${n['visible']}')}',
-                                  ].join(' · '),
-                                  style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
-                                ),
-                              ),
-                              if (_puedeEditar && n['coach'] == s.nombre)
-                                IconButton(
-                                  visualDensity: VisualDensity.compact,
-                                  tooltip: 'Borrar nota',
-                                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                                  onPressed: () => _guardar({'accion': 'borrarNota', 'id': n['id']}),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  // Las últimas 3 y el resto en su subsección (Victor, 2026-12-05).
-                  if (notas.length > 3)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        onPressed: () => SubAjustes.abrir<void>(
-                          context,
-                          Scaffold(
-                            appBar: AppBar(title: const Text('Notas')),
-                            body: ListView(
-                              padding: const EdgeInsets.all(16),
-                              children: [
-                                for (final n in notas)
-                                  Container(
-                                    margin: const EdgeInsets.only(bottom: 8),
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text('${n['texto']}', style: TextStyle(height: 1.35, color: p.texto)),
-                                        const SizedBox(height: 6),
-                                        Text(
-                                          '${n['coachNombre']} · ${Fechas.corta(DateTime.parse('${n['fecha']}').toLocal())}',
-                                          style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
+                  // Sin notas no se muestra nada; con notas, la última en una tarjeta
+                  // que abre el historial (Victor, 2026-12-06).
+                  if (notas.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    Text('TU ÚLTIMA NOTA', style: PivotEstilos.tituloSeccion(p)),
+                    const SizedBox(height: 6),
+                    TarjetaUltimo(
+                      texto: '${notas.first['texto']}',
+                      pie: '${notas.first['coachNombre']} · ${Fechas.corta(DateTime.parse('${notas.first['fecha']}').toLocal())}',
+                      icono: notas.first['porVoz'] == true ? Icons.mic_none_rounded : Icons.sticky_note_2_outlined,
+                      cantidad: notas.length,
+                      alTocar: () => SubAjustes.abrir<void>(
+                        context,
+                        _HistorialNotas(
+                          notas: notas,
+                          puedeBorrar: _puedeEditar,
+                          yo: s.nombre ?? '',
+                          alBorrar: (n) => _guardar({'accion': 'borrarNota', 'id': n['id']}),
                         ),
-                        child: Text('Ver todas las notas (${notas.length})'),
                       ),
                     ),
+                  ],
                 ],
               ),
       ),
@@ -1738,54 +1695,6 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
 
 /// Nivel y próximo paso (Victor, 2026-11-26, etapa 2): en qué nivel está la
 /// persona, qué le falta para el siguiente y lo que está trabajando.
-class _NivelFicha extends StatelessWidget {
-  const _NivelFicha({required this.d, required this.habs});
-  final Map<String, dynamic> d;
-  final List<Map<String, dynamic>> habs;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.pivot;
-    final nivel = '${d['nivel'] ?? ''}';
-    if (nivel.isEmpty || habs.isEmpty) return const SizedBox.shrink();
-    final logros = {for (final x in (d['logros'] as List? ?? const [])) '${(x as Map)['clave']}'};
-    final enProceso = habs.where((h) => h['nivel'] == 'proceso').map((h) => '${h['nombre']}').toList();
-    // El primer nivel sin completar y cuánto le falta (niveles de la liga).
-    // Con los nombres de lo que falta, no solo cuántas (Victor, 2026-12-05).
-    final siguiente = faltaParaNivel(habs, logros) ?? 'Completaste todos los niveles. Sigue sumando habilidades.';
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.stairs_outlined, color: p.sobreSuave),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    nivelesCoach[nivel] ?? nivel,
-                    style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(siguiente, style: TextStyle(color: p.sobreSuave)),
-            if (enProceso.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text('Trabajando: ${enProceso.take(4).join(', ')}${enProceso.length > 4 ? '…' : ''}', style: TextStyle(fontSize: 13, color: p.sobreSuave)),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// Un nivel completo (Victor, 2026-11-27): se ve como logro y sus habilidades
 /// quedan plegadas; se abren tocándolo.
 class _LogroNivel extends StatelessWidget {
@@ -2275,8 +2184,44 @@ class _ProgresoFicha extends StatelessWidget {
       children: [
         if (pruebas.isNotEmpty) titulo('PRUEBAS'),
         for (final pr in pruebas) _TarjetaPrueba(pr: pr, puedeEditar: puedeEditar, alMarca: () => alMarca(pr)),
-        if (feedback.isNotEmpty) titulo('FEEDBACK POR TEMA'),
-        for (final t in feedback) _TarjetaTema(t: t),
+        // Tu último feedback en una tarjeta; el historial por tema al tocarla (Victor, 2026-12-06).
+        if (feedback.isNotEmpty) ...[
+          titulo('TU ÚLTIMO FEEDBACK'),
+          Builder(
+            builder: (context) {
+              Map<String, dynamic>? ult;
+              String tema = '';
+              for (final t in feedback) {
+                for (final x in (t['items'] as List? ?? const [])) {
+                  final m = Map<String, dynamic>.from(x as Map);
+                  if (ult == null || '${m['fecha']}'.compareTo('${ult['fecha']}') > 0) {
+                    ult = m;
+                    tema = '${t['tema']}';
+                  }
+                }
+              }
+              final u = ult;
+              return TarjetaUltimo(
+                titulo: tema,
+                texto: u == null ? '' : [if (u['nota'] != null) '${u['nota']}/10', if ('${u['comentario'] ?? ''}'.isNotEmpty) '${u['comentario']}'].join(' · '),
+                pie: u == null ? '' : '${u['coachNombre']} · ${Fechas.corta(DateTime.parse('${u['fecha']}'))}',
+                icono: Icons.forum_outlined,
+                cantidad: feedback.length,
+                textoCantidad: feedback.length == 1 ? '1 tema' : '${feedback.length} temas',
+                alTocar: () => SubAjustes.abrir<void>(
+                  context,
+                  Scaffold(
+                    appBar: AppBar(title: const Text('Feedback')),
+                    body: ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: [for (final t in feedback) _TarjetaTema(t: t)],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
       ],
     );
   }
@@ -3525,4 +3470,64 @@ class BotonEmpezarPrueba extends StatelessWidget {
     icon: const Icon(Icons.play_arrow_rounded, size: 20),
     label: const Text('Empezar'),
   );
+}
+
+/// Historial de notas (Victor, 2026-12-06).
+class _HistorialNotas extends StatelessWidget {
+  const _HistorialNotas({required this.notas, required this.puedeBorrar, required this.yo, required this.alBorrar});
+  final List<Map<String, dynamic>> notas;
+  final bool puedeBorrar;
+  final String yo;
+  final void Function(Map<String, dynamic>) alBorrar;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Notas')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          for (final n in notas)
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${n['texto']}', style: TextStyle(height: 1.35, color: p.texto)),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      if (n['porVoz'] == true) ...[Icon(Icons.mic_none_rounded, size: 14, color: p.textoSecundario), const SizedBox(width: 4)],
+                      Expanded(
+                        child: Text(
+                          [
+                            '${n['coachNombre']}',
+                            Fechas.corta(DateTime.parse('${n['fecha']}').toLocal()),
+                            if (puedeBorrar) 'Lo ven: ${textoQuienVe('${n['visible']}')}',
+                          ].join(' · '),
+                          style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                        ),
+                      ),
+                      if (puedeBorrar && n['coach'] == yo)
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          tooltip: 'Borrar nota',
+                          icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                          onPressed: () {
+                            alBorrar(n);
+                            Navigator.of(context).pop();
+                          },
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
