@@ -106,11 +106,7 @@ class _CobrosScreenState extends State<CobrosScreen> {
         builder: (context, _) => ListView(
           padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
           children: [
-            Text(
-              'Qué se cobra, cuánto y por dónde. Cambiar un precio rige para los pagos nuevos; los ya hechos no cambian.',
-              style: TextStyle(fontSize: 14, height: 1.4, color: p.texto),
-            ),
-            const SizedBox(height: 16),
+            // Sin texto de introducción (Victor, 2026-12-05).
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
               child: Text('MODALIDADES', style: PivotEstilos.tituloSeccion(p)),
