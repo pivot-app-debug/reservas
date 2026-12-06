@@ -323,8 +323,9 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
                       ),
                     ],
                   ),
+                  // Una sola sección con la regla de la liga, cada equipo y qué cuenta (Victor, 2026-12-05).
                   GrupoAjustes(
-                    titulo: 'REGLA',
+                    titulo: 'CÓMO SE PAGA',
                     filas: [
                       FilaAjuste(
                         icono: Icons.toggle_on_outlined,
@@ -336,18 +337,10 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
                       FilaAjuste(
                         icono: Icons.percent_rounded,
                         seccion: 'recaudacion',
-                        titulo: 'De toda la liga',
+                        titulo: 'Toda la liga',
                         valor: textoRegla(regla['liga'] as Map?),
                         alTocar: () => _editar(),
                       ),
-                      for (final e in equipos)
-                        FilaAjuste(
-                          icono: Icons.groups_rounded,
-                          seccion: 'roles',
-                          titulo: e,
-                          valor: porEquipo.containsKey(e) ? textoRegla(porEquipo[e] as Map?) : 'Igual que la liga',
-                          alTocar: () => _editar(equipo: e),
-                        ),
                       FilaAjuste(
                         icono: Icons.receipt_long_outlined,
                         seccion: 'cuota',
@@ -366,6 +359,14 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
                           onChanged: (v) => _cambiar((r) => r['incluye'] = {...Map<String, dynamic>.from(r['incluye'] as Map? ?? const {}), 'clases': v}),
                         ),
                       ),
+                      for (final e in equipos)
+                        FilaAjuste(
+                          icono: Icons.groups_rounded,
+                          seccion: 'roles',
+                          titulo: e,
+                          valor: porEquipo.containsKey(e) ? textoRegla(porEquipo[e] as Map?) : 'Igual que la liga',
+                          alTocar: () => _editar(equipo: e),
+                        ),
                       FilaAjuste(
                         icono: Icons.schedule_rounded,
                         seccion: 'entrenamientos',
@@ -376,54 +377,78 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
                       ),
                     ],
                   ),
-                  if (coachesRegla.isNotEmpty || nombres.isNotEmpty)
-                    GrupoAjustes(
-                      titulo: 'EQUIPO TÉCNICO',
-                      filas: [
-                        for (final u in {...coachesRegla.keys, ...nombres.keys})
-                          FilaAjuste(
-                            icono: Icons.sports_rounded,
-                            seccion: 'entrenamientos',
-                            titulo: nombres[u] ?? u,
-                            valor: (coachesRegla[u] as Map?)?['desde'] == null
-                                ? 'Desde que se sumó al equipo técnico'
-                                : 'Desde el ${_fecha('${(coachesRegla[u] as Map)['desde']}')}',
-                            alTocar: () => _desdeCoach(u, nombres[u] ?? u),
-                          ),
-                      ],
+                  // Cada persona con desde cuándo cobra, cuánto se le debe, lo del año
+                  // y Pagarle; las estadísticas van aparte (Victor, 2026-12-05).
+                  if (coachesRegla.isNotEmpty || nombres.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+                      child: Text('EQUIPO TÉCNICO', style: PivotEstilos.tituloSeccion(p)),
                     ),
-                  if ((r['deuda'] as List? ?? const []).isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text('SE LES DEBE HOY', style: PivotEstilos.tituloSeccion(p)),
-                    const SizedBox(height: 4),
-                    for (final d in [for (final x in (r['deuda'] as List)) Map<String, dynamic>.from(x as Map)])
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(Icons.account_balance_wallet_outlined, color: p.marcaTexto),
-                        title: Text('${d['nombre']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: Text('Todo lo que el equipo le debe: ${plata((d['seLeDebe'] as num?) ?? 0)}'),
-                        trailing: TextButton(onPressed: ((d['seLeDebe'] as num?) ?? 0) > 0 ? () => _pagar(d) : null, child: const Text('Pagarle')),
+                    for (final u in {...coachesRegla.keys, ...nombres.keys})
+                      Builder(
+                        builder: (context) {
+                          final deuda = [for (final x in (r['deuda'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)]
+                              .where((d) => '${d['username'] ?? ''}' == u || '${d['nombre']}' == (nombres[u] ?? u))
+                              .firstOrNull;
+                          final debe = (deuda?['seLeDebe'] as num?) ?? 0;
+                          final anio = (totales.where((t) => '${t['username']}' == u).firstOrNull?['monto'] as num?) ?? 0;
+                          final desde = (coachesRegla[u] as Map?)?['desde'];
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Material(
+                              color: p.tarjeta,
+                              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                              clipBehavior: Clip.antiAlias,
+                              child: InkWell(
+                                onTap: () => _desdeCoach(u, nombres[u] ?? u),
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              nombres[u] ?? u,
+                                              style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: p.texto),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              desde == null ? 'Cobra desde que se sumó' : 'Cobra desde el ${_fecha('$desde')}',
+                                              style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                                            ),
+                                            Text(
+                                              'Se le debe ${plata(debe)} · en ${r['anio']}: ${plata(anio)}',
+                                              style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      if (deuda != null && debe > 0) FilledButton.tonal(onPressed: () => _pagar(deuda), child: const Text('Pagarle')),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
                       ),
                   ],
                   const SizedBox(height: 8),
-                  Text('${r['anio']}', style: PivotEstilos.tituloSeccion(p)),
-                  const SizedBox(height: 8),
-                  for (final t in totales)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.sports_rounded, color: p.marcaTexto),
-                      title: Text('${t['nombre']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: const Text('En el año, con el mes en curso estimado'),
-                      trailing: Text(plata((t['monto'] as num?) ?? 0), style: const TextStyle(fontWeight: FontWeight.w800)),
-                    ),
-                  const SizedBox(height: 8),
-                  for (final m in meses.reversed) _Mes(m: m),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                    onPressed: () => _llamar('recalcular'),
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('Recalcular los meses cerrados'),
+                  GrupoAjustes(
+                    filas: [
+                      FilaAjuste(
+                        icono: Icons.bar_chart_rounded,
+                        seccion: 'recaudacion',
+                        titulo: 'Estadísticas del equipo técnico',
+                        valor: 'Mes a mes, cuánto ganó cada persona y cómo se calculó',
+                        alTocar: () => SubAjustes.abrir<void>(
+                          context,
+                          _EstadisticasPago(meses: meses, totales: totales, anio: '${r['anio']}', alRecalcular: () => _llamar('recalcular')),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -489,6 +514,96 @@ class _Mes extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Estadísticas del pago al equipo técnico (Victor, 2026-12-05): barras por
+/// mes, lo del año por persona y el detalle de cada mes.
+class _EstadisticasPago extends StatelessWidget {
+  const _EstadisticasPago({required this.meses, required this.totales, required this.anio, required this.alRecalcular});
+  final List<Map<String, dynamic>> meses, totales;
+  final String anio;
+  final VoidCallback alRecalcular;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final maximo = meses.fold<num>(0, (a, m) => ((m['paraCoaches'] as num?) ?? 0) > a ? (m['paraCoaches'] as num) : a);
+    const nombres = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+        title: const Text('Estadísticas', style: TextStyle(fontWeight: FontWeight.w700)),
+      ),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
+        children: [
+          Text('PARA EL EQUIPO TÉCNICO, MES A MES', style: PivotEstilos.tituloSeccion(p)),
+          const SizedBox(height: 10),
+          Container(
+            height: 150,
+            padding: const EdgeInsets.fromLTRB(10, 12, 10, 8),
+            decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final m in meses)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 0, end: maximo <= 0 ? 0 : (((m['paraCoaches'] as num?) ?? 0) / maximo).toDouble()),
+                            duration: const Duration(milliseconds: 600),
+                            curve: Curves.easeOutCubic,
+                            builder: (_, v, _) => Container(
+                              height: 100 * v + 2,
+                              decoration: BoxDecoration(color: m['cerrado'] == true ? p.marca : p.suave, borderRadius: BorderRadius.circular(4)),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            nombres[((int.tryParse('${m['mes']}'.length >= 7 ? '${m['mes']}'.substring(5, 7) : '') ?? 1) - 1).clamp(0, 11)],
+                            style: TextStyle(fontSize: 11, color: p.textoSecundario),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text('EN $anio, POR PERSONA', style: PivotEstilos.tituloSeccion(p)),
+          const SizedBox(height: 6),
+          for (final t in totales)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.sports_rounded, color: p.marcaTexto),
+              title: Text('${t['nombre']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: const Text('Con el mes en curso estimado'),
+              trailing: Text(plata((t['monto'] as num?) ?? 0), style: const TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          const SizedBox(height: 12),
+          Text('CÓMO SE CALCULÓ CADA MES', style: PivotEstilos.tituloSeccion(p)),
+          const SizedBox(height: 8),
+          for (final m in meses.reversed) _Mes(m: m),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            onPressed: alRecalcular,
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Recalcular los meses cerrados'),
+          ),
+        ],
       ),
     );
   }
