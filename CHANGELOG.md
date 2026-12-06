@@ -2,6 +2,14 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-06 (QA de Victor, tanda D: fiestas)
+- Cómo llegar y Ver video con el mismo alto que los demás botones.
+- Organizan ya no aparece al final del evento: quien no organiza lo ve en el FAB Consultas o dudas; quien organiza lo cambia desde Editar evento.
+- Qué llevar: sin "Asisten N personas" y con las pestañas fijas arriba al bajar.
+- Ficha de tu amigo: Hacer una pregunta como botón lleno, con más énfasis.
+- El botón de ajustes de la tarjeta Amigo secreto abre Organizar el amigo secreto: solo tope, cierre, inscritxs y sorteo (`AmigoSecretoTarjeta(soloOrganizar:)`); lo personal queda en la otra vista.
+- Lo que te falta en una fiesta (participar, lista de deseos, qué llevas, sortear) aparece en Novedades dentro de la fiesta con su punto y botón, prende el punto de Novedades y un punto en la tarjeta de la fiesta (`RuletasPendientes.faltas`, `tieneAlgo`). El aviso periódico por notificación ya existía (`cronSocialPendientes`).
+
 ## 2026-12-06 (saldo a favor primero y avisos del amigo secreto)
 - Saldo a favor: se usa siempre primero y entero al suscribirse (servidor, `guardarReserva`), sin interruptor ni deslizador en la app. Si cubre todo, la reserva queda en 0, con medio Saldo a favor, y se confirma sola (`_setEstadoReserva`, extraído de `adminSetEstadoReserva`); si no alcanza, solo se paga la diferencia.
 - Bandeja: si alguien con saldo a favor sin usar tiene una reserva con pago, aparece el aviso para revisar que no pague dos veces (`saldoSinUsar`).

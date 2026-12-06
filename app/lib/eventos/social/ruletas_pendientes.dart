@@ -5,7 +5,7 @@ import '../eventos_repo.dart';
 import '../modelos.dart';
 import '../tipos_evento.dart';
 import 'social_repo.dart';
-import 'social_vista.dart' show guardarEstadoSocial;
+import 'social_vista.dart' show guardarEstadoSocial, PendientesFiesta;
 
 /// Fiestas con la ruleta del amigo secreto lista para girar (Victor,
 /// 2026-12-05). Prende el punto de Novedades y el de la fiesta, y no se
@@ -20,8 +20,21 @@ abstract final class RuletasPendientes {
   /// Fiestas con respuestas de tu amigo secreto que todavía no viste (Victor, 2026-12-06).
   static final respuestas = ValueNotifier<Set<String>>(<String>{});
 
+  /// Fiestas con algo que te falta completar (lista de deseos, qué llevas,
+  /// participar o sortear) (Victor, 2026-12-06).
+  static final faltas = ValueNotifier<Set<String>>(<String>{});
+
+  static void marcarFaltas(String id, EstadoSocial e) {
+    final s = {...faltas.value};
+    PendientesFiesta.pendientes(e).isNotEmpty ? s.add(id) : s.remove(id);
+    if (!setEquals(s, faltas.value)) faltas.value = s;
+  }
+
+  /// Esa fiesta tiene algo para hacer (punto en su tarjeta).
+  static bool tieneAlgo(String id) => ids.value.contains(id) || preguntas.value.contains(id) || respuestas.value.contains(id) || faltas.value.contains(id);
+
   /// Hay algo para hacer: el punto de Novedades.
-  static bool get hayAlgo => ids.value.isNotEmpty || preguntas.value.isNotEmpty || respuestas.value.isNotEmpty;
+  static bool get hayAlgo => ids.value.isNotEmpty || preguntas.value.isNotEmpty || respuestas.value.isNotEmpty || faltas.value.isNotEmpty;
 
   static const _vistas = 'respuestas_amigo_vistas';
 
@@ -73,15 +86,18 @@ abstract final class RuletasPendientes {
 
   static bool esSocialSorteado(Evento e) => e.tipo == kTipoSocial && e.socialSorteado && !e.cancelado && !e.finalizado;
 
+  /// Toda fiesta que todavía no pasó (para lo que falta completar).
+  static bool esSocialActivo(Evento e) => e.tipo == kTipoSocial && !e.cancelado && !e.finalizado;
+
   /// Primero lo que recuerda el teléfono (al instante) y después el servidor.
   static Future<void> revisar(EventosRepo repo) async {
-    final eventos = repo.eventos.where(esSocialSorteado).where((e) => !_revisados.contains(e.id)).toList();
+    final eventos = repo.eventos.where(esSocialActivo).where((e) => !_revisados.contains(e.id)).toList();
     if (eventos.isEmpty) return;
     _revisados.addAll(eventos.map((e) => e.id));
     try {
       final pr = await SharedPreferences.getInstance();
       final s = {...ids.value};
-      for (final e in eventos) {
+      for (final e in eventos.where(esSocialSorteado)) {
         if (pr.getBool(_clave(e.id)) ?? true) s.add(e.id);
       }
       ids.value = s;
@@ -93,6 +109,7 @@ abstract final class RuletasPendientes {
         marcar(e.id, est.modulo('amigoSecreto') && est.estadoAmigo == 'por_revelar');
         marcarPreguntas(e.id, est.preguntasSinResponder > 0);
         await marcarRespuestas(e.id, est);
+        marcarFaltas(e.id, est);
       } catch (_) {}
     }
   }

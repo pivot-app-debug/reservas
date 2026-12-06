@@ -26,6 +26,7 @@ void guardarEstadoSocial(String idEvento, EstadoSocial e) {
   // Los puntos de Novedades siguen al estado más reciente (Victor, 2026-12-06).
   RuletasPendientes.marcarPreguntas(idEvento, e.preguntasSinResponder > 0);
   RuletasPendientes.marcarRespuestas(idEvento, e);
+  RuletasPendientes.marcarFaltas(idEvento, e);
   if (e.modulo('amigoSecreto') && e.estadoAmigo == 'revelado') RuletasPendientes.marcar(idEvento, false);
 }
 
@@ -569,20 +570,27 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
+    // Pestañas como las de Progreso (Victor, 2026-12-05), fijas arriba al bajar
+    // (Victor, 2026-12-06), y que se lea completo El resto lleva.
+    final pestanas = TabBar(
+      controller: _tabs,
+      labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+      tabs: const [
+        Tab(text: 'Yo llevo'),
+        Tab(text: 'El resto lleva'),
+        Tab(text: 'Falta'),
+      ],
+    );
+    final marco = SinMarcoSocial.marco(context);
+    final fijas = marco?.cabecera != null;
+    if (fijas) {
+      final fondo = context.pivot.fondo;
+      WidgetsBinding.instance.addPostFrameCallback((_) => marco!.cabecera!.value = (_) => ColoredBox(color: fondo, child: pestanas));
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Pestañas como las de Progreso (Victor, 2026-12-05).
-        // Que se lea completo El resto lleva en pantallas angostas (Victor, 2026-12-06).
-        TabBar(
-          controller: _tabs,
-          labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-          tabs: const [
-            Tab(text: 'Yo llevo'),
-            Tab(text: 'El resto lleva'),
-            Tab(text: 'Falta'),
-          ],
-        ),
+        if (!fijas) pestanas,
         const SizedBox(height: 12),
         // Debajo de las pestañas (Victor, 2026-12-05).
         // Mucha gente creía que llegar al 100 % era obligatorio (QA Victor, 2026-12-03).
@@ -727,7 +735,7 @@ class ActividadesSocial extends StatelessWidget {
                 ? () => girarRuletaAmigo(context, repo: repo!, estado: e, simbolo: simbolo, alCambiar: alCambiar!)
                 : null,
             alAbrir: () => alAbrir('amigo'),
-            alGestionar: e.puedeArea('amigo') ? () => alAbrir('amigo') : null,
+            alGestionar: e.puedeArea('amigo') ? () => alAbrir('amigoOrg') : null,
             repo: repo,
             alCambiar: alCambiar,
           ),

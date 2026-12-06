@@ -1598,8 +1598,8 @@ class _BotonAcceso extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return OutlinedButton.icon(
+      // Mismo alto que Invitar a alguien y los botones combinados (Victor, 2026-12-06).
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(0, 40),
         side: BorderSide(color: p.bordeSuave),
         foregroundColor: p.texto,
       ),

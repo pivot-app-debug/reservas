@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../../ajustes/componentes.dart' show SubAjustes;
 
-import '../../core/desplegable.dart';
-
 import '../../equipo/comunidad_screen.dart' show ComunidadRepo;
 
 import 'package:flutter/services.dart';
@@ -471,6 +469,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
     idEvento: _id,
     titulo: switch (que) {
       'amigo' => 'Amigo secreto',
+      'amigoOrg' => 'Organizar el amigo secreto',
       'robado' => 'Regalo robado',
       // Con el nombre de la playlist (Victor, 2026-12-05).
       'playlist' => _tituloPlaylist(estadosSociales[_id]?.playlist),
@@ -478,12 +477,14 @@ class SocialEnEventoState extends State<SocialEnEvento> {
       _ => 'Premios',
     },
     contenido: (e) => switch (que) {
-      'amigo' => AmigoSecretoTarjeta(
+      'amigo' || 'amigoOrg' => AmigoSecretoTarjeta(
         repo: _social,
         estado: e,
         alCambiar: _cargar,
         pronombres: widget.repo.sesion.datos['pronombres'],
-        organizar: e.organiza && e.estadoAprobacion == 'publicado' ? _organizar(e) : null,
+        soloOrganizar: que == 'amigoOrg',
+        // Lo de organizar va solo en su vista (Victor, 2026-12-06).
+        organizar: que == 'amigoOrg' && e.organiza && e.estadoAprobacion == 'publicado' ? _organizar(e) : null,
       ),
       'robado' => RegaloRobadoTarjeta(estado: e, repo: _social, alCambiar: _cargar),
       'playlist' =>
@@ -807,26 +808,8 @@ class SocialEnEventoState extends State<SocialEnEvento> {
               },
             ),
           ),
-          // Quiénes organizan y los grupos de WhatsApp, al final y plegado
-          // (antes en el botón «?» de la barra; Victor, 2026-12-05).
-          // Para quienes no organizan, esto vive en el FAB Consultas o dudas.
-          if (e.aCargo.isNotEmpty && e.organiza)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: SeccionDesplegable(
-                titulo: 'Organizan',
-                cantidad: e.aCargo.length,
-                hijo: SinMarcoSocial(
-                  child: ACargoTarjeta(
-                    personas: e.aCargo,
-                    redes: _redes,
-                    grupos: _grupos,
-                    alTocarPersona: e.organiza && e.editable?['misPermisos'] is! List ? (u) => _rolDe(e, u) : null,
-                    alEditar: e.organiza && e.editable?['misPermisos'] is! List ? _editarResponsables : null,
-                  ),
-                ),
-              ),
-            ),
+          // Organizan ya no va al final (Victor, 2026-12-06): quien no organiza lo ve en el FAB
+          // Consultas o dudas y quien organiza lo cambia desde Editar evento.
         ],
       );
     }

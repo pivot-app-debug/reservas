@@ -195,6 +195,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     RuletasPendientes.ids.addListener(_alCambiarRuletas);
     RuletasPendientes.preguntas.addListener(_alCambiarRuletas);
     RuletasPendientes.respuestas.addListener(_alCambiarRuletas);
+    RuletasPendientes.faltas.addListener(_alCambiarRuletas);
     WidgetsBinding.instance.addPostFrameCallback((_) => _abrirEntrenamientosPedidos());
     // Pivots: deja guardada la lista del equipo para tomar asistencia sin señal.
     if (repo.sesion.esAdmin || repo.sesion.esCoach) unawaited(repo.roster().then((_) {}, onError: (_) {}));
@@ -295,6 +296,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     RuletasPendientes.ids.removeListener(_alCambiarRuletas);
     RuletasPendientes.preguntas.removeListener(_alCambiarRuletas);
     RuletasPendientes.respuestas.removeListener(_alCambiarRuletas);
+    RuletasPendientes.faltas.removeListener(_alCambiarRuletas);
     _posiciones.itemPositions.removeListener(_alDesplazar);
     widget.irAHoy?.removeListener(_irAHoy);
     RelojMinuto.instancia.removeListener(_alPasarMinuto);
@@ -1913,6 +1915,14 @@ class _TarjetaEvento extends StatelessWidget {
                                       style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: apagado ? p.apagado : p.texto),
                                     ),
                                   ),
+                                  // Punto rojo si en la fiesta te falta algo (Victor, 2026-12-06).
+                                  if (ev.tipo == kTipoSocial && RuletasPendientes.tieneAlgo(ev.id))
+                                    Container(
+                                      width: 9,
+                                      height: 9,
+                                      margin: const EdgeInsets.only(left: 6),
+                                      decoration: BoxDecoration(color: p.marca, shape: BoxShape.circle),
+                                    ),
                                 ],
                               ),
                               const SizedBox(height: 3),

@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/moneda.dart';
 import '../../core/pronombres.dart';
+import '../../core/fechas.dart';
 import '../../core/tema.dart';
 import '../widgets_comunes.dart';
 import 'mensajeria.dart';
@@ -531,8 +532,21 @@ class FichaAmigoVista extends StatelessWidget {
 // ─── Amigo secreto (estado, ruleta y ficha oculta) ────────────────────────
 
 class AmigoSecretoTarjeta extends StatefulWidget {
-  const AmigoSecretoTarjeta({super.key, required this.repo, required this.estado, required this.alCambiar, this.simbolo, this.pronombres, this.organizar});
+  const AmigoSecretoTarjeta({
+    super.key,
+    required this.repo,
+    required this.estado,
+    required this.alCambiar,
+    this.simbolo,
+    this.pronombres,
+    this.organizar,
+    this.soloOrganizar = false,
+  });
   final SocialRepo repo;
+
+  /// Desde el botón de ajustes de la tarjeta (Victor, 2026-12-06): solo lo que
+  /// configura quien organiza (tope, cierre, inscritxs y sorteo).
+  final bool soloOrganizar;
 
   /// Para quien organiza: inscritxs, cierre y sorteo, en la misma tarjeta (Victor, 2026-11-20).
   final Widget? organizar;
@@ -578,6 +592,32 @@ class _AmigoSecretoTarjetaState extends State<AmigoSecretoTarjeta> {
     final pf = e.perfil;
     final ficha = e.ficha;
     final List<Widget> contenido = [];
+    if (widget.soloOrganizar) {
+      final cierre0 = e.cierre;
+      return TarjetaSocial(
+        titulo: 'Organizar el amigo secreto',
+        icono: Icons.tune_rounded,
+        children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.payments_outlined, color: p.marcaTexto),
+            title: const Text('Tope del regalo'),
+            subtitle: Text(e.topeAmigo == null ? 'Sin tope' : montoSocial(e.topeAmigo, widget.simbolo)),
+            trailing: TextButton(onPressed: () => EditarTarjetas(context, widget.repo, e, widget.alCambiar).amigo(), child: const Text('Cambiar')),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.event_busy_outlined, color: p.marcaTexto),
+            title: const Text('Cierre de la inscripción'),
+            subtitle: Text(e.sorteado ? 'El sorteo ya se hizo.' : (cierre0 == null ? 'Sin fecha' : '${Fechas.dia(cierre0)} ${Fechas.corta(cierre0)}')),
+            trailing: e.sorteado
+                ? null
+                : TextButton(onPressed: () => EditarTarjetas(context, widget.repo, e, widget.alCambiar).amigo(), child: const Text('Cambiar')),
+          ),
+          ?widget.organizar,
+        ],
+      );
+    }
     if (e.topeAmigo != null) {
       contenido.add(BannerTopeRegalo(monto: montoSocial(e.topeAmigo, widget.simbolo), gradiente: PivotPaleta.degradadoMarca));
       contenido.add(const SizedBox(height: 12));
@@ -1419,7 +1459,6 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
     final p = context.pivot;
     final t = widget.t;
     final e = _e;
-    final total = e.conteo['total'] ?? 0;
     final admin = e.puedeComida;
     final abiertas = e.comida.where((c) => !c.cerrada).toList()..sort((a, b) => (b.falta ? 1 : 0) - (a.falta ? 1 : 0));
     final completas = e.comida.where((c) => c.cerrada).toList();
@@ -1484,11 +1523,8 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
             )
           : null,
       children: [
-        Text(
-          // Solo cuántxs asisten (Victor, 2026-11-20).
-          '${total == 1 ? 'Asiste 1 persona' : 'Asisten $total personas'}.${e.asiste ? '' : ' Confirma tu asistencia para anotarte.'}',
-          style: TextStyle(fontSize: 13, color: p.textoSecundario),
-        ),
+        // Sin "Asisten N personas" (Victor, 2026-12-06); solo el aviso si no confirmó.
+        if (!e.asiste) Text('Confirma tu asistencia para anotarte.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
         // Tiene dieta o alergias en Salud sin prender para eventos (solo lo ve esa persona).
         if (e.yo['comidaSinUsar'] == true)
           Padding(
@@ -3102,12 +3138,16 @@ class _PreguntasAmigoTarjetaState extends State<PreguntasAmigoTarjeta> {
                 ],
               ),
             ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: _ocupado ? null : _preguntar,
-              icon: const Icon(Icons.help_outline_rounded),
-              label: const Text('Hacer una pregunta'),
+          // Con más énfasis: pastilla del color de la marca (Victor, 2026-12-06).
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.icon(
+                onPressed: _ocupado ? null : _preguntar,
+                icon: const Icon(Icons.help_outline_rounded),
+                label: const Text('Hacer una pregunta'),
+              ),
             ),
           ),
         ],
