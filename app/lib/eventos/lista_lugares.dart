@@ -72,6 +72,7 @@ class _ListaLugaresState extends State<ListaLugares> {
     final lista = porNombre.entries.where((e) => q.isEmpty || e.key.contains(q)).map((e) => e.value).toList()
       ..sort((a, b) => '${a['lugar']}'.toLowerCase().compareTo('${b['lugar']}'.toLowerCase()));
     final elegido = widget.elegido?.trim().toLowerCase();
+    bool esElegido(Map<String, dynamic> v) => elegido != null && elegido.isNotEmpty && elegido == '${v['lugar']}'.trim().toLowerCase();
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -82,16 +83,6 @@ class _ListaLugaresState extends State<ListaLugares> {
           ),
           const SizedBox(height: 12),
         ],
-        if (widget.alEditarElegido != null && (widget.elegido ?? '').trim().isNotEmpty)
-          OpcionAsistente(
-            icono: Icons.edit_location_alt_outlined,
-            titulo: 'Editar «${widget.elegido!.trim()}»',
-            texto: widget.elegidoTieneMapa
-                ? 'Cambia el nombre o la ubicación en el mapa de este evento.'
-                : 'Todavía no tiene ubicación en el mapa: agrégala para que «Cómo llegar» funcione.',
-            activa: false,
-            alTocar: widget.alEditarElegido!,
-          ),
         OpcionAsistente(
           icono: Icons.add_location_alt_outlined,
           titulo: 'Agregar un lugar',
@@ -104,14 +95,31 @@ class _ListaLugaresState extends State<ListaLugares> {
             padding: const EdgeInsets.all(16),
             child: Text('Ningún lugar coincide con la búsqueda.', style: TextStyle(color: p.textoSecundario)),
           ),
-        for (final v in lista)
+        // El elegido va primero y pregunta si sus datos están bien, en vez de
+        // repetirlo arriba como «Editar …» (Victor, 2026-12-05).
+        for (final v in [...lista.where(esElegido), ...lista.where((v) => !esElegido(v))]) ...[
           OpcionAsistente(
             icono: ListaLugares.tieneMapa(v) ? Icons.place_outlined : Icons.location_off_outlined,
             titulo: '${v['lugar']}',
             texto: ListaLugares.tieneMapa(v) ? 'Con ubicación en el mapa' : 'Sin ubicación todavía',
-            activa: elegido != null && elegido == '${v['lugar']}'.trim().toLowerCase(),
+            activa: esElegido(v),
             alTocar: () => widget.alElegir(v),
           ),
+          if (esElegido(v) && widget.alEditarElegido != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(ListaLugares.tieneMapa(v) ? '¿Los datos están bien?' : 'Le falta la ubicación en el mapa.', style: TextStyle(color: p.textoSecundario)),
+                  if (ListaLugares.tieneMapa(v)) OutlinedButton(onPressed: () => widget.alElegir(v), child: const Text('Sí, están bien')),
+                  FilledButton.tonal(onPressed: widget.alEditarElegido, child: Text(ListaLugares.tieneMapa(v) ? 'Corregir' : 'Agregar ubicación')),
+                ],
+              ),
+            ),
+        ],
       ],
     );
   }

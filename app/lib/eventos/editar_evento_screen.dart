@@ -369,6 +369,7 @@ class _HojaLugaresState extends State<_HojaLugares> {
     final nombres = {...?widget.lugares?.map((l) => l.nombre), widget.actual}.where((l) => l.isNotEmpty).toList()
       ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     final lista = nombres.where((n) => _q.isEmpty || n.toLowerCase().contains(_q.toLowerCase())).toList();
+    final sinMapa = widget.lugares?.where((l) => l.nombre == widget.actual && l.mapsUrl.isNotEmpty).isEmpty ?? true;
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.7,
@@ -387,25 +388,7 @@ class _HojaLugaresState extends State<_HojaLugares> {
               controller: scroll,
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
               children: [
-                if (widget.actual.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), alignment: Alignment.centerLeft),
-                      onPressed: () async {
-                        final nav = Navigator.of(context);
-                        final nuevo = await widget.alEditar(context);
-                        if (nuevo != null && nuevo.isNotEmpty) nav.pop(nuevo);
-                      },
-                      icon: const Icon(Icons.edit_location_alt_outlined),
-                      label: Text(
-                        (widget.lugares?.where((l) => l.nombre == widget.actual && l.mapsUrl.isNotEmpty).isEmpty ?? true)
-                            ? 'Agregar la ubicación de «${widget.actual}»'
-                            : 'Editar «${widget.actual}» (nombre o mapa)',
-                      ),
-                    ),
-                  ),
-                for (final n in lista)
+                for (final n in [...lista.where((x) => x == widget.actual), ...lista.where((x) => x != widget.actual)]) ...[
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Material(
@@ -433,6 +416,29 @@ class _HojaLugaresState extends State<_HojaLugares> {
                       ),
                     ),
                   ),
+                  // El lugar elegido pregunta si sus datos están bien (Victor, 2026-12-05).
+                  if (n == widget.actual)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(sinMapa ? 'Le falta la ubicación en el mapa.' : '¿Los datos están bien?', style: TextStyle(color: p.textoSecundario)),
+                          if (!sinMapa) OutlinedButton(onPressed: () => Navigator.of(context).pop(n), child: const Text('Sí, están bien')),
+                          FilledButton.tonal(
+                            onPressed: () async {
+                              final nav = Navigator.of(context);
+                              final nuevo = await widget.alEditar(context);
+                              if (nuevo != null && nuevo.isNotEmpty) nav.pop(nuevo);
+                            },
+                            child: Text(sinMapa ? 'Agregar ubicación' : 'Corregir'),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
                 if (lista.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(12),
