@@ -444,15 +444,18 @@ class _SoloLectura extends InheritedWidget {
 }
 
 class _Fila extends StatelessWidget {
-  const _Fila({required this.icono, required this.titulo, required this.texto, required this.alTocar, this.final_});
+  const _Fila({required this.icono, required this.titulo, required this.texto, required this.alTocar, this.final_, this.clave});
   final IconData icono;
   final String titulo, texto;
+
+  /// Nombre de la regla para marcarla cuando el título es una pregunta.
+  final String? clave;
   final VoidCallback? alTocar;
   final Widget? final_;
 
   @override
   Widget build(BuildContext context) {
-    if (_SoloLectura.de(context)) return _Fila(icono: icono, titulo: titulo, texto: texto, alTocar: null)._dibujar(context);
+    if (_SoloLectura.de(context)) return _Fila(icono: icono, titulo: titulo, texto: texto, alTocar: null, clave: clave)._dibujar(context);
     return _dibujar(context);
   }
 
@@ -462,42 +465,95 @@ class _Fila extends StatelessWidget {
     if (est != null) {
       // Reglas del equipo con el estilo de las tarjetas de la liga (Victor, 2026-12-06):
       // título, lo que dice y Cambiar; la que se pidió cambiar, marcada.
-      final marcada = est.resaltar != null && titulo.toLowerCase().contains(est.resaltar!);
+      final marcada = est.resaltar != null && '${clave ?? ''} $titulo'.toLowerCase().contains(est.resaltar!);
+      final id = clave ?? titulo;
+      // Como en la pestaña Liga (Victor, 2026-12-07): se ve qué dice; al abrirla,
+      // Tu caso y Cambiar. Una abierta a la vez; la marcada empieza abierta.
+      if (marcada && est.abierta.value == null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => est.abierta.value ??= id);
+      }
       return Padding(
         key: marcada ? est.claveResaltada : null,
         padding: const EdgeInsets.only(bottom: 10),
-        child: AnimatedContainer(
-          duration: Movimiento.largo,
-          decoration: BoxDecoration(
-            color: p.tarjeta,
-            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-            border: Border.all(color: marcada ? p.marca : p.tarjeta, width: 2),
-          ),
-          padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Icon(icono, color: p.marcaTexto),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      titulo,
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+        child: ValueListenableBuilder<String?>(
+          valueListenable: est.abierta,
+          builder: (context, a, _) {
+            final abierta = a == id;
+            return AnimatedContainer(
+              duration: Movimiento.largo,
+              decoration: BoxDecoration(
+                color: p.tarjeta,
+                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                border: Border.all(color: marcada ? p.marca : p.tarjeta, width: 2),
+              ),
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                  onTap: () => est.abierta.value = abierta ? '' : id,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(icono, color: p.marcaTexto),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                titulo,
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+                              ),
+                            ),
+                            AnimatedRotation(
+                              turns: abierta ? 0.5 : 0,
+                              duration: Movimiento.medio,
+                              child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(texto, style: TextStyle(height: 1.4, color: p.texto)),
+                        Plegable(
+                          abierto: abierta,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Container(
+                                margin: const EdgeInsets.only(top: 10),
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(color: p.fondo, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'TU CASO',
+                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: p.textoSecundario),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(est.tuCaso, style: TextStyle(height: 1.4, color: p.texto)),
+                                  ],
+                                ),
+                              ),
+                              if (alTocar != null || final_ != null)
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(top: 8),
+                                    child: final_ ?? TextButton.icon(onPressed: alTocar, icon: const Icon(Icons.edit_outlined), label: const Text('Cambiar')),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(texto, style: TextStyle(height: 1.4, color: p.texto)),
-              if (alTocar != null || final_ != null)
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: final_ ?? TextButton(onPressed: alTocar, child: const Text('Cambiar')),
                 ),
-            ],
-          ),
+              ),
+            );
+          },
         ),
       );
     }
@@ -521,9 +577,15 @@ class _Fila extends StatelessWidget {
 
 /// Dentro de Reglas, pestaña Equipos: las filas se ven como tarjetas.
 class _EstiloTarjetas extends InheritedWidget {
-  const _EstiloTarjetas({required super.child, this.resaltar, this.claveResaltada});
+  const _EstiloTarjetas({required super.child, required this.abierta, required this.tuCaso, this.resaltar, this.claveResaltada});
   final String? resaltar;
   final GlobalKey? claveResaltada;
+
+  /// Tarjeta abierta (por clave o título); '' = ninguna.
+  final ValueNotifier<String?> abierta;
+
+  /// Si la persona que mira es de este equipo.
+  final String tuCaso;
   static _EstiloTarjetas? de(BuildContext c) => c.dependOnInheritedWidgetOfExactType<_EstiloTarjetas>();
   @override
   bool updateShouldNotify(_EstiloTarjetas o) => o.resaltar != resaltar;
@@ -989,6 +1051,7 @@ class _EquipoScreen extends StatefulWidget {
 class _EquipoScreenState extends State<_EquipoScreen> {
   late Map<String, dynamic> t = Map.of(widget.tiers[widget.indice]);
   final _kResaltada = GlobalKey();
+  final _abiertaTarjeta = ValueNotifier<String?>(null);
   bool _ocupado = false;
 
   /// Reglas de la liga (puntos y qué cuenta como clase de este equipo).
@@ -1086,6 +1149,11 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     final recompensa = porMes ? ConfigEquipo(c, _nombre).recompensaPago : const <String, dynamic>{};
     final textoPremioPago = textoRecompensa(recompensa);
     final pe = (_rl?['puntosEquipos'] as Map?)?[_nombre] as Map?;
+    // En Reglas › Equipos cada fila es una pregunta con su respuesta de sí o no
+    // (Victor, 2026-12-06), como «¿Qué pide para seguir…?». En la ficha del equipo
+    // quedan los títulos de siempre.
+    final q = widget.embebido;
+    String si(bool cumple, String detalle) => '${cumple ? 'Sí' : 'No'}${detalle.isEmpty ? '' : ', $detalle'}.';
     return [
       const SizedBox(height: 8),
       const _Seccion('PAGOS'),
@@ -1120,15 +1188,23 @@ class _EquipoScreenState extends State<_EquipoScreen> {
         ),
       _Fila(
         icono: Icons.payments_outlined,
-        titulo: 'Cobros',
+        clave: 'Cobros',
+        titulo: q ? '¿Cómo se paga en $_nombre?' : 'Cobros',
         texto: textoCobroEquipo(c, _nombre),
         alTocar: () => abrir(CobroEquipoScreen(config: c, equipo: _nombre)),
       ),
       if (porMes)
         _Fila(
           icono: Icons.redeem_outlined,
-          titulo: 'Clases de gracia',
-          texto: g == null
+          clave: 'Clases de gracia',
+          titulo: q ? '¿Se puede entrenar sin haber pagado el mes?' : 'Clases de gracia',
+          texto: q
+              ? (g == null
+                    ? si(false, 'este equipo no usa clases de gracia')
+                    : g == 0
+                    ? si(false, 'hay que pagar la cuota antes de marcar Asistiré')
+                    : si(true, '$g ${g == 1 ? 'clase' : 'clases'} al mes antes de pagar la cuota'))
+              : g == null
               ? 'No usa clases de gracia'
               : (g == 0 ? 'Debe pagar antes de marcar Asistiré' : '$g ${g == 1 ? 'clase' : 'clases'} al mes sin haber pagado'),
           alTocar: () async {
@@ -1140,7 +1216,8 @@ class _EquipoScreenState extends State<_EquipoScreen> {
       if (!widget.soloLectura && s.tieneArea('finanzas'))
         _Fila(
           icono: Icons.sports_rounded,
-          titulo: 'Pago al equipo técnico',
+          clave: 'Pago al equipo técnico',
+          titulo: q ? '¿Cuánto recibe el equipo técnico?' : 'Pago al equipo técnico',
           texto: 'Cuánto de lo que paga $_nombre va al equipo técnico, o un monto por entrenamiento',
           alTocar: () => abrir(PagoCoachesScreen(sesion: s, equipo: _nombre)),
         ),
@@ -1148,9 +1225,15 @@ class _EquipoScreenState extends State<_EquipoScreen> {
       if (porMes) ...[
         _Fila(
           icono: Icons.event_busy_outlined,
-          titulo: 'Fecha límite de pago',
+          clave: 'Fecha límite de pago',
+          titulo: q ? '¿Tiene su propia fecha límite de pago?' : 'Fecha límite de pago',
           texto: () {
             final pr = ConfigEquipo.propias(c, _nombre), e = ConfigEquipo(c, _nombre);
+            if (q) {
+              return pr.containsKey('cuotaVenceDia')
+                  ? si(true, 'la cuota se paga hasta el día ${e.diaFechaLimite}')
+                  : si(false, 'usa la de la liga: hasta el día ${e.diaFechaLimite}');
+            }
             return 'Día ${e.diaFechaLimite} · ${pr.containsKey('cuotaVenceDia') ? 'solo para este equipo' : 'igual que en la liga'}';
           }(),
           alTocar: () => _reglaPropia(context, c, 'Fecha límite de pago', const [
@@ -1163,9 +1246,15 @@ class _EquipoScreenState extends State<_EquipoScreen> {
         ),
         _Fila(
           icono: Icons.workspace_premium_outlined,
-          titulo: 'Recompensa por pagar a tiempo',
+          clave: 'Recompensa por pagar a tiempo',
+          titulo: q ? '¿Hay premio por pagar a tiempo?' : 'Recompensa por pagar a tiempo',
           texto: () {
             final pr = ConfigEquipo.propias(c, _nombre), r = ConfigEquipo(c, _nombre).recompensaPago, t = textoRecompensa(r);
+            if (q) {
+              final hay = r['activa'] != false && t.isNotEmpty;
+              final donde = pr.containsKey('recompensaPago') ? 'solo en este equipo' : 'igual que en la liga';
+              return hay ? si(true, 'recibe $t ($donde)') : si(false, donde);
+            }
             final que = r['activa'] == false || t.isEmpty ? 'Sin recompensa' : 'Recibe $t';
             return '$que · ${pr.containsKey('recompensaPago') ? 'solo para este equipo' : 'igual que en la liga'}';
           }(),
@@ -1180,8 +1269,11 @@ class _EquipoScreenState extends State<_EquipoScreen> {
       if (!_piso)
         _Fila(
           icono: Icons.roller_skating_outlined,
-          titulo: 'Equipamiento propio',
-          texto: propio.isEmpty ? 'No pide equipamiento propio' : 'Pide propio: $propio',
+          clave: 'Equipamiento propio',
+          titulo: q ? '¿Pide equipamiento propio?' : 'Equipamiento propio',
+          texto: q
+              ? (propio.isEmpty ? si(false, 'se puede usar el de la liga') : si(true, propio))
+              : (propio.isEmpty ? 'No pide equipamiento propio' : 'Pide propio: $propio'),
           alTocar: () async {
             if (await editarEquipamientoPropio(context, s, t) && mounted) {
               final r = await s.api.get('getTiers', {'adminToken': s.adminToken});
@@ -1194,9 +1286,12 @@ class _EquipoScreenState extends State<_EquipoScreen> {
       if (!_piso)
         _Fila(
           icono: Icons.school_outlined,
-          titulo: 'Curso aprobado',
+          clave: 'Curso aprobado',
+          titulo: q ? '¿Pide tener un curso aprobado?' : 'Curso aprobado',
           texto: '${(t['requisitos'] as Map?)?['cursoId'] ?? ''}'.isEmpty
-              ? 'No pide un curso'
+              ? (q ? si(false, '') : 'No pide un curso')
+              : q
+              ? si(true, '${(t['requisitos'] as Map?)?['cursoNombre'] ?? 'un curso'}')
               : 'Pide tener aprobado ${(t['requisitos'] as Map?)?['cursoNombre'] ?? 'un curso'}',
           alTocar: () async {
             if (await editarCursoRequerido(context, s, t) && mounted) {
@@ -1208,8 +1303,9 @@ class _EquipoScreenState extends State<_EquipoScreen> {
         ),
       _Fila(
         icono: Icons.handshake_outlined,
-        titulo: 'Préstamo de equipamiento',
-        texto: 'Cuándo puede pedir equipamiento de la liga',
+        clave: 'Préstamo de equipamiento',
+        titulo: q ? '¿Cuándo se puede pedir equipamiento de la liga?' : 'Préstamo de equipamiento',
+        texto: q ? 'Según las reglas de préstamo del Inventario.' : 'Cuándo puede pedir equipamiento de la liga',
         alTocar: () => abrir(ReglasPrestamoScreen(repo: InventarioRepo(s))),
       ),
       const SizedBox(height: 8),
@@ -1240,13 +1336,17 @@ class _EquipoScreenState extends State<_EquipoScreen> {
         ),
       _Fila(
         icono: Icons.star_outline_rounded,
-        titulo: 'Puntos por asistencia',
+        clave: 'Puntos por asistencia',
+        titulo: q ? '¿Venir a entrenar suma puntos?' : 'Puntos por asistencia',
         texto: () {
           final pe = (_rl?['puntosEquipos'] as Map?)?[_nombre] as Map?;
-          if (pe == null) return 'Cuántos puntos da venir a horario o tarde';
+          if (pe == null) return q ? 'Toca Cambiar para elegir cuántos puntos da venir a horario o tarde.' : 'Cuántos puntos da venir a horario o tarde';
           final prox = pe['proxima'] as Map?;
+          final act = (pe['actual'] as Map?) ?? const {};
+          final suma =
+              (act['aTiempo'] is num && (act['aTiempo'] as num) > 0) || (act['tardeCuenta'] != false && act['tarde'] is num && (act['tarde'] as num) > 0);
           return [
-            textoPuntosVersion((pe['actual'] as Map?) ?? const {}),
+            q ? si(suma, textoPuntosVersion(act)) : textoPuntosVersion(act),
             if (prox != null) 'Desde el ${Fechas.corta(DateTime.parse('${prox['desde']}'))}: ${textoPuntosVersion(prox)}',
           ].join('\n');
         }(),
@@ -1256,7 +1356,8 @@ class _EquipoScreenState extends State<_EquipoScreen> {
       ),
       _Fila(
         icono: Icons.event_available_outlined,
-        titulo: 'Qué cuenta como clase',
+        clave: 'Qué cuenta como clase',
+        titulo: q ? '¿Qué cuenta como clase?' : 'Qué cuenta como clase',
         texto: _rl == null
             ? 'Qué eventos suman para los requisitos'
             : textoQueCuenta(reglaClaseEquipo((_rl!['reglas'] as Map<String, dynamic>?) ?? const {}, _nombre)),
@@ -1626,9 +1727,12 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     final pos = otros.indexWhere((x) => x['id'] == t['id']);
     if (widget.embebido) {
       // Sin los desplegables de información (Victor, 2026-12-06): las tarjetas ya dicen lo suyo.
+      final mio = '${s.datos['categoria'] ?? ''}' == _nombre;
       return _EstiloTarjetas(
         resaltar: widget.resaltar,
         claveResaltada: _kResaltada,
+        abierta: _abiertaTarjeta,
+        tuCaso: mio ? 'Eres de $_nombre: esta regla te aplica.' : 'No eres de $_nombre, así que esta regla no te aplica hoy.',
         child: AbsorbPointer(
           absorbing: _ocupado,
           child: Column(
@@ -2973,7 +3077,8 @@ Future<bool> editarQueCuentaEquipo(BuildContext context, Sesion s, String equipo
   if (!context.mounted) return false;
   final r = reglaClaseEquipo((datos['reglas'] as Map<String, dynamic>?) ?? const {}, equipo);
   final tiposEvento = [
-    ...ConfigLiga.de(s).tiposEvento(const ['Entrenamiento', 'Partido', 'Evento', 'Otro']),
+    // Sin la pastilla Evento (Victor, 2026-12-07).
+    'Entrenamiento', 'Partido', 'Torneo',
     'Externa',
   ];
   final t = r['tiposCuentan'];

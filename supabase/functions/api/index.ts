@@ -1240,6 +1240,10 @@ const REGLAS_LIGA_BASE: Record<string, any> = {
   // Qué cuenta como clase por equipo (Victor, 2026-11-16): { equipo: {
   // tiposCuentan, tardeCuentaClase } }. Sin entrada, el equipo usa lo de arriba.
   queCuentaEquipos: {},
+  // Racha de asistencia (Victor, 2026-12-07): cada `cada` asistencias seguidas
+  // suma `puntos` extra (0 = apagada). `desde` y `antes`: lo anterior a esa
+  // fecha se cuenta con la versión anterior (regla de oro).
+  racha: { cada: 3, puntos: 2, desde: null, antes: null },
   toleranciaMin: 15,         // minutos: al tomar lista después de esto se sugiere "Tarde" (nunca se fuerza)
   rectificacionDias: 7,      // días para pedir una rectificación de asistencia
   eventosMinPersonas: 5,     // con menos confirmadas, el aviso de 1 hora antes sugiere cancelar (0 = nunca)
@@ -1323,6 +1327,13 @@ async function _reglasDeEquipo(equipo?: string | null): Promise<Record<string, a
   return { ...r, ...extra };
 }
 
+/** Racha que rige para un evento de esa fecha (YYYY-MM-DD). */
+function _rachaPara(reglas: Record<string, any>, fecha: string): { cada: number; puntos: number } {
+  const r = reglas.racha ?? {};
+  const v = r.desde && r.antes && String(fecha).slice(0, 10) < String(r.desde) ? r.antes : r;
+  return { cada: Math.max(2, Number(v.cada) || 3), puntos: Math.max(0, Number(v.puntos ?? 2)) };
+}
+
 async function _reglasLiga(): Promise<Record<string, any>> {
   const { data: filas } = await supabase.from('config_app').select('key, value').in('key', ['reglas_liga', 'moneda']);
   const data = (filas ?? []).find((x: any) => x.key === 'reglas_liga');
@@ -1402,7 +1413,8 @@ async function adminReglasLiga(params: Record<string, any>): Promise<Record<stri
     // Personal de liga sin rol de jugador: por defecto no paga cuota; la liga
     // puede activarlo (Victor, 2026-12-04). Se aplica a quienes ya lo son.
     if (reglasNuevas.personalPagaCuota !== undefined) {
-      r.personalPagaCuota = reglasNuevas.personalPagaCuota === true || reglasNuevas.personalPagaCuota === 'true';
+      // Ya no se puede cobrar al personal de liga (Victor, 2026-12-07).
+      r.personalPagaCuota = false;
       if (r.personalPagaCuota !== (antes.personalPagaCuota === true)) {
         await supabase.from('equipo').update({ exenta_cuota: !r.personalPagaCuota }).eq('personal_liga', true).is('eliminado_en', null);
       }
@@ -1475,6 +1487,15 @@ async function adminReglasLiga(params: Record<string, any>): Promise<Record<stri
         c[eq] = { modo: modos.includes(String(v.modo)) ? String(v.modo) : 'segun_equipamiento', precioMensual: precio(v.precioMensual), precioClase: precio(v.precioClase) };
       }
       r.cobroEquipos = c;
+    }
+    if (reglasNuevas.racha && typeof reglasNuevas.racha === 'object') {
+      const a = antes.racha ?? { cada: 3, puntos: 2 };
+      const cada = Math.min(20, Math.max(2, Math.round(Number(reglasNuevas.racha.cada) || 3)));
+      const puntos = Math.min(20, Math.max(0, Math.round(Number(reglasNuevas.racha.puntos) || 0)));
+      const hoy = _hoyEcuadorISO();
+      // Rige desde hoy; si ya se cambió hoy, se conserva la versión de antes de hoy.
+      const previa = a.desde === hoy && a.antes ? a.antes : { cada: Number(a.cada) || 3, puntos: Number(a.puntos ?? 2) };
+      r.racha = { cada, puntos, desde: hoy, antes: previa };
     }
     entero('toleranciaMin', 0, 120); entero('rectificacionDias', 1, 60); entero('eventosMinPersonas', 0, 200); entero('inactividadDias', 7, 365);
         entero('cuotaVenceDia', 0, 28); entero('cuotaGraciaDias', 0, 27);
@@ -5466,7 +5487,7 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
         ...(x.perfilLiga && typeof x.perfilLiga === 'object' ? {
           coachActivo: x.perfilLiga.equipoTecnico !== false,
           finanzasActiva: x.perfilLiga.finanzas !== false,
-          personalPagaCuota: x.perfilLiga.personalPagaCuota === true,
+          personalPagaCuota: false,
         } : {}),
         atencionMedica: ec ? ['MSP (Ministerio de Salud Pública)', 'IESS', 'Seguro Privado'] : ['Sistema público de salud', 'Seguro Privado'],
         segurosPrivados: ec ? ['Saludsa', 'Ecuasanitas', 'Humana', 'BMI del Ecuador', 'Confiamed', 'BUPA Ecuador', 'Pan American Life', 'CruzBlanca'] : [],
@@ -6845,8 +6866,10 @@ function _notaJson(n: any, quien: Record<string, any>) {
 // Bench, coaches, NSO o SO que no juegan: sin cuota, sin puntos y fuera de
 // los cambios de equipo (`tier_modo` 'fijo'), pero confirman asistencia.
 const FUNCIONES_PERSONAL = [ROL_COACH, 'Bench', 'NSO', 'SO'];
-function _camposPersonalLiga(si: boolean, pagaCuota = false): Record<string, any> {
-  return si ? { personal_liga: true, exenta_cuota: !pagaCuota, tier_modo: 'fijo' } : { personal_liga: false, exenta_cuota: false, tier_modo: 'auto' };
+// El personal de liga nunca paga cuota (Victor, 2026-12-07): quien además juega
+// paga como jugador. Ya no hay opción para cobrarle.
+function _camposPersonalLiga(si: boolean, _pagaCuota = false): Record<string, any> {
+  return si ? { personal_liga: true, exenta_cuota: true, tier_modo: 'fijo' } : { personal_liga: false, exenta_cuota: false, tier_modo: 'auto' };
 }
 
 /** Pivots: enlace de invitación de Personal de liga y cambiar a alguien. */
@@ -7903,8 +7926,9 @@ async function adminMarcarAsistencia(params: Record<string, any>, porCoach?: str
     if (estado === 'A tiempo' || estado === 'Tarde') {
             const rachaNueva = (Number(filaEquipo?.racha_actual) || 0) + 1;
       await supabase.from('equipo').update({ racha_actual: rachaNueva }).eq('username', nombre);
-      if (rachaNueva % 3 === 0) {
-        await _acreditarPuntosExtra(nombre, anioEvento, mesEvento, 2);
+      const rr = _rachaPara(await _reglasLiga(), String(ev.fecha));
+      if (rr.puntos > 0 && rachaNueva % rr.cada === 0) {
+        await _acreditarPuntosExtra(nombre, anioEvento, mesEvento, rr.puntos);
       }
       try { await _recompensasRacha(nombre, rachaNueva, idEvento, String(ev.fecha)); } catch (e) { console.error('[recompensas] racha:', e); }
     } else if (estado === 'Ninguno') {
@@ -11180,6 +11204,7 @@ async function recalcularPuntosAsistencia(mes: number, anio: number): Promise<{ 
 // ahí, ESE reset se respeta igual (fue una decisión real de un admin, no
 // un hueco de datos).
 async function _reconstruirRachasHistoricas(soloUsuario?: string): Promise<void> {
+  const reglasRacha = await _reglasLiga();
   const fechaISO = (d: Date): string => d.toISOString().slice(0, 10);
   const hoyISO = fechaISO(new Date());
   const { data: eventosTodos } = await supabase.from('asistencias')
@@ -11262,7 +11287,8 @@ async function _reconstruirRachasHistoricas(soloUsuario?: string): Promise<void>
       const estado = marcaInfo ? marcaInfo.estado : 'Ninguno';
       if (estado === 'A tiempo' || estado === 'Tarde') {
         racha++;
-        if (racha % 3 === 0) puntosExtraPorClaveMes[claveMes] += 2;
+        const rr = _rachaPara(reglasRacha, String(ev.fecha ?? ''));
+        if (rr.puntos > 0 && racha % rr.cada === 0) puntosExtraPorClaveMes[claveMes] += rr.puntos;
       } else {
         racha = 0;
       }
@@ -13450,6 +13476,7 @@ async function getDesglosePuntos(params: Record<string, any>): Promise<Record<st
     });
     let racha = 0;
     let empezo = false;
+    const reglasRacha = await _reglasLiga();
     const filasExtra: Array<{ fecha: string; puntos: number; legado: boolean }> = [];
     eventos.forEach((ev: any) => {
       const marcaInfo = ultimaPorEvento[ev.id_evento];
@@ -13464,7 +13491,8 @@ async function getDesglosePuntos(params: Record<string, any>): Promise<Record<st
       const estado = marcaInfo ? marcaInfo.estado : 'Ninguno';
       if (estado === 'A tiempo' || estado === 'Tarde') {
         racha++;
-        if (racha % 3 === 0) filasExtra.push({ fecha: String(fechaPorEvento[ev.id_evento]).slice(0, 10), puntos: 2, legado: false });
+        const f = String(fechaPorEvento[ev.id_evento]).slice(0, 10), rr = _rachaPara(reglasRacha, f);
+        if (rr.puntos > 0 && racha % rr.cada === 0) filasExtra.push({ fecha: f, puntos: rr.puntos, legado: false });
       } else {
         racha = 0;
       }

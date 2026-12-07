@@ -7,10 +7,10 @@ import '../core/banner_ayuda.dart';
 import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
-import 'reglas_screen.dart';
-import 'cobro_equipo_screen.dart' show ReservasReglasScreen, ClaseBienvenidaScreen, EstadosScreen, TiposEventoScreen;
+import 'cobro_equipo_screen.dart' show ReservasReglasScreen, ClaseBienvenidaScreen, EstadosScreen;
+import 'editores_liga.dart' show numeroLiga, guardarReglaLiga;
 import 'vencimiento_screen.dart' show VencimientoScreen;
-import 'periodos_sin_cobro_screen.dart' show PeriodosSinCobroScreen;
+import 'periodos_sin_cobro_screen.dart' show PeriodosSinCobroScreen, textoPeriodosSinCobro;
 import 'recompensas_asistencia.dart' show RecompensaAsistenteScreen, RecompensasRepo;
 import '../finanzas/cobros_screen.dart' show CobrosScreen;
 import 'categorias_screen.dart' show HistorialAjustesScreen, ReglasDeEquipo, editarCorteEquipos;
@@ -102,6 +102,275 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     _leerDescartadas();
     _contarActivas();
     _cargarEquipos();
+    _cargarPagoTecnico();
+  }
+
+  /// Pago al equipo técnico (solo con acceso a Finanzas), para su tarjeta.
+  Map<String, dynamic>? _pagoTec;
+
+  Future<void> _cargarPagoTecnico() async {
+    if (!s.esAdmin || s.adminToken == null) return;
+    try {
+      final r = await s.api.post('adminPagoCoaches', {'adminToken': s.adminToken, 'accion': 'ver'});
+      if (r['exito'] == false || !mounted) return;
+      setState(() => _pagoTec = Map<String, dynamic>.from((r['regla'] as Map?) ?? const {}));
+    } catch (_) {}
+  }
+
+  /// Tarjetas que arma la app con las reglas de la liga (Victor, 2026-12-07):
+  /// lo que antes estaba en Más reglas de la liga y en Armar las reglas con
+  /// preguntas, con el mismo estilo (qué dice, en la liga, tu caso y Cambiar).
+  /// Las que solo le sirven a quien organiza no se muestran al resto.
+  List<Map<String, dynamic>> _locales(ConfigLiga c) {
+    final r = c.reglas;
+    final racha = (r['racha'] as Map?) ?? const {};
+    final cada = (racha['cada'] as num?)?.toInt() ?? 3, pts = (racha['puntos'] as num?)?.toInt() ?? 2;
+    String n(int v, String uno, String varios) => '$v ${v == 1 ? uno : varios}';
+    final tol = c.toleranciaMin, minimo = c.eventosMinPersonas, ver = c.rankingVisible;
+    final tecnico = r['coachActivo'] != false;
+    final pt = _pagoTec;
+    final liga = (pt?['liga'] as Map?) ?? const {};
+    final pagoTexto = pt == null
+        ? null
+        : pt['activa'] == false
+        ? 'No, es voluntario.'
+        : liga['modo'] == 'fijo'
+        ? 'Sí, ${c.moneda} ${liga['monto'] ?? 0} por cada entrenamiento dado.'
+        : 'Sí, el ${liga['porcentaje'] ?? 25} % de lo que se cobra cada mes, repartido por entrenamiento dado.';
+    return [
+      {
+        'id': 'deuda',
+        'titulo': 'Si alguien debe',
+        'regla': [
+          switch (c.deudaModo) {
+            'bloqueo' => 'Quien debe ve una pantalla de pago al abrir la app y no puede usarla hasta pagar o mandar su comprobante.',
+            'no' => 'A quien debe no se le avisa nada; solo se aplican las clases de gracia de cada equipo.',
+            _ => 'Quien debe puede usar la app; al marcar Asistiré ve cuánto debe y el botón para pagar.',
+          },
+        ],
+        'liga': [
+          'Solo cuenta lo que la app tiene registrado.',
+          'El equipo técnico y las personas exentas nunca se bloquean. Quien ya mandó su comprobante puede seguir usando la app.',
+        ],
+        'tuyo': [
+          switch (c.deudaModo) {
+            'bloqueo' => 'Si te queda algo por pagar, al abrir la app verás cuánto debes y tendrás que pagar o mandar tu comprobante para seguir.',
+            'no' => 'Si te queda algo por pagar, la app no te bloquea ni te avisa al marcar Asistiré.',
+            _ => 'Si te queda algo por pagar, al marcar Asistiré verás cuánto debes y el botón para pagar.',
+          },
+        ],
+        'cambiar': () => _elegirDeuda(c),
+      },
+      {
+        'id': 'sinCobro',
+        'titulo': 'Meses sin cobro',
+        'regla': [textoPeriodosSinCobro(c)],
+        'cambiar': () => SubAjustes.abrir<void>(context, PeriodosSinCobroScreen(config: c, equipos: [for (final e in _equipos) '${e['nombre']}'])),
+      },
+      if (_gestiona)
+        {
+          'id': 'cupon',
+          'titulo': 'Clase gratis de bienvenida',
+          'regla': [
+            !c.cuponBienvenida
+                ? 'Las personas nuevas no tienen clase gratis.'
+                : 'Cada persona nueva tiene una clase gratis para probar.${c.cuponVuelve ? ' Si cancela a tiempo, la vuelve a tener.' : ' Si cancela, ya no la tiene.'}',
+          ],
+          'cambiar': () => SubAjustes.abrir<void>(context, ClaseBienvenidaScreen(config: c)),
+        },
+      {
+        'id': 'racha',
+        'titulo': 'Racha de asistencia',
+        'regla': [
+          pts == 0
+              ? 'La racha está apagada: venir seguido no suma puntos extra.'
+              : 'Cada ${n(cada, 'asistencia seguida', 'asistencias seguidas')} suman ${n(pts, 'punto extra', 'puntos extra')}. Una falta vuelve a empezar la cuenta; un evento cancelado no la corta.',
+        ],
+        'liga': ['Cuentan a horario y tarde. Un cambio rige desde que lo guardas; los puntos ya ganados no cambian.'],
+        if (pts > 0) 'tuyo': ['Si vienes a ${n(cada, 'entrenamiento', 'entrenamientos')} seguidos, sumas ${n(pts, 'punto extra', 'puntos extra')} ese mes.'],
+        'cambiar': () => _editarRacha(c, cada, pts),
+      },
+      {
+        'id': 'tolerancia',
+        'titulo': 'Llegadas tarde',
+        'regla': [
+          tol == 0
+              ? 'Al tomar lista, cualquier llegada después de la hora se sugiere como Tarde.'
+              : 'Quien llega hasta ${n(tol, 'minuto', 'minutos')} después de la hora cuenta a horario. Después, al tomar lista se sugiere marcar Tarde.',
+        ],
+        'liga': ['Es una sugerencia: quien toma lista decide.'],
+        'tuyo': [
+          tol == 0
+              ? 'Si llegas después de la hora, tu asistencia puede quedar como Tarde.'
+              : 'Si llegas más de ${n(tol, 'minuto', 'minutos')} tarde, tu asistencia puede quedar como Tarde.',
+        ],
+        'cambiar': () => numeroLiga(context, c, 'Tolerancia para llegadas tarde', 'toleranciaMin', tol, 0, 120, 'minutos'),
+      },
+      {
+        'id': 'rectificaciones',
+        'titulo': 'Corregir una asistencia',
+        'regla': ['Si una asistencia quedó mal tomada, se puede pedir que se corrija. Se revisa en un máximo de ${n(c.rectificacionDias, 'día', 'días')}.'],
+        'tuyo': ['Si ves un error en tu asistencia, puedes pedir que se corrija y un Pivot lo revisa.'],
+        'cambiar': () => numeroLiga(context, c, 'Días para revisar una corrección', 'rectificacionDias', c.rectificacionDias, 1, 60, 'días'),
+      },
+      if (_gestiona)
+        {
+          'id': 'minimo',
+          'titulo': 'Pocas personas en un evento',
+          'regla': [
+            minimo == 0
+                ? 'No se sugiere cancelar un evento por tener pocas personas.'
+                : 'Si una hora antes hay menos de ${n(minimo, 'persona confirmada', 'personas confirmadas')}, la app sugiere cancelar el evento.',
+          ],
+          'liga': ['Es solo una sugerencia para quien organiza; nunca se cancela solo.'],
+          'cambiar': () => numeroLiga(context, c, 'Sugerir cancelar con menos de', 'eventosMinPersonas', minimo, 0, 200, 'personas'),
+        },
+      {
+        'id': 'privacidad',
+        'titulo': 'Puntos de otras personas',
+        'regla': [ver ? 'Todo el equipo ve los puntos de todas las personas.' : 'Cada persona solo ve sus propios puntos.'],
+        'liga': ['Los Pivots siempre ven todo.'],
+        'tuyo': [ver ? 'Ves tus puntos y los de las demás personas.' : 'Solo ves tus puntos.'],
+        'cambiar': () => _elegirPrivacidad(c),
+      },
+      if (_gestiona)
+        {
+          'id': 'tecnico',
+          'titulo': 'Equipo técnico',
+          'regla': [
+            tecnico ? 'La liga tiene equipo técnico: arma los entrenamientos y sigue el progreso de cada persona.' : 'La liga no usa equipo técnico por ahora.',
+          ],
+          if (tecnico && pagoTexto != null) 'liga': ['¿Se le paga al equipo técnico por dar entrenamientos? $pagoTexto'],
+          'cambiar': _abrirPerfil,
+        },
+      if (_gestiona)
+        {
+          'id': 'cuentas',
+          'titulo': 'Cuentas de la liga',
+          'regla': [
+            r['finanzasActiva'] != false
+                ? 'Las cuentas de la liga se llevan en Pivot: ingresos, gastos, saldos y cierre del año.'
+                : 'Las cuentas se llevan fuera de Pivot. Las cuotas y los pagos se registran igual.',
+          ],
+          'cambiar': _abrirPerfil,
+        },
+    ];
+  }
+
+  Future<void> _abrirPerfil() async {
+    await SubAjustes.abrir<void>(context, PerfilLigaScreen(sesion: s));
+    _cargar();
+    _cargarPagoTecnico();
+  }
+
+  /// Si alguien debe: elegir en una hoja de abajo.
+  Future<void> _elegirDeuda(ConfigLiga c) async {
+    const opciones = [
+      ('asistire', 'Aviso al marcar Asistiré', 'Puede usar la app; al marcar Asistiré ve cuánto debe y el botón para pagar.'),
+      ('bloqueo', 'Pantalla de pago al abrir la app', 'Al abrir la app ve cuánto debe y no puede usarla hasta pagar o mandar su comprobante.'),
+      ('no', 'No se le avisa', 'Solo se aplican las clases de gracia de cada equipo.'),
+    ];
+    final v = await _hoja<String>('Si alguien debe', [for (final (k, t, d) in opciones) (k, t, d, c.deudaModo == k)]);
+    if (v == null || v == c.deudaModo || !mounted) return;
+    await guardarReglaLiga(context, c, {'deudaModo': v});
+  }
+
+  Future<void> _elegirPrivacidad(ConfigLiga c) async {
+    final v = await _hoja<bool>('Puntos de otras personas', [
+      (true, 'Todo el equipo ve los puntos de todas las personas', null, c.rankingVisible),
+      (false, 'Cada persona solo ve sus puntos', null, !c.rankingVisible),
+    ]);
+    if (v == null || v == c.rankingVisible || !mounted) return;
+    await guardarReglaLiga(context, c, {'rankingVisible': v});
+  }
+
+  Future<T?> _hoja<T>(String titulo, List<(T, String, String?, bool)> ops) => showModalBottomSheet<T>(
+    useRootNavigator: true,
+    context: context,
+    showDragHandle: true,
+    builder: (h) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Text(titulo, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          ),
+          for (final (v, t, d, elegida) in ops)
+            ListTile(
+              leading: Icon(elegida ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: h.pivot.marcaTexto),
+              title: Text(t),
+              subtitle: d == null ? null : Text(d),
+              onTap: () => Navigator.of(h).pop(v),
+            ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
+
+  /// Racha: cada cuántas asistencias y cuántos puntos (0 = apagada). Sin teclado.
+  Future<void> _editarRacha(ConfigLiga c, int cada0, int pts0) async {
+    var cada = cada0, pts = pts0;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => StatefulBuilder(
+        builder: (d, set) {
+          Widget fila(String etiqueta, int v, int min, int max, void Function(int) f) => Row(
+            children: [
+              Expanded(child: Text(etiqueta)),
+              IconButton(onPressed: v > min ? () => set(() => f(v - 1)) : null, icon: const Icon(Icons.remove_rounded)),
+              SizedBox(
+                width: 32,
+                child: Text(
+                  '$v',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                ),
+              ),
+              IconButton(onPressed: v < max ? () => set(() => f(v + 1)) : null, icon: const Icon(Icons.add_rounded)),
+            ],
+          );
+          return AlertDialog(
+            title: const Text('Racha de asistencia'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                fila('Asistencias seguidas', cada, 2, 20, (v) => cada = v),
+                fila('Puntos extra', pts, 0, 20, (v) => pts = v),
+                const SizedBox(height: 8),
+                Text(
+                  pts == 0 ? 'Con 0 puntos la racha queda apagada.' : 'Rige desde hoy; los puntos ya ganados no cambian.',
+                  style: TextStyle(color: d.pivot.textoSecundario),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
+              FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Guardar')),
+            ],
+          );
+        },
+      ),
+    );
+    if (ok != true || (cada == cada0 && pts == pts0) || !mounted) return;
+    await guardarReglaLiga(context, c, {
+      'racha': {'cada': cada, 'puntos': pts},
+    });
+  }
+
+  /// Abre una tarjeta y la trae a la vista (desde una sugerencia).
+  final _kTarjetas = <String, GlobalKey>{};
+  Future<void> _abrirTarjeta(String id) async {
+    _pestanas.animateTo(0);
+    setState(
+      () => _abiertas
+        ..clear()
+        ..add(id),
+    );
+    await Future<void>.delayed(Movimiento.medio);
+    final ctx = _kTarjetas[id]?.currentContext;
+    if (ctx != null && ctx.mounted) await Scrollable.ensureVisible(ctx, duration: Movimiento.medio, curve: Movimiento.curva, alignment: 0.1);
   }
 
   Future<void> _cargar() async {
@@ -139,7 +408,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   /// Regla a marcar en la pestaña Equipos al venir desde Cambiar.
   String? _resaltar;
   late final _pestanas = TabController(length: 2, vsync: this, initialIndex: widget.equipo == null ? 0 : 1);
-  final _kMas = GlobalKey();
 
   Future<void> _cargarEquipos() async {
     try {
@@ -277,13 +545,9 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         await abrir(PeriodosSinCobroScreen(config: c, equipos: [for (final e in _equipos) '${e['nombre']}']));
       case 'estados':
         await abrir(EstadosScreen(config: c));
-      case 'tiposEvento':
-        await abrir(TiposEventoScreen(config: c));
       default:
-        // Lo demás (deudas, tolerancia, privacidad…) está en Más reglas de la liga.
-        _pestanas.animateTo(0);
-        final ctx = _kMas.currentContext;
-        if (ctx != null) await Scrollable.ensureVisible(ctx, duration: Movimiento.medio, curve: Movimiento.curva);
+        // Lo demás (deudas, llegadas tarde, privacidad…) es una tarjeta más.
+        if (clave.isNotEmpty) await _abrirTarjeta(clave);
     }
     _cargar();
   }
@@ -304,7 +568,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
               onTap: () => Navigator.pop(h, 'recompensaNueva'),
             ),
             ListTile(leading: const Icon(Icons.money_off_rounded), title: const Text('Meses o periodos sin cobro'), onTap: () => Navigator.pop(h, 'sinCobro')),
-            ListTile(leading: const Icon(Icons.category_outlined), title: const Text('Un tipo de evento'), onTap: () => Navigator.pop(h, 'tiposEvento')),
             ListTile(leading: const Icon(Icons.groups_outlined), title: const Text('Requisitos de un equipo'), onTap: () => Navigator.pop(h, 'equipos')),
           ],
         ),
@@ -391,6 +654,16 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     'puntos' => Icons.star_outline_rounded,
     'equipos' => Icons.groups_outlined,
     'premios' => Icons.emoji_events_outlined,
+    'deuda' => Icons.lock_clock_outlined,
+    'sinCobro' => Icons.money_off_rounded,
+    'cupon' => Icons.local_activity_outlined,
+    'racha' => Icons.local_fire_department_outlined,
+    'tolerancia' => Icons.timer_outlined,
+    'rectificaciones' => Icons.fact_check_outlined,
+    'minimo' => Icons.groups_2_outlined,
+    'privacidad' => Icons.visibility_outlined,
+    'tecnico' => Icons.sports_rounded,
+    'cuentas' => Icons.account_balance_wallet_outlined,
     _ => Icons.flight_takeoff_rounded,
   };
 
@@ -427,7 +700,11 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     final id = '${t['id']}';
     final abierta = _abiertas.contains(id);
     final regla = _lineas(t['regla']);
+    // Las que arma la app traen su propio Cambiar y no tienen tres puntos.
+    final f = t['cambiar'] as Function?;
+    final VoidCallback? cambiar = f == null ? null : () => f();
     return Padding(
+      key: _kTarjetas.putIfAbsent(id, GlobalKey.new),
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
         color: p.tarjeta,
@@ -461,7 +738,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                       child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
                     ),
                     // Tres puntos para cambiar o quitar la regla (Victor, 2026-12-06).
-                    if (_gestiona)
+                    if (_gestiona && cambiar == null)
                       IconButton(
                         tooltip: 'Opciones de la regla',
                         icon: Icon(Icons.more_vert_rounded, color: p.textoSecundario),
@@ -495,7 +772,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                                 'TU CASO',
                                 _lineas(t['tuyo']),
                                 // Atajo dentro de «Tu caso», sutil (Victor, 2026-12-05).
-                                extra: _icono(id) == Icons.flight_takeoff_rounded
+                                extra: id == 'ausencias'
                                     ? Padding(
                                         padding: const EdgeInsets.only(top: 6),
                                         child: TextButton.icon(
@@ -518,7 +795,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                                   padding: const EdgeInsets.only(top: 8),
                                   child: TextButton.icon(
                                     // Lleva al ajuste exacto y lo resalta (Victor, 2026-12-05).
-                                    onPressed: () => _irAjuste(_ajustePorTarjeta[id] ?? ''),
+                                    onPressed: cambiar ?? () => _irAjuste(_ajustePorTarjeta[id] ?? ''),
                                     icon: const Icon(Icons.edit_outlined),
                                     label: const Text('Cambiar'),
                                   ),
@@ -544,6 +821,15 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
           : null,
       appBar: AppBar(
         title: const Text('Reglas'),
+        // Historial en la barra (Victor, 2026-12-07).
+        actions: [
+          if (_gestiona)
+            IconButton(
+              tooltip: 'Historial de cambios',
+              icon: const Icon(Icons.history_rounded),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => HistorialAjustesScreen(sesion: s))),
+            ),
+        ],
         // Liga y Equipos (Victor, 2026-12-06).
         bottom: _gestiona
             ? TabBar(
@@ -577,8 +863,10 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     );
   }
 
-  Widget _listaLiga(BuildContext context, List<Map<String, dynamic>> l) => RefreshIndicator(
-    key: const ValueKey('l'),
+  Widget _listaLiga(BuildContext context, List<Map<String, dynamic>> l) =>
+      ListenableBuilder(key: const ValueKey('l'), listenable: ConfigLiga.de(s), builder: (context, _) => _listaLigaCuerpo(context, l));
+
+  Widget _listaLigaCuerpo(BuildContext context, List<Map<String, dynamic>> l) => RefreshIndicator(
     onRefresh: _cargar,
     child: ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -718,56 +1006,9 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
             ),
           const SizedBox(height: 6),
         ],
-        for (final t in l.where(_coincide)) _tarjeta(context, t),
-        // Reglas de cada equipo aquí mismo, en desplegables (Victor, 2026-12-06):
-        // todas las reglas en un solo lugar.
-        // Lo que antes estaba en la vista vieja, aquí mismo y con sus editores (Victor, 2026-12-06).
-        if (_gestiona && _busca.trim().isEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
-            child: Text('MÁS REGLAS DE LA LIGA', style: PivotEstilos.tituloSeccion(context.pivot)),
-          ),
-          ReglasScreen(key: _kMas, sesion: s, embebido: true),
-          const SizedBox(height: 12),
-        ],
-        // El historial de cambios vive en Reglas, con el equipo en una pastilla (Victor, 2026-12-05).
-        if (_gestiona && _busca.trim().isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Material(
-              color: context.pivot.tarjeta,
-              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-              clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                leading: Icon(Icons.history_rounded, color: context.pivot.marcaTexto),
-                title: const Text('Historial de cambios'),
-                subtitle: const Text('Qué cambió en las reglas y en cada equipo, y quién lo hizo'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => HistorialAjustesScreen(sesion: s))),
-              ),
-            ),
-          ),
-        // Perfil de la liga vive aquí (Victor, 2026-12-06): son las mismas
-        // reglas, armadas respondiendo preguntas.
-        if (_gestiona && _busca.trim().isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Material(
-              color: context.pivot.tarjeta,
-              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-              clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                leading: Icon(Icons.quiz_outlined, color: context.pivot.marcaTexto),
-                title: const Text('Armar las reglas con preguntas'),
-                subtitle: const Text('El perfil de la liga: respondes y las reglas se ajustan'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () async {
-                  await SubAjustes.abrir<void>(context, PerfilLigaScreen(sesion: s));
-                  _cargar();
-                },
-              ),
-            ),
-          ),
+        // Todas las reglas como tarjetas (Victor, 2026-12-07): las del servidor y
+        // las que arma la app; sin Más reglas de la liga ni Armar con preguntas.
+        for (final t in [...l, ..._locales(ConfigLiga.de(s))].where(_coincide)) _tarjeta(context, t),
         const SizedBox(height: 80),
       ],
     ),

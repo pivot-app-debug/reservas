@@ -37,7 +37,6 @@ class PerfilLiga {
     if (equipoTecnico! && pagoTecnico == null) return 'Elige si se le paga al equipo técnico.';
     if (equipoTecnico! && pagoTecnico == 'fijo' && montoNumero == null) return 'Escribe cuánto se le paga por entrenamiento.';
     if (finanzas == null) return 'Elige si llevan las cuentas en Pivot.';
-    if (personalPagaCuota == null) return 'Elige si el personal de liga paga cuota.';
     return null;
   }
 
@@ -49,7 +48,8 @@ class PerfilLiga {
   Map<String, Object?> json() => {
     'equipoTecnico': equipoTecnico ?? true,
     'finanzas': finanzas ?? true,
-    'personalPagaCuota': personalPagaCuota ?? false,
+    // El personal de liga nunca paga cuota (Victor, 2026-12-07).
+    'personalPagaCuota': false,
     if (equipoTecnico != false && pagoTecnico != null) 'pagoTecnico': {'modo': pagoTecnico, 'porcentaje': porcentaje, 'monto': montoNumero ?? 0},
   };
 
@@ -61,11 +61,7 @@ class PerfilLiga {
       (_, 'fijo') => 'Equipo técnico con $simbolo ${monto.text.trim()} por entrenamiento.',
       _ => 'Equipo técnico sin pago.',
     };
-    return [
-      tecnico,
-      finanzas == false ? 'Las cuentas se llevan fuera de Pivot.' : 'Cuentas de la liga en Pivot.',
-      personalPagaCuota == true ? 'El personal de liga paga cuota.' : 'El personal de liga no paga cuota.',
-    ].join('\n');
+    return [tecnico, finanzas == false ? 'Las cuentas se llevan fuera de Pivot.' : 'Cuentas de la liga en Pivot.'].join('\n');
   }
 
   void dispose() => monto.dispose();
@@ -81,7 +77,6 @@ List<Widget> preguntasPerfilLiga(PerfilLiga x, {required String simbolo, require
     if (x.equipoTecnico == null) return 'tecnico';
     if (x.equipoTecnico! && conPago && (x.pagoTecnico == null || (x.pagoTecnico == 'fijo' && x.montoNumero == null))) return 'tecnico';
     if (x.finanzas == null) return 'finanzas';
-    if (x.personalPagaCuota == null) return 'personal';
     return null;
   }
 
@@ -145,7 +140,7 @@ List<Widget> preguntasPerfilLiga(PerfilLiga x, {required String simbolo, require
         op(Icons.do_not_disturb_on_outlined, 'No por ahora', 'Se puede activar después.', x.equipoTecnico == false, () => x.equipoTecnico = false),
         if (conPago)
           abrir(x.equipoTecnico == true, [
-            PreguntaPaso(futuro ? '¿Se le pagará al equipo técnico por entrenar?' : '¿Se le paga al equipo técnico por entrenar?'),
+            PreguntaPaso(futuro ? '¿Se le pagará al equipo técnico por dar entrenamientos?' : '¿Se le paga al equipo técnico por dar entrenamientos?'),
             op(Icons.volunteer_activism_outlined, 'No, es voluntario', null, x.pagoTecnico == 'no', () => x.pagoTecnico = 'no'),
             op(
               Icons.percent_rounded,
@@ -208,16 +203,6 @@ List<Widget> preguntasPerfilLiga(PerfilLiga x, {required String simbolo, require
           x.finanzas == false,
           () => x.finanzas = false,
         ),
-      ],
-    ),
-    pregunta(
-      'personal',
-      futuro ? '¿El personal de liga pagará cuota?' : '¿El personal de liga paga cuota?',
-      'Quien solo es SO, NSO, equipo técnico u otro rol de personal, sin ningún rol de jugador.',
-      x.personalPagaCuota == null ? null : (x.personalPagaCuota! ? 'Sí, paga' : 'No paga'),
-      [
-        op(Icons.money_off_rounded, 'No paga', 'Lo más común: ayuda a la liga sin pagar.', x.personalPagaCuota == false, () => x.personalPagaCuota = false),
-        op(Icons.payments_outlined, 'Sí, paga como todas las personas', null, x.personalPagaCuota == true, () => x.personalPagaCuota = true),
       ],
     ),
   ];
@@ -349,7 +334,7 @@ class _PerfilLigaScreenState extends State<PerfilLigaScreen> {
     _x
       ..equipoTecnico = c.reglas['coachActivo'] != false
       ..finanzas = c.reglas['finanzasActiva'] != false
-      ..personalPagaCuota = c.reglas['personalPagaCuota'] == true;
+      ..personalPagaCuota = false;
     try {
       final r = await s.api.post('adminPagoCoaches', {'adminToken': s.adminToken, 'accion': 'ver'});
       if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo cargar.'}');
@@ -379,7 +364,7 @@ class _PerfilLigaScreenState extends State<PerfilLigaScreen> {
     });
     final m = ScaffoldMessenger.of(context);
     try {
-      await ConfigLiga.de(s).guardarReglas({'coachActivo': _x.equipoTecnico, 'finanzasActiva': _x.finanzas, 'personalPagaCuota': _x.personalPagaCuota});
+      await ConfigLiga.de(s).guardarReglas({'coachActivo': _x.equipoTecnico, 'finanzasActiva': _x.finanzas, 'personalPagaCuota': false});
       final regla = _regla;
       if (regla != null) {
         final nueva = {
@@ -495,7 +480,7 @@ Future<void> recordarPerfilLiga(BuildContext context, Sesion s) async {
     pageBuilder: (d, _, _) => AlertDialog(
       icon: const Icon(Icons.quiz_outlined),
       title: const Text('Personaliza tu liga'),
-      content: const Text('Responde tres preguntas simples y Pivot muestra solo lo que tu liga usa. Toma un minuto.'),
+      content: const Text('Responde dos preguntas simples y Pivot muestra solo lo que tu liga usa. Toma un minuto.'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Más tarde')),
         FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Responder ahora')),

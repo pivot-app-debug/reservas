@@ -12,7 +12,6 @@ import 'modelos.dart';
 import 'lista_lugares.dart';
 import 'nuevo_lugar_screen.dart';
 import 'selector_fechas.dart';
-import '../core/config_liga.dart';
 import 'social/crear_social_screen.dart';
 import 'tipos_evento.dart';
 import '../core/deporte.dart';
@@ -83,7 +82,11 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
   TimeOfDay? _fin;
   bool _guardando = false;
 
-  List<String> get _categorias => ConfigLiga.de(widget.repo.sesion).tiposEvento(kTiposEventoBase);
+  // Ya no se crean tipos propios (Victor, 2026-12-07): sin Personalizado.
+  List<String> get _categorias => [
+    for (final t in kTiposEventoBase)
+      if (t != 'Otro') t,
+  ];
   static const _diasCortos = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
   static const _diasPlural = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados', 'domingos'];
 
