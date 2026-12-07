@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../coach/coach_screen.dart';
-import '../ajustes/herramientas_liga.dart';
 import '../liga/directorio_screen.dart';
 import '../core/sincroniza.dart';
 
@@ -10,17 +8,11 @@ import '../ajustes/componentes.dart';
 import '../core/config_liga.dart';
 import '../core/zonas_horarias.dart';
 import '../core/paises.dart';
-import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import '../core/vidrio.dart';
-import '../finanzas/tesoreria_screen.dart';
 import 'buscador_liga.dart';
-import '../finanzas/tesoreria_repo.dart';
-import '../finanzas/cobros_screen.dart';
 import 'reglas_liga_screen.dart';
 import 'editores_liga.dart';
-import 'archivadas_screen.dart';
-import 'avisos_screen.dart';
 import '../equipo/equipo_repo.dart';
 import 'salud_liga_screen.dart';
 import 'categorias_screen.dart';
@@ -79,75 +71,8 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
     super.dispose();
   }
 
-  /// Buscador: lleva al ajuste (abriendo la subsección si hace falta) y lo
-  /// hace parpadear.
-  Future<void> _buscar() async {
-    final e = await Navigator.of(context).push<EntradaAjuste>(
-      MaterialPageRoute(
-        builder: (_) => BuscadorLigaScreen(
-          tesoreria: sesion.tieneArea('finanzas') && FuncionesLiga.finanzas(sesion),
-          donde: 'la liga',
-          // También los ajustes de cada equipo (QA 2026-11-26).
-          entradas: [
-            ...entradasLiga,
-            ...entradasEquipos([for (final t in _equipos ?? const <Map<String, dynamic>>[]) '${t['nombre']}']),
-          ],
-        ),
-      ),
-    );
-    if (e == null || !mounted) return;
-    // Finanzas está en Ajustes → Herramientas de la liga (Victor, 2026-11-19).
-    if (e.id == 'tesoreria') {
-      SubAjustes.abrir(context, TesoreriaScreen(sesion: sesion));
-      return;
-    }
-    final dentro = e.dentro ?? '';
-    if (dentro.startsWith('equipo:')) {
-      SubAjustes.abrir(context, AjustesEquipoScreen(sesion: sesion, nombre: dentro.substring(7), buscar: e.id));
-      return;
-    }
-    switch (dentro) {
-      case 'liga':
-        SubAjustes.abrir(context, CategoriasScreen(sesion: sesion));
-      case 'coaches':
-        SubAjustes.abrir(context, CoachesScreen(sesion: sesion));
-      case 'avisos':
-        SubAjustes.abrir(context, AvisosScreen(sesion: sesion));
-      case 'archivadas':
-        SubAjustes.abrir(context, ArchivadasScreen(repo: EquipoRepo.de(sesion)));
-      case 'equipos':
-        // Sin pasar por la pantalla vieja de Equipos y puntos (Victor, 2026-11-16).
-        if (e.id == 'corte') {
-          editarCorteEquipos(context, sesion, null);
-        } else if (e.id == 'historial') {
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => HistorialAjustesScreen(sesion: sesion, grupo: 'equipos'),
-            ),
-          );
-        } else {
-          SubAjustes.abrir(context, CategoriasScreen(sesion: sesion, resaltar: e.id));
-        }
-      case 'tesoreria':
-        SubAjustes.abrir(context, TesoreriaScreen(sesion: sesion, resaltar: e.id));
-      case 'cobros':
-        SubAjustes.abrir(context, CobrosScreen(sesion: sesion, resaltar: e.id));
-      case 'reglas':
-        SubAjustes.abrir(context, ReglasLigaScreen(sesion: sesion));
-      case 'viajes':
-        SubAjustes.abrir(context, FondosViajeScreen(repo: _tesRepo));
-      case 'pivots':
-        SubAjustes.abrir(context, PivotsScreen(sesion: sesion));
-      default:
-        _resaltado.value = null;
-        _resaltado.value = e.id;
-    }
-  }
-
   // ─── Inicio de Mi Liga (Victor, 2026-11-14): Equipos, Tesorería, Pivots,
   // Reglas, Comunicación y Datos de la liga.
-  List<Map<String, dynamic>>? _equipos;
-  late final _tesRepo = TesoreriaRepo(sesion);
 
   @override
   void initState() {
@@ -156,34 +81,12 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
     // Tours guiados solo en Calendario (QA 2026-11-27).
   }
 
-  final _kLupa = GlobalKey(debugLabel: 'tour-liga-lupa');
-
-  Future<void> _cargarInicio() async {
-    EquipoRepo.de(sesion).cargar();
-    try {
-      final r = await sesion.api.get('getTiers', {'adminToken': sesion.adminToken});
-      if (mounted) {
-        setState(
-          () => _equipos = [
-            for (final t in (r['tiers'] as List? ?? const []))
-              if (t is Map<String, dynamic>) t,
-          ]..sort((a, b) => ((a['orden'] as num?) ?? 0).compareTo((b['orden'] as num?) ?? 0)),
-        );
-      }
-    } catch (_) {
-      if (mounted) setState(() => _equipos = const []);
-    }
-  }
+  Future<void> _cargarInicio() async => EquipoRepo.de(sesion).cargar();
 
   Future<void> _abrir(Widget w) async {
     await SubAjustes.abrir(context, w);
     if (mounted) _cargarInicio();
   }
-
-  Widget _titulo(BuildContext context, String t) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
-    child: Text(t, style: PivotEstilos.tituloSeccion(context.pivot)),
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -206,7 +109,6 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                   const Text('Ajustes', style: TextStyle(fontWeight: FontWeight.w700)),
                 ],
               ),
-              actions: [IconButton(key: _kLupa, tooltip: 'Buscar un ajuste', onPressed: _buscar, icon: const Icon(Icons.search_rounded))],
             ),
       body: ListenableBuilder(
         listenable: c,
@@ -220,29 +122,7 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (widget.embebida)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Material(
-                      key: _kLupa,
-                      color: context.pivot.tarjeta,
-                      borderRadius: BorderRadius.circular(PivotRadios.chip),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(PivotRadios.chip),
-                        onTap: _buscar,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          child: Row(
-                            children: [
-                              Icon(Icons.search_rounded, color: context.pivot.textoSecundario),
-                              const SizedBox(width: 10),
-                              Text('Buscar un ajuste, también de cada equipo', style: TextStyle(color: context.pivot.textoSecundario)),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                // Sin buscador (Victor, 2026-12-07): hay tan poco que no hace falta.
                 // Liga recién creada: lo que conviene hacer primero.
                 PrimerosPasos(
                   pasos: [
@@ -261,9 +141,8 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                 // Equipos y puntos, Reglas y Perfil de la liga pasaron a Liga ›
                 // «Más sobre la liga» (Victor, 2026-12-05).
                 // Finanzas y Progreso se prenden o apagan en Perfil de la liga (Victor, 2026-12-05).
-                _titulo(context, 'DATOS DE LA LIGA'),
+                // Sin título ni texto de abajo (Victor, 2026-12-07): hay pocas filas.
                 GrupoAjustes(
-                  pie: 'El país define el prefijo de teléfono y los números de emergencia. La zona horaria se aplicará a los horarios cuando la app admita varias ligas; por ahora todo usa la hora de Ecuador.',
                   filas: [
                     Resaltable(
                       id: 'salud',

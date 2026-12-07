@@ -50,12 +50,16 @@ class _AjustesScreenState extends State<AjustesScreen> {
   Sesion get sesion => widget.sesion;
   EventosRepo get eventos => widget.eventos;
   final _scroll = ScrollController();
-  String? _reglaPrestamo;
+  // Se recuerda la última regla de préstamo: la tarjeta de equipamiento sale
+  // apenas se abre Mi perfil, sin esperar (Victor, 2026-12-07).
+  static String? _reglaCache;
+  String? _reglaPrestamo = _reglaCache;
 
   void _cargarEquipamiento() {
     final inv = InventarioRepo(sesion);
     inv.cargar().then((_) {
-      if (mounted) setState(() => _reglaPrestamo = inv.reglaPrestamo);
+      _reglaCache = inv.reglaPrestamo;
+      if (mounted && _reglaPrestamo != _reglaCache) setState(() => _reglaPrestamo = _reglaCache);
     }, onError: (_) {});
   }
 
@@ -183,14 +187,18 @@ class _AjustesScreenState extends State<AjustesScreen> {
               BannerAvisos(api: sesion.api),
               // Tu equipamiento y Solicitar equipamiento de emergencia, arriba
               // de todo en Mi perfil (Victor, 2026-12-06; antes en Liga).
-              if (conFicha && _reglaPrestamo != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: TuEquipamiento(
-                    sesion: sesion,
-                    regla: _reglaPrestamo!,
-                    alPedir: () => SubAjustes.abrir(context, InventarioScreen(sesion: sesion, pedirAlAbrir: true)),
-                  ),
+              if (conFicha)
+                AnimatedSize(
+                  duration: Movimiento.medio,
+                  curve: Movimiento.curva,
+                  alignment: Alignment.topCenter,
+                  child: _reglaPrestamo == null
+                      ? const SizedBox(width: double.infinity)
+                      : TuEquipamiento(
+                          sesion: sesion,
+                          regla: _reglaPrestamo!,
+                          alPedir: () => SubAjustes.abrir(context, InventarioScreen(sesion: sesion, pedirAlAbrir: true)),
+                        ),
                 ),
               if (conFicha) MiPerfilEditable(sesion: sesion),
               // Lo que llevas como entrenadorx este mes (Victor, 2026-11-27: antes en Entreno).

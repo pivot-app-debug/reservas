@@ -1072,7 +1072,8 @@ class TuEquipamiento extends StatelessWidget {
     final propio = tieneEquipoPropio(d);
     final emergencia = propio && regla != 'no';
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      // Más pegada a lo de abajo (Victor, 2026-12-07).
+      padding: const EdgeInsets.only(bottom: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
