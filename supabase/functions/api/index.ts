@@ -5145,6 +5145,10 @@ async function miCasoEquipo(params: Record<string, any>): Promise<Record<string,
     supabase.from('log_asistencias').select('fecha_entrenamiento').eq('nombre_usuario', yo).eq('origen', 'Externa').gte('fecha_entrenamiento', desde),
     supabase.from('puntos_mensuales').select('puntos_tareas, puntos_total').eq('nombre_usuario', yo).eq('anio', y).eq('mes', mo).maybeSingle(),
   ]);
+  // Puntos de tareas que se podían sumar este mes (para el mínimo ajustado).
+  const { data: tps } = await supabase.from('tareas').select('puntos, fecha_vencimiento, fecha_archivado').lt('created_at', new Date().toISOString())
+    .or(`fecha_vencimiento.is.null,fecha_vencimiento.gte.${desde}`);
+  const puntosHubo = (tps ?? []).filter((t: any) => !t.fecha_archivado || String(t.fecha_archivado).slice(0, 10) >= desde).reduce((a: number, t: any) => a + (Number(t.puntos) || 0), 0);
   const u = yo.trim().toUpperCase();
   const de = (x: string | null) => String(x ?? '').split(',').map((n) => n.trim().toUpperCase()).filter(Boolean);
   const fechas = new Set((evs ?? []).map((e: any) => String(e.fecha).slice(0, 10)));
@@ -5153,7 +5157,7 @@ async function miCasoEquipo(params: Record<string, any>): Promise<Record<string,
   const congela = (r.estados ?? {})[String(fila?.estado_miembro ?? '')]?.congela === true;
   return {
     exito: true, equipo: fila?.categoria ?? '', personal: !!fila?.personal_liga, congela, estado: fila?.estado_miembro ?? '',
-    clases: mias, clasesHubo: fechas.size, tareas: Number(pm?.puntos_tareas) || 0, puntos: Number(pm?.puntos_total) || 0,
+    clases: mias, clasesHubo: fechas.size, tareas: Number(pm?.puntos_tareas) || 0, puntos: Number(pm?.puntos_total) || 0, puntosHubo,
     riesgoHasta: fila?.tier_riesgo_hasta ?? null,
   };
 }
@@ -5291,6 +5295,8 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
       const g = Number(t.meses_gracia_demotion) || 0;
       return `Para estar en ${t.nombre} hay que ${pide || 'cumplir lo que pide el equipo'}. ${g ? `Quien no cumple tiene ${g === 1 ? '1 mes' : `${g} meses`} para ponerse al día sin que lo cambien de equipo; si en ese tiempo tampoco cumple, pasa a ${def?.nombre ?? 'otro equipo'}.` : `Quien no cumple pasa a ${def?.nombre ?? 'otro equipo'}.`}`;
     });
+    // Mínimo según lo que hubo (Victor, 2026-12-07).
+    eqT.regla.push('Si en el mes se cancelan clases o no hay tareas suficientes, el mínimo baja a lo que hubo; si no hubo nada, esa parte no cuenta.');
     eqT.regla.push(corte.modo === 'auto' && corte.autoAprobar
       ? `Los cambios se revisan el ${corte.dia} de cada mes y se aplican solos.`
       : `Los cambios se revisan el ${corte.dia} de cada mes: Pivot los propone y un Pivot los aprueba. Nada cambia solo.`);

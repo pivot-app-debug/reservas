@@ -402,6 +402,40 @@ async function _manejar(req: Request): Promise<Response> {
       return n;
     }
 
+    // Lo que de verdad se pudo hacer en el período (Victor, 2026-12-07): si se
+    // cancelan clases o no se publican tareas, el mínimo baja a lo que hubo;
+    // si no hubo nada, esa parte no cuenta. Para quien no viene igual queda
+    // el tiempo para ponerse al día del equipo.
+    const { data: tareasPeriodo } = await supabase.from('tareas')
+      .select('puntos, created_at, fecha_vencimiento, fecha_archivado')
+      .lt('created_at', new Date().toISOString())
+      .gte('created_at', new Date(inicioFetch.getTime() - 120 * DIA_MS).toISOString());
+    function clasesQueHubo(tier: any): number {
+      const { tipos } = reglaClase(String(tier.nombre ?? ''));
+      const p = periodoTier(tier);
+      const fechas = new Set<string>();
+      for (const fila of asistData ?? []) {
+        if (!fila.fecha || fila.fecha < p.desde || fila.fecha >= p.hasta) continue;
+        if (tipos && !tipos.includes(String(fila.tipo_evento || 'Entrenamiento'))) continue;
+        fechas.add(String(fila.fecha).slice(0, 10) + '|' + String(fila.tipo_evento ?? ''));
+      }
+      return fechas.size;
+    }
+    function puntosQueHubo(tier: any): number | null {
+      // Con "todos los puntos" (asistencia incluida) no se ajusta.
+      if ((tier.puntos_fuente ?? 'tareas') !== 'tareas') return null;
+      const p = periodoTier(tier);
+      let n = 0;
+      for (const t of tareasPeriodo ?? []) {
+        const creada = String(t.created_at ?? '').slice(0, 10);
+        if (!creada || creada >= p.hasta) continue;
+        if (t.fecha_vencimiento && String(t.fecha_vencimiento) < p.desde) continue;
+        if (t.fecha_archivado && String(t.fecha_archivado).slice(0, 10) < p.desde) continue;
+        n += Number(t.puntos) || 0;
+      }
+      return n;
+    }
+
     // Solo puntos de tareas (por defecto, Victor 2026-11-13) o todos.
     function sumarPuntos(username: string, tier: any): number {
       const p = periodoTier(tier);
@@ -455,9 +489,16 @@ async function _manejar(req: Request): Promise<Response> {
     function evaluarCumpleTier(username: string, tier: any): boolean {
       const clases = contarClases(username, tier);
       const puntos = sumarPuntos(username, tier);
-      const cumpleClases = clases >= (Number(tier.min_clases) || 0);
-      const cumplePuntos = puntos >= (Number(tier.min_puntos) || 0);
-      const cumple = tier.logica === 'Y' ? (cumpleClases && cumplePuntos) : (cumpleClases || cumplePuntos);
+      // Mínimos según lo que hubo (Victor, 2026-12-07); una parte sin nada
+      // que hacer en el período no cuenta.
+      const minC0 = Number(tier.min_clases) || 0, minP0 = Number(tier.min_puntos) || 0;
+      const hubo = minC0 > 0 ? clasesQueHubo(tier) : 0;
+      const dispo = minP0 > 0 ? puntosQueHubo(tier) : null;
+      const minC = Math.min(minC0, hubo), minP = dispo == null ? minP0 : Math.min(minP0, dispo);
+      const partes: boolean[] = [];
+      if (minC0 > 0 && minC > 0) partes.push(clases >= minC);
+      if (minP0 > 0 && minP > 0) partes.push(puntos >= minP);
+      const cumple = !partes.length || (tier.logica === 'Y' ? partes.every(Boolean) : partes.some(Boolean));
       if (!cumple) return false;
       let req: any = tier.requisitos;
       if (typeof req === 'string') { try { req = JSON.parse(req); } catch { req = {}; } }

@@ -1102,11 +1102,22 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     final pts = r.fuente == 'todos' ? n(mc['puntos']) : n(mc['tareas']);
     String cl(int x) => '$x ${x == 1 ? 'clase' : 'clases'}';
     final queP = r.fuente == 'todos' ? 'puntos' : 'puntos por tareas';
-    final vas = 'Este mes vas ${cl(clases)} y $pts $queP.${hubo == 0 ? ' Aún no ha habido clases este mes.' : ''}';
-    final okC = r.clases <= 0 || clases >= r.clases, okP = r.puntos <= 0 || pts >= r.puntos;
-    final pide = [if (r.clases > 0) 'c', if (r.puntos > 0) 'p'];
-    final cumple = pide.isEmpty || (r.logica == 'Y' ? okC && okP : (r.clases > 0 && okC) || (r.puntos > 0 && okP));
-    final faltan = [if (!okC) cl(r.clases - clases), if (!okP) '${r.puntos - pts} $queP'].join(r.logica == 'Y' ? ' y ' : ' o ');
+    var vas = 'Este mes vas ${cl(clases)} y $pts $queP.${hubo == 0 ? ' Aún no ha habido clases este mes.' : ''}';
+    // Mínimos según lo que hubo este mes (Victor, 2026-12-07): si se cancelan
+    // clases o no hay tareas, baja; si no hubo nada, esa parte no cuenta.
+    final dispo = r.fuente == 'todos' ? null : (mc['puntosHubo'] as num?)?.toInt();
+    final minC = r.clases <= 0 ? 0 : (hubo < r.clases ? hubo : r.clases);
+    final minP = r.puntos <= 0 ? 0 : (dispo != null && dispo < r.puntos ? dispo : r.puntos);
+    final okC = clases >= minC, okP = pts >= minP;
+    final partes = [if (minC > 0) okC, if (minP > 0) okP];
+    final cumple = partes.isEmpty || (r.logica == 'Y' ? partes.every((x) => x) : partes.any((x) => x));
+    final ajuste = [
+      if (r.clases > 0 && hubo < r.clases && hubo > 0) 'Como este mes solo ha habido ${cl(hubo)}, por ahora con ${cl(hubo)} cumples.',
+      if (r.puntos > 0 && dispo != null && dispo < r.puntos)
+        dispo == 0 ? 'No ha habido tareas, así que los puntos no cuentan.' : 'Solo ha habido tareas por $dispo puntos, así que con eso cumples.',
+    ].join(' ');
+    final faltan = [if (minC > 0 && !okC) cl(minC - clases), if (minP > 0 && !okP) '${minP - pts} $queP'].join(r.logica == 'Y' ? ' y ' : ' o ');
+    vas = ajuste.isEmpty ? vas : '$vas $ajuste';
     if (subir) {
       return cumple ? '$vas Si sigues así, este mes cuenta para subir a $_nombre.' : '$vas Te faltan $faltan para que este mes cuente para subir a $_nombre.';
     }
