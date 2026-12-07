@@ -265,6 +265,24 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     }
   }
 
+  /// Ordenar dentro de un subgrupo: se ve al instante y se guarda por detrás.
+  Future<void> _ordenar(List<Map<String, dynamic>> habs, int de, int a) async {
+    if (a == de) return;
+    final nuevo = [...habs];
+    nuevo.insert(a, nuevo.removeAt(de));
+    final l = _l;
+    if (l != null) {
+      // Se reemplazan en los mismos lugares de la lista completa.
+      final lugares = [for (final (i, h) in l.indexed) if (habs.contains(h)) i];
+      final copia = [...l];
+      for (final (k, i) in lugares.indexed) {
+        copia[i] = nuevo[k];
+      }
+      setState(() => _l = copia);
+    }
+    await _hacer({'accion': 'ordenHabilidades', 'ids': jsonEncode([for (final h in nuevo) h['id']])});
+  }
+
   /// Campo para escribir sin botones: Enter guarda, salir guarda o cierra.
   Widget _campoRapido(String pista) => Padding(
     padding: const EdgeInsets.only(top: 4, bottom: 6),
@@ -281,7 +299,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   );
 
   // Mismo botón que Crear una prueba (Victor, 2026-12-06).
-  Widget _botonAnadir(String texto, VoidCallback f) => BotonCrear(texto: texto, alTocar: f);
+  Widget _botonAnadir(String texto, VoidCallback f, {bool sinBorde = false}) => BotonCrear(texto: texto, alTocar: f, sinBorde: sinBorde);
 
   Future<String?> _pedirNombre(String titulo, String actual) async {
     final c = TextEditingController(text: actual);
@@ -400,7 +418,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     }
 
     final niveles = NivelesCoach.lista;
-    Widget habilidad(Map<String, dynamic> h) {
+    Widget habilidad(Map<String, dynamic> h, int indice) {
       final fila = Padding(
         padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 2),
         child: Row(
@@ -408,12 +426,21 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
             Expanded(
               child: Text('${h['nombre']}', style: TextStyle(fontSize: 15, color: p.texto)),
             ),
-            Icon(Icons.drag_indicator_rounded, size: 18, color: p.textoSecundario.withValues(alpha: 0.6)),
+            // Desde los puntitos se ordena dentro del subgrupo: las demás se
+            // corren mientras arrastras (Victor, 2026-12-07).
+            ReorderableDragStartListener(
+              index: indice,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Icon(Icons.drag_indicator_rounded, size: 20, color: p.textoSecundario),
+              ),
+            ),
           ],
         ),
       );
       // Mantener presionada para arrastrarla a otro subgrupo (Victor, 2026-12-05).
       return LongPressDraggable<Map<String, dynamic>>(
+        key: ValueKey('hab-${h['id']}'),
         data: h,
         feedback: Material(
           color: p.tarjeta,
@@ -462,7 +489,19 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                   ),
                 ],
               ),
-              for (final h in habs) habilidad(h),
+              ReorderableListView(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                buildDefaultDragHandles: false,
+                proxyDecorator: (hijo, _, _) => Material(
+                  color: p.tarjeta,
+                  elevation: 6,
+                  borderRadius: BorderRadius.circular(PivotRadios.chip),
+                  child: hijo,
+                ),
+                onReorderItem: (de, a) => _ordenar(habs, de, a),
+                children: [for (final (i, h) in habs.indexed) habilidad(h, i)],
+              ),
               AnimatedSize(
                 duration: Movimiento.corto,
                 curve: Movimiento.curva,
@@ -578,7 +617,8 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                 borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                 child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4), child: _campoRapido('Nombre del grupo')),
               )
-            : _botonAnadir('Añadir grupo', () => _escribir('nivel')),
+            // Añadir grupo sin borde blanco (Victor, 2026-12-07); el de subgrupo queda igual.
+            : _botonAnadir('Añadir grupo', () => _escribir('nivel'), sinBorde: true),
       ),
     ]);
   }

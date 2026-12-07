@@ -571,7 +571,10 @@ class _CoachScreenState extends State<CoachScreen> {
   /// resumen (cuántas, en qué grupos) que abre la lista, sin un ícono por
   /// habilidad, y la explicación desplegable.
   List<Widget> _habilidades(BuildContext context) {
-    if (_puedeGestionarHabilidades) HabilidadesEnLinea.precargar(s);
+    if (_puedeGestionarHabilidades) {
+      HabilidadesEnLinea.precargar(s);
+      _PruebasCoachState.precargar(s);
+    }
     return [
       // Los grupos y sus habilidades aquí mismo, sin subsección (Victor, 2026-12-06).
       if (_puedeGestionarHabilidades) HabilidadesEnLinea(sesion: s) else ..._habilidadesResumen(context),
@@ -1319,7 +1322,7 @@ class _PlanEnEventoState extends State<PlanEnEvento> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: OutlinedButton.icon(onPressed: _armar, icon: const Icon(Icons.assignment_outlined), label: const Text('Armar el plan')),
+                  child: OutlinedButton.icon(onPressed: _armar, icon: const Icon(Icons.assignment_outlined), label: const Text('Armar plan')),
                 ),
               )
             : const SizedBox(width: double.infinity),
@@ -2542,7 +2545,17 @@ class _PruebasCoach extends StatefulWidget {
 }
 
 class _PruebasCoachState extends State<_PruebasCoach> {
-  List<Map<String, dynamic>>? _l;
+  // Precargadas: al abrir el desplegable ya están, sin esqueleto (Victor, 2026-12-07).
+  static List<Map<String, dynamic>>? _cache;
+  static Future<void>? _cargando;
+  List<Map<String, dynamic>>? _l = _cache;
+
+  static Future<void> precargar(Sesion s) => _cargando ??= () async {
+    try {
+      final r = await s.api.post('coachPruebas', {'accion': 'listar'});
+      if (r['exito'] != false) _cache = [for (final x in (r['pruebas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+    } catch (_) {}
+  }();
 
   @override
   void initState() {
@@ -2555,7 +2568,8 @@ class _PruebasCoachState extends State<_PruebasCoach> {
     try {
       final r = await widget.sesion.api.post('coachPruebas', q);
       if (r['exito'] == false) throw ApiException('${r['error']}');
-      if (mounted) setState(() => _l = [for (final x in (r['pruebas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)]);
+      _cache = [for (final x in (r['pruebas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+      if (mounted) setState(() => _l = _cache);
       if (q['accion'] != 'listar') widget.alCambiar?.call();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorCoach(e))));

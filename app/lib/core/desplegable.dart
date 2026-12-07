@@ -92,10 +92,12 @@ class _SeccionDesplegableState extends State<SeccionDesplegable> {
           AnimatedContainer(
             duration: Movimiento.largo,
             curve: Movimiento.curva,
+            // Abierta, con el tono suave de la marca: así el título no se
+            // confunde con las tarjetas de adentro (Victor, 2026-12-07).
             decoration: BoxDecoration(
-              color: _abierta ? p.tarjeta : p.fondo,
+              color: _abierta ? p.suave : p.fondo,
               borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-              border: Border.all(color: _abierta ? p.tarjeta : p.suave),
+              border: Border.all(color: p.suave),
             ),
             child: Material(
               type: MaterialType.transparency,
@@ -111,7 +113,7 @@ class _SeccionDesplegableState extends State<SeccionDesplegable> {
                         AnimatedDefaultTextStyle(
                           duration: Movimiento.largo,
                           style: Theme.of(context).textTheme.titleMedium!
-                              .copyWith(fontSize: 16, fontWeight: FontWeight.w800, color: _abierta ? p.texto : p.textoSecundario),
+                              .copyWith(fontSize: 16, fontWeight: FontWeight.w800, color: _abierta ? p.sobreSuave : p.textoSecundario),
                           child: Text(widget.titulo),
                         ),
                         if (widget.cantidad != null) ...[

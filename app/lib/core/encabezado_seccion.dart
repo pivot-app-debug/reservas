@@ -102,14 +102,19 @@ class TarjetaCrear extends StatelessWidget {
 /// (Victor, 2026-12-06): el mismo en Cursos, Pruebas, Habilidades y Planes.
 /// Si la sección está vacía, va TarjetaCrear.
 class BotonCrear extends StatelessWidget {
-  const BotonCrear({super.key, required this.texto, required this.alTocar});
+  const BotonCrear({super.key, required this.texto, required this.alTocar, this.sinBorde = false});
   final String texto;
   final VoidCallback? alTocar;
+
+  /// Sin el borde, sobre fondos donde se ve de más (Victor, 2026-12-07).
+  final bool sinBorde;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 10),
-    child: OutlinedButton.icon(onPressed: alTocar, icon: const Icon(Icons.add_rounded), label: Text(texto)),
+    child: sinBorde
+        ? TextButton.icon(onPressed: alTocar, icon: const Icon(Icons.add_rounded), label: Text(texto))
+        : OutlinedButton.icon(onPressed: alTocar, icon: const Icon(Icons.add_rounded), label: Text(texto)),
   );
 }
 

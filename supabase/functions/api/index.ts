@@ -7548,6 +7548,18 @@ async function coachGuardar(params: Record<string, any>): Promise<Record<string,
       const { data: mx } = await supabase.from('coach_habilidades').select('orden').order('orden', { ascending: false }).limit(1).maybeSingle();
       await supabase.from('coach_habilidades').insert({ ...fila, orden: (ult?.orden ?? (mx?.orden ?? 0) + 10) + 1 });
     }
+  } else if (accion === 'ordenHabilidades') {
+    // Orden dentro de un subgrupo, arrastrando (Victor, 2026-12-07). La app
+    // agrupa por subgrupo, así que basta con numerarlas seguidas desde la
+    // menor que ya tenían.
+    let ids: string[] = [];
+    try { ids = (JSON.parse(String(params.ids ?? '[]')) as unknown[]).map(String).slice(0, 200); } catch { ids = []; }
+    if (!ids.length) return { exito: false, error: 'Falta el orden.' };
+    const { data: filas } = await supabase.from('coach_habilidades').select('id, orden').in('id', ids);
+    const base = Math.min(...(filas ?? []).map((x: any) => Number(x.orden) || 0));
+    for (let i = 0; i < ids.length; i++) {
+      await supabase.from('coach_habilidades').update({ orden: (Number.isFinite(base) ? base : 0) + i }).eq('id', ids[i]);
+    }
   } else {
     return { exito: false, error: 'Acción desconocida.' };
   }
