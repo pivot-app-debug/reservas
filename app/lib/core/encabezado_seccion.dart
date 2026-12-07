@@ -111,9 +111,15 @@ class BotonCrear extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 10),
+    // Sin borde va pegado a lo de arriba, con el mismo aire arriba y abajo.
+    padding: EdgeInsets.only(top: sinBorde ? 0 : 10),
     child: sinBorde
-        ? TextButton.icon(onPressed: alTocar, icon: const Icon(Icons.add_rounded), label: Text(texto))
+        ? TextButton.icon(
+            style: TextButton.styleFrom(minimumSize: const Size(0, 40), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+            onPressed: alTocar,
+            icon: const Icon(Icons.add_rounded),
+            label: Text(texto),
+          )
         : OutlinedButton.icon(onPressed: alTocar, icon: const Icon(Icons.add_rounded), label: Text(texto)),
   );
 }

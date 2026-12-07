@@ -262,22 +262,25 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
           },
         ),
         // En una fila que se desliza (Victor, 2026-12-07): no ocupa alto.
+        // Bordes difuminados: los botones se desvanecen en vez de cortarse (Victor, 2026-12-07).
         SizedBox(
           height: 48,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: rapidos.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (_, k) {
-              final (t, i, f) = rapidos[k];
-              return Center(
-                child: ActionChip(
-                  avatar: Icon(i, size: 18, color: p.marcaTexto),
-                  label: Text(t),
-                  onPressed: f,
-                ),
-              );
-            },
+          child: BordesDifuminados(
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: rapidos.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (_, k) {
+                final (t, i, f) = rapidos[k];
+                return Center(
+                  child: ActionChip(
+                    avatar: Icon(i, size: 18, color: p.marcaTexto),
+                    label: Text(t),
+                    onPressed: f,
+                  ),
+                );
+              },
+            ),
           ),
         ),
         const SizedBox(height: 14),

@@ -723,6 +723,25 @@ class _AmigoSecretoTarjetaState extends State<AmigoSecretoTarjeta> {
           ),
         );
     }
+    // Participar o no, a la vista (Victor, 2026-12-07): antes solo se elegía
+    // al marcar Asistiré o con el lápiz, y no se encontraba.
+    if (e.asiste && e.inscripcionAbierta && !e.sorteado) {
+      contenido.add(
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(
+            'Participo del amigo secreto',
+            style: TextStyle(color: p.texto, fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(e.participaAmigo ? 'Entras al sorteo.' : 'No entras al sorteo; igual vienes a la fiesta.'),
+          value: e.participaAmigo,
+          onChanged: (v) async {
+            await widget.repo.participar(amigo: v);
+            widget.alCambiar();
+          },
+        ),
+      );
+    }
     contenido.add(const SizedBox(height: 12));
     final fuera = estado == 'fuera' || (e.asiste && !e.participaAmigo);
     contenido.add(
@@ -3205,6 +3224,59 @@ class PreguntasRecibidasTarjeta extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Arriba de todo en la fiesta (Victor, 2026-12-07): ¿participas del amigo
+/// secreto? Sale a quien va y aún no respondió, hasta el sorteo.
+class PreguntaAmigoTarjeta extends StatelessWidget {
+  const PreguntaAmigoTarjeta({super.key, required this.repo, required this.estado, required this.alCambiar});
+  final SocialRepo repo;
+  final EstadoSocial estado;
+  final VoidCallback alCambiar;
+
+  static bool aplica(EstadoSocial e) => e.modulo('amigoSecreto') && e.asiste && e.inscripcionAbierta && !e.sorteado && !e.respondioParticipa;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    Future<void> responder(bool si) async {
+      await repo.participar(amigo: si);
+      alCambiar();
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+      decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.redeem_rounded, color: p.marcaTexto),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  '¿Participas del amigo secreto?',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.sobreSuave),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text('Si no participas, igual vienes a la fiesta. Lo puedes cambiar hasta el sorteo.', style: TextStyle(color: p.sobreSuave)),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(onPressed: () => responder(false), child: const Text('Esta vez no')),
+              const SizedBox(width: 8),
+              FilledButton(onPressed: () => responder(true), child: const Text('Sí, participo')),
+            ],
+          ),
+        ],
       ),
     );
   }

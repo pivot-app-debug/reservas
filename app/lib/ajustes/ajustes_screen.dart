@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../equipo/inventario_modelos.dart' show InventarioRepo;
-import '../equipo/inventario_screen.dart' show InventarioScreen, TuEquipamiento;
+import '../equipo/inventario_screen.dart' show InventarioScreen, TuEquipamiento, LoQueTienesDeLaLiga;
 
 import 'package:image_picker/image_picker.dart';
 
@@ -56,11 +55,11 @@ class _AjustesScreenState extends State<AjustesScreen> {
   String? _reglaPrestamo = _reglaCache;
 
   void _cargarEquipamiento() {
-    final inv = InventarioRepo(sesion);
-    inv.cargar().then((_) {
+    LoQueTienesDeLaLiga.cargar(sesion, forzar: true).then((inv) {
+      if (inv == null) return;
       _reglaCache = inv.reglaPrestamo;
       if (mounted && _reglaPrestamo != _reglaCache) setState(() => _reglaPrestamo = _reglaCache);
-    }, onError: (_) {});
+    });
   }
 
   void _subir() {
@@ -192,12 +191,25 @@ class _AjustesScreenState extends State<AjustesScreen> {
                   duration: Movimiento.medio,
                   curve: Movimiento.curva,
                   alignment: Alignment.topCenter,
+                  // Sección Equipamiento (Victor, 2026-12-07): tu equipamiento o
+                  // la roja de emergencia, y lo que tienes de la liga para
+                  // saber si toca devolver algo.
                   child: _reglaPrestamo == null
                       ? const SizedBox(width: double.infinity)
-                      : TuEquipamiento(
-                          sesion: sesion,
-                          regla: _reglaPrestamo!,
-                          alPedir: () => SubAjustes.abrir(context, InventarioScreen(sesion: sesion, pedirAlAbrir: true)),
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+                              child: Text('EQUIPAMIENTO', style: PivotEstilos.tituloSeccion(context.pivot)),
+                            ),
+                            TuEquipamiento(
+                              sesion: sesion,
+                              regla: _reglaPrestamo!,
+                              alPedir: () => SubAjustes.abrir(context, InventarioScreen(sesion: sesion, pedirAlAbrir: true)),
+                            ),
+                            LoQueTienesDeLaLiga(sesion: sesion),
+                          ],
                         ),
                 ),
               if (conFicha) MiPerfilEditable(sesion: sesion),

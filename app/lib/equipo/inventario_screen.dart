@@ -24,6 +24,7 @@ import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../pivots/categorias_screen.dart' show elegirYSubirLogo;
 import '../core/movimiento.dart';
+import '../core/encabezado_seccion.dart' show EncabezadoSeccion;
 
 /// Inventario del equipo (Victor, 2026-11-13): listas personalizables
 /// (con tallas, sets de piezas, unidades o insumos), quién tiene qué
@@ -1425,6 +1426,139 @@ class _ReglasPrestamoScreenState extends State<ReglasPrestamoScreen> {
         ),
         floatingActionButton: FloatingActionButton(tooltip: 'Nueva regla', onPressed: reglas == null ? null : _editar, child: const Icon(Icons.add_rounded)),
       ),
+    );
+  }
+}
+
+/// Lo que tienes de la liga (Victor, 2026-12-07): conos, botas, protecciones…
+/// En Mi perfil, todo lo que tienes; en Novedades, solo lo que toca devolver
+/// o lo que la liga te pregunta si ya devolviste.
+class LoQueTienesDeLaLiga extends StatefulWidget {
+  const LoQueTienesDeLaLiga({super.key, required this.sesion, this.soloAvisos = false});
+  final Sesion sesion;
+  final bool soloAvisos;
+
+  static InventarioRepo? _repo;
+  static Future<void>? _cargando;
+
+  /// Carga una vez para todas las pantallas; [forzar] vuelve a pedirlo.
+  static Future<InventarioRepo?> cargar(Sesion s, {bool forzar = false}) async {
+    if (forzar) _cargando = null;
+    final repo = _repo ?? InventarioRepo(s);
+    try {
+      await (_cargando ??= repo.cargar());
+      _repo = repo;
+    } catch (_) {
+      _cargando = null;
+    }
+    return _repo;
+  }
+
+  @override
+  State<LoQueTienesDeLaLiga> createState() => _LoQueTienesDeLaLigaState();
+}
+
+class _LoQueTienesDeLaLigaState extends State<LoQueTienesDeLaLiga> {
+  InventarioRepo? _repo = LoQueTienesDeLaLiga._repo;
+  bool _guardando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    LoQueTienesDeLaLiga.cargar(widget.sesion, forzar: _repo != null).then((r) {
+      if (mounted) setState(() => _repo = r);
+    });
+  }
+
+  bool _vencido(Prestamo pr) {
+    final h = pr.hasta;
+    return pr.plazo == 'dia' || (h != null && !h.isAfter(Fechas.hoy()));
+  }
+
+  String _plazo(Prestamo pr) {
+    if (pr.preguntarme) return '¿Ya lo devolviste?';
+    if (pr.permanente) return 'Lo tienes mientras lo necesites.';
+    if (pr.plazo == 'dia') return 'Devuélvelo al terminar el entrenamiento.';
+    final h = pr.hasta;
+    if (h == null) return 'Devuélvelo cuando ya no lo uses.';
+    return h.isAfter(Fechas.hoy()) ? 'Devuélvelo hasta el ${Fechas.corta(h)}.' : 'Toca devolverlo: era hasta el ${Fechas.corta(h)}.';
+  }
+
+  Future<void> _responder(Prestamo pr, bool devuelto) async {
+    final repo = _repo;
+    if (repo == null || _guardando) return;
+    setState(() => _guardando = true);
+    try {
+      await repo.responder(pr, devuelto: devuelto);
+      await LoQueTienesDeLaLiga.cargar(widget.sesion, forzar: true);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(devuelto ? 'Gracias, se avisó a los Pivots' : 'Te lo recordamos en 7 días')));
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      if (mounted) setState(() => _guardando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final todos = (_repo?.prestamos ?? const <Prestamo>[]).where((x) => x.mio && x.activo).toList();
+    final l = widget.soloAvisos ? todos.where((x) => x.preguntarme || (!x.permanente && _vencido(x))).toList() : todos;
+    return AnimatedSize(
+      duration: Movimiento.medio,
+      curve: Movimiento.curva,
+      alignment: Alignment.topCenter,
+      child: l.isEmpty
+          ? const SizedBox(width: double.infinity)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (widget.soloAvisos)
+                  const EncabezadoSeccion(titulo: 'Para devolver a la liga', icono: Icons.assignment_return_outlined)
+                else
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
+                    child: Text('LO QUE TIENES DE LA LIGA', style: PivotEstilos.tituloSeccion(p)),
+                  ),
+                for (final pr in l)
+                  Card(
+                    margin: const EdgeInsets.only(top: 8),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ListTile(
+                            leading: Icon(iconoInventario(pr.icono), color: p.marcaTexto),
+                            title: Text(
+                              pr.texto,
+                              style: TextStyle(fontWeight: FontWeight.w600, color: p.texto),
+                            ),
+                            subtitle: Text(_plazo(pr), style: TextStyle(color: _vencido(pr) && !pr.permanente ? p.marcaTexto : p.textoSecundario)),
+                            trailing: pr.preguntarme ? null : Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+                            onTap: pr.preguntarme ? null : () => SubAjustes.abrir<void>(context, InventarioScreen(sesion: widget.sesion)),
+                          ),
+                          if (pr.preguntarme)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  TextButton(onPressed: _guardando ? null : () => _responder(pr, false), child: const Text('Aún no')),
+                                  const SizedBox(width: 8),
+                                  FilledButton(onPressed: _guardando ? null : () => _responder(pr, true), child: const Text('Ya lo devolví')),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+              ],
+            ),
     );
   }
 }

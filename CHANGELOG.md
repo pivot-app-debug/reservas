@@ -2,6 +2,12 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-07 (mañana)
+- Reglas › Equipos, Tu caso: en ¿Qué pide para seguir? (y en ¿Cómo se sube? para quien está en el equipo de abajo) dice cuántas clases y puntos llevas este mes, cuántas te faltan y si así sigues o dejarías de estar en el equipo; si aún no hubo clases, lo dice. Acción nueva `miCasoEquipo` (cuenta como el cambio de equipo: eventos pasados no cancelados más externas; puntos de `puntos_mensuales`).
+- Mi perfil: sección Equipamiento con tu equipamiento (o la roja de emergencia) y Lo que tienes de la liga (`LoQueTienesDeLaLiga`, con plazo y si toca devolverlo). En Novedades, Para devolver a la liga con lo vencido y el ¿Ya lo devolviste?.
+- Contenidos: Añadir grupo más pegado; accesos del reglamento con bordes difuminados.
+- Fiestas: ¿Participas del amigo secreto? arriba de todo para quien va y no respondió (`PreguntaAmigoTarjeta`), y un interruptor Participo del amigo secreto dentro de la tarjeta hasta el sorteo.
+
 ## 2026-12-07 (notas de la madrugada)
 - Reglas, pestaña Liga: todo es una tarjeta con qué dice, En la liga, Tu caso y Cambiar. Las que estaban en Más reglas de la liga y en Armar las reglas con preguntas pasan a tarjetas armadas por la app (`_locales` en reglas_liga_screen): Si alguien debe, Meses sin cobro, Clase gratis de bienvenida, Racha de asistencia, Llegadas tarde, Corregir una asistencia, Pocas personas en un evento, Puntos de otras personas, Equipo técnico y Cuentas de la liga. Quien no organiza no ve bienvenida, pocas personas, equipo técnico ni cuentas. Historial de cambios en la barra. Se quitaron Vino sin reserva, Asistiré sin pago, Tipos de evento y `ReglasScreen` (archivo borrado).
 - Racha de asistencia editable: regla `racha` {cada, puntos, desde, antes} en `reglas_liga`; `_rachaPara(reglas, fecha)` en vivo, en `_reconstruirRachasHistoricas` y en el desglose. Un cambio rige desde ese día.

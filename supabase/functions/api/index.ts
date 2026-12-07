@@ -5129,6 +5129,35 @@ async function cambiarLiga(params: Record<string, any>): Promise<Record<string, 
 // ─── Reglas de la liga en tarjetas (Victor, 2026-12-04; claude/reglas-en-tarjetas.md) ───
 // Seis temas en frases completas. Quien gestiona reglas (Pivot) ve ejemplos de
 // la liga; quien consulta ve su caso solo si la regla le aplica.
+/** Tu caso en Reglas › Equipos (Victor, 2026-12-07): cuántas clases y puntos
+ *  llevas este mes, cuántas clases hubo y si estás en tu tiempo para ponerte
+ *  al día. Cuenta igual que el cambio de equipo: eventos ya pasados y no
+ *  cancelados, más las asistencias externas. */
+async function miCasoEquipo(params: Record<string, any>): Promise<Record<string, any>> {
+  const yo = await _validarToken(String(params.token ?? ''));
+  if (!yo) return { exito: false, error: 'Sesión inválida.' };
+  const hoy = _hoyEcuadorISO();
+  const [y, mo] = hoy.split('-').map(Number);
+  const desde = `${y}-${String(mo).padStart(2, '0')}-01`;
+  const [{ data: fila }, { data: evs }, { data: ext }, { data: pm }] = await Promise.all([
+    supabase.from('equipo').select('categoria, personal_liga, estado_miembro, tier_riesgo_hasta').eq('username', yo).maybeSingle(),
+    supabase.from('asistencias').select('fecha, a_horario, tarde').not('estado', 'in', '("Evento Cancelado","No se entrena")').gte('fecha', desde).lt('fecha', hoy),
+    supabase.from('log_asistencias').select('fecha_entrenamiento').eq('nombre_usuario', yo).eq('origen', 'Externa').gte('fecha_entrenamiento', desde),
+    supabase.from('puntos_mensuales').select('puntos_tareas, puntos_total').eq('nombre_usuario', yo).eq('anio', y).eq('mes', mo).maybeSingle(),
+  ]);
+  const u = yo.trim().toUpperCase();
+  const de = (x: string | null) => String(x ?? '').split(',').map((n) => n.trim().toUpperCase()).filter(Boolean);
+  const fechas = new Set((evs ?? []).map((e: any) => String(e.fecha).slice(0, 10)));
+  const mias = (evs ?? []).filter((e: any) => de(e.a_horario).includes(u) || de(e.tarde).includes(u)).length + (ext ?? []).length;
+  const r = await _reglasLiga();
+  const congela = (r.estados ?? {})[String(fila?.estado_miembro ?? '')]?.congela === true;
+  return {
+    exito: true, equipo: fila?.categoria ?? '', personal: !!fila?.personal_liga, congela, estado: fila?.estado_miembro ?? '',
+    clases: mias, clasesHubo: fechas.size, tareas: Number(pm?.puntos_tareas) || 0, puntos: Number(pm?.puntos_total) || 0,
+    riesgoHasta: fila?.tier_riesgo_hasta ?? null,
+  };
+}
+
 async function reglasLiga(params: Record<string, any>): Promise<Record<string, any>> {
   const yo = await _validarToken(String(params.token ?? ''));
   if (!yo) return { exito: false, error: 'Sesión inválida.' };
@@ -16307,6 +16336,7 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
       case 'revisarCorreoNuevaLiga':          return json(await revisarCorreoNuevaLiga(params));
       case 'misLigas':                        return json(await misLigas(params));
       case 'reglasLiga':                      return json(await reglasLiga(params));
+      case 'miCasoEquipo':                    return json(await miCasoEquipo(params));
       case 'cambiarLiga':                     return json(await cambiarLiga(params));
       case 'getDirectorioLigas':              return json(await getDirectorioLigas(params));
       case 'playlistVistaPrevia':             return json(await playlistVistaPrevia(params));

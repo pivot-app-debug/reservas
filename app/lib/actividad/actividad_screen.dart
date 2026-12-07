@@ -1,3 +1,4 @@
+import '../equipo/inventario_screen.dart' show LoQueTienesDeLaLiga;
 import '../ajustes/componentes.dart' show SubAjustes;
 import '../core/navegacion.dart';
 import '../sesion/sesion.dart';
@@ -216,6 +217,8 @@ class _ActividadScreenState extends State<ActividadScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _SeccionEventos(eventos: widget.eventos, alCrearSocial: widget.alCrearSocial, alCrearEvento: widget.alCrearEvento),
+              // Lo que toca devolver a la liga (Victor, 2026-12-07).
+              LoQueTienesDeLaLiga(sesion: s, soloAvisos: true),
               _SeccionTareas(repo: widget.tareas, alVerTodas: _abrirTareas),
               if (_cursos.nuevosLista.isNotEmpty) ...[
                 EncabezadoSeccion(titulo: 'Cursos nuevos', icono: Icons.school_outlined, cantidad: _cursos.nuevosLista.length),

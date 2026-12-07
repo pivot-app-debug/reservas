@@ -444,7 +444,10 @@ class _SoloLectura extends InheritedWidget {
 }
 
 class _Fila extends StatelessWidget {
-  const _Fila({required this.icono, required this.titulo, required this.texto, required this.alTocar, this.final_, this.clave});
+  const _Fila({required this.icono, required this.titulo, required this.texto, required this.alTocar, this.final_, this.clave, this.tuCaso});
+
+  /// Tu caso propio de esta regla (en Reglas › Equipos); si no, el general.
+  final String? tuCaso;
   final IconData icono;
   final String titulo, texto;
 
@@ -455,7 +458,7 @@ class _Fila extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (_SoloLectura.de(context)) return _Fila(icono: icono, titulo: titulo, texto: texto, alTocar: null, clave: clave)._dibujar(context);
+    if (_SoloLectura.de(context)) return _Fila(icono: icono, titulo: titulo, texto: texto, alTocar: null, clave: clave, tuCaso: tuCaso)._dibujar(context);
     return _dibujar(context);
   }
 
@@ -532,7 +535,7 @@ class _Fila extends StatelessWidget {
                                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: p.textoSecundario),
                                     ),
                                     const SizedBox(height: 4),
-                                    Text(est.tuCaso, style: TextStyle(height: 1.4, color: p.texto)),
+                                    Text(tuCaso ?? est.tuCaso, style: TextStyle(height: 1.4, color: p.texto)),
                                   ],
                                 ),
                               ),
@@ -1024,6 +1027,7 @@ class _EquipoScreen extends StatefulWidget {
     this.buscar,
     this.embebido = false,
     this.resaltar,
+    this.miCaso,
   });
 
   /// Dentro de Reglas de la liga (Victor, 2026-12-06): solo las reglas del
@@ -1032,6 +1036,9 @@ class _EquipoScreen extends StatefulWidget {
 
   /// Parte del título de la regla a marcar (desde Cambiar en Reglas).
   final String? resaltar;
+
+  /// Lo que lleva este mes quien mira (`miCasoEquipo`), para Tu caso.
+  final Map<String, dynamic>? miCaso;
   final Sesion sesion;
   final List<Map<String, dynamic>> tiers;
   final int indice;
@@ -1081,6 +1088,31 @@ class _EquipoScreenState extends State<_EquipoScreen> {
       final r = await _reglasDeLiga(s);
       if (mounted) setState(() => _rl = r);
     } catch (_) {}
+  }
+
+  /// Tu caso con lo que llevas este mes (Victor, 2026-12-07): clases, puntos
+  /// y si así sigues (o subes) o dejarías de estar en el equipo.
+  String? _tuCasoMes(_Regla r, {required bool subir}) {
+    final mc = widget.miCaso;
+    if (mc == null) return null;
+    if (mc['personal'] == true) return 'Eres personal de liga: no cambias de equipo.';
+    if (mc['congela'] == true) return 'Estás en ${mc['estado']}: tu equipo queda como está hasta que vuelvas.';
+    int n(Object? v) => (v as num?)?.toInt() ?? 0;
+    final clases = n(mc['clases']), hubo = n(mc['clasesHubo']);
+    final pts = r.fuente == 'todos' ? n(mc['puntos']) : n(mc['tareas']);
+    String cl(int x) => '$x ${x == 1 ? 'clase' : 'clases'}';
+    final queP = r.fuente == 'todos' ? 'puntos' : 'puntos por tareas';
+    final vas = 'Este mes vas ${cl(clases)} y $pts $queP.${hubo == 0 ? ' Aún no ha habido clases este mes.' : ''}';
+    final okC = r.clases <= 0 || clases >= r.clases, okP = r.puntos <= 0 || pts >= r.puntos;
+    final pide = [if (r.clases > 0) 'c', if (r.puntos > 0) 'p'];
+    final cumple = pide.isEmpty || (r.logica == 'Y' ? okC && okP : (r.clases > 0 && okC) || (r.puntos > 0 && okP));
+    final faltan = [if (!okC) cl(r.clases - clases), if (!okP) '${r.puntos - pts} $queP'].join(r.logica == 'Y' ? ' y ' : ' o ');
+    if (subir) {
+      return cumple ? '$vas Si sigues así, este mes cuenta para subir a $_nombre.' : '$vas Te faltan $faltan para que este mes cuente para subir a $_nombre.';
+    }
+    if (cumple) return '$vas Vas bien: si sigues así, sigues en $_nombre.';
+    final riesgo = mc['riesgoHasta'] != null ? ' Estás en tu tiempo para ponerte al día.' : '';
+    return '$vas Te faltan $faltan.$riesgo Si sigues así, dejarás de estar en $_nombre.';
   }
 
   Sesion get s => widget.sesion;
@@ -1727,7 +1759,9 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     final pos = otros.indexWhere((x) => x['id'] == t['id']);
     if (widget.embebido) {
       // Sin los desplegables de información (Victor, 2026-12-06): las tarjetas ya dicen lo suyo.
-      final mio = '${s.datos['categoria'] ?? ''}' == _nombre;
+      final mc = widget.miCaso;
+      final miEquipo = '${mc?['equipo'] ?? s.datos['categoria'] ?? ''}';
+      final mio = miEquipo == _nombre;
       return _EstiloTarjetas(
         resaltar: widget.resaltar,
         claveResaltada: _kResaltada,
@@ -1739,8 +1773,20 @@ class _EquipoScreenState extends State<_EquipoScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (!_piso) ...[
-                _Fila(icono: Icons.verified_outlined, titulo: '¿Qué pide para seguir en $_nombre?', texto: 'Pide ${r.texto}.', alTocar: _mantener),
-                _Fila(icono: Icons.trending_up_rounded, titulo: '¿Cómo se sube desde $_nombreDebajo?', texto: '${r.textoSubir}.', alTocar: _subir),
+                _Fila(
+                  icono: Icons.verified_outlined,
+                  titulo: '¿Qué pide para seguir en $_nombre?',
+                  texto: 'Pide ${r.texto}.',
+                  alTocar: _mantener,
+                  tuCaso: mio ? _tuCasoMes(r, subir: false) : null,
+                ),
+                _Fila(
+                  icono: Icons.trending_up_rounded,
+                  titulo: '¿Cómo se sube desde $_nombreDebajo?',
+                  texto: '${r.textoSubir}.',
+                  alTocar: _subir,
+                  tuCaso: miEquipo == _nombreDebajo ? _tuCasoMes(r, subir: true) : null,
+                ),
                 _Fila(icono: Icons.trending_down_rounded, titulo: '¿Cuándo se baja?', texto: '${r.textoBajar}.', alTocar: _bajar),
               ],
               ..._reglasDelEquipo(context, conLiga: false).where((w) => w is! BannerAyuda),
@@ -2589,13 +2635,20 @@ class _ReglasDeEquipoState extends State<ReglasDeEquipo> {
   // Lo último cargado: al cambiar de equipo no se vuelve a esperar (Victor, 2026-12-06).
   static List<Map<String, dynamic>>? _cacheTiers;
   static List<_Persona> _cacheGente = const [];
+  static Map<String, dynamic>? _cacheMiCaso;
   List<Map<String, dynamic>>? _tiers = _cacheTiers;
   List<_Persona> _gente = _cacheGente;
+  Map<String, dynamic>? _miCaso = _cacheMiCaso;
 
   @override
   void initState() {
     super.initState();
     final s = widget.sesion, token = {'adminToken': s.adminToken};
+    s.api.post('miCasoEquipo', const {}).then((r) {
+      if (r['exito'] != true) return;
+      _cacheMiCaso = Map<String, dynamic>.from(r);
+      if (mounted) setState(() => _miCaso = _cacheMiCaso);
+    }, onError: (_) {});
     Future.wait([s.api.get('getTiers', token), s.api.get('adminDatosCategorias', token)]).then((r) {
       _cacheTiers = [
         for (final t in (r[0]['tiers'] as List? ?? const []))
@@ -2624,7 +2677,7 @@ class _ReglasDeEquipoState extends State<ReglasDeEquipo> {
       alignment: Alignment.topCenter,
       child: l == null || i < 0
           ? const Esqueleto(forma: FormaEsqueleto.tarjetas)
-          : _EquipoScreen(sesion: widget.sesion, tiers: l, indice: i, gente: _gente, embebido: true, resaltar: widget.resaltar),
+          : _EquipoScreen(sesion: widget.sesion, tiers: l, indice: i, gente: _gente, embebido: true, resaltar: widget.resaltar, miCaso: _miCaso),
     );
   }
 }

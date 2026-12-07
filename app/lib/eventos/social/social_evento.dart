@@ -780,6 +780,11 @@ class SocialEnEventoState extends State<SocialEnEvento> {
         key: const ValueKey('social'),
         children: [
           EncabezadoSocial(estado: e),
+          AnimatedSize(
+            duration: Movimiento.medio,
+            curve: Movimiento.curva,
+            child: PreguntaAmigoTarjeta.aplica(e) ? PreguntaAmigoTarjeta(repo: _social, estado: e, alCambiar: _cargar) : const SizedBox(width: double.infinity),
+          ),
           if (_aCargoDe(e).isNotEmpty) _estasACargo(e),
           if (e.paraTi != null) ParaTiTarjeta(mensajes: e.paraTi!),
           if (e.homenaje != null) HomenajeTarjeta(repo: _social, estado: e, alCambiar: _cargar, alLiberar: e.organiza ? _liberar : null),
