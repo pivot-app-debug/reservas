@@ -560,19 +560,34 @@ class _PrimerosPasosState extends State<PrimerosPasos> {
 class FilasDirectorio extends StatefulWidget {
   const FilasDirectorio({super.key, required this.sesion});
   final Sesion sesion;
+
+  /// Si quien usa la app es dueñx de Pivot (ve el Panel de Pivot).
+  static Future<bool> precargar(Sesion s) async {
+    if (_FilasDirectorioState._cache != null) return _FilasDirectorioState._cache!;
+    try {
+      final r = await s.api.get('esDuenxPivot', {'adminToken': s.adminToken});
+      return _FilasDirectorioState._cache = r['duenx'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   @override
   State<FilasDirectorio> createState() => _FilasDirectorioState();
 }
 
 class _FilasDirectorioState extends State<FilasDirectorio> {
-  bool _duenx = false;
+  // Se recuerda la respuesta: así el panel no aparece tarde al abrir Comunidad
+  // (Victor, 2026-12-07). [precargar] la pide antes, al abrir Liga.
+  static bool? _cache;
+  bool _duenx = _cache ?? false;
 
   @override
   void initState() {
     super.initState();
-    widget.sesion.api.get('esDuenxPivot', {'adminToken': widget.sesion.adminToken}).then((r) {
-      if (mounted && r['duenx'] == true) setState(() => _duenx = true);
-    }, onError: (_) {});
+    FilasDirectorio.precargar(widget.sesion).then((v) {
+      if (mounted && v != _duenx) setState(() => _duenx = v);
+    });
   }
 
   @override

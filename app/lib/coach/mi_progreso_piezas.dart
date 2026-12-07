@@ -294,7 +294,8 @@ class _GrupoFichaState extends State<GrupoFicha> {
       child: Material(
         color: widget.plano ? Colors.transparent : p.tarjeta,
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-        clipBehavior: Clip.antiAlias,
+        // Plano no recorta: sin padding, el recorte se comía el borde de la E (Victor, 2026-12-07).
+        clipBehavior: widget.plano ? Clip.none : Clip.antiAlias,
         child: Padding(
           padding: widget.plano ? EdgeInsets.zero : const EdgeInsets.fromLTRB(14, 12, 10, 6),
           child: Column(

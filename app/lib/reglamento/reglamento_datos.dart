@@ -131,9 +131,13 @@ class Reglamento {
 
   factory Reglamento.desdeJson(Map<String, dynamic> j) {
     String s(dynamic x) => (x ?? '').toString();
+    // Sin las anclas {#2.5.-pases} del texto original y con comillas normales
+    // en vez de «» (Victor, 2026-12-07).
+    final ancla = RegExp(r'\s*\{#[^}\n]*\}');
+    String limpio(dynamic x) => s(x).replaceAll(ancla, '').replaceAll('«', '"').replaceAll('»', '"');
     final secs = <String, Regla>{};
     for (final x in (j['secciones'] as List? ?? const [])) {
-      secs[s(x['id'])] = Regla(s(x['id']), s(x['parte']), s(x['num']), s(x['titulo']), (x['nivel'] as num?)?.toInt() ?? 2, s(x['md']));
+      secs[s(x['id'])] = Regla(s(x['id']), s(x['parte']), s(x['num']), limpio(x['titulo']), (x['nivel'] as num?)?.toInt() ?? 2, limpio(x['md']));
     }
     return Reglamento._(
       s(j['version']),

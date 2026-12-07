@@ -45,6 +45,13 @@ class EnlaceComunidad {
   String get nombreRed => (redes[red] ?? redes['otro']!).$1;
   String get accion => red == 'whatsapp' ? 'Unirse' : 'Abrir';
 
+  /// Nombre a mostrar: sin el genérico "Grupo de WhatsApp" de los que se
+  /// guardaron antes (Victor, 2026-12-07); si no queda nada, el de la red.
+  String get nombreVisible {
+    final t = nombre.replaceFirst(RegExp(r'^\s*grupo de whatsapp\s*[:\-·]?\s*', caseSensitive: false), '').trim();
+    return t.isEmpty ? nombreRed : t;
+  }
+
   /// Del texto que se comparte ("Abre este enlace para unirte a mi grupo de
   /// WhatsApp: https://chat.whatsapp.com/…") se queda solo con el enlace.
   static String limpiar(String v) {
@@ -324,12 +331,16 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
                   // Grupos y redes juntos como íconos redondos, para que ocupen poco
                   // (Victor, 2026-12-06); primero los grupos.
                   if (redes.isNotEmpty) ...[
-                    Wrap(
-                      spacing: 14,
-                      runSpacing: 14,
-                      children: [
-                        for (final (i, e) in redes)
-                          InkWell(
+                    // En una fila que se desliza (Victor, 2026-12-07): sin alto de más.
+                    SizedBox(
+                      height: 104,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: redes.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 14),
+                        itemBuilder: (_, k) {
+                          final (i, e) = redes[k];
+                          return InkWell(
                             borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                             onTap: _guardando ? null : () => abrirEnlace(context, e.url),
                             onLongPress: repo.esPivot && !_guardando ? () => _opciones(i) : null,
@@ -340,7 +351,7 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
                                   _IconoRed(red: e.red, icono: e.icono, tamano: 56),
                                   const SizedBox(height: 6),
                                   Text(
-                                    e.nombre,
+                                    e.nombreVisible,
                                     maxLines: 2,
                                     textAlign: TextAlign.center,
                                     overflow: TextOverflow.ellipsis,
@@ -349,8 +360,9 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
                                 ],
                               ),
                             ),
-                          ),
-                      ],
+                          );
+                        },
+                      ),
                     ),
                     if (repo.esPivot)
                       Padding(

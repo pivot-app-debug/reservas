@@ -3130,8 +3130,11 @@ Future<bool> editarQueCuentaEquipo(BuildContext context, Sesion s, String equipo
 /// tiene equipo, no paga cuota ni suma puntos y elige su función al
 /// registrarse (Bench, Coach, NSO o SO). Puede confirmar asistencia.
 class PersonalLigaScreen extends StatefulWidget {
-  const PersonalLigaScreen({super.key, required this.sesion});
+  const PersonalLigaScreen({super.key, required this.sesion, this.embebido = false});
   final Sesion sesion;
+
+  /// Sin barra, para el desplegable de Liga.
+  final bool embebido;
 
   @override
   State<PersonalLigaScreen> createState() => _PersonalLigaScreenState();
@@ -3176,83 +3179,92 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
+    if (widget.embebido) {
+      // Dentro del desplegable de Liga cuando no hay nadie (Victor, 2026-12-07).
+      return AnimatedSwitcher(
+        duration: Movimiento.medio,
+        child: _codigo == null
+            ? (_error == null ? const SizedBox(height: 160, key: ValueKey('c')) : Text(_error!, key: const ValueKey('e')))
+            : Column(key: const ValueKey('l'), crossAxisAlignment: CrossAxisAlignment.stretch, children: _contenido(p)),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Personal de liga')),
       body: AnimatedSwitcher(
         duration: Movimiento.medio,
         child: _codigo == null
             ? (_error == null ? const Esqueleto(forma: FormaEsqueleto.tarjetas, key: ValueKey('c')) : Center(key: const ValueKey('e'), child: Text(_error!)))
-            : ListView(
-                key: const ValueKey('l'),
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                children: [
-                  const BannerAyuda(
-                    titulo: '¿Quién es Personal de liga?',
-                    texto: 'Personas que acompañan a la liga sin ser jugadores en algún equipo de la liga.',
-                    pasos: [
-                      (Icons.money_off_rounded, 'No paga cuota ni suma puntos.'),
-                      (Icons.groups_outlined, 'No está en ningún equipo ni en los cambios de equipo.'),
-                      (Icons.event_available_outlined, 'Puede confirmar su asistencia a los entrenamientos.'),
-                      (Icons.sports_rounded, 'Si elige Bench o Coach, pide sumarse al equipo técnico.'),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(gradient: PivotPaleta.degradadoMarca, borderRadius: BorderRadius.circular(PivotRadios.grande)),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Enlace de invitación',
-                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: PivotPaleta.sobreSeccion),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Quien se registra con este enlace entra directo como Personal de liga y elige su función.',
-                          style: TextStyle(color: PivotPaleta.sobreSeccion.withValues(alpha: 0.92)),
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: FilledButton.icon(
-                                style: FilledButton.styleFrom(backgroundColor: PivotPaleta.sobreSeccion, foregroundColor: p.marcaTexto),
-                                onPressed: () => SharePlus.instance.share(ShareParams(text: 'Únete a la liga en Pivot como Personal de liga: $_enlace')),
-                                icon: const Icon(Icons.share_rounded),
-                                label: const Text('Compartir'),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: PivotPaleta.sobreSeccion,
-                                  side: BorderSide(color: PivotPaleta.sobreSeccion.withValues(alpha: 0.7)),
-                                ),
-                                onPressed: () async {
-                                  await Clipboard.setData(ClipboardData(text: _enlace));
-                                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enlace copiado')));
-                                },
-                                icon: const Icon(Icons.copy_rounded),
-                                label: const Text('Copiar'),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextButton.icon(onPressed: _nuevo, icon: const Icon(Icons.refresh_rounded), label: const Text('Crear un enlace nuevo')),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Para pasar a alguien que ya está en la liga, abre su ficha › Funciones de Pivot.',
-                    style: TextStyle(fontSize: 13, color: p.textoSecundario),
-                  ),
-                ],
-              ),
+            : ListView(key: const ValueKey('l'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: _contenido(p)),
       ),
     );
   }
+
+  List<Widget> _contenido(PivotPaleta p) => [
+    if (widget.embebido)
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+        child: Text('Aún no hay personal de liga. Invita a alguien con el enlace.', style: TextStyle(height: 1.4, color: p.texto)),
+      ),
+    const BannerAyuda(
+      titulo: '¿Quién es Personal de liga?',
+      texto: 'Personas que acompañan a la liga sin ser jugadores en algún equipo de la liga.',
+      pasos: [
+        (Icons.money_off_rounded, 'No paga cuota ni suma puntos.'),
+        (Icons.groups_outlined, 'No está en ningún equipo ni en los cambios de equipo.'),
+        (Icons.event_available_outlined, 'Puede confirmar su asistencia a los entrenamientos.'),
+        (Icons.sports_rounded, 'Si elige Bench o Coach, pide sumarse al equipo técnico.'),
+      ],
+    ),
+    const SizedBox(height: 16),
+    Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(gradient: PivotPaleta.degradadoMarca, borderRadius: BorderRadius.circular(PivotRadios.grande)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Enlace de invitación',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: PivotPaleta.sobreSeccion),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Quien se registra con este enlace entra directo como Personal de liga y elige su función.',
+            style: TextStyle(color: PivotPaleta.sobreSeccion.withValues(alpha: 0.92)),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: PivotPaleta.sobreSeccion, foregroundColor: p.marcaTexto),
+                  onPressed: () => SharePlus.instance.share(ShareParams(text: 'Únete a la liga en Pivot como Personal de liga: $_enlace')),
+                  icon: const Icon(Icons.share_rounded),
+                  label: const Text('Compartir'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: PivotPaleta.sobreSeccion,
+                    side: BorderSide(color: PivotPaleta.sobreSeccion.withValues(alpha: 0.7)),
+                  ),
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: _enlace));
+                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enlace copiado')));
+                  },
+                  icon: const Icon(Icons.copy_rounded),
+                  label: const Text('Copiar'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+    const SizedBox(height: 8),
+    TextButton.icon(onPressed: _nuevo, icon: const Icon(Icons.refresh_rounded), label: const Text('Crear un enlace nuevo')),
+    const SizedBox(height: 8),
+    Text('Para pasar a alguien que ya está en la liga, abre su ficha y luego Funciones de Pivot.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+  ];
 }

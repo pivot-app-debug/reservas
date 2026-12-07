@@ -3,6 +3,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../finanzas/tesoreria_repo.dart' show TesoreriaRepo, plata;
 import '../core/atajos_color.dart';
 import '../liga/perfil_liga.dart' show recordarPerfilLiga;
+import '../liga/directorio_screen.dart' show FilasDirectorio;
 import '../core/navegacion.dart';
 import '../core/deporte.dart';
 
@@ -186,6 +187,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     _cargarTiers();
     // Perfil de la liga sin responder: se recuerda de vez en cuando (2026-12-05).
     if (_pivot) {
+      // Para que Comunidad abra con todo ya cargado (Victor, 2026-12-07).
+      FilasDirectorio.precargar(repo.sesion);
       Future.delayed(const Duration(seconds: 2), () {
         if (mounted) recordarPerfilLiga(context, repo.sesion);
       });
@@ -411,10 +414,12 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       'Personal',
     ];
     final grupos = {for (final g in secciones) g: grupo(g)};
+    // Equipos, equipo técnico y personal se ven aunque no haya nadie: al abrirlos
+    // dicen que aún no hay nadie y cómo sumar a alguien. Sin actividad, solo si
+    // hay personas (Victor, 2026-12-07).
     final conGente = [
       for (final g in secciones)
-        // Personal de liga se ve aunque no haya nadie: sin gente no se despliega.
-        if (grupos[g]!.isNotEmpty || g == 'Personal') g,
+        if (grupos[g]!.isNotEmpty || (!repo.hayFiltros && g != 'Inactivxs')) g,
     ];
     final abierto = _abierto == _kLiga || conGente.contains(_abierto) ? _abierto : (conGente.contains(mio) ? mio : conGente.firstOrNull);
 
@@ -502,6 +507,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                       children: [
                         // Sin mínimos (como Mirlxs) no hay tarjeta de requisitos (Victor, 2026-12-06).
                         if (_tiers[g] != null && textoRequisitosEquipo(_tiers[g]!) != 'No pide un mínimo') _tarjetaEquipo(p, g, _tiers[g]!),
+                        if (grupos[g]!.isEmpty) _vacio(p, g),
                         for (final x in grupos[g]!) g == 'Coaches' ? _filaCoach(context, p, x) : _fila(context, x, hoy),
                         _accionesSeccion(g),
                       ],
@@ -521,8 +527,34 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                 ),
               ),
             ),
-          SliverToBoxAdapter(child: SizedBox(height: 32 + MediaQuery.paddingOf(context).bottom)),
+          // Espacio para que el botón flotante no tape la última sección (Victor, 2026-12-07).
+          SliverToBoxAdapter(child: SizedBox(height: 120 + MediaQuery.paddingOf(context).bottom)),
         ],
+      ),
+    );
+  }
+
+  /// Un desplegable sin nadie (Victor, 2026-12-07): lo dice ahí mismo y cómo
+  /// sumar a alguien, en vez de mandar a otra pantalla.
+  Widget _vacio(PivotPaleta p, String g) {
+    if (g == 'Personal' && _pivot) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+        child: PersonalLigaScreen(sesion: repo.sesion, embebido: true),
+      );
+    }
+    final texto = switch (g) {
+      'Personal' => 'Aún no hay personal de liga.',
+      'Coaches' => _pivot ? 'Aún no hay equipo técnico. Quien entrena o hace bench lo pide desde Progreso y lo apruebas aquí.' : 'Aún no hay equipo técnico.',
+      'Pivots' => 'Aún no hay Pivots.',
+      _ => _pivot ? 'Aún no hay nadie en $g. Quien cumple sus requisitos pasa a $g en el próximo cambio de equipo.' : 'Aún no hay nadie en $g.',
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+        child: Text(texto, style: TextStyle(height: 1.4, color: p.texto)),
       ),
     );
   }
@@ -686,10 +718,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                 // Abierta: tocar de nuevo lleva al equipo o a los ajustes de
                 // coaches (Victor, 2026-11-22).
                 onTap: () {
-                  // Personal de liga sin nadie: no se despliega, lleva a su sección (Victor, 2026-12-06).
-                  if (titulo == 'Personal' && n == 0) {
-                    _entrar(titulo);
-                  } else if (!abierta) {
+                  if (!abierta) {
                     setState(() => _abierto = titulo);
                   } else if (titulo == _kLiga) {
                     // Abierto: el título lleva a Ajustes de la liga (Pivots) o lo cierra.
@@ -766,7 +795,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     'Inactivxs' => Symbols.bedtime_rounded,
     'Coaches' => Symbols.badge_rounded,
     'Pivots' => Symbols.shield_person_rounded,
-    'Personal' => Icons.volunteer_activism_outlined,
+    // Credencial: quien trabaja para la liga (Victor, 2026-12-07).
+    'Personal' => Symbols.id_card_rounded,
     _ => Symbols.groups_rounded,
   };
 

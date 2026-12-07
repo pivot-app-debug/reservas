@@ -64,7 +64,8 @@ class _TextoReglaState extends State<TextoRegla> {
       );
     }
 
-    final lineas = widget.md.split('\n');
+    // Sin anclas {#…} ni «» del texto original (Victor, 2026-12-07).
+    final lineas = widget.md.replaceAll(RegExp(r'\s*\{#[^}\n]*\}'), '').replaceAll('«', '"').replaceAll('»', '"').split('\n');
     for (var i = 0; i < lineas.length; i++) {
       final l = lineas[i];
       final t = l.trim();
