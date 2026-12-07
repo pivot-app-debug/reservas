@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../equipo/inventario_screen.dart' show InventarioScreen, TuEquipamiento, LoQueTienesDeLaLiga;
+import '../equipo/inventario_screen.dart' show LoQueTienesDeLaLiga, MiEquipamientoScreen;
 
 import 'package:image_picker/image_picker.dart';
 
@@ -184,34 +184,6 @@ class _AjustesScreenState extends State<AjustesScreen> {
               // de la ficha; después pagos y datos personales; al final, la app.
 
               BannerAvisos(api: sesion.api),
-              // Tu equipamiento y Solicitar equipamiento de emergencia, arriba
-              // de todo en Mi perfil (Victor, 2026-12-06; antes en Liga).
-              if (conFicha)
-                AnimatedSize(
-                  duration: Movimiento.medio,
-                  curve: Movimiento.curva,
-                  alignment: Alignment.topCenter,
-                  // Sección Equipamiento (Victor, 2026-12-07): tu equipamiento o
-                  // la roja de emergencia, y lo que tienes de la liga para
-                  // saber si toca devolver algo.
-                  child: _reglaPrestamo == null
-                      ? const SizedBox(width: double.infinity)
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-                              child: Text('EQUIPAMIENTO', style: PivotEstilos.tituloSeccion(context.pivot)),
-                            ),
-                            TuEquipamiento(
-                              sesion: sesion,
-                              regla: _reglaPrestamo!,
-                              alPedir: () => SubAjustes.abrir(context, InventarioScreen(sesion: sesion, pedirAlAbrir: true)),
-                            ),
-                            LoQueTienesDeLaLiga(sesion: sesion),
-                          ],
-                        ),
-                ),
               if (conFicha) MiPerfilEditable(sesion: sesion),
               // Lo que llevas como entrenadorx este mes (Victor, 2026-11-27: antes en Entreno).
               // Herramientas de la liga salió de Mi perfil (Victor, 2026-11-22):
@@ -235,6 +207,20 @@ class _AjustesScreenState extends State<AjustesScreen> {
                       titulo: 'Excepción de cuota',
                       valor: 'Tus excepciones y solicitudes',
                       alTocar: () => SubAjustes.abrir(context, ExcepcionesPanelScreen(sesion: sesion)),
+                    ),
+                  // Sección Equipamiento (Victor, 2026-12-07): adentro, tu
+                  // equipamiento o la roja de emergencia, y lo que tienes de la liga.
+                  if (conFicha && _reglaPrestamo != null)
+                    FilaAjuste(
+                      icono: Icons.roller_skating_rounded,
+                      seccion: 'equipamiento',
+                      titulo: 'Equipamiento',
+                      valor: MiEquipamientoScreen.hayPendiente() ? 'Tienes algo que devolver a la liga' : 'Tu equipamiento y lo que tienes de la liga',
+                      pendiente: MiEquipamientoScreen.hayPendiente(),
+                      alTocar: () async {
+                        await SubAjustes.abrir(context, MiEquipamientoScreen(sesion: sesion));
+                        if (mounted) setState(() {});
+                      },
                     ),
                   // Mi equipamiento se movió al Inventario (Victor, 2026-11-13).
                   // Cuentas de la liga, si Finanzas las hace visibles (2026-11-27).

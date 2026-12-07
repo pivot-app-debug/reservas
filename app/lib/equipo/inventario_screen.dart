@@ -1562,3 +1562,67 @@ class _LoQueTienesDeLaLigaState extends State<LoQueTienesDeLaLiga> {
     );
   }
 }
+
+/// Mi perfil › Equipamiento (Victor, 2026-12-07): adentro, tu equipamiento (o
+/// la tarjeta roja para pedir el de emergencia si tienes propio) y lo que
+/// tienes de la liga, para saber si toca devolver algo.
+class MiEquipamientoScreen extends StatefulWidget {
+  const MiEquipamientoScreen({super.key, required this.sesion});
+  final Sesion sesion;
+
+  /// Para la fila de Mi perfil: si hay algo que devolver o responder.
+  static bool hayPendiente() => (LoQueTienesDeLaLiga._repo?.prestamos ?? const <Prestamo>[]).any(
+    (x) => x.mio && x.activo && (x.preguntarme || (!x.permanente && (x.plazo == 'dia' || (x.hasta != null && !x.hasta!.isAfter(Fechas.hoy()))))),
+  );
+
+  @override
+  State<MiEquipamientoScreen> createState() => _MiEquipamientoScreenState();
+}
+
+class _MiEquipamientoScreenState extends State<MiEquipamientoScreen> {
+  InventarioRepo? _repo = LoQueTienesDeLaLiga._repo;
+
+  @override
+  void initState() {
+    super.initState();
+    LoQueTienesDeLaLiga.cargar(widget.sesion, forzar: _repo != null).then((r) {
+      if (mounted) setState(() => _repo = r);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final repo = _repo;
+    final nada = repo != null && !repo.prestamos.any((x) => x.mio && x.activo);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Equipamiento')),
+      body: AnimatedSwitcher(
+        duration: Movimiento.medio,
+        child: repo == null
+            ? const Esqueleto(key: ValueKey('c'), forma: FormaEsqueleto.tarjetas)
+            : ListView(
+                key: const ValueKey('l'),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                children: [
+                  TuEquipamiento(
+                    sesion: widget.sesion,
+                    regla: repo.reglaPrestamo,
+                    alPedir: () => SubAjustes.abrir(context, InventarioScreen(sesion: widget.sesion, pedirAlAbrir: true)),
+                  ),
+                  LoQueTienesDeLaLiga(sesion: widget.sesion),
+                  if (nada)
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                      child: Text(
+                        'No tienes nada de la liga prestado. Si te prestan conos, botas o protecciones, aparecen aquí con su plazo para devolverlos.',
+                        style: TextStyle(height: 1.4, color: p.textoSecundario),
+                      ),
+                    ),
+                ],
+              ),
+      ),
+    );
+  }
+}
