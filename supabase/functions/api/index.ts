@@ -9866,7 +9866,7 @@ async function adminTesoreria(params: Record<string, any>): Promise<Record<strin
     const desde = `${mes}-01`, hasta = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
     const [{ data: gente }, { data: res }, { data: pag }, { data: exc }] = await Promise.all([
       supabase.from('equipo').select('username, nombre_derby, foto_perfil, categoria, paga_cuota, exenta_cuota, estado_miembro').is('eliminado_en', null),
-      supabase.from('reservas').select('nombre_usuario, estado, monto, fecha_pago, medio_nombre, medio_pago').eq('tipo', 'mensual').in('estado', ['Confirmada', 'Pendiente']).gte('validez_hasta', desde).lt('validez_hasta', hasta),
+      supabase.from('reservas').select('id, nombre_usuario, estado, monto, fecha_pago, medio_nombre, medio_pago, comprobante_path, saldo_aplicado').eq('tipo', 'mensual').in('estado', ['Confirmada', 'Pendiente']).gte('validez_hasta', desde).lt('validez_hasta', hasta),
       supabase.from('pagos').select('nombre_usuario, monto, fecha, forma_pago, exoneradx').eq('mes', m).eq('anio', y).eq('anulado', false),
       supabase.from('cuota_excepcion').select('id_miembro, tipo, notas').eq('mes', mes),
     ]);
@@ -9887,9 +9887,24 @@ async function adminTesoreria(params: Record<string, any>): Promise<Record<strin
       if (!x) continue; // mes futuro o su equipo no paga por mes
       Object.assign(base(p.username), { estado: x.sinCobro ? 'sin_cobro' : x.debe ? 'debe' : 'no_vino', monto: x.monto, motivo: x.motivo });
     }
+    // Comprobantes y pagos de clases del mes (Victor, 2026-12-07): con su
+    // enlace firmado (30 minutos, nunca público), como en la Bandeja.
+    const { data: clases } = await supabase.from('reservas')
+      .select('id, nombre_usuario, estado, monto, fecha_pago, medio_nombre, medio_pago, comprobante_path, saldo_aplicado, uso_cupon, id_evento, created_at')
+      .neq('tipo', 'mensual').in('estado', ['Confirmada', 'Pendiente']).gte('created_at', `${desde}T00:00:00-05:00`).lt('created_at', `${hasta}T00:00:00-05:00`)
+      .order('created_at', { ascending: false }).limit(400);
+    const conComp = [...(res ?? []), ...(clases ?? [])].filter((r: any) => r.comprobante_path);
+    const firmas: Record<string, string> = {};
+    if (conComp.length) {
+      const { data: fs } = await supabase.storage.from('comprobantes').createSignedUrls(conComp.map((r: any) => r.comprobante_path), 1800);
+      (fs ?? []).forEach((x: any, i: number) => { if (x?.signedUrl) firmas[conComp[i].id] = x.signedUrl; });
+    }
+    const idsEv = [...new Set((clases ?? []).map((r: any) => r.id_evento).filter(Boolean))];
+    const { data: evs } = idsEv.length ? await supabase.from('asistencias').select('id_evento, fecha, tipo_evento').in('id_evento', idsEv) : { data: [] as any[] };
+    const evPor: Record<string, any> = Object.fromEntries((evs ?? []).map((e: any) => [e.id_evento, e]));
     for (const r of res ?? []) {
       const f = base(r.nombre_usuario);
-      f.pagos.push({ fecha: r.fecha_pago, monto: Number(r.monto) || 0, medio: r.medio_nombre || r.medio_pago || '', origen: 'app', enRevision: r.estado === 'Pendiente' });
+      f.pagos.push({ fecha: r.fecha_pago, monto: Number(r.monto) || 0, medio: r.medio_nombre || r.medio_pago || '', origen: 'app', enRevision: r.estado === 'Pendiente', comprobante: firmas[r.id] ?? '', saldo: Number(r.saldo_aplicado) || 0 });
       if (r.estado === 'Confirmada') f.estado = 'pagado'; else if (f.estado !== 'pagado') f.estado = 'en_revision';
     }
     for (const r of pag ?? []) {
@@ -9902,7 +9917,19 @@ async function adminTesoreria(params: Record<string, any>): Promise<Record<strin
     const lista = Object.values(filas).sort((a: any, b: any) => String(a.nombre).localeCompare(String(b.nombre)));
     const total = lista.reduce((s: number, f: any) => s + f.pagos.filter((x: any) => !x.enRevision).reduce((t: number, x: any) => t + x.monto, 0), 0);
     const totalDeben = lista.reduce((s: number, f: any) => s + (f.estado === 'debe' ? Number(f.monto) || 0 : 0), 0);
-    return { exito: true, mes, total: _num2(total), totalDeben: _num2(totalDeben), reglaAsistencia: !!debe, personas: lista };
+    const pagosClases = (clases ?? []).map((r: any) => {
+      const p = (gente ?? []).find((g: any) => g.username === r.nombre_usuario);
+      const e = evPor[r.id_evento];
+      return {
+        nombre: p?.nombre_derby || r.nombre_usuario, foto: p?.foto_perfil ?? '', equipo: p?.categoria ?? '',
+        monto: Number(r.monto) || 0, saldo: Number(r.saldo_aplicado) || 0, cupon: !!r.uso_cupon,
+        medio: r.medio_nombre || r.medio_pago || '', fecha: r.fecha_pago || String(r.created_at ?? '').slice(0, 10),
+        clase: e ? String(e.fecha ?? '').slice(0, 10) : '', tipoEvento: e?.tipo_evento ?? '',
+        enRevision: r.estado === 'Pendiente', comprobante: firmas[r.id] ?? '',
+      };
+    });
+    const totalClases = pagosClases.filter((x: any) => !x.enRevision).reduce((s: number, x: any) => s + x.monto, 0);
+    return { exito: true, mes, total: _num2(total), totalDeben: _num2(totalDeben), reglaAsistencia: !!debe, personas: lista, clases: pagosClases, totalClases: _num2(totalClases) };
   }
 
   if (accion === 'saldoPersona') {

@@ -2,6 +2,20 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-07 (notas de la madrugada)
+- Reglas, pestaña Liga: todo es una tarjeta con qué dice, En la liga, Tu caso y Cambiar. Las que estaban en Más reglas de la liga y en Armar las reglas con preguntas pasan a tarjetas armadas por la app (`_locales` en reglas_liga_screen): Si alguien debe, Meses sin cobro, Clase gratis de bienvenida, Racha de asistencia, Llegadas tarde, Corregir una asistencia, Pocas personas en un evento, Puntos de otras personas, Equipo técnico y Cuentas de la liga. Quien no organiza no ve bienvenida, pocas personas, equipo técnico ni cuentas. Historial de cambios en la barra. Se quitaron Vino sin reserva, Asistiré sin pago, Tipos de evento y `ReglasScreen` (archivo borrado).
+- Racha de asistencia editable: regla `racha` {cada, puntos, desde, antes} en `reglas_liga`; `_rachaPara(reglas, fecha)` en vivo, en `_reconstruirRachasHistoricas` y en el desglose. Un cambio rige desde ese día.
+- Personal de liga nunca paga cuota: `_camposPersonalLiga` siempre exenta y `personalPagaCuota` siempre false; sin la pregunta en el perfil. La pregunta del equipo técnico dice "por dar entrenamientos".
+- Reglas, pestaña Equipos: cada regla es una pregunta de sí o no (parche de la noche del 06/12), con Tu caso y Cambiar al abrir la tarjeta (`_EstiloTarjetas.abierta/tuCaso`).
+- Ya no se crean tipos de evento propios (sin Personalizado) y Qué cuenta como clase no muestra la pastilla Evento.
+- Progreso: la E de los grupos ya no se corta (GrupoFicha plano sin recorte). Reglamento: sin anclas {#…} ni «» y accesos rápidos en una fila que se desliza.
+- Comunidad: íconos en una fila que se desliza y nombres sin "Grupo de WhatsApp" (`nombreVisible`); el Panel de Pivot se precarga (`FilasDirectorio.precargar`).
+- Liga: desplegables de equipos, equipo técnico y personal aunque no haya nadie, con su mensaje; Personal de liga muestra ahí el enlace de invitación (`PersonalLigaScreen(embebido:)`). Más espacio al final por el botón flotante y nuevo ícono de Personal de liga.
+- Mi perfil: la tarjeta de equipamiento sale al instante (caché) y más junta. Ajustes de la liga sin título, texto de abajo ni buscador.
+- Contenidos: pruebas precargadas, habilidades que se ordenan dentro del subgrupo desde los puntitos (`ordenHabilidades` en `coachGuardar`), Añadir grupo sin borde (`BotonCrear.sinBorde`), y el título de un desplegable abierto con el tono suave de la marca. Calendario: Armar plan.
+- Qué llevar: las pestañas cambian con deslizamiento, fundido y alto suave.
+- Finanzas, Registro de pago de cuotas: Ver comprobante en cada pago y una sección de Pagos de clases del mes con clase, monto, saldo usado, medio y comprobante (`cuotasMes` devuelve `clases` y `totalClases`).
+
 ## 2026-12-06 (notas de la tarde, parte 2: Reglas)
 - Reglas, pestaña Equipos: las reglas de cada equipo son tarjetas como las de la liga (título, lo que dice y Cambiar), sin los desplegables de información. Carga con esqueleto y recuerda lo último cargado al cambiar de equipo; Cuándo se aplican los cambios aparece recién cuando ya se ven las reglas.
 - Cambiar en Asistencia y puntos o en Equipos pregunta a qué equipo, abre ese equipo y marca la regla exacta (`_EquipoScreen(resaltar:)`, `_EstiloTarjetas`).

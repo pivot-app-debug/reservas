@@ -1987,6 +1987,7 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
                               const SizedBox(height: 6),
                               for (final x in gente.where((x) => x['estado'] == clave)) _persona(context, x),
                             ],
+                          ..._clases(context, r),
                         ],
                       ),
                     ),
@@ -1995,6 +1996,108 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
         ],
       ),
     );
+  }
+
+  /// Ver la foto del comprobante a pantalla completa, con zoom (como en la Bandeja).
+  void _verComprobante(BuildContext context, String url) {
+    final p = context.pivot;
+    Navigator.of(context).push(
+      PageRouteBuilder(
+        opaque: false,
+        barrierColor: p.texto.withValues(alpha: 0.85),
+        transitionDuration: Movimiento.corto,
+        pageBuilder: (c, _, _) => GestureDetector(
+          onTap: () => Navigator.of(c).pop(),
+          child: SafeArea(
+            child: InteractiveViewer(
+              child: Center(child: Image.network(url, fit: BoxFit.contain)),
+            ),
+          ),
+        ),
+        transitionsBuilder: (_, a, _, c) => FadeTransition(opacity: a, child: c),
+      ),
+    );
+  }
+
+  Widget _botonComprobante(BuildContext context, Map g) {
+    final url = '${g['comprobante'] ?? ''}';
+    if (url.isEmpty) return const SizedBox.shrink();
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 32), visualDensity: VisualDensity.compact),
+        onPressed: () => _verComprobante(context, url),
+        icon: const Icon(Icons.receipt_long_outlined, size: 18),
+        label: const Text('Ver comprobante'),
+      ),
+    );
+  }
+
+  /// Pagos de clases del mes (Victor, 2026-12-07): cuánto, cómo, de qué clase
+  /// y el comprobante, como los de las cuotas.
+  List<Widget> _clases(BuildContext context, Map r) {
+    final p = context.pivot;
+    final l = [
+      for (final x in (r['clases'] as List? ?? const []).cast<Map>())
+        if (_q.isEmpty || '${x['nombre']}'.toLowerCase().contains(_q.toLowerCase())) x,
+    ];
+    if (l.isEmpty) return const [];
+    return [
+      const SizedBox(height: 22),
+      Text(
+        'Pagos de clases (${l.length})',
+        style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: 2, bottom: 6),
+        child: Text('Entró ${plata(r['totalClases'] as num? ?? 0)} por clases sueltas este mes.', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+      ),
+      for (final x in l)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Material(
+            color: p.tarjeta,
+            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AvatarPersona(nombre: '${x['nombre']}', foto: '${x['foto'] ?? ''}', tamano: 40),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${x['nombre']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                        if ('${x['clase'] ?? ''}'.isNotEmpty)
+                          Text(
+                            '${'${x['tipoEvento'] ?? ''}'.isEmpty ? 'Clase' : x['tipoEvento']} del ${_corta('${x['clase']}')}',
+                            style: TextStyle(fontSize: 12, color: p.textoSecundario),
+                          ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            [
+                              if (x['cupon'] == true) 'Clase gratis de bienvenida' else plata(x['monto'] as num? ?? 0),
+                              if ((x['saldo'] as num? ?? 0) > 0) '${plata(x['saldo'] as num)} con saldo a favor',
+                              if ('${x['medio'] ?? ''}'.isNotEmpty) '${x['medio']}',
+                              if ('${x['fecha'] ?? ''}'.isNotEmpty) 'el ${_corta('${x['fecha']}')}',
+                              if (x['enRevision'] == true) 'en revisión',
+                            ].join(' · '),
+                            style: TextStyle(fontSize: 13, color: p.textoSecundario),
+                          ),
+                        ),
+                        _botonComprobante(context, x),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+    ];
   }
 
   Widget _persona(BuildContext context, Map x) {
@@ -2026,12 +2129,14 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
                             plata(g['monto'] as num? ?? 0),
                             if ('${g['medio'] ?? ''}'.isNotEmpty) '${g['medio']}',
                             if ('${g['fecha'] ?? ''}'.isNotEmpty) 'el ${_corta('${g['fecha']}')}',
+                            if ((g['saldo'] as num? ?? 0) > 0) '${plata(g['saldo'] as num)} con saldo a favor',
                             if (g['enRevision'] == true) 'en revisión',
                             if (g['origen'] == 'manual') 'anotado a mano',
                           ].join(' · '),
                           style: TextStyle(fontSize: 13, color: p.textoSecundario),
                         ),
                       ),
+                    for (final g in pagos) _botonComprobante(context, g),
                     if (pagos.isEmpty && x['estado'] == 'debe')
                       Text(
                         x['monto'] is num ? 'Debe ${plata(x['monto'] as num)}' : 'Sin pago registrado este mes',

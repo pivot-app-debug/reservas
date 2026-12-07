@@ -273,14 +273,20 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     final l = _l;
     if (l != null) {
       // Se reemplazan en los mismos lugares de la lista completa.
-      final lugares = [for (final (i, h) in l.indexed) if (habs.contains(h)) i];
+      final lugares = [
+        for (final (i, h) in l.indexed)
+          if (habs.contains(h)) i,
+      ];
       final copia = [...l];
       for (final (k, i) in lugares.indexed) {
         copia[i] = nuevo[k];
       }
       setState(() => _l = copia);
     }
-    await _hacer({'accion': 'ordenHabilidades', 'ids': jsonEncode([for (final h in nuevo) h['id']])});
+    await _hacer({
+      'accion': 'ordenHabilidades',
+      'ids': jsonEncode([for (final h in nuevo) h['id']]),
+    });
   }
 
   /// Campo para escribir sin botones: Enter guarda, salir guarda o cierra.
@@ -493,12 +499,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 buildDefaultDragHandles: false,
-                proxyDecorator: (hijo, _, _) => Material(
-                  color: p.tarjeta,
-                  elevation: 6,
-                  borderRadius: BorderRadius.circular(PivotRadios.chip),
-                  child: hijo,
-                ),
+                proxyDecorator: (hijo, _, _) => Material(color: p.tarjeta, elevation: 6, borderRadius: BorderRadius.circular(PivotRadios.chip), child: hijo),
                 onReorderItem: (de, a) => _ordenar(habs, de, a),
                 children: [for (final (i, h) in habs.indexed) habilidad(h, i)],
               ),

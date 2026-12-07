@@ -557,9 +557,17 @@ class QueLlevarVista extends StatefulWidget {
 class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProviderStateMixin {
   static const _vistas = ['mio', 'resto', 'falta'];
   late var _vista = widget.estado.asiste && widget.estado.comida.any((c) => c.aportes.any((a) => a['mio'] == true)) ? 'mio' : 'falta';
+
+  /// Hacia dónde se movió la pestaña: el contenido entra deslizándose desde ese lado.
+  var _dir = 1;
   late final TabController _tabs = TabController(length: 3, vsync: this, initialIndex: _vistas.indexOf(_vista))
     ..addListener(() {
-      if (mounted && _vistas[_tabs.index] != _vista) setState(() => _vista = _vistas[_tabs.index]);
+      if (mounted && _vistas[_tabs.index] != _vista) {
+        setState(() {
+          _dir = _tabs.index > _vistas.indexOf(_vista) ? 1 : -1;
+          _vista = _vistas[_tabs.index];
+        });
+      }
     });
 
   @override
@@ -616,18 +624,38 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
             final i = (_tabs.index + (v < 0 ? 1 : -1)).clamp(0, 2);
             if (i != _tabs.index) _tabs.animateTo(i);
           },
-          child: AnimatedSwitcher(
+          // Cambio de pestaña con deslizamiento y fundido, y el alto que se
+          // ajusta suave: antes se cortaba de golpe (Victor, 2026-12-07).
+          child: AnimatedSize(
             duration: Movimiento.medio,
-            transitionBuilder: Movimiento.fundido,
-            child: KeyedSubtree(
-              key: ValueKey(_vista),
-              child: ComidaTarjeta(
-                repo: widget.repo,
-                estado: widget.estado,
-                alCambiar: widget.alCambiar,
-                vista: _vista,
-                asisten: widget.asisten,
-                alAgregar: () => _tabs.animateTo(2),
+            curve: Movimiento.curva,
+            alignment: Alignment.topCenter,
+            child: AnimatedSwitcher(
+              duration: Movimiento.medio,
+              switchInCurve: Movimiento.curva,
+              switchOutCurve: Movimiento.curvaSalida,
+              layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
+              transitionBuilder: (hijo, a) {
+                final entra = hijo.key == ValueKey(_vista);
+                final desde = Offset((entra ? 0.12 : -0.12) * _dir, 0);
+                return FadeTransition(
+                  opacity: a,
+                  child: SlideTransition(
+                    position: Tween(begin: desde, end: Offset.zero).animate(a),
+                    child: hijo,
+                  ),
+                );
+              },
+              child: KeyedSubtree(
+                key: ValueKey(_vista),
+                child: ComidaTarjeta(
+                  repo: widget.repo,
+                  estado: widget.estado,
+                  alCambiar: widget.alCambiar,
+                  vista: _vista,
+                  asisten: widget.asisten,
+                  alAgregar: () => _tabs.animateTo(2),
+                ),
               ),
             ),
           ),
