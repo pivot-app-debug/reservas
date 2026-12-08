@@ -325,6 +325,20 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     return t.isEmpty || t == actual ? null : t;
   }
 
+  /// Cambia solo el nombre de una habilidad (deja grupo y nivel iguales).
+  Future<void> _cambiarNombre(Map<String, dynamic> h) async {
+    final t = await _pedirNombre('Nombre de la habilidad', '${h['nombre']}');
+    if (t == null) return;
+    await _hacer({
+      'accion': 'habilidad',
+      'id': h['id'],
+      'nombre': t,
+      'categoria': '${h['categoria']}',
+      'nivel': '${h['nivel'] ?? NivelesCoach.primero}',
+      'activa': true,
+    }, ok: 'Nombre cambiado a "$t".');
+  }
+
   Future<bool> _confirmar(String titulo, String texto, String boton) async =>
       await showDialog<bool>(
         context: context,
@@ -432,6 +446,12 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
             Expanded(
               child: Text('${h['nombre']}', style: TextStyle(fontSize: 15, color: p.texto)),
             ),
+            IconButton(
+              tooltip: 'Cambiar nombre',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => _cambiarNombre(h),
+              icon: const Icon(Icons.more_horiz_rounded, size: 20),
+            ),
             // Desde los puntitos se ordena dentro del subgrupo: las demás se
             // corren mientras arrastras (Victor, 2026-12-07).
             ReorderableDragStartListener(
@@ -461,8 +481,8 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
           ),
         ),
         childWhenDragging: Opacity(opacity: 0.35, child: fila),
-        child: InkWell(borderRadius: BorderRadius.circular(PivotRadios.chip), onTap: () => editar(h), child: fila),
-      );
+      child: fila,
+  );
     }
 
     Widget subgrupo(String nivel, String sub, List<Map<String, dynamic>> habs) {
