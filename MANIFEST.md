@@ -16,6 +16,14 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
 - Limpieza diaria `limpiar-historial-cron` (04:23 UTC): borra de `cron.job_run_details` lo de más de 7 días (llegó a ocupar 60 de 83 MB; migración `20261128150000_limpiar_historial_cron.sql`).
 - **Tablas nuevas (regla):** `liga_id` con su default, `create policy liga_aislada … for all to liga_api using (liga_id = liga_actual()) with check (liga_id = liga_actual())` y `grant … to liga_api`. Sin el grant, la Edge Function no puede leer la tabla y falla en silencio (pasó con `entrenamientos_legado`, 26/11).
 
+## Ronda 2026-12-08 (notas QA 07/12)
+- **Reglas (`reglas_liga_screen.dart`, `categorias_screen.dart`):** Buscador e Historial fijos en la barra superior en ambas pestañas (busca en Liga, todos los equipos via `ReglasDeEquipo.entradasBusqueda` y corte). Pestaña Equipos: selector desplegable en rojo sutil (`p.suave`) con cabecera compacta fija al hacer scroll (`_selectorFijo`), `TU CASO` personalizado en todas las tarjetas (`_tuCaso*`), y «Cuándo se aplican los cambios de equipo» desplegable con Revisar antes/Automático, explicación (`textoCorteExplicacion`) y `TU CASO` (`tuCasoCorte`).
+- **Mi perfil › Equipamiento (`inventario_screen.dart`):** `MiEquipamientoScreen` sin préstamos muestra tarjeta con `IconoRecuadro` estilo Cursos vacío.
+- **Evaluar (`por_evaluar.dart`, `coach_screen.dart`):** `TarjetasPorEvaluar.hayPendientes` oculta «Nadie por evaluar por ahora» cuando hay entrenamientos por evaluar arriba.
+- **Habilidades (`habilidades_screen.dart`):** Subgrupos colapsables (`_subColapsados`) y reordenables (`_ordenarSubgrupos`); habilidades con menú de 3 puntos solo para renombrar (`_renombrarHabilidad`), sin abrir `EditarHabilidadScreen` al tocar.
+- **Detalle de evento (`detalle_screen.dart`, `coach_screen.dart`):** `_BotonArmarPlanBarra` en la barra superior derecha sincronizado con `PlanEnEvento.version` (`mostrarBotonArmar: false` en el cuerpo).
+- **Liga y Comunidad (`equipo_screen.dart`, `categorias_screen.dart`, `comunidad_screen.dart`):** Sin `_tarjetaEquipo` al desplegar equipos; `Icons.settings_rounded`; `PersonalLigaScreen(embebido: true, conMiembros:)` gestionado en el propio desplegable sin subsección aparte, «Crear un enlace nuevo» dentro de la tarjeta y «abre su perfil»; `_vacio` unificado con `IconoRecuadro`; redes de Comunidad envueltas en `BordesDifuminados(sangria: 16)`.
+
 ## Pendientes de las 4 (2026-12-04)
 - Crear liga › Tu perfil: «Solo lo básico» o «Perfil completo»; con completo, `CompletarPerfil` (ajustes/completar_perfil.dart) abre al entrar Salud y emergencia y después Equipamiento.
 - «Ligas en Pivot» para toda la liga (`getDirectorioLigas` acepta el token de usuario; «Tu liga en el directorio» solo para Pivots). «Pedir entrar» manda por WhatsApp o correo de esa liga un mensaje para pedir su enlace de inscripción (sin solicitudes guardadas: eso necesita una tabla nueva).

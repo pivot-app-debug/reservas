@@ -24,7 +24,7 @@ import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../pivots/categorias_screen.dart' show elegirYSubirLogo;
 import '../core/movimiento.dart';
-import '../core/encabezado_seccion.dart' show EncabezadoSeccion;
+import '../core/encabezado_seccion.dart' show EncabezadoSeccion, IconoRecuadro;
 
 /// Inventario del equipo (Victor, 2026-11-13): listas personalizables
 /// (con tallas, sets de piezas, unidades o insumos), quién tiene qué
@@ -1613,11 +1613,25 @@ class _MiEquipamientoScreenState extends State<MiEquipamientoScreen> {
                   LoQueTienesDeLaLiga(sesion: widget.sesion),
                   if (nada)
                     Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-                      child: Text(
-                        'No tienes nada de la liga prestado. Si te prestan conos, botas o protecciones, aparecen aquí con su plazo para devolverlos.',
-                        style: TextStyle(height: 1.4, color: p.textoSecundario),
+                      margin: const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
+                      decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.grande)),
+                      child: Column(
+                        children: [
+                          const IconoRecuadro(icono: Icons.roller_skating_rounded, seccion: 'equipamiento'),
+                          const SizedBox(height: 14),
+                          Text(
+                            'Sin equipamiento de la liga',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.texto),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'No tienes nada de equipamiento de la liga. Si usas equipamiento de la liga, aquí aparecerá la talla que usas y si necesitas protecciones. Si tienes algo del equipo, como insumos, también aparecerá aquí.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(height: 1.4, color: p.textoSecundario),
+                          ),
+                        ],
                       ),
                     ),
                 ],

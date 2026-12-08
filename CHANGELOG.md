@@ -2,6 +2,16 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-08 (notas del 07/12)
+- Reglas › Equipos: `TU CASO` personalizado con datos reales en todas las tarjetas de equipo (subir, bajar, cobros, gracia, pago técnico, fecha límite, premios, equipamiento propio, curso aprobado, préstamo, puntos por asistencia y qué cuenta como clase).
+- Reglas: buscador fijo en la barra superior junto a Historial (visible en Liga y Equipos; busca en ambas pestañas, en todos los equipos y en cambios de equipo). Selector de equipo en Equipos como tarjeta desplegable en rojo sutil (`p.suave`) con logos que se fija arriba al hacer scroll (`ScrollController`). Tarjeta final «Cuándo se aplican los cambios de equipo» desplegable con Revisar antes, Automático, fechas y `TU CASO` real.
+- Mi perfil › Equipamiento: estado vacío en tarjeta estilizada con ícono en recuadro y texto actualizado (`MiEquipamientoScreen`).
+- Progreso › Evaluar: se oculta «Nadie por evaluar por ahora» cuando `TarjetasPorEvaluar` muestra entrenamientos pendientes.
+- Progreso › Contenidos › Habilidades: subgrupos colapsables y reordenables (`ReorderableListView` + `ordenHabilidades`); menú de 3 puntos por habilidad para solo renombrar; quitado `Editar habilidad` al tocar una habilidad.
+- Calendario › Detalle de evento: botón «Armar plan» movido a la barra superior derecha (`_BotonArmarPlanBarra`) cuando aún no hay plan.
+- Liga: quitados los banners de requisitos dentro de los equipos desplegados; ícono de engranaje unificado a `Icons.settings_rounded`. Personal de liga gestionado directo dentro del desplegable sin subsección aparte, tarjeta de invitación estilo Cursos vacío con «Crear un enlace nuevo» adentro y texto «abre su perfil»; tarjetas vacías unificadas para equipos, Equipo técnico y Pivots.
+- Comunidad: lista horizontal de redes con `BordesDifuminados(sangria: 16)`.
+
 ## 2026-12-07 (mañana)
 - Mi perfil: Equipamiento ahora es una fila que abre su sección (`MiEquipamientoScreen`): adentro Tu equipamiento o la roja de emergencia y Lo que tienes de la liga. La fila avisa si hay algo que devolver. Ya no hay tarjetas arriba de Mi perfil.
 - Requisitos de equipo según lo que hubo: en recalcular-categorias el mínimo de clases baja a las clases que hubo en el período (`clasesQueHubo`) y el de puntos de tareas a los puntos de tareas publicadas (`puntosQueHubo`); una parte sin nada que hacer no cuenta. Rige desde el próximo corte; los meses ya revisados no cambian. Tu caso lo explica (`puntosHubo` en `miCasoEquipo`) y la tarjeta Equipos de la liga lo dice.

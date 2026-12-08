@@ -21,6 +21,9 @@ class TarjetasPorEvaluar extends StatefulWidget {
   const TarjetasPorEvaluar({super.key, required this.sesion});
   final Sesion sesion;
 
+  /// Para que Evaluar oculte «Nadie por evaluar por ahora» cuando hay tarjetas aquí.
+  static final hayPendientes = ValueNotifier<bool>(false);
+
   /// Eventos por evaluar de los últimos 3 días (de `getCoach.pendientes`).
   static List<Map<String, dynamic>> vigentes(Map<String, dynamic>? d) {
     final desde = Fechas.iso(Fechas.hoy().subtract(const Duration(days: 2)));
@@ -43,12 +46,13 @@ class _TarjetasPorEvaluarState extends State<TarjetasPorEvaluar> {
   static String _clave(Map<String, dynamic> y) => '${y['id_evento'] ?? y['idEvento'] ?? y['id'] ?? ''}|${y['fecha'] ?? ''}|${y['equipo'] ?? ''}';
 
   Future<void> _descartar(Map<String, dynamic> y) async {
-    setState(
-      () => _l = [
+    setState(() {
+      _l = [
         for (final x in _l)
           if (_clave(x) != _clave(y)) x,
-      ],
-    );
+      ];
+      TarjetasPorEvaluar.hayPendientes.value = _l.isNotEmpty;
+    });
     final pr = await SharedPreferences.getInstance();
     final l = {...?pr.getStringList(_pref), _clave(y)}.toList();
     await pr.setStringList(_pref, l.length > 100 ? l.sublist(l.length - 100) : l);
@@ -69,12 +73,13 @@ class _TarjetasPorEvaluarState extends State<TarjetasPorEvaluar> {
       final pr = await SharedPreferences.getInstance();
       final fuera = (pr.getStringList(_pref) ?? const <String>[]).toSet();
       if (!mounted) return;
-      setState(
-        () => _l = [
+      setState(() {
+        _l = [
           for (final y in TarjetasPorEvaluar.vigentes(r))
             if (!fuera.contains(_clave(y))) y,
-        ],
-      );
+        ];
+        TarjetasPorEvaluar.hayPendientes.value = _l.isNotEmpty;
+      });
     } catch (_) {}
   }
 

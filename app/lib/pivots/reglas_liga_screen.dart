@@ -13,7 +13,7 @@ import 'vencimiento_screen.dart' show VencimientoScreen;
 import 'periodos_sin_cobro_screen.dart' show PeriodosSinCobroScreen, textoPeriodosSinCobro;
 import 'recompensas_asistencia.dart' show RecompensaAsistenteScreen, RecompensasRepo;
 import '../finanzas/cobros_screen.dart' show CobrosScreen;
-import 'categorias_screen.dart' show HistorialAjustesScreen, ReglasDeEquipo, editarCorteEquipos;
+import 'categorias_screen.dart' show HistorialAjustesScreen, LogoEquipo, ReglasDeEquipo, editarCorteEquipos, textoCorteExplicacion, tuCasoCorte;
 import '../eventos/anticipada_screen.dart';
 import '../eventos/eventos_repo.dart';
 import '../core/movimiento.dart';
@@ -63,11 +63,23 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   List<Map<String, dynamic>> _usadas = const [];
   String _mesPasado = '';
   String _busca = '';
+  bool _buscando = false;
   final _buscador = TextEditingController();
+  final _focoBuscador = FocusNode();
+  final _scrollEquipos = ScrollController();
+  bool _selectorFijo = false;
+  bool _selectorAbierto = false;
+  bool _corteAbierto = false;
+  final _kCorte = GlobalKey();
+  Map<String, dynamic>? _corte;
+  Map<String, dynamic>? _miCaso;
 
   @override
   void dispose() {
+    _pestanas.dispose();
+    _scrollEquipos.dispose();
     _buscador.dispose();
+    _focoBuscador.dispose();
     super.dispose();
   }
 
@@ -103,6 +115,27 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     _contarActivas();
     _cargarEquipos();
     _cargarPagoTecnico();
+    _cargarCorte();
+    _scrollEquipos.addListener(() {
+      if (!_scrollEquipos.hasClients) return;
+      final fijo = _scrollEquipos.offset > 72;
+      if (fijo != _selectorFijo && mounted) setState(() => _selectorFijo = fijo);
+    });
+  }
+
+  Future<void> _cargarCorte() async {
+    try {
+      final r = await Future.wait([
+        s.api.post('miCasoEquipo', const {}),
+        if (s.adminToken != null) s.api.get('getReglasLiga', {'adminToken': s.adminToken}) else Future.value(const <String, dynamic>{}),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        if (r[0]['exito'] == true) _miCaso = Map<String, dynamic>.from(r[0]);
+        final c = r[1]['corte'];
+        if (c is Map) _corte = Map<String, dynamic>.from(c);
+      });
+    } catch (_) {}
   }
 
   /// Pago al equipo técnico (solo con acceso a Finanzas), para su tarjeta.
@@ -812,52 +845,239 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     );
   }
 
+  void _abrirBusqueda() {
+    setState(() => _buscando = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focoBuscador.requestFocus();
+    });
+  }
+
+  void _cerrarBusqueda() {
+    _focoBuscador.unfocus();
+    setState(() {
+      _buscando = false;
+      _busca = '';
+      _buscador.clear();
+    });
+  }
+
+  Widget _resultadosBusqueda(BuildContext context, List<Map<String, dynamic>> l) {
+    final p = context.pivot;
+    final todasLiga = [...l, ..._locales(ConfigLiga.de(s))].where(_coincide).toList();
+    final q = _plano(_busca.trim());
+    final palabras = q.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final deEquipos = _gestiona
+        ? ReglasDeEquipo.entradasBusqueda(_equipos, ConfigLiga.de(s), conFinanzas: s.tieneArea('finanzas')).where((e) {
+            final t = _plano('${e.equipo} ${e.titulo} ${e.texto}');
+            return palabras.every(t.contains);
+          }).toList()
+        : const <({String equipo, String clave, String titulo, String texto})>[];
+    final corteTexto = _plano('Cuándo se aplican los cambios de equipo revisar antes automático corte ascenso descenso');
+    final coincideCorte = _gestiona && palabras.every(corteTexto.contains);
+    if (todasLiga.isEmpty && deEquipos.isEmpty && !coincideCorte) {
+      return Center(
+        key: const ValueKey('sin-resultados'),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            'No hay reglas que digan "${_busca.trim()}". Prueba con otra palabra.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: p.textoSecundario),
+          ),
+        ),
+      );
+    }
+    return ListView(
+      key: const ValueKey('resultados'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 80),
+      children: [
+        if (todasLiga.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            child: Text('LIGA', style: PivotEstilos.tituloSeccion(p)),
+          ),
+          for (final t in todasLiga)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Material(
+                color: p.tarjeta,
+                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  leading: Icon(_icono('${t['id']}'), color: p.marcaTexto),
+                  title: Text('${t['titulo']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text(_lineas(t['regla']).join(' '), maxLines: 2, overflow: TextOverflow.ellipsis),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () {
+                    final id = '${t['id']}';
+                    _cerrarBusqueda();
+                    _abrirTarjeta(id);
+                  },
+                ),
+              ),
+            ),
+        ],
+        if (deEquipos.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+            child: Text('EQUIPOS', style: PivotEstilos.tituloSeccion(p)),
+          ),
+          for (final e in deEquipos)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Material(
+                color: p.tarjeta,
+                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  title: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                        child: Text(
+                          e.equipo,
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: p.sobreSuave),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          e.titulo,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                  subtitle: Text(e.texto, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () {
+                    _cerrarBusqueda();
+                    setState(() {
+                      _equipoSel = e.equipo;
+                      _resaltar = e.clave.toLowerCase();
+                      _selectorAbierto = false;
+                    });
+                    _pestanas.animateTo(1);
+                  },
+                ),
+              ),
+            ),
+        ],
+        if (coincideCorte) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+            child: Text('CAMBIOS DE EQUIPO', style: PivotEstilos.tituloSeccion(p)),
+          ),
+          Material(
+            color: p.tarjeta,
+            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              leading: Icon(Icons.event_repeat_rounded, color: p.marcaTexto),
+              title: const Text('Cuándo se aplican los cambios de equipo', style: TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: const Text('Revisar antes o Automático'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () async {
+                _cerrarBusqueda();
+                setState(() => _corteAbierto = true);
+                _pestanas.animateTo(1);
+                await Future<void>.delayed(Movimiento.largo);
+                final ctx = _kCorte.currentContext;
+                if (ctx != null && ctx.mounted) await Scrollable.ensureVisible(ctx, duration: Movimiento.medio, curve: Movimiento.curva);
+              },
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = _t;
-    return Scaffold(
-      floatingActionButton: _gestiona && _t != null
-          ? FloatingActionButton.extended(onPressed: _crearRegla, icon: const Icon(Icons.add_rounded), label: const Text('Crear regla'))
-          : null,
-      appBar: AppBar(
-        title: const Text('Reglas'),
-        // Historial en la barra (Victor, 2026-12-07).
-        actions: [
-          if (_gestiona)
-            IconButton(
-              tooltip: 'Historial de cambios',
-              icon: const Icon(Icons.history_rounded),
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => HistorialAjustesScreen(sesion: s))),
-            ),
-        ],
-        // Liga y Equipos (Victor, 2026-12-06).
-        bottom: _gestiona
-            ? TabBar(
-                controller: _pestanas,
-                tabs: const [
-                  Tab(text: 'Liga'),
-                  Tab(text: 'Equipos'),
-                ],
-              )
+    final buscandoActivo = _buscando && _busca.trim().isNotEmpty;
+    return PopScope(
+      canPop: !_buscando,
+      onPopInvokedWithResult: (hizo, _) {
+        if (!hizo && _buscando) _cerrarBusqueda();
+      },
+      child: Scaffold(
+        floatingActionButton: _gestiona && _t != null && !buscandoActivo
+            ? FloatingActionButton.extended(onPressed: _crearRegla, icon: const Icon(Icons.add_rounded), label: const Text('Crear regla'))
             : null,
-      ),
-      body: SafeArea(
-        child: AnimatedSwitcher(
-          duration: Movimiento.medio,
-          child: l == null
-              ? (_error == null
-                    // Skeleton en vez de la rueda de carga (Victor, 2026-12-05).
-                    ? const Esqueleto(key: ValueKey('c'), arriba: 8)
-                    : Center(
-                        key: const ValueKey('e'),
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(_error!, textAlign: TextAlign.center),
-                        ),
-                      ))
-              : !_gestiona
-              ? _listaLiga(context, l)
-              : TabBarView(key: const ValueKey('t'), controller: _pestanas, children: [_listaLiga(context, l), _listaEquipos(context)]),
+        appBar: AppBar(
+          leading: _buscando ? IconButton(tooltip: 'Cerrar búsqueda', icon: const Icon(Icons.arrow_back_rounded), onPressed: _cerrarBusqueda) : null,
+          title: AnimatedSwitcher(
+            duration: Movimiento.corto,
+            child: _buscando
+                ? TextField(
+                    key: const ValueKey('campo'),
+                    controller: _buscador,
+                    focusNode: _focoBuscador,
+                    onChanged: (v) => setState(() => _busca = v),
+                    textInputAction: TextInputAction.search,
+                    decoration: const InputDecoration(hintText: 'Buscar en reglas y equipos…', border: InputBorder.none, filled: false),
+                  )
+                : const Align(
+                    key: ValueKey('titulo'),
+                    alignment: Alignment.centerLeft,
+                    child: Text('Reglas'),
+                  ),
+          ),
+          // Buscador e Historial fijos juntos en la barra superior (Victor, 2026-12-08).
+          actions: [
+            if (_buscando && _busca.isNotEmpty)
+              IconButton(
+                tooltip: 'Borrar texto',
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () => setState(() {
+                  _buscador.clear();
+                  _busca = '';
+                }),
+              )
+            else if (!_buscando && l != null)
+              IconButton(tooltip: 'Buscar', icon: const Icon(Icons.search_rounded), onPressed: _abrirBusqueda),
+            if (_gestiona)
+              IconButton(
+                tooltip: 'Historial de cambios',
+                icon: const Icon(Icons.history_rounded),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => HistorialAjustesScreen(sesion: s))),
+              ),
+          ],
+          // Liga y Equipos (Victor, 2026-12-06).
+          bottom: _gestiona && !buscandoActivo
+              ? TabBar(
+                  controller: _pestanas,
+                  tabs: const [
+                    Tab(text: 'Liga'),
+                    Tab(text: 'Equipos'),
+                  ],
+                )
+              : null,
+        ),
+        body: SafeArea(
+          child: AnimatedSwitcher(
+            duration: Movimiento.medio,
+            child: l == null
+                ? (_error == null
+                      // Skeleton en vez de la rueda de carga (Victor, 2026-12-05).
+                      ? const Esqueleto(key: ValueKey('c'), arriba: 8)
+                      : Center(
+                          key: const ValueKey('e'),
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Text(_error!, textAlign: TextAlign.center),
+                          ),
+                        ))
+                : buscandoActivo
+                ? _resultadosBusqueda(context, l)
+                : !_gestiona
+                ? _listaLiga(context, l)
+                : TabBarView(key: const ValueKey('t'), controller: _pestanas, children: [_listaLiga(context, l), _listaEquipos(context)]),
+          ),
         ),
       ),
     );
@@ -874,40 +1094,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         // «Así funciona tu liga» se quitó para Pivots: no agregaba (Victor, 2026-12-05).
         if (!_gestiona)
           const BannerAyuda(titulo: '¿Qué reglas tiene la liga?', texto: 'Cada tarjeta dice la regla y cómo te afecta. Toca una para ver tu caso.'),
-        // Buscador de reglas (Victor, 2026-12-04): «cuota», «ponerse al día»…
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: TextField(
-            controller: _buscador,
-            onChanged: (v) => setState(() => _busca = v),
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              hintText: 'Busca una regla: cuota, recargo, equipo…',
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: _busca.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Borrar',
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () => setState(() {
-                        _buscador.clear();
-                        _busca = '';
-                      }),
-                    ),
-            ),
-          ),
-        ),
-        if (_busca.trim().isNotEmpty && !l.any(_coincide))
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              'No hay reglas que digan "${_busca.trim()}". Prueba con otra palabra.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: context.pivot.textoSecundario),
-            ),
-          ),
         // Reglas más usadas el mes pasado y a quién (2026-12-04).
-        if (_gestiona && _busca.trim().isEmpty && _usadas.isNotEmpty) ...[
+        if (_gestiona && _usadas.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
             child: Text('REGLAS MÁS USADAS EN ${_mesPasado.toUpperCase()}', style: PivotEstilos.tituloSeccion(context.pivot)),
@@ -940,7 +1128,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         ],
         // Sugerencias según cómo está armada la liga (2026-12-04).
         // Sin encabezado y descartables (Victor, 2026-12-05).
-        if (_gestiona && _busca.trim().isEmpty && _sugerencias.any(_sugerenciaVisible)) ...[
+        if (_gestiona && _sugerencias.any(_sugerenciaVisible)) ...[
           for (final x in _sugerencias.where(_sugerenciaVisible))
             Builder(
               builder: (context) {
@@ -1014,75 +1202,310 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     ),
   );
 
-  /// Pestaña Equipos: pastillas para elegir el equipo y sus reglas debajo.
+  /// Pestaña Equipos: tarjeta desplegable en rojo sutil arriba (fija al scrollear)
+  /// y tarjeta desplegable «Cuándo se aplican los cambios de equipo» al final.
   Widget _listaEquipos(BuildContext context) {
     final p = context.pivot;
     final nombres = [for (final e in _equipos) '${e['nombre']}'];
     final elegido = nombres.contains(_equipoSel) ? _equipoSel! : nombres.firstOrNull;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-      children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+    final equipoActual = elegido == null ? null : _equipos.where((e) => '${e['nombre']}' == elegido).firstOrNull;
+    final modoCorte = '${_corte?['modo'] ?? 'revisar'}';
+    final diaCorte = (_corte?['dia'] as num?)?.toInt() ?? 1;
+    final avisoCorte = (_corte?['avisoDias'] as num?)?.toInt() ?? 7;
+    final autoCorte = _corte?['autoAprobar'] != false;
+
+    Widget opcionCorte(String clave, String titulo, String sub) {
+      final activa = modoCorte == clave;
+      return Container(
+        margin: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: activa ? p.suave : p.fondo,
+          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+          border: activa ? Border.all(color: p.marca.withValues(alpha: 0.4)) : null,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final n in nombres)
-              ChoiceChip(
-                showCheckmark: false,
-                label: Text(n),
-                selected: n == elegido,
-                onSelected: (_) => setState(() {
-                  _equipoSel = n;
-                  _resaltar = null;
-                }),
+            Icon(activa ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, size: 20, color: activa ? p.marcaTexto : p.textoSecundario),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    titulo,
+                    style: TextStyle(fontWeight: FontWeight.w700, color: activa ? p.sobreSuave : p.texto),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(sub, style: TextStyle(fontSize: 13, height: 1.35, color: activa ? p.sobreSuave : p.textoSecundario)),
+                ],
               ),
+            ),
           ],
         ),
-        const SizedBox(height: 12),
-        if (elegido != null)
-          AnimatedSwitcher(
-            duration: Movimiento.medio,
-            transitionBuilder: Movimiento.fundido,
-            child: ReglasDeEquipo(key: ValueKey('$elegido|$_resaltar'), sesion: s, nombre: elegido, resaltar: _resaltar),
-          ),
-        // Solo cuando ya se ven las reglas del equipo (Victor, 2026-12-06).
-        ValueListenableBuilder<bool>(
-          valueListenable: ReglasDeEquipo.cargado,
-          builder: (_, listo, _) => AnimatedSwitcher(
-            duration: Movimiento.medio,
-            transitionBuilder: Movimiento.fundido,
-            child: !listo
-                ? const SizedBox.shrink()
-                : Container(
-                    margin: const EdgeInsets.only(top: 2),
-                    decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-                    padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
+      );
+    }
+
+    return Stack(
+      children: [
+        ListView(
+          controller: _scrollEquipos,
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+          children: [
+            if (elegido != null)
+              Material(
+                color: p.suave,
+                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    InkWell(
+                      onTap: () => setState(() => _selectorAbierto = !_selectorAbierto),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+                        child: Row(
                           children: [
-                            Icon(Icons.event_repeat_rounded, color: p.marcaTexto),
+                            LogoEquipo(nombre: elegido, url: equipoActual?['logo'] as String?, tamano: 36),
                             const SizedBox(width: 12),
                             Expanded(
-                              child: Text(
-                                'Cuándo se aplican los cambios de equipo',
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'EQUIPO SELECCIONADO',
+                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: p.sobreSuave.withValues(alpha: 0.78)),
+                                  ),
+                                  Text(
+                                    elegido,
+                                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.sobreSuave),
+                                  ),
+                                ],
                               ),
+                            ),
+                            AnimatedRotation(
+                              turns: _selectorAbierto ? 0.5 : 0,
+                              duration: Movimiento.medio,
+                              child: Icon(Icons.expand_more_rounded, color: p.sobreSuave),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),
-                        Text('Cuándo se sube o baja de equipo, para todos los equipos.', style: TextStyle(height: 1.4, color: p.texto)),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(onPressed: () => editarCorteEquipos(context, s, _equipos), child: const Text('Cambiar')),
+                      ),
+                    ),
+                    Plegable(
+                      abierto: _selectorAbierto,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                        child: Column(
+                          children: [
+                            for (final eq in _equipos)
+                              InkWell(
+                                borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 2),
+                                onTap: () => setState(() {
+                                  _equipoSel = '${eq['nombre']}';
+                                  _resaltar = null;
+                                  _selectorAbierto = false;
+                                }),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: '${eq['nombre']}' == elegido ? p.tarjeta.withValues(alpha: 0.7) : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 2),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      LogoEquipo(nombre: '${eq['nombre']}', url: eq['logo'] as String?, tamano: 30),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          '${eq['nombre']}',
+                                          style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave),
+                                        ),
+                                      ),
+                                      if ('${eq['nombre']}' == elegido) Icon(Icons.check_rounded, size: 20, color: p.marcaTexto),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
-                      ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 12),
+            if (elegido != null)
+              AnimatedSwitcher(
+                duration: Movimiento.medio,
+                transitionBuilder: Movimiento.fundido,
+                child: ReglasDeEquipo(key: ValueKey('$elegido|$_resaltar'), sesion: s, nombre: elegido, resaltar: _resaltar),
+              ),
+            // Solo cuando ya se ven las reglas del equipo (Victor, 2026-12-06).
+            ValueListenableBuilder<bool>(
+              valueListenable: ReglasDeEquipo.cargado,
+              builder: (_, listo, _) => AnimatedSwitcher(
+                duration: Movimiento.medio,
+                transitionBuilder: Movimiento.fundido,
+                child: !listo
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        key: _kCorte,
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Material(
+                          color: p.tarjeta,
+                          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => setState(() => _corteAbierto = !_corteAbierto),
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Icon(Icons.event_repeat_rounded, color: p.marcaTexto),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(
+                                          'Cuándo se aplican los cambios de equipo',
+                                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+                                        ),
+                                      ),
+                                      AnimatedRotation(
+                                        turns: _corteAbierto ? 0.5 : 0,
+                                        duration: Movimiento.medio,
+                                        child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    modoCorte == 'auto'
+                                        ? 'Automático: apenas alguien cumple o deja de cumplir.'
+                                        : 'Revisar antes: llega la lista antes del día $diaCorte de cada mes.',
+                                    style: TextStyle(height: 1.4, color: p.texto),
+                                  ),
+                                  Plegable(
+                                    abierto: _corteAbierto,
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      children: [
+                                        opcionCorte(
+                                          'revisar',
+                                          'Revisar antes',
+                                          'Los cambios llegan a Notificaciones antes del día de corte para aprobarlos o dejarlos como están.',
+                                        ),
+                                        opcionCorte('auto', 'Automático', 'Se aplican solos, sin revisión.'),
+                                        const SizedBox(height: 10),
+                                        Text(
+                                          textoCorteExplicacion(modoCorte, diaCorte, avisoCorte, autoCorte),
+                                          style: TextStyle(fontSize: 13.5, height: 1.4, color: p.textoSecundario),
+                                        ),
+                                        Container(
+                                          margin: const EdgeInsets.only(top: 10),
+                                          padding: const EdgeInsets.all(12),
+                                          decoration: BoxDecoration(color: p.fondo, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                'TU CASO',
+                                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: p.textoSecundario),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                tuCasoCorte(_equipos, _miCaso, modoCorte, diaCorte, avisoCorte, autoCorte),
+                                                style: TextStyle(height: 1.4, color: p.texto),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: Padding(
+                                            padding: const EdgeInsets.only(top: 8),
+                                            child: TextButton.icon(
+                                              onPressed: () async {
+                                                final res = await editarCorteEquipos(context, s, _equipos, corte: _corte);
+                                                if (res != null && mounted) {
+                                                  setState(() => _corte = res);
+                                                  _cargarCorte();
+                                                }
+                                              },
+                                              icon: const Icon(Icons.edit_outlined),
+                                              label: const Text('Cambiar'),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+              ),
+            ),
+          ],
+        ),
+        if (elegido != null)
+          Positioned(
+            top: 8,
+            left: 16,
+            right: 16,
+            child: IgnorePointer(
+              ignoring: !_selectorFijo,
+              child: AnimatedSlide(
+                offset: _selectorFijo ? Offset.zero : const Offset(0, -0.35),
+                duration: Movimiento.corto,
+                curve: Movimiento.curva,
+                child: AnimatedOpacity(
+                  opacity: _selectorFijo ? 1 : 0,
+                  duration: Movimiento.corto,
+                  child: Material(
+                    color: p.suave,
+                    elevation: 2,
+                    borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () async {
+                        setState(() => _selectorAbierto = true);
+                        await _scrollEquipos.animateTo(0, duration: Movimiento.medio, curve: Movimiento.curva);
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        child: Row(
+                          children: [
+                            LogoEquipo(nombre: elegido, url: equipoActual?['logo'] as String?, tamano: 24),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                elegido,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave),
+                              ),
+                            ),
+                            Text(
+                              'Cambiar',
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.marcaTexto),
+                            ),
+                            const SizedBox(width: 2),
+                            Icon(Icons.keyboard_arrow_up_rounded, size: 18, color: p.marcaTexto),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
+                ),
+              ),
+            ),
           ),
-        ),
       ],
     );
   }

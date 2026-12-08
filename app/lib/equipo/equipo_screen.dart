@@ -24,7 +24,8 @@ import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
 import '../coach/equipo_tecnico.dart' show EquipoTecnicoScreen;
 import '../eventos/eventos_repo.dart';
 import '../finanzas/tesoreria_screen.dart';
-import '../pivots/categorias_screen.dart' show LogoEquipo, NuevoEquipoScreen, PersonalLigaScreen, VerEquipoScreen, textoRequisitosEquipo;
+import '../pivots/categorias_screen.dart' show LogoEquipo, NuevoEquipoScreen, PersonalLigaScreen, VerEquipoScreen;
+import '../core/encabezado_seccion.dart' show IconoRecuadro;
 import '../pivots/ajustes_liga_screen.dart' show AjustesLigaScreen;
 import '../pivots/archivadas_screen.dart' show ArchivadasScreen;
 import '../pivots/pivots_screen.dart' show PivotsScreen;
@@ -92,7 +93,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     PestanaLiga.redes => Symbols.forum_rounded,
     PestanaLiga.inventario => Symbols.inventory_2_rounded,
     PestanaLiga.finanzas => Symbols.account_balance_wallet_rounded,
-    PestanaLiga.miLiga => Symbols.settings_rounded,
+    PestanaLiga.miLiga => Icons.settings_rounded,
   };
 
   // Lo que hay adentro de cada atajo, para verlo sin entrar.
@@ -505,10 +506,13 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                     abierto: g == abierto,
                     child: Column(
                       children: [
-                        // Sin mínimos (como Mirlxs) no hay tarjeta de requisitos (Victor, 2026-12-06).
-                        if (_tiers[g] != null && textoRequisitosEquipo(_tiers[g]!) != 'No pide un mínimo') _tarjetaEquipo(p, g, _tiers[g]!),
                         if (grupos[g]!.isEmpty) _vacio(p, g),
                         for (final x in grupos[g]!) g == 'Coaches' ? _filaCoach(context, p, x) : _fila(context, x, hoy),
+                        if (g == 'Personal' && grupos[g]!.isNotEmpty && _pivot)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                            child: PersonalLigaScreen(sesion: repo.sesion, embebido: true, conMiembros: true),
+                          ),
                         _accionesSeccion(g),
                       ],
                     ),
@@ -534,8 +538,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     );
   }
 
-  /// Un desplegable sin nadie (Victor, 2026-12-07): lo dice ahí mismo y cómo
-  /// sumar a alguien, en vez de mandar a otra pantalla.
+  /// Un desplegable sin nadie (Victor, 2026-12-08): tarjeta centrada con
+  /// ícono en recuadro, igual que Cursos cuando no hay cursos.
   Widget _vacio(PivotPaleta p, String g) {
     if (g == 'Personal' && _pivot) {
       return Padding(
@@ -543,23 +547,65 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         child: PersonalLigaScreen(sesion: repo.sesion, embebido: true),
       );
     }
-    final texto = switch (g) {
-      'Personal' => 'Aún no hay personal de liga.',
-      'Coaches' => _pivot ? 'Aún no hay equipo técnico. Quien entrena o hace bench lo pide desde Progreso y lo apruebas aquí.' : 'Aún no hay equipo técnico.',
-      'Pivots' => 'Aún no hay Pivots.',
-      _ => _pivot ? 'Aún no hay nadie en $g. Quien cumple sus requisitos pasa a $g en el próximo cambio de equipo.' : 'Aún no hay nadie en $g.',
+    final (icono, seccion, titulo, texto) = switch (g) {
+      'Personal' => (
+        Icons.badge_outlined,
+        'organizacion',
+        'Todavía no hay personal de liga',
+        'Quien acompaña a la liga sin jugar ni pagar cuota aparecerá aquí.',
+      ),
+      'Coaches' => (
+        Icons.sports_rounded,
+        'entrenamientos',
+        'Todavía no hay equipo técnico',
+        _pivot
+            ? 'Quien entrena o hace bench lo pide desde Progreso y lo apruebas aquí.'
+            : 'Quienes forman parte del equipo técnico aparecerán aquí.',
+      ),
+      'Pivots' => (
+        Icons.admin_panel_settings_outlined,
+        'organizacion',
+        'Todavía no hay Pivots',
+        'Las personas encargadas de administrar la liga aparecerán aquí.',
+      ),
+      _ => (
+        Icons.groups_outlined,
+        'organizacion',
+        'Todavía no hay nadie en $g',
+        _pivot
+            ? 'Quien cumple sus requisitos pasa a $g en el próximo cambio de equipo.'
+            : 'Cuando alguien se sume a $g aparecerá aquí.',
+      ),
     };
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
       child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-        child: Text(texto, style: TextStyle(height: 1.4, color: p.texto)),
+        padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+        decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.grande)),
+        child: Column(
+          children: [
+            IconoRecuadro(icono: icono, seccion: seccion),
+            const SizedBox(height: 12),
+            Text(
+              titulo,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: p.texto),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              texto,
+              textAlign: TextAlign.center,
+              style: TextStyle(height: 1.4, color: p.textoSecundario),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   bool _seEntra(String titulo) {
+    // Personal de liga se gestiona directo adentro del desplegable (Victor, 2026-12-08).
+    if (titulo == 'Personal') return false;
     // Sin actividad lleva a Personas archivadas, solo para Pivots (QA 2026-11-26).
     if (titulo == 'Inactivxs') return _pivot;
     if (titulo == 'Coaches') return FuncionesLiga.usaCoach(repo.sesion) || _pivot;
@@ -589,24 +635,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => ArchivadasScreen(repo: repo)));
     } else if (titulo == 'Pivots') {
       SubAjustes.abrir(context, PivotsScreen(sesion: s));
-    } else if (titulo == 'Personal') {
-      final gente = repo.personas?.where((x) => x.personalLiga).toList() ?? const [];
-      if (_pivot) {
-        SubAjustes.abrir(context, PersonalLigaScreen(sesion: s));
-      } else {
-        SubAjustes.abrir(
-          context,
-          SubAjustes(
-            titulo: 'Personal de liga',
-            hijos: [
-              if (gente.isEmpty)
-                const Padding(padding: EdgeInsets.all(16), child: Text('Aún no hay personal de liga.'))
-              else
-                for (final x in gente) _fila(context, x, Fechas.hoy()),
-            ],
-          ),
-        );
-      }
     } else {
       SubAjustes.abrir(context, VerEquipoScreen(sesion: s, nombre: titulo));
     }
@@ -657,41 +685,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       );
     } catch (_) {}
   }
-
-  /// Tarjeta arriba de cada equipo: logo, lo que pide y acceso al detalle
-  /// (Victor, 2026-12-05; reemplaza Equipos y puntos).
-  Widget _tarjetaEquipo(PivotPaleta p, String g, Map<String, dynamic> t) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-    child: Material(
-      color: p.suave,
-      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => _entrar(g),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-          child: Row(
-            children: [
-              // El logo queda solo en el título del equipo (Victor, 2026-12-06).
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Requisitos de $g',
-                      style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave),
-                    ),
-                    Text(textoRequisitosEquipo(t), style: TextStyle(fontSize: 13, height: 1.3, color: p.sobreSuave)),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right_rounded, color: p.sobreSuave),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
 
   /// Encabezado del acordeón: tarjeta con nombre, cantidad y flecha.
   /// Tocar la abierta no hace nada (siempre queda una abierta).
@@ -801,8 +794,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   };
 
   /// Ícono para entrar a cada sección, en lugar del filtro (Victor, 2026-12-05).
-  // Una tuerca en todos (Victor, 2026-12-06): ver si no eres Pivot, configurar si lo eres.
-  IconData _iconoEntrar(String titulo) => Symbols.settings_rounded;
+  // Una tuerca igual al resto de la app (Victor, 2026-12-08).
+  IconData _iconoEntrar(String titulo) => Icons.settings_rounded;
 
   Widget _encabezado(PivotPaleta p, String titulo, int n) {
     final contenido = Container(

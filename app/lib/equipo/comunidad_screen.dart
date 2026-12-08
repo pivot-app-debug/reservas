@@ -331,37 +331,41 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
                   // Grupos y redes juntos como íconos redondos, para que ocupen poco
                   // (Victor, 2026-12-06); primero los grupos.
                   if (redes.isNotEmpty) ...[
-                    // En una fila que se desliza (Victor, 2026-12-07): sin alto de más.
+                    // En una fila que se desliza con fade en los bordes (Victor, 2026-12-08).
                     SizedBox(
                       height: 104,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: redes.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 14),
-                        itemBuilder: (_, k) {
-                          final (i, e) = redes[k];
-                          return InkWell(
-                            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                            onTap: _guardando ? null : () => abrirEnlace(context, e.url),
-                            onLongPress: repo.esPivot && !_guardando ? () => _opciones(i) : null,
-                            child: SizedBox(
-                              width: 72,
-                              child: Column(
-                                children: [
-                                  _IconoRed(red: e.red, icono: e.icono, tamano: 56),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    e.nombreVisible,
-                                    maxLines: 2,
-                                    textAlign: TextAlign.center,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: 12.5, height: 1.2, color: p.texto),
-                                  ),
-                                ],
+                      child: BordesDifuminados(
+                        sangria: 16,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: redes.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 14),
+                          itemBuilder: (_, k) {
+                            final (i, e) = redes[k];
+                            return InkWell(
+                              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                              onTap: _guardando ? null : () => abrirEnlace(context, e.url),
+                              onLongPress: repo.esPivot && !_guardando ? () => _opciones(i) : null,
+                              child: SizedBox(
+                                width: 72,
+                                child: Column(
+                                  children: [
+                                    _IconoRed(red: e.red, icono: e.icono, tamano: 56),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      e.nombreVisible,
+                                      maxLines: 2,
+                                      textAlign: TextAlign.center,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(fontSize: 12.5, height: 1.2, color: p.texto),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          );
-                        },
+                            );
+                          },
+                        ),
                       ),
                     ),
                     if (repo.esPivot)

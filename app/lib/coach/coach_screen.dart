@@ -751,17 +751,30 @@ class _CoachScreenState extends State<CoachScreen> {
     final candidatas = todas.where((x) => _diasDesde(x) > 14 && ((x['asistencias30'] as num?) ?? 0) > 0).length;
     final conFiltros = candidatas >= 3 || _fNivel != null || _fEquipo != null || _fVienen;
     // Nadie por evaluar y sin filtros puestos: solo la tarjeta, sin título (Victor, 2026-12-06).
+    // Si hay tarjetas arriba en Por evaluar (ej. «Hoy · Entrenamiento»), no se muestra.
     final sinNadie = candidatas == 0 && _fNivel == null && _fEquipo == null && !_fVienen;
     if (sinNadie) {
       return [
-        // Pegada a Cómo se evalúa, sin tanto espacio (Victor, 2026-12-06).
-        Material(
-          color: p.tarjeta,
-          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-          child: ListTile(
-            leading: Icon(Icons.check_circle_outline_rounded, color: p.marcaTexto),
-            title: const Text('Nadie por evaluar por ahora'),
-            subtitle: const Text('Cuando alguien que viene a entrenar lleve más de 2 semanas sin evaluarse, aparece aquí.'),
+        ValueListenableBuilder<bool>(
+          valueListenable: TarjetasPorEvaluar.hayPendientes,
+          builder: (_, hayPorEvaluar, _) => AnimatedSize(
+            duration: Movimiento.medio,
+            curve: Movimiento.curva,
+            alignment: Alignment.topCenter,
+            child: hayPorEvaluar
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Material(
+                      color: p.tarjeta,
+                      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                      child: ListTile(
+                        leading: Icon(Icons.check_circle_outline_rounded, color: p.marcaTexto),
+                        title: const Text('Nadie por evaluar por ahora'),
+                        subtitle: const Text('Cuando alguien que viene a entrenar lleve más de 2 semanas sin evaluarse, aparece aquí.'),
+                      ),
+                    ),
+                  ),
           ),
         ),
         ..._recientesEvaluadas(context, recientes),
@@ -1258,14 +1271,16 @@ Future<String?> elegirEquipoPlan(BuildContext context, Map<String, dynamic> d, L
 /// Plan del evento en su detalle (Victor, 2026-11-17: siempre visible, uno
 /// por equipo y quién lo da). El resto lo ve si el coach lo compartió.
 class PlanEnEvento extends StatefulWidget {
-  const PlanEnEvento({super.key, required this.sesion, required this.evento});
+  const PlanEnEvento({super.key, required this.sesion, required this.evento, this.mostrarBotonArmar = true});
   final Sesion sesion;
   final Evento evento;
+  final bool mostrarBotonArmar;
 
   /// Plan ya cargado (Victor, 2026-11-26: que aparezca al abrir el evento).
   /// Se llena al ver la bandeja o el timeline; al abrir el evento se muestra
   /// enseguida y se refresca por detrás.
   static final cache = <String, Map<String, dynamic>>{};
+  static final version = ValueNotifier<int>(0);
 
   static Future<Map<String, dynamic>?> precargar(Sesion s, String idEvento, {bool forzar = false}) async {
     if (!forzar && cache.containsKey(idEvento)) return cache[idEvento];
@@ -1284,7 +1299,18 @@ class _PlanEnEventoState extends State<PlanEnEvento> {
   @override
   void initState() {
     super.initState();
+    PlanEnEvento.version.addListener(_alCambiarVersion);
     _cargar();
+  }
+
+  @override
+  void dispose() {
+    PlanEnEvento.version.removeListener(_alCambiarVersion);
+    super.dispose();
+  }
+
+  void _alCambiarVersion() {
+    if (mounted) setState(() => _r = PlanEnEvento.cache[widget.evento.id]);
   }
 
   Future<void> _cargar() async {
@@ -1301,7 +1327,10 @@ class _PlanEnEventoState extends State<PlanEnEvento> {
   /// Desde el detalle usa el mismo asistente de Progreso (QA 2026-11-27).
   Future<void> _armar() async {
     final ok = await SubAjustes.abrir<bool>(context, ArmarPlanScreen(sesion: widget.sesion, entrenamientos: [widget.evento], inicial: widget.evento));
-    if (ok == true) _cargar();
+    if (ok == true) {
+      await _cargar();
+      PlanEnEvento.version.value++;
+    }
   }
 
   @override
@@ -1311,9 +1340,10 @@ class _PlanEnEventoState extends State<PlanEnEvento> {
     final planes = _planes;
     final varios = planes.length > 1 || planes.any((x) => '${x['equipo'] ?? ''}'.isNotEmpty);
     final evaluar = esCoach && widget.evento.finalizado && FuncionesLiga.coach(widget.sesion);
-    // Sin plan (Victor, 2026-12-06): nada de tarjeta vacía. Al equipo técnico,
-    // un botón sobrio como el de Asistencia anticipada; al resto, nada.
+    // Sin plan (Victor, 2026-12-06): nada de tarjeta vacía. En el detalle, el
+    // botón Armar plan vive en la barra superior a la derecha (Victor, 2026-12-08).
     if (_r == null || (planes.isEmpty && !evaluar)) {
+      if (!widget.mostrarBotonArmar) return const SizedBox.shrink();
       return AnimatedSize(
         duration: Movimiento.medio,
         curve: Movimiento.curva,

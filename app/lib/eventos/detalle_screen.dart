@@ -8,6 +8,7 @@ import '../ajustes/pedir_plan_screen.dart';
 
 import 'package:url_launcher/url_launcher.dart';
 
+import '../coach/armar_plan_screen.dart';
 import '../coach/coach_screen.dart';
 import '../core/api.dart';
 import '../core/deporte.dart';
@@ -402,6 +403,9 @@ class _DetalleScreenState extends State<DetalleScreen> {
                   padding: const EdgeInsets.only(right: 16),
                   child: Etiqueta(texto: textoEstadoEvento(ev), apagada: true),
                 ),
+              // Armar plan en la barra superior a la derecha (Victor, 2026-12-08).
+              if (ev.tipo != kTipoSocial && !ev.cancelado && !ev.finalizado)
+                _BotonArmarPlanBarra(sesion: repo.sesion, evento: ev),
               // Fiesta (Victor, 2026-11-21): cuánto falta y Dudas y preguntas en la barra.
               if (ev.tipo == kTipoSocial && !ev.cancelado && !ev.yaEmpezo)
                 Etiqueta(
@@ -473,7 +477,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
               KeyedSubtree(key: _kResumen, child: _resumen(context, ev)),
               // Plan del coach: "Qué veremos" si lo compartió (Victor, 2026-11-16).
               // Un Social o fiesta no lleva plan: ya se arma con sus piezas (2026-11-20).
-              if (ev.tipo != kTipoSocial) PlanEnEvento(sesion: repo.sesion, evento: ev),
+              if (ev.tipo != kTipoSocial) PlanEnEvento(sesion: repo.sesion, evento: ev, mostrarBotonArmar: false),
               if ((_esAdmin || repo.sesion.esCoach) && ev.sePuedeTomarAsistencia)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -1617,6 +1621,77 @@ class _BotonAcceso extends StatelessWidget {
       },
       icon: Icon(icono, size: 20, color: p.marcaTexto),
       label: Text(texto),
+    );
+  }
+}
+
+/// Botón "Armar plan" en la barra superior derecha del detalle de evento (Victor, 2026-12-08).
+class _BotonArmarPlanBarra extends StatefulWidget {
+  const _BotonArmarPlanBarra({required this.sesion, required this.evento});
+  final Sesion sesion;
+  final Evento evento;
+
+  @override
+  State<_BotonArmarPlanBarra> createState() => _BotonArmarPlanBarraState();
+}
+
+class _BotonArmarPlanBarraState extends State<_BotonArmarPlanBarra> {
+  late Map<String, dynamic>? _r = PlanEnEvento.cache[widget.evento.id];
+
+  @override
+  void initState() {
+    super.initState();
+    PlanEnEvento.version.addListener(_sync);
+    _cargar();
+  }
+
+  @override
+  void dispose() {
+    PlanEnEvento.version.removeListener(_sync);
+    super.dispose();
+  }
+
+  void _sync() {
+    if (mounted) setState(() => _r = PlanEnEvento.cache[widget.evento.id]);
+  }
+
+  Future<void> _cargar() async {
+    try {
+      final r = await PlanEnEvento.precargar(widget.sesion, widget.evento.id);
+      if (mounted && r != null) setState(() => _r = r);
+    } catch (_) {}
+  }
+
+  Future<void> _armar() async {
+    final ok = await SubAjustes.abrir<bool>(
+      context,
+      ArmarPlanScreen(sesion: widget.sesion, entrenamientos: [widget.evento], inicial: widget.evento),
+    );
+    if (ok == true) {
+      await PlanEnEvento.precargar(widget.sesion, widget.evento.id, forzar: true);
+      PlanEnEvento.version.value++;
+      if (mounted) setState(() => _r = PlanEnEvento.cache[widget.evento.id]);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final esCoach = _r?['esCoach'] == true;
+    final planes = (_r?['planes'] as List?) ?? const [];
+    if (_r == null || !esCoach || planes.isNotEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: TextButton.icon(
+        style: TextButton.styleFrom(
+          foregroundColor: p.marcaTexto,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          minimumSize: const Size(0, 40),
+        ),
+        onPressed: _armar,
+        icon: const Icon(Icons.assignment_outlined, size: 19),
+        label: const Text('Armar plan', style: TextStyle(fontWeight: FontWeight.w700)),
+      ),
     );
   }
 }

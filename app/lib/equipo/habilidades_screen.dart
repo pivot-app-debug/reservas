@@ -579,13 +579,20 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                 layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
                 child: !abierto
                     ? const SizedBox(key: ValueKey('c'), width: double.infinity)
-                    : Padding(
+                      : Padding(
                         key: const ValueKey('a'),
                         padding: const EdgeInsets.fromLTRB(10, 0, 8, 10),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            for (final e in g.entries) subgrupo(nivel, e.key, e.value),
+                            ReorderableListView(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              buildDefaultDragHandles: false,
+                              proxyDecorator: (hijo, _, _) => Material(color: p.tarjeta, elevation: 6, borderRadius: BorderRadius.circular(PivotRadios.tarjeta), child: hijo),
+                              onReorderItem: (de, a) => _ordenarSubgrupos(nivel, g.entries.toList(), de, a),
+                              children: [for (final (si, e) in g.entries.indexed) subgrupo(nivel, e.key, e.value, si)],
+                            ),
                             AnimatedSize(
                               duration: Movimiento.corto,
                               curve: Movimiento.curva,

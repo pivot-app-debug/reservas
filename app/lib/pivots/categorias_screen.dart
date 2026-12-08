@@ -15,6 +15,7 @@ import '../equipo/inventario_modelos.dart';
 import '../equipo/inventario_screen.dart';
 import '../ajustes/componentes.dart' show SubAjustes;
 
+import '../core/encabezado_seccion.dart' show IconoRecuadro;
 import '../core/config_liga.dart';
 
 import 'editores_liga.dart';
@@ -58,10 +59,12 @@ class _Persona {
         for (final e in ((m['clasesEquipos'] as Map?) ?? const {}).entries) '${e.key}': [for (final x in (e.value as List? ?? const [])) (x as num)],
       },
       tareasMes = [for (final x in (m['tareasMes'] as List? ?? const [])) (x as num)],
-      puntosMes = [for (final x in (m['puntosMes'] as List? ?? const [])) (x as num)];
+      puntosMes = [for (final x in (m['puntosMes'] as List? ?? const [])) (x as num)],
+      cursosAprobados = {for (final x in (m['cursosAprobados'] as List? ?? const [])) '$x'};
   final String nombre, nombreMostrar, foto, categoria, estado;
   final bool auto, usaEquipo;
   final List<num> clasesMes, tareasMes, puntosMes;
+  final Set<String> cursosAprobados;
 
   /// Clases contadas con la regla propia de un equipo (si tiene).
   final Map<String, List<num>> clasesEquipos;
@@ -1090,6 +1093,173 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     } catch (_) {}
   }
 
+  /// Tu caso real según cada regla (Victor, 2026-12-08): nunca texto genérico
+  /// cuando hay datos propios de quien mira (cuota, equipamiento, puntos, curso).
+  String _tuCasoSubir(_Regla r) {
+    final mc = widget.miCaso;
+    if (mc != null && mc['personal'] == true) return 'Eres personal de liga: no cambias de equipo.';
+    if (mc != null && mc['congela'] == true) return 'Estás en ${mc['estado']}: tu equipo queda como está hasta que vuelvas.';
+    final miEquipo = '${mc?['equipo'] ?? s.datos['categoria'] ?? ''}';
+    if (miEquipo == _nombre) return 'Ya estás en $_nombre, así que esta regla de ascenso ya la pasaste.';
+    if (miEquipo == _nombreDebajo) return _tuCasoMes(r, subir: true) ?? 'Estás en $_nombreDebajo.';
+    return 'Estás en $miEquipo. El ascenso a $_nombre aplica primero a quienes están en $_nombreDebajo.';
+  }
+
+  String _tuCasoBajar(_Regla r) {
+    final mc = widget.miCaso;
+    if (mc != null && mc['personal'] == true) return 'Eres personal de liga: no cambias de equipo.';
+    if (mc != null && mc['congela'] == true) return 'Estás en ${mc['estado']}: tu equipo queda congelado y no bajas mientras estés fuera.';
+    final miEquipo = '${mc?['equipo'] ?? s.datos['categoria'] ?? ''}';
+    if (miEquipo != _nombre) return 'No estás en $_nombre (estás en ${miEquipo.isEmpty ? 'otro equipo' : miEquipo}), así que no puedes bajar de aquí.';
+    final riesgo = mc?['riesgoHasta'];
+    if (riesgo != null) {
+      final f = DateTime.tryParse('$riesgo');
+      final hastaTxt = f != null ? ' hasta el ${Fechas.corta(f)}' : '';
+      return 'Estás en tu margen para ponerte al día$hastaTxt: si cumples lo de $_nombre antes de esa fecha, sigues aquí; si no, pasas a $_nombreDebajo.';
+    }
+    final base = _tuCasoMes(r, subir: false);
+    final margen = r.gracia == 0 ? 'bajarías a $_nombreDebajo en el próximo corte' : 'tendrías ${textoPlazo(r.gracia, r.graciaUnidad)} para ponerte al día antes de bajar a $_nombreDebajo';
+    if (base == null) return 'Si algún mes dejas de cumplir lo que pide $_nombre, $margen.';
+    return '$base Si cerraras un mes sin cumplir, $margen.';
+  }
+
+  String _tuCasoCobros(ConfigLiga c, Map<String, dynamic> cobro) {
+    final d = s.datos;
+    if (d['personalLiga'] == true) return 'Eres personal de liga: no pagas cuota mensual ni por clase.';
+    final exenta = d['exentaCuota'] == true || '${d['pagaCuota'] ?? ''}'.trim().toLowerCase() == 'no';
+    if (exenta) return 'Estás exentx de pago en la liga: no pagas cuota ni por clase.';
+    final miEquipo = '${widget.miCaso?['equipo'] ?? d['categoria'] ?? ''}';
+    final mio = miEquipo == _nombre;
+    final modo = '${cobro['modo'] ?? 'mes'}';
+    final m = ConfigEquipo(c, _nombre).precioMensual ?? c.precioMensual ?? 0;
+    final cl = num.tryParse('${cobro['precioClase']}') ?? c.precioPorClase ?? 0;
+    final propio = tieneEquipoPropio(d);
+    String fmt(num v) => '${Moneda.s}${numero(v)}';
+    final aplica = switch (modo) {
+      'exento' => 'En $_nombre nadie paga cuota.',
+      'clase' => 'Pagas por cada clase (${fmt(cl)}).',
+      'elige' => 'Puedes elegir entre cuota mensual (${fmt(m)}) o pagar por clase (${fmt(cl)}).',
+      'segun_equipamiento' => propio
+          ? 'Como usas tu propio equipamiento, pagas cuota mensual (${fmt(m)}).'
+          : 'Como usas equipamiento de la liga, pagas por clase (${fmt(cl)}).',
+      _ => 'Pagas cuota mensual (${fmt(m)}).',
+    };
+    return mio ? 'Estás en $_nombre: $aplica' : 'Estás en $miEquipo. Si estuvieras en $_nombre: $aplica';
+  }
+
+  String _tuCasoGracia(ConfigLiga c, int? g) {
+    final d = s.datos;
+    if (d['personalLiga'] == true) return 'Eres personal de liga: no pagas cuota.';
+    final exenta = d['exentaCuota'] == true || '${d['pagaCuota'] ?? ''}'.trim().toLowerCase() == 'no';
+    if (exenta) return 'No pagas cuota, así que no necesitas clases de gracia.';
+    final miEquipo = '${widget.miCaso?['equipo'] ?? d['categoria'] ?? ''}';
+    final mio = miEquipo == _nombre;
+    final detalle = g == null
+        ? '$_nombre no usa clases de gracia.'
+        : g == 0
+        ? 'en $_nombre debes pagar la cuota antes de marcar Asistiré.'
+        : 'tienes $g ${g == 1 ? 'clase' : 'clases'} al mes en ${g == 1 ? 'la' : 'las'} que puedes entrenar sin haber pagado aún la cuota.';
+    return mio ? 'Estás en $_nombre: $detalle' : 'Estás en $miEquipo. En $_nombre: $detalle';
+  }
+
+  String _tuCasoPagoTecnico() {
+    if (s.esCoach) return 'Formas parte del equipo técnico: los entrenamientos de $_nombre que des cuentan para este pago.';
+    return 'No estás en el equipo técnico, así que este pago no te aplica directamente.';
+  }
+
+  String _tuCasoFechaLimite(ConfigLiga c) {
+    final d = s.datos;
+    if (d['personalLiga'] == true || d['exentaCuota'] == true || '${d['pagaCuota'] ?? ''}'.trim().toLowerCase() == 'no') {
+      return 'No pagas cuota mensual, así que la fecha límite no te aplica.';
+    }
+    final miEquipo = '${widget.miCaso?['equipo'] ?? d['categoria'] ?? ''}';
+    final e = ConfigEquipo(c, _nombre);
+    final dia = e.diaFechaLimite;
+    final rec = e.cuotaRecargo > 0 ? ' Después de los ${e.cuotaGraciaDias} días de gracia se suma un recargo.' : '';
+    final txt = dia <= 0 ? 'en $_nombre la cuota no tiene fecha límite fija.' : 'tu cuota vence el día $dia de cada mes.$rec';
+    return miEquipo == _nombre ? 'Estás en $_nombre: $txt' : 'Estás en $miEquipo. En $_nombre: $txt';
+  }
+
+  String _tuCasoPremioPago(ConfigLiga c, int dia, String textoPremioPago, Map<String, dynamic> recompensa) {
+    final d = s.datos;
+    if (d['personalLiga'] == true || d['exentaCuota'] == true || '${d['pagaCuota'] ?? ''}'.trim().toLowerCase() == 'no') {
+      return 'No pagas cuota mensual, así que este premio no te aplica.';
+    }
+    final miEquipo = '${widget.miCaso?['equipo'] ?? d['categoria'] ?? ''}';
+    final hay = recompensa['activa'] != false && textoPremioPago.isNotEmpty;
+    final txt = !hay
+        ? 'por ahora $_nombre no da premio por pagar a tiempo.'
+        : (dia > 0 ? 'si pagas tu cuota hasta el día $dia, recibes $textoPremioPago al aprobarse el pago.' : 'si pagas a tiempo, recibes $textoPremioPago.');
+    return miEquipo == _nombre ? 'Estás en $_nombre: $txt' : 'Estás en $miEquipo. En $_nombre: $txt';
+  }
+
+  String _tuCasoEquipamientoPropio(String propio) {
+    final d = s.datos;
+    if (d['personalLiga'] == true) return 'Eres personal de liga: no necesitas cumplir requisitos de equipo.';
+    final reqIds = {for (final x in ((t['requisitos'] as Map?)?['propio'] as List? ?? const [])) '$x'};
+    final miEquipoLiga = (d['equipoLiga'] as Map?) ?? const {};
+    final tieneTodoPropio = tieneEquipoPropio(d);
+    if (propio.isEmpty) {
+      return tieneTodoPropio
+          ? 'Usas tu propio equipamiento, y $_nombre tampoco exige equipamiento propio.'
+          : 'Usas equipamiento de la liga y $_nombre te permite entrenar así.';
+    }
+    final usaAlgoDeLoPedido = reqIds.isNotEmpty ? reqIds.any(miEquipoLiga.containsKey) : !tieneTodoPropio;
+    if (usaAlgoDeLoPedido) {
+      return 'Hoy usas equipamiento de la liga, así que no cumples este requisito de $_nombre ($propio). Si pasas a usar equipamiento propio en Mi perfil, ya lo cumplirías.';
+    }
+    return 'Ya usas tu propio equipamiento ($propio), así que cumples este requisito para estar en $_nombre.';
+  }
+
+  String _tuCasoCurso() {
+    final d = s.datos;
+    if (d['personalLiga'] == true) return 'Eres personal de liga: no necesitas cursos para estar en un equipo.';
+    final req = (t['requisitos'] as Map?) ?? const {};
+    final cursoId = '${req['cursoId'] ?? ''}'.trim();
+    final cursoNombre = '${req['cursoNombre'] ?? 'el curso requerido'}';
+    if (cursoId.isEmpty) return '$_nombre no exige tener ningún curso aprobado.';
+    final yoPersona = widget.gente.where((x) => x.nombre.toLowerCase() == (s.nombre ?? '').toLowerCase()).firstOrNull;
+    if (yoPersona != null && yoPersona.cursosAprobados.contains(cursoId)) {
+      return 'Ya aprobaste $cursoNombre, así que cumples este requisito para $_nombre.';
+    }
+    return 'Aún no tienes aprobado $cursoNombre. Cuando se abra una edición, puedes inscribirte desde Calendario › Cursos.';
+  }
+
+  String _tuCasoPrestamo() {
+    final d = s.datos;
+    if (tieneEquipoPropio(d)) {
+      return 'Usas equipamiento propio: si se te rompe algo o le das mantenimiento, puedes solicitar equipamiento de emergencia desde Mi perfil › Equipamiento.';
+    }
+    return 'Usas equipamiento de la liga para entrenar: puedes revisar o cambiar tu talla en Mi perfil › Equipamiento.';
+  }
+
+  String _tuCasoPuntos(Map? pe) {
+    final mc = widget.miCaso;
+    if (mc != null && mc['personal'] == true) return 'Eres personal de liga: no sumas puntos por asistencia.';
+    final miEquipo = '${mc?['equipo'] ?? s.datos['categoria'] ?? ''}';
+    final pts = (mc?['puntos'] as num?)?.toInt() ?? 0;
+    final tar = (mc?['tareas'] as num?)?.toInt() ?? 0;
+    final act = (pe?['actual'] as Map?) ?? const {};
+    final detalle = textoPuntosVersion(act);
+    if (miEquipo == _nombre) {
+      return 'Estás en $_nombre ($detalle). Este mes llevas $pts puntos totales ($tar por tareas).';
+    }
+    return 'Estás en $miEquipo. En $_nombre las asistencias suman: $detalle.';
+  }
+
+  String _tuCasoQueCuenta(Map<String, dynamic> rc) {
+    final mc = widget.miCaso;
+    if (mc != null && mc['personal'] == true) return 'Eres personal de liga: no necesitas sumar clases.';
+    final miEquipo = '${mc?['equipo'] ?? s.datos['categoria'] ?? ''}';
+    final clases = (mc?['clases'] as num?)?.toInt() ?? 0;
+    final hubo = (mc?['clasesHubo'] as num?)?.toInt() ?? 0;
+    final resumen = textoQueCuenta(rc);
+    if (miEquipo == _nombre) {
+      return 'Estás en $_nombre: este mes llevas $clases ${clases == 1 ? 'clase' : 'clases'} de $hubo que hubo ($resumen).';
+    }
+    return 'Estás en $miEquipo. En $_nombre cuenta como clase: $resumen.';
+  }
+
   /// Tu caso con lo que llevas este mes (Victor, 2026-12-07): clases, puntos
   /// y si así sigues (o subes) o dejarías de estar en el equipo.
   String? _tuCasoMes(_Regla r, {required bool subir}) {
@@ -1234,6 +1404,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
         clave: 'Cobros',
         titulo: q ? '¿Cómo se paga en $_nombre?' : 'Cobros',
         texto: textoCobroEquipo(c, _nombre),
+        tuCaso: q ? _tuCasoCobros(c, c.cobroEquipo(_nombre)) : null,
         alTocar: () => abrir(CobroEquipoScreen(config: c, equipo: _nombre)),
       ),
       if (porMes)
@@ -1250,6 +1421,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
               : g == null
               ? 'No usa clases de gracia'
               : (g == 0 ? 'Debe pagar antes de marcar Asistiré' : '$g ${g == 1 ? 'clase' : 'clases'} al mes sin haber pagado'),
+          tuCaso: q ? _tuCasoGracia(c, g) : null,
           alTocar: () async {
             await editarGracia(context, s, c, soloEquipo: _nombre);
             if (mounted) setState(() {});
@@ -1262,6 +1434,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
           clave: 'Pago al equipo técnico',
           titulo: q ? '¿Cuánto recibe el equipo técnico?' : 'Pago al equipo técnico',
           texto: 'Cuánto de lo que paga $_nombre va al equipo técnico, o un monto por entrenamiento',
+          tuCaso: q ? _tuCasoPagoTecnico() : null,
           alTocar: () => abrir(PagoCoachesScreen(sesion: s, equipo: _nombre)),
         ),
       // Reglas propias del equipo (Victor, 2026-11-17): fecha límite y recompensa.
@@ -1279,6 +1452,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
             }
             return 'Día ${e.diaFechaLimite} · ${pr.containsKey('cuotaVenceDia') ? 'solo para este equipo' : 'igual que en la liga'}';
           }(),
+          tuCaso: q ? _tuCasoFechaLimite(c) : null,
           alTocar: () => _reglaPropia(context, c, 'Fecha límite de pago', const [
             'cuotaVenceDia',
             'cuotaGraciaDias',
@@ -1301,6 +1475,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
             final que = r['activa'] == false || t.isEmpty ? 'Sin recompensa' : 'Recibe $t';
             return '$que · ${pr.containsKey('recompensaPago') ? 'solo para este equipo' : 'igual que en la liga'}';
           }(),
+          tuCaso: q ? _tuCasoPremioPago(c, dia, textoPremioPago, recompensa) : null,
           alTocar: () => _reglaPropia(context, c, 'Recompensa por pagar a tiempo', const [
             'recompensaPago',
           ], () => RecompensasPagoScreen(config: ConfigEquipo(c, _nombre))),
@@ -1317,6 +1492,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
           texto: q
               ? (propio.isEmpty ? si(false, 'se puede usar el de la liga') : si(true, propio))
               : (propio.isEmpty ? 'No pide equipamiento propio' : 'Pide propio: $propio'),
+          tuCaso: q ? _tuCasoEquipamientoPropio(propio) : null,
           alTocar: () async {
             if (await editarEquipamientoPropio(context, s, t) && mounted) {
               final r = await s.api.get('getTiers', {'adminToken': s.adminToken});
@@ -1336,6 +1512,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
               : q
               ? si(true, '${(t['requisitos'] as Map?)?['cursoNombre'] ?? 'un curso'}')
               : 'Pide tener aprobado ${(t['requisitos'] as Map?)?['cursoNombre'] ?? 'un curso'}',
+          tuCaso: q ? _tuCasoCurso() : null,
           alTocar: () async {
             if (await editarCursoRequerido(context, s, t) && mounted) {
               final r = await s.api.get('getTiers', {'adminToken': s.adminToken});
@@ -1349,6 +1526,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
         clave: 'Préstamo de equipamiento',
         titulo: q ? '¿Cuándo se puede pedir equipamiento de la liga?' : 'Préstamo de equipamiento',
         texto: q ? 'Según las reglas de préstamo del Inventario.' : 'Cuándo puede pedir equipamiento de la liga',
+        tuCaso: q ? _tuCasoPrestamo() : null,
         alTocar: () => abrir(ReglasPrestamoScreen(repo: InventarioRepo(s))),
       ),
       const SizedBox(height: 8),
@@ -1393,6 +1571,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
             if (prox != null) 'Desde el ${Fechas.corta(DateTime.parse('${prox['desde']}'))}: ${textoPuntosVersion(prox)}',
           ].join('\n');
         }(),
+        tuCaso: q ? _tuCasoPuntos(pe) : null,
         alTocar: () async {
           if (await editarPuntosEquipo(context, s, _nombre)) _cargarReglas();
         },
@@ -1404,6 +1583,9 @@ class _EquipoScreenState extends State<_EquipoScreen> {
         texto: _rl == null
             ? 'Qué eventos suman para los requisitos'
             : textoQueCuenta(reglaClaseEquipo((_rl!['reglas'] as Map<String, dynamic>?) ?? const {}, _nombre)),
+        tuCaso: q
+            ? _tuCasoQueCuenta(_rl == null ? const {} : reglaClaseEquipo((_rl!['reglas'] as Map<String, dynamic>?) ?? const {}, _nombre))
+            : null,
         alTocar: () async {
           if (await editarQueCuentaEquipo(context, s, _nombre)) _cargarReglas();
         },
@@ -1698,6 +1880,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
 
   @override
   void dispose() {
+    _abiertaTarjeta.dispose();
     _ctlQ.dispose();
     super.dispose();
   }
@@ -1786,19 +1969,32 @@ class _EquipoScreenState extends State<_EquipoScreen> {
               if (!_piso) ...[
                 _Fila(
                   icono: Icons.verified_outlined,
+                  clave: 'qué pide',
                   titulo: '¿Qué pide para seguir en $_nombre?',
                   texto: 'Pide ${r.texto}.',
                   alTocar: _mantener,
-                  tuCaso: mio ? _tuCasoMes(r, subir: false) : null,
+                  tuCaso: (mc != null && mc['personal'] == true)
+                      ? 'Eres personal de liga: no cambias de equipo.'
+                      : (mc != null && mc['congela'] == true)
+                      ? 'Estás en ${mc['estado']}: tu equipo queda como está hasta que vuelvas.'
+                      : (mio ? _tuCasoMes(r, subir: false) : 'No estás en $_nombre (estás en ${miEquipo.isEmpty ? 'otro equipo' : miEquipo}), así que esta regla no te aplica hoy.'),
                 ),
                 _Fila(
                   icono: Icons.trending_up_rounded,
+                  clave: 'cómo se sube',
                   titulo: '¿Cómo se sube desde $_nombreDebajo?',
                   texto: '${r.textoSubir}.',
                   alTocar: _subir,
-                  tuCaso: miEquipo == _nombreDebajo ? _tuCasoMes(r, subir: true) : null,
+                  tuCaso: _tuCasoSubir(r),
                 ),
-                _Fila(icono: Icons.trending_down_rounded, titulo: '¿Cuándo se baja?', texto: '${r.textoBajar}.', alTocar: _bajar),
+                _Fila(
+                  icono: Icons.trending_down_rounded,
+                  clave: 'cuándo se baja',
+                  titulo: '¿Cuándo se baja?',
+                  texto: '${r.textoBajar}.',
+                  alTocar: _bajar,
+                  tuCaso: _tuCasoBajar(r),
+                ),
               ],
               ..._reglasDelEquipo(context, conLiga: false).where((w) => w is! BannerAyuda),
             ],
@@ -2638,6 +2834,55 @@ class ReglasDeEquipo extends StatefulWidget {
   /// Ya hay reglas para mostrar: lo de abajo (cuándo se aplican) espera a esto.
   static final cargado = ValueNotifier<bool>(false);
 
+  /// Entradas de búsqueda de todos los equipos para el buscador unificado de Reglas.
+  static List<({String equipo, String clave, String titulo, String texto})> entradasBusqueda(
+    List<Map<String, dynamic>> tiers,
+    ConfigLiga c, {
+    bool conFinanzas = false,
+  }) {
+    final res = <({String equipo, String clave, String titulo, String texto})>[];
+    for (var i = 0; i < tiers.length; i++) {
+      final t = tiers[i];
+      final eq = '${t['nombre']}';
+      final piso = t['es_default'] == true;
+      final r = _Regla.de(t);
+      final debajo = i + 1 < tiers.length ? '${tiers[i + 1]['nombre']}' : 'el equipo inicial';
+      final porMes = const {'mes', 'elige', 'segun_equipamiento'}.contains('${c.cobroEquipo(eq)['modo']}');
+      final g = c.graciaClases(eq);
+      final propio = _unirY(_propioNombres(t));
+      final cursoNombre = '${(t['requisitos'] as Map?)?['cursoNombre'] ?? ''}';
+      if (!piso) {
+        res.add((equipo: eq, clave: 'qué pide', titulo: '¿Qué pide para seguir en $eq?', texto: 'Pide ${r.texto}. clases puntos requisitos mantener'));
+        res.add((equipo: eq, clave: 'cómo se sube', titulo: '¿Cómo se sube desde $debajo?', texto: '${r.textoSubir}. ascenso subir equipo'));
+        res.add((equipo: eq, clave: 'cuándo se baja', titulo: '¿Cuándo se baja?', texto: '${r.textoBajar}. descenso bajar gracia'));
+      }
+      res.add((equipo: eq, clave: 'Cobros', titulo: '¿Cómo se paga en $eq?', texto: '${textoCobroEquipo(c, eq)} pagos mensualidad clase precio'));
+      if (porMes) {
+        res.add((
+          equipo: eq,
+          clave: 'Clases de gracia',
+          titulo: '¿Se puede entrenar sin haber pagado el mes?',
+          texto: g == null ? 'No usa clases de gracia' : '$g clases de gracia antes de pagar',
+        ));
+      }
+      if (conFinanzas) {
+        res.add((equipo: eq, clave: 'Pago al equipo técnico', titulo: '¿Cuánto recibe el equipo técnico?', texto: 'Pago a coaches entrenador entrenamiento'));
+      }
+      if (porMes) {
+        res.add((equipo: eq, clave: 'Fecha límite de pago', titulo: '¿Tiene su propia fecha límite de pago?', texto: 'Vence día ${ConfigEquipo(c, eq).diaFechaLimite} recargo'));
+        res.add((equipo: eq, clave: 'Recompensa por pagar a tiempo', titulo: '¿Hay premio por pagar a tiempo?', texto: 'Recompensa premio pronto pago'));
+      }
+      if (!piso) {
+        res.add((equipo: eq, clave: 'Equipamiento propio', titulo: '¿Pide equipamiento propio?', texto: propio.isEmpty ? 'Se puede usar el de la liga' : propio));
+        res.add((equipo: eq, clave: 'Curso aprobado', titulo: '¿Pide tener un curso aprobado?', texto: cursoNombre.isEmpty ? 'No pide curso' : cursoNombre));
+      }
+      res.add((equipo: eq, clave: 'Préstamo de equipamiento', titulo: '¿Cuándo se puede pedir equipamiento de la liga?', texto: 'Préstamo emergencia inventario'));
+      res.add((equipo: eq, clave: 'Puntos por asistencia', titulo: '¿Venir a entrenar suma puntos?', texto: 'Puntos a tiempo tarde asistencia'));
+      res.add((equipo: eq, clave: 'Qué cuenta como clase', titulo: '¿Qué cuenta como clase?', texto: 'Eventos que suman clases tarde'));
+    }
+    return res;
+  }
+
   @override
   State<ReglasDeEquipo> createState() => _ReglasDeEquipoState();
 }
@@ -2946,15 +3191,70 @@ String textoQueCuenta(Map<String, dynamic> r) {
   return (c, c.subtract(Duration(days: aviso)));
 }
 
-String _textoCorte(List<Map<String, dynamic>>? tiers, String modo, int dia, int aviso, [bool autoAprobar = true]) {
+String textoCorteExplicacion(String modo, int dia, int aviso, [bool autoAprobar = true]) {
   final (c, llega) = fechasCorteEquipos(dia, aviso);
-  final ej = _ejemploCorte(tiers, modo, c);
   if (modo == 'auto') {
-    return 'Los cambios se aplicarán apenas alguien cumpla o deje de cumplir los requisitos, de forma automática.${ej.isEmpty ? '' : '\n\n$ej'}';
+    return 'Los cambios se aplican apenas alguien cumple o deja de cumplir los requisitos, de forma automática.';
   }
   return autoAprobar
-      ? 'La lista llegará a Notificaciones el ${Fechas.corta(llega)}. Tendrás $aviso ${aviso == 1 ? 'día' : 'días'}, hasta el ${Fechas.corta(c)}, para revisarla; lo que no revises se aplicará solo ese día.${ej.isEmpty ? '' : '\n\n$ej'}'
-      : 'La lista llegará a Notificaciones el ${Fechas.corta(llega)}. Ningún cambio se aplica hasta que un Pivot lo apruebe.${ej.isEmpty ? '' : '\n\n$ej'}';
+      ? 'La lista llega a Notificaciones el ${Fechas.corta(llega)}. Tendrás $aviso ${aviso == 1 ? 'día' : 'días'}, hasta el ${Fechas.corta(c)}, para revisarla; lo que no revises se aplica solo ese día.'
+      : 'La lista llega a Notificaciones el ${Fechas.corta(llega)}. Ningún cambio se aplica hasta que un Pivot lo apruebe.';
+}
+
+/// Caso real aplicado al usuario para el bloque TU CASO de «Cuándo se aplican los cambios».
+String tuCasoCorte(List<Map<String, dynamic>>? tiers, Map<String, dynamic>? miCaso, String modo, int dia, int aviso, [bool autoAprobar = true]) {
+  if (miCaso != null && miCaso['personal'] == true) {
+    return 'Eres personal de liga: no entras en los cambios automáticos ni en la lista de revisión de equipo.';
+  }
+  if (miCaso != null && miCaso['congela'] == true) {
+    return 'Estás en ${miCaso['estado']}: tu equipo queda congelado y no cambia hasta que vuelvas.';
+  }
+  final (c, llega) = fechasCorteEquipos(dia, aviso);
+  final l = tiers ?? const [];
+  final miEq = '${miCaso?['equipo'] ?? ''}'.trim();
+  final idx = l.indexWhere((t) => '${t['nombre']}' == miEq);
+  String cuandoSube(String dest) => modo == 'auto'
+      ? 'pasarías a $dest ese mismo día'
+      : (autoAprobar
+            ? 'entrarías a la lista el ${Fechas.corta(llega)} y, si nadie la revisa, pasarías a $dest el ${Fechas.corta(c)}'
+            : 'entrarías a la lista el ${Fechas.corta(llega)} para que un Pivot apruebe tu paso a $dest el ${Fechas.corta(c)}');
+  String cuandoBaja(String dest) => modo == 'auto'
+      ? 'pasarías a $dest ese mismo día'
+      : (autoAprobar
+            ? 'entrarías a la lista el ${Fechas.corta(llega)} y pasarías a $dest el ${Fechas.corta(c)} si no se cambia antes'
+            : 'entrarías a la lista el ${Fechas.corta(llega)} para que un Pivot revise tu cambio a $dest el ${Fechas.corta(c)}');
+  if (idx > 0) {
+    final arriba = l[idx - 1];
+    final r = _Regla.de(arriba);
+    final clases = (miCaso?['clases'] as num?)?.toInt() ?? 0;
+    final pts = (r.fuente == 'todos' ? (miCaso?['puntos'] as num?) : (miCaso?['tareas'] as num?))?.toInt() ?? 0;
+    return 'Estás en $miEq (este mes llevas $clases ${clases == 1 ? 'clase' : 'clases'} y $pts puntos). Si cumples ${r.texto} durante ${r.textoSubir.replaceAll(' cumpliéndolo', '')}, ${cuandoSube('${arriba['nombre']}')}.';
+  }
+  if (idx == 0 && l.length > 1) {
+    final actual = l[0];
+    final abajo = '${l[1]['nombre']}';
+    final r = _Regla.de(actual);
+    final clases = (miCaso?['clases'] as num?)?.toInt() ?? 0;
+    final pts = (r.fuente == 'todos' ? (miCaso?['puntos'] as num?) : (miCaso?['tareas'] as num?))?.toInt() ?? 0;
+    if (miCaso?['riesgoHasta'] != null) {
+      return 'Estás en $miEq en período de gracia (este mes llevas $clases ${clases == 1 ? 'clase' : 'clases'} y $pts puntos). Si no alcanzas lo que pide $miEq antes del plazo, ${cuandoBaja(abajo)}.';
+    }
+    return 'Estás en $miEq (este mes llevas $clases ${clases == 1 ? 'clase' : 'clases'} y $pts puntos). Mientras cumplas ${r.texto}, sigues aquí; si dejaras de cumplirlo tras el margen (${r.textoBajar.toLowerCase()}), ${cuandoBaja(abajo)}.';
+  }
+  if (l.length >= 2) {
+    final arriba = '${l[0]['nombre']}', abajo = '${l[1]['nombre']}';
+    final r = _Regla.de(l[0]);
+    if (r.clases > 0 || r.puntos > 0) {
+      return 'Por ejemplo: si alguien de $abajo logra ${r.texto} durante ${r.subir} ${r.subir == 1 ? 'mes' : 'meses seguidos'}, ${cuandoSube(arriba)}.';
+    }
+  }
+  return 'Próximo corte: ${Fechas.corta(c)} (lista en Notificaciones el ${Fechas.corta(llega)}).';
+}
+
+String _textoCorte(List<Map<String, dynamic>>? tiers, String modo, int dia, int aviso, [bool autoAprobar = true]) {
+  final ej = _ejemploCorte(tiers, modo, fechasCorteEquipos(dia, aviso).$1);
+  final base = textoCorteExplicacion(modo, dia, aviso, autoAprobar);
+  return ej.isEmpty ? base : '$base\n\n$ej';
 }
 
 /// Ejemplo con los requisitos reales de los dos primeros equipos (Victor, 2026-11-14).
@@ -3194,11 +3494,14 @@ Future<bool> editarQueCuentaEquipo(BuildContext context, Sesion s, String equipo
 /// tiene equipo, no paga cuota ni suma puntos y elige su función al
 /// registrarse (Bench, Coach, NSO o SO). Puede confirmar asistencia.
 class PersonalLigaScreen extends StatefulWidget {
-  const PersonalLigaScreen({super.key, required this.sesion, this.embebido = false});
+  const PersonalLigaScreen({super.key, required this.sesion, this.embebido = false, this.conMiembros = false});
   final Sesion sesion;
 
   /// Sin barra, para el desplegable de Liga.
   final bool embebido;
+
+  /// Ya hay personas en Personal de liga: tarjeta compacta del enlace sin texto de vacío.
+  final bool conMiembros;
 
   @override
   State<PersonalLigaScreen> createState() => _PersonalLigaScreenState();
@@ -3264,43 +3567,31 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
   }
 
   List<Widget> _contenido(PivotPaleta p) => [
-    if (widget.embebido)
-      Padding(
-        padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-        child: Text('Aún no hay personal de liga. Invita a alguien con el enlace.', style: TextStyle(height: 1.4, color: p.texto)),
-      ),
-    const BannerAyuda(
-      titulo: '¿Quién es Personal de liga?',
-      texto: 'Personas que acompañan a la liga sin ser jugadores en algún equipo de la liga.',
-      pasos: [
-        (Icons.money_off_rounded, 'No paga cuota ni suma puntos.'),
-        (Icons.groups_outlined, 'No está en ningún equipo ni en los cambios de equipo.'),
-        (Icons.event_available_outlined, 'Puede confirmar su asistencia a los entrenamientos.'),
-        (Icons.sports_rounded, 'Si elige Bench o Coach, pide sumarse al equipo técnico.'),
-      ],
-    ),
-    const SizedBox(height: 16),
     Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(gradient: PivotPaleta.degradadoMarca, borderRadius: BorderRadius.circular(PivotRadios.grande)),
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 14),
+      decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.grande)),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Enlace de invitación',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: PivotPaleta.sobreSeccion),
-          ),
-          const SizedBox(height: 6),
+          const IconoRecuadro(icono: Icons.badge_outlined, seccion: 'organizacion'),
+          const SizedBox(height: 14),
           Text(
-            'Quien se registra con este enlace entra directo como Personal de liga y elige su función.',
-            style: TextStyle(color: PivotPaleta.sobreSeccion.withValues(alpha: 0.92)),
+            widget.embebido && !widget.conMiembros ? 'Todavía no hay personal de liga' : 'Enlace de invitación',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.texto),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 4),
+          Text(
+            widget.embebido && !widget.conMiembros
+                ? 'Personas que acompañan a la liga sin jugar ni pagar cuota. Quien se registra con este enlace entra directo como Personal de liga y elige su función.'
+                : 'Quien se registra con este enlace entra directo como Personal de liga y elige su función.',
+            textAlign: TextAlign.center,
+            style: TextStyle(height: 1.4, color: p.textoSecundario),
+          ),
+          const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
                 child: FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: PivotPaleta.sobreSeccion, foregroundColor: p.marcaTexto),
                   onPressed: () => SharePlus.instance.share(ShareParams(text: 'Únete a la liga en Pivot como Personal de liga: $_enlace')),
                   icon: const Icon(Icons.share_rounded),
                   label: const Text('Compartir'),
@@ -3309,10 +3600,6 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: PivotPaleta.sobreSeccion,
-                    side: BorderSide(color: PivotPaleta.sobreSeccion.withValues(alpha: 0.7)),
-                  ),
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: _enlace));
                     if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enlace copiado')));
@@ -3323,12 +3610,29 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
               ),
             ],
           ),
+          const SizedBox(height: 6),
+          TextButton.icon(onPressed: _nuevo, icon: const Icon(Icons.refresh_rounded), label: const Text('Crear un enlace nuevo')),
         ],
       ),
     ),
+    const SizedBox(height: 10),
+    const BannerAyuda(
+      titulo: '¿Quién es Personal de liga?',
+      texto: 'Personas que acompañan a la liga sin ser jugadores en algún equipo de la liga.',
+      pasos: [
+        (Icons.money_off_rounded, 'No paga cuota ni suma puntos.'),
+        (Icons.groups_outlined, 'No está en ningún equipo ni en los cambios de equipo.'),
+        (Icons.event_available_outlined, 'Puede confirmar su asistencia a los entrenamientos.'),
+        (Icons.sports_rounded, 'Si elige Bench o Coach, pide sumarse al equipo técnico.'),
+      ],
+    ),
     const SizedBox(height: 8),
-    TextButton.icon(onPressed: _nuevo, icon: const Icon(Icons.refresh_rounded), label: const Text('Crear un enlace nuevo')),
-    const SizedBox(height: 8),
-    Text('Para pasar a alguien que ya está en la liga, abre su ficha y luego Funciones de Pivot.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+    Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Text(
+        'Para pasar a alguien que ya está en la liga, abre su perfil y luego Funciones de Pivot.',
+        style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario),
+      ),
+    ),
   ];
 }
