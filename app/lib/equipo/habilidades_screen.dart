@@ -610,8 +610,8 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                               physics: const NeverScrollableScrollPhysics(),
                               buildDefaultDragHandles: false,
                               proxyDecorator: (hijo, _, _) => Material(color: p.tarjeta, elevation: 6, borderRadius: BorderRadius.circular(PivotRadios.tarjeta), child: hijo),
-                              onReorderItem: (de, a) => _ordenarSubgrupos(nivel, g.entries.toList(), de, a),
-                              children: [for (final (si, e) in g.entries.indexed) subgrupo(nivel, e.key, e.value, si)],
+                              onReorderItem: null,
+                              children: [for (final (_, entry) in g.entries.indexed) subgrupo(nivel, entry.key, entry.value)],
                             ),
                             AnimatedSize(
                               duration: Movimiento.corto,
