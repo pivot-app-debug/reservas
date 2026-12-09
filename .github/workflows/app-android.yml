@@ -38,7 +38,9 @@ jobs:
         working-directory: .
 
       - name: Construir APK release
-        run: flutter build apk --release
+        # La app tiene dos variantes (directa y play): sin --flavor, Gradle
+        # corre assembleRelease y no deja ningún .apk (Victor, 2026-12-09).
+        run: flutter build apk --release --flavor directa
         working-directory: app
         env:
           FIRMA_ARCHIVO: ${{ env.FIRMA_ARCHIVO }}
