@@ -2409,12 +2409,59 @@ async function subirFotoInscripcion(params: Record<string, any>): Promise<Record
 // Cancelar un evento (antes iba a Apps Script, obsoleto, 2026-11-07).
 // `es_excepcion=true` lo protege de la regeneración automática, igual que
 // `adminBorrarEvento()`. `getEventosRango()` lo muestra como cancelado.
+// Motivos de cancelación (Victor, 2026-12-09): se muestran al equipo para que
+// sepa por qué no hubo entrenamiento.
+const MOTIVOS_CANCELAR = ['clima', 'asistencia', 'entrenadores', 'fuerza_mayor'];
+
+// Sugerir cancelar un entrenamiento con poca gente (Victor, 2026-12-09):
+// 2 horas antes, si hay menos personas anotadas que el mínimo de la liga,
+// avisa solo a Pivots con un enlace que abre el evento para cancelarlo.
+async function cronSugerirCancelar(): Promise<Record<string, any>> {
+  const reglas = await _reglasLiga();
+  const minimo = Math.max(1, Number(reglas.eventosMinPersonas ?? 5));
+  const hoy = _hoyEcuadorISO();
+  const { data: evs } = await supabase.from('asistencias')
+    .select('id_evento, inicia, estado, tipo_evento, sugerido_cancelar_en')
+    .eq('fecha', hoy);
+  const sugeridos: string[] = [];
+  for (const ev of evs ?? []) {
+    if (String(ev.tipo_evento ?? '') !== 'Entrenamiento') continue;
+    if (['Evento Cancelado', 'Sin entrenamiento', 'No se entrena'].includes(String(ev.estado ?? ''))) continue;
+    if ((ev as any).sugerido_cancelar_en) continue;
+    const hora = String(ev.inicia ?? '').slice(0, 5);
+    if (!/^\d{2}:\d{2}$/.test(hora)) continue;
+    const faltan = Date.parse(`${hoy}T${hora}:00-05:00`) - Date.now();
+    if (faltan <= 0 || faltan > 2 * 3600000) continue;
+    const { count } = await supabase.from('asistencias').select('id_evento', { count: 'exact', head: true })
+      .eq('id_evento', ev.id_evento).eq('estado', 'Asistiré');
+    if ((count ?? 0) >= minimo) continue;
+    // Se marca antes de avisar: el cron corre cada 15 minutos.
+    await supabase.from('asistencias').update({ sugerido_cancelar_en: new Date().toISOString() }).eq('id_evento', ev.id_evento);
+    const pivots = await _listaPivots('', '');
+    const users = pivots.map((p: any) => String(p.username)).filter(Boolean);
+    if (!users.length) continue;
+    await sendPush({
+      tipo: 'sugerir_cancelar',
+      include_external_user_ids: users,
+      headings: { es: 'Pocas personas para hoy' },
+      contents: { es: `${ev.tipo_evento} de hoy a las ${hora}: ${count ?? 0} ${count === 1 ? 'persona anotada' : 'personas anotadas'}. ¿Se cancela?` },
+      // Abre el evento con el flujo de cancelar ya empezado (mismo enlace que
+      // usa la app: ?evento=<id>&accion=cancelar).
+      url: APP_URL + `/?evento=${encodeURIComponent(String(ev.id_evento))}&accion=cancelar`,
+    }).catch(() => {});
+    sugeridos.push(String(ev.id_evento));
+  }
+  return { exito: true, sugeridos };
+}
+
 async function adminCancelarEvento(params: Record<string, any>): Promise<Record<string, any>> {
   const email = await _validarAdminToken(params.adminToken);
   if (!email) return { exito: false, error: 'Sesión admin inválida.' };
   if (!params.idEvento) return { exito: false, error: 'Falta el evento.' };
+  const motivo = String(params.motivo ?? '');
+  if (motivo && !MOTIVOS_CANCELAR.includes(motivo)) return { exito: false, error: 'Motivo inválido.' };
   const { error } = await supabase.from('asistencias')
-        .update({ es_excepcion: true, estado: 'Evento Cancelado', a_horario: '', tarde: '' })
+    .update({ es_excepcion: true, estado: 'Evento Cancelado', a_horario: '', tarde: '', motivo_cancelacion: motivo || null })
     .eq('id_evento', params.idEvento);
   if (error) return { exito: false, error: error.message };
   // Limpieza que antes hacía la web directo contra la base (ya no se
@@ -2511,7 +2558,7 @@ async function adminReactivarEvento(params: Record<string, any>): Promise<Record
   if (!email) return { exito: false, error: 'Sesión admin inválida.' };
   if (!params.idEvento) return { exito: false, error: 'Falta el evento.' };
   const { error } = await supabase.from('asistencias')
-    .update({ es_excepcion: false, estado: null })
+    .update({ es_excepcion: false, estado: null, motivo_cancelacion: null })
     .eq('id_evento', params.idEvento);
   if (error) return { exito: false, error: error.message };
   await _deshacerClasesCanceladas(String(params.idEvento), email);
@@ -4604,7 +4651,7 @@ async function getEventosRango(params: Record<string, any>): Promise<Record<stri
   const desde = params.fechaInicio ?? params.desde,
         hasta  = params.fechaFin   ?? params.hasta;
   const d0 = desde.substring(0, 10), d1 = hasta.substring(0, 10);
-  const { data } = await supabase.from('asistencias').select('id_evento, fecha, donde, inicia, termina, estado, google_maps, info_adicional, tipo_evento, a_horario, tarde').neq('estado', 'Eliminado').gte('fecha', d0).lte('fecha', d1);
+  const { data } = await supabase.from('asistencias').select('id_evento, fecha, donde, inicia, termina, estado, google_maps, info_adicional, tipo_evento, a_horario, tarde, motivo_cancelacion').neq('estado', 'Eliminado').gte('fecha', d0).lte('fecha', d1);
   const idsEvento = (data ?? []).map((f: any) => f.id_evento);
   const [tipoIcono, requiereReserva, asistLog, asistEF, equipoPorNombre, videoInstructivo] = await Promise.all([
     _mapaTipoIconoPorLugar(), _mapaRequiereReservaPorLugar(), _ultimaAsistenciaPorPersonaTodas(idsEvento), _asistenciaEFPorEvento(data ?? []), _mapaEquipoPorNombre(), _mapaVideoInstructivoPorLugar()
@@ -4674,6 +4721,8 @@ async function getEventosRango(params: Record<string, any>): Promise<Record<stri
       mapsUrl: fila.google_maps ?? fila.mapsUrl ?? '',
       descripcion: fila.info_adicional ?? fila.descripcion ?? fila.infoAdicional ?? '',
       videoInstructivo: videoInstructivo[fila.donde] ?? '',
+      // Por qué se canceló, si se canceló con motivo (Victor, 2026-12-09).
+      motivoCancelacion: fila.motivo_cancelacion ?? null,
     };
   });
   eventos.sort((a: any, b: any) => a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0);
@@ -14917,15 +14966,38 @@ async function pushEventoCreado(params: Record<string, any>): Promise<Record<str
   return { exito: true };
 }
 
+const _DIAS_ES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+/** Cómo nombrar la fecha al avisar una cancelación (Victor, 2026-12-09): hoy,
+ *  el día de esta semana, el próximo día de la semana, o la fecha completa. */
+function _fechaRelativaEvento(fechaISO: string): string | null {
+  const f = String(fechaISO ?? '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return null;
+  const hoy = _hoyEcuadorISO();
+  const aMediodia = (iso: string) => Date.parse(iso + 'T12:00:00-05:00');
+  const diff = Math.round((aMediodia(f) - aMediodia(hoy)) / 86400000);
+  if (diff < 0) return null;
+  if (diff === 0) return 'hoy';
+  const nombre = _DIAS_ES[new Date(aMediodia(f)).getUTCDay()];
+  const quedanSemana = 6 - new Date(aMediodia(hoy)).getUTCDay();
+  if (diff <= quedanSemana) return `el ${nombre}`;
+  if (diff <= quedanSemana + 7) return `el próximo ${nombre}`;
+  return null;
+}
+
 async function pushEventoCancelado(params: Record<string, any>): Promise<Record<string, any>> {
   const adminEmail = await _validarAdminToken(params.adminToken);
   if (!adminEmail) return { exito: false, error: 'Sesión admin inválida.' };
   const { tipo, fecha, hora, lugar } = params;
+  // «de hoy a las 19:00», «del miércoles a las 19:00» o «del próximo miércoles»;
+  // pasado eso, la fecha completa (Victor, 2026-12-09).
+  const cuando = _fechaRelativaEvento(String(fecha));
+  const dia = cuando === 'hoy' ? 'de hoy' : cuando ? `del ${cuando.slice(3)}` : `del ${_fechaEs(fecha)}`;
   await sendPush({
     tipo: 'evento_cancelado',
     broadcastEquipo: true,
     headings: { es: 'Evento cancelado' },
-    contents: { es: `${tipo || 'Evento'} del ${_fechaEs(fecha)} · ${lugar || ''} · ${_horaEs(hora)}` },
+    contents: { es: `${tipo || 'Evento'} ${dia} a las ${_horaEs(hora)}${lugar ? ` · ${lugar}` : ''}` },
     url: APP_URL + '/?tab=eventos',
     evento: await _alcanceDeParams(params),
   });
@@ -16341,6 +16413,11 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
         const secretHeader = req.headers.get('x-cron-secret') ?? '';
         if (!CRON_SECRET || secretHeader !== CRON_SECRET) return json({ error: 'No autorizado.' }, 401);
         return json(await cronGenerarTareasRecurrentes());
+      }
+      case 'cronSugerirCancelar': {
+        const secretHeader = req.headers.get('x-cron-secret') ?? '';
+        if (!CRON_SECRET || secretHeader !== CRON_SECRET) return json({ error: 'No autorizado.' }, 401);
+        return json(await cronSugerirCancelar());
       }
       case 'adminEliminarTarea':              return json(await adminEliminarTarea(params));
       case 'getTareasPendientesValidacion':        return json(await getTareasPendientesValidacion());

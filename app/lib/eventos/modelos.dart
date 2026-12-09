@@ -89,6 +89,7 @@ class Evento {
 
     this.socialCierre,
     this.socialSorteado = false,
+    this.motivoCancelacion,
   }) : asistentes = asistentes ?? [];
 
   /// "Social o fiesta" (Victor, 2026-11-20): nombre que le toca ver a esta
@@ -128,6 +129,10 @@ class Evento {
   final String mapsUrl;
   final String descripcion;
   final String videoInstructivo;
+
+  /// Por qué se canceló (Victor, 2026-12-09): clima, asistencia,
+  /// entrenadores o fuerza mayor. Null si no se canceló o no se eligió motivo.
+  final String? motivoCancelacion;
 
   /// Quiénes asistieron de verdad (marcados por un admin).
   final List<AsistenciaReal> asistentes;
@@ -231,6 +236,7 @@ class Evento {
       socialOrganiza: raw['socialOrganiza'] == true,
       socialCierre: DateTime.tryParse('${raw['socialCierre'] ?? ''}'),
       socialSorteado: raw['socialSorteado'] == true,
+      motivoCancelacion: raw['motivoCancelacion'] as String?,
     );
   }
 }

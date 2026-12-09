@@ -216,10 +216,14 @@ class _DetalleScreenState extends State<DetalleScreen> {
   }
 
   Future<void> _confirmarCancelar(Evento ev) async {
+    // Motivo (Victor, 2026-12-09): el equipo ve por qué se cancela.
+    final motivo = await _elegirMotivoCancelar(ev);
+    if (motivo == null || !mounted) return;
     final ok = await _confirmar(
       titulo: '¿Cancelar el ${ev.tipo.toLowerCase()}?',
       texto:
-          '${Fechas.encabezado(ev.fecha)} · ${ev.rangoHorario}\n${ev.finalizado ? 'El evento ya pasó: no se avisará al equipo.' : 'Se avisará a todo el equipo.'}'
+          '${Fechas.encabezado(ev.fecha)} · ${ev.rangoHorario}\nMotivo: ${textoMotivoCancelacion(motivo)}.\n'
+          '${ev.finalizado ? 'El evento ya pasó: no se avisará al equipo.' : 'Se avisará a todo el equipo.'}'
           '${ev.tipo == 'Entrenamiento' ? '\nQuien pagó esta clase recibe lo pagado como saldo a favor y un aviso.' : ''}',
       si: 'Sí, cancelar',
     );
@@ -230,13 +234,38 @@ class _DetalleScreenState extends State<DetalleScreen> {
       planes = (r['cantidad'] as num?)?.toInt() ?? 0;
     } catch (_) {}
     try {
-      await repo.cancelar(ev);
+      await repo.cancelar(ev, motivo: motivo);
       _avisar(ev.finalizado ? 'Evento cancelado.' : 'Evento cancelado. Se avisó al equipo.');
     } catch (e) {
       _avisar(e.toString());
       return;
     }
     if (planes > 0 && mounted) await _moverPlanes(ev, planes);
+  }
+
+  /// Elige el motivo de la cancelación (Victor, 2026-12-09). Solo opciones:
+  /// no se escribe nada.
+  Future<String?> _elegirMotivoCancelar(Evento ev) async {
+    final p = context.pivot;
+    return showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('¿Por qué se cancela el ${ev.tipo.toLowerCase()}?'),
+        contentPadding: const EdgeInsets.fromLTRB(0, 12, 0, 0),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final m in motivosCancelacion.entries)
+              ListTile(
+                leading: Icon(Icons.event_busy_outlined, color: p.textoSecundario),
+                title: Text(m.value),
+                onTap: () => Navigator.pop(c, m.key),
+              ),
+          ],
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Volver'))],
+      ),
+    );
   }
 
   /// Reactiva (descancela) un evento: quita la cancelación y avisa al equipo.
@@ -460,7 +489,16 @@ class _DetalleScreenState extends State<DetalleScreen> {
             scrollCacheExtent: const ScrollCacheExtent.pixels(100000),
             padding: EdgeInsets.fromLTRB(0, 20 + altoBarra(context), 0, 96 + MediaQuery.paddingOf(context).bottom), // barra de 68
             children: [
-              // Fiesta: lo que te falta completar, con atajos (Victor, 2026-11-21).
+              // Por qué se canceló (Victor, 2026-12-09): el motivo se ve al abrir.
+              if (ev.cancelado && textoMotivoCancelacion(ev.motivoCancelacion).isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: BannerAyuda(
+                    clave: 'evento_cancelado_${ev.id}',
+                    titulo: 'Se canceló: ${textoMotivoCancelacion(ev.motivoCancelacion)}',
+                    texto: 'Este ${ev.tipo.toLowerCase()} no se hace. Si tenías una clase pagada, lo pagado vuelve como saldo a favor.',
+                  ),
+                ),
               if (ev.tipo == kTipoSocial && !ev.cancelado && !ev.finalizado)
                 ValueListenableBuilder<int>(
                   valueListenable: versionSocial,

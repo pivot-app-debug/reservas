@@ -148,6 +148,17 @@ IconData iconoMiEstado(EstadoRsvp e) => switch (e) {
 
 String textoEstadoEvento(Evento ev) => ev.estado == EstadoEvento.sinEntrenamiento ? 'Sin entrenamiento' : 'Cancelado';
 
+/// Motivos de cancelación de un evento (Victor, 2026-12-09). El servidor
+/// guarda la clave y la app muestra el texto.
+const motivosCancelacion = <String, String>{
+  'clima': 'Clima',
+  'asistencia': 'Poca cantidad de asistencias',
+  'entrenadores': 'Falta de entrenadores',
+  'fuerza_mayor': 'Causa de fuerza mayor',
+};
+
+String textoMotivoCancelacion(String? clave) => motivosCancelacion[clave ?? ''] ?? '';
+
 String textoCumple(Cumple c, DateTime hoy) {
   final dif = DateTime.utc(c.fecha.year, c.fecha.month, c.fecha.day).difference(DateTime.utc(hoy.year, hoy.month, hoy.day)).inDays;
   final e = c.edad;

@@ -834,9 +834,11 @@ class EventosRepo extends ChangeNotifier {
   }
 
   /// Cancela un evento: mismas acciones que la web (`_evCancelarEvento()`).
-  Future<void> cancelar(Evento ev) async {
+  /// [motivo] es opcional: clima, asistencia, entrenadores o fuerza_mayor
+  /// (Victor, 2026-12-09).
+  Future<void> cancelar(Evento ev, {String? motivo}) async {
     final token = _adminToken;
-    final res = await _api.get('adminCancelarEvento', {'adminToken': token, 'idEvento': ev.id});
+    final res = await _api.get('adminCancelarEvento', {'adminToken': token, 'idEvento': ev.id, if (motivo != null && motivo.isNotEmpty) 'motivo': motivo});
     if (res['exito'] == false) throw ApiException((res['error'] ?? 'No se pudo cancelar el evento.').toString());
     if (!ev.finalizado) {
       _api
