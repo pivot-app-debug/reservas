@@ -11,13 +11,13 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api.dart';
 import '../core/config_liga.dart';
+import '../core/encabezado_seccion.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../eventos/widgets_comunes.dart';
 import '../pivots/pivots_screen.dart';
 import 'emergencia_screen.dart';
 import 'equipo_modelos.dart';
-import 'estadisticas.dart';
 import 'equipo_repo.dart';
 import 'registrar_pago_screen.dart';
 import '../core/vidrio.dart';
@@ -25,8 +25,10 @@ import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 
 /// Ficha de una persona del equipo (web: `_eqRenderPerfil()`): encabezado,
-/// acciones (WhatsApp, llamar, favorito y, para admins, Emergencia), stats
-/// con desglose de puntos y, para admins, la sección de administración.
+/// acciones (WhatsApp, llamar, favorito y, para admins, Emergencia), datos de
+/// la persona, las funciones de Pivot siempre a la vista (deshabilitadas si
+/// quien mira no es Pivot) y a quién preguntar. Las estadísticas salieron de
+/// la ficha (Victor, 2026-12-09): viven en Progreso › Resumen.
 /// Se abre desde la lista de Equipo o tocando un avatar en un evento.
 class PersonaScreen extends StatelessWidget {
   const PersonaScreen({super.key, required this.repo, required this.username});
@@ -203,10 +205,9 @@ class _FichaState extends State<_Ficha> {
                 ),
               ],
               const SizedBox(height: 18),
-              // Estadísticas cortas a la vista; al tocarlas, la vista detallada.
-              // Mi progreso salió de la ficha (QA 2026-11-27): vive en Progreso.
-              _ResumenStats(p: p, alTocar: () => EstadisticasScreen.abrir(context, repo, p)),
-              const SizedBox(height: 12),
+              // Las estadísticas salieron de la ficha (Victor, 2026-12-09): ahora
+              // viven en Progreso › Resumen («Yo» y «La liga»). La ficha queda
+              // para los datos de la persona y lo que se gestiona desde acá.
               GrupoAjustes(
                 titulo: 'EN EL EQUIPO',
                 filas: [
@@ -230,16 +231,13 @@ class _FichaState extends State<_Ficha> {
                     ),
                 ],
               ),
-              // También en tu propia ficha: un Pivot puede registrar su pago.
-              if (repo.esAdmin) ...[
-                const SizedBox(height: 18),
-                // Un solo botón que abre la subsección (QA 2026-11-27).
-                KeyedSubtree(
-                  key: _kPivot,
-                  // Desplegable en la misma ficha (Victor, 2026-12-05).
-                  child: _FuncionesPivotPlegable(repo: repo, p: p),
-                ),
-              ],
+              const SizedBox(height: 18),
+              // Siempre abierto y visible para cualquier persona; los controles
+              // solo se pueden tocar si quien mira es Pivot (Victor, 2026-12-09).
+              KeyedSubtree(key: _kPivot, child: _FuncionesPivot(repo: repo, p: p)),
+              // A quién preguntar: una tarjeta por cada Pivot de la liga, con sus
+              // áreas y cómo escribirle (Victor, 2026-12-09).
+              _ContactoPivots(repo: repo),
             ],
           ),
         ),
@@ -305,12 +303,16 @@ class _Accion extends StatelessWidget {
   }
 }
 
-/// Sección de administración (solo admins; web `_eqAdminBloqueHtml()`).
-/// Subsección con las funciones de Pivot de una persona; se actualiza sola
+/// Sección de administración (web `_eqAdminBloqueHtml()`). En la ficha se ve
+/// siempre abierta y la puede leer cualquier persona; si quien mira no es
+/// Pivot, los controles quedan deshabilitados (Victor, 2026-12-09).
 class _Administracion extends StatefulWidget {
-  const _Administracion({required this.repo, required this.p});
+  const _Administracion({required this.repo, required this.p, this.soloVer = false});
   final EquipoRepo repo;
   final Integrante p;
+
+  /// Solo lectura: la persona no es Pivot. Se ve todo, no se toca nada.
+  final bool soloVer;
 
   @override
   State<_Administracion> createState() => _AdministracionState();
@@ -583,6 +585,9 @@ class _AdministracionState extends State<_Administracion> {
     final pal = context.pivot;
     final p = widget.p;
     final repo = widget.repo;
+    // Con soloVer (no es Pivot) todo se ve igual, pero nada se puede tocar
+    // (Victor, 2026-12-09).
+    final puede = !widget.soloVer && !_ocupado;
     // Los equipos que cobran por mes no usan la clase gratis suelta: el cupón
     // no aplica (Victor, 2026-12-09).
     final pagaPorMes = const {'mes', 'elige', 'segun_equipamiento'}.contains('${ConfigLiga.de(repo.sesion).cobroEquipo(p.categoria)['modo']}');
@@ -590,7 +595,7 @@ class _AdministracionState extends State<_Administracion> {
       color: pal.tarjeta,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
       clipBehavior: Clip.antiAlias,
-      // Siempre abierta y sin título (Victor, 2026-11-07): solo la ven admins.
+      // Siempre abierta y sin título (Victor, 2026-11-07).
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
         child: AnimatedOpacity(
@@ -601,6 +606,23 @@ class _AdministracionState extends State<_Administracion> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (widget.soloVer)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.lock_outline_rounded, size: 16, color: pal.textoSecundario),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Solo un Pivot puede cambiar esto. Habla con quien gestiona la liga.',
+                            style: TextStyle(fontSize: 12.5, height: 1.3, color: pal.textoSecundario),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 // Personal de liga (Victor, 2026-11-27): sin equipo, cuota ni puntos.
                 Text('Equipo', style: TextStyle(fontSize: 13, color: pal.textoSecundario)),
                 const SizedBox(height: 6),
@@ -610,7 +632,7 @@ class _AdministracionState extends State<_Administracion> {
                   borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                    onTap: _ocupado ? null : _elegirEquipo,
+                    onTap: puede ? _elegirEquipo : null,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       child: Row(
@@ -640,7 +662,7 @@ class _AdministracionState extends State<_Administracion> {
                   borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                    onTap: _ocupado ? null : _elegirEstado,
+                    onTap: puede ? _elegirEstado : null,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       child: Row(
@@ -681,7 +703,7 @@ class _AdministracionState extends State<_Administracion> {
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Paga cuota'),
                   value: !p.exentaCuota,
-                  onChanged: (v) => _hacer(() => repo.cambiarPagaCuota(p, v), v ? 'Ahora paga cuota' : 'Ya no paga cuota'),
+                  onChanged: puede ? (v) => _hacer(() => repo.cambiarPagaCuota(p, v), v ? 'Ahora paga cuota' : 'Ya no paga cuota') : null,
                 ),
                 // Descuento, después de Paga cuota (Victor, 2026-12-09).
                 if (!p.exentaCuota)
@@ -691,13 +713,13 @@ class _AdministracionState extends State<_Administracion> {
                     title: Text(p.cuponDescuento == null ? 'Dar un descuento' : 'Descuento de ${p.cuponDescuento} %'),
                     subtitle: Text(p.cuponDescuento == null ? 'Para su próximo pago, una sola vez' : 'Se aplica en su próximo pago'),
                     trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => _elegirDescuento(p),
+                    onTap: puede ? () => _elegirDescuento(p) : null,
                   ),
                 // Personal de liga junto a Nombrar Pivot (Victor, 2026-12-09).
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   value: p.personalLiga,
-                  onChanged: _ocupado ? null : _cambiarPersonal,
+                  onChanged: puede ? _cambiarPersonal : null,
                   secondary: Icon(Icons.badge_outlined, color: pal.marcaTexto),
                   title: const Text('Personal de liga'),
                   subtitle: const Text('No juega: sin equipo, sin cuota y sin puntos. Puede confirmar asistencia.'),
@@ -710,9 +732,9 @@ class _AdministracionState extends State<_Administracion> {
                   subtitle: Text(p.funcionesTecnicas.isNotEmpty ? 'Entrena, evalúa y arma planes de su equipo' : 'Podrá evaluar y armar planes'),
                   trailing: Switch(
                     value: p.funcionesTecnicas.isNotEmpty,
-                    onChanged: _ocupado
-                        ? null
-                        : (v) => _hacer(() => repo.cambiarTecnico(p, v), v ? 'Ahora es personal técnico' : 'Ya no es personal técnico'),
+                    onChanged: puede
+                        ? (v) => _hacer(() => repo.cambiarTecnico(p, v), v ? 'Ahora es personal técnico' : 'Ya no es personal técnico')
+                        : null,
                   ),
                 ),
                 // Acceso de Pivot (Victor, 2026-11-13): se gestiona en Mi Liga →
@@ -725,15 +747,17 @@ class _AdministracionState extends State<_Administracion> {
                     p.esAdminMiembro ? 'Ver sus áreas y permisos' : (p.email.isEmpty ? 'Necesita un correo para ser Pivot' : 'Elegir qué áreas gestiona'),
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
-                  enabled: p.esAdminMiembro || p.email.isNotEmpty,
-                  onTap: () async {
-                    await Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => PivotsScreen(sesion: repo.sesion, persona: p),
-                      ),
-                    );
-                    repo.cargar(forzar: true);
-                  },
+                  enabled: puede && (p.esAdminMiembro || p.email.isNotEmpty),
+                  onTap: puede
+                      ? () async {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => PivotsScreen(sesion: repo.sesion, persona: p),
+                            ),
+                          );
+                          repo.cargar(forzar: true);
+                        }
+                      : null,
                 ),
 
                 // Viaje: se marca desde Estado; acá solo queda cancelarlo si
@@ -744,16 +768,18 @@ class _AdministracionState extends State<_Administracion> {
                     leading: Icon(Icons.flight_takeoff_rounded, color: pal.marcaTexto),
                     title: Text(_textoViaje(p)),
                     trailing: TextButton(
-                      onPressed: () async {
-                        if (!await _confirmar(
-                          '¿Cancelar el viaje?',
-                          conPronombres('${p.nombreMostrar} vuelve a quedar Activx.', p.pronombres),
-                          'Cancelar viaje',
-                        )) {
-                          return;
-                        }
-                        await _hacer(() => repo.cancelarViaje(p), 'Viaje cancelado');
-                      },
+                      onPressed: puede
+                          ? () async {
+                              if (!await _confirmar(
+                                '¿Cancelar el viaje?',
+                                conPronombres('${p.nombreMostrar} vuelve a quedar Activx.', p.pronombres),
+                                'Cancelar viaje',
+                              )) {
+                                return;
+                              }
+                              await _hacer(() => repo.cancelarViaje(p), 'Viaje cancelado');
+                            }
+                          : null,
                       child: const Text('Cancelar'),
                     ),
                   ),
@@ -764,14 +790,14 @@ class _AdministracionState extends State<_Administracion> {
                     leading: Icon(Icons.payments_outlined, color: pal.marcaTexto),
                     title: const Text('Registrar pago'),
                     subtitle: const Text('Cuota pagada en efectivo, De Una o transferencia.'),
-                    onTap: _registrarPago,
+                    onTap: puede ? _registrarPago : null,
                   ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(Icons.event_busy_outlined, color: pal.marcaTexto),
                     title: const Text('No paga un mes'),
                     subtitle: const Text('Excepción de ese mes. Queda en su historial.'),
-                    onTap: _noPagaMes,
+                    onTap: puede ? _noPagaMes : null,
                   ),
                 ],
                 // Ver y registrar en una subsección (Victor, 2026-11-21).
@@ -781,7 +807,7 @@ class _AdministracionState extends State<_Administracion> {
                   title: const Text('Asistencias externas'),
                   subtitle: const Text('Entrenamientos fuera de la liga. Suman puntos de asistencia.'),
                   trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => SubAjustes.abrir<void>(context, _ExternasScreen(repo: widget.repo, p: widget.p)),
+                  onTap: puede ? () => SubAjustes.abrir<void>(context, _ExternasScreen(repo: widget.repo, p: widget.p)) : null,
                 ),
                 // Clase gratis de bienvenida (web "Cupones", Victor 2026-11-14).
                 if (!pagaPorMes)
@@ -792,17 +818,19 @@ class _AdministracionState extends State<_Administracion> {
                   subtitle: const Text('Cupón de bienvenida para reservar una clase sin pagar.'),
                   // Cambia al instante y se guarda detrás (Victor, 2026-11-21: tardaba).
                   value: _cupon ?? p.cuponDisponible,
-                  onChanged: (v) async {
-                    setState(() => _cupon = v);
-                    final m = ScaffoldMessenger.of(context);
-                    try {
-                      await repo.cambiarCupon(p, v);
-                      m.showSnackBar(SnackBar(content: Text(v ? 'Tiene una clase gratis' : 'Ya no tiene clase gratis')));
-                    } catch (e) {
-                      if (mounted) setState(() => _cupon = !v);
-                      m.showSnackBar(SnackBar(content: Text(e.toString())));
-                    }
-                  },
+                  onChanged: puede
+                      ? (v) async {
+                          setState(() => _cupon = v);
+                          final m = ScaffoldMessenger.of(context);
+                          try {
+                            await repo.cambiarCupon(p, v);
+                            m.showSnackBar(SnackBar(content: Text(v ? 'Tiene una clase gratis' : 'Ya no tiene clase gratis')));
+                          } catch (e) {
+                            if (mounted) setState(() => _cupon = !v);
+                            m.showSnackBar(SnackBar(content: Text(e.toString())));
+                          }
+                        }
+                      : null,
                 ),
                 // Archivar solo con inactividad (Victor, 2026-11-07); el
                 // servidor además lo impide con reservas o cuotas activas.
@@ -812,12 +840,14 @@ class _AdministracionState extends State<_Administracion> {
                     leading: Icon(Icons.archive_outlined, color: pal.marcaTexto),
                     title: Text('Archivar a ${p.nombreMostrar}', style: TextStyle(color: pal.marcaTexto)),
                     subtitle: const Text('Deja de aparecer en Liga. Su historial se conserva y, si vuelve a ingresar, sale de archivo y queda activx.'),
-                    onTap: () async {
-                      final nav = Navigator.of(context);
-                      if (!await _confirmar('¿Archivar?', 'No se puede archivar si tiene reservas activas o cuotas pendientes.', 'Archivar')) return;
-                      await _hacer(() => repo.archivar(p), conPronombres('Archivadx', p.pronombres));
-                      if (repo.persona(p.username) == null) nav.pop();
-                    },
+                    onTap: puede
+                        ? () async {
+                            final nav = Navigator.of(context);
+                            if (!await _confirmar('¿Archivar?', 'No se puede archivar si tiene reservas activas o cuotas pendientes.', 'Archivar')) return;
+                            await _hacer(() => repo.archivar(p), conPronombres('Archivadx', p.pronombres));
+                            if (repo.persona(p.username) == null) nav.pop();
+                          }
+                        : null,
                   ),
               ],
             ),
@@ -1001,67 +1031,6 @@ class _HojaAsistenciaExternaState extends State<_HojaAsistenciaExterna> {
   }
 }
 
-/// Asistencia, puntos y racha en una tarjeta (QA 2026-11-27).
-class _ResumenStats extends StatelessWidget {
-  const _ResumenStats({required this.p, required this.alTocar});
-  final Integrante p;
-  final VoidCallback alTocar;
-
-  @override
-  Widget build(BuildContext context) {
-    final pal = context.pivot;
-    Widget dato(String valor, String etiqueta) => Expanded(
-      child: Column(
-        children: [
-          Text(
-            valor,
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: pal.texto),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            etiqueta,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: pal.textoSecundario),
-          ),
-        ],
-      ),
-    );
-    final pts = p.puntos % 1 == 0 ? p.puntos.toInt().toString() : p.puntos.toStringAsFixed(1);
-    return Material(
-      color: pal.tarjeta,
-      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: alTocar,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  dato(p.asistenciaPct == null ? '—' : '${p.asistenciaPct}%', 'Asistencia este mes'),
-                  if (!p.personalLiga) ...[dato(pts, 'Puntos este mes'), dato('${p.racha}', p.racha == 1 ? 'Mes de racha' : 'Meses de racha')],
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Ver estadísticas',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: pal.marcaTexto),
-                  ),
-                  Icon(Icons.chevron_right_rounded, size: 18, color: pal.marcaTexto),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Elegir el mes que no paga (QA Victor, 2026-12-03): subsección con scroll.
 /// Últimos 6 meses, este y los próximos 6, con su estado: un mes pagado no se
 /// puede elegir.
@@ -1130,68 +1099,193 @@ class _NoPagaMesScreen extends StatelessWidget {
   }
 }
 
-/// «Funciones de Pivot» como desplegable dentro de la ficha (Victor, 2026-12-05).
-class _FuncionesPivotPlegable extends StatefulWidget {
-  const _FuncionesPivotPlegable({required this.repo, required this.p});
+/// «Funciones de Pivot» siempre abierto dentro de la ficha (Victor, 2026-12-09):
+/// cualquier persona ve qué se puede gestionar de esta ficha y quién lo hace;
+/// si quien mira no es Pivot, los controles quedan deshabilitados. Antes era un
+/// acordeón que solo veían los Pivots, y al salir las estadísticas de la ficha
+/// el bloque tenía que quedar a la vista de todxs.
+class _FuncionesPivot extends StatelessWidget {
+  const _FuncionesPivot({required this.repo, required this.p});
   final EquipoRepo repo;
   final Integrante p;
 
   @override
-  State<_FuncionesPivotPlegable> createState() => _FuncionesPivotPlegableState();
+  Widget build(BuildContext context) {
+    final pal = context.pivot;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const EncabezadoSeccion(titulo: 'Funciones de Pivot', arriba: 0),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+          child: Text(
+            'Equipo, estado, pagos, permisos y más',
+            style: TextStyle(fontSize: 12.5, color: pal.textoSecundario),
+          ),
+        ),
+        _Administracion(repo: repo, p: p, soloVer: !repo.esAdmin),
+      ],
+    );
+  }
 }
 
-class _FuncionesPivotPlegableState extends State<_FuncionesPivotPlegable> {
-  bool _abierto = false;
+/// A quién preguntar (Victor, 2026-12-09): una tarjeta por cada Pivot de la liga
+/// con lo que gestiona y cómo escribirle. Los Pivots salen de
+/// `PivotsRepo.listar()`, la misma consulta de `PivotsScreen` (no hay otra); el
+/// teléfono y el correo, de su ficha en la lista de equipo que ya está cargada.
+class _ContactoPivots extends StatefulWidget {
+  const _ContactoPivots({required this.repo});
+  final EquipoRepo repo;
+
+  @override
+  State<_ContactoPivots> createState() => _ContactoPivotsState();
+}
+
+class _ContactoPivotsState extends State<_ContactoPivots> {
+  List<PivotInfo>? _pivots;
+  bool _error = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.repo.addListener(_refrescar);
+    // Si la lista de equipo todavía no está, se pide acá; EquipoRepo la guarda.
+    widget.repo.cargar();
+    _cargar();
+  }
+
+  @override
+  void dispose() {
+    widget.repo.removeListener(_refrescar);
+    super.dispose();
+  }
+
+  void _refrescar() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _cargar() async {
+    try {
+      final (l, _) = await PivotsRepo(widget.repo.sesion).listar();
+      if (mounted) setState(() => _pivots = l);
+    } catch (_) {
+      // Sin esto la ficha se ve igual: las tarjetas de contacto son un extra.
+      if (mounted) setState(() => _error = true);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final pal = context.pivot;
-    return Material(
-      color: pal.tarjeta,
-      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InkWell(
-            onTap: () => setState(() => _abierto = !_abierto),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-              child: Row(
+    final s = widget.repo.sesion;
+    final l = _pivots;
+    if (_error || (l != null && l.isEmpty)) return const SizedBox.shrink();
+    // Sin tarjeta para quien mira: a sí mismx no hace falta escribirle.
+    final otros = l == null ? null : [for (final x in l) if (x.username.toLowerCase() != (s.nombre ?? '').toLowerCase()) x];
+    if (otros != null && otros.isEmpty) return const SizedBox.shrink();
+    final canal = ConfigLiga.de(s);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const EncabezadoSeccion(titulo: 'A quién preguntar', arriba: 22),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+          child: Text(
+            'Quienes gestionan la liga, con lo que puede resolver cada persona. Escríbele a la que tenga el área que necesitas.',
+            style: TextStyle(fontSize: 12.5, height: 1.3, color: pal.textoSecundario),
+          ),
+        ),
+        if (otros == null)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Center(
+              child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: pal.marcaTexto)),
+            ),
+          )
+        else
+          for (final x in otros) _tarjeta(context, pal, canal, x),
+      ],
+    );
+  }
+
+  Widget _tarjeta(BuildContext context, PivotPaleta pal, ConfigLiga canal, PivotInfo x) {
+    final per = widget.repo.persona(x.username);
+    final tel = per?.telefono ?? '';
+    final completo = tel.isEmpty
+        ? ''
+        : '+${(per!.prefijo.isEmpty ? '593' : per.prefijo)}${tel.startsWith('0') ? tel.substring(1) : tel}';
+    final correo = per?.email ?? '';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: pal.tarjeta,
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
                 children: [
+                  AvatarPersona(nombre: x.nombre, foto: x.foto, tamano: 40),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Funciones de Pivot',
+                          x.nombre,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: pal.texto),
                         ),
-                        Text('Equipo, estado, pagos, permisos y más', style: TextStyle(fontSize: 13, color: pal.textoSecundario)),
+                        Text(
+                          x.principal ? 'Pivot principal · todas las áreas' : textoAreas(x.areas),
+                          style: TextStyle(fontSize: 12.5, color: pal.textoSecundario),
+                        ),
                       ],
                     ),
                   ),
-                  AnimatedRotation(
-                    turns: _abierto ? 0.5 : 0,
-                    duration: Movimiento.medio,
-                    child: Icon(Icons.expand_more_rounded, color: pal.textoSecundario),
-                  ),
                 ],
               ),
-            ),
+              if (completo.isEmpty && correo.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, bottom: 4),
+                  child: Text(
+                    'Su ficha no tiene teléfono ni correo.',
+                    style: TextStyle(fontSize: 12.5, color: pal.textoSecundario),
+                  ),
+                )
+              else
+                Wrap(
+                  spacing: 4,
+                  children: [
+                    if (completo.isNotEmpty)
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: () => canal.escribir(completo),
+                        icon: Icon(canal.icono, size: 18),
+                        label: Text(canal.nombreCanalCorto),
+                      ),
+                    if (correo.isNotEmpty)
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: () => launchUrl(Uri.parse('mailto:$correo')),
+                        icon: const Icon(Icons.mail_outline_rounded, size: 18),
+                        label: const Text('Correo'),
+                      ),
+                  ],
+                ),
+            ],
           ),
-          AnimatedSize(
-            duration: Movimiento.medio,
-            curve: Movimiento.curva,
-            alignment: Alignment.topCenter,
-            child: _abierto
-                ? Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                    child: _Administracion(repo: widget.repo, p: widget.p),
-                  )
-                : const SizedBox(width: double.infinity),
-          ),
-        ],
+        ),
       ),
     );
   }

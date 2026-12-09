@@ -13013,6 +13013,20 @@ async function getEstadisticasPersona(params: Record<string, any>): Promise<Reco
   ]);
   if (!fila) return { exito: false, error: 'No encontramos a esa persona.' };
 
+  // Cambios de equipo por período (Victor, 2026-12-09): `historial_tier` guarda
+  // el equipo de cada mes; un cambio es un mes con equipo distinto al anterior.
+  const { data: histTier } = await supabase.from('historial_tier').select('mes, tier_nombre').eq('username', username).order('mes', { ascending: true });
+  const cambiosEquipo: { fecha: string; desde: string; hasta: string }[] = [];
+  let equipoAnterior: string | null = null;
+  for (const h of histTier ?? []) {
+    const nombreEquipo = String((h as any).tier_nombre ?? '').trim();
+    if (!nombreEquipo) continue;
+    if (equipoAnterior && nombreEquipo !== equipoAnterior) {
+      cambiosEquipo.push({ fecha: `${String((h as any).mes).slice(0, 7)}-01`, desde: equipoAnterior, hasta: nombreEquipo });
+    }
+    equipoAnterior = nombreEquipo;
+  }
+
   // Última marca por evento+persona (mismo criterio que getEquipo/getDesglosePuntos).
   const ultima: Record<string, { estado: string; u: string; fecha: string; marca: number }> = {};
   const fechaEvento: Record<string, string> = {};
@@ -13090,6 +13104,8 @@ async function getEstadisticasPersona(params: Record<string, any>): Promise<Reco
       mesesSeguidos: Number(fila.meses_consecutivos_cumplidos) || 0,
       riesgoHasta: fila.tier_riesgo_hasta ?? null,
       riesgoObjetivo: fila.tier_riesgo_objetivo ?? null,
+      // De qué equipo a cuál y desde qué mes (Victor, 2026-12-09).
+      cambiosEquipo,
       tiers: tiers.map((t: any, i: number) => {
         const soloTareas = (t.puntos_fuente ?? 'tareas') === 'tareas';
         const minC = Number(t.min_clases) || 0, minP = Number(t.min_puntos) || 0;

@@ -18,6 +18,8 @@ import '../eventos/modelos.dart' show Evento;
 import '../reglamento/reglamento_screen.dart' show TarjetaReglamento;
 import '../sesion/sesion.dart';
 import 'coach_screen.dart';
+// Estadísticas en Progreso para quien no es equipo técnico (Victor, 2026-12-09).
+import 'estadisticas_bloque.dart';
 import 'equipo_tecnico.dart';
 import 'mi_progreso_hero.dart';
 import 'niveles_coach.dart';
@@ -501,6 +503,10 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
           child: ListView(
             padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
             children: [
+              // Estadísticas arriba del Resumen también para los jugadores, que
+              // no pasan por CoachScreen: sin esto se quedaban sin verlas
+              // (Victor, 2026-12-09).
+              EstadisticasBloque(sesion: s),
               KeyedSubtree(key: ClavesTour.progresoHero, child: _hero()),
               if (_puedeNombrar)
                 KeyedSubtree(

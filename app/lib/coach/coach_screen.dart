@@ -29,6 +29,8 @@ import 'prueba_en_vivo.dart';
 import 'selector_personas.dart';
 import '../equipo/funciones_tecnicas.dart';
 import '../equipo/habilidades_screen.dart';
+// Estadísticas en Progreso › Resumen (Victor, 2026-12-09).
+import 'estadisticas_bloque.dart';
 import '../ajustes/herramientas_liga.dart';
 import '../sesion/sesion.dart';
 import '../core/movimiento.dart';
@@ -283,7 +285,14 @@ class _CoachScreenState extends State<CoachScreen> {
                       // Mi progreso completo en su pestaña; los entrenamientos y el equipo
                       // técnico pasan a Contenidos (Victor, 2026-12-05).
                       widget.miProgreso ??
-                          _lista(context, key: const PageStorageKey('mi-progreso'), [?widget.encabezado, ..._proximo(context), ..._sinFecha(context)]),
+                          _lista(context, key: const PageStorageKey('mi-progreso'), [
+                            // Las estadísticas abren el Resumen también cuando no
+                            // hay ficha propia (personal de liga, Victor, 2026-12-09).
+                            EstadisticasBloque(sesion: s),
+                            ?widget.encabezado,
+                            ..._proximo(context),
+                            ..._sinFecha(context),
+                          ]),
                       _lista(context, key: const PageStorageKey('evaluar'), [
                         // Cómo se evalúa (Victor, 2026-12-05).
                         BannerAyuda(
@@ -1709,6 +1718,10 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                 key: const ValueKey('l'),
                 padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
                 children: [
+                  // Estadísticas arriba del Resumen (Victor, 2026-12-09): la
+                  // vista corta de la persona y, según el rol, la de la liga.
+                  // Solo dentro de Entrenamiento; en la subsección suelta no.
+                  if (widget.embebida && widget.username == null) EstadisticasBloque(sesion: s),
                   // Curva de los últimos meses y por qué avanzas lento, en lugar de
                   // la barra y las asistencias (Victor, 2026-12-05).
                   if (habs.isNotEmpty) CurvaProgreso(habs: habs),
