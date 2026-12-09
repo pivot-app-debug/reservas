@@ -273,20 +273,47 @@ class _TareaScreenState extends State<TareaScreen> {
 
     // Pivot puede finalizar directamente cualquier tarea del tablero
     // (asignada a otro o sin asignar), sin tomarla primero.
-    if (repo.esAdmin && !t.enBaul && t.estado != 'aprobada') {
+    if (repo.esAdmin && !t.enBaul && t.estado != 'aprobada' && t.personas.isNotEmpty) {
       return [
         principal('Finalizar tarea', Icons.send_rounded, () async {
-          final asignada = t.personas.isNotEmpty ? t.personas.first.idAsignacion : '';
-          if (asignada.isEmpty) {
-            if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Primero asigna a alguien a esta tarea.')));
+          // Si hay varias personas asignadas, dejar elegir cuál finalizar.
+          PersonaTarea? objetivo;
+          if (t.personas.length == 1) {
+            objetivo = t.personas.first;
+          } else {
+            objetivo = await showDialog<PersonaTarea>(
+              context: context,
+              builder: (c) => AlertDialog(
+                title: const Text('¿A quién finalizar?'),
+                content: SizedBox(
+                  width: double.maxFinite,
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      for (final p in t.personas)
+                        ListTile(
+                          leading: AvatarPersona(nombre: p.nombreMostrar, foto: p.foto, tamano: 36),
+                          title: Text(p.nombreMostrar),
+                          subtitle: Text(p.enRevision ? 'En revisión' : 'En curso'),
+                          onTap: () => Navigator.pop(c, p),
+                        ),
+                    ],
+                  ),
+                ),
+                actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancelar'))],
+              ),
+            );
+          }
+          if (objetivo == null || (objetivo.idAsignacion).isEmpty) {
+            if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se encontró la asignación.')));
             return;
           }
           final ok = await _confirmar(
             '¿Finalizar tarea?',
-            'Se aprueba de una vez y suma los puntos a quien la tenga asignada.',
+            'Se aprueba de una vez y suma los puntos a ${objetivo.nombreMostrar}.',
             'Finalizar',
           );
-          if (ok) await _hacer(() => repo.finalizarDirecto(asignada), 'Tarea finalizada', cerrar: true);
+          if (ok) await _hacer(() => repo.finalizarDirecto(objetivo!.idAsignacion), 'Tarea finalizada', cerrar: true);
         }),
         const SizedBox(height: 8),
         TextButton(
