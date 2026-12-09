@@ -4660,8 +4660,20 @@ async function getEventosRango(params: Record<string, any>): Promise<Record<stri
   const desde = params.fechaInicio ?? params.desde,
         hasta  = params.fechaFin   ?? params.hasta;
   const d0 = desde.substring(0, 10), d1 = hasta.substring(0, 10);
-  const { data } = await supabase.from('asistencias').select('id_evento, fecha, donde, inicia, termina, estado, google_maps, info_adicional, tipo_evento, a_horario, tarde, motivo_cancelacion').neq('estado', 'Eliminado').gte('fecha', d0).lte('fecha', d1);
+  // El motivo de cancelación se pide aparte y tolerando el error: si la
+  // migración que agrega la columna todavía no está aplicada, el calendario
+  // tiene que seguir cargando (pasó el 2026-12-09: la consulta entera fallaba
+  // y el calendario quedaba vacío).
+  const { data, error: errorEventos } = await supabase.from('asistencias').select('id_evento, fecha, donde, inicia, termina, estado, google_maps, info_adicional, tipo_evento, a_horario, tarde').neq('estado', 'Eliminado').gte('fecha', d0).lte('fecha', d1);
+  if (errorEventos) console.error('[eventos] no se pudieron leer:', errorEventos.message);
   const idsEvento = (data ?? []).map((f: any) => f.id_evento);
+  // Motivo de cancelación, en una consulta aparte y tolerando el error: si la
+  // columna todavía no existe, el calendario sigue cargando.
+  const motivoDe: Record<string, string> = {};
+  if (idsEvento.length) {
+    const { data: ms, error: eMotivo } = await supabase.from('asistencias').select('id_evento, motivo_cancelacion').in('id_evento', idsEvento).not('motivo_cancelacion', 'is', null);
+    if (!eMotivo) for (const m of ms ?? []) motivoDe[String((m as any).id_evento)] = String((m as any).motivo_cancelacion);
+  }
   const [tipoIcono, requiereReserva, asistLog, asistEF, equipoPorNombre, videoInstructivo] = await Promise.all([
     _mapaTipoIconoPorLugar(), _mapaRequiereReservaPorLugar(), _ultimaAsistenciaPorPersonaTodas(idsEvento), _asistenciaEFPorEvento(data ?? []), _mapaEquipoPorNombre(), _mapaVideoInstructivoPorLugar()
   ]);
@@ -4731,7 +4743,7 @@ async function getEventosRango(params: Record<string, any>): Promise<Record<stri
       descripcion: fila.info_adicional ?? fila.descripcion ?? fila.infoAdicional ?? '',
       videoInstructivo: videoInstructivo[fila.donde] ?? '',
       // Por qué se canceló, si se canceló con motivo (Victor, 2026-12-09).
-      motivoCancelacion: fila.motivo_cancelacion ?? null,
+      motivoCancelacion: motivoDe[String(idEvento)] ?? null,
     };
   });
   eventos.sort((a: any, b: any) => a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0);
