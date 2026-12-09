@@ -304,8 +304,13 @@ class _TareaScreenState extends State<TareaScreen> {
               ),
             );
           }
-          if (objetivo == null || (objetivo.idAsignacion).isEmpty) {
-            if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se encontró la asignación.')));
+          if (objetivo == null) {
+            if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se seleccionó ninguna persona.')));
+            return;
+          }
+          final idAsig = objetivo.idAsignacion;
+          if (idAsig.isEmpty) {
+            if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La asignación no tiene ID. Refresca la tarea e inténtalo de nuevo.')));
             return;
           }
           final ok = await _confirmar(
@@ -313,7 +318,15 @@ class _TareaScreenState extends State<TareaScreen> {
             'Se aprueba de una vez y suma los puntos a ${objetivo.nombreMostrar}.',
             'Finalizar',
           );
-          if (ok) await _hacer(() => repo.finalizarDirecto(objetivo!.idAsignacion), 'Tarea finalizada', cerrar: true);
+          if (ok) {
+            final r = await repo.finalizarDirecto(idAsig);
+            if (r && mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tarea finalizada')));
+              Navigator.of(context).pop(true);
+            } else if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo finalizar. Verifica la conexión o recarga la tarea.')));
+            }
+          }
         }),
         const SizedBox(height: 8),
         TextButton(
