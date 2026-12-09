@@ -380,7 +380,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
           _confirmacionPedida = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!_esAdmin) {
-              _avisar('Solo administradorxs pueden cancelar el evento.');
+              _avisar('Solo Pivots pueden cancelar el evento.');
             } else if (ev.cancelado) {
               _avisar('Este evento ya está cancelado.');
             } else {
@@ -1004,10 +1004,11 @@ class _DetalleScreenState extends State<DetalleScreen> {
                 clave: 'ayuda_asistencia_anticipada',
                 titulo: '¿Qué es la asistencia anticipada?',
                 texto:
-                    'Avisas que vas a venir a un entrenamiento que todavía no está publicado, o aseguras tu lugar en una clase con cupo. Queda anotada: cuando el entrenamiento aparece en el calendario, ya figuras como quien va.',
+                    'Marca Asistiré, No asistiré o No jugador en los entrenamientos que vienen, sin tener que entrar a cada evento. '
+                    'Puedes crear reglas finitas o sin fecha de fin, por ejemplo para un viaje o una ausencia, y Pivot la aplica sola.',
                 pasos: [
-                  (Icons.touch_app_outlined, 'Toca Asistencia anticipada y elige el día.'),
-                  (Icons.check_circle_outline_rounded, 'Se guarda en tu perfil con el resto de tus asistencias.'),
+                  (Icons.touch_app_outlined, 'Toca Asistencia anticipada y elige las fechas o el rango que quieras cubrir.'),
+                  (Icons.check_circle_outline_rounded, 'Queda guardada en tu perfil y se aplica a los entrenamientos de esas fechas.'),
                 ],
               ),
             ],

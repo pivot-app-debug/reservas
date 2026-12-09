@@ -7362,7 +7362,9 @@ async function _porEvaluar(c: { user: string; equipos: string[] }): Promise<any[
     if (['Cancelado', 'Sin entrenamiento'].includes(String(ev.estado))) continue;
     const hora = String(ev.termina || ev.inicia || '23:00').slice(0, 5);
     if (Date.parse(`${String(ev.fecha).slice(0, 10)}T${hora}:00-05:00`) > ahora) continue;
-    const vinieron = await _vinieron(String(ev.id_evento), c);
+    // Quien evalúa no entra en su propia lista (Victor, 2026-12-09): si no se
+    // excluye, la tarjeta «Por evaluar» queda en «falta 1» para siempre.
+    const vinieron = (await _vinieron(String(ev.id_evento), c)).filter((u: any) => String(u) !== c.user);
     if (!vinieron.length) continue;
     const { data: hecho } = await supabase.from('coach_feedback').select('username').eq('id_evento', ev.id_evento).eq('coach', c.user);
     const evaluados = new Set((hecho ?? []).map((x: any) => x.username)).size;

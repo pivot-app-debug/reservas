@@ -92,12 +92,12 @@ class _SeccionDesplegableState extends State<SeccionDesplegable> {
           AnimatedContainer(
             duration: Movimiento.largo,
             curve: Movimiento.curva,
-            // Abierta, con el tono suave de la marca: así el título no se
-            // confunde con las tarjetas de adentro (Victor, 2026-12-07).
+            // Abierta, con el borde de la marca; nunca con el tono suave, que
+            // es el de las tarjetas informativas y confundía (Victor, 2026-12-09).
             decoration: BoxDecoration(
-              color: _abierta ? p.suave : p.fondo,
+              color: p.tarjeta,
               borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-              border: Border.all(color: p.suave),
+              border: Border.all(color: _abierta ? p.marcaTexto.withValues(alpha: 0.45) : p.tarjetaBorde),
             ),
             child: Material(
               type: MaterialType.transparency,
@@ -113,7 +113,7 @@ class _SeccionDesplegableState extends State<SeccionDesplegable> {
                         AnimatedDefaultTextStyle(
                           duration: Movimiento.largo,
                           style: Theme.of(context).textTheme.titleMedium!
-                              .copyWith(fontSize: 16, fontWeight: FontWeight.w800, color: _abierta ? p.sobreSuave : p.textoSecundario),
+                              .copyWith(fontSize: 16, fontWeight: FontWeight.w800, color: _abierta ? p.texto : p.textoSecundario),
                           child: Text(widget.titulo),
                         ),
                         if (widget.cantidad != null) ...[
@@ -140,7 +140,7 @@ class _SeccionDesplegableState extends State<SeccionDesplegable> {
                         AnimatedRotation(
                           turns: _abierta ? 0.5 : 0,
                           duration: Movimiento.medio,
-                          child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
+                          child: Icon(Icons.expand_more_rounded, color: _abierta ? p.marcaTexto : p.textoSecundario),
                         ),
                       ],
                     ),

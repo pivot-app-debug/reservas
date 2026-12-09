@@ -467,7 +467,7 @@ class AvisoPrivado extends StatelessWidget {
   final String texto;
 
   static const textoSensible =
-      'Información visible solo para administradorxs de tu equipo, por motivos de emergencia, logística de viajes u operativos del equipo. '
+      'Información visible solo para Pivots de tu equipo, por motivos de emergencia, logística de viajes u operativos del equipo. '
       'Todos tus datos personales están cifrados y son seguros.';
 
   @override

@@ -17,7 +17,7 @@ import '../core/movimiento.dart';
 /// - Ausencias: tipo → qué pasó (+ quién la lee) → revisar.
 /// - Económica: tipo → ingresos → cuéntanos más (+ quién la lee) → cómo
 ///   aportar (tomar tareas libres o crear una propia con fecha) → revisar.
-/// Quien la pide elige qué administradorxs la leen (por defecto, todxs). Las
+/// Quien la pide elige qué Pivots la leen (por defecto, todxs). Las
 /// tareas se toman o crean recién al enviar.
 class ExcepcionScreen extends StatefulWidget {
   const ExcepcionScreen({super.key, required this.sesion});
@@ -416,7 +416,7 @@ class _ExcepcionScreenState extends State<ExcepcionScreen> {
   }
 }
 
-/// Lista de administradorxs para elegir quién lee la solicitud (por defecto,
+/// Lista de Pivots para elegir quién lee la solicitud (por defecto,
 /// todxs). Si nadie queda elegido, no se puede seguir.
 class _SelectorAdmins extends StatelessWidget {
   const _SelectorAdmins({required this.admins, required this.elegidos, required this.alCambiar});
@@ -441,7 +441,7 @@ class _SelectorAdmins extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         // Un solo recuadro (Victor, 2026-11-08): el aviso de confidencialidad
-        // y la lista de administradorxs juntos.
+        // y la lista de Pivots juntos.
         Material(
           color: p.tarjeta,
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),

@@ -516,13 +516,36 @@ class _AdministracionState extends State<_Administracion> {
                   trailing: x.key == p.estado ? Icon(Icons.check_rounded, color: pal.marcaTexto) : null,
                   onTap: () => Navigator.of(c).pop(x.key),
                 ),
+              // El viaje va dentro de Estado, con sus fechas (Victor, 2026-12-09).
+              const Divider(height: 1),
+              ListTile(
+                leading: Icon(Icons.flight_takeoff_rounded, color: p.deViaje ? pal.marcaTexto : pal.textoSecundario),
+                title: Text(p.deViaje ? 'Cambiar las fechas del viaje' : 'De viaje', style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: const Text('Con fechas. Mientras dura, su equipo queda congelado.'),
+                trailing: p.deViaje ? Icon(Icons.check_rounded, color: pal.marcaTexto) : null,
+                onTap: () => Navigator.of(c).pop('__viaje__'),
+              ),
+              // Qué significa congelar el equipo (Victor, 2026-12-09).
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                child: Text(
+                  'Los estados que no son Activx congelan el equipo: no sube ni baja mientras dure, y el mes en que vuelve tampoco cuenta para cambiarlo. '
+                  'Si viene a un entrenamiento, vuelve sola a Activx.',
+                  style: TextStyle(fontSize: 12.5, height: 1.35, color: pal.textoSecundario),
+                ),
+              ),
               const SizedBox(height: 8),
             ],
           ),
         );
       },
     );
-    if (e == null || e == p.estado || !mounted) return;
+    if (e == null || !mounted) return;
+    if (e == '__viaje__') {
+      await _marcarViaje();
+      return;
+    }
+    if (e == p.estado) return;
     if (!await _confirmar('¿Cambiar el estado?', '${p.nombreMostrar} pasa de ${p.estadoMostrar} a ${conPronombres(e, p.pronombres)}.', 'Cambiar')) return;
     await _hacer(() => widget.repo.cambiarEstado(p, e), 'Estado actualizado');
   }
@@ -560,6 +583,9 @@ class _AdministracionState extends State<_Administracion> {
     final pal = context.pivot;
     final p = widget.p;
     final repo = widget.repo;
+    // Los equipos que cobran por mes no usan la clase gratis suelta: el cupón
+    // no aplica (Victor, 2026-12-09).
+    final pagaPorMes = const {'mes', 'elige', 'segun_equipamiento'}.contains('${ConfigLiga.de(repo.sesion).cobroEquipo(p.categoria)['modo']}');
     return Material(
       color: pal.tarjeta,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
@@ -575,18 +601,7 @@ class _AdministracionState extends State<_Administracion> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Solo las ven los Pivots.', style: TextStyle(fontSize: 13, color: pal.textoSecundario)),
-                const SizedBox(height: 8),
                 // Personal de liga (Victor, 2026-11-27): sin equipo, cuota ni puntos.
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: p.personalLiga,
-                  onChanged: _ocupado ? null : _cambiarPersonal,
-                  secondary: Icon(Icons.badge_outlined, color: pal.marcaTexto),
-                  title: const Text('Personal de liga', style: TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: const Text('No juega: sin equipo, sin cuota y sin puntos. Puede confirmar asistencia.'),
-                ),
-                const SizedBox(height: 6),
                 Text('Equipo', style: TextStyle(fontSize: 13, color: pal.textoSecundario)),
                 const SizedBox(height: 6),
                 // Equipos de la liga, no fijos (Victor, 2026-11-17).
@@ -644,8 +659,31 @@ class _AdministracionState extends State<_Administracion> {
                     ),
                   ),
                 ),
+                if (p.estado != 'Activx')
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.ac_unit_rounded, size: 16, color: pal.textoSecundario),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Equipo congelado: no sube ni baja mientras dure. Si viene a un entrenamiento, vuelve sola a Activx.',
+                            style: TextStyle(fontSize: 12.5, height: 1.35, color: pal.textoSecundario),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 const SizedBox(height: 4),
-                // Cupón manual (Victor, 2026-11-16).
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Paga cuota'),
+                  value: !p.exentaCuota,
+                  onChanged: (v) => _hacer(() => repo.cambiarPagaCuota(p, v), v ? 'Ahora paga cuota' : 'Ya no paga cuota'),
+                ),
+                // Descuento, después de Paga cuota (Victor, 2026-12-09).
                 if (!p.exentaCuota)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -655,11 +693,14 @@ class _AdministracionState extends State<_Administracion> {
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => _elegirDescuento(p),
                   ),
+                // Personal de liga junto a Nombrar Pivot (Victor, 2026-12-09).
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Paga cuota'),
-                  value: !p.exentaCuota,
-                  onChanged: (v) => _hacer(() => repo.cambiarPagaCuota(p, v), v ? 'Ahora paga cuota' : 'Ya no paga cuota'),
+                  value: p.personalLiga,
+                  onChanged: _ocupado ? null : _cambiarPersonal,
+                  secondary: Icon(Icons.badge_outlined, color: pal.marcaTexto),
+                  title: const Text('Personal de liga'),
+                  subtitle: const Text('No juega: sin equipo, sin cuota y sin puntos. Puede confirmar asistencia.'),
                 ),
                 // Acceso de Pivot (Victor, 2026-11-13): se gestiona en Mi Liga →
                 // Pivots y permisos; aquí queda solo un atajo.
@@ -682,7 +723,8 @@ class _AdministracionState extends State<_Administracion> {
                   },
                 ),
 
-                // Viaje (web `_eqAbrirSheetViaje()`): "De viaje" solo se marca con fechas.
+                // Viaje: se marca desde Estado; acá solo queda cancelarlo si
+                // está de viaje (Victor, 2026-12-09).
                 if (p.deViaje)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -701,14 +743,6 @@ class _AdministracionState extends State<_Administracion> {
                       },
                       child: const Text('Cancelar'),
                     ),
-                  )
-                else
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.flight_takeoff_rounded, color: pal.marcaTexto),
-                    title: const Text('Marcar viaje'),
-                    subtitle: const Text('Mientras esté de viaje no cuenta como inactividad.'),
-                    onTap: _marcarViaje,
                   ),
                 // Pagos desde la ficha (etapa 3, Victor 2026-11-12).
                 if (!p.exentaCuota) ...[
@@ -737,7 +771,8 @@ class _AdministracionState extends State<_Administracion> {
                   onTap: () => SubAjustes.abrir<void>(context, _ExternasScreen(repo: widget.repo, p: widget.p)),
                 ),
                 // Clase gratis de bienvenida (web "Cupones", Victor 2026-11-14).
-                SwitchListTile(
+                if (!pagaPorMes)
+                  SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   secondary: Icon(Icons.local_activity_outlined, color: pal.marcaTexto),
                   title: const Text('Clase gratis disponible'),

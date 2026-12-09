@@ -201,7 +201,7 @@ class _FichaRapida extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Lo que administradorxs ven si te pasa algo en un entrenamiento o un viaje.',
+            'Lo que los Pivots ven si te pasa algo en un entrenamiento o un viaje.',
             style: TextStyle(color: sobre.withValues(alpha: 0.85), fontSize: 12.5),
           ),
           const SizedBox(height: 14),

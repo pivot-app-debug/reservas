@@ -452,7 +452,7 @@ class EventosRepo extends ChangeNotifier {
 
   String get _adminToken {
     final t = sesion.adminToken;
-    if (t == null) throw ApiException('Esta acción es solo para administradorxs.');
+    if (t == null) throw ApiException('Esta acción es solo para Pivots.');
     return t;
   }
 
@@ -636,7 +636,7 @@ class EventosRepo extends ChangeNotifier {
   /// si el servidor falla, vuelve atrás y lanza (`_evMarcarAsistenciaAdmin()`).
   Future<bool> marcarReal(Evento ev, Persona persona, EstadoReal? estado) async {
     final token = sesion.adminToken;
-    if (token == null && !sesion.esCoach) throw ApiException('Esta acción es solo para administradorxs.');
+    if (token == null && !sesion.esCoach) throw ApiException('Esta acción es solo para Pivots.');
     final clave = persona.username.trim().toUpperCase();
     final anterior = List<AsistenciaReal>.of(ev.asistentes);
     ev.asistentes.removeWhere((a) => a.persona.username.trim().toUpperCase() == clave);

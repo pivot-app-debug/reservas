@@ -15,7 +15,7 @@ import '../core/movimiento.dart';
 
 /// Panel "Excepción de cuota" (Victor, 2026-11-08): antes de pedir una, se ve
 /// lo que ya hay. Arriba, cómo queda la cuota de este mes; después lo vigente
-/// (aprobadas o puestas por administradorxs, con su mes), lo que está en
+/// (aprobadas o puestas por Pivots, con su mes), lo que está en
 /// revisión y un acceso al historial. Sin nada, explica qué son y cómo se
 /// aprueban. "Pedir una excepción" abre el asistente.
 class ExcepcionesPanelScreen extends StatefulWidget {
@@ -331,7 +331,7 @@ class _Explicacion extends StatelessWidget {
           const SizedBox(height: 16),
           punto(Icons.event_busy_rounded, 'Ausencias justificadas', 'Si no pudiste entrenar por viaje, trabajo o salud, pagas media cuota.'),
           punto(Icons.savings_rounded, 'Dificultades económicas', 'Subvención parcial o completa, a cambio de aportar con tareas del equipo.'),
-          punto(Icons.lock_rounded, 'Confidencial', 'Eliges qué administradorxs la leen y aprueban. Nadie más la ve.'),
+          punto(Icons.lock_rounded, 'Confidencial', 'Eliges qué Pivots la leen y aprueban. Nadie más la ve.'),
           punto(Icons.notifications_active_rounded, 'Respuesta', 'Te llega una notificación al aprobarla o rechazarla. Un Pivot decide cuánto dura.'),
         ],
       ),
