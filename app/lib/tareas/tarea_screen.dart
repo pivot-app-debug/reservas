@@ -276,12 +276,17 @@ class _TareaScreenState extends State<TareaScreen> {
     if (repo.esAdmin && !t.enBaul && t.estado != 'aprobada') {
       return [
         principal('Finalizar tarea', Icons.send_rounded, () async {
+          final asignada = t.personas.isNotEmpty ? t.personas.first.idAsignacion : '';
+          if (asignada.isEmpty) {
+            if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Primero asigna a alguien a esta tarea.')));
+            return;
+          }
           final ok = await _confirmar(
             '¿Finalizar tarea?',
             'Se aprueba de una vez y suma los puntos a quien la tenga asignada.',
             'Finalizar',
           );
-          if (ok) await _hacer(() => repo.finalizarDirecto(t.id), 'Tarea finalizada', cerrar: true);
+          if (ok) await _hacer(() => repo.finalizarDirecto(asignada), 'Tarea finalizada', cerrar: true);
         }),
         const SizedBox(height: 8),
         TextButton(
