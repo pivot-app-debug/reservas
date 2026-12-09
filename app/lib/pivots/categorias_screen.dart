@@ -3545,6 +3545,21 @@ class PersonalLigaScreen extends StatefulWidget {
   /// Ya hay personas en Personal de liga: tarjeta compacta del enlace sin texto de vacío.
   final bool conMiembros;
 
+  /// Último enlace cargado por sesión, para que el desplegable se abra con el
+  /// contenido puesto y no con un esqueleto (Victor, 2026-12-09). Va por
+  /// token: cada liga tiene el suyo y no se mezclan.
+  static final _cache = <String, String>{};
+
+  /// Deja el enlace listo antes de abrir el desplegable.
+  static Future<void> precargar(Sesion s) async {
+    final token = s.adminToken;
+    if (token == null || _cache.containsKey(token)) return;
+    try {
+      final r = await s.api.post('adminPersonalLiga', {'adminToken': token, 'accion': 'enlace'});
+      if (r['exito'] != false) _cache[token] = '${r['codigo']}';
+    } catch (_) {}
+  }
+
   @override
   State<PersonalLigaScreen> createState() => _PersonalLigaScreenState();
 }
@@ -3555,13 +3570,22 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
   @override
   void initState() {
     super.initState();
-    _cargar('enlace');
+    // Si ya se precargó, aparece al instante (Victor, 2026-12-09).
+    final token = widget.sesion.adminToken;
+    final ya = token == null ? null : PersonalLigaScreen._cache[token];
+    if (ya != null) {
+      _codigo = ya;
+    } else {
+      _cargar('enlace');
+    }
   }
 
   Future<void> _cargar(String accion) async {
     try {
       final r = await widget.sesion.api.post('adminPersonalLiga', {'adminToken': widget.sesion.adminToken, 'accion': accion});
       if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo cargar.'}');
+      final token = widget.sesion.adminToken;
+      if (token != null) PersonalLigaScreen._cache[token] = '${r['codigo']}';
       if (mounted) setState(() => _codigo = '${r['codigo']}');
     } catch (e) {
       if (mounted) setState(() => _error = e is ApiException ? e.message : 'No se pudo cargar. Revisa tu conexión.');

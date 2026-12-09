@@ -1886,8 +1886,17 @@ async function actualizarPin(params: Record<string, any>): Promise<Record<string
 async function getCuponDisponible(params: Record<string, any>): Promise<Record<string, any>> {
   const username = await _validarToken(params.token);
   if (!username || username !== params.nombre) return { cuponDisponible: false };
-  const { data } = await supabase.from('equipo').select('cupon_disponible').eq('username', params.nombre).maybeSingle();
-  return { cuponDisponible: !!(data?.cupon_disponible) };
+  const [{ data }, reglas] = await Promise.all([
+    supabase.from('equipo').select('cupon_disponible, categoria').eq('username', params.nombre).maybeSingle(),
+    _reglasLiga(),
+  ]);
+  if (!data?.cupon_disponible) return { cuponDisponible: false };
+  // La clase gratis es para quien paga por clase: en los equipos que cobran
+  // por mes (o que no cobran) no aplica (Victor, 2026-12-09).
+  if (reglas.cuponBienvenida === false) return { cuponDisponible: false };
+  const modo = _cobroEquipo(reglas, (data as any).categoria).modo;
+  if (['mes', 'elige', 'segun_equipamiento', 'sin_cobro'].includes(modo)) return { cuponDisponible: false };
+  return { cuponDisponible: true };
 }
 
 async function marcarCuponUsado(params: Record<string, any>): Promise<Record<string, any>> {

@@ -194,6 +194,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     if (_pivot) {
       // Para que Comunidad abra con todo ya cargado (Victor, 2026-12-07).
       FilasDirectorio.precargar(repo.sesion);
+      // Personal de liga: el desplegable se abre con el enlace ya puesto.
+      PersonalLigaScreen.precargar(repo.sesion);
       Future.delayed(const Duration(seconds: 2), () {
         if (mounted) recordarPerfilLiga(context, repo.sesion);
       });

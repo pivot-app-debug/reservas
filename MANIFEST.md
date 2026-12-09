@@ -31,6 +31,8 @@ App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mens
 - **Asistencia anticipada** (`detalle_screen.dart`): texto nuevo (marcar Asistiré, No asistiré o No jugador sin entrar a cada evento; reglas finitas o sin fecha de fin).
 - **Evaluar** (`_porEvaluar` en el servidor): quien evalúa no se cuenta en su propia lista, así la tarjeta «Por evaluar» ya no queda en «falta 1» para siempre.
 - **Textos:** «administradorxs» pasa a «Pivots» en Mi perfil (identidad, dirección, emergencia, excepciones) y en los avisos de permisos.
+- **Cupón en el servidor** (`getCuponDisponible`): además de ocultarse en la ficha, la clase gratis ya no se ofrece a quien está en un equipo que cobra por mes, por elección o sin cobro (`_cobroEquipo`), ni con `cuponBienvenida` apagado.
+- **Personal de liga** (`PersonalLigaScreen`): el enlace se precarga al abrir Liga y queda en caché por token (`precargar`), así el desplegable se abre con el contenido puesto y no con el esqueleto.
 
 ## Ronda 2026-12-08 (notas QA 07/12)
 - **Reglas (`reglas_liga_screen.dart`, `categorias_screen.dart`):** Buscador e Historial fijos en la barra superior en ambas pestañas (busca en Liga, todos los equipos via `ReglasDeEquipo.entradasBusqueda` y corte). Pestaña Equipos: selector desplegable en rojo sutil (`p.suave`) con cabecera compacta fija al hacer scroll (`_selectorFijo`), `TU CASO` personalizado en todas las tarjetas (`_tuCaso*`), y «Cuándo se aplican los cambios de equipo» desplegable con Revisar antes/Automático, explicación (`textoCorteExplicacion`) y `TU CASO` (`tuCasoCorte`).
