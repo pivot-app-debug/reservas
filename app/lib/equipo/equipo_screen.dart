@@ -532,7 +532,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
               ),
             ),
           // Espacio para que el botón flotante no tape la última sección (Victor, 2026-12-07).
-          SliverToBoxAdapter(child: SizedBox(height: 120 + MediaQuery.paddingOf(context).bottom)),
+          SliverToBoxAdapter(child: SizedBox(height: 160 + MediaQuery.paddingOf(context).bottom)),
         ],
       ),
     );
