@@ -27,13 +27,15 @@ jobs:
         run: flutter pub get
         working-directory: app
 
-      - name: Extraer versión del pubspec
+      - name: Calcular versión
         id: version
+        # El número sale del run de Actions (siempre sube), así cada push
+        # publica una versión nueva sin tocar pubspec a mano: dos compilaciones
+        # con el mismo versionCode no se ofrecen como actualización
+        # (Victor, 2026-12-09).
         run: |
-          VERSION_CODE=$(grep 'version:' app/pubspec.yaml | sed 's/.*+//')
-          VERSION_NAME=$(grep 'version:' app/pubspec.yaml | sed 's/version: //' | sed 's/+.*//')
-          echo "code=$VERSION_CODE" >> $GITHUB_OUTPUT
-          echo "name=$VERSION_NAME" >> $GITHUB_OUTPUT
+          echo "code=${{ github.run_number }}" >> $GITHUB_OUTPUT
+          echo "name=1.0.${{ github.run_number }}" >> $GITHUB_OUTPUT
 
       - name: Decodificar keystore de firma
         run: |
@@ -45,7 +47,7 @@ jobs:
       - name: Construir APK release
         # La app tiene dos variantes (directa y play): sin --flavor, Gradle
         # corre assembleRelease y no deja ningún .apk (Victor, 2026-12-09).
-        run: flutter build apk --release --flavor directa
+        run: flutter build apk --release --flavor directa --build-name=${{ steps.version.outputs.name }} --build-number=${{ steps.version.outputs.code }}
         working-directory: app
         env:
           FIRMA_ARCHIVO: ${{ env.FIRMA_ARCHIVO }}
