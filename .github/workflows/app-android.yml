@@ -22,6 +22,14 @@ jobs:
         run: flutter pub get
         working-directory: app
 
+      - name: Extraer versión del pubspec
+        id: version
+        run: |
+          VERSION_CODE=$(grep 'version:' app/pubspec.yaml | sed 's/.*+//')
+          VERSION_NAME=$(grep 'version:' app/pubspec.yaml | sed 's/version: //' | sed 's/+.*//')
+          echo "code=$VERSION_CODE" >> $GITHUB_OUTPUT
+          echo "name=$VERSION_NAME" >> $GITHUB_OUTPUT
+
       - name: Decodificar keystore de firma
         run: |
           echo "${{ secrets.FIRMA_JKS_B64 }}" | base64 -d > app/android/app/firma.jks
@@ -36,14 +44,20 @@ jobs:
           FIRMA_ARCHIVO: ${{ env.FIRMA_ARCHIVO }}
           FIRMA_CLAVE: ${{ env.FIRMA_CLAVE }}
 
-      - name: Crear release y subir APKs
+      - name: Generar version.json y renombrar APK directa
+        run: |
+          echo "{\"versionCode\": ${{ steps.version.outputs.code }}, \"versionName\": \"${{ steps.version.outputs.name }}\", \"novedades\": \"Actualización automática desde GitHub Actions\"}" > version.json
+          cp app/build/app/outputs/flutter-apk/app-directa-release.apk pivot.apk
+
+      - name: Crear release y subir archivos
         uses: ncipollo/release-action@v1
         if: github.ref == 'refs/heads/main'
         with:
-          tag: "v1.0.${{ github.run_number }}"
-          name: "Versión ${{ github.run_number }}"
-          body: "Build automático desde main. Incluye APK directa (instalación directa con auto-actualización) y APK play (Google Play)."
-          artifacts: "app/build/app/outputs/flutter-apk/*.apk"
+          tag: app-android
+          name: "Versión ${{ steps.version.outputs.name }} (${{ steps.version.outputs.code }})"
+          body: "Build automático desde main. APK directa para instalación con auto-actualización."
+          artifacts: "version.json,pivot.apk"
           token: ${{ secrets.GITHUB_TOKEN }}
           draft: false
           prerelease: false
+          replace: true
