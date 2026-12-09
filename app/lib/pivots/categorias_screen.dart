@@ -1284,7 +1284,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     final ajuste = [
       if (r.clases > 0 && hubo < r.clases && hubo > 0) 'Como este mes solo ha habido ${cl(hubo)}, por ahora con ${cl(hubo)} cumples.',
       if (r.puntos > 0 && dispo != null && dispo < r.puntos)
-        dispo == 0 ? 'No ha habido tareas, así que los puntos no cuentan.' : 'Solo ha habido tareas por $dispo puntos, así que con eso cumples.',
+        dispo == 0 ? 'No has hecho tareas este mes, así que los puntos no cuentan.' : 'Solo ha habido tareas por $dispo puntos, así que con eso cumples.',
     ].join(' ');
     final faltan = [if (minC > 0 && !okC) cl(minC - clases), if (minP > 0 && !okP) '${minP - pts} $queP'].join(r.logica == 'Y' ? ' y ' : ' o ');
     vas = ajuste.isEmpty ? vas : '$vas $ajuste';

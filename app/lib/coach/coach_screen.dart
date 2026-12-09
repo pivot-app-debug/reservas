@@ -286,18 +286,15 @@ class _CoachScreenState extends State<CoachScreen> {
                           _lista(context, key: const PageStorageKey('mi-progreso'), [?widget.encabezado, ..._proximo(context), ..._sinFecha(context)]),
                       _lista(context, key: const PageStorageKey('evaluar'), [
                         // Cómo se evalúa (Victor, 2026-12-05).
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 4),
-                          child: BannerAyuda(
-                            clave: 'ayuda.evaluar',
-                            titulo: '¿Cómo se evalúa?',
-                            texto: 'Se evalúa persona por persona. Pivot te sugiere a quién evaluar primero: quienes vienen seguido y hace tiempo no tienen evaluación.',
-                            pasos: [
-                              (Icons.person_search_outlined, 'Toca a una persona (o búscala con los filtros de nivel y equipo).'),
-                              (Icons.fact_check_outlined, 'Marca cada habilidad de su nivel como lograda, en proceso o todavía no.'),
-                              (Icons.notifications_active_outlined, 'La persona ve el cambio en Mi progreso y recibe un aviso cuando completa un grupo.'),
-                            ],
-                          ),
+                        BannerAyuda(
+                          clave: 'ayuda.evaluar',
+                          titulo: '¿Cómo se evalúa?',
+                          texto: 'Se evalúa persona por persona. Pivot te sugiere a quién evaluar primero: quienes vienen seguido y hace tiempo no tienen evaluación.',
+                          pasos: [
+                            (Icons.person_search_outlined, 'Toca a una persona (o búscala con los filtros de nivel y equipo).'),
+                            (Icons.fact_check_outlined, 'Marca cada habilidad de su nivel como lograda, en proceso o todavía no.'),
+                            (Icons.notifications_active_outlined, 'La persona ve el cambio en Mi progreso y recibe un aviso cuando completa un grupo.'),
+                          ],
                         ),
                         TarjetasPorEvaluar(sesion: s),
                         ..._evaluar(context),
@@ -709,7 +706,7 @@ class _CoachScreenState extends State<CoachScreen> {
   /// Sugeridas (5, una por una), filtros compactos y «Evaluadas hace poco».
   List<Widget> _evaluar(BuildContext context) {
     final p = context.pivot;
-    final todas = _jugadorxs.where((x) => x['estado'] == 'Activx' || x['estado'] == null).toList();
+    final todas = _jugadorxs.where((x) => x['estado'] == 'Activx' || x['estado'] == null).where((x) => x['username'] != s.nombre).toList();
     final filtradas = todas.where((x) {
       // El nivel de una persona es el último que domina: para evaluar «Habilidades
       // básicas» se sugiere a quien todavía está aprendiéndolas (Victor, 2026-12-05).
