@@ -8106,6 +8106,20 @@ async function adminMarcarAsistencia(params: Record<string, any>, porCoach?: str
     if (/^\d{4}-\d{2}-\d{2}$/.test(f)) await _recalcularPuntosAsistenciaPersona(nombre, Number(f.slice(5, 7)), Number(f.slice(0, 4)));
   } catch (e) { console.error('[puntos] persona:', e); }
 
+  // Asistencia externa automática entre ligas (Victor, 2026-12-09): si la
+  // persona también tiene ficha en otra liga de Pivot, este entrenamiento le
+  // queda allá como asistencia externa (suma puntos y asistencias). Al
+  // desmarcar ('Ninguno') se borra la que se había generado. Va al final, con
+  // la marca ya guardada, y los helpers atrapan sus propios errores: esto
+  // nunca puede hacer fallar la asistencia de esta liga.
+  try {
+    if (estado === 'A tiempo' || estado === 'Tarde') {
+      await _asistenciaExternaEnOtrasLigas(nombre, idEvento, estado, String(ev.fecha ?? '').slice(0, 10));
+    } else if (estado === 'Ninguno') {
+      await _borrarAsistenciaExternaEnOtrasLigas(nombre, idEvento);
+    }
+  } catch (e) { console.error('[externa-auto] al marcar:', e); }
+
   return { exito: true };
 }
 
@@ -8302,6 +8316,136 @@ async function adminEliminarAsistenciaExterna(params: Record<string, any>): Prom
   return { exito: true };
 }
 
+// ─── Asistencia externa automática entre ligas (Victor, 2026-12-09) ──────────
+// Si una persona tiene ficha en varias ligas de Pivot y un Pivot le marca
+// «A tiempo» o «Tarde» en un entrenamiento de UNA de ellas, en sus OTRAS
+// ligas le queda sola una asistencia externa, igual a la que se carga a mano
+// (`adminRegistrarAsistenciaExterna()`, arriba): misma fila, `origen`
+// 'Externa', estado 'A tiempo', `id_evento` con prefijo `ext_` y sin fila en
+// `asistencias`. Así suma puntos y asistencias en la liga de origen; en la
+// liga del evento no se toca nada. La columna `liga_id` va SIEMPRE explícita:
+// con la llave de servicio el default de la columna es Quindes, no la liga
+// de destino.
+//
+// Los @usuario son únicos en todo Pivot (cada ficha tiene el suyo), así que
+// las otras fichas de la misma persona se buscan por `cuenta_id`/`email` con
+// `supabaseServicio` -- el cliente del pedido está limitado por RLS a la liga
+// en curso. Para escribir/leer en otra liga, filtrar por `liga_id` a mano.
+//
+// Nada de esto puede tumbar la marca principal: cada helper atrapa sus
+// errores y solo deja un `console.error`. Si el recálculo de puntos de la
+// otra liga falla, el cron diario (que corre una vez por liga) recalcula el
+// mes actual y el anterior igual.
+
+/** Fichas de la persona en las otras ligas (la del evento queda afuera). */
+async function _fichasEnOtrasLigas(username: string): Promise<{ liga_id: string; username: string }[]> {
+  const ligaEvento = _ligaEnCurso();
+  const { data: persona } = await supabaseServicio.from('equipo')
+    .select('username, email, cuenta_id').eq('username', username).maybeSingle();
+  if (!persona) return [];
+  const email = String(persona.email ?? '').trim();
+  if (!persona.cuenta_id && !email.includes('@')) return [];
+  let q = supabaseServicio.from('equipo').select('liga_id, username, eliminado_en');
+  q = persona.cuenta_id ? q.eq('cuenta_id', persona.cuenta_id) : q.ilike('email', email);
+  const { data: fichas } = await q;
+  return (fichas ?? [])
+    .filter((f: any) => f.liga_id && f.liga_id !== ligaEvento && f.username && !_estaArchivado(f))
+    .map((f: any) => ({ liga_id: String(f.liga_id), username: String(f.username) }));
+}
+
+/** Recalcula los puntos de asistencia de una persona en OTRA liga: los
+ *  valores por marca y el equipo del mes son los de esa liga, así que va con
+ *  el cliente de esa liga (RLS), no con la llave de servicio. Sin cliente por
+ *  liga configurado no hace nada (lo hace el cron diario, que corre por liga). */
+async function _recalcularPuntosDeOtraLiga(ligaId: string, username: string, fecha: string): Promise<void> {
+  try {
+    if (!PIVOT_JWT_SECRET || !SUPABASE_ANON_KEY_LIGAS) return;
+    const [anio, mes] = String(fecha).split('-').map((n: string) => Number(n));
+    if (!anio || !mes) return;
+    const cliente = await _clienteDeLiga(ligaId);
+    await _alsLiga.run({ cliente, ligaId }, async () => {
+      // Personal de liga no suma puntos (misma regla que recalcularPuntosAsistencia()).
+      const { data: fila } = await cliente.from('equipo').select('personal_liga').eq('username', username).maybeSingle();
+      if (fila?.personal_liga) return;
+      await _recalcularPuntosAsistenciaPersona(username, mes, anio);
+    });
+  } catch (e) { console.error('[externa-auto] recálculo en', ligaId, e); }
+}
+
+/** Escribe la asistencia externa en cada otra liga de la persona, una sola
+ *  vez: el `id_evento` es `ext_<idEvento>`, determinístico, y se verifica
+ *  antes de insertar (la migración `20261209170000` agrega además un índice
+ *  único parcial para cerrar la carrera de 2 marcas simultáneas; el código
+ *  funciona igual sin ese índice). */
+async function _asistenciaExternaEnOtrasLigas(username: string, idEvento: string, estado: string, fecha: string): Promise<void> {
+  try {
+    if (!username || !idEvento) return;
+    if (estado !== 'A tiempo' && estado !== 'Tarde') return;
+    const otras = await _fichasEnOtrasLigas(username);
+    if (!otras.length) return;
+    // Solo entrenamientos: una fiesta, un partido o una reunión de otra liga
+    // no son «entrené afuera» (pedido de Victor).
+    const { data: ev } = await supabase.from('asistencias').select('tipo_evento, fecha').eq('id_evento', idEvento).maybeSingle();
+    if (String(ev?.tipo_evento ?? '') !== 'Entrenamiento') return;
+    const f = (/^\d{4}-\d{2}-\d{2}$/.test(String(fecha).slice(0, 10)) ? String(fecha).slice(0, 10) : String(ev?.fecha ?? '').slice(0, 10));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return;
+    // El "lugar" de la externa es la liga donde entrenó (la del evento).
+    const { data: ligaEv } = await supabaseServicio.from('ligas').select('nombre').eq('id', _ligaEnCurso()).maybeSingle();
+    const lugar = String(ligaEv?.nombre ?? '').trim().slice(0, 60) || null;
+    const idExterno = 'ext_' + idEvento;
+    for (const ficha of otras) {
+      try {
+        const { data: ya } = await supabaseServicio.from('log_asistencias')
+          .select('id').eq('liga_id', ficha.liga_id).eq('id_evento', idExterno)
+          .eq('nombre_usuario', ficha.username).eq('origen', 'Externa').limit(1).maybeSingle();
+        if (ya) continue;
+        const { error } = await supabaseServicio.from('log_asistencias').insert({
+          liga_id: ficha.liga_id,
+          id_evento: idExterno,
+          fecha_entrenamiento: f + 'T00:00:00Z', // mismo formato que _agregarFilaLogAsistencia()
+          nombre_usuario: ficha.username,
+          origen: 'Externa',
+          // Misma fila que la manual: 'A tiempo' = 1 punto. El estado real de
+          // la liga del evento solo decide si corresponde generarla o no.
+          estado: 'A tiempo',
+          lugar_externo: lugar,
+          marca_temporal: new Date().toISOString(),
+        });
+        if (error) { console.error('[externa-auto] insertar en', ficha.liga_id, error.message); continue; }
+        await _recalcularPuntosDeOtraLiga(ficha.liga_id, ficha.username, f);
+      } catch (e) { console.error('[externa-auto] liga', ficha.liga_id, e); }
+    }
+  } catch (e) { console.error('[externa-auto] al marcar:', e); }
+}
+
+/** Desmarcar la asistencia en la liga del evento (estado 'Ninguno', o una
+ *  rectificación a 'Sin registrar') borra la externa que se había generado en
+ *  las otras ligas, y recalcula esos meses. Doble guard (id `ext_` +
+ *  `origen` 'Externa' + `liga_id` explícito) para no tocar nunca una marca
+ *  real. */
+async function _borrarAsistenciaExternaEnOtrasLigas(username: string, idEvento: string): Promise<void> {
+  try {
+    if (!username || !idEvento) return;
+    const otras = await _fichasEnOtrasLigas(username);
+    if (!otras.length) return;
+    const idExterno = 'ext_' + idEvento;
+    for (const ficha of otras) {
+      try {
+        const { data: borradas, error } = await supabaseServicio.from('log_asistencias')
+          .delete()
+          .eq('liga_id', ficha.liga_id).eq('id_evento', idExterno)
+          .eq('nombre_usuario', ficha.username).eq('origen', 'Externa')
+          .select('fecha_entrenamiento');
+        if (error) { console.error('[externa-auto] borrar en', ficha.liga_id, error.message); continue; }
+        const fecha = String(borradas?.[0]?.fecha_entrenamiento ?? '').slice(0, 10);
+        if ((borradas ?? []).length && /^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+          await _recalcularPuntosDeOtraLiga(ficha.liga_id, ficha.username, fecha);
+        }
+      } catch (e) { console.error('[externa-auto] borrar liga', ficha.liga_id, e); }
+    }
+  } catch (e) { console.error('[externa-auto] al desmarcar:', e); }
+}
+
 async function adminBuscarPersonasParaEvento(params: Record<string, any>): Promise<Record<string, any>> {
   const idEvento = String(params.idEvento ?? '').trim();
   // `estado_miembro` sumada al select (feat nueva, ver MANIFEST.md --
@@ -8441,6 +8585,18 @@ async function _aplicarRectificacion(idEvento: string, nombre: string, estadoSol
   } else {
     try { await _anularDeudaSinReserva(nombre, idEvento, 'automático'); } catch (e) { console.error('[deuda] anular:', e); }
   }
+  // Misma asistencia externa automática que adminMarcarAsistencia() (ver
+  // `_asistenciaExternaEnOtrasLigas()`): aprobar una rectificación a
+  // 'A tiempo'/'Tarde' también la genera en las otras ligas de la persona, y
+  // 'Sin registrar' la borra. Nunca puede tumbar la rectificación.
+  try {
+    if (estadoSolicitado === 'A tiempo' || estadoSolicitado === 'Tarde') {
+      const { data: evFecha } = await supabase.from('asistencias').select('fecha').eq('id_evento', idEvento).maybeSingle();
+      await _asistenciaExternaEnOtrasLigas(nombre, idEvento, estadoSolicitado, String(evFecha?.fecha ?? '').slice(0, 10));
+    } else if (estadoSolicitado === 'Sin registrar') {
+      await _borrarAsistenciaExternaEnOtrasLigas(nombre, idEvento);
+    }
+  } catch (e) { console.error('[externa-auto] rectificación:', e); }
 }
 
 async function adminSetEstadoRectificacion(params: Record<string, any>): Promise<Record<string, any>> {
