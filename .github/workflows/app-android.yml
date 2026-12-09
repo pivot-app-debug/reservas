@@ -67,4 +67,8 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           draft: false
           prerelease: false
-          replace: true
+          # El tag ya existe (se reusa en cada versión): hay que actualizarlo y
+          # reemplazar el APK anterior. «replace» quedó obsoleto y daba 422
+          # already_exists (Victor, 2026-12-09).
+          allowUpdates: true
+          replacesArtifacts: true
