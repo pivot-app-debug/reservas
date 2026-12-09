@@ -2152,9 +2152,142 @@ class _CoachesScreenState extends State<CoachesScreen> {
                     label: const Text('Sumar al equipo técnico'),
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                   ),
-                ),
-              ],
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Subsección para marcar habilidades por grupos desplegables (reemplaza el
+/// bottom sheet; Victor, 2026-12-09).
+class HabilidadesEvaluarScreen extends StatefulWidget {
+  const HabilidadesEvaluarScreen({
+    super.key,
+    required this.sesion,
+    required this.username,
+    required this.nombre,
+    required this.cambiosIniciales,
+  });
+  final Sesion sesion;
+  final String username, nombre;
+  final Map<String, String> cambiosIniciales;
+
+  @override
+  State<HabilidadesEvaluarScreen> createState() => _HabilidadesEvaluarScreenState();
+}
+
+class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
+  List<Map<String, dynamic>>? _habs;
+  late final Map<String, String> _cambios = Map<String, String>.from(widget.cambiosIniciales);
+  String _q = '';
+  final Set<String> _abiertos = {};
+
+  @override
+  void initState() {
+    super.initState();
+    widget.sesion.api.get('getFichaDeportiva', {'username': widget.username}).then(
+      (r) {
+        if (mounted) setState(() => _habs = [for (final h in (r['habilidades'] as List? ?? const [])) Map<String, dynamic>.from(h as Map)]);
+      },
+      onError: (_) {
+        if (mounted) setState(() => _habs = const []);
+      },
+    );
+  }
+
+  String? _nivel(Map<String, dynamic> h) => _cambios['${h['id']}'] ?? (h['nivel'] as String?);
+
+  Map<String, List<Map<String, dynamic>>> _agrupar(List<Map<String, dynamic>> l) {
+    final q = _q.trim().toLowerCase();
+    final fil = l.where((h) => q.isEmpty || '${h['nombre']} ${h['categoria']}'.toLowerCase().contains(q)).toList();
+    final g = <String, List<Map<String, dynamic>>>{};
+    for (final h in fil) {
+      final c = '${h['categoria'] ?? 'Sin categoría'}';
+      g.putIfAbsent(c, () => []).add(h);
+    }
+    return g;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+        title: Text('Habilidades de ${widget.nombre}', style: const TextStyle(fontWeight: FontWeight.w700)),
+      ),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TextField(
+                onChanged: (v) => setState(() => _q = v),
+                decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Buscar habilidad'),
+              ),
+            ),
+            Expanded(
+              child: _habs == null
+                  ? const Center(child: CircularProgressIndicator())
+                  : _habs!.isEmpty
+                  ? Center(child: Text('No hay habilidades.', style: TextStyle(color: p.textoSecundario)))
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                      children: _agrupar(_habs!).entries.map((e) {
+                        return ExpansionTile(
+                          key: ValueKey('grupo:${e.key}'),
+                          initiallyExpanded: _abiertos.contains(e.key),
+                          onExpansionChanged: (ab) => setState(() => ab ? _abiertos.add(e.key) : _abiertos.remove(e.key)),
+                          title: Text(
+                            e.key,
+                            style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
+                          ),
+                          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                          children: [
+                            for (final h in e.value)
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text('${h['nombre']}'),
+                                subtitle: Text('${h['categoria']}'),
+                                trailing: SegmentedButton<String>(
+                                  showSelectedIcon: false,
+                                  emptySelectionAllowed: true,
+                                  style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                                  segments: const [
+                                    ButtonSegment(value: 'no', label: Text('No')),
+                                    ButtonSegment(value: 'proceso', label: Text('Proceso')),
+                                    ButtonSegment(value: 'logrado', label: Text('Sí')),
+                                  ],
+                                  selected: {?_nivel(h)},
+                                  onSelectionChanged: (v) => setState(() {
+                                    if (v.isNotEmpty) _cambios['${h['id']}'] = v.first;
+                                  }),
+                                ),
+                              ),
+                          ],
+                        );
+                      }).toList(),
+                    ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Navigator.of(context).pop(_cambios),
+                  child: const Text('Listo'),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -2965,12 +3098,15 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
 
   Future<void> _habilidades(Map<String, dynamic> x) async {
     final u = '${x['username']}';
-    final elegidas = await showModalBottomSheet<Map<String, String>>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (_) => _HojaHabilidades(sesion: s, username: u, nombre: '${x['nombre']}', cambios: {...?_niveles[u]}),
+    final elegidas = await Navigator.of(context).push<Map<String, String>>(
+      MaterialPageRoute<Map<String, String>>(
+        builder: (_) => HabilidadesEvaluarScreen(
+          sesion: s,
+          username: u,
+          nombre: '${x['nombre']}',
+          cambiosIniciales: {...?_niveles[u]},
+        ),
+      ),
     );
     if (elegidas != null && mounted) setState(() => _niveles[u] = elegidas);
   }
@@ -3278,104 +3414,6 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
           label: Text((_niveles[u]?.isEmpty ?? true) ? 'Marcar habilidades' : '${_niveles[u]!.length} habilidades marcadas'),
         ),
       ],
-    );
-  }
-}
-
-/// Habilidades de una persona: tocar cambia Aún no → En proceso → Logrado.
-class _HojaHabilidades extends StatefulWidget {
-  const _HojaHabilidades({required this.sesion, required this.username, required this.nombre, required this.cambios});
-  final Sesion sesion;
-  final String username, nombre;
-  final Map<String, String> cambios;
-  @override
-  State<_HojaHabilidades> createState() => _HojaHabilidadesState();
-}
-
-class _HojaHabilidadesState extends State<_HojaHabilidades> {
-  List<Map<String, dynamic>>? _habs;
-  late final Map<String, String> _cambios = widget.cambios;
-  String _q = '';
-
-  @override
-  void initState() {
-    super.initState();
-    widget.sesion.api
-        .get('getFichaDeportiva', {'username': widget.username})
-        .then(
-          (r) {
-            if (mounted) setState(() => _habs = [for (final h in (r['habilidades'] as List? ?? const [])) Map<String, dynamic>.from(h as Map)]);
-          },
-          onError: (_) {
-            if (mounted) setState(() => _habs = const []);
-          },
-        );
-  }
-
-  String? _nivel(Map<String, dynamic> h) => _cambios['${h['id']}'] ?? (h['nivel'] as String?);
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.pivot;
-    final q = _q.trim().toLowerCase();
-    final l = (_habs ?? const <Map<String, dynamic>>[]).where((h) => q.isEmpty || '${h['nombre']} ${h['categoria']}'.toLowerCase().contains(q)).toList();
-    return SafeArea(
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.8,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('Habilidades de ${widget.nombre}', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: TextField(
-                onChanged: (v) => setState(() => _q = v),
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Buscar habilidad'),
-              ),
-            ),
-            Expanded(
-              child: _habs == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                      children: [
-                        for (final h in l)
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text('${h['nombre']}'),
-                            subtitle: Text('${h['categoria']}'),
-                            trailing: SegmentedButton<String>(
-                              showSelectedIcon: false,
-                              emptySelectionAllowed: true,
-                              style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                              segments: const [
-                                ButtonSegment(value: 'no', label: Text('No')),
-                                ButtonSegment(value: 'proceso', label: Text('Proceso')),
-                                ButtonSegment(value: 'logrado', label: Text('Sí')),
-                              ],
-                              selected: {?_nivel(h)},
-                              onSelectionChanged: (v) => setState(() {
-                                if (v.isNotEmpty) _cambios['${h['id']}'] = v.first;
-                              }),
-                            ),
-                          ),
-                        if (l.isEmpty)
-                          Center(
-                            child: Text('No hay habilidades.', style: TextStyle(color: p.textoSecundario)),
-                          ),
-                      ],
-                    ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: FilledButton(onPressed: () => Navigator.of(context).pop(_cambios), child: const Text('Listo')),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
