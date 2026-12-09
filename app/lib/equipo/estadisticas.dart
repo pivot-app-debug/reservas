@@ -499,6 +499,81 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
     final pct = _pct(d.eventos);
     final p = repo.persona(widget.username);
     num suma(String k) => d.puntos.values.fold<num>(0, (s, x) => s + ((x[k] as num?) ?? 0));
+    final hijos = <Widget>[
+      _fila([
+        _Stat(valor: pct == null ? '—' : '$pct%', etiqueta: 'Asistencia'),
+        _Stat(valor: d.eventos.isEmpty ? '—' : '$fue/${d.eventos.length}', etiqueta: 'Clases'),
+        if (_anio == _hoy.year && p != null) _Stat(valor: numero(p.horasAnio), etiqueta: 'Horas patinadas'),
+      ]),
+      const SizedBox(height: 10),
+      _fila([
+        _Stat(valor: numero(suma('asistencia')), etiqueta: 'Puntos por asistencia'),
+        _Stat(valor: numero(suma('tareas')), etiqueta: 'Puntos por tareas'),
+        _Stat(valor: numero(suma('racha')), etiqueta: 'Puntos por racha'),
+      ]),
+    ];
+
+    // Comparaciones anuales: solo si hay más de un año con datos (Victor, 2026-12-09).
+    if (d.anios.length > 1) {
+      final aniosOrdenados = [...d.anios]..sort();
+      final pcts = <String, num?>{};
+      for (final a in aniosOrdenados) {
+        final da = _datos[a];
+        pcts['$a'] = da == null ? null : _pct(da.eventos);
+      }
+      final hayDatos = pcts.values.where((v) => v != null).length > 1;
+      if (hayDatos) {
+        hijos.addAll([
+          const SizedBox(height: 14),
+          Text(
+            'Comparación por año',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: pal.texto),
+          ),
+          const SizedBox(height: 8),
+          _BarrasAnuales(anios: aniosOrdenados.map((a) => DateTime(a)).toList(growable: false), valores: pcts, elegido: DateTime(_anio)),
+        ]);
+      }
+    }
+
+    // Cambios de equipo en el año (Victor, 2026-12-09).
+    final cambios = d.progreso?['cambiosEquipo'];
+    if (cambios is List && cambios.isNotEmpty) {
+      hijos.addAll([
+        const SizedBox(height: 14),
+        Text(
+          'Cambios de equipo en $_anio',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: pal.texto),
+        ),
+        const SizedBox(height: 8),
+        ...cambios.map((c) {
+          final desde = '${c['desde'] ?? ''}';
+          final hasta = '${c['hasta'] ?? ''}';
+          final fecha = '${c['fecha'] ?? ''}';
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.change_circle_rounded, size: 16, color: pal.marcaTexto),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (desde.isNotEmpty || hasta.isNotEmpty)
+                        Text('$desde → $hasta', style: TextStyle(fontWeight: FontWeight.w700, color: pal.texto)),
+                      if (fecha.isNotEmpty)
+                        Text(fecha, style: TextStyle(fontSize: 12.5, color: pal.textoSecundario)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        })
+      ]);
+    }
+
     return _Caja(
       titulo: Text(
         'Todo $_anio',
@@ -506,19 +581,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
       ),
       hijo: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _fila([
-            _Stat(valor: pct == null ? '—' : '$pct%', etiqueta: 'Asistencia'),
-            _Stat(valor: d.eventos.isEmpty ? '—' : '$fue/${d.eventos.length}', etiqueta: 'Clases'),
-            if (_anio == _hoy.year && p != null) _Stat(valor: numero(p.horasAnio), etiqueta: 'Horas patinadas'),
-          ]),
-          const SizedBox(height: 10),
-          _fila([
-            _Stat(valor: numero(suma('asistencia')), etiqueta: 'Puntos por asistencia'),
-            _Stat(valor: numero(suma('tareas')), etiqueta: 'Puntos por tareas'),
-            _Stat(valor: numero(suma('racha')), etiqueta: 'Puntos por racha'),
-          ]),
-        ],
+        children: hijos,
       ),
     );
   }
@@ -768,6 +831,68 @@ class _Barras extends StatelessWidget {
                         fontSize: 12,
                         fontWeight: m == elegido ? FontWeight.w800 : FontWeight.w500,
                         color: m == elegido ? pal.texto : pal.textoSecundario,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Barras por año para comparar asistencia entre años (Victor, 2026-12-09).
+class _BarrasAnuales extends StatelessWidget {
+  const _BarrasAnuales({required this.anios, required this.valores, required this.elegido});
+  final List<DateTime> anios;
+  final Map<String, num?> valores;
+  final DateTime elegido;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pivot;
+    const alto = 100.0;
+    final vs = anios.map((m) => valores['${m.year}']).toList();
+    final maximo = vs.fold<num>(0, (a, b) => b != null && b > a ? b : a).toDouble();
+    return SizedBox(
+      height: alto + 40,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (final (i, a) in anios.indexed)
+            Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    FittedBox(
+                      child: Text(
+                        vs[i] == null ? '' : '${numero(vs[i]!)}%',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: a.year == elegido.year ? pal.marcaTexto : pal.textoSecundario),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: maximo <= 0 ? 0 : ((vs[i] ?? 0) / maximo).clamp(0.0, 1.0).toDouble()),
+                      duration: const Duration(milliseconds: 500),
+                      curve: Movimiento.curva,
+                      builder: (context, v, _) => AnimatedContainer(
+                        duration: Movimiento.corto,
+                        width: anios.length > 6 ? 14 : 22,
+                        height: 4 + (alto - 4) * v,
+                        decoration: BoxDecoration(color: a.year == elegido.year ? pal.marca : pal.suave, borderRadius: BorderRadius.circular(6)),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${a.year}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: a.year == elegido.year ? FontWeight.w800 : FontWeight.w500,
+                        color: a.year == elegido.year ? pal.texto : pal.textoSecundario,
                       ),
                     ),
                   ],

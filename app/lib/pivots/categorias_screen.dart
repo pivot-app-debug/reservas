@@ -3620,10 +3620,11 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
       titulo: '¿Quién es Personal de liga?',
       texto: 'Personas que acompañan a la liga sin ser jugadores en algún equipo de la liga.',
       pasos: [
-        (Icons.money_off_rounded, 'No paga cuota ni suma puntos.'),
+        (Icons.money_off_rounded, 'No paga cuota mensual ni por clase.'),
         (Icons.groups_outlined, 'No está en ningún equipo ni en los cambios de equipo.'),
         (Icons.event_available_outlined, 'Puede confirmar su asistencia a los entrenamientos.'),
         (Icons.sports_rounded, 'Si elige Bench o Coach, pide sumarse al equipo técnico.'),
+        (Icons.attach_money, 'Si gana puntos o recibe fondos de viaje se define en Reglas de la liga.'),
       ],
     ),
     const SizedBox(height: 8),

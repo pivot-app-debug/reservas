@@ -100,9 +100,19 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     return q.split(RegExp(r'\s+')).every(texto.contains);
   }
 
+  /// Tipo de regla para filtros (Victor, 2026-12-09).
+  String? _tipoRegla(Map<String, dynamic> t) {
+    final id = '${t['id']}';
+    if (['deuda', 'sinCobro', 'cupon'].contains(id)) return 'cobros';
+    if (['racha', 'tolerancia', 'rectificaciones'].contains(id)) return 'asistencia';
+    if (['minimo', 'privacidad', 'tecnico', 'cuentas'].contains(id)) return 'equipos';
+    return null;
+  }
+
   bool _gestiona = false;
   String? _error;
   final _abiertas = <String>{};
+  String? _filtroTipo; // null=todos, 'cobros', 'asistencia', 'equipos'
 
   Sesion get s => widget.sesion;
 
@@ -117,7 +127,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     _cargarCorte();
     _scrollEquipos.addListener(() {
       if (!_scrollEquipos.hasClients) return;
-      final fijo = _scrollEquipos.offset > 72;
+      final fijo = _scrollEquipos.offset > 140;
       if (fijo != _selectorFijo && mounted) setState(() => _selectorFijo = fijo);
     });
   }
@@ -740,12 +750,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          // Una abierta a la vez (Victor, 2026-12-05).
-          onTap: () => setState(() {
-            final era = abierta;
-            _abiertas.clear();
-            if (!era) _abiertas.add(id);
-          }),
+          // Una abierta a la vez con scroll al expandir (Victor, 2026-12-05).
+          onTap: () => _abrirTarjeta(id),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -1176,11 +1182,30 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                 );
               },
             ),
-          const SizedBox(height: 6),
+        const SizedBox(height: 6),
         ],
+        // Filtros por tipo de regla (Victor, 2026-12-09).
+        SizedBox(
+          height: 40,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            clipBehavior: Clip.none,
+            children: [
+              ChoiceChip(label: const Text('Todos'), selected: _filtroTipo == null, onSelected: (_) => setState(() => _filtroTipo = null)),
+              const SizedBox(width: 8),
+              ChoiceChip(label: const Text('Cobros'), selected: _filtroTipo == 'cobros', onSelected: (_) => setState(() => _filtroTipo = 'cobros')),
+              const SizedBox(width: 8),
+              ChoiceChip(label: const Text('Asistencia'), selected: _filtroTipo == 'asistencia', onSelected: (_) => setState(() => _filtroTipo = 'asistencia')),
+              const SizedBox(width: 8),
+              ChoiceChip(label: const Text('Equipos'), selected: _filtroTipo == 'equipos', onSelected: (_) => setState(() => _filtroTipo = 'equipos')),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
         // Todas las reglas como tarjetas (Victor, 2026-12-07): las del servidor y
         // las que arma la app; sin Más reglas de la liga ni Armar con preguntas.
-        for (final t in [...l, ..._locales(ConfigLiga.de(s))].where(_coincide)) _tarjeta(context, t),
+        for (final t in [...l, ..._locales(ConfigLiga.de(s))].where(_coincide).where((t) => _tipoRegla(t) == _filtroTipo || _filtroTipo == null)) _tarjeta(context, t),
         const SizedBox(height: 80),
       ],
     ),
@@ -1462,7 +1487,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                         await _scrollEquipos.animateTo(0, duration: Movimiento.medio, curve: Movimiento.curva);
                       },
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
                         child: Row(
                           children: [
                             LogoEquipo(nombre: elegido, url: equipoActual?['logo'] as String?, tamano: 24),
