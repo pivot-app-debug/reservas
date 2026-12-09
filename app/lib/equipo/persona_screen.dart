@@ -186,18 +186,22 @@ class _FichaState extends State<_Ficha> {
               if (p.roles.isNotEmpty) ...[
                 SizedBox(
                   height: 44,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    clipBehavior: Clip.none,
-                    itemCount: p.roles.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (_, i) => Container(
+                  // Se desvanece en los bordes y llega al borde de la pantalla (Victor, 2026-12-09).
+                  child: BordesDifuminados(
+                    sangria: 16,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: pal.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-                      child: Text(
-                        nombreRol(p.roles[i]),
-                        style: TextStyle(fontWeight: FontWeight.w700, color: pal.texto),
+                      itemCount: p.roles.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (_, i) => Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: pal.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                        child: Text(
+                          nombreRol(p.roles[i]),
+                          style: TextStyle(fontWeight: FontWeight.w700, color: pal.texto),
+                        ),
                       ),
                     ),
                   ),

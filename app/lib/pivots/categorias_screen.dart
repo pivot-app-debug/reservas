@@ -919,9 +919,12 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
           ),
           SizedBox(
             height: 48,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            // Con fade en los bordes, como el resto de las listas que se
+            // deslizan (Victor, 2026-12-09).
+            child: BordesDifuminados(
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               children: [
                 ActionChip(avatar: const Icon(Icons.date_range_rounded, size: 18), label: Text(_textoPeriodo), onPressed: _elegirPeriodo),
                 const SizedBox(width: 8),
@@ -936,6 +939,7 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
                   const SizedBox(width: 8),
                 ],
               ],
+            ),
             ),
           ),
           Expanded(

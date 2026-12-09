@@ -498,9 +498,11 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
             SliverToBoxAdapter(
               child: SizedBox(
                 height: 96,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                // Con fade en los bordes (Victor, 2026-12-09).
+                child: BordesDifuminados(
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
                   children: [
                     for (final f in favoritos)
                       InkWell(
@@ -523,6 +525,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                         ),
                       ),
                   ],
+                ),
                 ),
               ),
             ),

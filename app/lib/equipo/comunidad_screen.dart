@@ -519,28 +519,31 @@ Future<EnlaceComunidad?> mostrarHojaEnlace(BuildContext context, {EnlaceComunida
               const SizedBox(height: 6),
               SizedBox(
                 height: 44,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  // Las tarjetas llegan al borde de la pantalla al deslizar (Victor, 2026-11-16).
-                  clipBehavior: Clip.none,
-                  children: [
-                    for (final e in EnlaceComunidad.redes.entries)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: Tooltip(
-                          message: e.value.$1,
-                          child: Material(
-                            color: red == e.key ? p.marca : p.suave,
-                            shape: const CircleBorder(),
-                            child: InkWell(
-                              customBorder: const CircleBorder(),
-                              onTap: () => refrescar(() => red = e.key),
-                              child: SizedBox(width: 44, height: 44, child: Icon(e.value.$2, size: 20, color: red == e.key ? p.sobreMarca : p.sobreSuave)),
+                // Se desvanece en los bordes y llega al borde de la pantalla (Victor, 2026-12-09).
+                child: BordesDifuminados(
+                  sangria: 20,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    children: [
+                      for (final e in EnlaceComunidad.redes.entries)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: Tooltip(
+                            message: e.value.$1,
+                            child: Material(
+                              color: red == e.key ? p.marca : p.suave,
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: () => refrescar(() => red = e.key),
+                                child: SizedBox(width: 44, height: 44, child: Icon(e.value.$2, size: 20, color: red == e.key ? p.sobreMarca : p.sobreSuave)),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 20),

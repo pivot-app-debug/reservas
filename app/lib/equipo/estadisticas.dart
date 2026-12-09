@@ -291,18 +291,21 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
         padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
         children: [
           if (d.anios.length > 1) ...[
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              // Las tarjetas llegan al borde de la pantalla al deslizar (Victor, 2026-11-16).
-              clipBehavior: Clip.none,
-              child: Row(
-                children: [
-                  for (final a in d.anios)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(label: Text('$a'), selected: a == _anio, onSelected: (_) => _elegirAnio(a)),
-                    ),
-                ],
+            // Se desvanece en los bordes y llega al borde de la pantalla (Victor, 2026-12-09).
+            BordesDifuminados(
+              sangria: 16,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    for (final a in d.anios)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(label: Text('$a'), selected: a == _anio, onSelected: (_) => _elegirAnio(a)),
+                      ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 12),

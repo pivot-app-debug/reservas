@@ -399,57 +399,60 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
 
     return SizedBox(
       height: 132,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        // Las tarjetas llegan al borde de la pantalla al deslizar (Victor, 2026-11-16).
-        clipBehavior: Clip.none,
-        itemCount: l.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (_, i) {
-          if (i == l.length) {
+      // Se desvanece en los bordes y llega al borde de la pantalla (Victor, 2026-12-09).
+      child: BordesDifuminados(
+        sangria: 16,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          itemCount: l.length + 1,
+          separatorBuilder: (_, _) => const SizedBox(width: 10),
+          itemBuilder: (_, i) {
+            if (i == l.length) {
+              return tarjeta(
+                alTocar: () async {
+                  await _abrir(SaldosScreen(repo: repo, cuentas: _cuentas));
+                },
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(l.isEmpty ? Icons.person_add_alt_rounded : Icons.people_alt_outlined, color: p.marcaTexto),
+                    const SizedBox(height: 8),
+                    Text(
+                      l.isEmpty ? 'Nadie debe. Registrar un saldo' : 'Ver todas',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                    ),
+                  ],
+                ),
+              );
+            }
+            final x = l[i];
+            final s = (x['saldo'] as num?) ?? 0;
             return tarjeta(
-              alTocar: () async {
-                await _abrir(SaldosScreen(repo: repo, cuentas: _cuentas));
-              },
+              alTocar: () => abrirPersona(x),
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(l.isEmpty ? Icons.person_add_alt_rounded : Icons.people_alt_outlined, color: p.marcaTexto),
-                  const SizedBox(height: 8),
+                  AvatarPersona(nombre: '${x['nombre']}', foto: '${x['foto'] ?? ''}', tamano: 34),
+                  const Spacer(),
                   Text(
-                    l.isEmpty ? 'Nadie debe. Registrar un saldo' : 'Ver todas',
-                    textAlign: TextAlign.center,
+                    '${x['nombre']}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                  ),
+                  Text(
+                    s < 0 ? 'Debe ${plata(-s)}' : 'A favor ${plata(s)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: s < 0 ? p.marcaTexto : p.textoSecundario),
                   ),
                 ],
               ),
             );
-          }
-          final x = l[i];
-          final s = (x['saldo'] as num?) ?? 0;
-          return tarjeta(
-            alTocar: () => abrirPersona(x),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AvatarPersona(nombre: '${x['nombre']}', foto: '${x['foto'] ?? ''}', tamano: 34),
-                const Spacer(),
-                Text(
-                  '${x['nombre']}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
-                ),
-                Text(
-                  s < 0 ? 'Debe ${plata(-s)}' : 'A favor ${plata(s)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: s < 0 ? p.marcaTexto : p.textoSecundario),
-                ),
-              ],
-            ),
-          );
-        },
+          },
+        ),
       ),
     );
   }
@@ -585,74 +588,77 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
       _titulo('CUENTAS', p),
       SizedBox(
         height: 148,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          // Las tarjetas llegan al borde de la pantalla al deslizar (Victor, 2026-11-16).
-          clipBehavior: Clip.none,
-          itemCount: _cuentas.length + 1,
-          separatorBuilder: (_, _) => const SizedBox(width: 10),
-          itemBuilder: (_, i) {
-            // Agregar cuenta al final, como "Nuevo equipo" en Mi Liga (Victor, 2026-11-18).
-            if (i == _cuentas.length) return _tarjetaNuevaCuenta(context, p);
-            final c = _cuentas[i];
-            final conc = c['conciliacion'] as Map?;
-            return Material(
-              color: c['activa'] == false ? p.apagadoFondo : p.tarjeta,
-              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-              child: InkWell(
+        // Se desvanece en los bordes y llega al borde de la pantalla (Victor, 2026-12-09).
+        child: BordesDifuminados(
+          sangria: 16,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            itemCount: _cuentas.length + 1,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (_, i) {
+              // Agregar cuenta al final, como "Nuevo equipo" en Mi Liga (Victor, 2026-11-18).
+              if (i == _cuentas.length) return _tarjetaNuevaCuenta(context, p);
+              final c = _cuentas[i];
+              final conc = c['conciliacion'] as Map?;
+              return Material(
+                color: c['activa'] == false ? p.apagadoFondo : p.tarjeta,
                 borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                onTap: () => _opcionesCuenta(c),
-                child: Container(
-                  width: 190,
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(_iconoCuenta('${c['tipo']}'), size: 20, color: p.marcaTexto),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              '${c['nombre']}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                  onTap: () => _opcionesCuenta(c),
+                  child: Container(
+                    width: 190,
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(_iconoCuenta('${c['tipo']}'), size: 20, color: p.marcaTexto),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                '${c['nombre']}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const Spacer(),
+                        // Transferir desde la tarjeta (Victor, 2026-11-14): en
+                        // las cuentas que no son efectivo.
+                        if ('${c['tipo']}' != 'efectivo' && c['activa'] != false && _cuentas.length > 1)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton.icon(
+                              onPressed: () => _registrar('transferencia', desde: '${c['id']}'),
+                              icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                              label: const Text('Transferir'),
+                              style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 6)),
                             ),
                           ),
-                        ],
-                      ),
-                      const Spacer(),
-                      // Transferir desde la tarjeta (Victor, 2026-11-14): en
-                      // las cuentas que no son efectivo.
-                      if ('${c['tipo']}' != 'efectivo' && c['activa'] != false && _cuentas.length > 1)
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton.icon(
-                            onPressed: () => _registrar('transferencia', desde: '${c['id']}'),
-                            icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                            label: const Text('Transferir'),
-                            style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 6)),
-                          ),
+                        Text(
+                          plata(c['saldo'] as num),
+                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: p.texto),
                         ),
-                      Text(
-                        plata(c['saldo'] as num),
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: p.texto),
-                      ),
-                      Text(
-                        conc == null
-                            ? ('${c['responsable'] ?? ''}'.isNotEmpty ? 'La tiene ${c['responsable']}' : 'Sin conciliar')
-                            : ((conc['diferencia'] as num) == 0 ? 'Cuadró el ${_corta('${conc['fecha']}')}' : 'Diferencia ${plata(conc['diferencia'] as num)}'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: p.textoSecundario),
-                      ),
-                    ],
+                        Text(
+                          conc == null
+                              ? ('${c['responsable'] ?? ''}'.isNotEmpty ? 'La tiene ${c['responsable']}' : 'Sin conciliar')
+                              : ((conc['diferencia'] as num) == 0 ? 'Cuadró el ${_corta('${conc['fecha']}')}' : 'Diferencia ${plata(conc['diferencia'] as num)}'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12, color: p.textoSecundario),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
       Resaltable(
@@ -1389,74 +1395,77 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
           SizedBox(height: altoBarra(context)),
           SizedBox(
             height: 48,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-              // Orden (Victor, 2026-11-18): fechas, cuenta, persona, cuotas y el resto.
-              children: [
-                ActionChip(avatar: const Icon(Icons.date_range_rounded, size: 18), label: Text(_textoRango()), onPressed: _elegirRango),
-                const SizedBox(width: 8),
-                ActionChip(
-                  avatar: const Icon(Icons.account_balance_wallet_outlined, size: 18),
-                  label: Text(nombreCuenta ?? 'Todas las cuentas'),
-                  onPressed: () => _elegir('Cuenta', {null: 'Todas', for (final c in widget.cuentas) c['id'] as String: '${c['nombre']}'}, (v) => _cuenta = v),
-                ),
-                const SizedBox(width: 8),
-                InputChip(
-                  avatar: const Icon(Icons.person_outline_rounded, size: 18),
-                  label: Text(_personaNombre ?? 'Cualquier persona'),
-                  onDeleted: _persona == null
-                      ? null
-                      : () {
-                          setState(() => (_persona = null, _personaNombre = null));
-                          _cargar();
-                        },
-                  onPressed: () async {
-                    final x = await elegirPersona(context, widget.repo.sesion);
-                    if (x == null) return;
-                    setState(() => (_persona = x.username, _personaNombre = x.nombreMostrar));
-                    _cargar();
-                  },
-                ),
-                const SizedBox(width: 8),
-                FilterChip(
-                  label: const Text('Solo cuotas'),
-                  selected: _categoria == 'cuota',
-                  onSelected: (v) {
-                    _categoria = v ? 'cuota' : null;
-                    _cargar();
-                  },
-                ),
-                const SizedBox(width: 8),
-                ActionChip(
-                  label: Text(_categoria == null ? 'Todas las categorías' : categoriasTesoreria[_categoria] ?? ''),
-                  onPressed: () => _elegir('Categoría', {null: 'Todas', ...categoriasTesoreria}, (v) => _categoria = v),
-                ),
-                const SizedBox(width: 8),
-                ActionChip(
-                  label: Text(switch (_tipo) {
-                    'ingreso' => 'Ingresos',
-                    'egreso' => 'Gastos',
-                    'transferencia' => 'Transferencias',
-                    _ => 'Todos los tipos',
-                  }),
-                  onPressed: () =>
-                      _elegir('Tipo', {null: 'Todos', 'ingreso': 'Ingresos', 'egreso': 'Gastos', 'transferencia': 'Transferencias'}, (v) => _tipo = v),
-                ),
-                const SizedBox(width: 8),
-                FilterChip(
-                  label: const Text('Ver anulados'),
-                  selected: _anulados,
-                  onSelected: (v) {
-                    _anulados = v;
-                    _cargar();
-                  },
-                ),
-                if (_hayFiltros) ...[
+            // Se desvanece en los bordes en vez de cortarse (Victor, 2026-12-09).
+            child: BordesDifuminados(
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+                // Orden (Victor, 2026-11-18): fechas, cuenta, persona, cuotas y el resto.
+                children: [
+                  ActionChip(avatar: const Icon(Icons.date_range_rounded, size: 18), label: Text(_textoRango()), onPressed: _elegirRango),
                   const SizedBox(width: 8),
-                  ActionChip(avatar: const Icon(Icons.filter_alt_off_outlined, size: 18), label: const Text('Quitar filtros'), onPressed: _limpiar),
+                  ActionChip(
+                    avatar: const Icon(Icons.account_balance_wallet_outlined, size: 18),
+                    label: Text(nombreCuenta ?? 'Todas las cuentas'),
+                    onPressed: () => _elegir('Cuenta', {null: 'Todas', for (final c in widget.cuentas) c['id'] as String: '${c['nombre']}'}, (v) => _cuenta = v),
+                  ),
+                  const SizedBox(width: 8),
+                  InputChip(
+                    avatar: const Icon(Icons.person_outline_rounded, size: 18),
+                    label: Text(_personaNombre ?? 'Cualquier persona'),
+                    onDeleted: _persona == null
+                        ? null
+                        : () {
+                            setState(() => (_persona = null, _personaNombre = null));
+                            _cargar();
+                          },
+                    onPressed: () async {
+                      final x = await elegirPersona(context, widget.repo.sesion);
+                      if (x == null) return;
+                      setState(() => (_persona = x.username, _personaNombre = x.nombreMostrar));
+                      _cargar();
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  FilterChip(
+                    label: const Text('Solo cuotas'),
+                    selected: _categoria == 'cuota',
+                    onSelected: (v) {
+                      _categoria = v ? 'cuota' : null;
+                      _cargar();
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  ActionChip(
+                    label: Text(_categoria == null ? 'Todas las categorías' : categoriasTesoreria[_categoria] ?? ''),
+                    onPressed: () => _elegir('Categoría', {null: 'Todas', ...categoriasTesoreria}, (v) => _categoria = v),
+                  ),
+                  const SizedBox(width: 8),
+                  ActionChip(
+                    label: Text(switch (_tipo) {
+                      'ingreso' => 'Ingresos',
+                      'egreso' => 'Gastos',
+                      'transferencia' => 'Transferencias',
+                      _ => 'Todos los tipos',
+                    }),
+                    onPressed: () =>
+                        _elegir('Tipo', {null: 'Todos', 'ingreso': 'Ingresos', 'egreso': 'Gastos', 'transferencia': 'Transferencias'}, (v) => _tipo = v),
+                  ),
+                  const SizedBox(width: 8),
+                  FilterChip(
+                    label: const Text('Ver anulados'),
+                    selected: _anulados,
+                    onSelected: (v) {
+                      _anulados = v;
+                      _cargar();
+                    },
+                  ),
+                  if (_hayFiltros) ...[
+                    const SizedBox(width: 8),
+                    ActionChip(avatar: const Icon(Icons.filter_alt_off_outlined, size: 18), label: const Text('Quitar filtros'), onPressed: _limpiar),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
           Padding(

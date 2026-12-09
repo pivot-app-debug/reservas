@@ -215,33 +215,37 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
           const SizedBox(height: 10),
           SizedBox(
             height: 40,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: FilterChip(
-                    avatar: const Icon(Icons.date_range_rounded, size: 18),
-                    label: Text(_textoRango),
-                    selected: _rango != null,
-                    showCheckmark: false,
-                    onSelected: (_) => _elegirFechas(),
-                    onDeleted: _rango == null ? null : () => setState(() => _rango = null),
-                  ),
-                ),
-                for (final a in areas)
+            // Se desvanece en los bordes y llega al borde de la pantalla (Victor, 2026-12-09).
+            child: BordesDifuminados(
+              sangria: 16,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: FilterChip(
-                      avatar: Icon(AreaTarea.de(a).icono, size: 18),
-                      label: Text(a),
-                      selected: _areasFiltro.contains(a),
+                      avatar: const Icon(Icons.date_range_rounded, size: 18),
+                      label: Text(_textoRango),
+                      selected: _rango != null,
                       showCheckmark: false,
-                      onSelected: (si) => setState(() => si ? _areasFiltro.add(a) : _areasFiltro.remove(a)),
+                      onSelected: (_) => _elegirFechas(),
+                      onDeleted: _rango == null ? null : () => setState(() => _rango = null),
                     ),
                   ),
-              ],
+                  for (final a in areas)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: FilterChip(
+                        avatar: Icon(AreaTarea.de(a).icono, size: 18),
+                        label: Text(a),
+                        selected: _areasFiltro.contains(a),
+                        showCheckmark: false,
+                        onSelected: (si) => setState(() => si ? _areasFiltro.add(a) : _areasFiltro.remove(a)),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
           AnimatedSize(

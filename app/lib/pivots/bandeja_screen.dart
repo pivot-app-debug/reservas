@@ -660,13 +660,17 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
             hijos.add(
               SizedBox(
                 height: 150,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  clipBehavior: Clip.none,
-                  itemCount: _vigentes.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 10),
-                  itemBuilder: (_, i) =>
-                      _TarjetaExcepcion(e: _vigentes[i], alCancelar: () => _cancelarExcepcion(_vigentes[i]), alEditar: () => _editarExcepcion(_vigentes[i])),
+                // Se desvanece en los bordes y llega al borde de la pantalla (Victor, 2026-12-09).
+                child: BordesDifuminados(
+                  sangria: 16,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: _vigentes.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 10),
+                    itemBuilder: (_, i) =>
+                        _TarjetaExcepcion(e: _vigentes[i], alCancelar: () => _cancelarExcepcion(_vigentes[i]), alEditar: () => _editarExcepcion(_vigentes[i])),
+                  ),
                 ),
               ),
             );
@@ -1069,22 +1073,24 @@ Future<Map<String, Object?>?> elegirDuracionExcepcion(BuildContext context, Pedi
                           padding: const EdgeInsets.only(top: 12),
                           child: SizedBox(
                             height: 40,
-                            child: ListView(
-                              scrollDirection: Axis.horizontal,
-                              // Las tarjetas llegan al borde de la pantalla al deslizar (Victor, 2026-11-16).
-                              clipBehavior: Clip.none,
-                              children: [
-                                for (final m in meses)
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 8),
-                                    child: ChoiceChip(
-                                      showCheckmark: false,
-                                      label: Text(m.year == desde.year ? Fechas.mesNombre(m) : Fechas.mesAnio(m)),
-                                      selected: m == hasta,
-                                      onSelected: (_) => refrescar(() => hasta = m),
+                            // Se desvanece en los bordes en vez de cortarse (Victor, 2026-12-09).
+                            // Sin sangria: el AnimatedSize de arriba recorta en su borde.
+                            child: BordesDifuminados(
+                              child: ListView(
+                                scrollDirection: Axis.horizontal,
+                                children: [
+                                  for (final m in meses)
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 8),
+                                      child: ChoiceChip(
+                                        showCheckmark: false,
+                                        label: Text(m.year == desde.year ? Fechas.mesNombre(m) : Fechas.mesAnio(m)),
+                                        selected: m == hasta,
+                                        onSelected: (_) => refrescar(() => hasta = m),
+                                      ),
                                     ),
-                                  ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),

@@ -490,46 +490,49 @@ class QueLlevaResumen extends StatelessWidget {
                   const SizedBox(height: 10),
                   SizedBox(
                     height: 70,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: paraAnotar.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (_, i) {
-                        final c = paraAnotar[i];
-                        final hace = c.falta || (c.meta > 0 && c.aportado < c.meta);
-                        return Material(
-                          color: hace ? p.suave : p.fondo,
-                          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                          child: InkWell(
+                    // Se desvanece en los bordes en vez de cortarse (Victor, 2026-12-09).
+                    child: BordesDifuminados(
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: paraAnotar.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                        itemBuilder: (_, i) {
+                          final c = paraAnotar[i];
+                          final hace = c.falta || (c.meta > 0 && c.aportado < c.meta);
+                          return Material(
+                            color: hace ? p.suave : p.fondo,
                             borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                            onTap: () => t.anotarEn(context, c),
-                            child: Container(
-                              width: 150,
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Text(
-                                          c.nombre,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(fontWeight: FontWeight.w700, color: hace ? p.sobreSuave : p.texto),
-                                        ),
-                                        Text(hace ? 'Hace falta' : 'Anótate', style: TextStyle(fontSize: 12, color: hace ? p.sobreSuave : p.textoSecundario)),
-                                      ],
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                              onTap: () => t.anotarEn(context, c),
+                              child: Container(
+                                width: 150,
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Text(
+                                            c.nombre,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(fontWeight: FontWeight.w700, color: hace ? p.sobreSuave : p.texto),
+                                          ),
+                                          Text(hace ? 'Hace falta' : 'Anótate', style: TextStyle(fontSize: 12, color: hace ? p.sobreSuave : p.textoSecundario)),
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                  Icon(Icons.add_circle_outline_rounded, size: 20, color: p.marcaTexto),
-                                ],
+                                    Icon(Icons.add_circle_outline_rounded, size: 20, color: p.marcaTexto),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                        );
-                      },
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ],

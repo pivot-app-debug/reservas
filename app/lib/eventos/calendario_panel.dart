@@ -216,9 +216,12 @@ class PanelCalendarioState extends State<PanelCalendario> {
     }
     return SizedBox(
       height: 36,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(children: hijos),
+      // Se desvanece en los bordes en vez de cortarse (Victor, 2026-12-09).
+      child: BordesDifuminados(
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: hijos),
+        ),
       ),
     );
   }

@@ -363,25 +363,28 @@ class _ListaPistasState extends State<_ListaPistas> {
           ],
           SizedBox(
             height: 40,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                for (final s in sugeridas)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ActionChip(label: Text(s), onPressed: () => _agregar(s)),
+            // Se desvanece en los bordes en vez de cortarse (Victor, 2026-12-09).
+            child: BordesDifuminados(
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  for (final s in sugeridas)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ActionChip(label: Text(s), onPressed: () => _agregar(s)),
+                    ),
+                  ActionChip(
+                    avatar: Icon(Icons.add_rounded, size: 18, color: p.sobreMarca),
+                    label: Text(
+                      'Otra',
+                      style: TextStyle(color: p.sobreMarca, fontWeight: FontWeight.w700),
+                    ),
+                    backgroundColor: p.marca,
+                    side: BorderSide.none,
+                    onPressed: _otra,
                   ),
-                ActionChip(
-                  avatar: Icon(Icons.add_rounded, size: 18, color: p.sobreMarca),
-                  label: Text(
-                    'Otra',
-                    style: TextStyle(color: p.sobreMarca, fontWeight: FontWeight.w700),
-                  ),
-                  backgroundColor: p.marca,
-                  side: BorderSide.none,
-                  onPressed: _otra,
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],

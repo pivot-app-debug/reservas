@@ -925,6 +925,42 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     });
   }
 
+  /// Filtros de tipo, en hoja (Victor, 2026-12-09). Solo opciones.
+  Future<void> _abrirFiltros() async {
+    final pal = context.pivot;
+    final elegido = await showModalBottomSheet<String>(
+      context: context,
+      useRootNavigator: true,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text('Filtrar por tipo', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            ),
+            for (final (clave, texto) in const [
+              ('todas', 'Todas las reglas'),
+              ('cobros', 'Cobros'),
+              ('asistencia', 'Asistencia'),
+              ('equipos', 'Equipos'),
+            ])
+              ListTile(
+                title: Text(texto),
+                trailing: (_filtroTipo ?? 'todas') == clave ? Icon(Icons.check_rounded, color: pal.marcaTexto) : null,
+                onTap: () => Navigator.pop(c, clave),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (elegido == null || !mounted) return;
+    setState(() => _filtroTipo = elegido == 'todas' ? null : elegido);
+  }
+
   void _cerrarBusqueda() {
     _focoBuscador.unfocus();
     setState(() {
@@ -1116,17 +1152,16 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
             // sirven para la liga y para los equipos, así que no van adentro
             // de ninguna de las dos listas.
             if (_gestiona) ...[
-              PopupMenuButton<String>(
+              // Mismo ícono de filtros que el resto de la app y en hoja
+              // (Victor, 2026-12-09).
+              IconButton(
                 tooltip: 'Filtrar por tipo de regla',
-                initialValue: _filtroTipo ?? 'todas',
-                onSelected: (v) => setState(() => _filtroTipo = v == 'todas' ? null : v),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'todas', child: Text('Todas las reglas')),
-                  PopupMenuItem(value: 'cobros', child: Text('Cobros')),
-                  PopupMenuItem(value: 'asistencia', child: Text('Asistencia')),
-                  PopupMenuItem(value: 'equipos', child: Text('Equipos')),
-                ],
-                icon: Icon(_filtroTipo == null ? Icons.filter_list_rounded : Icons.filter_list_off_rounded),
+                icon: Badge(
+                  isLabelVisible: _filtroTipo != null,
+                  smallSize: 8,
+                  child: const Icon(Icons.tune_rounded),
+                ),
+                onPressed: _abrirFiltros,
               ),
               IconButton(
                 tooltip: 'Historial de cambios',

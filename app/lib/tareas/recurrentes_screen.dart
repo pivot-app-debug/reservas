@@ -220,12 +220,15 @@ class _RecurrentesScreenState extends State<RecurrentesScreen> {
                   ? const SizedBox(width: double.infinity)
                   : SizedBox(
                       height: 124,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        clipBehavior: Clip.none,
-                        itemCount: l.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 10),
-                        itemBuilder: (_, i) => _tarjeta(l[i]),
+                      // Se desvanece en los bordes en vez de cortarse (Victor, 2026-12-09).
+                      // Sin sangria: el AnimatedSize de arriba recorta en su borde.
+                      child: BordesDifuminados(
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: l.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 10),
+                          itemBuilder: (_, i) => _tarjeta(l[i]),
+                        ),
                       ),
                     ),
             ),

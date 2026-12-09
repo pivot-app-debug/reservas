@@ -311,69 +311,72 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
           else
             SizedBox(
               height: 156,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: l.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 10),
-                itemBuilder: (context, i) {
-                  final c = l[i];
-                  return SizedBox(
-                    width: 220,
-                    child: Material(
-                      color: p.tarjeta,
-                      borderRadius: BorderRadius.circular(PivotRadios.tarjeta + 4),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        // Abre ese curso para inscribirse.
-                        onTap: () => s.esAdmin
-                            ? _directo('${c['id']}')
-                            : SubAjustes.abrir<void>(context, CursosAbiertosScreen(sesion: s, destacado: '${c['id']}')).then((_) => _cargar()),
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 38,
-                                    height: 38,
-                                    decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip)),
-                                    child: Icon(Symbols.school_rounded, color: sobre, fill: 1, size: 22),
-                                  ),
-                                  const Spacer(),
-                                  if (nuevos.contains('${c['id']}'))
+              // Se desvanece en los bordes en vez de cortarse (Victor, 2026-12-09).
+              child: BordesDifuminados(
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: l.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
+                  itemBuilder: (context, i) {
+                    final c = l[i];
+                    return SizedBox(
+                      width: 220,
+                      child: Material(
+                        color: p.tarjeta,
+                        borderRadius: BorderRadius.circular(PivotRadios.tarjeta + 4),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          // Abre ese curso para inscribirse.
+                          onTap: () => s.esAdmin
+                              ? _directo('${c['id']}')
+                              : SubAjustes.abrir<void>(context, CursosAbiertosScreen(sesion: s, destacado: '${c['id']}')).then((_) => _cargar()),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                      decoration: BoxDecoration(color: p.marca, borderRadius: BorderRadius.circular(PivotRadios.chip)),
-                                      child: Text(
-                                        'Nuevo',
-                                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: p.sobreMarca),
-                                      ),
+                                      width: 38,
+                                      height: 38,
+                                      decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                                      child: Icon(Symbols.school_rounded, color: sobre, fill: 1, size: 22),
                                     ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                '${c['nombre'] ?? 'Curso'}',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
-                              ),
-                              const Spacer(),
-                              Text(
-                                detalle(c),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
-                              ),
-                            ],
+                                    const Spacer(),
+                                    if (nuevos.contains('${c['id']}'))
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(color: p.marca, borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                                        child: Text(
+                                          'Nuevo',
+                                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: p.sobreMarca),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  '${c['nombre'] ?? 'Curso'}',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
+                                ),
+                                const Spacer(),
+                                Text(
+                                  detalle(c),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
           if (l.isNotEmpty && s.esAdmin) BotonCrear(texto: 'Crear un curso', alTocar: () => _directo('nuevo')),

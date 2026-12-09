@@ -1125,27 +1125,30 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                   titulo(texto, icono),
                   SizedBox(
                     height: 40,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      clipBehavior: Clip.none,
-                      children: [
-                        for (final (i, o) in [null, ...todas].indexed)
-                          Padding(
-                            padding: EdgeInsets.only(left: i == 0 ? 0 : 8),
-                            child: FilterChip(
-                              showCheckmark: false,
-                              label: Text(o == null ? 'Todos' : etiquetaTipoEvento(o)),
-                              selected: o == null ? valor.isEmpty : valor.contains(o),
-                              onSelected: (_) => elegir(() {
-                                if (o == null) {
-                                  valor.clear();
-                                } else if (!valor.remove(o)) {
-                                  valor.add(o);
-                                }
-                              }),
+                    // Se desvanece en los bordes en vez de cortarse (Victor, 2026-12-09).
+                    // Sin sangria: el AnimatedSize de arriba recorta en su borde.
+                    child: BordesDifuminados(
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: [
+                          for (final (i, o) in [null, ...todas].indexed)
+                            Padding(
+                              padding: EdgeInsets.only(left: i == 0 ? 0 : 8),
+                              child: FilterChip(
+                                showCheckmark: false,
+                                label: Text(o == null ? 'Todos' : etiquetaTipoEvento(o)),
+                                selected: o == null ? valor.isEmpty : valor.contains(o),
+                                onSelected: (_) => elegir(() {
+                                  if (o == null) {
+                                    valor.clear();
+                                  } else if (!valor.remove(o)) {
+                                    valor.add(o);
+                                  }
+                                }),
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -2510,62 +2513,65 @@ class _FranjaParaTomar extends StatelessWidget {
         ),
         SizedBox(
           height: 112,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            // Las tarjetas llegan al borde de la pantalla al deslizar (Victor, 2026-11-16).
-            clipBehavior: Clip.none,
-            children: [
-              for (final t in orden.take(8)) ...[
+          // Se desvanece en los bordes y llega al borde de la pantalla (Victor, 2026-12-09).
+          child: BordesDifuminados(
+            sangria: 16,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: [
+                for (final t in orden.take(8)) ...[
+                  tarjeta(
+                    alTocar: () => alAbrir(t),
+                    child: Builder(
+                      builder: (context) {
+                        final (degradado, sobre) = PivotPaleta.seccion(t.areaInfo.seccion, Theme.of(context).brightness);
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 28,
+                                  height: 28,
+                                  decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                                  child: Icon(t.areaInfo.icono, size: 16, color: sobre),
+                                ),
+                                const Spacer(),
+                                PillPuntos(puntos: t.puntos),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              t.titulo,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: p.texto),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 tarjeta(
-                  alTocar: () => alAbrir(t),
-                  child: Builder(
-                    builder: (context) {
-                      final (degradado, sobre) = PivotPaleta.seccion(t.areaInfo.seccion, Theme.of(context).brightness);
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 28,
-                                height: 28,
-                                decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip)),
-                                child: Icon(t.areaInfo.icono, size: 16, color: sobre),
-                              ),
-                              const Spacer(),
-                              PillPuntos(puntos: t.puntos),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            t.titulo,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: p.texto),
-                          ),
-                        ],
-                      );
-                    },
+                  alTocar: alVerTodas,
+                  color: p.suave,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.view_list_rounded, color: p.sobreSuave),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Ver todas',
+                        style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 8),
               ],
-              tarjeta(
-                alTocar: alVerTodas,
-                color: p.suave,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.view_list_rounded, color: p.sobreSuave),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Ver todas',
-                      style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ],
