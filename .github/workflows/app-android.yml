@@ -10,6 +10,13 @@ on:
 permissions:
   contents: write
 
+# Sin esto dos push seguidos compilan en paralelo y el más viejo puede
+# terminar último y pisar el release con una versión anterior
+# (pasó el 2026-12-09: 397 sobrescribió a 419).
+concurrency:
+  group: app-android
+  cancel-in-progress: true
+
 jobs:
   build-release:
     runs-on: ubuntu-latest
