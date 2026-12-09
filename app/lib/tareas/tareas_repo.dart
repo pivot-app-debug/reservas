@@ -137,6 +137,10 @@ class TareasRepo extends ChangeNotifier {
   Future<void> rescatar(Tarea t) => _accion('rescatarTarea', {'idTarea': t.id});
   Future<void> enviar(MiTarea m) => _accion('enviarRevisionTarea', {'idAsignacion': m.idAsignacion});
 
+  /// Pivot finaliza directamente una tarea del tablero (sin ser quien la tiene).
+  Future<void> finalizarDirecto(String idTarea) =>
+      _accion('adminValidarTarea', {..._admin, 'idTarea': idTarea, 'accion': 'aprobar'}, error: 'No se pudo finalizar la tarea.');
+
   Future<void> proponer({required String titulo, required String notas, required String area, required DateTime vence}) =>
       _accion('crearTareaPropia', {'titulo': titulo, 'notas': notas, 'area': area, 'fechaVencimiento': _iso(vence)});
 

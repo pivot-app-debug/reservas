@@ -245,8 +245,10 @@ class _TareaScreenState extends State<TareaScreen> {
       icon: Icon(icono),
       label: Text(texto),
     );
+
+    // Ya la tiene esta persona (o le fue asignada).
     if (mia != null) {
-      if (mia.enRevision) return const [];
+      if (mia.enRevision || mia.terminada) return const [];
       return [
         principal(repo.esAdmin ? 'Finalizar tarea' : 'Enviar a revisión', Icons.send_rounded, () async {
           final ok = await _confirmar(
@@ -268,6 +270,32 @@ class _TareaScreenState extends State<TareaScreen> {
         ),
       ];
     }
+
+    // Pivot puede finalizar directamente cualquier tarea del tablero
+    // (asignada a otro o sin asignar), sin tomarla primero.
+    if (repo.esAdmin && !t.enBaul && t.estado != 'aprobada') {
+      return [
+        principal('Finalizar tarea', Icons.send_rounded, () async {
+          final ok = await _confirmar(
+            '¿Finalizar tarea?',
+            'Se aprueba de una vez y suma los puntos a quien la tenga asignada.',
+            'Finalizar',
+          );
+          if (ok) await _hacer(() => repo.finalizarDirecto(t.id), 'Tarea finalizada', cerrar: true);
+        }),
+        const SizedBox(height: 8),
+        TextButton(
+          onPressed: _ocupado
+              ? null
+              : () async {
+                  final ok = await _confirmar('¿Soltar tarea?', 'Vuelve a quedar libre para el resto del equipo.', 'Soltar');
+                  if (ok) await _hacer(() => repo.soltar(t), 'Tarea soltada', cerrar: true);
+                },
+          child: Text('Soltar tarea', style: TextStyle(color: p.marcaTexto)),
+        ),
+      ];
+    }
+
     if (t.tiene(repo.yo) || t.libres == 0) return const [];
     final enLimite = repo.enLimite;
     return [
