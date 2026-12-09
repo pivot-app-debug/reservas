@@ -9,6 +9,7 @@ import 'ruletas_pendientes.dart';
 import 'social_repo.dart';
 import 'social_widgets.dart';
 import '../../core/movimiento.dart';
+import '../../core/vidrio.dart';
 
 // ─── Vista de una fiesta (Victor, 2026-11-21) ──────────────────────────────
 // Cards con lo importante para ti; el detalle completo de cada cosa se abre en
@@ -57,6 +58,10 @@ Future<void> abrirSubseccionSocial(
           ),
         ),
         appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          scrolledUnderElevation: 0,
+          flexibleSpace: const Vidrio(child: SizedBox.expand()),
           title: Text(titulo),
           actions: [
             ValueListenableBuilder<Widget?>(

@@ -6,6 +6,7 @@ import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'tesoreria_repo.dart' show categoriasTesoreria, plata;
 import '../core/movimiento.dart';
+import '../core/vidrio.dart';
 
 const _meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
@@ -56,7 +57,13 @@ class _TransparenciaScreenState extends State<TransparenciaScreen> {
     final p = context.pivot;
     final r = _r;
     return Scaffold(
-      appBar: AppBar(title: const Text('Cuentas de la liga')),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+        title: const Text('Cuentas de la liga'),
+      ),
       body: AnimatedSwitcher(
         duration: Movimiento.medio,
         child: r == null

@@ -16,6 +16,7 @@ import 'motor.dart';
 import 'red_local.dart';
 import 'statsbook.dart';
 import 'sync.dart';
+import '../core/vidrio.dart';
 
 /// Marcador oficial (parte 5, Victor 2026-11-28; solo roller derby): pantalla
 /// grande, mesa de control (relojes, tiempos muertos, puntos, lead), faltas y
@@ -56,6 +57,10 @@ class _MarcadorScreenState extends State<MarcadorScreen> {
       listenable: _s,
       builder: (context, _) => Scaffold(
         appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          scrolledUnderElevation: 0,
+          flexibleSpace: const Vidrio(child: SizedBox.expand()),
           title: Text(_s.partido['nombre']?.toString() ?? 'Marcador', style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
         body: _s.partido.isEmpty
@@ -424,6 +429,10 @@ class _MesaMarcadorState extends State<MesaMarcador> {
     final p = context.pivot;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: const Text('Mesa', style: TextStyle(fontWeight: FontWeight.w800)),
         actions: [
           ListenableBuilder(
@@ -781,6 +790,10 @@ class _FaltasMarcadorState extends State<FaltasMarcador> {
     final p = context.pivot;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: const Text('Faltas', style: TextStyle(fontWeight: FontWeight.w800)),
         actions: [
           ListenableBuilder(
@@ -860,6 +873,10 @@ class _CajaMarcadorState extends State<CajaMarcador> {
     final p = context.pivot;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: const Text('Caja', style: TextStyle(fontWeight: FontWeight.w800)),
         actions: [
           ListenableBuilder(
@@ -996,6 +1013,10 @@ class _RostersMarcadorState extends State<RostersMarcador> {
     final p = context.pivot;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: const Text('Equipos y rosters', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -1093,6 +1114,10 @@ class _LineupsMarcadorState extends State<LineupsMarcador> {
     final p = context.pivot;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: const Text('Line-ups', style: TextStyle(fontWeight: FontWeight.w800)),
         actions: [
           ListenableBuilder(
@@ -1404,6 +1429,10 @@ class _StatsbookMarcadorState extends State<StatsbookMarcador> {
     final p = context.pivot;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: const Text('Statsbook', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: _cargando

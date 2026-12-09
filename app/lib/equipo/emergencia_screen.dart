@@ -16,6 +16,7 @@ import 'equipo_repo.dart';
 import '../eventos/widgets_comunes.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import '../core/vidrio.dart';
 
 /// Ficha de emergencia (solo admins, Victor 2026-11-07): de acceso rápido
 /// desde la fila de Equipo o la ficha de la persona. Arriba, a quién llamar
@@ -109,6 +110,10 @@ class _EmergenciaScreenState extends State<EmergenciaScreen> {
     return Scaffold(
       backgroundColor: p.fondo,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: const Text('Emergencia', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: AnimatedSwitcher(

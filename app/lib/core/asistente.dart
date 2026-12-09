@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'tema.dart';
 import 'movimiento.dart';
+import 'vidrio.dart';
 
 /// Marco único para todos los asistentes por pasos de la app (crear evento,
 /// temporada de descanso, nuevo lugar, asistencia anticipada…), pedido
@@ -60,6 +61,10 @@ class Asistente extends StatelessWidget {
       },
       child: Scaffold(
         appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          scrolledUnderElevation: 0,
+          flexibleSpace: const Vidrio(child: SizedBox.expand()),
           leading: IconButton(
             tooltip: indice == 0 ? 'Cerrar' : 'Atrás',
             icon: AnimatedSwitcher(

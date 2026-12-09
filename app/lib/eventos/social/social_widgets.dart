@@ -21,6 +21,7 @@ import 'social_juego_screen.dart';
 import 'social_repo.dart';
 import 'social_vista.dart' show estadosSociales, versionSocial;
 import '../../core/movimiento.dart';
+import '../../core/vidrio.dart';
 
 /// Piezas del evento Social que comparten la cuenta del equipo (detalle del
 /// evento) y lx invitadx +1 sin cuenta (InvitadoSocialScreen).
@@ -386,6 +387,10 @@ Future<bool?> pantallaFormulario(
       builder: (_) => StatefulBuilder(
         builder: (h, set) => Scaffold(
           appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            scrolledUnderElevation: 0,
+            flexibleSpace: const Vidrio(child: SizedBox.expand()),
             title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
           body: SafeArea(
@@ -841,6 +846,10 @@ class _RuletaScreenState extends State<RuletaScreen> with SingleTickerProviderSt
     final p = context.pivot;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: const Text('Tu amigo secreto'),
         leading: IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.of(context).pop(_ficha)),
       ),
@@ -2913,6 +2922,10 @@ class _AmigoDetalleScreen extends StatelessWidget {
     final p = context.pivot;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: const Text('Tu amigo secreto'),
         actions: [
           OjoAmigo(visible: visible),

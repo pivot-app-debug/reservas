@@ -525,7 +525,13 @@ class _Formulario extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(leading: const CloseButton(), surfaceTintColor: Colors.transparent),
+    appBar: AppBar(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      leading: const CloseButton(),
+    ),
     // El contenido (HojaBase) ya sube con el teclado; si el Scaffold también
     // lo hace, se suma dos veces el espacio.
     resizeToAvoidBottomInset: false,

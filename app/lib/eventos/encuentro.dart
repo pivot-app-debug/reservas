@@ -16,6 +16,7 @@ import '../marcador/marcador_screen.dart' show MarcadorScreen;
 import 'modelos.dart' show Evento;
 import 'widgets_comunes.dart' show Etiqueta;
 import '../core/movimiento.dart';
+import '../core/vidrio.dart';
 
 /// Encuentros, parte 3 (Victor, 2026-11-28; solo roller derby): lo que
 /// organiza la liga en un evento «Partido» o «Torneo». Lo gestionan los
@@ -364,6 +365,10 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
     final d = _d;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: Text(d?.nombre ?? 'Encuentro', style: const TextStyle(fontWeight: FontWeight.w800)),
         bottom: _tabs == null || d == null
             ? null
@@ -1699,6 +1704,10 @@ class _InvitacionesTorneoScreenState extends State<InvitacionesTorneoScreen> {
     final l = _l;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: const Text('Torneos de otras ligas', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: l == null

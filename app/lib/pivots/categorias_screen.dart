@@ -2849,7 +2849,13 @@ class _AjustesEquipoScreenState extends State<AjustesEquipoScreen> {
     final i = l?.indexWhere((t) => '${t['nombre']}' == widget.nombre) ?? -1;
     if (l == null || i < 0) {
       return Scaffold(
-        appBar: AppBar(title: Text(widget.nombre)),
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          scrolledUnderElevation: 0,
+          flexibleSpace: const Vidrio(child: SizedBox.expand()),
+          title: Text(widget.nombre),
+        ),
         body: Center(
           child: _error != null ? Text(_error!) : (l == null ? const Esqueleto(forma: FormaEsqueleto.ajustes) : const Text('Ese equipo ya no existe.')),
         ),
@@ -3033,7 +3039,13 @@ class _VerEquipoScreenState extends State<VerEquipoScreen> {
     final i = l?.indexWhere((t) => '${t['nombre']}' == widget.nombre) ?? -1;
     if (l == null || i < 0) {
       return Scaffold(
-        appBar: AppBar(title: Text(widget.nombre)),
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          scrolledUnderElevation: 0,
+          flexibleSpace: const Vidrio(child: SizedBox.expand()),
+          title: Text(widget.nombre),
+        ),
         body: Center(
           child: _error != null ? Text(_error!) : (l == null ? const Esqueleto(forma: FormaEsqueleto.ajustes) : const Text('Ese equipo ya no existe.')),
         ),
@@ -3087,7 +3099,13 @@ class _NuevoEquipoScreenState extends State<NuevoEquipoScreen> {
     final i = _inicial;
     if (i == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Nuevo equipo')),
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          scrolledUnderElevation: 0,
+          flexibleSpace: const Vidrio(child: SizedBox.expand()),
+          title: const Text('Nuevo equipo'),
+        ),
         body: _error != null ? Center(child: Text(_error!)) : const Esqueleto(forma: FormaEsqueleto.ajustes),
       );
     }
@@ -3656,7 +3674,13 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Personal de liga')),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+        title: const Text('Personal de liga'),
+      ),
       body: AnimatedSwitcher(
         duration: Movimiento.medio,
         child: _codigo == null
@@ -3831,7 +3855,13 @@ class _InvitarPersonalScreenState extends State<_InvitarPersonalScreen> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
-      appBar: AppBar(title: const Text('Invitar a alguien de la liga')),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+        title: const Text('Invitar a alguien de la liga'),
+      ),
       body: ListenableBuilder(
         listenable: _repo,
         builder: (context, _) {

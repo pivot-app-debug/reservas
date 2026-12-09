@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/encabezado_seccion.dart' show TarjetaCrear;
 import '../liga/directorio_screen.dart' show FilasDirectorio;
 
-import '../core/vidrio.dart' show altoBarra;
+import '../core/vidrio.dart' show Vidrio, altoBarra;
 
 import '../core/config_liga.dart';
 import '../pivots/editores_liga.dart';
@@ -262,6 +262,10 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
       appBar: widget.embebida
           ? null
           : AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              scrolledUnderElevation: 0,
+              flexibleSpace: const Vidrio(child: SizedBox.expand()),
               title: const Text('Comunidad', style: TextStyle(fontWeight: FontWeight.w700)),
 
               bottom: PreferredSize(

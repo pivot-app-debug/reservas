@@ -13,6 +13,7 @@ import '../sesion/sesion.dart';
 import '../core/moneda.dart';
 import '../core/monedas_mundo.dart';
 import '../core/movimiento.dart';
+import '../core/vidrio.dart';
 
 /// Editores de los ajustes de la liga, compartidos por Mi Liga, Reglas,
 /// Cobros y los ajustes de cada equipo (Victor, 2026-11-14).
@@ -476,6 +477,10 @@ Future<bool?> abrirSubseccion(
       pageBuilder: (_, _, _) => StatefulBuilder(
         builder: (h, set) => Scaffold(
           appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            scrolledUnderElevation: 0,
+            flexibleSpace: const Vidrio(child: SizedBox.expand()),
             title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
           body: SafeArea(

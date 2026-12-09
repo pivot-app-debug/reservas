@@ -8,6 +8,7 @@ import '../liga/directorio_screen.dart' show DirectorioLigasScreen;
 import '../sesion/sesion.dart';
 import 'componentes.dart' show SubAjustes;
 import '../core/movimiento.dart';
+import '../core/vidrio.dart';
 
 /// Mis ligas (varias ligas por cuenta, Victor 2026-12-04): tus ligas, la
 /// actual marcada; tocar otra entra a esa liga sin cerrar sesión. Cada liga
@@ -61,7 +62,13 @@ class _MisLigasScreenState extends State<MisLigasScreen> {
     final p = context.pivot;
     final l = _ligas;
     return Scaffold(
-      appBar: AppBar(title: const Text('Mis ligas')),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+        title: const Text('Mis ligas'),
+      ),
       body: SafeArea(
         child: AnimatedSwitcher(
           duration: Movimiento.medio,

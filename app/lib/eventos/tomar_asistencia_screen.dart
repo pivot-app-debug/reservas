@@ -82,7 +82,12 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
         final ev = widget.repo.porId(widget.eventoId);
         if (ev == null) {
           return Scaffold(
-            appBar: AppBar(),
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              scrolledUnderElevation: 0,
+              flexibleSpace: const Vidrio(child: SizedBox.expand()),
+            ),
             body: const Center(child: Text('No encontramos este evento.')),
           );
         }

@@ -2534,7 +2534,13 @@ class _TuFeedbackState extends State<_TuFeedback> {
                       onPressed: () => SubAjustes.abrir<void>(
                         context,
                         Scaffold(
-                          appBar: AppBar(title: const Text('Historial de feedback')),
+                          appBar: AppBar(
+                            backgroundColor: Colors.transparent,
+                            surfaceTintColor: Colors.transparent,
+                            scrolledUnderElevation: 0,
+                            flexibleSpace: const Vidrio(child: SizedBox.expand()),
+                            title: const Text('Historial de feedback'),
+                          ),
                           body: ListView(
                             padding: const EdgeInsets.all(16),
                             children: [for (final t in widget.feedback) _TarjetaTema(t: t)],
@@ -3234,6 +3240,10 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
     return Scaffold(
       // Solo el título arriba (Victor, 2026-11-20: se cortaba con "quién lo ve" al lado).
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: Text('Evaluar · ${widget.titulo}', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: AnimatedSwitcher(
@@ -3826,7 +3836,13 @@ class _HistorialNotas extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
-      appBar: AppBar(title: const Text('Notas')),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+        title: const Text('Notas'),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

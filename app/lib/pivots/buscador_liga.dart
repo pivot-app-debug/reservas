@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/tema.dart';
 import '../core/movimiento.dart';
+import '../core/vidrio.dart';
 
 /// Buscador de Mi Liga (Victor, 2026-11-13), como el de ajustes de Android:
 /// encuentra cualquier ajuste, aunque esté dentro de una subsección, lleva
@@ -238,6 +239,10 @@ class _BuscadorLigaScreenState extends State<BuscadorLigaScreen> {
     final r = buscarAjustes(_q, tesoreria: widget.tesoreria, solo: widget.solo, entradas: widget.entradas);
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: TextField(
           autofocus: true,
           onChanged: (v) => setState(() => _q = v),

@@ -6,6 +6,7 @@ import '../core/api.dart';
 import '../core/banner_ayuda.dart';
 import '../core/esqueleto.dart';
 import '../core/tema.dart';
+import '../core/vidrio.dart';
 import '../sesion/sesion.dart';
 import 'cobro_equipo_screen.dart' show ReservasReglasScreen, ClaseBienvenidaScreen, EstadosScreen;
 import 'editores_liga.dart' show numeroLiga, guardarReglaLiga;
@@ -1117,6 +1118,11 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
             ? FloatingActionButton.extended(onPressed: _crearRegla, icon: const Icon(Icons.add_rounded), label: const Text('Crear regla'))
             : null,
         appBar: AppBar(
+          // Vidrio como el resto de las barras (Victor, 2026-12-09).
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          scrolledUnderElevation: 0,
+          flexibleSpace: const Vidrio(child: SizedBox.expand()),
           leading: _buscando ? IconButton(tooltip: 'Cerrar búsqueda', icon: const Icon(Icons.arrow_back_rounded), onPressed: _cerrarBusqueda) : null,
           title: AnimatedSwitcher(
             duration: Movimiento.corto,
@@ -1491,12 +1497,14 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
               child: AnimatedOpacity(
                 opacity: _selectorFijo ? 1 : 0,
                 duration: Movimiento.corto,
-                child: Material(
-                  color: p.suave,
-                  elevation: 2,
+                // Con vidrio, como el resto de las barras (Victor, 2026-12-09).
+                child: ClipRRect(
                   borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
+                  child: Vidrio(
+                    child: Material(
+                      color: p.suave.withValues(alpha: 0.72),
+                      elevation: 0,
+                      child: InkWell(
                     onTap: () async {
                       setState(() => _selectorAbierto = true);
                       await _scrollEquipos.animateTo(0, duration: Movimiento.medio, curve: Movimiento.curva);
@@ -1529,6 +1537,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                       ),
                     ),
                   ),
+                ),
+                ),
                 ),
               ),
             ),

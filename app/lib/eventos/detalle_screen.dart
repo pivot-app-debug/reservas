@@ -376,7 +376,12 @@ class _DetalleScreenState extends State<DetalleScreen> {
         final ev = repo.porId(widget.eventoId);
         if (ev == null) {
           return Scaffold(
-            appBar: AppBar(),
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              scrolledUnderElevation: 0,
+              flexibleSpace: const Vidrio(child: SizedBox.expand()),
+            ),
             body: Center(
               child: repo.cargando
                   ? const Esqueleto(forma: FormaEsqueleto.tarjetas)

@@ -5,6 +5,7 @@ import '../../core/desplegable.dart';
 import '../../core/tema.dart';
 import 'social_repo.dart';
 import '../../core/movimiento.dart';
+import '../../core/vidrio.dart';
 
 /// Pistas sobre mí y wishlist (como Drawnames). Quedan guardadas para el año
 /// siguiente; se pueden actualizar cuando quieras.
@@ -149,6 +150,10 @@ class _PistasScreenState extends State<PistasScreen> {
       hayCambios: _cambios,
       child: Scaffold(
         appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          scrolledUnderElevation: 0,
+          flexibleSpace: const Vidrio(child: SizedBox.expand()),
           title: const Text('Mis pistas'),
           actions: [
             IconButton(

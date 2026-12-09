@@ -52,7 +52,12 @@ class PersonaScreen extends StatelessWidget {
         final per = repo.persona(username);
         if (per == null) {
           return Scaffold(
-            appBar: AppBar(),
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              scrolledUnderElevation: 0,
+              flexibleSpace: const Vidrio(child: SizedBox.expand()),
+            ),
             body: repo.personas == null ? const Esqueleto(forma: FormaEsqueleto.ajustes) : const Center(child: Text('No se encontró a esta persona.')),
           );
         }
@@ -940,7 +945,13 @@ class _ExternasScreenState extends State<_ExternasScreen> {
     final p = context.pivot;
     final l = _l;
     return Scaffold(
-      appBar: AppBar(title: const Text('Asistencias externas')),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+        title: const Text('Asistencias externas'),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -1055,7 +1066,13 @@ class _NoPagaMesScreen extends StatelessWidget {
     final pal = context.pivot;
     String clave(DateTime m) => '${m.year}-${m.month.toString().padLeft(2, '0')}';
     return Scaffold(
-      appBar: AppBar(title: const Text('No paga un mes')),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+        title: const Text('No paga un mes'),
+      ),
       body: SafeArea(
         child: FutureBuilder<Map<String, String>>(
           future: repo.mesesCuota(p),

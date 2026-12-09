@@ -10,6 +10,7 @@ import '../sesion/sesion.dart';
 import 'reglamento_datos.dart';
 import 'reglamento_texto.dart';
 import '../core/movimiento.dart';
+import '../core/vidrio.dart';
 
 /// Reglamento de roller derby en Progreso (Victor, 2026-11-28): buscador,
 /// accesos rápidos, las partes del documento, glosario, faltas con su señal,
@@ -175,6 +176,10 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
     final p = context.pivot;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: const Text('Reglamento', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: _ConDatos(
@@ -621,6 +626,10 @@ class ParteReglamentoScreen extends StatelessWidget {
     final p = context.pivot;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: Text(_nombreParte(parte), style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: _ConDatos(
@@ -736,6 +745,10 @@ class _SeccionReglamentoScreenState extends State<SeccionReglamentoScreen> {
         final hijas = r.hijas(sec);
         return Scaffold(
           appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            scrolledUnderElevation: 0,
+            flexibleSpace: const Vidrio(child: SizedBox.expand()),
             title: Text(_nombreParte(parte), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
             actions: [
               ValueListenableBuilder<List<String>>(
@@ -987,6 +1000,10 @@ class CasosIndiceScreen extends StatelessWidget {
     final p = context.pivot;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: const Text('Libro de casos', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: _ConDatos(
@@ -1045,6 +1062,10 @@ class CasosScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
       ),
       body: ListView(
@@ -1072,6 +1093,10 @@ class _GlosarioScreenState extends State<GlosarioScreen> {
     final p = context.pivot;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: const Text('Glosario', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: _ConDatos(
@@ -1134,6 +1159,10 @@ class FaltasScreen extends StatelessWidget {
     final p = context.pivot;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: const Text('Faltas y señales', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: _ConDatos(
@@ -1254,6 +1283,10 @@ class _AprenderReglamentoScreenState extends State<AprenderReglamentoScreen> {
     final p = context.pivot;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: const Text('Ponte a prueba', style: TextStyle(fontWeight: FontWeight.w800)),
         actions: [
           if (_total > 0)
@@ -1394,6 +1427,10 @@ class CambiosReglamentoScreen extends StatelessWidget {
     ];
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: const Text('Qué cambió', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: ListView(

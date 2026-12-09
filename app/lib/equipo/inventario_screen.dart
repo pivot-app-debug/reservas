@@ -1596,7 +1596,13 @@ class _MiEquipamientoScreenState extends State<MiEquipamientoScreen> {
     final repo = _repo;
     final nada = repo != null && !repo.prestamos.any((x) => x.mio && x.activo);
     return Scaffold(
-      appBar: AppBar(title: const Text('Equipamiento')),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+        title: const Text('Equipamiento'),
+      ),
       body: AnimatedSwitcher(
         duration: Movimiento.medio,
         child: repo == null

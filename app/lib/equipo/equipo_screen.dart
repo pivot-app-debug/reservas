@@ -28,7 +28,7 @@ import '../core/zonas_horarias.dart';
 import '../eventos/eventos_repo.dart';
 import '../finanzas/tesoreria_screen.dart';
 import '../pivots/categorias_screen.dart' show LogoEquipo, NuevoEquipoScreen, PersonalLigaScreen, ReglasDeEquipo, VerEquipoScreen;
-import '../core/encabezado_seccion.dart' show BotonCrear, EncabezadoSeccion, IconoRecuadro;
+import '../core/encabezado_seccion.dart' show BotonCrear, IconoRecuadro;
 import '../pivots/ajustes_liga_screen.dart' show AjustesLigaScreen;
 import '../pivots/archivadas_screen.dart' show ArchivadasScreen;
 import '../pivots/buscador_liga.dart' show EntradaAjuste, buscarAjustes, entradasLiga;
@@ -572,7 +572,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          EncabezadoSeccion(titulo: 'La liga', arriba: 4),
           GrupoAjustes(
             filas: [
               FilaAjuste(
@@ -610,7 +609,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
             ],
           ),
           if (_pivot) ...[
-            EncabezadoSeccion(titulo: 'Ajustes rápidos', arriba: 6),
+            const SizedBox(height: 12),
             GrupoAjustes(
               filas: [
                 FilaAjuste(
@@ -887,7 +886,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         (clave: _vCoaches, titulo: _tituloVista(_vCoaches), logo: '', icono: _iconoTitulo(_vCoaches), equipo: false),
       (clave: _vPivots, titulo: _tituloVista(_vPivots), logo: '', icono: _iconoTitulo(_vPivots), equipo: false),
       (clave: _vPersonal, titulo: _tituloVista(_vPersonal), logo: '', icono: _iconoTitulo(_vPersonal), equipo: false),
-      (clave: _vAjustes, titulo: _tituloVista(_vAjustes), logo: '', icono: Icons.settings_rounded, equipo: false),
+      (clave: _vAjustes, titulo: _tituloVista(_vAjustes), logo: '', icono: Symbols.settings_rounded, equipo: false),
     ];
   }
 
@@ -945,7 +944,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     _vCoaches => 'Equipo técnico',
     _vPivots => 'Pivots',
     _vPersonal => 'Personal de liga',
-    _vAjustes => 'Ajustes de la liga',
+    // Para quien no puede ajustar nada, «Ajustes de la liga» no dice nada
+    // (Victor, 2026-12-09): es la puerta a Comunidad, Inventario y Reglas.
+    _vAjustes => _pivot ? 'Ajustes de la liga' : 'Más de la liga',
     _ => vista,
   };
 
@@ -1052,11 +1053,13 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                       texto: 'Crear nuevo equipo',
                       alTocar: _crearEquipo,
                     ),
-                  if (equipos.isNotEmpty && grupos.isNotEmpty) const Divider(height: 1),
+                  // Líneas con aire y en el tono de borde (Victor, 2026-12-09):
+                  // antes quedaban pegadas a «Crear nuevo equipo» y a los ajustes.
+                  if (equipos.isNotEmpty && grupos.isNotEmpty) _divisorSelector(context),
                   for (final o in grupos) opcion(o),
                   // Ajustes de la liga, separado como los grupos (Victor,
                   // 2026-12-09).
-                  const Divider(height: 1),
+                  _divisorSelector(context),
                   opcion(ajustes),
                 ],
               ),
@@ -1066,6 +1069,13 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       ),
     );
   }
+
+  /// Línea divisoria del selector, con aire arriba y abajo y en el tono de
+  /// borde en vez del gris de Material (Victor, 2026-12-09).
+  Widget _divisorSelector(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 10),
+    child: Divider(height: 1, thickness: 1, color: context.pivot.bordeSuave),
+  );
 
   /// Una opción del selector, con su logo (o ícono), cuántas personas tiene y
   /// un check si es la que se está viendo (Victor, 2026-12-09).
@@ -1097,31 +1107,35 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
 
   /// Selector chico y fijo mientras se scrollea, con «Cambiar» para volver
   /// arriba y abrir la lista (Victor, 2026-12-09: mismo patrón que Reglas).
-  Widget _selectorChico(PivotPaleta p, _OpcionVista elegida) => Material(
-    color: p.suave,
-    elevation: 2,
+  /// Selector chico y fijo, con vidrio como las barras (Victor, 2026-12-09).
+  Widget _selectorChico(PivotPaleta p, _OpcionVista elegida) => ClipRRect(
     borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: _abrirSelectorArriba,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-        child: Row(
-          children: [
-            _logoOIcono(p, elegida, 28),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                elegida.titulo,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: p.sobreSuave),
-              ),
+    child: Vidrio(
+      child: Material(
+        color: p.suave.withValues(alpha: 0.72),
+        elevation: 0,
+        child: InkWell(
+          onTap: _abrirSelectorArriba,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+            child: Row(
+              children: [
+                _logoOIcono(p, elegida, 28),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    elegida.titulo,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: p.sobreSuave),
+                  ),
+                ),
+                Text('Cambiar', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.marcaTexto)),
+                const SizedBox(width: 2),
+                Icon(Icons.keyboard_arrow_up_rounded, size: 18, color: p.marcaTexto),
+              ],
             ),
-            Text('Cambiar', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.marcaTexto)),
-            const SizedBox(width: 2),
-            Icon(Icons.keyboard_arrow_up_rounded, size: 18, color: p.marcaTexto),
-          ],
+          ),
         ),
       ),
     ),

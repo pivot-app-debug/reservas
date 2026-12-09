@@ -7,6 +7,7 @@ import '../eventos/widgets_comunes.dart';
 import 'equipo_repo.dart';
 import 'equipo_modelos.dart';
 import '../core/movimiento.dart';
+import '../core/vidrio.dart';
 
 /// Registrar un pago a mano (Victor, 2026-11-21). Subsección (antes era un
 /// panel que tardaba en abrir): se abre al instante y carga precios y clases
@@ -118,7 +119,13 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
       ),
     );
     return Scaffold(
-      appBar: AppBar(title: Text('Pago de ${widget.persona.nombreMostrar}')),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+        title: Text('Pago de ${widget.persona.nombreMostrar}'),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),

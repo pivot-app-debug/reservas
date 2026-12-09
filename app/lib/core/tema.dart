@@ -267,6 +267,29 @@ class PivotVidrio {
   static const desenfoque = 22.0;
   static bool _osc(PivotPaleta p) => identical(p, PivotPaleta.oscuro);
 
+  /// Acabado glossy (Victor, 2026-12-09): reflejo vertical de blanco de alfa
+  /// muy baja sobre el color base, de arriba hacia abajo, y una línea de luz
+  /// de 1 px en el borde superior. No cambia el desenfoque ni el color base.
+  static const brillo = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0x1AFFFFFF), Color(0x00FFFFFF)],
+  );
+
+  /// Línea de luz de 1 px del borde superior del vidrio.
+  static Color luz(PivotPaleta p) => _osc(p) ? const Color(0x1FFFFFFF) : const Color(0x40FFFFFF);
+
+  /// Alto de la franja que desvanece el contenido contra la barra de abajo
+  /// (Victor, 2026-12-09): el cuerpo pasa por detrás y no hay corte sólido.
+  static const altoFranja = 18.0;
+
+  /// Degradado de la franja: transparente arriba y el color de la barra abajo.
+  static LinearGradient franja(PivotPaleta p) => LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [plano(p).withValues(alpha: 0), plano(p)],
+  );
+
   /// Degradado de la barra: arriba más claro (brillo), abajo con el tinte de marca.
   static LinearGradient degradado(PivotPaleta p, {bool haciaArriba = false}) => LinearGradient(
     begin: haciaArriba ? Alignment.bottomCenter : Alignment.topCenter,
@@ -424,13 +447,33 @@ ThemeData construirTema(Brightness brillo) {
       labelStyle: fuente(14, FontWeight.w500, p.texto),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.chip)),
     ),
+    // Overlays con el mismo vidrio que las barras (Victor, 2026-12-09): las
+    // hojas de abajo, las ventanas y los botones flotantes dejan de verse
+    // sólidos. El color queda translúcido (sin desenfoque: el tema no puede
+    // meter un BackdropFilter detrás de una hoja o un diálogo).
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: p.suave,
+      backgroundColor: p.suave.withValues(alpha: 0.9),
       foregroundColor: p.sobreSuave,
+      elevation: 2,
+      focusElevation: 3,
+      hoverElevation: 3,
+      highlightElevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
     ),
-    bottomSheetTheme: BottomSheetThemeData(backgroundColor: p.fondo, surfaceTintColor: p.fondo, showDragHandle: true),
-    dialogTheme: DialogThemeData(backgroundColor: p.fondo, surfaceTintColor: p.fondo),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: p.fondo.withValues(alpha: 0.93),
+      surfaceTintColor: Colors.transparent,
+      modalBackgroundColor: p.fondo.withValues(alpha: 0.93),
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(PivotRadios.grande))),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: p.fondo.withValues(alpha: 0.93),
+      surfaceTintColor: Colors.transparent,
+      elevation: 2,
+      shadowColor: p.velo,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.grande)),
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: p.tarjeta,

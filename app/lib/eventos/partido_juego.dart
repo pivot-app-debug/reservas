@@ -11,6 +11,7 @@ import '../reglamento/reglamento_datos.dart';
 import '../sesion/sesion.dart';
 import 'modelos.dart' show Evento;
 import 'widgets_comunes.dart' show AvatarPersona;
+import '../core/vidrio.dart';
 
 /// Partidos, parte 2: coaching (Victor, 2026-11-28; solo roller derby). Para
 /// el equipo técnico y el Bench, varias personas a la vez: Antes (estrategia y
@@ -259,6 +260,10 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
     final j = _j;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: Text(j == null ? 'Partido' : 'Contra ${j.rival}', style: const TextStyle(fontWeight: FontWeight.w800)),
         bottom: TabBar(
           controller: _tabs,

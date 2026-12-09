@@ -14,6 +14,7 @@ import 'modelos.dart' show Evento;
 import 'partido_juego.dart' show PartidoCoachingScreen;
 import 'widgets_comunes.dart' show AvatarPersona, Etiqueta;
 import '../core/movimiento.dart';
+import '../core/vidrio.dart';
 
 /// Partidos del equipo, parte 1 (Victor, 2026-11-28; solo roller derby): en un
 /// evento «Partido» cada persona se postula hasta la fecha límite y el equipo
@@ -511,6 +512,10 @@ class _ConfigPartidoScreenState extends State<ConfigPartidoScreen> {
     final nuevo = widget.datos?.configurado != true;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: Text(nuevo ? 'Abrir la postulación' : 'Datos del partido', style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: ListView(
@@ -636,6 +641,10 @@ class _RosterPartidoScreenState extends State<RosterPartidoScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          scrolledUnderElevation: 0,
+          flexibleSpace: const Vidrio(child: SizedBox.expand()),
           title: const Text('Armar roster', style: TextStyle(fontWeight: FontWeight.w800)),
           actions: [
             if (d != null)

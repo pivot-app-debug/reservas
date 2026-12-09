@@ -13,6 +13,7 @@ import 'social_piezas.dart';
 import 'social_repo.dart';
 import 'social_widgets.dart';
 import '../../core/movimiento.dart';
+import '../../core/vidrio.dart';
 
 /// Pantalla de unx invitadx +1 que entra con su enlace (`?social=<token>`)
 /// sin crear cuenta: datos del evento, su amigo secreto (ruleta y ficha),
@@ -181,7 +182,13 @@ class _InvitadoSocialScreenState extends State<InvitadoSocialScreen> {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Tu invitación')),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+        title: const Text('Tu invitación'),
+      ),
       body: AnimatedSwitcher(duration: Movimiento.largo, child: cuerpo),
     );
   }

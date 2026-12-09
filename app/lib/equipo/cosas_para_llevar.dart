@@ -8,6 +8,7 @@ import '../eventos/widgets_comunes.dart';
 import 'avisos_liga.dart';
 import 'equipo_repo.dart';
 import '../core/movimiento.dart';
+import '../core/vidrio.dart';
 
 /// Cosas para llevar a los eventos de hoy y mañana (Victor, 2026-11-22): solo
 /// para Pivots. Sale de las suscripciones con talla de patines o protecciones.
@@ -123,7 +124,13 @@ class CosasParaLlevarScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
-      appBar: AppBar(title: const Text('Cosas para llevar')),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+        title: const Text('Cosas para llevar'),
+      ),
       body: FutureBuilder<List<(Evento, List<(String, String)>)>>(
         future: CosasParaLlevar.cargar(eventos),
         builder: (context, f) {

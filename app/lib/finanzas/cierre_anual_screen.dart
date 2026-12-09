@@ -7,6 +7,7 @@ import '../core/tema.dart';
 import '../core/xlsx.dart';
 import 'tesoreria_repo.dart';
 import '../core/movimiento.dart';
+import '../core/vidrio.dart';
 
 /// Cierre anual de cuentas (Victor, 2026-11-27). En enero, cualquier Pivot de
 /// Finanzas revisa el año anterior en cuatro pasos y lo cierra con candado:
@@ -135,7 +136,13 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
-      appBar: AppBar(title: Text('Cierre de ${widget.anio}')),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+        title: Text('Cierre de ${widget.anio}'),
+      ),
       body: AnimatedSwitcher(
         duration: Movimiento.medio,
         child: _r == null

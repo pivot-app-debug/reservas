@@ -51,31 +51,68 @@ class _VidrioState extends State<Vidrio> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     // Todas las barras iguales (Victor, 2026-11-13 arriba y 2026-11-14
-    // abajo): solo el desenfoque con el fondo translúcido, sin tinte,
-    // degradado, reflejo ni borde.
+    // abajo): el desenfoque con el fondo translúcido, más el acabado glossy
+    // (Victor, 2026-12-09: un brillo de blanco muy suave de arriba hacia abajo
+    // y una línea de luz de 1 px en el borde superior).
     final vidrio = widget.abajo || _obs == null || _debajo;
     // El desenfoque está siempre debajo y encima se desvanece el color de
     // la página (Victor, 2026-11-16: al cruzar dos capas a medias, por un
     // instante el contenido se veía nítido sobre la barra). Así lo que pasa
-    // por detrás siempre queda desenfocado.
+    // por detrás siempre queda desenfocado. El brillo va debajo de ese
+    // desvanecido (se ve cuando el vidrio está activo) y la línea de luz de
+    // 1 px va arriba de todo, siempre visible (Victor, 2026-12-09).
     return ClipRect(
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: PivotVidrio.desenfoque, sigmaY: PivotVidrio.desenfoque, tileMode: TileMode.mirror),
-        child: ColoredBox(
-          color: PivotVidrio.plano(p),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(end: vidrio ? 0 : 1),
-            duration: Movimiento.corto,
-            child: widget.child,
-            builder: (context, a, hijo) => ColoredBox(
-              color: p.fondo.withValues(alpha: a),
-              child: hijo,
+        child: Stack(
+          children: [
+            Positioned.fill(child: IgnorePointer(child: ColoredBox(color: PivotVidrio.plano(p)))),
+            // Brillo glossy: blanco de alfa muy baja arriba, transparente abajo
+            // (Victor, 2026-12-09).
+            const Positioned.fill(
+              child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: PivotVidrio.brillo))),
             ),
-          ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(end: vidrio ? 0 : 1),
+                  duration: Movimiento.corto,
+                  builder: (context, a, _) => ColoredBox(color: p.fondo.withValues(alpha: a)),
+                ),
+              ),
+            ),
+            widget.child,
+            // Línea de luz del borde superior (Victor, 2026-12-09).
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: SizedBox(height: 1, child: ColoredBox(color: PivotVidrio.luz(p))),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+/// Franja que desvanece el contenido contra la barra de abajo (Victor,
+/// 2026-12-09): el cuerpo pasa por detrás (`extendBody`) y así no queda un
+/// corte sólido entre la barra y el contenido. Va arriba de la barra, con el
+/// color de la barra abajo.
+class FranjaVidrio extends StatelessWidget {
+  const FranjaVidrio({super.key});
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: SizedBox(
+      width: double.infinity,
+      height: PivotVidrio.altoFranja,
+      child: DecoratedBox(decoration: BoxDecoration(gradient: PivotVidrio.franja(context.pivot))),
+    ),
+  );
 }
 
 /// Alto de la barra superior de vidrio (estado + toolbar) para dejar ese
