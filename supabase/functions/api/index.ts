@@ -2460,9 +2460,15 @@ async function adminCancelarEvento(params: Record<string, any>): Promise<Record<
   if (!params.idEvento) return { exito: false, error: 'Falta el evento.' };
   const motivo = String(params.motivo ?? '');
   if (motivo && !MOTIVOS_CANCELAR.includes(motivo)) return { exito: false, error: 'Motivo inválido.' };
-  const { error } = await supabase.from('asistencias')
-    .update({ es_excepcion: true, estado: 'Evento Cancelado', a_horario: '', tarde: '', motivo_cancelacion: motivo || null })
+  // Base de la cancelación. El motivo va aparte: si la migración que agrega la
+  // columna todavía no está aplicada, cancelar tiene que seguir funcionando.
+  const base = { es_excepcion: true, estado: 'Evento Cancelado', a_horario: '', tarde: '' };
+  let { error } = await supabase.from('asistencias')
+    .update({ ...base, motivo_cancelacion: motivo || null })
     .eq('id_evento', params.idEvento);
+  if (error && String(error.message ?? '').includes('motivo_cancelacion')) {
+    ({ error } = await supabase.from('asistencias').update(base).eq('id_evento', params.idEvento));
+  }
   if (error) return { exito: false, error: error.message };
   // Limpieza que antes hacía la web directo contra la base (ya no se
   // permite con la clave pública, 2026-11-12): un evento cancelado no deja
@@ -2557,9 +2563,12 @@ async function adminReactivarEvento(params: Record<string, any>): Promise<Record
   const email = await _validarAdminToken(params.adminToken);
   if (!email) return { exito: false, error: 'Sesión admin inválida.' };
   if (!params.idEvento) return { exito: false, error: 'Falta el evento.' };
-  const { error } = await supabase.from('asistencias')
-    .update({ es_excepcion: false, estado: null, motivo_cancelacion: null })
-    .eq('id_evento', params.idEvento);
+  const limpio = { es_excepcion: false, estado: null, motivo_cancelacion: null };
+  let { error } = await supabase.from('asistencias').update(limpio).eq('id_evento', params.idEvento);
+  // Igual que al cancelar: si falta la columna del motivo, reactivar funciona.
+  if (error && String(error.message ?? '').includes('motivo_cancelacion')) {
+    ({ error } = await supabase.from('asistencias').update({ es_excepcion: false, estado: null }).eq('id_evento', params.idEvento));
+  }
   if (error) return { exito: false, error: error.message };
   await _deshacerClasesCanceladas(String(params.idEvento), email);
   return { exito: true };
