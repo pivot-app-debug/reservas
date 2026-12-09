@@ -5,6 +5,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Sin esto el GITHUB_TOKEN es de solo lectura y «Crear release» falla al
+# instante (Victor, 2026-12-09). La web ya lo tenía.
+permissions:
+  contents: write
+
 jobs:
   build-release:
     runs-on: ubuntu-latest
