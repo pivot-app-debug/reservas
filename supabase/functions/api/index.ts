@@ -3097,7 +3097,21 @@ async function rescatarTarea(params: Record<string, any>): Promise<Record<string
 // admin -- decisión tomada acá en el backend, el frontend solo refleja
 // `_adminToken` (mismo criterio ya usado en el resto de esta pantalla).
 async function enviarRevisionTarea(params: Record<string, any>): Promise<Record<string, any>> {
-  const { idAsignacion, nombre } = params;
+  const nombre = String(params.nombre ?? '');
+  let idAsignacion = String(params.idAsignacion ?? '').trim();
+  if (!idAsignacion || idAsignacion === 'null') {
+    idAsignacion = '';
+  }
+  // Respaldo (Victor, 2026-12-09): si no llega el id de la asignación, se
+  // busca la de esa persona para la tarea. Antes salía «Asignación no
+  // encontrada» al finalizar una tarea recién creada.
+  if (!idAsignacion && params.idTarea) {
+    const { data: as } = await supabase.from('asignaciones_tareas').select('id')
+      .eq('tarea_id', String(params.idTarea)).eq('nombre_usuario', nombre)
+      .in('estado', ['iniciada', 'pendiente_revision']).maybeSingle();
+    idAsignacion = String((as as any)?.id ?? '');
+  }
+  if (!idAsignacion) return { exito: false, error: 'No encontramos esa tarea entre tus asignadas. Vuelve a abrir Tareas.' };
   const { data: a } = await supabase.from('asignaciones_tareas').select('nombre_usuario, estado').eq('id', idAsignacion).maybeSingle();
   if (!a) return { exito: false, error: 'Asignación no encontrada.' };
   if (a.nombre_usuario !== nombre) return { exito: false, error: 'No autorizado.' };

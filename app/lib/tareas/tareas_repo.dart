@@ -135,7 +135,9 @@ class TareasRepo extends ChangeNotifier {
   Future<void> tomar(Tarea t) => _accion('tomarTarea', {'idTarea': t.id});
   Future<void> soltar(Tarea t) => _accion('soltarTarea', {'idTarea': t.id});
   Future<void> rescatar(Tarea t) => _accion('rescatarTarea', {'idTarea': t.id});
-  Future<void> enviar(MiTarea m) => _accion('enviarRevisionTarea', {'idAsignacion': m.idAsignacion});
+  // Se manda también el id de la tarea: si por algún motivo falta el de la
+  // asignación, el servidor la busca (Victor, 2026-12-09).
+  Future<void> enviar(MiTarea m) => _accion('enviarRevisionTarea', {'idAsignacion': m.idAsignacion, 'idTarea': m.tarea.id});
 
   /// Pivot finaliza directamente una tarea del tablero (sin ser quien la tiene).
   Future<bool> finalizarDirecto(String idAsignacion) async {

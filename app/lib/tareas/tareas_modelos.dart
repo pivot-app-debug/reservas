@@ -97,7 +97,7 @@ class Tarea {
 class MiTarea {
   MiTarea(this.m);
   final Map<String, dynamic> m;
-  String get idAsignacion => '${m['idAsignacion']}';
+  String get idAsignacion => '${m['idAsignacion'] ?? ''}';
   bool get enRevision => m['estado'] == 'pendiente_revision';
 
   /// Aprobada: se ve en el timeline el día en que se aprobó (Victor, 2026-11-16).
