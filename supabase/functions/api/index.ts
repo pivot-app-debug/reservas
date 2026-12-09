@@ -1343,14 +1343,19 @@ async function _reglasLiga(): Promise<Record<string, any>> {
   return { ...REGLAS_LIGA_BASE, ...r };
 }
 
-/** Próximo corte de equipos (estrictamente después de hoy) y cuándo llega la lista. */
-async function _corteEquipos(): Promise<{ modo: string; dia: number; avisoDias: number; fecha: string; mes: string; llega: string; autoAprobar: boolean }> {
+type CorteEquipos = { modo: string; dia: number; avisoDias: number; fecha: string; mes: string; llega: string; autoAprobar: boolean };
+
+/** `config_app` › `equipos_corte` tal como está guardado (global + porEquipo). */
+async function _leerCorteConfig(): Promise<Record<string, any>> {
   const { data } = await supabase.from('config_app').select('value').eq('key', 'equipos_corte').maybeSingle();
-  let c: Record<string, any> = {};
-  try { c = JSON.parse(String(data?.value ?? '{}')) ?? {}; } catch { c = {}; }
+  try { return JSON.parse(String(data?.value ?? '{}')) ?? {}; } catch { return {}; }
+}
+
+/** Próximo corte (estrictamente después de hoy) y cuándo llega la lista. */
+function _corteDesdeConfig(c: Record<string, any>): CorteEquipos {
   const modo = c.modo === 'auto' ? 'auto' : 'revisar';
   const dia = Math.min(28, Math.max(1, Number(c.dia) || 1));
-    const avisoDias = Math.min(20, Math.max(1, Number(c.avisoDias) || 7));
+  const avisoDias = Math.min(20, Math.max(1, Number(c.avisoDias) || 7));
   // Si nadie revisa la lista, se aplica sola el día de corte (Victor,
   // 2026-11-16: editable; apagado = espera a que un Pivot decida).
   const autoAprobar = c.autoAprobar !== false;
@@ -1358,7 +1363,32 @@ async function _corteEquipos(): Promise<{ modo: string; dia: number; avisoDias: 
   const y = Number(hoy.slice(0, 4)), m = Number(hoy.slice(5, 7)) - 1, d = Number(hoy.slice(8, 10));
   const f = d < dia ? new Date(Date.UTC(y, m, dia)) : new Date(Date.UTC(y, m + 1, dia));
   const fecha = f.toISOString().slice(0, 10);
-    return { modo, dia, avisoDias, fecha, mes: fecha.slice(0, 7), llega: new Date(f.getTime() - avisoDias * 86400000).toISOString().slice(0, 10), autoAprobar };
+  return { modo, dia, avisoDias, fecha, mes: fecha.slice(0, 7), llega: new Date(f.getTime() - avisoDias * 86400000).toISOString().slice(0, 10), autoAprobar };
+}
+
+/** El corte de un equipo: la global con `porEquipo[equipo]` encima. */
+function _corteDeConfig(c: Record<string, any>, equipo: string): CorteEquipos {
+  const nombre = String(equipo ?? '').trim();
+  const propio = nombre ? (c.porEquipo ?? {})[nombre] : null;
+  return _corteDesdeConfig(propio && typeof propio === 'object' ? { ...c, ...propio } : c);
+}
+
+/** La configuración global de la liga (sin `porEquipo`). */
+async function _corteEquipos(): Promise<{ modo: string; dia: number; avisoDias: number; fecha: string; mes: string; llega: string; autoAprobar: boolean }> {
+  return _corteDesdeConfig(await _leerCorteConfig());
+}
+
+/** El corte que rige para un equipo (Victor, 2026-12-09). Un equipo sin
+ *  configuración propia sigue usando la de la liga. */
+async function _corteDeEquipo(equipo: string): Promise<CorteEquipos> {
+  return _corteDeConfig(await _leerCorteConfig(), equipo);
+}
+
+/** Los cortes de todos los equipos, con la de la liga de base. */
+function _cortesPorEquipo(c: Record<string, any>, equipos: string[]): Record<string, CorteEquipos> {
+  const m: Record<string, CorteEquipos> = {};
+  for (const e of equipos) m[e] = _corteDeConfig(c, e);
+  return m;
 }
 
 async function _registrarAjuste(clave: string, antes: unknown, despues: unknown, email: string): Promise<void> {
@@ -1368,13 +1398,17 @@ async function _registrarAjuste(clave: string, antes: unknown, despues: unknown,
 async function getReglasLiga(params: Record<string, any>): Promise<Record<string, any>> {
   if (!(await _validarAdminToken(String(params.adminToken ?? '')))) return { exito: false, error: 'Sesión de Pivot inválida.' };
   const hoy = _hoyEcuadorISO();
-    const [reglas, corte, versiones, { data: hist }, pivots, { data: tiersNom }] = await Promise.all([
-    _reglasLiga(), _corteEquipos(), _versionesPuntos(),
+    const [reglas, corteCfg, versiones, { data: hist }, pivots, { data: tiersNom }] = await Promise.all([
+    _reglasLiga(), _leerCorteConfig(), _versionesPuntos(),
     supabase.from('historial_ajustes_liga').select('clave, antes, despues, por, created_at')
             .gte('created_at', new Date(Date.now() - 183 * 86400000).toISOString()).order('created_at', { ascending: false }).limit(200),
     _administradorxs(),
-    supabase.from('config_tiers').select('nombre'),
+    supabase.from('config_tiers').select('nombre, orden').order('orden'),
   ]);
+  const corte = _corteDesdeConfig(corteCfg);
+  // El corte de cada equipo (Victor, 2026-12-09). Los equipos sin entrada en
+  // `porEquipo` traen la global ya aplicada.
+  const cortePorEquipo = _cortesPorEquipo(corteCfg, (tiersNom ?? []).map((t: any) => String(t.nombre)));
   const nombre: Record<string, string> = {};
   // Puntos por asistencia de cada equipo (Victor, 2026-11-16).
   const puntosEquipos: Record<string, any> = {};
@@ -1387,7 +1421,7 @@ async function getReglasLiga(params: Record<string, any>): Promise<Record<string
   }
   pivots.forEach((p) => { nombre[p.email] = p.nombre; });
   return {
-    exito: true, reglas, corte,
+    exito: true, reglas, corte, cortePorEquipo,
         puntos: { actual: _versionEn(hoy, versiones), proxima: versiones.find((v) => v.desde > hoy && !v.equipo) ?? null },
     puntosEquipos,
     historial: (hist ?? []).map((h: any) => ({ clave: h.clave, antes: h.antes, despues: h.despues, por: nombre[String(h.por ?? '').toLowerCase()] ?? (h.por === _EMAIL_SISTEMA ? 'Automático' : 'Un Pivot'), fecha: h.created_at })),
@@ -1561,17 +1595,54 @@ async function adminReglasLiga(params: Record<string, any>): Promise<Record<stri
     await supabase.from('config_app').upsert({ key: 'reglas_liga', value: JSON.stringify(r) }, { onConflict: 'liga_id,key' });
     for (const k of Object.keys(r)) if (JSON.stringify(antes[k]) !== JSON.stringify(r[k])) await _registrarAjuste(k, antes[k], r[k], email);
   }
+  // Volver a la de la liga (Victor, 2026-12-09): un equipo suelta su propia
+  // configuración y vuelve a regir la global.
+  if (String(params.corte ?? '') === 'heredar') {
+    const equipo = String(params.equipo ?? '').trim().slice(0, 60);
+    if (equipo) {
+      const cfg = await _leerCorteConfig();
+      const porEquipo = cfg.porEquipo && typeof cfg.porEquipo === 'object' && !Array.isArray(cfg.porEquipo)
+        ? { ...(cfg.porEquipo as Record<string, any>) }
+        : {};
+      const antes = porEquipo[equipo] ?? null;
+      delete porEquipo[equipo];
+      const global = _corteDesdeConfig(cfg);
+      const valor = { ...global, ...(Object.keys(porEquipo).length ? { porEquipo } : {}) };
+      await supabase.from('config_app').upsert({ key: 'equipos_corte', value: JSON.stringify(valor) }, { onConflict: 'liga_id,key' });
+      if (antes) await _registrarAjuste('corte', { ...antes, equipo }, { ...global, equipo, hereda: true }, email);
+    }
+  }
   const corteNuevo = leer(params.corte);
   if (corteNuevo) {
-    const a = await _corteEquipos();
+    const equipo = String(params.equipo ?? '').trim().slice(0, 60);
+    const cfg = await _leerCorteConfig();
+    const porEquipoActual = cfg.porEquipo && typeof cfg.porEquipo === 'object' && !Array.isArray(cfg.porEquipo)
+      ? cfg.porEquipo as Record<string, any>
+      : {};
+    const a = _corteDeConfig(cfg, equipo);
     const c = {
       modo: corteNuevo.modo === 'auto' ? 'auto' : 'revisar',
       dia: Math.min(28, Math.max(1, Number(corteNuevo.dia ?? a.dia) || 1)),
-            avisoDias: Math.min(20, Math.max(1, Number(corteNuevo.avisoDias ?? a.avisoDias) || 7)),
+      avisoDias: Math.min(20, Math.max(1, Number(corteNuevo.avisoDias ?? a.avisoDias) || 7)),
       autoAprobar: corteNuevo.autoAprobar === undefined ? a.autoAprobar : corteNuevo.autoAprobar !== false && corteNuevo.autoAprobar !== 'false',
     };
-    await supabase.from('config_app').upsert({ key: 'equipos_corte', value: JSON.stringify(c) }, { onConflict: 'liga_id,key' });
-        await _registrarAjuste('corte', { modo: a.modo, dia: a.dia, avisoDias: a.avisoDias, autoAprobar: a.autoAprobar }, c, email);
+    if (equipo) {
+      // Solo la de ese equipo (Victor, 2026-12-09); la global y las demás no cambian.
+      const global = _corteDesdeConfig(cfg);
+      const valor = {
+        modo: global.modo, dia: global.dia, avisoDias: global.avisoDias, autoAprobar: global.autoAprobar,
+        porEquipo: { ...porEquipoActual, [equipo]: c },
+      };
+      await supabase.from('config_app').upsert({ key: 'equipos_corte', value: JSON.stringify(valor) }, { onConflict: 'liga_id,key' });
+      await _registrarAjuste('corte',
+        { modo: a.modo, dia: a.dia, avisoDias: a.avisoDias, autoAprobar: a.autoAprobar, equipo },
+        { ...c, equipo }, email);
+    } else {
+      // Sin equipo, la global como siempre; se conservan las de cada equipo.
+      const valor = { ...c, ...(Object.keys(porEquipoActual).length ? { porEquipo: porEquipoActual } : {}) };
+      await supabase.from('config_app').upsert({ key: 'equipos_corte', value: JSON.stringify(valor) }, { onConflict: 'liga_id,key' });
+      await _registrarAjuste('corte', { modo: a.modo, dia: a.dia, avisoDias: a.avisoDias, autoAprobar: a.autoAprobar }, c, email);
+    }
   }
   const puntosNuevos = leer(params.puntos);
   if (puntosNuevos) {
@@ -1679,8 +1750,8 @@ async function adminResolverRevisionEquipo(params: Record<string, any>): Promise
   const u: Record<string, any> = { revision_cambio: null };
   let texto = `Un Pivot revisó tu pedido: sigues en ${r.a}.`;
   if (devolver) {
-    // Vuelve y queda fijo hasta el próximo corte, así el recálculo no lo mueve enseguida.
-    const corte = await _corteEquipos();
+    // Vuelve y queda fijo hasta el próximo corte de su equipo, así el recálculo no lo mueve enseguida.
+    const corte = await _corteDeEquipo(String(r.de ?? ''));
     u.categoria = r.de;
     u.equipo_fijo_hasta = corte.fecha;
     texto = `Un Pivot revisó tu pedido: vuelves a ${r.de}.`;
@@ -1697,10 +1768,15 @@ async function adminResolverRevisionEquipo(params: Record<string, any>): Promise
 async function adminCambiosEquipo(params: Record<string, any>): Promise<Record<string, any>> {
   const email = await _validarAdminToken(String(params.adminToken ?? ''));
   if (!email) return { exito: false, error: 'Sesión de Pivot inválida.' };
-  const corte = await _corteEquipos();
+  const equipo = String(params.equipo ?? '').trim().slice(0, 60);
+  const corte = equipo ? await _corteDeEquipo(equipo) : await _corteEquipos();
   const accion = String(params.accion ?? 'listar');
   if (accion === 'listar') {
-    const { data } = await supabase.from('cambios_equipo').select('id, username, de, a, estado, mes').eq('mes', corte.mes).order('created_at');
+    // Mismo formato de respuesta que ya consume la app; `equipo` es opcional
+    // y solo recorta la lista (Victor, 2026-12-09).
+    let q = supabase.from('cambios_equipo').select('id, username, de, a, estado, mes').eq('mes', corte.mes).order('created_at');
+    if (equipo) q = q.eq('de', equipo);
+    const { data } = await q;
     return { exito: true, corte, cambios: data ?? [] };
   }
   let ids: string[] = [];
@@ -1723,34 +1799,67 @@ async function adminCambiosEquipo(params: Record<string, any>): Promise<Record<s
 }
 
 /** Cron diario: aviso cuando llega la lista, recordatorio el día antes y
- * aplicación automática de lo no revisado el día de corte. */
+ * aplicación automática de lo no revisado el día de corte. Cada equipo usa su
+ * propio corte (Victor, 2026-12-09); sin configuración por equipo, todos usan
+ * la de la liga y el resultado es el de siempre. */
 async function _cronCorteEquipos(): Promise<void> {
-  const corte = await _corteEquipos();
-  if (corte.modo !== 'revisar') return;
   const hoy = _hoyEcuadorISO();
+  const { data: tiers } = await supabase.from('config_tiers').select('nombre, orden').order('orden');
+  const equipos = (tiers ?? []).map((t: any) => String(t.nombre ?? '').trim()).filter(Boolean);
+  if (!equipos.length) return;
+  const cfg = await _leerCorteConfig();
+  // Un grupo por configuración distinta: si todos comparten la de la liga se
+  // manda un solo aviso (como antes); si un equipo tiene la suya, ese grupo
+  // avisa lo suyo sin repetir el aviso de los demás.
+  const grupos: { corte: CorteEquipos; equipos: string[]; clave: string }[] = [];
+  for (const eq of equipos) {
+    const corte = _corteDeConfig(cfg, eq);
+    const clave = `${corte.modo}|${corte.dia}|${corte.avisoDias}|${corte.autoAprobar}`;
+    const g = grupos.find((x) => x.clave === clave);
+    if (g) g.equipos.push(eq);
+    else grupos.push({ corte, equipos: [eq], clave });
+  }
   const aviso = async (titulo: string, texto: string) => sendPush({
     tipo: 'avisos_admin', include_external_user_ids: await _adminDestinatariosPush(undefined, 'equipo', 'cambios'),
     headings: { es: titulo }, contents: { es: texto }, url: APP_URL,
   }).catch(() => {});
+  const nombres = (l: string[]) => l.length <= 1 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`;
+  for (const { corte, equipos: grupo } of grupos) {
+    if (corte.modo !== 'revisar') continue;
+    const todaLaLiga = grupo.length === equipos.length;
+    const donde = todaLaLiga ? '' : ` en ${nombres(grupo)}`;
     if (Number(hoy.slice(8, 10)) === corte.dia) {
-    if (!corte.autoAprobar) return; // manual: esperan a que un Pivot decida
-    const { data: pend } = await supabase.from('cambios_equipo').select('*').eq('mes', hoy.slice(0, 7)).eq('estado', 'pendiente');
-    for (const f of pend ?? []) await _aplicarCambioEquipo(f, 'auto', _EMAIL_SISTEMA);
-    const n = (pend ?? []).length;
-    if (n) await aviso('Cambios de equipo aplicados', `Se aplicaron ${n} ${n === 1 ? 'cambio' : 'cambios'} de equipo que no se revisaron.`);
-    return;
-  }
-  const { count } = await supabase.from('cambios_equipo').select('id', { count: 'exact', head: true }).eq('mes', corte.mes).eq('estado', 'pendiente');
-  const n = count ?? 0;
-  if (!n) return;
-  const manana = new Date(Date.parse(corte.fecha) - 86400000).toISOString().slice(0, 10);
+      if (!corte.autoAprobar) continue; // manual: esperan a que un Pivot decida
+      const { data: pend } = await supabase.from('cambios_equipo').select('*').eq('mes', hoy.slice(0, 7)).eq('estado', 'pendiente').in('de', grupo);
+      for (const f of pend ?? []) await _aplicarCambioEquipo(f, 'auto', _EMAIL_SISTEMA);
+      const n = (pend ?? []).length;
+      if (n) {
+        const cuantos = n === 1 ? 'Se aplicó 1 cambio' : `Se aplicaron ${n} cambios`;
+        await aviso(`Cambios de equipo aplicados${donde}`, todaLaLiga
+          ? `Se aplicaron ${n} ${n === 1 ? 'cambio' : 'cambios'} de equipo que no se revisaron.`
+          : `${cuantos} de equipo que no se revisaron en ${nombres(grupo)}.`);
+      }
+      continue;
+    }
+    const { count } = await supabase.from('cambios_equipo').select('id', { count: 'exact', head: true }).eq('mes', corte.mes).eq('estado', 'pendiente').in('de', grupo);
+    const n = count ?? 0;
+    if (!n) continue;
+    const manana = new Date(Date.parse(corte.fecha) - 86400000).toISOString().slice(0, 10);
+    const quedan = todaLaLiga ? `Quedan ${n} sin revisar en Notificaciones.` : `En ${nombres(grupo)} quedan ${n} sin revisar en Notificaciones.`;
     if (hoy === manana) {
-    await aviso(
-      corte.autoAprobar ? 'Mañana se aplican los cambios de equipo' : 'Cambios de equipo sin revisar',
-      corte.autoAprobar ? `Quedan ${n} sin revisar en Notificaciones. Lo que no revises se aplicará automáticamente.` : `Quedan ${n} sin revisar en Notificaciones. No se aplican hasta que un Pivot decida.`,
-    );
+      await aviso(
+        `${corte.autoAprobar ? 'Mañana se aplican los cambios de equipo' : 'Cambios de equipo sin revisar'}${donde}`,
+        corte.autoAprobar ? `${quedan} Lo que no revises se aplicará automáticamente.` : `${quedan} No se aplican hasta que un Pivot decida.`,
+      );
+    } else if (hoy === corte.llega) {
+      await aviso(
+        `Lista de cambios de equipo${donde}`,
+        todaLaLiga
+          ? `${n} ${n === 1 ? 'persona cambia' : 'personas cambian'} de equipo. Revísalo en Notificaciones antes del corte.`
+          : `${n} ${n === 1 ? 'persona cambia' : 'personas cambian'} de equipo en ${nombres(grupo)}. Revísalo en Notificaciones antes del corte.`,
+      );
+    }
   }
-  else if (hoy === corte.llega) await aviso('Lista de cambios de equipo', `${n} ${n === 1 ? 'persona cambia' : 'personas cambian'} de equipo. Revísalo en Notificaciones antes del corte.`);
 }
 
 // ─── Medios de pago (Cobros, Victor 2026-11-13) ───────────────────────────
@@ -3496,14 +3605,22 @@ async function adminBandeja(params: Record<string, any>): Promise<Record<string,
       tarea: ta[a.tarea_id] ? { idTarea: a.tarea_id, titulo: ta[a.tarea_id].titulo, puntos: Number(ta[a.tarea_id].puntos) || 0, area: ta[a.tarea_id].area ?? '' } : null,
     })),
   };
-      // Cambios de equipo por revisar (modo "Revisar antes"): desde que llega la lista hasta el corte.
-  const corte = await _corteEquipos();
+  // Cambios de equipo por revisar (modo "Revisar antes"): cada equipo con
+  // su propio corte (Victor, 2026-12-09), desde que llega su lista hasta su corte.
+  const corteCfg = await _leerCorteConfig();
+  const hoyBandeja = _hoyEcuadorISO();
   let cambiosEquipo: any[] = [];
-    if (corte.modo === 'revisar') {
+  {
     // También los pendientes de cortes anteriores (si no se aprueban solos).
-    const { data: ce } = await supabase.from('cambios_equipo').select('id, username, de, a, mes').lte('mes', corte.mes).eq('estado', 'pendiente').order('created_at');
-    if (_hoyEcuadorISO() < corte.llega) (ce ?? []).splice(0, (ce ?? []).length, ...(ce ?? []).filter((c: any) => c.mes < corte.mes));
-    const faltan = (ce ?? []).map((c: any) => c.username).filter((u: string) => !pe[u]);
+    const { data: ceTodos } = await supabase.from('cambios_equipo').select('id, username, de, a, mes').eq('estado', 'pendiente').order('created_at');
+    const ce = (ceTodos ?? []).filter((c: any) => {
+      const ct = _corteDeConfig(corteCfg, String(c.de ?? ''));
+      if (ct.modo !== 'revisar') return false;
+      if (String(c.mes) > ct.mes) return false;
+      if (hoyBandeja < ct.llega && String(c.mes) >= ct.mes) return false;
+      return true;
+    });
+    const faltan = ce.map((c: any) => c.username).filter((u: string) => !pe[u]);
     if (faltan.length) {
       const { data: mas } = await supabase.from('equipo').select('username, nombre_derby, foto_perfil, categoria').in('username', faltan);
       (mas ?? []).forEach((p: any) => { pe[p.username] = p; });
@@ -3511,7 +3628,10 @@ async function adminBandeja(params: Record<string, any>): Promise<Record<string,
         const { data: tiersOrden } = await supabase.from('config_tiers').select('nombre, orden');
     const orden: Record<string, number> = {};
     (tiersOrden ?? []).forEach((t: any) => { orden[t.nombre] = Number(t.orden) || 0; });
-    cambiosEquipo = (ce ?? []).map((c: any) => ({ id: c.id, ...persona(c.username), de: c.de ?? '', a: c.a, corte: corte.fecha, sube: (orden[c.a] ?? 99) < (orden[c.de] ?? 99) }));
+    cambiosEquipo = ce.map((c: any) => {
+      const ct = _corteDeConfig(corteCfg, String(c.de ?? ''));
+      return { id: c.id, ...persona(c.username), de: c.de ?? '', a: c.a, corte: ct.fecha, sube: (orden[c.a] ?? 99) < (orden[c.de] ?? 99) };
+    });
   }
     (items as Record<string, any[]>).cambiosEquipo = cambiosEquipo;
   // Pedidos de revisión de un cambio de equipo (Victor, 2026-11-16).
@@ -5248,10 +5368,12 @@ async function miCasoEquipo(params: Record<string, any>): Promise<Record<string,
   const mias = (evs ?? []).filter((e: any) => de(e.a_horario).includes(u) || de(e.tarde).includes(u)).length + (ext ?? []).length;
   const r = await _reglasLiga();
   const congela = (r.estados ?? {})[String(fila?.estado_miembro ?? '')]?.congela === true;
+  // El corte que rige para el equipo de esta persona (Victor, 2026-12-09).
+  const corte = await _corteDeEquipo(String(fila?.categoria ?? ''));
   return {
     exito: true, equipo: fila?.categoria ?? '', personal: !!fila?.personal_liga, congela, estado: fila?.estado_miembro ?? '',
     clases: mias, clasesHubo: fechas.size, tareas: Number(pm?.puntos_tareas) || 0, puntos: Number(pm?.puntos_total) || 0, puntosHubo,
-    riesgoHasta: fila?.tier_riesgo_hasta ?? null,
+    riesgoHasta: fila?.tier_riesgo_hasta ?? null, corte,
   };
 }
 
@@ -5374,8 +5496,9 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
   }
   tarjetas.push(pts);
 
-  // 4. Equipos y cambios de equipo.
-  const corte = await _corteEquipos();
+  // 4. Equipos y cambios de equipo. El corte que se cuenta es el del equipo
+  // de esta persona (Victor, 2026-12-09), no el global.
+  const corte = await _corteDeEquipo(String(yoFila?.categoria ?? ''));
   const eqT: any = { id: 'equipos', titulo: 'Equipos y cambios de equipo', icono: 'groups' };
   const noDef = (tiers ?? []).filter((t: any) => !t.es_default);
   const def = (tiers ?? []).find((t: any) => t.es_default) ?? (tiers ?? [])[0];

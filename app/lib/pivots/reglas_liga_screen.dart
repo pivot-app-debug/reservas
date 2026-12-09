@@ -71,7 +71,11 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   bool _selectorAbierto = false;
   bool _corteAbierto = false;
   final _kCorte = GlobalKey();
+  final _kCorteLiga = GlobalKey();
   Map<String, dynamic>? _corte;
+  /// El corte que rige en cada equipo (`cortePorEquipo` del servidor). Un
+  /// equipo sin configuración propia trae la de la liga ya aplicada.
+  Map<String, Map<String, dynamic>> _cortePorEquipo = const {};
   Map<String, dynamic>? _miCaso;
 
   @override
@@ -150,6 +154,13 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         if (r[0]['exito'] == true) _miCaso = Map<String, dynamic>.from(r[0]);
         final c = r[1]['corte'];
         if (c is Map) _corte = Map<String, dynamic>.from(c);
+        final porEquipo = r[1]['cortePorEquipo'];
+        if (porEquipo is Map) {
+          _cortePorEquipo = {
+            for (final e in porEquipo.entries)
+              if (e.value is Map) '${e.key}': Map<String, dynamic>.from(e.value as Map),
+          };
+        }
       });
     } catch (_) {}
   }
@@ -999,7 +1010,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                 _cerrarBusqueda();
                 setState(() => _corteAbierto = true);
                 await Future<void>.delayed(Movimiento.largo);
-                final ctx = _kCorte.currentContext;
+                final esLiga = _equipoSel == null || _equipoSel == '__liga__' || !_equipos.any((e) => '${e['nombre']}' == _equipoSel);
+                final ctx = (esLiga ? _kCorteLiga : _kCorte).currentContext;
                 if (ctx != null && ctx.mounted) await Scrollable.ensureVisible(ctx, duration: Movimiento.medio, curve: Movimiento.curva);
               },
             ),
@@ -1116,7 +1128,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
 
   /// Tarjetas de las reglas de la liga y sus accesos, sin el ListView propio:
   /// así se ven igual en la vista con selector (Toda la liga) para Pivots.
-  List<Widget> _contenidoLiga(BuildContext context, List<Map<String, dynamic>> l) => [
+  List<Widget> _contenidoLiga(BuildContext context, List<Map<String, dynamic>> l, {Widget? extra}) => [
         // «Así funciona tu liga» se quitó para Pivots: no agregaba (Victor, 2026-12-05).
         if (!_gestiona)
           const BannerAyuda(clave: 'ayuda_reglas_de_la_liga', titulo: '¿Qué reglas tiene la liga?', texto: 'Cada tarjeta dice la regla y cómo te afecta. Toca una para ver tu caso.'),
@@ -1226,6 +1238,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         // Todas las reglas como tarjetas (Victor, 2026-12-07): las del servidor y
         // las que arma la app; sin Más reglas de la liga ni Armar con preguntas.
         for (final t in [...l, ..._locales(ConfigLiga.de(s))].where(_coincide).where((t) => _tipoRegla(t) == _filtroTipo || _filtroTipo == null)) _tarjeta(context, t),
+        ?extra,
         const SizedBox(height: 80),
   ];
 
@@ -1243,43 +1256,10 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     final titulo = elegido == '__liga__' ? 'Reglas de la liga' : 'Reglas de $elegido';
     // Filtro activo, ya como conjunto para pasarlo a las reglas de cada equipo.
     final filtros = _filtroTipo == null ? const <String>{} : {_filtroTipo!};
-    final modoCorte = '${_corte?['modo'] ?? 'revisar'}';
-    final diaCorte = (_corte?['dia'] as num?)?.toInt() ?? 1;
-    final avisoCorte = (_corte?['avisoDias'] as num?)?.toInt() ?? 7;
-    final autoCorte = _corte?['autoAprobar'] != false;
-
-    Widget opcionCorte(String clave, String titulo, String sub) {
-      final activa = modoCorte == clave;
-      return Container(
-        margin: const EdgeInsets.only(top: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: activa ? p.suave : p.fondo,
-          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-          border: activa ? Border.all(color: p.marca.withValues(alpha: 0.4)) : null,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(activa ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, size: 20, color: activa ? p.marcaTexto : p.textoSecundario),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    titulo,
-                    style: TextStyle(fontWeight: FontWeight.w700, color: activa ? p.sobreSuave : p.texto),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(sub, style: TextStyle(fontSize: 13, height: 1.35, color: activa ? p.sobreSuave : p.textoSecundario)),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
+    // El corte que se muestra es el del equipo elegido (Victor, 2026-12-09);
+    // en «Reglas de la liga», el global. Sin configuración propia, el equipo
+    // trae la de la liga ya aplicada.
+    final corteVista = esEquipo ? (_cortePorEquipo[elegido] ?? _corte) : _corte;
 
     return Stack(
       children: [
@@ -1375,7 +1355,16 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
               AnimatedSwitcher(
                 duration: Movimiento.medio,
                 transitionBuilder: Movimiento.fundido,
-                child: Column(key: const ValueKey('liga'), crossAxisAlignment: CrossAxisAlignment.stretch, children: _contenidoLiga(context, l)),
+                child: Column(
+                  key: const ValueKey('liga'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: _contenidoLiga(context, l,
+                      extra: Padding(
+                        key: _kCorteLiga,
+                        padding: const EdgeInsets.only(top: 2),
+                        child: _tarjetaCorte(context, titulo: 'Cuándo se aplican los cambios de la liga', corte: corteVista, equipo: null),
+                      )),
+                ),
               )
             else
               AnimatedSwitcher(
@@ -1389,116 +1378,23 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                   filtrosTipo: filtros,
                 ),
               ),
-            // Solo cuando ya se ven las reglas del equipo (Victor, 2026-12-06).
+            // En un equipo, «Cuándo se aplican» espera a que sus reglas hayan
+            // cargado y muestra el corte de ese equipo (Victor, 2026-12-09).
             if (esEquipo)
               ValueListenableBuilder<bool>(
-              valueListenable: ReglasDeEquipo.cargado,
-              builder: (_, listo, _) => AnimatedSwitcher(
-                duration: Movimiento.medio,
-                transitionBuilder: Movimiento.fundido,
-                child: !listo
-                    ? const SizedBox.shrink()
-                    : Padding(
-                        key: _kCorte,
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Material(
-                          color: p.tarjeta,
-                          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                          clipBehavior: Clip.antiAlias,
-                          child: InkWell(
-                            onTap: () => setState(() => _corteAbierto = !_corteAbierto),
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Icon(Icons.event_repeat_rounded, color: p.marcaTexto),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Text(
-                                          'Cuándo se aplican los cambios de equipo',
-                                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
-                                        ),
-                                      ),
-                                      AnimatedRotation(
-                                        turns: _corteAbierto ? 0.5 : 0,
-                                        duration: Movimiento.medio,
-                                        child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    modoCorte == 'auto'
-                                        ? 'Automático: apenas alguien cumple o deja de cumplir.'
-                                        : 'Revisar antes: llega la lista antes del día $diaCorte de cada mes.',
-                                    style: TextStyle(height: 1.4, color: p.texto),
-                                  ),
-                                  Plegable(
-                                    abierto: _corteAbierto,
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                                      children: [
-                                        opcionCorte(
-                                          'revisar',
-                                          'Revisar antes',
-                                          'Los cambios llegan a Notificaciones antes del día de corte para aprobarlos o dejarlos como están.',
-                                        ),
-                                        opcionCorte('auto', 'Automático', 'Se aplican solos, sin revisión.'),
-                                        const SizedBox(height: 10),
-                                        Text(
-                                          textoCorteExplicacion(modoCorte, diaCorte, avisoCorte, autoCorte),
-                                          style: TextStyle(fontSize: 13.5, height: 1.4, color: p.textoSecundario),
-                                        ),
-                                        Container(
-                                          margin: const EdgeInsets.only(top: 10),
-                                          padding: const EdgeInsets.all(12),
-                                          decoration: BoxDecoration(color: p.fondo, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                'TU CASO',
-                                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: p.textoSecundario),
-                                              ),
-                                              const SizedBox(height: 4),
-                                              Text(
-                                                tuCasoCorte(_equipos, _miCaso, modoCorte, diaCorte, avisoCorte, autoCorte),
-                                                style: TextStyle(height: 1.4, color: p.texto),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        Align(
-                                          alignment: Alignment.centerLeft,
-                                          child: Padding(
-                                            padding: const EdgeInsets.only(top: 8),
-                                            child: TextButton.icon(
-                                              onPressed: () async {
-                                                final res = await editarCorteEquipos(context, s, _equipos, corte: _corte);
-                                                if (res != null && mounted) {
-                                                  setState(() => _corte = res);
-                                                  _cargarCorte();
-                                                }
-                                              },
-                                              icon: const Icon(Icons.edit_outlined),
-                                              label: const Text('Cambiar'),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+                valueListenable: ReglasDeEquipo.cargado,
+                builder: (_, listo, _) => AnimatedSwitcher(
+                  duration: Movimiento.medio,
+                  transitionBuilder: Movimiento.fundido,
+                  child: !listo
+                      ? const SizedBox.shrink()
+                      : Padding(
+                          key: _kCorte,
+                          padding: const EdgeInsets.only(top: 2),
+                          child: _tarjetaCorte(context, titulo: 'Cuándo se aplican los cambios de $elegido', corte: corteVista, equipo: elegido),
                         ),
-                      ),
+                ),
               ),
-            ),
           ],
         ),
         Positioned(
@@ -1558,6 +1454,151 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
           ),
         ),
       ],
+    );
+  }
+
+  /// Tarjeta «Cuándo se aplican los cambios de equipo» (Victor, 2026-12-09):
+  /// muestra y edita el corte de la liga (`equipo` null) o el de un equipo.
+  Widget _tarjetaCorte(BuildContext context, {required String titulo, required Map<String, dynamic>? corte, required String? equipo}) {
+    final p = context.pivot;
+    final modo = '${corte?['modo'] ?? 'revisar'}';
+    final dia = (corte?['dia'] as num?)?.toInt() ?? 1;
+    final aviso = (corte?['avisoDias'] as num?)?.toInt() ?? 7;
+    final auto = corte?['autoAprobar'] != false;
+
+    Widget opcion(String clave, String t, String sub) {
+      final activa = modo == clave;
+      return Container(
+        margin: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: activa ? p.suave : p.fondo,
+          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+          border: activa ? Border.all(color: p.marca.withValues(alpha: 0.4)) : null,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(activa ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, size: 20, color: activa ? p.marcaTexto : p.textoSecundario),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(t, style: TextStyle(fontWeight: FontWeight.w700, color: activa ? p.sobreSuave : p.texto)),
+                  const SizedBox(height: 2),
+                  Text(sub, style: TextStyle(fontSize: 13, height: 1.35, color: activa ? p.sobreSuave : p.textoSecundario)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Material(
+      color: p.tarjeta,
+      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => setState(() => _corteAbierto = !_corteAbierto),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.event_repeat_rounded, color: p.marcaTexto),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      titulo,
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+                    ),
+                  ),
+                  AnimatedRotation(
+                    turns: _corteAbierto ? 0.5 : 0,
+                    duration: Movimiento.medio,
+                    child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                modo == 'auto'
+                    ? 'Automático: apenas alguien cumple o deja de cumplir.'
+                    : 'Revisar antes: llega la lista antes del día $dia de cada mes.',
+                style: TextStyle(height: 1.4, color: p.texto),
+              ),
+              Plegable(
+                abierto: _corteAbierto,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    opcion(
+                      'revisar',
+                      'Revisar antes',
+                      'Los cambios llegan a Notificaciones antes del día de corte para aprobarlos o dejarlos como están.',
+                    ),
+                    opcion('auto', 'Automático', 'Se aplican solos, sin revisión.'),
+                    const SizedBox(height: 10),
+                    Text(
+                      textoCorteExplicacion(modo, dia, aviso, auto),
+                      style: TextStyle(fontSize: 13.5, height: 1.4, color: p.textoSecundario),
+                    ),
+                    Container(
+                      margin: const EdgeInsets.only(top: 10),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(color: p.fondo, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'TU CASO',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: p.textoSecundario),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            tuCasoCorte(_equipos, _miCaso, modo, dia, aviso, auto),
+                            style: TextStyle(height: 1.4, color: p.texto),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: TextButton.icon(
+                          onPressed: () async {
+                            final res = await editarCorteEquipos(context, s, _equipos, corte: corte, equipo: equipo);
+                            if (!mounted || res == null) return;
+                            // Vacío = el equipo volvió a la de la liga: se
+                            // recarga en vez de pisar el mapa (Victor, 2026-12-09).
+                            if (res.isNotEmpty) {
+                              setState(() {
+                                if (equipo == null) {
+                                  _corte = res;
+                                } else {
+                                  _cortePorEquipo = {..._cortePorEquipo, equipo: res};
+                                }
+                              });
+                            }
+                            _cargarCorte();
+                          },
+                          icon: const Icon(Icons.edit_outlined),
+                          label: const Text('Cambiar'),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

@@ -529,20 +529,45 @@ async function _manejar(req: Request): Promise<Response> {
         const mesActualStr = hoy.getUTCFullYear() + '-' + String(hoy.getUTCMonth() + 1).padStart(2, '0');
     // Corte de equipos (Victor, 2026-11-13): "revisar" (por defecto) deja cada
     // cambio de equipo pendiente hasta el día de corte; "auto" lo aplica ya.
+    // Cada equipo puede tener el suyo (Victor, 2026-12-09): `porEquipo[nombre]`
+    // pisa la configuración de la liga; sin entrada, rige la de la liga.
     const { data: corteFila } = await supabase.from('config_app').select('value').eq('key', 'equipos_corte').maybeSingle();
-    let corte: { modo: string; dia: number } = { modo: 'revisar', dia: 1 };
-    try { corte = { ...corte, ...JSON.parse(String(corteFila?.value ?? '{}')) }; } catch { /* por defecto */ }
-    const diaCorte = Math.min(28, Math.max(1, Number(corte.dia) || 1));
-    const fechaCorte = hoy.getUTCDate() < diaCorte
-      ? new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), diaCorte))
-      : new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth() + 1, diaCorte));
-    const mesCorte = fechaCorte.getUTCFullYear() + '-' + String(fechaCorte.getUTCMonth() + 1).padStart(2, '0');
-    const revisar = corte.modo !== 'auto' && !soloUsuario;
-    const { data: propuestasData } = revisar
-      ? await supabase.from('cambios_equipo').select('username, a, estado').eq('mes', mesCorte)
+    let corteCfg: Record<string, any> = {};
+    try { corteCfg = JSON.parse(String(corteFila?.value ?? '{}')) ?? {}; } catch { corteCfg = {}; }
+    const corteDe = (equipo: string): { modo: string; dia: number } => {
+      const propio = (corteCfg.porEquipo ?? {})[equipo];
+      const base = propio && typeof propio === 'object' ? { ...corteCfg, ...propio } : corteCfg;
+      return {
+        modo: base.modo === 'auto' ? 'auto' : 'revisar',
+        dia: Math.min(28, Math.max(1, Number(base.dia) || 1)),
+      };
+    };
+    const mesCorteDe = (dia: number): string => {
+      const f = hoy.getUTCDate() < dia
+        ? new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), dia))
+        : new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth() + 1, dia));
+      return f.getUTCFullYear() + '-' + String(f.getUTCMonth() + 1).padStart(2, '0');
+    };
+    const corteDefault = corteDe(tierDefault.nombre);
+    const mesesCorte = new Set<string>([mesCorteDe(corteDefault.dia)]);
+    let algunRevisar = corteDefault.modo !== 'auto';
+    for (const t of tiers) {
+      const c = corteDe(String(t.nombre));
+      mesesCorte.add(mesCorteDe(c.dia));
+      if (c.modo !== 'auto') algunRevisar = true;
+    }
+    // Equipos con corte propio que ya no están en config_tiers: su mes también
+    // puede aparecer en una propuesta pendiente.
+    for (const nombre of Object.keys(corteCfg.porEquipo ?? {})) {
+      const c = corteDe(nombre);
+      mesesCorte.add(mesCorteDe(c.dia));
+      if (c.modo !== 'auto') algunRevisar = true;
+    }
+    const { data: propuestasData } = !soloUsuario && algunRevisar
+      ? await supabase.from('cambios_equipo').select('username, a, estado, mes').in('mes', [...mesesCorte])
       : { data: [] as any[] };
-    const propuestas: Record<string, { a: string; estado: string }> = {};
-    (propuestasData ?? []).forEach((p: any) => { propuestas[p.username] = p; });
+    const propuestas: Record<string, { a: string; estado: string; mes: string }> = {};
+    (propuestasData ?? []).forEach((p: any) => { propuestas[`${p.mes}|${p.username}`] = p; });
 
     // Bug real corregido (ver MANIFEST.md -- "meses_consecutivos_cumplidos
     // sumaba 1 por corrida"): este recálculo corre muchas veces por mes (cron
@@ -746,8 +771,12 @@ async function _manejar(req: Request): Promise<Response> {
       // Modo "Revisar antes": si cambia de equipo, queda como propuesta (con
       // todo lo que se guardaría) y la persona sigue igual hasta el corte.
       const categoriaPrevia = m.categoria || tierDefault.nombre;
+      // El corte que rige para el equipo actual de esta persona (Victor, 2026-12-09).
+      const corteMiembro = corteDe(categoriaPrevia);
+      const mesCorte = mesCorteDe(corteMiembro.dia);
+      const revisar = corteMiembro.modo !== 'auto' && !soloUsuario;
       if (revisar && categoriaAsignada !== categoriaPrevia) {
-        const ya = propuestas[username];
+        const ya = propuestas[`${mesCorte}|${username}`];
         if (nuevoRiesgoDesde !== undefined) update.tier_riesgo_desde = nuevoRiesgoDesde;
         if (nuevoRiesgoHasta !== undefined) update.tier_riesgo_hasta = nuevoRiesgoHasta;
         if (nuevoRiesgoObjetivo !== undefined) update.tier_riesgo_objetivo = nuevoRiesgoObjetivo;

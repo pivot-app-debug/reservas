@@ -808,7 +808,10 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
                   ? 'se aplican solos apenas alguien cumple o deja de cumplir'
                   : 'se revisan antes: la lista llega ${x['avisoDias']} días antes y se aplica el día ${x['dia']}')
             : 'sin definir';
-        return 'Los cambios de equipo ahora ${t(despues)} (antes ${t(antes)}).';
+        final equipo = '${(despues is Map ? despues['equipo'] : null) ?? (antes is Map ? antes['equipo'] : null) ?? ''}'.trim();
+        return equipo.isEmpty
+            ? 'Los cambios de equipo ahora ${t(despues)} (antes ${t(antes)}).'
+            : 'En $equipo, los cambios de equipo ahora ${t(despues)} (antes ${t(antes)}).';
       case 'toleranciaMin':
         return 'La tolerancia para llegadas tarde ahora es de ${_v(despues, 'minutos')} (antes ${_v(antes, 'minutos')}).';
       case 'rectificacionDias':
@@ -3310,14 +3313,21 @@ String _ejemploCorte(List<Map<String, dynamic>>? tiers, String modo, DateTime co
   return 'Ejemplo: si alguien de $abajo logra ${r.texto} durante ${r.subir} ${r.subir == 1 ? 'mes' : 'meses seguidos'}, $cuando.';
 }
 
-/// Editor de "Cuándo se aplican los cambios" (de toda la liga). Se abre desde
-/// Equipos y desde los ajustes de cada equipo (Victor, 2026-11-16: antes este
-/// llevaba a la pantalla vieja). Devuelve el corte guardado, o null.
-Future<Map<String, dynamic>?> editarCorteEquipos(BuildContext context, Sesion s, List<Map<String, dynamic>>? tiers, {Map<String, dynamic>? corte}) async {
+/// Editor de "Cuándo se aplican los cambios" (de la liga o de un equipo).
+/// Se abre desde Equipos y desde los ajustes de cada equipo (Victor,
+/// 2026-11-16: antes este llevaba a la pantalla vieja). Con `equipo`, lee y
+/// guarda solo la configuración de ese equipo (Victor, 2026-12-09). Devuelve
+/// el corte guardado, o null.
+Future<Map<String, dynamic>?> editarCorteEquipos(BuildContext context, Sesion s, List<Map<String, dynamic>>? tiers, {Map<String, dynamic>? corte, String? equipo}) async {
+  final eq = (equipo ?? '').trim();
   var c0 = corte;
   if (c0 == null) {
     try {
-      c0 = ((await _reglasDeLiga(s))['corte'] as Map?)?.cast<String, dynamic>() ?? const {};
+      final datos = await _reglasDeLiga(s);
+      final mapa = datos['cortePorEquipo'];
+      final propio = eq.isNotEmpty && mapa is Map ? mapa[eq] : null;
+      final base = propio is Map ? propio : datos['corte'];
+      c0 = base is Map ? Map<String, dynamic>.from(base) : const <String, dynamic>{};
     } catch (_) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo cargar. Revisa tu conexión.')));
       return null;
@@ -3329,9 +3339,11 @@ Future<Map<String, dynamic>?> editarCorteEquipos(BuildContext context, Sesion s,
   var dia = (corteActual['dia'] as num?)?.toInt() ?? 1;
   var aviso = (corteActual['avisoDias'] as num?)?.toInt() ?? 7;
   var auto = corteActual['autoAprobar'] != false;
+  // «Usar la de la liga»: quita lo propio de ese equipo (Victor, 2026-12-09).
+  var heredar = false;
   final ok = await abrirSubseccion(
     context,
-    titulo: 'Cuándo se aplican los cambios',
+    titulo: eq.isEmpty ? 'Cuándo se aplican los cambios de la liga' : 'Cuándo se aplican los cambios de $eq',
     contenido: (set) => [
       for (final (k, t, d, i) in const [
         (
@@ -3374,12 +3386,28 @@ Future<Map<String, dynamic>?> editarCorteEquipos(BuildContext context, Sesion s,
         ),
       ],
       const SizedBox(height: 12),
-      _Nota(texto: _textoCorte(tiers, modo, dia, aviso, auto)),
+      _Nota(texto: eq.isEmpty ? _textoCorte(tiers, modo, dia, aviso, auto) : 'Solo para $eq. ${_textoCorte(tiers, modo, dia, aviso, auto)}'),
+      // Un equipo puede volver a la configuración de la liga (Victor, 2026-12-09).
+      if (eq.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        OpcionAsistente(
+          icono: Icons.link_rounded,
+          titulo: 'Usar la de la liga',
+          texto: 'Quita la configuración propia de $eq. Vuelve a regir la de toda la liga.',
+          activa: heredar,
+          alTocar: () => set(() => heredar = true),
+        ),
+      ],
     ],
   );
   if (ok != true || !context.mounted) return null;
+  if (heredar && eq.isNotEmpty) {
+    return await _guardarReglasLiga(context, s, {'corte': 'heredar', 'equipo': eq}, 'Guardado') ? const <String, dynamic>{} : null;
+  }
   final nuevo = <String, dynamic>{'modo': modo, 'dia': dia, 'avisoDias': aviso, 'autoAprobar': auto};
-  return await _guardarReglasLiga(context, s, {'corte': jsonEncode(nuevo)}, 'Guardado') ? nuevo : null;
+  final cambios = <String, Object?>{'corte': jsonEncode(nuevo)};
+  if (eq.isNotEmpty) cambios['equipo'] = eq;
+  return await _guardarReglasLiga(context, s, cambios, 'Guardado') ? nuevo : null;
 }
 
 Future<Map<String, dynamic>> _reglasDeLiga(Sesion s) async {
