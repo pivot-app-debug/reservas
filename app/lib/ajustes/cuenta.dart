@@ -18,6 +18,10 @@ class CuentaScreen extends StatelessWidget {
   const CuentaScreen({super.key, required this.sesion});
   final Sesion sesion;
 
+  /// Clave compartida con BannerAyuda para recordar qué tarjetas informativas
+  /// se ocultaron (se usa también en banner_ayuda.dart).
+  static const _claveOcultas = 'banners_ocultos';
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -106,7 +110,21 @@ class CuentaScreen extends StatelessWidget {
                     for (final k in prefs.getKeys().where((k) => k.startsWith('tour.')).toList()) {
                       await prefs.remove(k);
                     }
-                    m.showSnackBar(const SnackBar(content: Text('Tours guiados reestablecidos')));
+                    // También reestablecer tarjetas informativas ocultadas.
+                    await prefs.remove(_claveOcultas);
+                    m.showSnackBar(const SnackBar(content: Text('Tours guiados y tarjetas informativas reestablecidos')));
+                  },
+                ),
+                FilaAjuste(
+                  icono: Icons.visibility_off_rounded,
+                  titulo: 'Reestablecer tarjetas informativas',
+                  valor: 'Vuelve a mostrar las que ocultaste',
+                  alTocar: () async {
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.remove(_claveOcultas);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tarjetas informativas reestablecidas')));
+                    }
                   },
                 ),
               ],

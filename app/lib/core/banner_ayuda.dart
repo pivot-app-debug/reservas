@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'tema.dart';
 import 'movimiento.dart';
@@ -15,7 +16,8 @@ class BannerAyuda extends StatefulWidget {
   /// Botón opcional al final (ej. "Pagar o reservar").
   final Widget? boton;
 
-  /// Identificador del banner (ya no se recuerda si quedó abierto).
+  /// Identificador del banner. Si se provee, se recuerda si quedó abierto y
+  /// se puede ocultar permanentemente (restaurar desde Mi perfil › Cuenta y acceso).
   final String? clave;
 
   @override
@@ -25,11 +27,45 @@ class BannerAyuda extends StatefulWidget {
 class _BannerAyudaState extends State<BannerAyuda> {
   // Siempre empieza cerrado (Victor, 2026-11-20), aunque antes lo hayas abierto.
   bool _abierto = false;
+  bool _oculto = false;
+
+  static const _claveOcultas = 'banners_ocultos';
+  final Set<String> _ocultas = {};
 
   void _alternar() => setState(() => _abierto = !_abierto);
 
+  Future<void> _leerOcultas() async {
+    if (widget.clave == null) return;
+    try {
+      final pr = await SharedPreferences.getInstance();
+      final lista = pr.getStringList(_claveOcultas) ?? const <String>[];
+      if (mounted) setState(() => _ocultas.addAll(lista));
+    } catch (_) {}
+  }
+
+  Future<void> _guardarOcultas() async {
+    if (widget.clave == null) return;
+    try {
+      final pr = await SharedPreferences.getInstance();
+      await pr.setStringList(_claveOcultas, _ocultas.toList());
+    } catch (_) {}
+  }
+
+  void _ocultar() {
+    setState(() => _oculto = true);
+    _ocultas.add(widget.clave!);
+    _guardarOcultas();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _leerOcultas();
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_oculto) return const SizedBox(width: double.infinity);
     final p = context.pivot;
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -52,6 +88,13 @@ class _BannerAyudaState extends State<BannerAyuda> {
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.sobreSuave),
                     ),
                   ),
+                  if (widget.clave != null)
+                    IconButton(
+                      tooltip: 'Ocultar',
+                      icon: const Icon(Icons.visibility_off_rounded, size: 20),
+                      onPressed: _ocultar,
+                      color: p.sobreSuave.withValues(alpha: 0.6),
+                    ),
                   AnimatedRotation(
                     turns: _abierto ? 0.5 : 0,
                     duration: Movimiento.corto,
@@ -88,6 +131,17 @@ class _BannerAyudaState extends State<BannerAyuda> {
                             ),
                           ),
                         if (widget.boton != null) ...[const SizedBox(height: 14), SizedBox(width: double.infinity, child: widget.boton)],
+                        if (widget.clave != null) ...[
+                          const SizedBox(height: 14),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: _ocultar,
+                              icon: const Icon(Icons.visibility_off_rounded, size: 18),
+                              label: const Text('Ocultar tarjeta informativa'),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

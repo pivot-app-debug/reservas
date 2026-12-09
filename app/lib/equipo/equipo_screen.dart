@@ -795,7 +795,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
 
   /// Ícono para entrar a cada sección, en lugar del filtro (Victor, 2026-12-05).
   // Una tuerca igual al resto de la app (Victor, 2026-12-08).
-  IconData _iconoEntrar(String titulo) => Icons.settings_rounded;
+  IconData _iconoEntrar(String titulo) => Icons.settings;
 
   Widget _encabezado(PivotPaleta p, String titulo, int n) {
     final contenido = Container(

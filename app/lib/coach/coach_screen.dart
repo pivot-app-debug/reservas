@@ -3186,7 +3186,7 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
             ),
           ],
         ),
-        // Todo es opcional: llena solo lo que quieras (Victor, 2026-11-20).
+        // ¿Quién ve esta información (Victor, 2026-12-09).
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
@@ -3195,11 +3195,11 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'Llena solo lo que quieras: cómo le fue, una nota, lo que trabajó o sus habilidades. Lo ven: ${textoQuienVe(_visible)}.',
+                  'Esta información la ven tú y los Pivots de la liga. Toca abajo para cambiarlo.',
                   style: TextStyle(fontSize: 13, color: p.sobreSuave),
                 ),
               ),
-              TextButton(onPressed: _elegirVisible, child: const Text('Cambiar')),
+              TextButton(onPressed: _elegirVisible, child: const Text('Quién lo ve')),
             ],
           ),
         ),
@@ -3237,7 +3237,7 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
               ),
             ActionChip(
               avatar: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Agregar otro'),
+              label: const Text('+ Agregar'),
               onPressed: () async {
                 final ctl = TextEditingController();
                 final t = await showDialog<String>(
