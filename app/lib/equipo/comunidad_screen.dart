@@ -48,7 +48,8 @@ class EnlaceComunidad {
   /// Nombre a mostrar: sin el genérico "Grupo de WhatsApp" de los que se
   /// guardaron antes (Victor, 2026-12-07); si no queda nada, el de la red.
   String get nombreVisible {
-    final t = nombre.replaceFirst(RegExp(r'^\s*grupo de whatsapp\s*[:\-·]?\s*', caseSensitive: false), '').trim();
+    var t = nombre.replaceFirst(RegExp(r'^\s*grupo de whatsapp\s*[:\-·]?\s*', caseSensitive: false), '').trim();
+    t = t.replaceFirst(RegExp(r'^\s*de\s+', caseSensitive: false), '').trim();
     return t.isEmpty ? nombreRed : t;
   }
 

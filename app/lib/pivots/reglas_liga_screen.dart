@@ -76,7 +76,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
 
   @override
   void dispose() {
-    _pestanas.dispose();
     _scrollEquipos.dispose();
     _buscador.dispose();
     _focoBuscador.dispose();
@@ -395,7 +394,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   /// Abre una tarjeta y la trae a la vista (desde una sugerencia).
   final _kTarjetas = <String, GlobalKey>{};
   Future<void> _abrirTarjeta(String id) async {
-    _pestanas.animateTo(0);
     setState(
       () => _abiertas
         ..clear()
@@ -438,9 +436,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   List<Map<String, dynamic>> _equipos = const [];
   late String? _equipoSel = widget.equipo;
 
-  /// Regla a marcar en la pestaña Equipos al venir desde Cambiar.
+  /// Regla a marcar en el desplegable de equipos al venir desde Cambiar.
   String? _resaltar;
-  late final _pestanas = TabController(length: 2, vsync: this, initialIndex: widget.equipo == null ? 0 : 1);
 
   Future<void> _cargarEquipos() async {
     try {
@@ -538,7 +535,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         _equipoSel = eq;
         _resaltar = i < 0 ? null : clave.substring(i + 1);
       });
-      _pestanas.animateTo(1);
       return;
     }
     final c = ConfigLiga.de(s);
@@ -960,7 +956,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                       _resaltar = e.clave.toLowerCase();
                       _selectorAbierto = false;
                     });
-                    _pestanas.animateTo(1);
                   },
                 ),
               ),
@@ -983,7 +978,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
               onTap: () async {
                 _cerrarBusqueda();
                 setState(() => _corteAbierto = true);
-                _pestanas.animateTo(1);
                 await Future<void>.delayed(Movimiento.largo);
                 final ctx = _kCorte.currentContext;
                 if (ctx != null && ctx.mounted) await Scrollable.ensureVisible(ctx, duration: Movimiento.medio, curve: Movimiento.curva);
@@ -1047,16 +1041,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => HistorialAjustesScreen(sesion: s))),
               ),
           ],
-          // Liga y Equipos (Victor, 2026-12-06).
-          bottom: _gestiona && !buscandoActivo
-              ? TabBar(
-                  controller: _pestanas,
-                  tabs: const [
-                    Tab(text: 'Liga'),
-                    Tab(text: 'Equipos'),
-                  ],
-                )
-              : null,
         ),
         body: SafeArea(
           child: AnimatedSwitcher(
@@ -1076,7 +1060,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                 ? _resultadosBusqueda(context, l)
                 : !_gestiona
                 ? _listaLiga(context, l)
-                : TabBarView(key: const ValueKey('t'), controller: _pestanas, children: [_listaLiga(context, l), _listaEquipos(context)]),
+                : _listaEquipos(context),
           ),
         ),
       ),
