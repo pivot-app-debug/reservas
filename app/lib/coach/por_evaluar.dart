@@ -18,8 +18,11 @@ import '../core/movimiento.dart';
 /// muestra hasta 3 días (hoy y los dos anteriores); después se evalúa desde
 /// el detalle del entrenamiento ("Evaluar").
 class TarjetasPorEvaluar extends StatefulWidget {
-  const TarjetasPorEvaluar({super.key, required this.sesion});
+  const TarjetasPorEvaluar({super.key, required this.sesion, this.pegado = false});
   final Sesion sesion;
+
+  /// Va justo debajo de una tarjeta informativa (Evaluar): sin aire de más.
+  final bool pegado;
 
   /// Para que Evaluar oculte «Nadie por evaluar por ahora» cuando hay tarjetas aquí.
   static final hayPendientes = ValueNotifier<bool>(false);
@@ -105,7 +108,7 @@ class _TarjetasPorEvaluarState extends State<TarjetasPorEvaluar> {
                 key: ValueKey(l.length),
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  EncabezadoSeccion(titulo: 'Por evaluar', icono: Icons.rate_review_outlined, cantidad: l.length),
+                  EncabezadoSeccion(titulo: 'Por evaluar', icono: Icons.rate_review_outlined, cantidad: l.length, arriba: widget.pegado ? 6 : 22),
                   for (final y in l)
                     Card(
                       margin: const EdgeInsets.only(top: 8),

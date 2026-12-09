@@ -5,12 +5,16 @@ import 'tema.dart';
 /// Título de cada bloque en Novedades y listas parecidas (Victor, 2026-11-20:
 /// mismo estilo y jerarquía en todo): ícono, nombre y, si hay, cuántos.
 class EncabezadoSeccion extends StatelessWidget {
-  const EncabezadoSeccion({super.key, required this.titulo, this.icono, this.cantidad});
+  const EncabezadoSeccion({super.key, required this.titulo, this.icono, this.cantidad, this.arriba = 22});
   final String titulo;
 
   /// Ya no se dibuja (2026-12-05); se mantiene para no romper llamadas.
   final IconData? icono;
   final int? cantidad;
+
+  /// Aire de arriba. Se baja cuando el título va pegado a una tarjeta de
+  /// arriba, como Por evaluar debajo de «¿Cómo se evalúa?» (Victor, 2026-12-09).
+  final double arriba;
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +22,7 @@ class EncabezadoSeccion extends StatelessWidget {
     // Como los títulos de Progreso y Liga: texto chico en mayúsculas, sin
     // ícono (Victor, 2026-12-05: Novedades tenía demasiados íconos).
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
+      padding: EdgeInsets.fromLTRB(4, arriba, 4, 8),
       child: Row(
         children: [
           Expanded(child: Text(titulo.toUpperCase(), style: PivotEstilos.tituloSeccion(p))),

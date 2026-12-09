@@ -170,6 +170,10 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   /// Sección abierta del acordeón; null = la tuya (o la primera con gente).
   String? _abierto;
 
+  /// Fin del bloque de Personal de liga, para bajar hasta su texto cuando se
+  /// abre (Victor, 2026-12-09: el botón flotante tapaba el párrafo).
+  final _kFinPersonal = GlobalKey();
+
   /// Regla de préstamo de la liga (para la tarjeta de tu equipamiento).
 
   /// Clave del desplegable «Más sobre la liga».
@@ -514,6 +518,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                             child: PersonalLigaScreen(sesion: repo.sesion, embebido: true, conMiembros: true),
                           ),
                         _accionesSeccion(g),
+                        if (g == 'Personal') SizedBox(key: _kFinPersonal, height: 1),
                       ],
                     ),
                   ),
@@ -544,7 +549,13 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     if (g == 'Personal' && _pivot) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-        child: PersonalLigaScreen(sesion: repo.sesion, embebido: true),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PersonalLigaScreen(sesion: repo.sesion, embebido: true),
+            SizedBox(key: _kFinPersonal, height: 1),
+          ],
+        ),
       );
     }
     final (icono, seccion, titulo, texto) = switch (g) {
@@ -713,6 +724,16 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                 onTap: () {
                   if (!abierta) {
                     setState(() => _abierto = titulo);
+                    // Personal de liga: baja hasta el final para que se lea el
+                    // texto sin que lo tape el botón flotante.
+                    if (titulo == 'Personal') {
+                      Future<void>.delayed(Movimiento.medio, () {
+                        final c = _kFinPersonal.currentContext;
+                        if (c != null && c.mounted) {
+                          Scrollable.ensureVisible(c, duration: Movimiento.medio, curve: Movimiento.curva, alignment: 1);
+                        }
+                      });
+                    }
                   } else if (titulo == _kLiga) {
                     // Abierto: el título lleva a Ajustes de la liga (Pivots) o lo cierra.
                     if (_pivot) {

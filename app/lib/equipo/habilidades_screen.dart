@@ -106,6 +106,10 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   final _foco = FocusNode();
   bool _ocupado = false;
 
+  /// Falló la carga y no hay nada guardado: se muestra Reintentar en vez del
+  /// esqueleto en gris (Victor, 2026-12-09).
+  bool _fallo = false;
+
   /// Subgrupos creados sin habilidades todavía (Victor, 2026-12-05). El
   /// servidor guarda el subgrupo en cada habilidad, así que hasta tener la
   /// primera quedan en el teléfono.
@@ -175,9 +179,16 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
       final r = await s.api.get('getHabilidades');
       NivelesCoach.actualizar(r['niveles']);
       _cache = [for (final h in (r['habilidades'] as List? ?? const [])) Map<String, dynamic>.from(h as Map)];
-      if (mounted) setState(() => _l = _cache);
+      if (mounted) {
+        setState(() {
+          _l = _cache;
+          _fallo = false;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _l ??= const []);
+      // Antes quedaba en gris para siempre; ahora se puede reintentar
+      // (Victor, 2026-12-09).
+      if (mounted) setState(() => _fallo = _l == null);
     }
   }
 
@@ -428,7 +439,19 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     final l = _l;
-    if (l == null) return const Esqueleto(key: ValueKey('c'));
+    if (l == null) {
+      if (!_fallo) return const Esqueleto(key: ValueKey('c'));
+      return Card(
+        key: const ValueKey('fallo'),
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        child: ListTile(
+          leading: Icon(Icons.cloud_off_rounded, color: p.textoSecundario),
+          title: const Text('No se pudieron cargar las habilidades'),
+          subtitle: const Text('Revisa la conexión y vuelve a intentarlo.'),
+          trailing: TextButton(onPressed: _cargar, child: const Text('Reintentar')),
+        ),
+      );
+    }
     Map<String, List<Map<String, dynamic>>> porGrupo(String nivel) {
       final g = <String, List<Map<String, dynamic>>>{};
       for (final h in l.where((h) => '${h['nivel'] ?? NivelesCoach.primero}' == nivel && h['activa'] != false)) {

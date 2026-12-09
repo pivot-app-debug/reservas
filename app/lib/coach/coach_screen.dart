@@ -296,7 +296,7 @@ class _CoachScreenState extends State<CoachScreen> {
                             (Icons.notifications_active_outlined, 'La persona ve el cambio en Mi progreso y recibe un aviso cuando completa un grupo.'),
                           ],
                         ),
-                        TarjetasPorEvaluar(sesion: s),
+                        TarjetasPorEvaluar(sesion: s, pegado: true),
                         ..._evaluar(context),
                       ]),
                       // Reglamento arriba de todo (QA Victor, 2026-12-04).
