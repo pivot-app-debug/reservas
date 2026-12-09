@@ -130,6 +130,14 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   void initState() {
     super.initState();
     _cargar();
+    // Si no llegó la lista, se reintenta y, si sigue sin datos, se muestra
+    // Reintentar en vez de quedarse en gris (Victor, 2026-12-09).
+    Future<void>.delayed(const Duration(seconds: 5), () {
+      if (mounted && _l == null) _cargar();
+    });
+    Future<void>.delayed(const Duration(seconds: 12), () {
+      if (mounted && _l == null && !_fallo) setState(() => _fallo = true);
+    });
     _leerVacios();
     _foco.addListener(() {
       // Al salir del campo: si hay texto se guarda, si no se cierra.
@@ -316,7 +324,8 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   );
 
   // Mismo botón que Crear una prueba (Victor, 2026-12-06).
-  Widget _botonAnadir(String texto, VoidCallback f, {bool sinBorde = false}) => BotonCrear(texto: texto, alTocar: f, sinBorde: sinBorde);
+  Widget _botonAnadir(String texto, VoidCallback f, {bool sinBorde = false, bool rojo = false}) =>
+      BotonCrear(texto: texto, alTocar: f, sinBorde: sinBorde, rojo: rojo);
 
   Future<String?> _pedirNombre(String titulo, String actual) async {
     final c = TextEditingController(text: actual);
@@ -668,8 +677,9 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                 borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                 child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4), child: _campoRapido('Nombre del grupo')),
               )
-            // Añadir grupo sin borde blanco (Victor, 2026-12-07); el de subgrupo queda igual.
-            : _botonAnadir('Añadir grupo', () => _escribir('nivel'), sinBorde: true),
+            // Añadir grupo en rojo, como Crear una prueba (Victor, 2026-12-09);
+            // el de subgrupo sigue neutro.
+            : _botonAnadir('Añadir grupo', () => _escribir('nivel'), rojo: true),
       ),
     ]);
   }

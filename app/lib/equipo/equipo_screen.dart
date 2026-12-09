@@ -1,7 +1,6 @@
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../finanzas/tesoreria_repo.dart' show TesoreriaRepo, plata;
-import '../core/atajos_color.dart';
 import '../liga/perfil_liga.dart' show recordarPerfilLiga;
 import '../liga/directorio_screen.dart' show FilasDirectorio;
 import '../core/navegacion.dart';
@@ -20,15 +19,22 @@ import '../core/tour.dart';
 import '../core/vidrio.dart';
 import '../eventos/widgets_comunes.dart';
 import '../ajustes/componentes.dart';
+import '../ajustes/campos.dart' show elegirPais;
 import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
 import '../coach/equipo_tecnico.dart' show EquipoTecnicoScreen;
+import '../core/config_liga.dart';
+import '../core/paises.dart';
+import '../core/zonas_horarias.dart';
 import '../eventos/eventos_repo.dart';
 import '../finanzas/tesoreria_screen.dart';
-import '../pivots/categorias_screen.dart' show LogoEquipo, NuevoEquipoScreen, PersonalLigaScreen, VerEquipoScreen;
-import '../core/encabezado_seccion.dart' show IconoRecuadro;
+import '../pivots/categorias_screen.dart' show LogoEquipo, NuevoEquipoScreen, PersonalLigaScreen, ReglasDeEquipo, VerEquipoScreen;
+import '../core/encabezado_seccion.dart' show BotonCrear, EncabezadoSeccion, IconoRecuadro;
 import '../pivots/ajustes_liga_screen.dart' show AjustesLigaScreen;
 import '../pivots/archivadas_screen.dart' show ArchivadasScreen;
-import '../pivots/pivots_screen.dart' show PivotsScreen;
+import '../pivots/buscador_liga.dart' show EntradaAjuste, buscarAjustes, entradasLiga;
+import '../pivots/editores_liga.dart' show elegirMonedaLiga, elegirZonaLiga, guardarLiga, textoMonedaLiga;
+import '../pivots/pivots_screen.dart' show PivotsRepo, PivotsScreen, areasPivot;
+import '../pivots/salud_liga_screen.dart' show SaludLigaScreen;
 import '../ajustes/datos_screens.dart' show EquipamientoScreen;
 import '../core/iconos_marca.dart';
 import '../liga/buscador_liga.dart';
@@ -83,22 +89,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     if (_pivot) PestanaLiga.miLiga,
   ];
 
-  static String _nombreLiga(PestanaLiga x) => switch (x) {
-    PestanaLiga.comunidad => 'Equipos',
-    PestanaLiga.redes => 'Comunidad',
-    PestanaLiga.inventario => 'Inventario',
-    PestanaLiga.finanzas => 'Finanzas',
-    PestanaLiga.miLiga => 'Ajustes de la liga',
-  };
-
-  static IconData _iconoLiga(PestanaLiga x) => switch (x) {
-    PestanaLiga.comunidad => Symbols.groups_rounded,
-    PestanaLiga.redes => Symbols.forum_rounded,
-    PestanaLiga.inventario => Symbols.inventory_2_rounded,
-    PestanaLiga.finanzas => Symbols.account_balance_wallet_rounded,
-    PestanaLiga.miLiga => Icons.settings_rounded,
-  };
-
   // Lo que hay adentro de cada atajo, para verlo sin entrar.
   int? _enlaces;
   num? _totalCuentas;
@@ -120,39 +110,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   /// de la barra (Victor, 2026-11-27).
   bool get _conFinanzas => _atajos().contains(PestanaLiga.finanzas);
 
-  // Comunicación, Finanzas, Inventario y Reglas de la liga en una grilla de
-  // 2 × 2 (Victor, 2026-12-04): antes Inventario iba en la barra y Reglas en Mi perfil.
-  List<AtajoColor> _atajosColor() => [
-    for (final x in _atajos().where((x) => x == PestanaLiga.redes || x == PestanaLiga.finanzas || x == PestanaLiga.inventario))
-      AtajoColor(
-        icono: _iconoLiga(x),
-        seccion: switch (x) {
-          PestanaLiga.redes => 'redes',
-          PestanaLiga.inventario => 'mantenimiento',
-          PestanaLiga.finanzas => 'reservas',
-          _ => 'organizacion',
-        },
-        titulo: x == PestanaLiga.miLiga ? 'Ajustes' : _nombreLiga(x),
-        punto: x == PestanaLiga.inventario && _avisos.inventario,
-        detalle: switch (x) {
-          PestanaLiga.redes =>
-            _enlaces == null ? null : (_enlaces == 0 ? 'Grupos y redes de la liga' : (_enlaces == 1 ? '1 grupo o red' : '$_enlaces grupos y redes')),
-          PestanaLiga.finanzas => _totalCuentas == null ? null : '${plata(_totalCuentas!)} en cuentas',
-          PestanaLiga.inventario => 'Equipamiento de la liga',
-          _ => 'Reglas, cuotas y equipos',
-        },
-        alTocar: () => _abrirAtajo(x),
-      ),
-    AtajoColor(
-      icono: Icons.rule_rounded,
-      seccion: 'organizacion',
-      titulo: 'Reglas',
-      detalle: 'Cuota, puntos, equipos y premios',
-      alTocar: () => SubAjustes.abrir(context, ReglasLigaScreen(sesion: repo.sesion)),
-    ),
-    // Equipos y puntos salió: crear un equipo va en el FAB y sus reglas en Reglas (Victor, 2026-12-06).
-  ];
-
   void _abrirAtajo(PestanaLiga x) {
     final s = repo.sesion;
     _focoBusqueda.unfocus();
@@ -170,10 +127,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   final _busqueda = TextEditingController();
   final _focoBusqueda = FocusNode();
 
-  /// «Más sobre la liga» abierto o cerrado. Es el único acordeón que queda:
-  /// los equipos y los grupos se eligen en el selector (Victor, 2026-12-09).
-  String? _abierto;
-
   /// Vista elegida en el selector: un equipo de la liga o uno de los grupos
   /// de siempre. null = todavía no eligió, va la suya (Victor, 2026-12-09).
   String? _vista;
@@ -183,6 +136,15 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   static const _vCoaches = '__equipo_tecnico';
   static const _vPivots = '__pivots';
   static const _vPersonal = '__personal';
+  static const _vAjustes = '__ajustes_liga';
+
+  /// Filtros de las vistas que no son un equipo (Victor, 2026-12-09): áreas
+  /// de Pivot y funciones del personal de liga. Los equipos siguen con los
+  /// roles del repo.
+  final Set<String> _filtroAreas = {};
+  final Set<String> _filtroFunciones = {};
+  Map<String, List<String>> _areasPorPivot = const {};
+  Set<String> _pivotsPrincipales = const {};
 
   /// Tarjeta «Estás viendo», para saber cuándo pasó debajo de la barra y para
   /// volver a ella desde el selector chico (Victor, 2026-12-09).
@@ -198,9 +160,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   /// (Victor, 2026-12-09).
   bool _enLista = false;
 
-  /// Clave del desplegable «Más sobre la liga».
-  static const _kLiga = '__liga';
-
   /// Reloj común de las filas: todas cambian de dato a la vez.
   final _tick = ValueNotifier<int>(0);
   Timer? _reloj;
@@ -212,6 +171,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     repo.cargar(forzar: repo.personas != null); // al abrir, siempre al día
     _cargarAtajos();
     _cargarTiers();
+    _cargarAreasPivots();
     // Perfil de la liga sin responder: se recuerda de vez en cuando (2026-12-05).
     if (_pivot) {
       // Para que Comunidad abra con todo ya cargado (Victor, 2026-12-07).
@@ -275,19 +235,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           // Ajustes de la liga pasó a «Más sobre la liga» (Victor, 2026-12-05).
           actions: const [SizedBox(width: 4)],
         ),
-        // Crear un equipo con un FAB; salió Equipos y puntos (Victor, 2026-12-06).
-        floatingActionButton: _pivot
-            ? FloatingActionButton.extended(
-                heroTag: 'crearEquipo',
-                onPressed: () async {
-                  await SubAjustes.abrir(context, NuevoEquipoScreen(sesion: repo.sesion));
-                  _cargarTiers();
-                  repo.cargar(forzar: true);
-                },
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('Crear un equipo'),
-              )
-            : null,
         body: _comunidad(context, p),
       ),
     );
@@ -406,50 +353,78 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           ),
           PasoTour(
             clave: ClavesTour.ligaAtajos,
-            titulo: 'Más sobre la liga',
-            texto: 'Reglas, grupos y redes, inventario${_conFinanzas ? ', finanzas' : ''}${_pivot ? ' y los ajustes de la liga' : ''}. $equipamiento',
+            titulo: 'Ajustes de la liga',
+            texto:
+                'En «Estás viendo» están los equipos, Sin actividad, Equipo técnico, Pivots y Personal de liga, y al final Ajustes de la liga: Comunidad, Inventario${_conFinanzas ? ', Finanzas' : ''} y Reglas. $equipamiento',
           ),
         ],
       );
     });
   }
 
-  Widget _buscador(PivotPaleta p) => SizedBox(
-    height: 48,
-    child: TextField(
-      controller: _busqueda,
-      focusNode: _focoBusqueda,
-      // Sin foco automático (bug 2026-11-27: al volver de una sección se abría el buscador).
-      textInputAction: TextInputAction.search,
-      onTapOutside: (_) => _focoBusqueda.unfocus(),
-      onChanged: (_) {
-        // Con el buscador abierto no hay selector; al borrarlo, se revisa de
-        // nuevo si la tarjeta quedó arriba (Victor, 2026-12-09).
-        setState(() {
-          _selectorFijo = false;
-          if (_busqueda.text.trim().isNotEmpty) _selectorAbierto = false;
-        });
-        if (_busqueda.text.trim().isEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _alScrollear());
-      },
-      decoration: InputDecoration(
-        hintText: 'Buscar en la liga',
-        isDense: true,
-        prefixIcon: const Icon(Icons.search_rounded),
-        suffixIcon: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (_busqueda.text.isNotEmpty)
-              IconButton(tooltip: 'Borrar texto', icon: const Icon(Icons.close_rounded), onPressed: () => setState(_busqueda.clear)),
-            IconButton(
-              tooltip: 'Filtros',
-              onPressed: _abrirFiltros,
-              icon: Badge(isLabelVisible: repo.hayFiltros, smallSize: 8, child: const Icon(Icons.tune_rounded)),
-            ),
-          ],
+  /// Vista de la lista que corresponde ahora, para la barra (Victor,
+  /// 2026-12-09). Con el buscador abierto no hay filtros.
+  String? get _vistaActual {
+    final personas = repo.personas;
+    if (personas == null || _busqueda.text.trim().isNotEmpty) return null;
+    final opciones = _opcionesVista(personas);
+    return _claveVista(personas, opciones);
+  }
+
+  /// Un equipo (o una categoría): sus filtros son los roles de siempre
+  /// (Victor, 2026-12-09).
+  bool _esEquipo(String vista) => !const {_vInactivxs, _vCoaches, _vPivots, _vPersonal, _vAjustes}.contains(vista);
+
+  /// Dónde tiene sentido el botón de filtros (Victor, 2026-12-09).
+  bool _tieneFiltros(String vista) => _esEquipo(vista) || vista == _vPivots || vista == _vPersonal;
+
+  bool _hayFiltrosVista(String vista) => switch (vista) {
+    _vPivots => _filtroAreas.isNotEmpty,
+    _vPersonal => _filtroFunciones.isNotEmpty,
+    _ => _esEquipo(vista) ? repo.hayFiltros : false,
+  };
+
+  Widget _buscador(PivotPaleta p) {
+    final vista = _vistaActual;
+    final conFiltros = vista != null && _tieneFiltros(vista);
+    return SizedBox(
+      height: 48,
+      child: TextField(
+        controller: _busqueda,
+        focusNode: _focoBusqueda,
+        // Sin foco automático (bug 2026-11-27: al volver de una sección se abría el buscador).
+        textInputAction: TextInputAction.search,
+        onTapOutside: (_) => _focoBusqueda.unfocus(),
+        onChanged: (_) {
+          // Con el buscador abierto no hay selector; al borrarlo, se revisa de
+          // nuevo si la tarjeta quedó arriba (Victor, 2026-12-09).
+          setState(() {
+            _selectorFijo = false;
+            if (_busqueda.text.trim().isNotEmpty) _selectorAbierto = false;
+          });
+          if (_busqueda.text.trim().isEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _alScrollear());
+        },
+        decoration: InputDecoration(
+          hintText: 'Buscar en la liga',
+          isDense: true,
+          prefixIcon: const Icon(Icons.search_rounded),
+          suffixIcon: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_busqueda.text.isNotEmpty)
+                IconButton(tooltip: 'Borrar texto', icon: const Icon(Icons.close_rounded), onPressed: () => setState(_busqueda.clear)),
+              if (conFiltros)
+                IconButton(
+                  tooltip: 'Filtros',
+                  onPressed: _abrirFiltros,
+                  icon: Badge(isLabelVisible: _hayFiltrosVista(vista), smallSize: 8, child: const Icon(Icons.tune_rounded)),
+                ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _envolverScroll(Widget hijo) => NotificationListener<ScrollNotification>(
     onNotification: (n) {
@@ -470,8 +445,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   ) {
     final hoy = Fechas.hoy();
     final favoritos = personas.where((x) => repo.favoritos.contains(x.username)).toList();
-    final abiertaLiga = _abierto == _kLiga;
     final grupo = porVista[vista] ?? const <Integrante>[];
+    final hayFiltros = _hayFiltrosVista(vista);
 
     // La tarjeta «Estás viendo» cambia de alto con el contenido: se revisa
     // después de cada armado para que el selector chico aparezca cuando toca
@@ -479,10 +454,13 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     WidgetsBinding.instance.addPostFrameCallback((_) => _alScrollear());
 
     final Widget contenido;
-    if (grupo.isEmpty) {
+    if (vista == _vAjustes) {
+      // Ajustes de la liga reemplaza a «Más sobre la liga» (Victor, 2026-12-09).
+      contenido = KeyedSubtree(key: ValueKey('vista-$vista'), child: _ajustesLigaVista());
+    } else if (grupo.isEmpty) {
       contenido = KeyedSubtree(
         key: ValueKey('vista-$vista'),
-        child: repo.hayFiltros ? _nadieCoincide(p) : _vacio(p, _nombreVacio(vista)),
+        child: hayFiltros ? _nadieCoincide(p) : _vacio(p, _nombreVacio(vista)),
       );
     } else {
       contenido = Column(
@@ -490,7 +468,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         children: [
           for (final x in grupo) vista == _vCoaches ? _filaCoach(context, p, x) : _fila(context, x, hoy),
           // Personal de liga se sigue gestionando adentro de la lista, como
-          // hasta ahora (Victor, 2026-12-09).
+          // hasta ahora (Victor, 2026-12-09). Con miembros, la tarjeta de vacío
+          // ya no aparece (Victor, 2026-12-09).
           if (vista == _vPersonal && _pivot)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
@@ -507,40 +486,14 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverToBoxAdapter(child: SizedBox(height: MediaQuery.paddingOf(context).top)),
-          // «Más sobre la liga» se queda igual: un desplegable más de la
-          // lista, cerrado por defecto (Victor, 2026-12-05).
-          if (!repo.hayFiltros)
-            SliverMainAxisGroup(
-              slivers: [
-                _seccion(p, _kLiga, 0, abierta: abiertaLiga),
-                SliverToBoxAdapter(
-                  child: _Plegable(
-                    abierto: abiertaLiga,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                      child: ListenableBuilder(
-                        listenable: _avisos,
-                        builder: (context, _) => KeyedSubtree(
-                          key: ClavesTour.ligaAtajos,
-                          child: KeyedSubtree(
-                            key: ClavesTour.ligaAjustes,
-                            child: GrillaAtajos(atajos: _atajosColor()),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
           // Tu equipamiento pasó a Mi perfil, arriba de todo (Victor, 2026-12-06).
-          if (repo.hayFiltros) SliverToBoxAdapter(child: _filtrosActivos(p)),
+          if (hayFiltros) SliverToBoxAdapter(child: _filtrosActivos(p, vista)),
           // Cosas para llevar hoy o mañana, para Pivots (Victor, 2026-11-22).
-          if (!repo.hayFiltros && _pivot && EventosRepo.actual != null)
+          if (!hayFiltros && _pivot && EventosRepo.actual != null)
             SliverToBoxAdapter(
               child: AvisoCosasParaLlevar(eventos: EventosRepo.actual!, equipo: repo),
             ),
-          if (favoritos.isNotEmpty && !repo.hayFiltros) ...[
+          if (favoritos.isNotEmpty && !hayFiltros) ...[
             _encabezado(p, 'Favoritos', favoritos.length),
             SliverToBoxAdapter(
               child: SizedBox(
@@ -580,7 +533,13 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-              child: KeyedSubtree(key: _kSelector, child: _selectorVista(p, opciones, porVista, vista)),
+              child: KeyedSubtree(
+                key: ClavesTour.ligaAtajos,
+                child: KeyedSubtree(
+                  key: ClavesTour.ligaAjustes,
+                  child: KeyedSubtree(key: _kSelector, child: _selectorVista(p, opciones, porVista, vista)),
+                ),
+              ),
             ),
           ),
           SliverToBoxAdapter(
@@ -591,9 +550,203 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
               child: contenido,
             ),
           ),
-          // Espacio para que el botón flotante no tape la última sección (Victor, 2026-12-07).
-          SliverToBoxAdapter(child: SizedBox(height: 160 + MediaQuery.paddingOf(context).bottom)),
+          // Sin botón flotante, abajo solo queda el aire de la barra (Victor,
+          // 2026-12-09: antes eran 160 px para el FAB).
+          SliverToBoxAdapter(child: SizedBox(height: 16 + MediaQuery.paddingOf(context).bottom)),
         ],
+      ),
+    );
+  }
+
+  /// Ajustes de la liga (Victor, 2026-12-09): reemplaza a «Más sobre la liga».
+  /// Las filas abren lo mismo que abrían los atajos de antes; los ajustes
+  /// rápidos son los de Ajustes de la liga, solo para Pivots.
+  Widget _ajustesLigaVista() {
+    final s = repo.sesion;
+    final c = ConfigLiga.de(s);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          EncabezadoSeccion(titulo: 'La liga', arriba: 4),
+          GrupoAjustes(
+            filas: [
+              FilaAjuste(
+                icono: Symbols.forum_rounded,
+                seccion: 'redes',
+                titulo: 'Comunidad',
+                valor: _enlaces == null
+                    ? 'Grupos y redes de la liga'
+                    : (_enlaces == 0 ? 'Grupos y redes de la liga' : (_enlaces == 1 ? '1 grupo o red' : '$_enlaces grupos y redes')),
+                alTocar: () => _abrirAtajo(PestanaLiga.redes),
+              ),
+              FilaAjuste(
+                icono: Symbols.inventory_2_rounded,
+                seccion: 'mantenimiento',
+                titulo: 'Inventario',
+                valor: 'Equipamiento y préstamos de la liga',
+                pendiente: _avisos.inventario,
+                alTocar: () => _abrirAtajo(PestanaLiga.inventario),
+              ),
+              if (_conFinanzas)
+                FilaAjuste(
+                  icono: Symbols.account_balance_wallet_rounded,
+                  seccion: 'reservas',
+                  titulo: 'Finanzas',
+                  valor: _totalCuentas == null ? 'Cuentas, cuotas y movimientos' : '${plata(_totalCuentas!)} en cuentas',
+                  alTocar: () => _abrirAtajo(PestanaLiga.finanzas),
+                ),
+              FilaAjuste(
+                icono: Icons.rule_rounded,
+                seccion: 'organizacion',
+                titulo: 'Reglas',
+                valor: 'Cuota, puntos, equipos y premios',
+                alTocar: () => SubAjustes.abrir(context, ReglasLigaScreen(sesion: s)),
+              ),
+            ],
+          ),
+          if (_pivot) ...[
+            EncabezadoSeccion(titulo: 'Ajustes rápidos', arriba: 6),
+            GrupoAjustes(
+              filas: [
+                FilaAjuste(
+                  icono: Icons.health_and_safety_outlined,
+                  seccion: 'salud',
+                  titulo: 'Salud y seguros',
+                  valor: '${c.atencionMedica.length} opciones de atención · ${c.segurosPrivados.length} seguros privados',
+                  alTocar: () => SubAjustes.abrir<void>(context, SaludLigaScreen(config: c)),
+                ),
+                FilaAjuste(
+                  icono: Icons.flag_outlined,
+                  seccion: 'identidad',
+                  titulo: 'País',
+                  valor: Paises.porCodigo(c.pais).nombre,
+                  alTocar: () => _editarPais(c),
+                ),
+                FilaAjuste(
+                  icono: Icons.schedule_rounded,
+                  seccion: 'identidad',
+                  titulo: 'Zona horaria',
+                  valor: zonasHorarias[c.zonaHoraria] ?? c.zonaHoraria,
+                  alTocar: () => elegirZonaLiga(context, c),
+                ),
+                FilaAjuste(
+                  icono: Icons.payments_outlined,
+                  seccion: 'identidad',
+                  titulo: 'Moneda',
+                  valor: textoMonedaLiga(c),
+                  alTocar: () => elegirMonedaLiga(context, c),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _editarPais(ConfigLiga c) async {
+    final p = await elegirPais(context, paisEquipo: c.pais, actual: Paises.porCodigo(c.pais), titulo: 'País de la liga');
+    if (p != null && p.codigo != c.pais && mounted) await guardarLiga(context, c, {'pais': p.codigo});
+  }
+
+  /// Filtros de la vista que se está viendo (Victor, 2026-12-09): roles en un
+  /// equipo, áreas en Pivots y funciones en Personal de liga.
+  List<(String, String)> _filtrosDeVista(String vista) {
+    if (_esEquipo(vista)) return [for (final r in repo.filtroRoles) (r, nombreRol(r))];
+    if (vista == _vPivots) return [for (final a in _filtroAreas) (a, areasPivot[a]?.$1 ?? a)];
+    if (vista == _vPersonal) return [for (final f in _filtroFunciones) (f, nombreRol(f))];
+    return const [];
+  }
+
+  void _alternarFiltroVista(String vista, String clave) {
+    if (vista == _vPivots) {
+      setState(() => _filtroAreas.contains(clave) ? _filtroAreas.remove(clave) : _filtroAreas.add(clave));
+    } else if (vista == _vPersonal) {
+      setState(() => _filtroFunciones.contains(clave) ? _filtroFunciones.remove(clave) : _filtroFunciones.add(clave));
+    }
+  }
+
+  void _limpiarFiltroVista(String vista) {
+    setState(() {
+      if (vista == _vPivots) _filtroAreas.clear();
+      if (vista == _vPersonal) _filtroFunciones.clear();
+    });
+  }
+
+  /// Fila de filtros activos, cada uno con su ✕ (web: badge del botón Filtros).
+  Widget _filtrosActivos(PivotPaleta p, String vista) {
+    final filtros = _filtrosDeVista(vista);
+    if (filtros.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        children: [
+          for (final (clave, etiqueta) in filtros)
+            InputChip(
+              label: Text(etiqueta),
+              onDeleted: () {
+                if (_esEquipo(vista)) {
+                  repo.alternarRol(clave);
+                  setState(() {});
+                } else {
+                  _alternarFiltroVista(vista, clave);
+                }
+              },
+              onPressed: _abrirFiltros,
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _abrirFiltros() {
+    final vista = _vistaActual;
+    if (vista == null || !_tieneFiltros(vista)) return;
+    _focoBusqueda.unfocus();
+    final (titulo, opciones, seleccionadas, alAlternar, alLimpiar) = switch (vista) {
+      _vPivots => (
+        'Áreas de Pivot',
+        [for (final a in areasPivot.entries) (a.key, a.value.$1)],
+        _filtroAreas,
+        (String k) => _alternarFiltroVista(vista, k),
+        () => _limpiarFiltroVista(vista),
+      ),
+      _vPersonal => (
+        'Funciones',
+        [for (final f in const ['Bench', 'Coach', 'NSO', 'SO']) (f, nombreRol(f))],
+        _filtroFunciones,
+        (String k) => _alternarFiltroVista(vista, k),
+        () => _limpiarFiltroVista(vista),
+      ),
+      _ => (
+        'Roles',
+        [for (final r in repo.rolesCatalogo) (r, nombreRol(r))],
+        repo.filtroRoles,
+        (String k) {
+          repo.alternarRol(k);
+          setState(() {});
+        },
+        () {
+          repo.limpiarFiltros();
+          setState(() {});
+        },
+      ),
+    };
+    showModalBottomSheet<void>(
+      useRootNavigator: true,
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => _HojaFiltros(
+        titulo: titulo,
+        opciones: opciones,
+        seleccionadas: seleccionadas,
+        alAlternar: alAlternar,
+        alLimpiar: alLimpiar,
       ),
     );
   }
@@ -672,23 +825,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     );
   }
 
-  bool _seEntra(String titulo) {
-    // Personal de liga se gestiona directo adentro del desplegable (Victor, 2026-12-08).
-    if (titulo == 'Personal') return false;
-    // Sin actividad lleva a Personas archivadas, solo para Pivots (QA 2026-11-26).
-    if (titulo == 'Inactivxs') return _pivot;
-    if (titulo == 'Coaches') return FuncionesLiga.usaCoach(repo.sesion) || _pivot;
-    return true;
-  }
-
-  String _label(String grupo) => switch (grupo) {
-    _kLiga => 'Más sobre la liga',
-    'Inactivxs' => 'Sin actividad',
-    'Coaches' => 'Equipo técnico',
-    'Personal' => 'Personal de liga',
-    _ => grupo,
-  };
-
   void _entrar(String titulo) {
     final s = repo.sesion;
     _focoBusqueda.unfocus();
@@ -733,12 +869,13 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   }
 
   /// Opciones del selector: primero los equipos y después Sin actividad,
-  /// Equipo técnico, Pivots y Personal de liga (Victor, 2026-12-09).
+  /// Equipo técnico, Pivots, Personal de liga y Ajustes de la liga (Victor,
+  /// 2026-12-09).
   List<_OpcionVista> _opcionesVista(List<Integrante> personas) {
     // Sin actividad se muestra si hay alguien, como la sección de antes
     // (Victor, 2026-12-07). El equipo técnico solo si la liga usa Coach o
     // quien mira es Pivot (Victor, 2026-12-09).
-    final hayInactivxs = personas.any((x) => x.grupo == 'Inactivxs' && repo.pasaRoles(x));
+    final hayInactivxs = personas.any((x) => x.grupo == 'Inactivxs');
     return [
       for (final e in _equiposLiga(personas))
         (clave: e, titulo: e, logo: '${_tiers[e]?['logo'] ?? ''}', icono: _iconoTitulo(e), equipo: true),
@@ -747,22 +884,35 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         (clave: _vCoaches, titulo: _tituloVista(_vCoaches), logo: '', icono: _iconoTitulo(_vCoaches), equipo: false),
       (clave: _vPivots, titulo: _tituloVista(_vPivots), logo: '', icono: _iconoTitulo(_vPivots), equipo: false),
       (clave: _vPersonal, titulo: _tituloVista(_vPersonal), logo: '', icono: _iconoTitulo(_vPersonal), equipo: false),
+      (clave: _vAjustes, titulo: _tituloVista(_vAjustes), logo: '', icono: Icons.settings_rounded, equipo: false),
     ];
   }
 
-  /// Quiénes se ven en cada opción, con los filtros de roles puestos y tu
-  /// fila primero, igual que las secciones de antes (Victor, 2026-12-09).
+  /// Quiénes se ven en cada opción, con el filtro de su vista y tu fila
+  /// primero (Victor, 2026-12-09): roles en un equipo, áreas en Pivots y
+  /// funciones en Personal de liga.
   List<Integrante> _personasDeVista(String vista, List<Integrante> personas) {
     bool coincide(Integrante x) => switch (vista) {
       _vInactivxs => x.grupo == 'Inactivxs',
       _vCoaches => x.esCoach,
       _vPivots => x.esAdminMiembro,
       _vPersonal => x.personalLiga,
+      _vAjustes => false,
       // Equipo: quien está activx en esa categoría. Antes se agrupaba solo
       // por Quindes/Mirlxs; con más equipos, cada unx va al suyo.
       _ => !x.inactivx && x.categoria == vista,
     };
-    return personas.where((x) => coincide(x) && repo.pasaRoles(x)).toList()
+    bool pasa(Integrante x) => switch (vista) {
+      _vPivots =>
+        _filtroAreas.isEmpty ||
+            _areasPorPivot.isEmpty ||
+            _pivotsPrincipales.contains(x.username) ||
+            (_areasPorPivot[x.username]?.any(_filtroAreas.contains) ?? false),
+      _vPersonal => _filtroFunciones.isEmpty || x.roles.any(_filtroFunciones.contains),
+      _vInactivxs || _vCoaches || _vAjustes => true,
+      _ => repo.pasaRoles(x),
+    };
+    return personas.where((x) => coincide(x) && pasa(x)).toList()
       ..sort((a, b) {
         if (repo.esYo(a) != repo.esYo(b)) return repo.esYo(a) ? -1 : 1;
         return BuscadorEquipo.normalizar(a.nombreMostrar).compareTo(BuscadorEquipo.normalizar(b.nombreMostrar));
@@ -792,6 +942,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     _vCoaches => 'Equipo técnico',
     _vPivots => 'Pivots',
     _vPersonal => 'Personal de liga',
+    _vAjustes => 'Ajustes de la liga',
     _ => vista,
   };
 
@@ -818,7 +969,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     final n = porVista[vista]?.length ?? 0;
     final accion = _accionVista(vista);
     final equipos = [for (final o in opciones) if (o.equipo) o];
-    final grupos = [for (final o in opciones) if (!o.equipo) o];
+    final grupos = [for (final o in opciones) if (!o.equipo && o.clave != _vAjustes) o];
+    final ajustes = opciones.firstWhere((o) => o.clave == _vAjustes);
     Widget opcion(_OpcionVista o) => _opcionVista(o, elegido: o.clave == vista, cantidad: porVista[o.clave]?.length ?? 0);
     return Material(
       color: p.suave,
@@ -890,8 +1042,19 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final o in equipos) opcion(o),
+                  // Crear un equipo justo debajo del último, solo para Pivots
+                  // (Victor, 2026-12-09: antes era un botón flotante).
+                  if (_pivot)
+                    BotonCrear(
+                      texto: 'Crear nuevo equipo',
+                      alTocar: _crearEquipo,
+                    ),
                   if (equipos.isNotEmpty && grupos.isNotEmpty) const Divider(height: 1),
                   for (final o in grupos) opcion(o),
+                  // Ajustes de la liga, separado como los grupos (Victor,
+                  // 2026-12-09).
+                  const Divider(height: 1),
+                  opcion(ajustes),
                 ],
               ),
             ),
@@ -961,27 +1124,26 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     ),
   );
 
-  /// Elige una vista y cierra la lista. Personal de liga baja hasta el final,
-  /// como cuando se abría su sección (Victor, 2026-12-09).
+  /// Elige una vista y cierra la lista (Victor, 2026-12-09).
   void _elegirVista(String clave) {
     setState(() {
       _vista = clave;
       _selectorAbierto = false;
     });
-    if (clave == _vPersonal) {
-      // Espera a que la vista termine de entrar y baja hasta el final, para
-      // que el botón flotante no tape el párrafo (Victor, 2026-12-09).
-      Future<void>.delayed(Movimiento.largo, () {
-        if (!mounted || !_scroll.hasClients) return;
-        _scroll.animateTo(_scroll.position.maxScrollExtent, duration: Movimiento.medio, curve: Movimiento.curva);
-      });
-    }
+  }
+
+  /// Crear un equipo desde el selector (Victor, 2026-12-09: reemplaza al FAB).
+  Future<void> _crearEquipo() async {
+    setState(() => _selectorAbierto = false);
+    await SubAjustes.abrir(context, NuevoEquipoScreen(sesion: repo.sesion));
+    _cargarTiers();
+    repo.cargar(forzar: true);
   }
 
   /// Acción del engranaje de la tarjeta, si esa vista tiene una pantalla de
-  /// gestión (Victor, 2026-12-09). Personal se gestiona adentro.
+  /// gestión (Victor, 2026-12-09). Personal y Ajustes se gestionan adentro.
   VoidCallback? _accionVista(String vista) {
-    if (vista == _vPersonal) return null;
+    if (vista == _vPersonal || vista == _vAjustes) return null;
     if (vista == _vInactivxs) return _pivot ? () => _entrar('Inactivxs') : null;
     if (vista == _vCoaches) return FuncionesLiga.usaCoach(repo.sesion) || _pivot ? () => _entrar('Coaches') : null;
     if (vista == _vPivots) return () => _entrar('Pivots');
@@ -1073,105 +1235,21 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     } catch (_) {}
   }
 
-  /// Encabezado del acordeón: tarjeta con nombre, cantidad y flecha.
-  /// Tocar la abierta no hace nada (siempre queda una abierta).
-  Widget _seccion(PivotPaleta p, String titulo, int n, {required bool abierta}) {
-    const dur = Duration(milliseconds: 300);
-    return SliverPersistentHeader(
-      pinned: true,
-      delegate: _Encabezado(
-        Container(
-          color: p.fondo,
-          padding: const EdgeInsets.fromLTRB(12, 5, 12, 5),
-          child: AnimatedContainer(
-            duration: dur,
-            curve: Curves.easeInOutCubic,
-            decoration: BoxDecoration(
-              color: abierta ? p.tarjeta : p.fondo,
-              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-              border: Border.all(color: abierta ? p.tarjeta : p.suave),
-            ),
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                // Abierta: tocar de nuevo lleva al equipo o a los ajustes de
-                // coaches (Victor, 2026-11-22).
-                onTap: () {
-                  if (!abierta) {
-                    setState(() => _abierto = titulo);
-                  } else if (titulo == _kLiga) {
-                    // Abierto: el título lleva a Ajustes de la liga (Pivots) o lo cierra.
-                    if (_pivot) {
-                      _abrirAtajo(PestanaLiga.miLiga);
-                    } else {
-                      setState(() => _abierto = null);
-                    }
-                  } else if (_seEntra(titulo)) {
-                    _entrar(titulo);
-                  }
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Row(
-                    children: [
-                      // Logo del equipo junto al título, si tiene (Victor, 2026-12-06).
-                      if ('${_tiers[titulo]?['logo'] ?? ''}'.isNotEmpty) ...[
-                        LogoEquipo(nombre: titulo, url: _tiers[titulo]!['logo'] as String?, tamano: 26),
-                        const SizedBox(width: 10),
-                      ] else ...[
-                        // Un ícono por título cuando no hay logo (Victor, 2026-12-06).
-                        Icon(_iconoTitulo(titulo), size: 22, color: abierta ? p.marcaTexto : p.textoSecundario),
-                        const SizedBox(width: 10),
-                      ],
-                      AnimatedDefaultTextStyle(
-                        duration: dur,
-                        style: Theme.of(context).textTheme.titleMedium!
-                            .copyWith(fontSize: 16, fontWeight: FontWeight.w800, color: abierta ? p.texto : p.textoSecundario),
-                        child: Text(_label(titulo)),
-                      ),
-                      if (titulo != _kLiga) ...[const SizedBox(width: 8)],
-                      if (titulo != _kLiga)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-                          decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.chip)),
-                          child: Text(
-                            '$n',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.sobreSuave),
-                          ),
-                        ),
-                      const Spacer(),
-                      // Abierta y se puede entrar: flecha hacia el costado.
-                      AnimatedSwitcher(
-                        duration: dur,
-                        transitionBuilder: (c, a) => FadeTransition(
-                          opacity: a,
-                          child: RotationTransition(turns: Tween(begin: 0.75, end: 1.0).animate(a), child: c),
-                        ),
-                        // Abierta: ícono de la acción (gestionar, archivadas o ver).
-                        child: Icon(
-                          abierta && (_seEntra(titulo) || (titulo == _kLiga && _pivot))
-                              ? _iconoEntrar(titulo)
-                              : (abierta ? Icons.expand_less_rounded : Icons.expand_more_rounded),
-                          key: ValueKey('${abierta && (_seEntra(titulo) || (titulo == _kLiga && _pivot))}-$abierta'),
-                          color: abierta && (_seEntra(titulo) || (titulo == _kLiga && _pivot)) ? p.marcaTexto : p.textoSecundario,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        alto: 58,
-      ),
-    );
+  /// Áreas de cada Pivot, para filtrar la vista Pivots (Victor, 2026-12-09).
+  /// La misma lista que usa Pivots y permisos (Victor, 2026-12-09).
+  Future<void> _cargarAreasPivots() async {
+    try {
+      final (pivots, _) = await PivotsRepo(repo.sesion).listar();
+      if (!mounted) return;
+      setState(() {
+        _areasPorPivot = {for (final p in pivots) p.username: p.areas};
+        _pivotsPrincipales = {for (final p in pivots) if (p.principal) p.username};
+      });
+    } catch (_) {}
   }
 
   /// Ícono junto al título de cada sección (Victor, 2026-12-06).
   IconData _iconoTitulo(String titulo) => switch (titulo) {
-    _kLiga => Symbols.info_rounded,
     _vInactivxs || 'Inactivxs' => Symbols.bedtime_rounded,
     _vCoaches || 'Coaches' => Symbols.badge_rounded,
     _vPivots || 'Pivots' => Symbols.shield_person_rounded,
@@ -1179,10 +1257,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     _vPersonal || 'Personal' => Symbols.id_card_rounded,
     _ => Symbols.groups_rounded,
   };
-
-  /// Ícono para entrar a cada sección, en lugar del filtro (Victor, 2026-12-05).
-  // Una tuerca igual al resto de la app (Victor, 2026-12-08).
-  IconData _iconoEntrar(String titulo) => Icons.settings;
 
   Widget _encabezado(PivotPaleta p, String titulo, int n) {
     final contenido = Container(
@@ -1216,29 +1290,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       emergencia: !kIsWeb && repo.esAdmin && x.presenteHoy && !repo.esYo(x) ? () => EmergenciaScreen.abrir(context, repo, x) : null,
       archivar: repo.esAdmin && x.inactivx && !repo.esYo(x) ? () => _archivar(x) : null,
       whatsapp: whatsapp == null ? null : () => abrirEnlace(context, whatsapp),
-    );
-  }
-
-  /// Fila de filtros activos, cada uno con su ✕ (web: badge del botón Filtros).
-  Widget _filtrosActivos(PivotPaleta p) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 6,
-        children: [for (final r in repo.filtroRoles) InputChip(label: Text(nombreRol(r)), onDeleted: () => repo.alternarRol(r), onPressed: _abrirFiltros)],
-      ),
-    );
-  }
-
-  void _abrirFiltros() {
-    _focoBusqueda.unfocus();
-    showModalBottomSheet<void>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (_) => _HojaFiltros(repo: repo),
     );
   }
 
@@ -1371,8 +1422,115 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     );
   }
 
-  /// Resultados agrupados (Victor, 2026-12-03): Cumpleaños, Personas,
-  /// Canales y Accesos, cada grupo con su encabezado.
+  /// Reglas de la liga para el buscador global (Victor, 2026-12-09). El id es
+  /// el de la tarjeta de `ReglasLigaScreen`.
+  static const _entradasReglas = <EntradaAjuste>[
+    EntradaAjuste('cuota', 'Cuota mensual, fecha límite y recargo', 'Reglas de la liga', 'pagar mensualidad vence vencimiento fecha límite recargo multa mora gracia atraso'),
+    EntradaAjuste('clases', 'Clases sueltas y reservas', 'Reglas de la liga', 'reservar clases sueltas cierre sin aprobar cupón cancelar'),
+    EntradaAjuste('premios', 'Recompensas por pagar a tiempo', 'Reglas de la liga', 'premio recompensa punto extra clase gratis saldo a favor racha pronto pago'),
+    EntradaAjuste('puntos', 'Puntos por asistencia', 'Reglas de la liga', 'puntos a tiempo tarde asistencia'),
+    EntradaAjuste('equipos', 'Cómo se sube o baja de equipo', 'Reglas de la liga', 'equipos ascenso descenso subir bajar requisitos gracia'),
+    EntradaAjuste('ausencias', 'Ausencias, estados y excepciones', 'Reglas de la liga', 'ausencia estado lesión viaje enfermedad excepción no paga mes'),
+    EntradaAjuste('deuda', 'Si alguien debe', 'Reglas de la liga', 'deuda debe bloqueo aviso pagar comprobante'),
+    EntradaAjuste('sinCobro', 'Meses y periodos sin cobro', 'Reglas de la liga', 'sin cobro gratis vacaciones descuento periodo fechas cuota'),
+    EntradaAjuste('cupon', 'Clase gratis de bienvenida', 'Reglas de la liga', 'cupón primera clase gratis nueva persona cancelar'),
+    EntradaAjuste('racha', 'Racha de asistencia', 'Reglas de la liga', 'racha asistencias seguidas puntos extra'),
+    EntradaAjuste('tolerancia', 'Llegadas tarde', 'Reglas de la liga', 'tarde minutos tolerancia llegar atraso'),
+    EntradaAjuste('rectificaciones', 'Corregir una asistencia', 'Reglas de la liga', 'rectificación corregir asistencia mal tomada días revisar'),
+    EntradaAjuste('minimo', 'Pocas personas en un evento', 'Reglas de la liga', 'cancelar mínimo personas evento'),
+    EntradaAjuste('privacidad', 'Quién ve los puntos de otras personas', 'Reglas de la liga', 'ranking puntos privacidad ocultar ver'),
+    EntradaAjuste('tecnico', 'Equipo técnico y entrenamientos', 'Reglas de la liga', 'coach entrenador equipo técnico pago entrenamientos'),
+    EntradaAjuste('cuentas', 'Cuentas de la liga y transparencia', 'Reglas de la liga', 'cuentas finanzas transparencia movimientos cierre año'),
+  ];
+
+  /// Entradas del buscador para las filas de Ajustes de la liga (Victor,
+  /// 2026-12-09): reutiliza `EntradaAjuste` y `buscarAjustes`.
+  List<EntradaAjuste> get _entradasAjustesLiga => [
+    const EntradaAjuste('comunidad', 'Comunidad', 'Ajustes de la liga', 'grupos redes canales whatsapp signal telegram instagram correo enlaces avisos'),
+    const EntradaAjuste('inventario', 'Inventario', 'Ajustes de la liga', 'equipamiento préstamos patines protecciones material tallas'),
+    if (_conFinanzas)
+      const EntradaAjuste('tesoreria', 'Finanzas', 'Ajustes de la liga', 'dinero cuentas caja banco saldo plata cuotas cobros movimientos'),
+    const EntradaAjuste('reglas', 'Reglas', 'Ajustes de la liga', 'cuota puntos equipos premios ausencias reglas de la liga'),
+    if (_pivot) ...entradasLiga.where((e) => const {'salud', 'pais', 'zona', 'moneda'}.contains(e.id)),
+  ];
+
+  static IconData _iconoAjuste(String id) => switch (id) {
+    'comunidad' => Symbols.forum_rounded,
+    'inventario' => Symbols.inventory_2_rounded,
+    'tesoreria' || 'finanzas' => Symbols.account_balance_wallet_rounded,
+    'reglas' => Icons.rule_rounded,
+    'salud' => Icons.health_and_safety_outlined,
+    'pais' => Icons.flag_outlined,
+    'zona' => Icons.schedule_rounded,
+    'moneda' => Icons.payments_outlined,
+    _ => Icons.tune_rounded,
+  };
+
+  /// Reglas que coinciden: las de la liga y las de cada equipo (Victor,
+  /// 2026-12-09). Al tocar una se abre Reglas de la liga con `resaltar`.
+  List<_ResultadoRegla> _buscarReglas(String q) {
+    final n = BuscadorEquipo.normalizar(q);
+    if (n.isEmpty) return const [];
+    final palabras = n.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    bool coincide(String t) {
+      final x = BuscadorEquipo.normalizar(t);
+      return palabras.every(x.contains);
+    }
+
+    final res = <_ResultadoRegla>[
+      for (final e in buscarAjustes(
+        q,
+        entradas: [
+          for (final e in _entradasReglas)
+            if (_pivot || !const {'cupon', 'minimo', 'tecnico', 'cuentas'}.contains(e.id)) e,
+        ],
+      ))
+        (clave: e.id, titulo: e.titulo, ruta: 'Reglas de la liga', equipo: null),
+    ];
+    if (_tiers.isNotEmpty && _pivot) {
+      final deEquipos = ReglasDeEquipo.entradasBusqueda(
+        [for (final t in _tiers.values) t],
+        ConfigLiga.de(repo.sesion),
+        conFinanzas: _conFinanzas,
+      );
+      for (final e in deEquipos) {
+        if (!coincide('${e.equipo} ${e.titulo} ${e.texto}')) continue;
+        res.add((clave: e.clave, titulo: e.titulo, ruta: 'Reglas de ${e.equipo}', equipo: e.equipo));
+      }
+    }
+    return res;
+  }
+
+  void _abrirRegla(_ResultadoRegla r) {
+    _focoBusqueda.unfocus();
+    SubAjustes.abrir<void>(context, ReglasLigaScreen(sesion: repo.sesion, equipo: r.equipo, resaltar: r.clave));
+  }
+
+  void _abrirAjusteLiga(EntradaAjuste e) {
+    _focoBusqueda.unfocus();
+    final s = repo.sesion;
+    switch (e.id) {
+      case 'comunidad':
+        _abrirAtajo(PestanaLiga.redes);
+      case 'inventario':
+        _abrirAtajo(PestanaLiga.inventario);
+      case 'tesoreria' || 'finanzas':
+        _abrirAtajo(PestanaLiga.finanzas);
+      case 'reglas':
+        SubAjustes.abrir<void>(context, ReglasLigaScreen(sesion: s));
+      case 'salud':
+        SubAjustes.abrir<void>(context, SaludLigaScreen(config: ConfigLiga.de(s)));
+      case 'pais':
+        unawaited(_editarPais(ConfigLiga.de(s)));
+      case 'zona':
+        elegirZonaLiga(context, ConfigLiga.de(s));
+      case 'moneda':
+        elegirMonedaLiga(context, ConfigLiga.de(s));
+    }
+  }
+
+  /// Resultados agrupados (Victor, 2026-12-03): Cumpleaños, Personas, Reglas,
+  /// Ajustes, Canales y Accesos, cada grupo con su encabezado.
   Widget _resultados(BuildContext context, PivotPaleta p, List<Integrante> personas) {
     final hoy = Fechas.hoy();
     final s = repo.sesion;
@@ -1386,7 +1544,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       yo: s.nombre,
       hoy: hoy,
     );
-    if (res.vacio) {
+    final reglas = _buscarReglas(_busqueda.text);
+    final ajustes = buscarAjustes(_busqueda.text, entradas: _entradasAjustesLiga);
+    if (res.vacio && reglas.isEmpty && ajustes.isEmpty) {
       return ListView(
         key: const ValueKey('sin-resultados'),
         // La barra de vidrio está encima del cuerpo: el texto empieza debajo de ella (QA 2026-11-18).
@@ -1417,6 +1577,32 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       if (res.personas.isNotEmpty) ...[
         _tituloGrupo(p, res.conWhatsapp ? 'Personas con WhatsApp' : 'Personas', res.personas.length),
         for (final r in res.personas) _fila(context, r.persona, hoy, motivos: r.motivos, whatsapp: res.conWhatsapp ? BuscadorLiga.whatsapp(r.persona) : null),
+      ],
+      if (reglas.isNotEmpty) ...[
+        _tituloGrupo(p, 'Reglas', reglas.length),
+        for (final r in reglas)
+          ListTile(
+            key: ValueKey('regla-${r.equipo ?? 'liga'}-${r.clave}-${r.titulo}'),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+            leading: Icon(Icons.rule_rounded, color: p.marcaTexto),
+            title: Text(r.titulo, style: TextStyle(fontWeight: FontWeight.w700, color: p.texto)),
+            subtitle: Text(r.ruta, style: TextStyle(color: p.textoSecundario)),
+            trailing: Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+            onTap: () => _abrirRegla(r),
+          ),
+      ],
+      if (ajustes.isNotEmpty) ...[
+        _tituloGrupo(p, 'Ajustes', ajustes.length),
+        for (final e in ajustes)
+          ListTile(
+            key: ValueKey('ajuste-${e.id}-${e.titulo}'),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+            leading: Icon(_iconoAjuste(e.id), color: p.marcaTexto),
+            title: Text(e.titulo, style: TextStyle(fontWeight: FontWeight.w700, color: p.texto)),
+            subtitle: Text(e.ruta, style: TextStyle(color: p.textoSecundario)),
+            trailing: Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+            onTap: () => _abrirAjusteLiga(e),
+          ),
       ],
       if (res.canales.isNotEmpty) ...[
         _tituloGrupo(p, 'Canales', res.canales.length),
@@ -1469,13 +1655,18 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
 
 /// Una opción del selector de Liga (Victor, 2026-12-09): un equipo de la
 /// liga o uno de los grupos de siempre (Sin actividad, Equipo técnico,
-/// Pivots, Personal de liga).
+/// Pivots, Personal de liga) o Ajustes de la liga.
 typedef _OpcionVista = ({String clave, String titulo, String logo, IconData icono, bool equipo});
 
+/// Una regla encontrada por el buscador de Liga (Victor, 2026-12-09):
+/// `equipo` null = regla de la liga.
+typedef _ResultadoRegla = ({String clave, String titulo, String ruta, String? equipo});
+
 class _Encabezado extends SliverPersistentHeaderDelegate {
-  _Encabezado(this.hijo, {this.alto = 42});
+  _Encabezado(this.hijo);
   final Widget hijo;
-  final double alto;
+
+  static const alto = 42.0;
 
   @override
   double get minExtent => alto;
@@ -1719,64 +1910,94 @@ class _PlegableState extends State<_Plegable> with SingleTickerProviderStateMixi
   }
 }
 
-/// Filtros de Equipo: período de los stats (mes o histórico) y roles.
-class _HojaFiltros extends StatelessWidget {
-  const _HojaFiltros({required this.repo});
-  final EquipoRepo repo;
+/// Filtros de la vista (Victor, 2026-12-09): roles en un equipo, áreas en
+/// Pivots y funciones en Personal de liga. Es una hoja de opciones, sin
+/// teclado.
+class _HojaFiltros extends StatefulWidget {
+  const _HojaFiltros({
+    required this.titulo,
+    required this.opciones,
+    required this.seleccionadas,
+    required this.alAlternar,
+    required this.alLimpiar,
+  });
+  final String titulo;
+  final List<(String, String)> opciones;
+  final Set<String> seleccionadas;
+  final void Function(String clave) alAlternar;
+  final VoidCallback alLimpiar;
+
+  @override
+  State<_HojaFiltros> createState() => _HojaFiltrosState();
+}
+
+class _HojaFiltrosState extends State<_HojaFiltros> {
+  late final Set<String> _sel = {...widget.seleccionadas};
 
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
-    Widget titulo(String t) => Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-      child: Text(
-        t,
-        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: p.textoSecundario),
-      ),
-    );
-    return ListenableBuilder(
-      listenable: repo,
-      builder: (context, _) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  Text('Filtros', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                  const Spacer(),
-                  AnimatedOpacity(
-                    opacity: repo.hayFiltros ? 1 : 0,
-                    duration: Movimiento.corto,
-                    child: TextButton(onPressed: repo.hayFiltros ? repo.limpiarFiltros : null, child: const Text('Limpiar')),
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Text('Filtros', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                const Spacer(),
+                AnimatedOpacity(
+                  opacity: _sel.isEmpty ? 0 : 1,
+                  duration: Movimiento.corto,
+                  child: TextButton(
+                    onPressed: _sel.isEmpty
+                        ? null
+                        : () {
+                            setState(_sel.clear);
+                            widget.alLimpiar();
+                          },
+                    child: const Text('Limpiar'),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            titulo('Roles'),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  for (final r in repo.rolesCatalogo)
-                    FilterChip(label: Text(nombreRol(r)), selected: repo.filtroRoles.contains(r), onSelected: (_) => repo.alternarRol(r)),
-                ],
-              ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+            child: Text(
+              widget.titulo,
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: p.textoSecundario),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-              child: FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Listo'),
-              ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final (clave, etiqueta) in widget.opciones)
+                  FilterChip(
+                    label: Text(etiqueta),
+                    selected: _sel.contains(clave),
+                    onSelected: (_) {
+                      setState(() => _sel.contains(clave) ? _sel.remove(clave) : _sel.add(clave));
+                      widget.alAlternar(clave);
+                    },
+                  ),
+              ],
             ),
-          ],
-        ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+            child: FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Listo'),
+            ),
+          ),
+        ],
       ),
     );
   }

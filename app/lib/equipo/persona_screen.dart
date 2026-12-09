@@ -184,7 +184,6 @@ class _FichaState extends State<_Ficha> {
               const SizedBox(height: 18),
               _acciones(context, pal, yo),
               if (p.roles.isNotEmpty) ...[
-                _tituloSeccion(pal, 'ROLES'),
                 SizedBox(
                   height: 44,
                   child: ListView.separated(
@@ -209,7 +208,6 @@ class _FichaState extends State<_Ficha> {
               // viven en Progreso › Resumen («Yo» y «La liga»). La ficha queda
               // para los datos de la persona y lo que se gestiona desde acá.
               GrupoAjustes(
-                titulo: 'EN EL EQUIPO',
                 filas: [
                   if (p.fechaIngreso != null)
                     // "En la liga": la persona puede cambiar de equipo (Victor, 2026-11-17).
@@ -235,20 +233,12 @@ class _FichaState extends State<_Ficha> {
               // Siempre abierto y visible para cualquier persona; los controles
               // solo se pueden tocar si quien mira es Pivot (Victor, 2026-12-09).
               KeyedSubtree(key: _kPivot, child: _FuncionesPivot(repo: repo, p: p)),
-              // A quién preguntar: una tarjeta por cada Pivot de la liga, con sus
-              // áreas y cómo escribirle (Victor, 2026-12-09).
-              _ContactoPivots(repo: repo),
             ],
           ),
         ),
       ),
     );
   }
-
-  Widget _tituloSeccion(PivotPaleta pal, String t) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-    child: Text(t, style: PivotEstilos.tituloSeccion(pal)),
-  );
 
   Widget _acciones(BuildContext context, PivotPaleta pal, bool yo) {
     final canal = ConfigLiga.de(repo.sesion);
@@ -809,6 +799,23 @@ class _AdministracionState extends State<_Administracion> {
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: puede ? () => SubAjustes.abrir<void>(context, _ExternasScreen(repo: widget.repo, p: widget.p)) : null,
                 ),
+                // Consultas o dudas (Victor, 2026-12-09): siempre activo, para
+                // cualquier persona; abre la lista de Pivots con sus áreas.
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, bottom: 4),
+                  child: Material(
+                    color: pal.suave,
+                    borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      leading: Icon(Icons.help_outline_rounded, color: pal.marcaTexto),
+                      title: const Text('¿Consultas o dudas?', style: TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: const Text('Si crees que algo está mal o necesitas ayuda con algún ajuste, contacta al Pivot que corresponda.'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => _abrirConsultas(context, repo),
+                    ),
+                  ),
+                ),
                 // Clase gratis de bienvenida (web "Cupones", Victor 2026-11-14).
                 if (!pagaPorMes)
                   SwitchListTile(
@@ -1111,21 +1118,8 @@ class _FuncionesPivot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pal = context.pivot;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const EncabezadoSeccion(titulo: 'Funciones de Pivot', arriba: 0),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-          child: Text(
-            'Equipo, estado, pagos, permisos y más',
-            style: TextStyle(fontSize: 12.5, color: pal.textoSecundario),
-          ),
-        ),
-        _Administracion(repo: repo, p: p, soloVer: !repo.esAdmin),
-      ],
-    );
+    // Sin título ni subtítulo (Victor, 2026-12-09): la ficha ya se entiende.
+    return _Administracion(repo: repo, p: p, soloVer: !repo.esAdmin);
   }
 }
 
@@ -1133,9 +1127,41 @@ class _FuncionesPivot extends StatelessWidget {
 /// con lo que gestiona y cómo escribirle. Los Pivots salen de
 /// `PivotsRepo.listar()`, la misma consulta de `PivotsScreen` (no hay otra); el
 /// teléfono y el correo, de su ficha en la lista de equipo que ya está cargada.
+/// Lista de Pivots para preguntar, en una hoja (Victor, 2026-12-09). Solo
+/// opciones: no se escribe nada.
+void _abrirConsultas(BuildContext context, EquipoRepo repo) {
+  final p = context.pivot;
+  showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (c) => SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('¿Consultas o dudas?', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            Text('Escríbele al Pivot que tenga el área que necesitas.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+            const SizedBox(height: 12),
+            Flexible(child: SingleChildScrollView(child: _ContactoPivots(repo: repo, enHoja: true))),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 class _ContactoPivots extends StatefulWidget {
-  const _ContactoPivots({required this.repo});
+  const _ContactoPivots({required this.repo, this.enHoja = false});
   final EquipoRepo repo;
+
+  /// Dentro de la hoja de consultas: sin el título ni el texto de arriba.
+  final bool enHoja;
 
   @override
   State<_ContactoPivots> createState() => _ContactoPivotsState();
@@ -1187,14 +1213,16 @@ class _ContactoPivotsState extends State<_ContactoPivots> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const EncabezadoSeccion(titulo: 'A quién preguntar', arriba: 22),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-          child: Text(
-            'Quienes gestionan la liga, con lo que puede resolver cada persona. Escríbele a la que tenga el área que necesitas.',
-            style: TextStyle(fontSize: 12.5, height: 1.3, color: pal.textoSecundario),
+        if (!widget.enHoja) ...[
+          const EncabezadoSeccion(titulo: 'A quién preguntar', arriba: 22),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+            child: Text(
+              'Quienes gestionan la liga, con lo que puede resolver cada persona. Escríbele a la que tenga el área que necesitas.',
+              style: TextStyle(fontSize: 12.5, height: 1.3, color: pal.textoSecundario),
+            ),
           ),
-        ),
+        ],
         if (otros == null)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),

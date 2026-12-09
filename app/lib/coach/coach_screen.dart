@@ -2922,7 +2922,7 @@ class _PruebasCoachState extends State<_PruebasCoach> {
                 ],
               ),
             ),
-            BotonCrear(texto: 'Crear una prueba', alTocar: _editar),
+            BotonCrear(texto: 'Crear una prueba', alTocar: _editar, rojo: true),
           ],
         ],
       );

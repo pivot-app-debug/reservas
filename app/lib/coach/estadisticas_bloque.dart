@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../ajustes/componentes.dart' show SubAjustes;
-import '../core/encabezado_seccion.dart';
 import '../core/movimiento.dart';
 import '../core/tema.dart';
 import '../equipo/equipo_modelos.dart';
@@ -88,7 +87,8 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const EncabezadoSeccion(titulo: 'Estadísticas', arriba: 0),
+        // Sin título (Victor, 2026-12-09): el bloque se explica solo con el
+        // selector Yo / La liga.
         Material(
           color: pal.tarjeta,
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),

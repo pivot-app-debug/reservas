@@ -13,6 +13,8 @@ import 'package:share_plus/share_plus.dart';
 import 'cobro_equipo_screen.dart' show modosCobro, CobroEquipoScreen, textoCobroEquipo;
 import '../equipo/inventario_modelos.dart';
 import '../equipo/inventario_screen.dart';
+import '../equipo/equipo_repo.dart';
+import '../equipo/buscador_equipo.dart';
 import '../ajustes/componentes.dart' show SubAjustes;
 
 import '../core/encabezado_seccion.dart' show IconoRecuadro;
@@ -3660,74 +3662,247 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
     );
   }
 
-  List<Widget> _contenido(PivotPaleta p) => [
-    Container(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 14),
-      decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.grande)),
-      child: Column(
-        children: [
-          const IconoRecuadro(icono: Icons.badge_outlined, seccion: 'organizacion'),
-          const SizedBox(height: 14),
-          Text(
-            widget.embebido && !widget.conMiembros ? 'Todavía no hay personal de liga' : 'Enlace de invitación',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.texto),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            widget.embebido && !widget.conMiembros
-                ? 'Personas que acompañan a la liga sin jugar ni pagar cuota. Quien se registra con este enlace entra directo como Personal de liga y elige su función.'
-                : 'Quien se registra con este enlace entra directo como Personal de liga y elige su función.',
-            textAlign: TextAlign.center,
-            style: TextStyle(height: 1.4, color: p.textoSecundario),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: () => SharePlus.instance.share(ShareParams(text: 'Únete a la liga en Pivot como Personal de liga: $_enlace')),
-                  icon: const Icon(Icons.share_rounded),
-                  label: const Text('Compartir'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () async {
-                    await Clipboard.setData(ClipboardData(text: _enlace));
-                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enlace copiado')));
-                  },
-                  icon: const Icon(Icons.copy_rounded),
-                  label: const Text('Copiar'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          TextButton.icon(onPressed: _nuevo, icon: const Icon(Icons.refresh_rounded), label: const Text('Crear un enlace nuevo')),
-        ],
-      ),
-    ),
-    const SizedBox(height: 10),
-    const BannerAyuda(clave: 'ayuda_equipo_de_la_liga', 
-      titulo: '¿Quién es Personal de liga?',
-      texto: 'Personas que acompañan a la liga sin ser jugadores en algún equipo de la liga.',
-      pasos: [
+  /// Abre la subsección para sumar a alguien que ya está en la liga (Victor,
+  /// 2026-12-09: antes había que abrir su perfil y luego Funciones de Pivot).
+  Future<void> _invitar() async {
+    await SubAjustes.abrir<void>(context, _InvitarPersonalScreen(sesion: widget.sesion));
+    if (mounted) setState(() {});
+  }
+
+  /// Qué es y para qué sirve, adentro de la tarjeta de vacío (Victor,
+  /// 2026-12-09).
+  Widget _explicacion(PivotPaleta p) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (final (icono, texto) in const [
         (Icons.money_off_rounded, 'No paga cuota mensual ni por clase.'),
         (Icons.groups_outlined, 'No está en ningún equipo ni en los cambios de equipo.'),
         (Icons.event_available_outlined, 'Puede confirmar su asistencia a los entrenamientos.'),
         (Icons.sports_rounded, 'Si elige Bench o Coach, pide sumarse al equipo técnico.'),
         (Icons.attach_money, 'Si gana puntos o recibe fondos de viaje se define en Reglas de la liga.'),
-      ],
-    ),
-    const SizedBox(height: 8),
-    Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Text(
-        'Para pasar a alguien que ya está en la liga, abre su perfil y luego Funciones de Pivot.',
-        style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario),
+      ])
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icono, size: 17, color: p.marcaTexto),
+              const SizedBox(width: 8),
+              Expanded(child: Text(texto, style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario))),
+            ],
+          ),
+        ),
+    ],
+  );
+
+  List<Widget> _contenido(PivotPaleta p) {
+    final vacio = widget.embebido && !widget.conMiembros;
+    return [
+      Container(
+        padding: const EdgeInsets.fromLTRB(20, 22, 20, 14),
+        decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.grande)),
+        child: Column(
+          children: [
+            const IconoRecuadro(icono: Icons.badge_outlined, seccion: 'organizacion'),
+            const SizedBox(height: 14),
+            Text(
+              vacio ? 'Todavía no hay personal de liga' : 'Enlace de invitación',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.texto),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              vacio
+                  ? 'Personas que acompañan a la liga sin jugar ni pagar cuota: equipo técnico, NSO, SO y otras funciones. Entran con su enlace, eligen su función y pueden confirmar asistencia.'
+                  : 'Quien se registra con este enlace entra directo como Personal de liga y elige su función.',
+              textAlign: TextAlign.center,
+              style: TextStyle(height: 1.4, color: p.textoSecundario),
+            ),
+            if (vacio) ...[const SizedBox(height: 10), _explicacion(p)],
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: () => SharePlus.instance.share(ShareParams(text: 'Únete a la liga en Pivot como Personal de liga: $_enlace')),
+                    icon: const Icon(Icons.share_rounded),
+                    label: const Text('Compartir'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      await Clipboard.setData(ClipboardData(text: _enlace));
+                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enlace copiado')));
+                    },
+                    icon: const Icon(Icons.copy_rounded),
+                    label: const Text('Copiar'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _invitar,
+                icon: const Icon(Icons.person_add_alt_1_rounded),
+                label: const Text('Invitar a alguien de la liga'),
+              ),
+            ),
+            const SizedBox(height: 2),
+            TextButton.icon(onPressed: _nuevo, icon: const Icon(Icons.refresh_rounded), label: const Text('Crear un enlace nuevo')),
+          ],
+        ),
       ),
-    ),
-  ];
+      if (!vacio) ...[
+        const SizedBox(height: 10),
+        const BannerAyuda(
+          clave: 'ayuda_equipo_de_la_liga',
+          titulo: '¿Quién es Personal de liga?',
+          texto: 'Personas que acompañan a la liga sin ser jugadores en algún equipo de la liga.',
+          pasos: [
+            (Icons.money_off_rounded, 'No paga cuota mensual ni por clase.'),
+            (Icons.groups_outlined, 'No está en ningún equipo ni en los cambios de equipo.'),
+            (Icons.event_available_outlined, 'Puede confirmar su asistencia a los entrenamientos.'),
+            (Icons.sports_rounded, 'Si elige Bench o Coach, pide sumarse al equipo técnico.'),
+            (Icons.attach_money, 'Si gana puntos o recibe fondos de viaje se define en Reglas de la liga.'),
+          ],
+        ),
+      ],
+    ];
+  }
+}
+
+/// Invitar a Personal de liga a alguien que ya está en la liga (Victor,
+/// 2026-12-09): buscador con las personas de la liga y un toque para sumar o
+/// quitar. Usa `EquipoRepo.cambiarPersonalLiga` (`adminPersonalLiga`).
+class _InvitarPersonalScreen extends StatefulWidget {
+  const _InvitarPersonalScreen({required this.sesion});
+  final Sesion sesion;
+
+  @override
+  State<_InvitarPersonalScreen> createState() => _InvitarPersonalScreenState();
+}
+
+class _InvitarPersonalScreenState extends State<_InvitarPersonalScreen> {
+  final _busqueda = TextEditingController();
+  final _foco = FocusNode();
+  String _q = '';
+  String? _cambiando;
+
+  EquipoRepo get _repo => EquipoRepo.de(widget.sesion);
+
+  @override
+  void initState() {
+    super.initState();
+    _repo.cargar();
+  }
+
+  @override
+  void dispose() {
+    _busqueda.dispose();
+    _foco.dispose();
+    super.dispose();
+  }
+
+  Future<void> _cambiar(Integrante x) async {
+    if (_cambiando != null) return;
+    setState(() => _cambiando = x.username);
+    try {
+      await _repo.cambiarPersonalLiga(x, !x.personalLiga);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _cambiando = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Invitar a alguien de la liga')),
+      body: ListenableBuilder(
+        listenable: _repo,
+        builder: (context, _) {
+          final personas = _repo.personas;
+          if (personas == null) return const Esqueleto(forma: FormaEsqueleto.lista);
+          final q = BuscadorEquipo.normalizar(_q);
+          final gente = [
+            for (final x in personas)
+              if (q.isEmpty || BuscadorEquipo.normalizar(x.nombreMostrar).contains(q) || BuscadorEquipo.normalizar(x.username).contains(q)) x,
+          ]..sort((a, b) {
+            if (a.personalLiga != b.personalLiga) return a.personalLiga ? -1 : 1;
+            return BuscadorEquipo.normalizar(a.nombreMostrar).compareTo(BuscadorEquipo.normalizar(b.nombreMostrar));
+          });
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Text(
+                  'Suma a alguien que ya está en la liga. Pasa a Personal de liga: sin cuota ni puntos.',
+                  style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: TextField(
+                  controller: _busqueda,
+                  focusNode: _foco,
+                  autofocus: true,
+                  onChanged: (v) => setState(() => _q = v),
+                  decoration: InputDecoration(
+                    hintText: 'Buscar por nombre o usuario',
+                    isDense: true,
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: _q.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Borrar texto',
+                            icon: const Icon(Icons.close_rounded),
+                            onPressed: () {
+                              _busqueda.clear();
+                              setState(() => _q = '');
+                            },
+                          ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  children: [
+                    for (final x in gente)
+                      ListTile(
+                        leading: AvatarPersona(nombre: x.nombreMostrar, foto: x.foto, tamano: 40),
+                        title: Text(x.nombreMostrar, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        subtitle: Text(x.personalLiga ? x.etiquetaPersonal : (x.roles.isEmpty ? '@${x.username}' : x.roles.map(nombreRol).join(' · '))),
+                        trailing: _cambiando == x.username
+                            ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+                            : Icon(
+                                x.personalLiga ? Icons.check_circle_rounded : Icons.add_circle_outline_rounded,
+                                color: x.personalLiga ? p.marcaTexto : p.textoSecundario,
+                              ),
+                        onTap: () => _cambiar(x),
+                      ),
+                    if (gente.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Text('No hay personas que coincidan con la búsqueda.', textAlign: TextAlign.center, style: TextStyle(color: p.textoSecundario)),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 }

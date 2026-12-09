@@ -27,11 +27,16 @@ import '../liga/perfil_liga.dart' show PerfilLigaScreen;
 /// quien gestiona reglas ve ejemplos de la liga; quien consulta, su caso solo
 /// si la regla le aplica, o «No te aplica» y por qué.
 class ReglasLigaScreen extends StatefulWidget {
-  const ReglasLigaScreen({super.key, required this.sesion, this.equipo});
+  const ReglasLigaScreen({super.key, required this.sesion, this.equipo, this.resaltar});
   final Sesion sesion;
 
   /// Abre con las reglas de ese equipo desplegadas (desde el equipo).
   final String? equipo;
+
+  /// Regla que se abre y se marca al entrar desde el buscador de Liga
+  /// (Victor, 2026-12-09). En la liga es el id o el título de la tarjeta; en
+  /// un equipo, la clave de la regla (`ReglasDeEquipo.resaltar`).
+  final String? resaltar;
 
   @override
   State<ReglasLigaScreen> createState() => _ReglasLigaScreenState();
@@ -128,6 +133,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   @override
   void initState() {
     super.initState();
+    // Si llega de una regla de un equipo, esa queda marcada (Victor, 2026-12-09).
+    if (widget.equipo != null) _resaltar = widget.resaltar?.toLowerCase();
     _cargar();
     _leerDescartadas();
     _contarActivas();
@@ -429,10 +436,29 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       // «Cuándo se aplican los cambios de equipo» también se cierra sola
       // (Victor, 2026-12-08).
       _corteAbierto = false;
+      // La marca del buscador dura hasta que se abre otra tarjeta (Victor,
+      // 2026-12-09).
+      if (_resaltada != id) _resaltada = null;
     });
     await Future<void>.delayed(Movimiento.medio);
     final ctx = _kTarjetas[id]?.currentContext;
     if (ctx != null && ctx.mounted) await Scrollable.ensureVisible(ctx, duration: Movimiento.medio, curve: Movimiento.curva, alignment: 0.1);
+  }
+
+  /// Abre y marca la tarjeta de la liga que pidió el buscador (Victor,
+  /// 2026-12-09): coincide por id o por título.
+  Future<void> _abrirReglaPedida(String pedido) async {
+    if (_resaltadoHecho || _equipoSel != '__liga__') return;
+    _resaltadoHecho = true;
+    final q = _plano(pedido);
+    if (q.isEmpty) return;
+    final todas = [...?_t, ..._locales(ConfigLiga.de(s))];
+    Map<String, dynamic>? t = todas.where((x) => _plano('${x['id']}') == q).firstOrNull;
+    t ??= todas.where((x) => _plano('${x['id']} ${x['titulo']}').contains(q)).firstOrNull;
+    if (t == null) return;
+    final id = '${t['id']}';
+    setState(() => _resaltada = id);
+    await _abrirTarjeta(id);
   }
 
   Future<void> _cargar() async {
@@ -448,6 +474,12 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         _mesPasado = '${r['mesPasado'] ?? ''}';
         _error = null;
       });
+      final pedido = widget.resaltar;
+      if (pedido != null && _equipoSel == '__liga__') {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _abrirReglaPedida(pedido);
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _error = e is ApiException ? e.message : 'No se pudieron cargar las reglas. Revisa tu conexión.');
     }
@@ -473,6 +505,11 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
 
   /// Regla a marcar en el desplegable de equipos al venir desde Cambiar.
   String? _resaltar;
+
+  /// Tarjeta de la liga que el buscador pidió abrir y marcar (Victor,
+  /// 2026-12-09). Se limpia al abrir otra tarjeta.
+  String? _resaltada;
+  bool _resaltadoHecho = false;
 
   Future<void> _cargarEquipos() async {
     try {
@@ -770,11 +807,19 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     return Padding(
       key: _kTarjetas.putIfAbsent(id, GlobalKey.new),
       padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: p.tarjeta,
-        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
+      // La tarjeta que encontró el buscador queda marcada con el borde de la
+      // marca hasta que se abre otra (Victor, 2026-12-09).
+      child: AnimatedContainer(
+        duration: Movimiento.medio,
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+          border: Border.all(color: _resaltada == id ? p.marcaTexto : Colors.transparent, width: 1.5),
+        ),
+        child: Material(
+          color: p.tarjeta,
+          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
           // Una abierta a la vez con scroll al expandir (Victor, 2026-12-05).
           onTap: () => _abrirTarjeta(id),
           child: Padding(
@@ -868,6 +913,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
             ),
           ),
         ),
+      ),
       ),
     );
   }

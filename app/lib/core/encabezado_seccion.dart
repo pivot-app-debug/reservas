@@ -106,26 +106,43 @@ class TarjetaCrear extends StatelessWidget {
 /// (Victor, 2026-12-06): el mismo en Cursos, Pruebas, Habilidades y Planes.
 /// Si la sección está vacía, va TarjetaCrear.
 class BotonCrear extends StatelessWidget {
-  const BotonCrear({super.key, required this.texto, required this.alTocar, this.sinBorde = false});
+  const BotonCrear({super.key, required this.texto, required this.alTocar, this.sinBorde = false, this.rojo = false});
   final String texto;
   final VoidCallback? alTocar;
 
   /// Sin el borde, sobre fondos donde se ve de más (Victor, 2026-12-07).
   final bool sinBorde;
 
+  /// Con el borde y el texto de la marca: para los botones de crear que se
+  /// tienen que ver (Victor, 2026-12-09).
+  final bool rojo;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    // Sin borde va pegado a lo de arriba, con el mismo aire arriba y abajo.
-    padding: EdgeInsets.only(top: sinBorde ? 0 : 10),
-    child: sinBorde
-        ? TextButton.icon(
-            style: TextButton.styleFrom(minimumSize: const Size(0, 40), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-            onPressed: alTocar,
-            icon: const Icon(Icons.add_rounded),
-            label: Text(texto),
-          )
-        : OutlinedButton.icon(onPressed: alTocar, icon: const Icon(Icons.add_rounded), label: Text(texto)),
-  );
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Padding(
+      // Sin borde va pegado a lo de arriba, con el mismo aire arriba y abajo.
+      padding: EdgeInsets.only(top: sinBorde ? 0 : 10),
+      child: sinBorde
+          ? TextButton.icon(
+              style: TextButton.styleFrom(minimumSize: const Size(0, 40), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+              onPressed: alTocar,
+              icon: const Icon(Icons.add_rounded),
+              label: Text(texto),
+            )
+          : OutlinedButton.icon(
+              style: rojo
+                  ? OutlinedButton.styleFrom(
+                      foregroundColor: p.marcaTexto,
+                      side: BorderSide(color: p.marcaTexto.withValues(alpha: 0.55)),
+                    )
+                  : null,
+              onPressed: alTocar,
+              icon: const Icon(Icons.add_rounded),
+              label: Text(texto),
+            ),
+    );
+  }
 }
 
 /// Nombre del sistema de diseño para el título de sección (DISENO.md).
