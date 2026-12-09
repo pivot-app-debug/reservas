@@ -74,7 +74,7 @@ class _MisLigasScreenState extends State<MisLigasScreen> {
                   key: const ValueKey('l'),
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                   children: [
-                    const BannerAyuda(
+                    const BannerAyuda(clave: 'ayuda_mis_ligas', 
                       titulo: '¿Cómo funcionan varias ligas?',
                       texto:
                           'Con una misma cuenta puedes estar en hasta 3 ligas. En cada una tienes tu propia ficha: equipo, cuota, roles, puntos y asistencia.',

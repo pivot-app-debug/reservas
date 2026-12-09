@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/esqueleto.dart';
 import '../core/fechas.dart';
+import '../core/banner_ayuda.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart' show altoBarra;
 import '../equipo/equipo_repo.dart';
@@ -137,6 +138,13 @@ class _ArmarPlanScreenState extends State<ArmarPlanScreen> {
       padding: _relleno(context),
       children: [
         _titulo(context, '¿Para qué entrenamiento?', 'Los próximos del calendario.'),
+        // Qué es armar un plan, antes de elegir (Victor, 2026-12-09).
+        const BannerAyuda(
+          clave: 'ayuda_armar_plan',
+          titulo: '¿Qué es armar un plan?',
+          texto:
+              'Es preparar el entrenamiento antes de que empiece: qué se va a trabajar, en qué orden y cuánto dura cada bloque. Queda guardado en el evento y el equipo lo ve en el calendario.',
+        ),
         for (final e in widget.entrenamientos.take(12))
           Padding(
             padding: const EdgeInsets.only(bottom: 8),

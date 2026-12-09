@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../coach/armar_plan_screen.dart';
 import '../coach/coach_screen.dart';
 import '../core/api.dart';
+import '../core/banner_ayuda.dart';
 import '../core/deporte.dart';
 import '../core/fechas.dart';
 import '../core/moneda.dart';
@@ -997,6 +998,18 @@ class _DetalleScreenState extends State<DetalleScreen> {
                 OutlinedButton.icon(onPressed: abrir, icon: const Icon(Icons.event_repeat_rounded), label: const Text('Asistencia anticipada'))
               else
                 FilledButton.tonalIcon(onPressed: abrir, icon: const Icon(Icons.event_repeat_rounded), label: const Text('Asistencia anticipada')),
+              // Qué es y cómo funciona, dentro de Tu asistencia (Victor, 2026-12-09).
+              const SizedBox(height: 12),
+              const BannerAyuda(
+                clave: 'ayuda_asistencia_anticipada',
+                titulo: '¿Qué es la asistencia anticipada?',
+                texto:
+                    'Avisas que vas a venir a un entrenamiento que todavía no está publicado, o aseguras tu lugar en una clase con cupo. Queda anotada: cuando el entrenamiento aparece en el calendario, ya figuras como quien va.',
+                pasos: [
+                  (Icons.touch_app_outlined, 'Toca Asistencia anticipada y elige el día.'),
+                  (Icons.check_circle_outline_rounded, 'Se guarda en tu perfil con el resto de tus asistencias.'),
+                ],
+              ),
             ],
           ),
         );

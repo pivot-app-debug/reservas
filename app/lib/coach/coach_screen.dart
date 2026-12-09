@@ -3068,7 +3068,13 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
       final r = res[0];
       if (r['exito'] == false) throw ApiException('${r['error']}');
       final hecho = {for (final h in (r['hecho'] as List? ?? const [])) '${(h as Map)['username']}'};
-      final personas = [for (final x in (r['personas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+      // A una misma persona no se le evalua a sí misma (Victor, 2026-12-09).
+      // Entre coaches del equipo sí: cada quien evalúa a quien dio la clase.
+      final yo = s.nombre;
+      final personas = [
+        for (final x in (r['personas'] as List? ?? const []))
+          if (x is Map && '${x['username']}' != yo) Map<String, dynamic>.from(x),
+      ];
       // Primero quienes faltan evaluar.
       personas.sort((a, b) => (hecho.contains(a['username']) ? 1 : 0).compareTo(hecho.contains(b['username']) ? 1 : 0));
       if (!mounted) return;

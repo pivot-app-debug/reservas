@@ -390,11 +390,8 @@ Future<void> elegirMonedaLiga(BuildContext context, ConfigLiga c) async {
       .replaceAll(RegExp('[íì]'), 'i')
       .replaceAll(RegExp('[óò]'), 'o')
       .replaceAll(RegExp('[úü]'), 'u');
-  final v = await showModalBottomSheet<(String, String)>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
+  final v = await abrirFormulario<(String, String)>(
+    context,
     builder: (h) => StatefulBuilder(
       builder: (h, set) {
         final l = [

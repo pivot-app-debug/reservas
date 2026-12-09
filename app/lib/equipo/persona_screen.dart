@@ -813,13 +813,7 @@ class _ExternasScreenState extends State<_ExternasScreen> {
   void _aviso(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
 
   Future<void> _nueva() async {
-    final res = await showModalBottomSheet<(DateTime, String)>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (_) => const _HojaAsistenciaExterna(),
-    );
+    final res = await abrirFormulario<(DateTime, String)>(context, builder: (_) => const _HojaAsistenciaExterna());
     if (res == null) return;
     try {
       await widget.repo.registrarAsistenciaExterna(widget.p, res.$1, res.$2);

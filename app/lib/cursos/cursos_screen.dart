@@ -22,6 +22,7 @@ import '../core/selector_plazo.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
 import '../pivots/formas_pago_screen.dart' show LogoMedio;
+import '../ajustes/componentes.dart';
 import '../reservas/reserva_screen.dart' show ReservaExitoScreen;
 import '../reservas/reservas_repo.dart';
 import '../sesion/sesion.dart';

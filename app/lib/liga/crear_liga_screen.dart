@@ -1090,7 +1090,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         decoration: const InputDecoration(labelText: 'Ciudad'),
       ),
       const SizedBox(height: 16),
-      BannerAyuda(
+      BannerAyuda(clave: 'ayuda_crear_liga_paso1', 
         key: ValueKey('moneda-$_pais'),
         titulo: 'Moneda $_monedaCodigo · Hora de ${etiquetaZona(_zona)}',
         texto: 'Se eligen solas según el país de tu liga.',
@@ -1319,7 +1319,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
 
   List<Widget> _pasoEntrenamientos() => [
     _titulo('Entrenamientos', 'Se repiten solos en el calendario, todas las semanas.'),
-    const BannerAyuda(
+    const BannerAyuda(clave: 'ayuda_crear_liga_paso2', 
       titulo: '¿Cómo se arman?',
       texto: 'Con el mismo asistente del calendario, apenas se cree tu liga.',
       pasos: [
@@ -1611,7 +1611,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     final p = context.pivot;
     return [
       _titulo('Tu perfil'),
-      const BannerAyuda(
+      const BannerAyuda(clave: 'ayuda_crear_liga_resumen', 
         titulo: 'Al crear tu cuenta serás Pivot de tu liga',
         texto: 'Pivot es quien organiza la liga en la app, con todos los permisos.',
         pasos: [

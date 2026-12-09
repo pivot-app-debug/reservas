@@ -209,7 +209,9 @@ Future<bool> guardarConAviso(BuildContext context, Future<void> Function() accio
   }
 }
 
-/// Hoja con un campo de texto. Devuelve el texto o null si se cancela.
+/// Campo de texto en subsección (regla de Victor, 2026-12-09: nada que se
+/// escriba con el teclado va en una hoja de abajo). Devuelve el texto o null
+/// si se cancela.
 Future<String?> editarTexto(
   BuildContext context, {
   required String titulo,
@@ -220,11 +222,8 @@ Future<String?> editarTexto(
   int lineas = 1,
   String? Function(String)? validar,
 }) {
-  return showModalBottomSheet<String>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
+  return abrirFormulario<String>(
+    context,
     builder: (_) => _HojaTexto(titulo: titulo, valor: valor, ayuda: ayuda, teclado: teclado, maxLength: maxLength, lineas: lineas, validar: validar),
   );
 }
@@ -293,7 +292,8 @@ class _HojaTextoState extends State<_HojaTexto> {
 }
 
 /// Hoja de opciones en pills. `multi`: varias (se guardan separadas por
-/// coma). `otro`: agrega un campo libre ("Otro: ...").
+/// coma). `otro`: agrega un campo libre ("Otro: ..."); con campo libre va en
+/// subsección, porque se escribe con el teclado (regla de Victor, 2026-12-09).
 Future<String?> elegirOpciones(
   BuildContext context, {
   required String titulo,
@@ -305,13 +305,14 @@ Future<String?> elegirOpciones(
   (String, VoidCallback)? secundaria,
   String Function(String)? etiqueta,
 }) {
+  final hoja = _HojaOpciones(titulo: titulo, opciones: opciones, valor: valor, multi: multi, otro: otro, ayuda: ayuda, secundaria: secundaria, etiqueta: etiqueta);
+  if (otro) return abrirFormulario<String>(context, builder: (_) => hoja);
   return showModalBottomSheet<String>(
     useRootNavigator: true,
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (_) =>
-        _HojaOpciones(titulo: titulo, opciones: opciones, valor: valor, multi: multi, otro: otro, ayuda: ayuda, secundaria: secundaria, etiqueta: etiqueta),
+    builder: (_) => hoja,
   );
 }
 
@@ -525,6 +526,9 @@ class _Formulario extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(leading: const CloseButton(), surfaceTintColor: Colors.transparent),
+    // El contenido (HojaBase) ya sube con el teclado; si el Scaffold también
+    // lo hace, se suma dos veces el espacio.
+    resizeToAvoidBottomInset: false,
     body: SafeArea(
       top: false,
       child: SingleChildScrollView(

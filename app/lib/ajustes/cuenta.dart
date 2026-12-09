@@ -110,9 +110,7 @@ class CuentaScreen extends StatelessWidget {
                     for (final k in prefs.getKeys().where((k) => k.startsWith('tour.')).toList()) {
                       await prefs.remove(k);
                     }
-                    // También reestablecer tarjetas informativas ocultadas.
-                    await prefs.remove(_claveOcultas);
-                    m.showSnackBar(const SnackBar(content: Text('Tours guiados y tarjetas informativas reestablecidos')));
+                    m.showSnackBar(const SnackBar(content: Text('Tours guiados reestablecidos')));
                   },
                 ),
                 FilaAjuste(
@@ -190,11 +188,8 @@ class CuentaScreen extends StatelessWidget {
 
   /// Pide escribir el nombre de usuario para confirmar (web `mecValidar()`).
   Future<void> _eliminarCuenta(BuildContext context) async {
-    final si = await showModalBottomSheet<bool>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
+    final si = await abrirFormulario<bool>(
+      context,
       builder: (_) => _HojaEliminar(usuario: sesion.nombre ?? ''),
     );
     if (si != true || !context.mounted) return;

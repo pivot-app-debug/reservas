@@ -1031,11 +1031,16 @@ class _EquipoScreen extends StatefulWidget {
     this.embebido = false,
     this.resaltar,
     this.miCaso,
+    this.filtrosTipo = const {},
   });
 
   /// Dentro de Reglas de la liga (Victor, 2026-12-06): solo las reglas del
   /// equipo, sin barra, logo, nombre ni orden.
   final bool embebido;
+
+  /// Filtro por tipo que llega desde Reglas (Victor, 2026-12-09): 'cobros',
+  /// 'asistencia' o 'equipos'. Vacío = todas las secciones.
+  final Set<String> filtrosTipo;
 
   /// Parte del título de la regla a marcar (desde Cambiar en Reglas).
   final String? resaltar;
@@ -1074,6 +1079,8 @@ class _EquipoScreenState extends State<_EquipoScreen> {
   @override
   void initState() {
     super.initState();
+    // Al abrir una regla de este equipo, avisa para cerrar lo de abajo.
+    _abiertaTarjeta.addListener(_avisarAbierta);
     if (widget.resaltar != null) {
       Future<void>.delayed(Movimiento.largo, () {
         final c = _kResaltada.currentContext;
@@ -1367,7 +1374,12 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     // quedan los títulos de siempre.
     final q = widget.embebido;
     String si(bool cumple, String detalle) => '${cumple ? 'Sí' : 'No'}${detalle.isEmpty ? '' : ', $detalle'}.';
+    // Filtro por tipo que viene de Reglas (Victor, 2026-12-09): cobros,
+    // asistencia o equipos. Vacío = todo.
+    final filtros = widget.embebido ? widget.filtrosTipo : const <String>{};
+    bool ver(String tipo) => filtros.isEmpty || filtros.contains(tipo);
     return [
+      if (ver('cobros')) ...[
       const SizedBox(height: 8),
       const _Seccion('PAGOS'),
       // Cómo se paga, dentro de Pagos y antes del premio (QA 2026-11-27).
@@ -1482,6 +1494,8 @@ class _EquipoScreenState extends State<_EquipoScreen> {
         ),
       ],
 
+      ],
+      if (ver('equipos')) ...[
       const SizedBox(height: 8),
       const _Seccion('EQUIPAMIENTO'),
       if (!_piso)
@@ -1529,6 +1543,9 @@ class _EquipoScreenState extends State<_EquipoScreen> {
         tuCaso: q ? _tuCasoPrestamo() : null,
         alTocar: () => abrir(ReglasPrestamoScreen(repo: InventarioRepo(s))),
       ),
+      const SizedBox(height: 8),
+      ],
+      if (ver('asistencia')) ...[
       const SizedBox(height: 8),
       const _Seccion('PUNTOS Y CLASES'),
       if (pe != null)
@@ -1590,6 +1607,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
           if (await editarQueCuentaEquipo(context, s, _nombre)) _cargarReglas();
         },
       ),
+      ],
       if (conLiga) ...[
         const SizedBox(height: 8),
         const _Seccion('DE TODA LA LIGA'),
@@ -1880,9 +1898,17 @@ class _EquipoScreenState extends State<_EquipoScreen> {
 
   @override
   void dispose() {
+    _abiertaTarjeta.removeListener(_avisarAbierta);
     _abiertaTarjeta.dispose();
     _ctlQ.dispose();
     super.dispose();
+  }
+
+  /// Abrir una regla de este equipo cierra «Cuándo se aplican los cambios»
+  /// (Victor, 2026-12-09).
+  void _avisarAbierta() {
+    if ((_abiertaTarjeta.value ?? '').isEmpty) return;
+    ReglasDeEquipo.abrioRegla.value++;
   }
 
   static String _plano(String x) => x
@@ -2826,13 +2852,20 @@ class _AjustesEquipoScreenState extends State<AjustesEquipoScreen> {
 
 /// Reglas de un equipo dentro de Reglas de la liga (Victor, 2026-12-06).
 class ReglasDeEquipo extends StatefulWidget {
-  const ReglasDeEquipo({super.key, required this.sesion, required this.nombre, this.resaltar});
+  const ReglasDeEquipo({super.key, required this.sesion, required this.nombre, this.resaltar, this.filtrosTipo = const {}});
   final Sesion sesion;
   final String nombre;
   final String? resaltar;
 
+  /// Filtro por tipo de regla (Victor, 2026-12-09). Vacío = todas.
+  final Set<String> filtrosTipo;
+
   /// Ya hay reglas para mostrar: lo de abajo (cuándo se aplican) espera a esto.
   static final cargado = ValueNotifier<bool>(false);
+
+  /// Avisa cada vez que se abre una regla de un equipo, para que Reglas cierre
+  /// «Cuándo se aplican los cambios de equipo» (Victor, 2026-12-09).
+  static final abrioRegla = ValueNotifier<int>(0);
 
   /// Entradas de búsqueda de todos los equipos para el buscador unificado de Reglas.
   static List<({String equipo, String clave, String titulo, String texto})> entradasBusqueda(
@@ -2933,7 +2966,16 @@ class _ReglasDeEquipoState extends State<ReglasDeEquipo> {
       alignment: Alignment.topCenter,
       child: l == null || i < 0
           ? const Esqueleto(forma: FormaEsqueleto.tarjetas)
-          : _EquipoScreen(sesion: widget.sesion, tiers: l, indice: i, gente: _gente, embebido: true, resaltar: widget.resaltar, miCaso: _miCaso),
+          : _EquipoScreen(
+              sesion: widget.sesion,
+              tiers: l,
+              indice: i,
+              gente: _gente,
+              embebido: true,
+              resaltar: widget.resaltar,
+              miCaso: _miCaso,
+              filtrosTipo: widget.filtrosTipo,
+            ),
     );
   }
 }
@@ -3616,7 +3658,7 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
       ),
     ),
     const SizedBox(height: 10),
-    const BannerAyuda(
+    const BannerAyuda(clave: 'ayuda_equipo_de_la_liga', 
       titulo: '¿Quién es Personal de liga?',
       texto: 'Personas que acompañan a la liga sin ser jugadores en algún equipo de la liga.',
       pasos: [

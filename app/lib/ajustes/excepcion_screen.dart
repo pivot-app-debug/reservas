@@ -348,11 +348,8 @@ class _ExcepcionScreenState extends State<ExcepcionScreen> {
   }
 
   Future<void> _crearTarea() async {
-    final t = await showModalBottomSheet<_TareaNueva>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
+    final t = await abrirFormulario<_TareaNueva>(
+      context,
       builder: (_) => const _HojaTareaNueva(areas: _areas),
     );
     if (t != null) setState(() => _nuevas.add(t));

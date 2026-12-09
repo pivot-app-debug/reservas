@@ -225,7 +225,7 @@ class _PlanesScreenState extends State<PlanesScreen> {
                 key: const ValueKey('l'),
                 padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
                 children: [
-                  const BannerAyuda(
+                  const BannerAyuda(clave: 'ayuda_planes_pago', 
                     titulo: '¿Qué es un plan de pago?',
                     texto: 'Un paquete con precio propio para pagar un periodo más largo, normalmente con descuento. Las personas lo ven como una opción más al reservar o al pagar su cuota.',
                     pasos: [

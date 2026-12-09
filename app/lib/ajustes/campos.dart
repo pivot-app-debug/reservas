@@ -71,11 +71,8 @@ Future<void> elegirCampo(
 /// juntos. Por defecto, el país del equipo; valida los dígitos de cada país.
 Future<void> editarTelefono(BuildContext context, Sesion s, String campoPrefijo, String campoTel, String titulo) async {
   unawaited(s.cargarPaisEquipo());
-  final r = await showModalBottomSheet<(String, String)>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
+  final r = await abrirFormulario<(String, String)>(
+    context,
     builder: (_) => _HojaTelefono(
       titulo: titulo,
       pais: Paises.desdeValor(valorDe(s, campoPrefijo)) ?? Paises.porCodigo(s.paisEquipo),

@@ -293,11 +293,8 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
   }
 
   /// Elige temas de la lista de habilidades o crea uno corto.
-  Future<String?> _elegirTema({Set<String> ya = const {}}) => showModalBottomSheet<String>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
+  Future<String?> _elegirTema({Set<String> ya = const {}}) => abrirFormulario<String>(
+    context,
     builder: (_) => _HojaTemas(habilidades: widget.habilidades, ya: ya, soloNivel: _soloNivel),
   );
 

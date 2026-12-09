@@ -51,7 +51,23 @@ class _BannerAyudaState extends State<BannerAyuda> {
     } catch (_) {}
   }
 
-  void _ocultar() {
+  /// Oculta la tarjeta sin salir de la pantalla, avisando antes dónde se
+  /// vuelve a mostrar (Victor, 2026-12-09).
+  Future<void> _ocultar() async {
+    final si = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('¿Ocultar esta tarjeta?'),
+        content: const Text(
+          'Deja de aparecer. Si después la quieres de vuelta, ve a Mi perfil, Cuenta y acceso, y toca Reestablecer tarjetas informativas.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Ocultar')),
+        ],
+      ),
+    );
+    if (si != true || !mounted) return;
     setState(() => _oculto = true);
     _ocultas.add(widget.clave!);
     _guardarOcultas();

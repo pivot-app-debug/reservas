@@ -107,7 +107,7 @@ class _RevisionTesoreriaScreenState extends State<RevisionTesoreriaScreen> {
                 padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   // Qué es y cuándo usarlo, y un estado vacío con forma (Victor, 2026-12-05).
-                  const BannerAyuda(
+                  const BannerAyuda(clave: 'ayuda_revision_cuentas', 
                     titulo: '¿Para qué sirve?',
                     texto: 'Pivot revisa las cuentas por su cuenta y te muestra aquí lo que no cuadra: pagos aprobados que nunca entraron a una cuenta, cuotas pagadas dos veces o movimientos anulados que siguen contando. Úsalo antes de cerrar el mes o cuando un saldo no coincide con el banco.',
                   ),
