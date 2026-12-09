@@ -206,6 +206,14 @@ class EquipoRepo extends ChangeNotifier {
   Future<void> cambiarEstado(Integrante p, String estado) => _admin('adminSetEstadoMiembro', {'nombre': p.username, 'estadoMiembro': estado});
   Future<void> cambiarPersonalLiga(Integrante p, bool si) => _admin('adminPersonalLiga', {'accion': 'cambiar', 'nombre': p.username, 'personal': si});
 
+  /// Nombrar o quitar del equipo técnico desde la ficha (Victor, 2026-12-09):
+  /// usa la misma acción que Liga › Equipo técnico.
+  Future<void> cambiarTecnico(Integrante p, bool si) => _admin('adminCoaches', {
+    'accion': si ? 'nombrar' : 'quitar',
+    'username': p.username,
+    'equipos': si && p.categoria.isNotEmpty ? '["${p.categoria}"]' : '[]',
+  });
+
   /// Archivar responde al instante (QA Victor, 2026-12-04): sale de la lista
   /// antes de que conteste el servidor; si falla, vuelve.
   Future<void> archivar(Integrante p) async {

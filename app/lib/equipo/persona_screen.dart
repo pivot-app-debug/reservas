@@ -702,6 +702,19 @@ class _AdministracionState extends State<_Administracion> {
                   title: const Text('Personal de liga'),
                   subtitle: const Text('No juega: sin equipo, sin cuota y sin puntos. Puede confirmar asistencia.'),
                 ),
+                // Personal técnico, junto a Nombrar Pivot (Victor, 2026-12-09).
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.sports_rounded, color: pal.marcaTexto),
+                  title: Text(p.funcionesTecnicas.isNotEmpty ? 'Personal técnico' : 'Nombrar personal técnico'),
+                  subtitle: Text(p.funcionesTecnicas.isNotEmpty ? 'Entrena, evalúa y arma planes de su equipo' : 'Podrá evaluar y armar planes'),
+                  trailing: Switch(
+                    value: p.funcionesTecnicas.isNotEmpty,
+                    onChanged: _ocupado
+                        ? null
+                        : (v) => _hacer(() => repo.cambiarTecnico(p, v), v ? 'Ahora es personal técnico' : 'Ya no es personal técnico'),
+                  ),
+                ),
                 // Acceso de Pivot (Victor, 2026-11-13): se gestiona en Mi Liga →
                 // Pivots y permisos; aquí queda solo un atajo.
                 ListTile(

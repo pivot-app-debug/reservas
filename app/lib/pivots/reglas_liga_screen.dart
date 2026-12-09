@@ -1229,18 +1229,18 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         const SizedBox(height: 80),
   ];
 
-  /// Vista de reglas para quien gestiona: un solo selector arriba (Toda la
-  /// liga, Todos los equipos o un equipo) en vez de dos pestañas (Victor,
-  /// 2026-12-09), fijo y más chico al scrollear; abajo, las reglas de lo
-  /// elegido y, en un equipo, «Cuándo se aplican los cambios de equipo».
+  /// Vista de reglas para quien gestiona: un solo selector arriba (Reglas de
+  /// la liga o las de un equipo) en vez de dos pestañas (Victor, 2026-12-09),
+  /// fijo y más chico al scrollear; abajo, las reglas de lo elegido y, en un
+  /// equipo, «Cuándo se aplican los cambios de equipo».
   Widget _vistaGestion(BuildContext context, List<Map<String, dynamic>> l) {
     final p = context.pivot;
     final nombres = [for (final e in _equipos) '${e['nombre']}'];
-    final opciones = <String>['__liga__', '__todos__', ...nombres];
+    final opciones = <String>['__liga__', ...nombres];
     final elegido = opciones.contains(_equipoSel) ? _equipoSel! : '__liga__';
-    final esEquipo = elegido != '__liga__' && elegido != '__todos__';
+    final esEquipo = elegido != '__liga__';
     final equipoActual = esEquipo ? _equipos.where((e) => '${e['nombre']}' == elegido).firstOrNull : null;
-    final titulo = elegido == '__liga__' ? 'Toda la liga' : elegido == '__todos__' ? 'Todos los equipos' : elegido;
+    final titulo = elegido == '__liga__' ? 'Reglas de la liga' : 'Reglas de $elegido';
     // Filtro activo, ya como conjunto para pasarlo a las reglas de cada equipo.
     final filtros = _filtroTipo == null ? const <String>{} : {_filtroTipo!};
     final modoCorte = '${_corte?['modo'] ?? 'revisar'}';
@@ -1342,21 +1342,11 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                         child: Column(
                           children: [
                             _opcionVista(
-                              etiqueta: 'Toda la liga',
+                              etiqueta: 'Reglas de la liga',
                               icono: Icons.public_rounded,
                               elegido: elegido == '__liga__',
                               onTap: () => setState(() {
                                 _equipoSel = '__liga__';
-                                _resaltar = null;
-                                _selectorAbierto = false;
-                              }),
-                            ),
-                            _opcionVista(
-                              etiqueta: 'Todos los equipos',
-                              icono: Icons.groups_rounded,
-                              elegido: elegido == '__todos__',
-                              onTap: () => setState(() {
-                                _equipoSel = '__todos__';
                                 _resaltar = null;
                                 _selectorAbierto = false;
                               }),
@@ -1386,30 +1376,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                 duration: Movimiento.medio,
                 transitionBuilder: Movimiento.fundido,
                 child: Column(key: const ValueKey('liga'), crossAxisAlignment: CrossAxisAlignment.stretch, children: _contenidoLiga(context, l)),
-              )
-            else if (elegido == '__todos__')
-              AnimatedSwitcher(
-                duration: Movimiento.medio,
-                transitionBuilder: Movimiento.fundido,
-                child: Column(
-                  key: const ValueKey('todos'),
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final eq in _equipos) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
-                        child: Text('${eq['nombre']}'.toUpperCase(), style: PivotEstilos.tituloSeccion(p)),
-                      ),
-                      ReglasDeEquipo(
-                        key: ValueKey('todos|${eq['nombre']}'),
-                        sesion: s,
-                        nombre: '${eq['nombre']}',
-                        filtrosTipo: filtros,
-                      ),
-                    ],
-                    const SizedBox(height: 80),
-                  ],
-                ),
               )
             else
               AnimatedSwitcher(
