@@ -402,7 +402,9 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
             body: Stack(
               children: [
                 Positioned.fill(
-                  top: arriba,
+                  // El contenido empieza debajo de la fila: los esqueletos no
+                  // se dibujan por detrás de las pills (Victor, 2026-12-10).
+                  top: arriba + altoPillsProgreso,
                   child: CoachScreen(
                     sesion: s,
                     eventos: widget.eventos,
@@ -437,7 +439,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
                       KeyedSubtree(key: ClavesTour.progresoCursos, child: _carrusel(context)),
                     ],
                     // Quien juega ve su progreso completo en la primera pestaña.
-                    miProgreso: _soloTecnico ? null : FichaDeportivaScreen(sesion: s, embebida: true, altoSuperior: altoPillsProgreso),
+                    miProgreso: _soloTecnico ? null : FichaDeportivaScreen(sesion: s, embebida: true),
                     herramienta: _herramienta,
                   ),
                 ),
@@ -621,19 +623,22 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
 }
 
 /// Fila de pills de Progreso (Victor, 2026-12-10): reemplaza del todo la barra
-/// superior. Tres pills grandes y redondeadas, con el tono suave de la marca en
-/// la elegida y el color de tarjeta en las otras, sin vidrio ni fondo detrás de
-/// la fila: flotan sobre el contenido. El elegido sigue al dedo mientras se
-/// desliza entre las tres secciones.
+/// superior. Un solo riel con las tres juntas, las puntas de los extremos
+/// redondeadas y la elegida como pastilla encima, al estilo Material You. Sin
+/// vidrio ni fondo detrás de la fila: flota sobre el contenido y la pastilla
+/// sigue al dedo mientras se desliza entre las tres secciones.
 class _PillsProgreso extends StatelessWidget {
   const _PillsProgreso({required this.controller});
   final TabController controller;
 
   static const _etiquetas = ['Resumen', 'Evaluar', 'Contenidos'];
+  static const _margen = 4.0;
 
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
+    final radioRiel = BorderRadius.circular(altoPillsProgreso / 2);
+    final radioPastilla = BorderRadius.circular((altoPillsProgreso - _margen * 2) / 2);
     return SizedBox(
       height: altoPillsProgreso,
       child: AnimatedBuilder(
@@ -641,42 +646,65 @@ class _PillsProgreso extends StatelessWidget {
         builder: (context, _) {
           // Acompaña el dedo: 0, 1, 2 y los valores intermedios (Victor,
           // 2026-12-10).
-          final marcada = controller.animation!.value.round().clamp(0, _etiquetas.length - 1);
-          return Row(
-            children: [
-              for (final (i, etiqueta) in _etiquetas.indexed) ...[
-                if (i > 0) const SizedBox(width: 8),
-                Expanded(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: i == controller.index ? null : () => controller.animateTo(i, duration: Movimiento.medio, curve: Movimiento.curva),
-                    child: AnimatedContainer(
-                      duration: Movimiento.corto,
-                      curve: Movimiento.curva,
-                      height: altoPillsProgreso,
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      decoration: BoxDecoration(
-                        color: i == marcada ? p.suave : p.tarjeta,
-                        borderRadius: BorderRadius.circular(PivotRadios.chip),
-                        border: Border.all(color: p.tarjetaBorde),
-                      ),
-                      child: Text(
-                        etiqueta,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: PivotEstilos.tituloSeccion(p).copyWith(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0,
-                          color: i == marcada ? p.sobreSuave : p.texto,
+          final v = controller.animation!.value.clamp(0.0, (_etiquetas.length - 1).toDouble());
+          final marcada = v.round().clamp(0, _etiquetas.length - 1);
+          return LayoutBuilder(
+            builder: (context, c) {
+              final ancho = (c.maxWidth - _margen * 2) / _etiquetas.length;
+              return DecoratedBox(
+                decoration: BoxDecoration(
+                  color: p.suave,
+                  borderRadius: radioRiel,
+                  border: Border.all(color: p.tarjetaBorde),
+                ),
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: _margen + ancho * v,
+                      top: _margen,
+                      bottom: _margen,
+                      width: ancho,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: p.fondo,
+                          borderRadius: radioPastilla,
+                          border: Border.all(color: p.tarjetaBorde),
                         ),
                       ),
                     ),
-                  ),
+                    Row(
+                      children: [
+                        for (final (i, etiqueta) in _etiquetas.indexed)
+                          Expanded(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: i == controller.index
+                                  ? null
+                                  : () => controller.animateTo(i, duration: Movimiento.medio, curve: Movimiento.curva),
+                              child: Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                                  child: Text(
+                                    etiqueta,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: PivotEstilos.tituloSeccion(p).copyWith(
+                                      fontSize: 14,
+                                      fontWeight: i == marcada ? FontWeight.w700 : FontWeight.w600,
+                                      letterSpacing: 0,
+                                      color: i == marcada ? p.texto : p.textoSecundario,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
-              ],
-            ],
+              );
+            },
           );
         },
       ),
