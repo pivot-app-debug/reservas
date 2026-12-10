@@ -76,7 +76,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   final _focoBuscador = FocusNode();
   final _scrollEquipos = ScrollController();
   bool _selectorFijo = false;
-  bool _selectorAbierto = false;
   bool _corteAbierto = false;
   final _kCorte = GlobalKey();
   final _kCorteLiga = GlobalKey();
@@ -129,7 +128,10 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   bool _gestiona = false;
   String? _error;
   final _abiertas = <String>{};
-  String? _filtroTipo; // null=todos, 'cobros', 'asistencia', 'equipos'
+  /// Tipos de regla que se están viendo (Victor, 2026-12-10): vacío = todos.
+  /// Se eligen junto con el equipo en la hoja del control «Estás viendo».
+  final Set<String> _filtros = {};
+  static const _tiposRegla = <String, String>{'cobros': 'Cobros', 'asistencia': 'Asistencia', 'equipos': 'Equipos'};
 
   Sesion get s => widget.sesion;
 
@@ -520,8 +522,18 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
             if (t is Map<String, dynamic>) t,
         ]..sort((a, b) => ((a['orden'] as num?) ?? 0).compareTo((b['orden'] as num?) ?? 0)),
       );
-    } catch (_) {}
+    } catch (_) {
+      // Sin la lista no se puede elegir equipo; se sigue mostrando la liga.
+    } finally {
+      // El esqueleto espera a saber si hay equipos (Victor, 2026-12-10): sin
+      // esto, al entrar desde un equipo se veían las reglas de la liga un
+      // instante antes de que llegara su nombre.
+      if (mounted) setState(() => _equiposListos = true);
+    }
   }
+
+  /// Ya se sabe si hay equipos (aunque la consulta falle).
+  bool _equiposListos = false;
 
   /// Personas activas de la liga (todos los equipos), para no sugerir un
   /// recargo en ligas chicas (Victor, 2026-12-06: solo con más de 25).
@@ -912,38 +924,41 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     });
   }
 
-  /// Filtros de tipo, en hoja (Victor, 2026-12-09). Solo opciones.
-  Future<void> _abrirFiltros() async {
-    final pal = context.pivot;
-    final elegido = await abrirHoja<String>(
+  /// Equipo del que se están viendo las reglas: '__liga__' o el nombre de un
+  /// equipo que exista (Victor, 2026-12-10).
+  String get _vistaElegida {
+    final nombres = [for (final e in _equipos) '${e['nombre']}'];
+    return _equipoSel != null && nombres.contains(_equipoSel) ? _equipoSel! : '__liga__';
+  }
+
+  /// Resumen de los tipos elegidos para el control «Estás viendo»: «Todos»,
+  /// «Cobros y asistencia»… (Victor, 2026-12-10). Solo va en mayúscula la
+  /// primera palabra, como en el resto de los textos.
+  String get _resumenTipos {
+    final nombres = [for (final t in _tiposRegla.entries) if (_filtros.contains(t.key)) t.value];
+    if (nombres.isEmpty) return 'Todos';
+    final resto = [for (final n in nombres.skip(1)) n.toLowerCase()];
+    if (resto.isEmpty) return nombres.first;
+    if (resto.length == 1) return '${nombres.first} y ${resto.first}';
+    return '${nombres.first}, ${resto.take(resto.length - 1).join(', ')} y ${resto.last}';
+  }
+
+  /// La hoja única del control «Estás viendo» (Victor, 2026-12-10): el equipo
+  /// y los tipos de regla en el mismo lugar; al confirmar se aplica.
+  Future<void> _abrirVista() async {
+    final antes = _vistaElegida;
+    final res = await abrirHoja<({String equipo, Set<String> filtros})>(
       context,
-      builder: (c) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('Filtrar por tipo', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-            ),
-            for (final (clave, texto) in const [
-              ('todas', 'Todas las reglas'),
-              ('cobros', 'Cobros'),
-              ('asistencia', 'Asistencia'),
-              ('equipos', 'Equipos'),
-            ])
-              ListTile(
-                title: Text(texto),
-                trailing: (_filtroTipo ?? 'todas') == clave ? Icon(Icons.check_rounded, color: pal.marcaTexto) : null,
-                onTap: () => Navigator.pop(c, clave),
-              ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
+      builder: (h) => _HojaVistaReglas(equipo: antes, filtros: _filtros, equipos: _equipos),
     );
-    if (elegido == null || !mounted) return;
-    setState(() => _filtroTipo = elegido == 'todas' ? null : elegido);
+    if (res == null || !mounted) return;
+    setState(() {
+      if (res.equipo != antes) _resaltar = null;
+      _equipoSel = res.equipo;
+      _filtros
+        ..clear()
+        ..addAll(res.filtros);
+    });
   }
 
   void _cerrarBusqueda() {
@@ -1052,7 +1067,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                     setState(() {
                       _equipoSel = e.equipo;
                       _resaltar = e.clave.toLowerCase();
-                      _selectorAbierto = false;
                     });
                   },
                 ),
@@ -1117,7 +1131,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                     key: const ValueKey('campo'),
                     controller: _buscador,
                     focusNode: _focoBuscador,
-                    hint: 'Buscar en reglas y equipos…',
+                    hint: 'Buscar regla',
                     autofocus: true,
                     onChanged: (v) => setState(() => _busca = v),
                   )
@@ -1140,21 +1154,10 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
               )
             else if (!_buscando && l != null)
               IconButton(tooltip: 'Buscar', icon: const Icon(Icons.search_rounded), onPressed: _abrirBusqueda),
-            // Filtros por tipo entre la lupa y el historial (Victor, 2026-12-09):
-            // sirven para la liga y para los equipos, así que no van adentro
-            // de ninguna de las dos listas.
+            // La lupa y el historial quedan en la barra; el equipo y los tipos
+            // de regla viven en el control «Estás viendo» del cuerpo
+            // (Victor, 2026-12-10).
             if (_gestiona) ...[
-              // Mismo ícono de filtros que el resto de la app y en hoja
-              // (Victor, 2026-12-09).
-              IconButton(
-                tooltip: 'Filtrar por tipo de regla',
-                icon: Badge(
-                  isLabelVisible: _filtroTipo != null,
-                  smallSize: 8,
-                  child: const Icon(Icons.tune_rounded),
-                ),
-                onPressed: _abrirFiltros,
-              ),
               IconButton(
                 tooltip: 'Historial de cambios',
                 icon: const Icon(Icons.history_rounded),
@@ -1166,10 +1169,12 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         body: SafeArea(
           child: AnimatedSwitcher(
             duration: Movimiento.medio,
-            child: l == null
+            child: l == null || (_gestiona && !_equiposListos)
                 ? (_error == null
-                      // Skeleton en vez de la rueda de carga (Victor, 2026-12-05).
-                      ? const Esqueleto(key: ValueKey('c'), arriba: 8)
+                      // Skeleton en vez de la rueda de carga (Victor, 2026-12-05);
+                      // también mientras no se sabe de qué equipo son las reglas
+                      // al entrar desde la ficha de un equipo (Victor, 2026-12-10).
+                      ? const Esqueleto(forma: FormaEsqueleto.tarjetas, key: ValueKey('c'), arriba: 8)
                       : Center(
                           key: const ValueKey('e'),
                           child: Padding(
@@ -1305,30 +1310,29 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
             ),
         const SizedBox(height: 6),
         ],
-        // Los filtros por tipo están en la barra superior (Victor, 2026-12-09);
-        // acá solo queda el espacio antes de las tarjetas.
+        // Los tipos se eligen en el control «Estás viendo» de arriba
+        // (Victor, 2026-12-10); acá solo queda el espacio antes de las tarjetas.
         const SizedBox(height: 2),
         // Todas las reglas como tarjetas (Victor, 2026-12-07): las del servidor y
         // las que arma la app; sin Más reglas de la liga ni Armar con preguntas.
-        for (final t in [...l, ..._locales(ConfigLiga.de(s))].where(_coincide).where((t) => _tipoRegla(t) == _filtroTipo || _filtroTipo == null)) _tarjeta(context, t),
+        for (final t in [...l, ..._locales(ConfigLiga.de(s))].where(_coincide).where((t) => _filtros.isEmpty || _filtros.contains(_tipoRegla(t)))) _tarjeta(context, t),
         ?extra,
         const SizedBox(height: 80),
   ];
 
-  /// Vista de reglas para quien gestiona: un solo selector arriba (Reglas de
-  /// la liga o las de un equipo) en vez de dos pestañas (Victor, 2026-12-09),
-  /// fijo y más chico al scrollear; abajo, las reglas de lo elegido y, en un
-  /// equipo, «Cuándo se aplican los cambios de equipo».
+  /// Vista de reglas para quien gestiona: un solo control «Estás viendo» que
+  /// dice de qué equipo son las reglas y qué tipos se ven, y abre la hoja con
+  /// las dos cosas (Victor, 2026-12-10). Queda fijo y más chico al scrollear;
+  /// abajo, las reglas de lo elegido y, en un equipo, «Cuándo se aplican los
+  /// cambios de equipo».
   Widget _vistaGestion(BuildContext context, List<Map<String, dynamic>> l) {
-    final p = context.pivot;
-    final nombres = [for (final e in _equipos) '${e['nombre']}'];
-    final opciones = <String>['__liga__', ...nombres];
-    final elegido = opciones.contains(_equipoSel) ? _equipoSel! : '__liga__';
+    final elegido = _vistaElegida;
     final esEquipo = elegido != '__liga__';
     final equipoActual = esEquipo ? _equipos.where((e) => '${e['nombre']}' == elegido).firstOrNull : null;
     final titulo = elegido == '__liga__' ? 'Reglas de la liga' : 'Reglas de $elegido';
-    // Filtro activo, ya como conjunto para pasarlo a las reglas de cada equipo.
-    final filtros = _filtroTipo == null ? const <String>{} : {_filtroTipo!};
+    final logo = equipoActual?['logo'] as String?;
+    final icono = esEquipo ? Icons.groups_rounded : Icons.public_rounded;
+    final claveFiltros = (_filtros.toList()..sort()).join(',');
     // El corte que se muestra es el del equipo elegido (Victor, 2026-12-09);
     // en «Reglas de la liga», el global. Sin configuración propia, el equipo
     // trae la de la liga ya aplicada.
@@ -1340,89 +1344,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
           controller: _scrollEquipos,
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
           children: [
-            Material(
-                color: p.suave,
-                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    InkWell(
-                      onTap: () => setState(() => _selectorAbierto = !_selectorAbierto),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-                        child: Row(
-                          children: [
-                            if (esEquipo)
-                              LogoEquipo(nombre: elegido, url: equipoActual?['logo'] as String?, tamano: 36)
-                            else
-                              Icon(
-                                elegido == '__liga__' ? Icons.public_rounded : Icons.groups_rounded,
-                                size: 36,
-                                color: p.sobreSuave,
-                              ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'ESTÁS VIENDO',
-                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: p.sobreSuave.withValues(alpha: 0.78)),
-                                  ),
-                                  Text(
-                                    titulo,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.sobreSuave),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            AnimatedRotation(
-                              turns: _selectorAbierto ? 0.5 : 0,
-                              duration: Movimiento.medio,
-                              child: Icon(Icons.expand_more_rounded, color: p.sobreSuave),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Plegable(
-                      abierto: _selectorAbierto,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                        child: Column(
-                          children: [
-                            _opcionVista(
-                              etiqueta: 'Reglas de la liga',
-                              icono: Icons.public_rounded,
-                              elegido: elegido == '__liga__',
-                              onTap: () => setState(() {
-                                _equipoSel = '__liga__';
-                                _resaltar = null;
-                                _selectorAbierto = false;
-                              }),
-                            ),
-                            if (_equipos.isNotEmpty) const Divider(height: 1),
-                            for (final eq in _equipos)
-                              _opcionVista(
-                                etiqueta: '${eq['nombre']}',
-                                logo: eq['logo'] as String?,
-                                elegido: elegido == '${eq['nombre']}',
-                                onTap: () => setState(() {
-                                  _equipoSel = '${eq['nombre']}';
-                                  _resaltar = null;
-                                  _selectorAbierto = false;
-                                }),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            _controlVista(context, titulo: titulo, resumen: _resumenTipos, logo: logo, nombreLogo: elegido, icono: icono),
             const SizedBox(height: 12),
             if (elegido == '__liga__')
               AnimatedSwitcher(
@@ -1444,11 +1366,11 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                 duration: Movimiento.medio,
                 transitionBuilder: Movimiento.fundido,
                 child: ReglasDeEquipo(
-                  key: ValueKey('$elegido|$_resaltar|$_filtroTipo'),
+                  key: ValueKey('$elegido|$_resaltar|$claveFiltros'),
                   sesion: s,
                   nombre: elegido,
                   resaltar: _resaltar,
-                  filtrosTipo: filtros,
+                  filtrosTipo: Set<String>.of(_filtros),
                 ),
               ),
             // En un equipo, «Cuándo se aplican» espera a que sus reglas hayan
@@ -1487,50 +1409,83 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                   child: Vidrio(
-                    child: Material(
-                      color: p.suave.withValues(alpha: 0.72),
-                      elevation: 0,
-                      child: InkWell(
-                    onTap: () async {
-                      setState(() => _selectorAbierto = true);
-                      await _scrollEquipos.animateTo(0, duration: Movimiento.medio, curve: Movimiento.curva);
-                    },
-                    // Más alto que antes para que se lea bien (Victor, 2026-12-08).
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-                      child: Row(
-                        children: [
-                          if (esEquipo)
-                            LogoEquipo(nombre: elegido, url: equipoActual?['logo'] as String?, tamano: 28)
-                          else
-                            Icon(elegido == '__liga__' ? Icons.public_rounded : Icons.groups_rounded, size: 28, color: p.sobreSuave),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              titulo,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: p.sobreSuave),
-                            ),
-                          ),
-                          Text(
-                            'Cambiar',
-                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.marcaTexto),
-                          ),
-                          const SizedBox(width: 2),
-                          Icon(Icons.keyboard_arrow_up_rounded, size: 18, color: p.marcaTexto),
-                        ],
-                      ),
-                    ),
+                    child: _controlVista(context, titulo: titulo, resumen: _resumenTipos, logo: logo, nombreLogo: elegido, icono: icono, chico: true),
                   ),
-                ),
-                ),
                 ),
               ),
             ),
           ),
         ),
       ],
+    );
+  }
+
+  /// El control único de Reglas (Victor, 2026-12-10): muestra qué se está
+  /// viendo («Reglas de Quindes · Cobros y asistencia») y abre la hoja donde
+  /// se elige el equipo y los tipos de regla. `chico` es el que queda fijo
+  /// arriba al scrollear.
+  Widget _controlVista(
+    BuildContext context, {
+    required String titulo,
+    required String resumen,
+    required IconData icono,
+    String? logo,
+    String? nombreLogo,
+    bool chico = false,
+  }) {
+    final p = context.pivot;
+    final tamano = chico ? 28.0 : 36.0;
+    return Material(
+      color: chico ? p.suave.withValues(alpha: 0.72) : p.suave,
+      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: _abrirVista,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+          child: Row(
+            children: [
+              if (logo != null && logo.isNotEmpty)
+                LogoEquipo(nombre: nombreLogo ?? titulo, url: logo, tamano: tamano)
+              else
+                Icon(icono, size: tamano, color: p.sobreSuave),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!chico)
+                      Text(
+                        'ESTÁS VIENDO',
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: p.sobreSuave.withValues(alpha: 0.78)),
+                      ),
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(text: titulo, style: TextStyle(fontSize: chico ? 15.5 : 17, fontWeight: FontWeight.w800, color: p.sobreSuave)),
+                          TextSpan(
+                            text: ' · $resumen',
+                            style: TextStyle(fontSize: chico ? 12 : 13.5, fontWeight: FontWeight.w600, color: p.sobreSuave.withValues(alpha: 0.8)),
+                          ),
+                        ],
+                      ),
+                      maxLines: chico ? 1 : 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              if (chico) ...[
+                const SizedBox(width: 8),
+                Text('Cambiar', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.marcaTexto)),
+                const SizedBox(width: 2),
+              ],
+              Icon(Icons.chevron_right_rounded, size: chico ? 20 : 24, color: chico ? p.marcaTexto : p.sobreSuave),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -1678,38 +1633,122 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       ),
     );
   }
+}
 
-  /// Una opción del selector de Reglas: Toda la liga, Todos los equipos o un
-  /// equipo con su logo (Victor, 2026-12-09).
-  Widget _opcionVista({
-    required String etiqueta,
-    required bool elegido,
-    required VoidCallback onTap,
-    IconData? icono,
-    String? logo,
-  }) {
+/// Hoja única del control «Estás viendo» de Reglas (Victor, 2026-12-10): se
+/// elige el equipo (Reglas de la liga o uno) y se marcan los tipos de regla
+/// con chips; al confirmar se aplica.
+class _HojaVistaReglas extends StatefulWidget {
+  const _HojaVistaReglas({required this.equipo, required this.filtros, required this.equipos});
+  final String equipo;
+  final Set<String> filtros;
+  final List<Map<String, dynamic>> equipos;
+
+  @override
+  State<_HojaVistaReglas> createState() => _HojaVistaReglasState();
+}
+
+class _HojaVistaReglasState extends State<_HojaVistaReglas> {
+  late String _equipo = widget.equipo;
+  late final Set<String> _filtros = {...widget.filtros};
+
+  void _aplicar() => Navigator.pop(context, (equipo: _equipo, filtros: _filtros));
+
+  @override
+  Widget build(BuildContext context) {
     final p = context.pivot;
-    return InkWell(
-      borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 2),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: elegido ? p.tarjeta.withValues(alpha: 0.7) : Colors.transparent,
-          borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 2),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+          child: Text('Estás viendo', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.texto)),
         ),
-        child: Row(
-          children: [
-            if (logo != null && logo.isNotEmpty)
-              LogoEquipo(nombre: etiqueta, url: logo, tamano: 30)
-            else if (icono != null)
-              Icon(icono, size: 30, color: p.sobreSuave)
-            else
-              const SizedBox(width: 30),
-            const SizedBox(width: 10),
-            Expanded(child: Text(etiqueta, style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave))),
-            if (elegido) Icon(Icons.check_rounded, size: 20, color: p.marcaTexto),
-          ],
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          child: Text('Elige de qué equipo son las reglas y qué tipos quieres ver.', style: TextStyle(height: 1.35, color: p.textoSecundario)),
+        ),
+        Flexible(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+                child: Text('REGLAS DE', style: PivotEstilos.tituloSeccion(p)),
+              ),
+              _opcion(equipo: '__liga__', titulo: 'Reglas de la liga', icono: Icons.public_rounded),
+              for (final e in widget.equipos)
+                _opcion(
+                  equipo: '${e['nombre']}',
+                  titulo: 'Reglas de ${e['nombre']}',
+                  logo: e['logo'] as String?,
+                  icono: Icons.groups_rounded,
+                ),
+              const SizedBox(height: 16),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                child: Text('TIPOS DE REGLA', style: PivotEstilos.tituloSeccion(p)),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilterChip(
+                      label: const Text('Todos'),
+                      selected: _filtros.isEmpty,
+                      onSelected: (_) => setState(_filtros.clear),
+                    ),
+                    for (final t in _ReglasLigaScreenState._tiposRegla.entries)
+                      FilterChip(
+                        label: Text(t.value),
+                        selected: _filtros.contains(t.key),
+                        onSelected: (marcado) => setState(() => marcado ? _filtros.add(t.key) : _filtros.remove(t.key)),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+          child: FilledButton(onPressed: _aplicar, child: const Text('Ver reglas')),
+        ),
+      ],
+    );
+  }
+
+  /// Una opción de equipo con su logo (o ícono) y un check si es la elegida.
+  Widget _opcion({required String equipo, required String titulo, IconData? icono, String? logo}) {
+    final p = context.pivot;
+    final elegido = _equipo == equipo;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(
+        color: elegido ? p.suave : Colors.transparent,
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 2),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => setState(() => _equipo = equipo),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            child: Row(
+              children: [
+                if (logo != null && logo.isNotEmpty)
+                  LogoEquipo(nombre: equipo == '__liga__' ? titulo : equipo, url: logo, tamano: 30)
+                else if (icono != null)
+                  Icon(icono, size: 30, color: elegido ? p.sobreSuave : p.textoSecundario),
+                const SizedBox(width: 10),
+                Expanded(child: Text(titulo, style: TextStyle(fontWeight: FontWeight.w700, color: elegido ? p.sobreSuave : p.texto))),
+                if (elegido) Icon(Icons.check_rounded, size: 20, color: p.marcaTexto) else const SizedBox(width: 20),
+              ],
+            ),
+          ),
         ),
       ),
     );

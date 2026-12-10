@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderSliver;
 
 import '../core/banner_ayuda.dart';
 import '../core/desplegable.dart';
@@ -101,8 +102,136 @@ const infoPlanes = (
 );
 
 /// Alto de la fila de pills de Progreso (Victor, 2026-12-10): 46, como las
-/// pills grandes de la app. El contenido de cada pestaña empieza 8 px debajo.
+/// pills grandes de la app.
 const altoPillsProgreso = 46.0;
+
+/// Aire entre la barra de pills y el comienzo del contenido de cada pestaña
+/// (Victor, 2026-12-10): así nada se ve por detrás de las pills.
+const aireBajoPillsProgreso = 11.0;
+
+/// De arriba de la pantalla al borde de abajo de la barra de vidrio de
+/// Progreso: barra de estado, aire, pills y el aire de abajo (Victor,
+/// 2026-12-10). El contenido pasa por detrás y se desenfoca en el vidrio.
+double bordeBarraPills(BuildContext context) => MediaQuery.paddingOf(context).top + 8 + altoPillsProgreso + 8;
+
+/// De arriba de la pantalla al comienzo del contenido de Progreso: la barra
+/// más el aire de abajo (Victor, 2026-12-10). Es lo que se aparta cada
+/// pestaña para no quedar pegada a las pills.
+double arribaContenidoProgreso(BuildContext context) => bordeBarraPills(context) + aireBajoPillsProgreso;
+
+/// Alto de la tarjeta del encabezado de una sección de Contenidos (Victor,
+/// 2026-12-10), como las de `SeccionDesplegable`.
+const altoTarjetaContenidos = 48.0;
+
+/// Aire entre el encabezado de una sección de Contenidos abierta y su
+/// contenido (Victor, 2026-12-10).
+const aireContenidoContenidos = 8.0;
+
+/// Lo que ocupa arriba de su contenido un encabezado de Contenidos abierto y
+/// fijo: lo que hay que dejar libre para que el contenido se vea (Victor,
+/// 2026-12-10).
+const altoEncabezadoContenidos = altoTarjetaContenidos + aireContenidoContenidos;
+
+/// Una sección desplegable de Progreso › Contenidos (Victor, 2026-12-10): su
+/// encabezado queda fijo arriba mientras el contenido pasa por debajo, y los
+/// de las secciones de más abajo se fijan al llegar, así se cambia de sección
+/// sin volver arriba.
+///
+/// El contenido se arma afuera del encabezado (a diferencia de
+/// `SeccionDesplegable`, que lo lleva adentro) porque el encabezado va en un
+/// sliver fijo. La tarjeta es la misma de `SeccionDesplegable`.
+class SeccionContenidos {
+  const SeccionContenidos({
+    required this.id,
+    required this.titulo,
+    required this.hijo,
+    this.cantidad,
+    this.info,
+    this.clave,
+  });
+
+  /// Clave del grupo: 'habilidades', 'pruebas', 'planes' o 'cursos'.
+  final String id;
+  final String titulo;
+  final Widget hijo;
+  final int? cantidad;
+
+  /// Explicación del botón (i), como en `SeccionDesplegable`.
+  final (String, String)? info;
+
+  /// Clave del tour, si la sección se enseña en el recorrido de Progreso.
+  final GlobalKey? clave;
+}
+
+/// Encabezado fijo de una sección de Contenidos (Victor, 2026-12-10). Usa
+/// `SeccionDesplegable` para la tarjeta (mismos colores, radios, ayuda y
+/// animaciones) y deja el contenido afuera, en un sliver aparte, para poder
+/// fijarlo arriba mientras el contenido pasa por debajo. El de la sección
+/// abierta queda en el borde de abajo de la barra de vidrio y los de las
+/// secciones de más abajo se apilan debajo al llegar.
+class _EncabezadoFijo extends SliverPersistentHeaderDelegate {
+  _EncabezadoFijo({required this.seccion, required this.abierta, required this.claveVista});
+
+  final SeccionContenidos seccion;
+  final bool abierta;
+
+  /// El bloque del encabezado completo, para dejarlo a la vista al abrir.
+  final GlobalKey claveVista;
+
+  static const _altoTarjeta = altoTarjetaContenidos;
+
+  /// Lo que se ve debajo de la tarjeta, como en `SeccionDesplegable`: 8 px con
+  /// el contenido a la vista y 10 px entre secciones cuando está cerrada.
+  double get _abajo => abierta ? aireContenidoContenidos : 10;
+
+  @override
+  double get minExtent => _altoTarjeta + _abajo;
+
+  @override
+  double get maxExtent => _altoTarjeta + _abajo;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    final p = context.pivot;
+    final tarjeta = SeccionDesplegable(
+      grupo: contenidosAbierto,
+      id: seccion.id,
+      titulo: seccion.titulo,
+      cantidad: seccion.cantidad,
+      info: seccion.info,
+      // Solo el encabezado: el contenido va en su propio sliver (Victor,
+      // 2026-12-10).
+      hijo: const SizedBox.shrink(),
+    );
+    return Column(
+      key: claveVista,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Tapa el contenido que pasa por detrás cuando el encabezado queda
+        // fijo, para que no se vea entre las tarjetas (Victor, 2026-12-10).
+        Container(
+          color: p.fondo,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: SizedBox(
+            height: _altoTarjeta + _abajo,
+            // La tarjeta de `SeccionDesplegable` mide 58 cerrada y 66 abierta
+            // (su relleno de abajo); acá se muestra solo la parte de arriba y
+            // el resto queda en el relleno transparente (Victor, 2026-12-10).
+            child: OverflowBox(
+              alignment: Alignment.topCenter,
+              minHeight: 0,
+              maxHeight: double.infinity,
+              child: seccion.clave == null ? tarjeta : KeyedSubtree(key: seccion.clave, child: tarjeta),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  bool shouldRebuild(_EncabezadoFijo old) => true;
+}
 
 class CoachScreen extends StatefulWidget {
   const CoachScreen({
@@ -138,8 +267,9 @@ class CoachScreen extends StatefulWidget {
   /// visible (Victor, 2026-12-09).
   final bool pestanas;
 
-  /// Lo que va además en «Contenidos» (Cursos).
-  final List<Widget> contenidosExtra;
+  /// Lo que va además en «Contenidos» (Cursos), con su propio encabezado
+  /// fijo al scrollear (Victor, 2026-12-10).
+  final List<SeccionContenidos> contenidosExtra;
 
   /// Atajos que van primero en la grilla (Mi progreso y Cursos, desde Entreno).
   final List<AtajoColor> atajosExtra;
@@ -174,12 +304,46 @@ class _CoachScreenState extends State<CoachScreen> {
     _cargar();
     widget.eventos.cargar();
     widget.herramienta?.addListener(_abrirHerramienta);
+    // Al abrir otra sección de Contenidos, la deja a la vista (Victor,
+    // 2026-12-10).
+    contenidosAbierto.addListener(_acomodarContenidos);
   }
 
   @override
   void dispose() {
     widget.herramienta?.removeListener(_abrirHerramienta);
+    contenidosAbierto.removeListener(_acomodarContenidos);
     super.dispose();
+  }
+
+  /// Encabezado de cada sección de Contenidos, para dejarlo a la vista cuando
+  /// se abre (Victor, 2026-12-10).
+  final _clavesSeccion = <String, GlobalKey>{};
+
+  GlobalKey _claveSeccion(String id) => _clavesSeccion.putIfAbsent(id, () => GlobalKey(debugLabel: 'contenido-$id'));
+
+  /// Al cambiar de sección en Contenidos, la vista se acomoda para que el
+  /// encabezado recién abierto quede justo debajo de la barra y su contenido
+  /// se vea (Victor, 2026-12-10). Se usa la posición real del encabezado en la
+  /// lista: `ensureVisible` con encabezados fijos no vuelve para atrás.
+  void _acomodarContenidos() {
+    final clave = _clavesSeccion[contenidosAbierto.value];
+    if (clave == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final c = clave.currentContext;
+      final ro = c?.findRenderObject();
+      if (c == null || ro is! RenderBox || !ro.hasSize) return;
+      final encabezado = ro.parent;
+      final scroll = Scrollable.maybeOf(c);
+      if (encabezado is! RenderSliver || scroll == null) return;
+      final pos = scroll.position;
+      // Dónde empieza la sección dentro de la lista, aunque su encabezado
+      // esté fijo arriba.
+      final destino = encabezado.constraints.precedingScrollExtent.clamp(pos.minScrollExtent, pos.maxScrollExtent).toDouble();
+      if ((destino - pos.pixels).abs() < 1) return;
+      pos.animateTo(destino, duration: Movimiento.largo, curve: Movimiento.curva);
+    });
   }
 
   void _abrirHerramienta() {
@@ -271,9 +435,10 @@ class _CoachScreenState extends State<CoachScreen> {
     ),
   );
 
-  /// Con qué empieza cada pestaña: sin barra superior, la fila de pills que
-  /// vive en la pantalla de afuera (Victor, 2026-12-10).
-  double _arribaLista(BuildContext context) => (widget.pestanas ? altoPillsProgreso : altoBarra(context)) + 8;
+  /// Con qué empieza cada pestaña: sin barra superior, la barra de vidrio con
+  /// las pills que vive en la pantalla de afuera, más el aire (Victor,
+  /// 2026-12-10).
+  double _arribaLista(BuildContext context) => widget.pestanas ? arribaContenidoProgreso(context) : altoBarra(context) + 8;
 
   Widget _lista(BuildContext context, List<Widget> hijos, {Key? key, ScrollController? scroll}) => RefreshIndicator(
     key: key,
@@ -285,12 +450,97 @@ class _CoachScreenState extends State<CoachScreen> {
     ),
   );
 
+  /// Pestaña Contenidos (Victor, 2026-12-10): Reglamento arriba y las
+  /// secciones desplegables con encabezado fijo. Es un `CustomScrollView` para
+  /// que el encabezado de la sección abierta quede fijo en el borde de abajo
+  /// de la barra de vidrio mientras su contenido pasa por debajo, y los de las
+  /// secciones de más abajo se apilen ahí al llegar para cambiar sin volver
+  /// arriba.
+  Widget _contenidos(BuildContext context) {
+    final planes = widget.miProgreso != null ? _seccionPlanes(context) : null;
+    final secciones = <SeccionContenidos>[
+      ?planes,
+      SeccionContenidos(
+        id: 'habilidades',
+        titulo: 'Habilidades',
+        info: infoHabilidades,
+        clave: ClavesTour.progresoHabilidades,
+        hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _habilidades(context)),
+      ),
+      SeccionContenidos(
+        id: 'pruebas',
+        titulo: 'Pruebas',
+        info: infoPruebas,
+        hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _pruebas(context)),
+      ),
+      ...widget.contenidosExtra,
+    ];
+    return ValueListenableBuilder<String>(
+      valueListenable: contenidosAbierto,
+      builder: (context, abierta, _) {
+        final iAbierta = secciones.indexWhere((s) => s.id == abierta);
+        return Padding(
+          // El contenido de Contenidos arranca en el borde de abajo de la barra
+          // de vidrio: así los encabezados se fijan justo ahí y nada se ve por
+          // detrás de las pills (Victor, 2026-12-10).
+          padding: EdgeInsets.only(top: bordeBarraPills(context)),
+          child: RefreshIndicator(
+            onRefresh: _cargar,
+            child: CustomScrollView(
+              key: const PageStorageKey('contenidos'),
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                // Aire entre la barra de vidrio y el contenido (Victor,
+                // 2026-12-10).
+                SliverToBoxAdapter(child: SizedBox(height: aireBajoPillsProgreso)),
+                if (widget.contenidosArriba.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.contenidosArriba),
+                    ),
+                  ),
+                for (final (i, sec) in secciones.indexed) ...[
+                  // El encabezado de la sección abierta queda fijo arriba
+                  // mientras su contenido pasa por debajo. Los de las
+                  // secciones de más abajo también se fijan al llegar, así
+                  // quedan siempre a mano para cambiar (Victor, 2026-12-10).
+                  SliverPersistentHeader(
+                    pinned: iAbierta >= 0 && i >= iAbierta,
+                    delegate: _EncabezadoFijo(
+                      seccion: sec,
+                      abierta: i == iAbierta,
+                      claveVista: _claveSeccion(sec.id),
+                    ),
+                  ),
+                  if (i == iAbierta)
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                      sliver: SliverToBoxAdapter(child: sec.hijo),
+                    ),
+                ],
+                SliverToBoxAdapter(child: SizedBox(height: 96 + MediaQuery.paddingOf(context).bottom)),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cuerpo = AnimatedSwitcher(
       duration: Movimiento.medio,
       child: _d == null
-          ? (_error_ == null ? const Esqueleto(key: ValueKey('c')) : Center(key: const ValueKey('e'), child: Text(_error_!)))
+          ? (_error_ == null
+              ? Esqueleto(
+                  key: const ValueKey('c'),
+                  // Con pestañas el cuerpo pasa por detrás de la barra de
+                  // vidrio: el esqueleto arranca debajo (Victor, 2026-12-10).
+                  arriba: widget.pestanas ? arribaContenidoProgreso(context) : null,
+                )
+              : Center(key: const ValueKey('e'), child: Text(_error_!)))
           : ListenableBuilder(
               key: const ValueKey('l'),
               listenable: widget.eventos,
@@ -324,36 +574,10 @@ class _CoachScreenState extends State<CoachScreen> {
                         TarjetasPorEvaluar(sesion: s, pegado: true),
                         ..._evaluar(context),
                       ]),
-                      // Reglamento arriba de todo (QA Victor, 2026-12-04).
-                      _lista(context, key: const PageStorageKey('contenidos'), [
-                        ...widget.contenidosArriba,
-                        // Próximos entrenamientos en el desplegable Planes de entrenamiento (Victor, 2026-12-06).
-                        if (widget.miProgreso != null) ..._planesEntrenamiento(context),
-                        KeyedSubtree(
-                          key: ClavesTour.progresoHabilidades,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              // Desplegables como en Liga (Victor, 2026-12-05).
-                              SeccionDesplegable(
-                                grupo: contenidosAbierto,
-                                id: 'habilidades',
-                                info: infoHabilidades,
-                                titulo: 'Habilidades',
-                                hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _habilidades(context)),
-                              ),
-                              SeccionDesplegable(
-                                grupo: contenidosAbierto,
-                                id: 'pruebas',
-                                info: infoPruebas,
-                                titulo: 'Pruebas',
-                                hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _pruebas(context)),
-                              ),
-                            ],
-                          ),
-                        ),
-                        ...widget.contenidosExtra,
-                      ]),
+                      // Reglamento arriba de todo, y las secciones con su
+                      // encabezado fijo (QA Victor, 2026-12-04; encabezados
+                      // fijos, Victor, 2026-12-10).
+                      _contenidos(context),
                     ],
                   );
                 }
@@ -413,10 +637,11 @@ class _CoachScreenState extends State<CoachScreen> {
     if (ok == true && mounted) setState(() {});
   }
 
-  /// Planes de entrenamiento (Victor, 2026-12-06): un desplegable con los
+  /// Planes de entrenamiento (Victor, 2026-12-06): una sección con los
   /// próximos 6 entrenamientos, su plan (Ver plan) o Armar plan, los planes
-  /// sin fecha y Ver todos, que lleva al Calendario.
-  List<Widget> _planesEntrenamiento(BuildContext context) {
+  /// sin fecha y Ver todos, que lleva al Calendario. Null si no hay nada que
+  /// mostrar (Victor, 2026-12-10).
+  SeccionContenidos? _seccionPlanes(BuildContext context) {
     final p = context.pivot;
     // Solo los entrenamientos que ya tienen plan (Victor, 2026-12-06); para
     // armar uno, el botón del final abre el asistente y ahí se elige cuál.
@@ -432,40 +657,37 @@ class _CoachScreenState extends State<CoachScreen> {
         if ((PlanEnEvento.cache[e.id]?['planes'] as List? ?? const []).isNotEmpty) e,
     ];
     final sinFecha = _sinFecha(context);
-    if (conPlan.isEmpty && sinFecha.isEmpty && (!s.esCoach || _proximos.isEmpty)) return const [];
-    return [
-      SeccionDesplegable(
-        grupo: contenidosAbierto,
-        id: 'planes',
-        titulo: 'Planes de entrenamiento',
-        cantidad: conPlan.isEmpty ? null : conPlan.length,
-        info: infoPlanes,
-        hijo: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (conPlan.isEmpty && sinFecha.isEmpty && s.esCoach)
-              TarjetaCrear(
-                icono: Icons.assignment_outlined,
-                seccion: 'entrenamientos',
-                titulo: 'Todavía no hay planes',
-                texto: 'Elige uno de los próximos entrenamientos y arma qué se va a trabajar.',
-                boton: 'Armar un plan',
-                alTocar: _armarNuevo,
-              )
-            else ...[
-              if (conPlan.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text('Los próximos entrenamientos todavía no tienen plan.', style: TextStyle(color: p.textoSecundario)),
-                ),
-              for (final (i, e) in conPlan.indexed) _tarjetaEntrenamiento(context, e, i),
-              ...sinFecha,
-              if (s.esCoach && _proximos.isNotEmpty) BotonCrear(texto: 'Armar un plan', alTocar: _armarNuevo),
-            ],
+    if (conPlan.isEmpty && sinFecha.isEmpty && (!s.esCoach || _proximos.isEmpty)) return null;
+    return SeccionContenidos(
+      id: 'planes',
+      titulo: 'Planes de entrenamiento',
+      cantidad: conPlan.isEmpty ? null : conPlan.length,
+      info: infoPlanes,
+      hijo: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (conPlan.isEmpty && sinFecha.isEmpty && s.esCoach)
+            TarjetaCrear(
+              icono: Icons.assignment_outlined,
+              seccion: 'entrenamientos',
+              titulo: 'Todavía no hay planes',
+              texto: 'Elige uno de los próximos entrenamientos y arma qué se va a trabajar.',
+              boton: 'Armar un plan',
+              alTocar: _armarNuevo,
+            )
+          else ...[
+            if (conPlan.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text('Los próximos entrenamientos todavía no tienen plan.', style: TextStyle(color: p.textoSecundario)),
+              ),
+            for (final (i, e) in conPlan.indexed) _tarjetaEntrenamiento(context, e, i),
+            ...sinFecha,
+            if (s.esCoach && _proximos.isNotEmpty) BotonCrear(texto: 'Armar un plan', alTocar: _armarNuevo),
           ],
-        ),
+        ],
       ),
-    ];
+    );
   }
 
   Future<void> _armarNuevo() async {
@@ -596,7 +818,12 @@ class _CoachScreenState extends State<CoachScreen> {
     }
     return [
       // Los grupos y sus habilidades aquí mismo, sin subsección (Victor, 2026-12-06).
-      if (_puedeGestionarHabilidades) HabilidadesEnLinea(sesion: s) else ..._habilidadesResumen(context),
+      if (_puedeGestionarHabilidades)
+        // Con pestañas, los acordeones se acomodan debajo del encabezado de
+        // la sección, que queda fijo arriba (Victor, 2026-12-10).
+        HabilidadesEnLinea(sesion: s, arribaVisible: widget.pestanas ? altoEncabezadoContenidos : null)
+      else
+        ..._habilidadesResumen(context),
     ];
   }
 
@@ -1753,14 +1980,23 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
       body: AnimatedSwitcher(
         duration: Movimiento.medio,
         child: d == null
-            ? (_error_ == null ? const Esqueleto(key: ValueKey('c'), forma: FormaEsqueleto.ajustes) : Center(key: const ValueKey('e'), child: Text(_error_!)))
+            ? (_error_ == null
+                ? Esqueleto(
+                    key: const ValueKey('c'),
+                    forma: FormaEsqueleto.ajustes,
+                    // Debajo de la barra de vidrio de Progreso (Victor,
+                    // 2026-12-10).
+                    arriba: widget.embebida ? arribaContenidoProgreso(context) : null,
+                  )
+                : Center(key: const ValueKey('e'), child: Text(_error_!)))
             : ListView(
                 key: const ValueKey('l'),
-                // Embebida en Progreso no hay barra: arriba solo está la fila
-                // de pills (Victor, 2026-12-10).
+                // Embebida en Progreso no hay barra propia: arriba está la
+                // barra de vidrio con las pills y el aire de abajo (Victor,
+                // 2026-12-10).
                 padding: EdgeInsets.fromLTRB(
                   16,
-                  (widget.embebida ? 8 + widget.altoSuperior : 8 + altoBarra(context) + widget.altoSuperior),
+                  (widget.embebida ? arribaContenidoProgreso(context) + widget.altoSuperior : 8 + altoBarra(context) + widget.altoSuperior),
                   16,
                   96 + MediaQuery.paddingOf(context).bottom,
                 ),

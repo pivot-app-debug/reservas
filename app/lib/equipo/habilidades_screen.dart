@@ -67,11 +67,17 @@ class _HabilidadesEquipoScreenState extends State<HabilidadesEquipoScreen> {
 }
 
 class _ListaHabilidades extends StatefulWidget {
-  const _ListaHabilidades({super.key, required this.sesion, this.embebida = false});
+  const _ListaHabilidades({super.key, required this.sesion, this.embebida = false, this.arribaVisible});
   final Sesion sesion;
 
   /// Dentro del desplegable Habilidades de Contenidos (Victor, 2026-12-06).
   final bool embebida;
+
+  /// Desde el borde de arriba del scroll hasta donde puede quedar un
+  /// encabezado sin taparse con la barra (Victor, 2026-12-10). Sin darlo, se
+  /// calcula con la barra de la pantalla.
+  final double? arribaVisible;
+
   @override
   State<_ListaHabilidades> createState() => _ListaHabilidadesState();
 }
@@ -79,8 +85,12 @@ class _ListaHabilidades extends StatefulWidget {
 /// Habilidades con sus grupos, para agregar, editar y ordenar ahí mismo, sin
 /// entrar a otra pantalla (Victor, 2026-12-06).
 class HabilidadesEnLinea extends StatelessWidget {
-  const HabilidadesEnLinea({super.key, required this.sesion});
+  const HabilidadesEnLinea({super.key, required this.sesion, this.arribaVisible});
   final Sesion sesion;
+
+  /// Desde el borde de arriba del scroll hasta donde puede quedar un
+  /// encabezado sin taparse con la barra (Victor, 2026-12-10).
+  final double? arribaVisible;
 
   /// Trae la lista antes de abrir el desplegable.
   static Future<void> precargar(Sesion s) async {
@@ -93,7 +103,7 @@ class HabilidadesEnLinea extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => _ListaHabilidades(sesion: sesion, embebida: true);
+  Widget build(BuildContext context) => _ListaHabilidades(sesion: sesion, embebida: true, arribaVisible: arribaVisible);
 }
 
 class _ListaHabilidadesState extends State<_ListaHabilidades> {
@@ -109,6 +119,13 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   /// Falló la carga y no hay nada guardado: se muestra Reintentar en vez del
   /// esqueleto en gris (Victor, 2026-12-09).
   bool _fallo = false;
+
+  /// Encabezados de los grupos y subgrupos, para dejarlos a la vista cuando se
+  /// abren o cierran (Victor, 2026-12-10).
+  final _clavesNivel = <String, GlobalKey>{};
+  final _clavesSub = <String, GlobalKey>{};
+
+  GlobalKey _clave(Map<String, GlobalKey> mapa, String clave) => mapa.putIfAbsent(clave, () => GlobalKey());
 
   /// Subgrupos creados sin habilidades todavía (Victor, 2026-12-05). El
   /// servidor guarda el subgrupo en cada habilidad, así que hasta tener la
@@ -325,6 +342,42 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     _escribiendo = clave;
     _campo.clear();
   });
+
+  /// Deja a la vista el encabezado que se acaba de abrir o cerrar, justo
+  /// debajo de la barra (Victor, 2026-12-10). Se mueve el Scrollable de
+  /// verdad: los grupos y subgrupos usan listas de arrastrar que no scrollean.
+  void _acomodar(GlobalKey? clave) {
+    if (clave == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final c = clave.currentContext;
+      final ro = c?.findRenderObject();
+      if (c == null || ro is! RenderBox || !ro.hasSize) return;
+      final scroll = _scrollQueSeMueve(c);
+      final caja = scroll?.context.findRenderObject();
+      if (scroll == null || caja is! RenderBox) return;
+      final pos = scroll.position;
+      final arriba = widget.arribaVisible ?? altoBarra(c) + 8;
+      // Desde el borde de arriba de la pantalla hasta el encabezado.
+      final dy = ro.localToGlobal(Offset.zero, ancestor: caja).dy;
+      final destino = (pos.pixels + dy - arriba).clamp(pos.minScrollExtent, pos.maxScrollExtent).toDouble();
+      if ((destino - pos.pixels).abs() < 1) return;
+      pos.animateTo(destino, duration: Movimiento.largo, curve: Movimiento.curva);
+    });
+  }
+
+  /// El primer Scrollable que de verdad se puede mover (Victor, 2026-12-10).
+  /// Las listas de arrastrar de los grupos no scrollean; el que mueve la
+  /// pantalla es el de afuera.
+  ScrollableState? _scrollQueSeMueve(BuildContext context) {
+    ScrollableState? s = Scrollable.maybeOf(context);
+    while (s != null) {
+      final pos = s.position;
+      if (pos.physics is! NeverScrollableScrollPhysics && pos.maxScrollExtent > 0) return s;
+      s = Scrollable.maybeOf(s.context);
+    }
+    return null;
+  }
 
   /// Guarda lo escrito (Enter o salir del campo). Las habilidades dejan el
   /// campo abierto para seguir sumando; un subgrupo nuevo pasa directo a su
@@ -659,7 +712,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     Widget subgrupo(String nivel, String sub, List<Map<String, dynamic>> habs) {
       final clave = 'hab:$nivel\u0001$sub';
       final colapsado = _subColapsados.contains(clave);
-      return DragTarget<Map<String, dynamic>>(
+      final drag = DragTarget<Map<String, dynamic>>(
         onWillAcceptWithDetails: (d) => '${d.data['nivel'] ?? NivelesCoach.primero}' != nivel || '${d.data['categoria']}' != sub,
         onAcceptWithDetails: (d) => _mover(d.data, nivel, sub),
         builder: (context, candidatos, _) => AnimatedContainer(
@@ -674,10 +727,14 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                 children: [
                   Expanded(
                     // Tocar el nombre pliega o despliega el subgrupo
-                    // (Victor, 2026-12-09).
+                    // (Victor, 2026-12-09); la vista se acomoda (Victor,
+                    // 2026-12-10).
                     child: InkWell(
                       borderRadius: BorderRadius.circular(PivotRadios.chip),
-                      onTap: () => setState(() => colapsado ? _subColapsados.remove(clave) : _subColapsados.add(clave)),
+                      onTap: () {
+                        setState(() => colapsado ? _subColapsados.remove(clave) : _subColapsados.add(clave));
+                        _acomodar(_clavesSub[clave]);
+                      },
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Row(
@@ -726,6 +783,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
           ),
         ),
       );
+      return KeyedSubtree(key: _clave(_clavesSub, clave), child: drag);
     }
 
     Widget nivelCard(int idx, NivelCoach nv) {
@@ -736,7 +794,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
         g.putIfAbsent(v, () => []);
       }
       final abierto = _abiertos.contains(nivel);
-      return Padding(
+      final tarjeta = Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Material(
           color: p.tarjeta,
@@ -746,7 +804,11 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               InkWell(
-                onTap: () => setState(() => abierto ? _abiertos.remove(nivel) : _abiertos.add(nivel)),
+                // Al abrir o cerrar, la vista se acomoda (Victor, 2026-12-10).
+                onTap: () {
+                  setState(() => abierto ? _abiertos.remove(nivel) : _abiertos.add(nivel));
+                  _acomodar(_clavesNivel[nivel]);
+                },
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 10, 4, 10),
                   child: Row(
@@ -825,6 +887,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
           ),
         ),
       );
+      return KeyedSubtree(key: _clave(_clavesNivel, nivel), child: tarjeta);
     }
 
     // Sin texto de introducción ni botones de guardar: se escribe y listo (Victor, 2026-12-05).

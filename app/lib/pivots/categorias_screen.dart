@@ -2995,7 +2995,10 @@ class _ReglasDeEquipoState extends State<ReglasDeEquipo> {
       curve: Movimiento.curva,
       alignment: Alignment.topCenter,
       child: l == null || i < 0
-          ? const Esqueleto(forma: FormaEsqueleto.tarjetas)
+          // Con alto propio: esto va dentro del ListView de Reglas y el
+          // esqueleto es un ListView por dentro; sin alto se quedaba en blanco
+          // (Victor, 2026-12-10).
+          ? const SizedBox(height: 420, child: Esqueleto(forma: FormaEsqueleto.tarjetas))
           : _EquipoScreen(
               sesion: widget.sesion,
               tiers: l,
@@ -3738,6 +3741,22 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
     ],
   );
 
+  /// Separa las dos formas de invitar: por enlace o a alguien que ya está en
+  /// la liga (Victor, 2026-12-10).
+  Widget _o(PivotPaleta p) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 10),
+    child: Row(
+      children: [
+        Expanded(child: Divider(height: 1, color: p.bordeSuave)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text('o', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.textoSecundario)),
+        ),
+        Expanded(child: Divider(height: 1, color: p.bordeSuave)),
+      ],
+    ),
+  );
+
   List<Widget> _contenido(PivotPaleta p) {
     final vacio = widget.embebido && !widget.conMiembros;
     return [
@@ -3763,29 +3782,34 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
             ),
             if (vacio) ...[const SizedBox(height: 10), _explicacion(p)],
             const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () => SharePlus.instance.share(ShareParams(text: 'Únete a la liga en Pivot como Personal de liga: $_enlace')),
-                    icon: const Icon(Icons.share_rounded),
-                    label: const Text('Compartir'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: _enlace));
-                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enlace copiado')));
-                    },
-                    icon: const Icon(Icons.copy_rounded),
-                    label: const Text('Copiar'),
-                  ),
-                ),
-              ],
+            // Por enlace: quien se registra con él entra como Personal de liga
+            // (Victor, 2026-12-10: antes decía «Compartir», que no distinguía
+            // entre pasar el enlace y sumar a alguien que ya está dentro).
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () => SharePlus.instance.share(ShareParams(text: 'Únete a la liga en Pivot como Personal de liga: $_enlace')),
+                icon: const Icon(Icons.share_rounded),
+                label: const Text('Invitar a tu liga'),
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
+            Text(
+              'Comparte el enlace: quien se registra con él entra como Personal de liga.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12.5, height: 1.35, color: p.textoSecundario),
+            ),
+            TextButton.icon(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: _enlace));
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enlace copiado')));
+              },
+              icon: const Icon(Icons.copy_rounded),
+              label: const Text('Copiar enlace'),
+            ),
+            // La otra forma de sumar: sin enlace, a alguien que ya está en la
+            // liga (Victor, 2026-12-10).
+            _o(p),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
@@ -3793,6 +3817,12 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
                 icon: const Icon(Icons.person_add_alt_1_rounded),
                 label: const Text('Invitar a alguien de la liga'),
               ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Ya tiene cuenta en Pivot: pasa a Personal de liga sin registrarse otra vez.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12.5, height: 1.35, color: p.textoSecundario),
             ),
             const SizedBox(height: 2),
             TextButton.icon(onPressed: _nuevo, icon: const Icon(Icons.refresh_rounded), label: const Text('Crear un enlace nuevo')),

@@ -25,6 +25,7 @@ import 'niveles_coach.dart';
 import '../core/desplegable.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import '../core/vidrio.dart';
 
 /// Entreno en la barra de abajo (Victor, 2026-11-26; rediseño del
 /// 2026-11-27, mockups A y B): Mi progreso manda, arriba y grande; después
@@ -245,6 +246,17 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
     hijo: _contenidoCursos(context),
   );
 
+  /// Cursos en Contenidos con encabezado fijo (Victor, 2026-12-10): el mismo
+  /// desplegable, pero como sección de la lista de Progreso.
+  SeccionContenidos _seccionCursos(BuildContext context) => SeccionContenidos(
+    id: 'cursos',
+    titulo: 'Cursos',
+    cantidad: _cursos.lista.isEmpty ? null : _cursos.lista.length,
+    info: QueEsUnCurso.info(persona: !s.esAdmin),
+    clave: ClavesTour.progresoCursos,
+    hijo: _contenidoCursos(context),
+  );
+
   /// Cursos en un carrusel (mockup A), dentro del desplegable Cursos de
   /// Contenidos (Victor, 2026-12-10).
   Widget _contenidoCursos(BuildContext context) {
@@ -394,17 +406,14 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
       child: Builder(
         builder: (context) {
           final tabs = DefaultTabController.of(context);
-          // Sin barra superior (Victor, 2026-12-10): las pills van arriba de
-          // todo, fijas, y el contenido arranca en su borde superior para que
-          // nada se vea por encima de la fila.
-          final arriba = MediaQuery.paddingOf(context).top + 8;
           return Scaffold(
             body: Stack(
               children: [
+                // El contenido pasa por detrás de la barra de vidrio y se
+                // desenfoca en ella; cada pestaña se aparta con su aire para
+                // que nada se vea por detrás de las pills al empezar (Victor,
+                // 2026-12-10).
                 Positioned.fill(
-                  // El contenido empieza debajo de la fila: los esqueletos no
-                  // se dibujan por detrás de las pills (Victor, 2026-12-10).
-                  top: arriba + altoPillsProgreso,
                   child: CoachScreen(
                     sesion: s,
                     eventos: widget.eventos,
@@ -424,7 +433,8 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
                       ],
                     ),
                     // Contenidos: Reglamento, Habilidades, Pruebas, Planes y
-                    // Cursos, como desplegables (Victor, 2026-12-10).
+                    // Cursos, como desplegables con encabezado fijo (Victor,
+                    // 2026-12-10).
                     contenidosArriba: [
                       if (Deporte.esDerby) ...[
                         KeyedSubtree(
@@ -435,19 +445,17 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
                         const SizedBox(height: 16),
                       ],
                     ],
-                    contenidosExtra: [
-                      KeyedSubtree(key: ClavesTour.progresoCursos, child: _carrusel(context)),
-                    ],
+                    contenidosExtra: [_seccionCursos(context)],
                     // Quien juega ve su progreso completo en la primera pestaña.
                     miProgreso: _soloTecnico ? null : FichaDeportivaScreen(sesion: s, embebida: true),
                     herramienta: _herramienta,
                   ),
                 ),
                 Positioned(
-                  top: arriba,
-                  left: 16,
-                  right: 16,
-                  child: _PillsProgreso(controller: tabs),
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: _BarraPills(controller: tabs),
                 ),
               ],
             ),
@@ -622,11 +630,32 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
   }
 }
 
+/// Barra de vidrio de Progreso (Victor, 2026-12-10): la misma de las otras
+/// barras (`core/vidrio.dart`), a todo el ancho, con la fila de pills adentro.
+/// Antes la fila flotaba sobre el contenido; ahora el contenido pasa por
+/// detrás y se desenfoca en el vidrio.
+class _BarraPills extends StatelessWidget {
+  const _BarraPills({required this.controller});
+  final TabController controller;
+
+  @override
+  Widget build(BuildContext context) => Vidrio(
+    // Vidrio siempre activo: es la única navegación de la pantalla y las
+    // pestañas viven en un PageView, donde el aviso de scroll llega con otra
+    // profundidad y Vidrio deja de verlo (Victor, 2026-12-10).
+    abajo: true,
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 8, 16, 8),
+      child: _PillsProgreso(controller: controller),
+    ),
+  );
+}
+
 /// Fila de pills de Progreso (Victor, 2026-12-10): reemplaza del todo la barra
 /// superior. Un solo riel con las tres juntas, las puntas de los extremos
-/// redondeadas y la elegida como pastilla encima, al estilo Material You. Sin
-/// vidrio ni fondo detrás de la fila: flota sobre el contenido y la pastilla
-/// sigue al dedo mientras se desliza entre las tres secciones.
+/// redondeadas y la elegida como pastilla encima, al estilo Material You, todo
+/// adentro de la barra de vidrio de `_BarraPills`. La pastilla sigue al dedo
+/// mientras se desliza entre las tres secciones.
 class _PillsProgreso extends StatelessWidget {
   const _PillsProgreso({required this.controller});
   final TabController controller;

@@ -137,7 +137,9 @@ class _AjustesScreenState extends State<AjustesScreen> {
         flexibleSpace: const Vidrio(child: SizedBox.expand()),
         // Buscador a todo el ancho de la barra (Victor, 2026-11-27).
         toolbarHeight: 64,
-        titleSpacing: 12,
+        // Mismo margen que el resto de las barras (Victor, 2026-12-10): antes
+        // quedaba 4 px más ancho que el buscador de las otras pantallas.
+        titleSpacing: 16,
         title: Semantics(
           button: true,
           label: 'Buscar un ajuste',
@@ -152,9 +154,10 @@ class _AjustesScreenState extends State<AjustesScreen> {
                 height: CampoBusqueda.alto,
                 child: Row(
                   children: [
-                    const SizedBox(width: 16),
+                    // Las mismas medidas que CampoBusqueda (Victor, 2026-12-10).
+                    const SizedBox(width: 12),
                     Icon(Icons.search_rounded, size: 22, color: context.pivot.textoSecundario),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Text('Buscar en Mi perfil', style: TextStyle(fontSize: 15, color: context.pivot.textoSecundario)),
                     ),

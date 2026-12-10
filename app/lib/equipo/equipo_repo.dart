@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show NetworkImage;
+import 'package:flutter/widgets.dart' show BuildContext, precacheImage;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api.dart';
@@ -135,8 +138,30 @@ class EquipoRepo extends ChangeNotifier {
 
   bool esYo(Integrante p) => p.username.toLowerCase() == (sesion.nombre ?? '').toLowerCase();
 
-  Future<void> cargar({bool forzar = false}) async {
-    if (_cargando || (personas != null && !forzar)) return;
+  /// Equipos de la liga con sus requisitos y su logo (`getEquipoPublico`).
+  /// Vive en el repo (Victor, 2026-12-10): así los logos se precargan junto con
+  /// las fotos al iniciar sesión y el selector de Liga abre con los equipos ya
+  /// puestos, sin pedirlos al entrar.
+  Map<String, Map<String, dynamic>> tiers = {};
+
+  /// Cuándo terminó la última carga buena de [personas] (Victor, 2026-12-10).
+  DateTime? cargadoEn;
+
+  /// Si lo cargado ya tiene un rato y conviene refrescarlo al abrir Liga
+  /// (Victor, 2026-12-10): con datos frescos no se vuelve a pedir, así no se
+  /// ve ninguna carga progresiva al entrar.
+  bool get necesitaRefresco => cargadoEn == null || DateTime.now().difference(cargadoEn!) > const Duration(minutes: 2);
+
+  /// Una sola carga a la vez: el inicio de sesión y Liga pueden pedirla a la
+  /// vez y las dos esperan la misma respuesta (Victor, 2026-12-10).
+  Future<void>? _enCurso;
+
+  Future<void> cargar({bool forzar = false}) {
+    if (personas != null && !forzar) return Future.value();
+    return _enCurso ??= _cargarTodo().whenComplete(() => _enCurso = null);
+  }
+
+  Future<void> _cargarTodo() async {
     _cargando = true;
     if (personas != null) scheduleMicrotask(notifyListeners); // barra de carga al recargar
     _porMes.clear();
@@ -144,12 +169,14 @@ class EquipoRepo extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       favoritos = (prefs.getStringList(_prefFavoritos) ?? const []).toSet();
       final rolesF = cargarRoles();
+      final tiersF = cargarEquipos();
       final r = await _api.get('getEquipo', {if (esAdmin) 'adminToken': sesion.adminToken});
-      await rolesF;
+      await Future.wait([rolesF, tiersF]);
       personas = [
         for (final m in (r['personas'] as List? ?? const []))
           if (m is Map<String, dynamic>) Integrante(m),
       ];
+      cargadoEn = DateTime.now();
       error = null;
     } catch (e) {
       error = 'No se pudo cargar el equipo. Revisa tu conexión.';
@@ -157,6 +184,39 @@ class EquipoRepo extends ChangeNotifier {
       _cargando = false;
       notifyListeners();
     }
+  }
+
+  /// Equipos y sus logos (Victor, 2026-12-10). Si falla no tumba la carga de
+  /// personas: los equipos se siguen armando con las categorías de la lista.
+  Future<void> cargarEquipos() async {
+    try {
+      final r = await _api.get('getEquipoPublico');
+      tiers = {
+        for (final t in (r['tiers'] as List? ?? const []))
+          if (t is Map<String, dynamic>) '${t['nombre']}': t,
+      };
+    } catch (_) {}
+  }
+
+  /// Deja en caché las fotos de las personas y los logos de los equipos para
+  /// que no aparezcan en gris ni un instante al abrir Liga (Victor,
+  /// 2026-12-10). Se llama al cargar el repo, en el inicio de sesión, nunca al
+  /// entrar a Liga. Los logos son `Image.network` (`LogoEquipo`) y los avatares
+  /// `cached_network_image` (`AvatarPersona`): cada uno con su proveedor.
+  Future<void> precargarImagenes(BuildContext context) async {
+    final fotos = <String>{
+      for (final p in personas ?? const <Integrante>[])
+        if (p.foto.trim().isNotEmpty) p.foto.trim(),
+    };
+    final logos = <String>{
+      for (final t in tiers.values)
+        if ('${t['logo'] ?? ''}'.trim().isNotEmpty) '${t['logo']}'.trim(),
+    };
+    if ((fotos.isEmpty && logos.isEmpty) || !context.mounted) return;
+    await Future.wait([
+      for (final u in fotos) precacheImage(CachedNetworkImageProvider(u), context, onError: (_, _) {}),
+      for (final u in logos) precacheImage(NetworkImage(u), context, onError: (_, _) {}),
+    ]);
   }
 
   Future<void> alternarFavorito(String username) async {

@@ -53,6 +53,7 @@ import 'persona_screen.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import '../sesion/sesion.dart';
 
 /// Pestaña Equipo (Victor, 2026-11-07; plan en el Claude Doc "Pivot app —
 /// Equipo, Tareas, Ajustes y Mi Liga"): favoritos en una fila de avatares y,
@@ -66,6 +67,72 @@ import '../core/hoja_vidrio.dart';
 class EquipoScreen extends StatefulWidget {
   const EquipoScreen({super.key, required this.repo});
   final EquipoRepo repo;
+
+  /// Lo que Liga deja listo antes de entrar (Victor, 2026-12-10): personas,
+  /// equipos con sus logos, Comunidad, finanzas, áreas de Pivots y el enlace
+  /// de Personal de liga. Se llama al construir el inicio de sesión, del mismo
+  /// modo que ya se hacía con `PersonalLigaScreen.precargar`. Al abrir Liga no
+  /// se ve la carga progresiva: los esqueletos quedan solo para cuando de
+  /// verdad no hay datos (por ejemplo, sin conexión).
+  static Future<void> precargarLiga(Sesion s, {BuildContext? contexto}) async {
+    // Ajustes de la liga (país, moneda, reglas): se cargan al iniciar sesión
+    // (Victor, 2026-12-10).
+    ConfigLiga.de(s);
+    final repo = EquipoRepo.de(s);
+    final carga = repo.cargar();
+    // Lo demás corre en paralelo y no bloquea la lista de personas (Victor,
+    // 2026-12-10).
+    unawaited(PersonalLigaScreen.precargar(s));
+    unawaited(FilasDirectorio.precargar(s));
+    unawaited(_precargarAreas(s));
+    unawaited(_precargarAtajos(s));
+    await carga;
+    // Fotos y logos en caché antes de entrar a Liga (Victor, 2026-12-10).
+    if (contexto != null && contexto.mounted) await repo.precargarImagenes(contexto);
+  }
+
+  /// Clave de la sesión para lo precargado (Victor, 2026-12-10): al cambiar de
+  /// liga cambia la ficha y el token aunque la sesión sea el mismo objeto, así
+  /// no se mezcla lo de una liga con lo de la otra.
+  static String _claveSesion(Sesion s) => '${s.nombre ?? ''}|${s.adminToken ?? ''}';
+
+  /// Enlaces de Comunidad y total de Finanzas para la vista Ajustes de la liga
+  /// (Victor, 2026-12-10), una vez por sesión o de nuevo con [forzar].
+  static Future<void> _precargarAtajos(Sesion s, {bool forzar = false}) async {
+    final clave = _claveSesion(s);
+    if (!forzar && _cacheAtajos?.clave == clave) return;
+    final comunidad = ComunidadRepo.de(s);
+    final conFinanzas = s.tieneArea('finanzas') && FuncionesLiga.finanzas(s);
+    num? total;
+    final resumen = conFinanzas
+        ? () async {
+            try {
+              final r = await TesoreriaRepo(s).accion('resumen');
+              total = (r['total'] as num?) ?? 0;
+            } catch (_) {}
+          }()
+        : Future<void>.value();
+    await Future.wait([comunidad.cargar(), resumen]);
+    _cacheAtajos = (clave: clave, enlaces: comunidad.enlaces.length, total: total);
+  }
+
+  /// Áreas de cada Pivot para la vista Pivots y sus filtros (Victor,
+  /// 2026-12-10), una vez por sesión.
+  static Future<void> _precargarAreas(Sesion s) async {
+    final clave = _claveSesion(s);
+    if (_cacheAreas?.clave == clave) return;
+    try {
+      final (pivots, _) = await PivotsRepo(s).listar();
+      _cacheAreas = (
+        clave: clave,
+        areas: {for (final p in pivots) p.username: p.areas},
+        principales: {for (final p in pivots) if (p.principal) p.username},
+      );
+    } catch (_) {}
+  }
+
+  static _CacheAtajos? _cacheAtajos;
+  static _CacheAreas? _cacheAreas;
 
   @override
   State<EquipoScreen> createState() => _EquipoScreenState();
@@ -95,17 +162,23 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   int? _enlaces;
   num? _totalCuentas;
 
-  Future<void> _cargarAtajos() async {
+  Future<void> _cargarAtajos({bool forzar = false}) async {
     final s = repo.sesion;
-    final c = ComunidadRepo.de(s);
-    c.cargar().then((_) {
-      if (mounted) setState(() => _enlaces = c.enlaces.length);
-    }, onError: (_) {});
-    if (_atajos().contains(PestanaLiga.finanzas)) {
-      TesoreriaRepo(s).accion('resumen').then((r) {
-        if (mounted) setState(() => _totalCuentas = (r['total'] as num?) ?? 0);
-      }, onError: (_) {});
+    final clave = EquipoScreen._claveSesion(s);
+    final cache = EquipoScreen._cacheAtajos;
+    if (!forzar && cache != null && cache.clave == clave) {
+      _enlaces = cache.enlaces;
+      _totalCuentas = cache.total;
+      return;
     }
+    await EquipoScreen._precargarAtajos(s, forzar: forzar);
+    if (!mounted) return;
+    final nuevo = EquipoScreen._cacheAtajos;
+    if (nuevo == null || nuevo.clave != clave) return;
+    setState(() {
+      _enlaces = nuevo.enlaces;
+      _totalCuentas = nuevo.total;
+    });
   }
 
   /// Sin Finanzas (no Pivots de finanzas), Inventario ocupa su tarjeta y sale
@@ -122,7 +195,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       PestanaLiga.miLiga => AjustesLigaScreen(sesion: s, pestana: true),
       PestanaLiga.comunidad => const SizedBox.shrink(),
     }).then((_) {
-      if (mounted) _cargarAtajos();
+      // Al volver se refresca lo que pudo cambiar allá adentro (Victor,
+      // 2026-12-10: la primera carga ya viene precargada del inicio de sesión).
+      if (mounted) _cargarAtajos(forzar: true);
     });
   }
 
@@ -170,9 +245,11 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   @override
   void initState() {
     super.initState();
-    repo.cargar(forzar: repo.personas != null); // al abrir, siempre al día
+    // Todo lo de Liga se deja cargado al iniciar sesión (Victor, 2026-12-10):
+    // al entrar solo se refresca si lo que hay ya tiene un rato, y mientras
+    // tanto se sigue viendo lo que ya está, sin esqueletos.
+    repo.cargar(forzar: repo.personas != null && repo.necesitaRefresco);
     _cargarAtajos();
-    _cargarTiers();
     _cargarAreasPivots();
     // Perfil de la liga sin responder: se recuerda de vez en cuando (2026-12-05).
     if (_pivot) {
@@ -839,11 +916,11 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
 
   /// Los equipos de la liga, en el orden que ya trae el servidor, más las
   /// categorías que aparezcan en las personas (por si los equipos todavía no
-  /// llegaron). No hay otra fuente: `repo.personas` y `_tiers`.
+  /// llegaron). No hay otra fuente: `repo.personas` y `repo.tiers`.
   List<String> _equiposLiga(List<Integrante> personas) {
     final vistos = <String>{};
     final res = <String>[];
-    for (final t in _tiers.keys) {
+    for (final t in repo.tiers.keys) {
       if (t.trim().isNotEmpty && vistos.add(t)) res.add(t);
     }
     for (final x in personas) {
@@ -863,7 +940,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     final hayInactivxs = personas.any((x) => x.grupo == 'Inactivxs');
     return [
       for (final e in _equiposLiga(personas))
-        (clave: e, titulo: e, logo: '${_tiers[e]?['logo'] ?? ''}', icono: _iconoTitulo(e), equipo: true),
+        (clave: e, titulo: e, logo: '${repo.tiers[e]?['logo'] ?? ''}', icono: _iconoTitulo(e), equipo: true),
       if (hayInactivxs) (clave: _vInactivxs, titulo: _tituloVista(_vInactivxs), logo: '', icono: _iconoTitulo(_vInactivxs), equipo: false),
       if (FuncionesLiga.coach(repo.sesion) || _pivot)
         (clave: _vCoaches, titulo: _tituloVista(_vCoaches), logo: '', icono: _iconoTitulo(_vCoaches), equipo: false),
@@ -1136,7 +1213,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   Future<void> _crearEquipo() async {
     setState(() => _selectorAbierto = false);
     await SubAjustes.abrir(context, NuevoEquipoScreen(sesion: repo.sesion));
-    _cargarTiers();
+    // Recargar el repo trae también los equipos con su logo (Victor,
+    // 2026-12-10: antes había una carga aparte de equipos en la pantalla).
     repo.cargar(forzar: true);
   }
 
@@ -1219,33 +1297,25 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     onTap: () => _abrir(x),
   );
 
-  /// Equipos de la liga con sus requisitos, para la tarjeta de arriba de cada uno.
-  Map<String, Map<String, dynamic>> _tiers = {};
-
-  Future<void> _cargarTiers() async {
-    try {
-      final r = await repo.sesion.api.get('getEquipoPublico');
-      if (!mounted) return;
-      setState(
-        () => _tiers = {
-          for (final t in (r['tiers'] as List? ?? const []))
-            if (t is Map<String, dynamic>) '${t['nombre']}': t,
-        },
-      );
-    } catch (_) {}
-  }
-
   /// Áreas de cada Pivot, para filtrar la vista Pivots (Victor, 2026-12-09).
-  /// La misma lista que usa Pivots y permisos (Victor, 2026-12-09).
+  /// La misma lista que usa Pivots y permisos (Victor, 2026-12-09); si el
+  /// inicio de sesión ya la dejó cargada, se usa esa (Victor, 2026-12-10).
   Future<void> _cargarAreasPivots() async {
-    try {
-      final (pivots, _) = await PivotsRepo(repo.sesion).listar();
-      if (!mounted) return;
-      setState(() {
-        _areasPorPivot = {for (final p in pivots) p.username: p.areas};
-        _pivotsPrincipales = {for (final p in pivots) if (p.principal) p.username};
-      });
-    } catch (_) {}
+    final clave = EquipoScreen._claveSesion(repo.sesion);
+    final cache = EquipoScreen._cacheAreas;
+    if (cache != null && cache.clave == clave) {
+      _areasPorPivot = cache.areas;
+      _pivotsPrincipales = cache.principales;
+      return;
+    }
+    await EquipoScreen._precargarAreas(repo.sesion);
+    if (!mounted) return;
+    final nuevo = EquipoScreen._cacheAreas;
+    if (nuevo == null || nuevo.clave != clave) return;
+    setState(() {
+      _areasPorPivot = nuevo.areas;
+      _pivotsPrincipales = nuevo.principales;
+    });
   }
 
   /// Ícono junto al título de cada sección (Victor, 2026-12-06).
@@ -1487,9 +1557,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       ))
         (clave: e.id, titulo: e.titulo, ruta: 'Reglas de la liga', equipo: null),
     ];
-    if (_tiers.isNotEmpty && _pivot) {
+    if (repo.tiers.isNotEmpty && _pivot) {
       final deEquipos = ReglasDeEquipo.entradasBusqueda(
-        [for (final t in _tiers.values) t],
+        repo.tiers.values.toList(),
         ConfigLiga.de(repo.sesion),
         conFinanzas: _conFinanzas,
       );
@@ -1661,6 +1731,13 @@ typedef _OpcionVista = ({String clave, String titulo, String logo, IconData icon
 /// Una regla encontrada por el buscador de Liga (Victor, 2026-12-09):
 /// `equipo` null = regla de la liga.
 typedef _ResultadoRegla = ({String clave, String titulo, String ruta, String? equipo});
+
+/// Lo que la vista Ajustes de la liga muestra sin entrar (Victor, 2026-12-10):
+/// cantidad de enlaces de Comunidad y total de Finanzas. Va por sesión.
+typedef _CacheAtajos = ({String clave, int enlaces, num? total});
+
+/// Áreas y pivots principales para la vista Pivots (Victor, 2026-12-10).
+typedef _CacheAreas = ({String clave, Map<String, List<String>> areas, Set<String> principales});
 
 class _Encabezado extends SliverPersistentHeaderDelegate {
   _Encabezado(this.hijo);

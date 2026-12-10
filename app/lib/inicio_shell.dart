@@ -97,6 +97,12 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
     widget.sesion.cargarCoach();
     // Ajustes y reglas de la liga (inactividad, tolerancia…) desde el inicio.
     ConfigLiga.de(widget.sesion);
+    // Liga y todo lo que usa, cargado antes de entrar (Victor, 2026-12-10):
+    // personas, equipos con sus logos, Comunidad, finanzas y el enlace de
+    // Personal de liga. Al abrir Liga no se ve la carga progresiva.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) EquipoScreen.precargarLiga(widget.sesion, contexto: context);
+    });
 
     // Datos del perfil pendientes: al entrar, sin tapar el tour de primera vez.
     Future.delayed(const Duration(milliseconds: 2500), _recordarDatos);
