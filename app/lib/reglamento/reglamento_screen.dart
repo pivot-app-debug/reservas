@@ -4,14 +4,16 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../ajustes/componentes.dart' show SubAjustes;
+import '../core/campo_busqueda.dart';
 import '../core/fechas.dart';
+import '../core/movimiento.dart';
 import '../core/tema.dart';
+import '../core/vidrio.dart';
+import '../equipo/equipo_repo.dart';
 import '../sesion/sesion.dart';
 import 'reglamento_datos.dart';
+import 'reglamento_progreso.dart';
 import 'reglamento_texto.dart';
-import '../core/campo_busqueda.dart';
-import '../core/movimiento.dart';
-import '../core/vidrio.dart';
 
 /// Reglamento de roller derby en Progreso (Victor, 2026-11-28): buscador,
 /// accesos rápidos, las partes del documento, glosario, faltas con su señal,
@@ -63,6 +65,53 @@ String? _paraQuien(String parte) => switch (parte) {
   'riesgos' => 'Para organizar',
   _ => null,
 };
+
+/// Roles de la ficha de quien está mirando. Null mientras Equipo carga, para
+/// no mostrar ni guardar una barra general por error (Victor, 2026-12-09).
+List<String>? rolesDeLaPersona(Sesion s) {
+  final equipo = EquipoRepo.de(s);
+  if (equipo.personas == null) return null;
+  return equipo.persona(s.nombre ?? '')?.roles ?? const [];
+}
+
+/// Espera a que Equipo tenga la ficha y devuelve los planes de sus roles.
+/// Lo usan marcar leído y contestar una prueba, que pueden correr antes de
+/// que termine la carga (Victor, 2026-12-09).
+Future<List<PlanRol>> planesDeLaPersona(Sesion s, Reglamento r) async {
+  final equipo = EquipoRepo.de(s);
+  if (equipo.personas == null) {
+    unawaited(equipo.cargar());
+    for (var i = 0; i < 25 && equipo.personas == null && equipo.cargando; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+    }
+  }
+  return planesPara(r, equipo.persona(s.nombre ?? '')?.roles ?? const []);
+}
+
+/// «Jammer», «Jammer y Pivot», «Jammer, Pivot y Coach» (Victor, 2026-12-09).
+String _nombres(List<String> nombres) {
+  if (nombres.length <= 1) return nombres.join();
+  return '${nombres.sublist(0, nombres.length - 1).join(', ')} y ${nombres.last}';
+}
+
+/// Aviso de una barra recién completada, con el atajo al repaso
+/// (Victor, 2026-12-09).
+void avisarCompletado(BuildContext context, Sesion sesion, List<String> nuevos, List<PlanRol> planes) {
+  if (nuevos.isEmpty) return;
+  final plan = planes.where((p) => nuevos.contains(p.nombre)).firstOrNull;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(nuevos.length == 1 ? '¡Completaste ${nuevos.single}!' : '¡Completaste ${_nombres(nuevos)}!'),
+      action: plan == null
+          ? null
+          : SnackBarAction(
+              label: 'Repaso',
+              onPressed: () => SubAjustes.abrir(context, AprenderReglamentoScreen(sesion: sesion, rol: plan, repaso: true)),
+            ),
+      duration: const Duration(seconds: 6),
+    ),
+  );
+}
 
 /// Tarjeta llamativa en Progreso.
 class TarjetaReglamento extends StatelessWidget {
@@ -154,8 +203,12 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
   @override
   void initState() {
     super.initState();
-    ReglamentoRepo.cargar(widget.sesion);
+    final s = widget.sesion;
+    ReglamentoRepo.cargar(s);
     ReglamentoRepo.cargarLocal();
+    // Avance por persona y los roles de su ficha (Victor, 2026-12-09).
+    ReglamentoProgresoServicio.instancia.cargar(s.nombre ?? '');
+    unawaited(EquipoRepo.de(s).cargar());
   }
 
   @override
@@ -226,6 +279,8 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Cuánto sabe, barra por rol, modo y logros (Victor, 2026-12-09).
+        _BloqueAvance(sesion: s, reglamento: r),
         ValueListenableBuilder<String?>(
           valueListenable: ReglamentoRepo.avisoWftda,
           builder: (context, fecha, _) => AnimatedSize(
@@ -445,7 +500,7 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
                         style: TextStyle(color: blanco, fontWeight: FontWeight.w800, fontSize: 16),
                       ),
                       Text(
-                        '${r.casos.length} escenarios reales del libro de casos: ¿hay falta o no?',
+                        '${r.casos.length} escenarios reales del libro de casos: ¿hay falta o no? Cada acierto suma a tu barra.',
                         style: TextStyle(color: blanco.withValues(alpha: 0.88), fontSize: 13.5),
                       ),
                     ],
@@ -496,6 +551,246 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
         onTap: () => abrirParte(context, widget.sesion, parte),
       ),
     );
+  }
+}
+
+/// Bloque de arriba de Reglamento: recordatorio (si el modo está activo),
+/// cuánto sabe la persona, una barra por rol, el botón del modo y los logros
+/// (Victor, 2026-12-09).
+class _BloqueAvance extends StatelessWidget {
+  const _BloqueAvance({required this.sesion, required this.reglamento});
+  final Sesion sesion;
+  final Reglamento reglamento;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final servicio = ReglamentoProgresoServicio.instancia;
+    final equipo = EquipoRepo.de(sesion);
+    return AnimatedSize(
+      duration: Movimiento.medio,
+      curve: Movimiento.curva,
+      alignment: Alignment.topCenter,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([equipo, servicio]),
+        builder: (context, _) {
+          final avance = servicio.avance;
+          final roles = rolesDeLaPersona(sesion);
+          if (avance == null || (roles == null && equipo.cargando)) return const SizedBox.shrink();
+          final planes = planesPara(reglamento, roles ?? const []);
+          final progresos = [for (final plan in planes) CalculoReglamento.calcular(plan, avance.roles[plan.clave])];
+          if (progresos.isEmpty) return const SizedBox.shrink();
+          final paso = avance.modo ? siguientePaso(progresos) : null;
+          final logros = [for (final x in progresos) if (x.completadoEn != null) x];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (paso != null) ...[_recordatorio(context, paso), const SizedBox(height: 14)],
+              Padding(
+                padding: const EdgeInsets.only(left: 2, bottom: 8),
+                child: Text('TU AVANCE', style: PivotEstilos.tituloSeccion(p)),
+              ),
+              Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TweenAnimationBuilder<double>(
+                        tween: Tween(end: porcentajeTotal(progresos).toDouble()),
+                        duration: Movimiento.medio,
+                        curve: Movimiento.curva,
+                        builder: (_, v, _) => Text('Sabes el ${v.round()} % del reglamento', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, height: 1.2)),
+                      ),
+                      const SizedBox(height: 4),
+                      Text('Cuenta los capítulos que leíste y lo que aciertas en «Ponte a prueba».', style: TextStyle(color: p.textoSecundario, height: 1.35)),
+                      for (final x in progresos) _barra(p, x),
+                      const SizedBox(height: 10),
+                      Container(height: 1, color: p.bordeSuave),
+                      const SizedBox(height: 12),
+                      Text(avance.modo ? 'Modo de recordatorios activo' : 'Modo de recordatorios', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 4),
+                      Text(
+                        avance.modo
+                            ? 'Arriba ves qué te toca leer o qué prueba hacer. Sin avisos al teléfono.'
+                            : 'Te recuerda qué capítulo leer y qué prueba hacer, según lo que te falta. Sin avisos al teléfono.',
+                        style: TextStyle(fontSize: 13, color: p.textoSecundario, height: 1.35),
+                      ),
+                      const SizedBox(height: 10),
+                      avance.modo
+                          ? OutlinedButton.icon(
+                              onPressed: () => _cambiarModo(context, false),
+                              icon: const Icon(Icons.notifications_off_rounded),
+                              label: const Text('Desactivar el modo'),
+                            )
+                          : FilledButton.tonalIcon(
+                              onPressed: () => _cambiarModo(context, true),
+                              icon: const Icon(Icons.notifications_active_rounded),
+                              label: const Text('Activar el modo'),
+                            ),
+                    ],
+                  ),
+                ),
+              ),
+              if (logros.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
+                  child: Text('LOGROS', style: PivotEstilos.tituloSeccion(p)),
+                ),
+                for (final x in logros) _logro(context, x),
+              ],
+              const SizedBox(height: 18),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _barra(PivotPaleta p, ProgresoRol x) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(x.plan.nombre, style: const TextStyle(fontWeight: FontWeight.w700))),
+              Text('${x.porcentaje} %', style: TextStyle(fontWeight: FontWeight.w800, color: x.completo ? p.marcaTexto : p.texto)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(PivotRadios.chip),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: x.porcentaje / 100),
+              duration: Movimiento.largo,
+              curve: Movimiento.curva,
+              builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 10, backgroundColor: p.suave, color: p.marca),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(x.detalle, style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+        ],
+      ),
+    );
+  }
+
+  Widget _recordatorio(BuildContext context, PasoSiguiente paso) {
+    final p = context.pivot;
+    final texto = _textoPaso(paso, Fechas.hoy());
+    final accion = _accion(context, paso);
+    return Card(
+      margin: EdgeInsets.zero,
+      color: p.suave,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta), side: BorderSide(color: p.marca, width: 1.5)),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        onTap: accion,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 10, 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.notifications_active_rounded, color: p.marcaTexto, size: 22),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text('Tu recordatorio de hoy', style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave, fontSize: 15.5)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(texto, style: TextStyle(color: p.sobreSuave, height: 1.35)),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: accion,
+                  iconAlignment: IconAlignment.end,
+                  icon: Icon(switch (paso.tipo) {
+                    PasoSiguienteTipo.leer => Icons.menu_book_rounded,
+                    PasoSiguienteTipo.prueba => Icons.quiz_rounded,
+                    PasoSiguienteTipo.repasar => Icons.refresh_rounded,
+                  }),
+                  label: Text(switch (paso.tipo) {
+                    PasoSiguienteTipo.leer => 'Leer',
+                    PasoSiguienteTipo.prueba => 'Probar',
+                    PasoSiguienteTipo.repasar => 'Repaso',
+                  }),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _textoPaso(PasoSiguiente paso, DateTime hoy) {
+    final plan = paso.progreso.plan;
+    switch (paso.tipo) {
+      case PasoSiguienteTipo.leer:
+        final sec = reglamento.secciones['reglas:${paso.capitulo}'];
+        return 'Te toca leer «${sec?.completo ?? paso.capitulo}». Suma a tu barra de ${plan.nombre}.';
+      case PasoSiguienteTipo.prueba:
+        final faltan = paso.progreso.faltanAciertos;
+        return 'Te toca una prueba de ${plan.nombre}: ${faltan == 1 ? 'te falta 1 acierto' : 'te faltan $faltan aciertos'} para completar la barra.';
+      case PasoSiguienteTipo.repasar:
+        final d = paso.progreso.diasSinRepaso(hoy);
+        return paso.repasoPendiente
+            ? 'Toca repasar ${plan.nombre}: ${d == 1 ? 'pasó 1 día' : 'pasaron $d días'} desde la última vez.'
+            : 'Estás al día con ${plan.nombre}. Un repaso rápido lo mantiene fresco.';
+    }
+  }
+
+  VoidCallback _accion(BuildContext context, PasoSiguiente paso) => switch (paso.tipo) {
+    PasoSiguienteTipo.leer => () => SubAjustes.abrir(context, SeccionReglamentoScreen(sesion: sesion, id: 'reglas:${paso.capitulo}')),
+    PasoSiguienteTipo.prueba => () => SubAjustes.abrir(context, AprenderReglamentoScreen(sesion: sesion, rol: paso.progreso.plan)),
+    PasoSiguienteTipo.repasar => () => SubAjustes.abrir(context, AprenderReglamentoScreen(sesion: sesion, rol: paso.progreso.plan, repaso: true)),
+  };
+
+  Widget _logro(BuildContext context, ProgresoRol x) {
+    final p = context.pivot;
+    final fecha = x.completadoEn!;
+    final due = x.diasSinRepaso(Fechas.hoy()) >= 14;
+    final detalle = due ? 'Toca repasar para no olvidarlo.' : (x.ultimoRepaso == null ? 'Todavía no hiciste un repaso.' : 'Último repaso: ${Fechas.corta(x.ultimoRepaso!)}.');
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+        child: Row(
+          children: [
+            Icon(Icons.emoji_events_rounded, color: p.marcaTexto, size: 30),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Completaste ${x.plan.nombre}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${Fechas.corta(fecha)} · $detalle',
+                    style: TextStyle(fontSize: 12.5, color: due ? p.marcaTexto : p.textoSecundario, height: 1.3, fontWeight: due ? FontWeight.w700 : null),
+                  ),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: () => SubAjustes.abrir(context, AprenderReglamentoScreen(sesion: sesion, rol: x.plan, repaso: true)),
+              child: const Text('Repaso'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _cambiarModo(BuildContext context, bool activo) async {
+    final m = ScaffoldMessenger.of(context);
+    await ReglamentoProgresoServicio.instancia.alternarModo(sesion.nombre ?? '', activo: activo);
+    m.showSnackBar(SnackBar(content: Text(activo ? 'Modo activado: aquí mismo te recordamos qué te toca.' : 'Modo desactivado: tu avance sigue guardado.')));
   }
 }
 
@@ -839,6 +1134,12 @@ class _SeccionReglamentoScreenState extends State<SeccionReglamentoScreen> {
                         : const SizedBox(width: double.infinity),
                   ),
                 ],
+                // Cada capítulo de las reglas se puede marcar como leído y suma
+                // a las barras de los roles que lo piden (Victor, 2026-12-09).
+                if (sec.parte == 'reglas' && sec.num.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  _CapituloLeido(sesion: s, reglamento: r, seccion: sec.num),
+                ],
                 const SizedBox(height: 20),
                 Row(
                   children: [
@@ -877,6 +1178,96 @@ class _SeccionReglamentoScreenState extends State<SeccionReglamentoScreen> {
       return;
     }
     abrirEnlaceReglamento(context, widget.sesion, e);
+  }
+}
+
+/// «Marcar como leído» al final de un capítulo: suma a la barra de los roles
+/// que piden ese capítulo y avisa si con eso se completa uno
+/// (Victor, 2026-12-09).
+class _CapituloLeido extends StatefulWidget {
+  const _CapituloLeido({required this.sesion, required this.reglamento, required this.seccion});
+  final Sesion sesion;
+  final Reglamento reglamento;
+  final String seccion;
+
+  @override
+  State<_CapituloLeido> createState() => _CapituloLeidoState();
+}
+
+class _CapituloLeidoState extends State<_CapituloLeido> {
+  bool _guardando = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final servicio = ReglamentoProgresoServicio.instancia;
+    return ListenableBuilder(
+      listenable: Listenable.merge([EquipoRepo.de(widget.sesion), servicio]),
+      builder: (context, _) {
+        final avance = servicio.avance;
+        final roles = rolesDeLaPersona(widget.sesion);
+        if (avance == null || roles == null) return const SizedBox.shrink();
+        final cubren = [
+          for (final plan in planesPara(widget.reglamento, roles))
+            if (plan.cubre(widget.seccion)) plan,
+        ];
+        if (cubren.isEmpty) return const SizedBox.shrink();
+        final leido = cubren.any((plan) => avance.rol(plan.clave).leidos.contains(widget.seccion));
+        return Card(
+          margin: const EdgeInsets.only(top: 14),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+            onTap: _guardando ? null : () => _alternar(cubren),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              child: Row(
+                children: [
+                  AnimatedSwitcher(
+                    duration: Movimiento.corto,
+                    child: Icon(
+                      leido ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                      key: ValueKey(leido),
+                      color: leido ? p.marcaTexto : p.textoSecundario,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(leido ? 'Capítulo leído' : 'Marcar como leído', style: const TextStyle(fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 2),
+                        Text(
+                          leido
+                              ? 'Ya cuenta para tu barra. Toca para quitarlo.'
+                              : 'Suma a tu barra de ${_nombres([for (final plan in cubren) plan.nombre])}.',
+                          style: TextStyle(fontSize: 12.5, color: p.textoSecundario, height: 1.3),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _alternar(List<PlanRol> cubren) async {
+    final servicio = ReglamentoProgresoServicio.instancia;
+    final avance = await servicio.cargar(widget.sesion.nombre ?? '');
+    final leido = cubren.any((plan) => avance.rol(plan.clave).leidos.contains(widget.seccion));
+    if (mounted) setState(() => _guardando = true);
+    final nuevos = await servicio.marcarLeido(usuario: widget.sesion.nombre ?? '', planes: cubren, seccion: widget.seccion, leido: !leido);
+    if (!mounted) return;
+    setState(() => _guardando = false);
+    if (nuevos.isNotEmpty) {
+      avisarCompletado(context, widget.sesion, nuevos, cubren);
+    } else if (leido) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Quitaste este capítulo de tu avance.')));
+    }
   }
 }
 
@@ -1232,10 +1623,21 @@ class FaltasScreen extends StatelessWidget {
 
 /// Ponte a prueba: escenarios al azar del libro de casos. Si el resultado dice
 /// si hay falta, se elige «Hay falta / No hay falta»; si no, se piensa y se
-/// mira la respuesta.
+/// mira la respuesta. Con [rol] usa solo los escenarios de su barra y con
+/// [repaso] arma una prueba corta para refrescarla (Victor, 2026-12-09).
 class AprenderReglamentoScreen extends StatefulWidget {
-  const AprenderReglamentoScreen({super.key, required this.sesion});
+  const AprenderReglamentoScreen({super.key, required this.sesion, this.rol, this.repaso = false})
+    : assert(!repaso || rol != null, 'Un repaso necesita el rol de la barra.');
+
   final Sesion sesion;
+
+  /// Rol de la barra: limita los escenarios a los capítulos de su plan
+  /// (Victor, 2026-12-09).
+  final PlanRol? rol;
+
+  /// Prueba corta de repaso: 6 escenarios y corre la fecha del próximo
+  /// (Victor, 2026-12-09).
+  final bool repaso;
 
   @override
   State<AprenderReglamentoScreen> createState() => _AprenderReglamentoScreenState();
@@ -1248,14 +1650,35 @@ class _AprenderReglamentoScreenState extends State<AprenderReglamentoScreen> {
   bool? _eleccion;
   bool _visto = false;
   int _bien = 0, _total = 0;
+  bool _terminado = false;
+  bool _marcadoRepaso = false;
+  int _meta = 0;
+
+  static const _escenariosRepaso = 6;
+
+  bool get _esRepaso => widget.repaso;
+
+  /// Escenarios disponibles: todo el libro o solo los del rol
+  /// (Victor, 2026-12-09).
+  List<Caso> _pool(Reglamento r) {
+    final base = widget.rol == null ? r.casos : casosDelPlan(r, widget.rol!);
+    return [for (final c in base) if (c.resultado.isNotEmpty) c];
+  }
 
   void _siguiente(Reglamento r) {
-    final quedan = [
-      for (final c in r.casos)
-        if (!_hechos.contains(c.id) && c.resultado.isNotEmpty) c,
-    ];
+    final pool = _pool(r);
+    if (pool.isEmpty) {
+      if (_esRepaso) _terminar();
+      return;
+    }
+    if (_esRepaso && _meta == 0) _meta = min(_escenariosRepaso, pool.length);
+    final quedan = [for (final c in pool) if (!_hechos.contains(c.id)) c];
+    if (_esRepaso && (quedan.isEmpty || _hechos.length >= _meta)) {
+      _terminar();
+      return;
+    }
     if (quedan.isEmpty) _hechos.clear();
-    final lista = quedan.isEmpty ? r.casos : quedan;
+    final lista = quedan.isEmpty ? pool : quedan;
     setState(() {
       _caso = lista[_azar.nextInt(lista.length)];
       _hechos.add(_caso!.id);
@@ -1264,26 +1687,79 @@ class _AprenderReglamentoScreenState extends State<AprenderReglamentoScreen> {
     });
   }
 
+  void _terminar() {
+    if (_esRepaso && !_marcadoRepaso && widget.rol != null) {
+      _marcadoRepaso = true;
+      unawaited(ReglamentoProgresoServicio.instancia.marcarRepaso(widget.sesion.nombre ?? '', widget.rol!.clave));
+    }
+    setState(() {
+      _terminado = true;
+      _caso = null;
+    });
+  }
+
+  void _reiniciar(Reglamento r) {
+    setState(() {
+      _hechos.clear();
+      _bien = 0;
+      _total = 0;
+      _meta = 0;
+      _terminado = false;
+      _marcadoRepaso = false;
+      _eleccion = null;
+      _visto = false;
+      _caso = null;
+    });
+    _siguiente(r);
+  }
+
   void _elegir(bool hayFalta) {
     final c = _caso!;
+    final acierto = c.hayFalta == hayFalta;
     setState(() {
       _eleccion = hayFalta;
       _visto = true;
       _total++;
-      if (c.hayFalta == hayFalta) _bien++;
+      if (acierto) _bien++;
     });
+    unawaited(_registrar(c, acierto));
+    // El repaso queda hecho al contestar el último escenario, aunque después
+    // se salga sin tocar «Terminar» (Victor, 2026-12-09).
+    if (_esRepaso && _total >= _meta && !_marcadoRepaso && widget.rol != null) {
+      _marcadoRepaso = true;
+      unawaited(ReglamentoProgresoServicio.instancia.marcarRepaso(widget.sesion.nombre ?? '', widget.rol!.clave));
+    }
+  }
+
+  /// Cada respuesta suma a las barras de los roles que piden ese capítulo y,
+  /// si completa una, avisa con el atajo al repaso (Victor, 2026-12-09).
+  Future<void> _registrar(Caso c, bool acierto) async {
+    final r = ReglamentoRepo.datos.value;
+    if (r == null) return;
+    final planes = await planesDeLaPersona(widget.sesion, r);
+    final nuevos = await ReglamentoProgresoServicio.instancia.registrarRespuesta(
+      usuario: widget.sesion.nombre ?? '',
+      planes: planes,
+      seccion: c.seccion,
+      acierto: acierto,
+    );
+    if (!mounted || nuevos.isEmpty) return;
+    avisarCompletado(context, widget.sesion, nuevos, planes);
   }
 
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
+    final titulo = widget.repaso
+        ? 'Repaso de ${widget.rol!.nombre}'
+        : (widget.rol == null ? 'Ponte a prueba' : 'Prueba de ${widget.rol!.nombre}');
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         flexibleSpace: const Vidrio(child: SizedBox.expand()),
-        title: const Text('Ponte a prueba', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
         actions: [
           if (_total > 0)
             Padding(
@@ -1296,7 +1772,10 @@ class _AprenderReglamentoScreenState extends State<AprenderReglamentoScreen> {
       ),
       body: _ConDatos(
         builder: (context, r) {
-          if (_caso == null) WidgetsBinding.instance.addPostFrameCallback((_) => mounted && _caso == null ? _siguiente(r) : null);
+          if (_terminado) return _final(context, r);
+          if (_caso == null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) => mounted && _caso == null && !_terminado ? _siguiente(r) : null);
+          }
           final c = _caso;
           if (c == null) return const SizedBox.shrink();
           final tipo = c.hayFalta;
@@ -1314,6 +1793,14 @@ class _AprenderReglamentoScreenState extends State<AprenderReglamentoScreen> {
               key: ValueKey(c.id),
               padding: EdgeInsets.fromLTRB(16, 4, 16, 32 + MediaQuery.paddingOf(context).bottom),
               children: [
+                if (_esRepaso)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      'Pregunta ${_visto ? _total : _total + 1} de $_meta',
+                      style: TextStyle(color: p.textoSecundario, fontWeight: FontWeight.w700, fontSize: 13),
+                    ),
+                  ),
                 Text(
                   r.reglaPorNumero(c.seccion)?.completo ?? 'Escenario ${c.id}',
                   style: TextStyle(color: p.marcaTexto, fontWeight: FontWeight.w700),
@@ -1373,7 +1860,7 @@ class _AprenderReglamentoScreenState extends State<AprenderReglamentoScreen> {
                               onPressed: () => _siguiente(r),
                               iconAlignment: IconAlignment.end,
                               icon: const Icon(Icons.arrow_forward_rounded),
-                              label: const Text('Otro escenario'),
+                              label: Text(_esRepaso && _total >= _meta ? 'Terminar el repaso' : 'Otro escenario'),
                             ),
                           ],
                         ),
@@ -1383,6 +1870,47 @@ class _AprenderReglamentoScreenState extends State<AprenderReglamentoScreen> {
           );
         },
       ),
+    );
+  }
+
+  /// Resumen del repaso; corre la fecha del próximo al terminar
+  /// (Victor, 2026-12-09).
+  Widget _final(BuildContext context, Reglamento r) {
+    final p = context.pivot;
+    final rol = widget.rol;
+    if (rol == null) return const SizedBox.shrink();
+    final perfecto = _total > 0 && _bien == _total;
+    return ListView(
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Icon(Icons.emoji_events_rounded, color: p.marcaTexto, size: 44),
+                const SizedBox(height: 10),
+                Text('Repaso de ${rol.nombre} listo', textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                Text(
+                  _total == 0
+                      ? 'Todavía no hay escenarios de este rol en el libro de casos.'
+                      : 'Acertaste $_bien de $_total.${perfecto ? ' Sin errores.' : ''} El próximo repaso toca en dos semanas.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: p.textoSecundario, height: 1.35),
+                ),
+                const SizedBox(height: 16),
+                if (_total > 0) ...[
+                  FilledButton.icon(onPressed: () => _reiniciar(r), icon: const Icon(Icons.refresh_rounded), label: const Text('Otro repaso')),
+                  const SizedBox(height: 8),
+                ],
+                OutlinedButton(onPressed: () => Navigator.of(context).maybePop(), child: const Text('Listo')),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

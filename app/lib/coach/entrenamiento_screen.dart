@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -238,8 +240,19 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
   /// Si el entrenamiento tiene un plan que esta persona puede ver.
   bool _tienePlan(Evento e) => (PlanEnEvento.cache[e.id]?['planes'] as List? ?? const []).isNotEmpty;
 
-  /// Cursos en un carrusel (mockup A).
-  Widget _carrusel(BuildContext context) {
+  /// Cursos como desplegable, igual que Habilidades y Pruebas (Victor, 2026-12-05).
+  Widget _carrusel(BuildContext context) => SeccionDesplegable(
+    grupo: contenidosAbierto,
+    id: 'cursos',
+    info: QueEsUnCurso.info(persona: !s.esAdmin),
+    titulo: 'Cursos',
+    cantidad: _cursos.lista.isEmpty ? null : _cursos.lista.length,
+    hijo: _contenidoCursos(context),
+  );
+
+  /// Cursos en un carrusel (mockup A). Es el contenido de la sección Cursos de
+  /// Contenidos (Victor, 2026-12-09: la sección la elige «Estás viendo»).
+  Widget _contenidoCursos(BuildContext context) {
     final p = context.pivot;
     final l = _cursos.lista;
     final nuevos = {for (final x in _cursos.nuevosLista) x.$1};
@@ -254,135 +267,127 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
       ].join(' · ').ifEmpty('Inscripciones abiertas');
     }
 
-    // Cursos como desplegable, igual que Habilidades y Pruebas (Victor, 2026-12-05).
-    return SeccionDesplegable(
-      grupo: contenidosAbierto,
-      id: 'cursos',
-      info: QueEsUnCurso.info(persona: !s.esAdmin),
-      titulo: 'Cursos',
-      cantidad: l.isEmpty ? null : l.length,
-      hijo: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (l.isEmpty && s.esAdmin)
-            TarjetaCrear(
-              icono: Icons.school_rounded,
-              seccion: 'entrenamientos',
-              titulo: 'Todavía no hay cursos',
-              texto: 'Arma el primero: sus clases quedan en el calendario.',
-              boton: 'Crear un curso',
-              alTocar: () => _directo('nuevo'),
-            )
-          else if (l.isEmpty)
-            Material(
-              color: p.tarjeta,
-              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-              child: ListTile(
-                leading: Icon(Icons.school_outlined, color: p.marcaTexto),
-                title: const Text('No hay cursos abiertos ahora'),
-                subtitle: const Text('Cuando abran uno para ti, aparece aquí.'),
-              ),
-            )
-          // Pivots: todos los cursos aquí mismo, con tres puntos para editar o
-          // terminar, y Crear un curso abajo (Victor, 2026-12-06).
-          else if (s.esAdmin)
-            Material(
-              color: p.tarjeta,
-              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  for (final (i, c) in l.indexed) ...[
-                    if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: p.suave),
-                    ListTile(
-                      contentPadding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
-                      onTap: () => _directo('${c['id']}'),
-                      title: Text(
-                        '${c['nombre'] ?? 'Curso'}',
-                        style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
-                      ),
-                      subtitle: Text(detalle(c), style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
-                      trailing: IconButton(tooltip: 'Opciones', icon: const Icon(Icons.more_vert_rounded), onPressed: () => _opcionesCurso(c)),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (l.isEmpty && s.esAdmin)
+          TarjetaCrear(
+            icono: Icons.school_rounded,
+            seccion: 'entrenamientos',
+            titulo: 'Todavía no hay cursos',
+            texto: 'Arma el primero: sus clases quedan en el calendario.',
+            boton: 'Crear un curso',
+            alTocar: () => _directo('nuevo'),
+          )
+        else if (l.isEmpty)
+          Material(
+            color: p.tarjeta,
+            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+            child: ListTile(
+              leading: Icon(Icons.school_outlined, color: p.marcaTexto),
+              title: const Text('No hay cursos abiertos ahora'),
+              subtitle: const Text('Cuando abran uno para ti, aparece aquí.'),
+            ),
+          )
+        // Pivots: todos los cursos aquí mismo, con tres puntos para editar o
+        // terminar, y Crear un curso abajo (Victor, 2026-12-06).
+        else if (s.esAdmin)
+          Material(
+            color: p.tarjeta,
+            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (final (i, c) in l.indexed) ...[
+                  if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: p.suave),
+                  ListTile(
+                    contentPadding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+                    onTap: () => _directo('${c['id']}'),
+                    title: Text(
+                      '${c['nombre'] ?? 'Curso'}',
+                      style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
                     ),
-                  ],
+                    subtitle: Text(detalle(c), style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+                    trailing: IconButton(tooltip: 'Opciones', icon: const Icon(Icons.more_vert_rounded), onPressed: () => _opcionesCurso(c)),
+                  ),
                 ],
-              ),
-            )
-          else
-            SizedBox(
-              height: 156,
-              // Se desvanece en los bordes en vez de cortarse (Victor, 2026-12-09).
-              child: BordesDifuminados(
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: l.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 10),
-                  itemBuilder: (context, i) {
-                    final c = l[i];
-                    return SizedBox(
-                      width: 220,
-                      child: Material(
-                        color: p.tarjeta,
-                        borderRadius: BorderRadius.circular(PivotRadios.tarjeta + 4),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          // Abre ese curso para inscribirse.
-                          onTap: () => s.esAdmin
-                              ? _directo('${c['id']}')
-                              : SubAjustes.abrir<void>(context, CursosAbiertosScreen(sesion: s, destacado: '${c['id']}')).then((_) => _cargar()),
-                          child: Padding(
-                            padding: const EdgeInsets.all(14),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
+              ],
+            ),
+          )
+        else
+          SizedBox(
+            height: 156,
+            // Se desvanece en los bordes en vez de cortarse (Victor, 2026-12-09).
+            child: BordesDifuminados(
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: l.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 10),
+                itemBuilder: (context, i) {
+                  final c = l[i];
+                  return SizedBox(
+                    width: 220,
+                    child: Material(
+                      color: p.tarjeta,
+                      borderRadius: BorderRadius.circular(PivotRadios.tarjeta + 4),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        // Abre ese curso para inscribirse.
+                        onTap: () => s.esAdmin
+                            ? _directo('${c['id']}')
+                            : SubAjustes.abrir<void>(context, CursosAbiertosScreen(sesion: s, destacado: '${c['id']}')).then((_) => _cargar()),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 38,
+                                    height: 38,
+                                    decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                                    child: Icon(Symbols.school_rounded, color: sobre, fill: 1, size: 22),
+                                  ),
+                                  const Spacer(),
+                                  if (nuevos.contains('${c['id']}'))
                                     Container(
-                                      width: 38,
-                                      height: 38,
-                                      decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip)),
-                                      child: Icon(Symbols.school_rounded, color: sobre, fill: 1, size: 22),
-                                    ),
-                                    const Spacer(),
-                                    if (nuevos.contains('${c['id']}'))
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                        decoration: BoxDecoration(color: p.marca, borderRadius: BorderRadius.circular(PivotRadios.chip)),
-                                        child: Text(
-                                          'Nuevo',
-                                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: p.sobreMarca),
-                                        ),
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(color: p.marca, borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                                      child: Text(
+                                        'Nuevo',
+                                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: p.sobreMarca),
                                       ),
-                                  ],
-                                ),
-                                const SizedBox(height: 10),
-                                Text(
-                                  '${c['nombre'] ?? 'Curso'}',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
-                                ),
-                                const Spacer(),
-                                Text(
-                                  detalle(c),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
-                                ),
-                              ],
-                            ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                '${c['nombre'] ?? 'Curso'}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
+                              ),
+                              const Spacer(),
+                              Text(
+                                detalle(c),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  );
+                },
               ),
             ),
-          if (l.isNotEmpty && s.esAdmin) BotonCrear(texto: 'Crear un curso', alTocar: () => _directo('nuevo')),
-          const SizedBox(height: 6),
-        ],
-      ),
+          ),
+        if (l.isNotEmpty && s.esAdmin) BotonCrear(texto: 'Crear un curso', alTocar: () => _directo('nuevo')),
+        const SizedBox(height: 6),
+      ],
     );
   }
 
@@ -393,61 +398,73 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
       flexibleSpace: const Vidrio(child: SizedBox.expand()),
-      // Equipo técnico: 3 pestañas en vez del título (Victor, 2026-12-04).
-      title: _usaCoach
-          ? TabBar(
-              tabs: [
-                // «Resumen» para todo el equipo técnico: Progreso ya es el nombre de la barra (QA 2026-12-04).
-                const Tab(text: 'Resumen'),
-                Tab(text: 'Evaluar'),
-                Tab(text: 'Contenidos'),
-              ],
-            )
-          : const Text('Progreso', style: TextStyle(fontWeight: FontWeight.w800)),
+      // Las pestañas salieron de la barra: ahora son pills debajo, sobre el
+      // contenido (Victor, 2026-12-09). La barra vuelve a llevar el título.
+      title: const Text('Progreso', style: TextStyle(fontWeight: FontWeight.w800)),
     );
     if (!_usaCoach) return Scaffold(extendBodyBehindAppBar: true, appBar: barra, body: _paraTodxs(context));
     return DefaultTabController(
       length: 3,
-      child: Scaffold(
-        extendBodyBehindAppBar: true,
-        appBar: barra,
-        body: CoachScreen(
-          sesion: s,
-          eventos: widget.eventos,
-          embebida: true,
-          pestanas: true,
-          enfoque: _soloTecnico ? null : _textoEnfoque,
-          // Mi progreso: tu tarjeta, quién evalúa y los próximos entrenamientos.
-          encabezado: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Solo equipo técnico (no juega): sin la tarjeta de tu progreso.
-              if (!_soloTecnico) KeyedSubtree(key: ClavesTour.progresoHero, child: _hero(compacto: true)),
-              KeyedSubtree(
-                key: ClavesTour.progresoTecnico,
-                child: EquipoTecnicoSeccion(sesion: s),
+      child: Builder(
+        builder: (context) {
+          final tabs = DefaultTabController.of(context);
+          return Scaffold(
+            extendBodyBehindAppBar: true,
+            appBar: barra,
+            // Las pills quedan fijas arriba y el contenido pasa por detrás
+            // (Victor, 2026-12-09): el vidrio de la fila desenfoca lo que
+            // scrollea debajo.
+            body: Builder(
+              builder: (cuerpo) => Stack(
+                children: [
+                  Positioned.fill(
+                    child: CoachScreen(
+                      sesion: s,
+                      eventos: widget.eventos,
+                      embebida: true,
+                      pestanas: true,
+                      enfoque: _soloTecnico ? null : _textoEnfoque,
+                      // Mi progreso: tu tarjeta, quién evalúa y los próximos entrenamientos.
+                      encabezado: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Solo equipo técnico (no juega): sin la tarjeta de tu progreso.
+                          if (!_soloTecnico) KeyedSubtree(key: ClavesTour.progresoHero, child: _hero(compacto: true)),
+                          KeyedSubtree(
+                            key: ClavesTour.progresoTecnico,
+                            child: EquipoTecnicoSeccion(sesion: s),
+                          ),
+                        ],
+                      ),
+                      // Contenidos: Reglamento, Habilidades, Pruebas, Planes y
+                      // Cursos (Victor, 2026-12-09).
+                      reglamento: Deporte.esDerby ? TarjetaReglamento(sesion: s) : null,
+                      contenidosExtra: [
+                        (
+                          clave: 'cursos',
+                          titulo: 'Cursos',
+                          icono: Icons.school_rounded,
+                          hijo: _contenidoCursos(context),
+                          info: QueEsUnCurso.info(persona: !s.esAdmin),
+                          cuenta: _cursos.lista.isEmpty ? null : _cursos.lista.length,
+                        ),
+                      ],
+                      // Quien juega ve su progreso completo en la primera pestaña.
+                      miProgreso: _soloTecnico ? null : FichaDeportivaScreen(sesion: s, embebida: true, altoSuperior: altoPillsProgreso),
+                      herramienta: _herramienta,
+                    ),
+                  ),
+                  Positioned(
+                    top: altoBarra(cuerpo) + 4,
+                    left: 16,
+                    right: 16,
+                    child: _PillsProgreso(controller: tabs),
+                  ),
+                ],
               ),
-            ],
-          ),
-          // Contenidos: además de Habilidades y Pruebas, Cursos y Reglamento.
-          contenidosArriba: [
-            if (Deporte.esDerby) ...[
-              KeyedSubtree(
-                key: ClavesTour.progresoReglamento,
-                child: TarjetaReglamento(sesion: s),
-              ),
-              // Margen antes del primer desplegable (Victor, 2026-12-05).
-              const SizedBox(height: 16),
-            ],
-          ],
-          contenidosExtra: [
-            KeyedSubtree(key: ClavesTour.progresoCursos, child: _carrusel(context)),
-            // El equipo técnico se gestiona desde Liga (Victor, 2026-12-06).
-          ],
-          // Quien juega ve su progreso completo en la primera pestaña.
-          miProgreso: _soloTecnico ? null : FichaDeportivaScreen(sesion: s, embebida: true),
-          herramienta: _herramienta,
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -611,6 +628,114 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+/// Fila de pills de Progreso (Victor, 2026-12-09): reemplaza las tres pestañas
+/// que estaban dentro de la barra. Vidrio semitransparente y glossy (desenfoca
+/// lo que scrollea por detrás) con una sola pastilla marcada y el fondo que se
+/// desliza al cambiar, también mientras se desliza entre páginas. Ocupa menos
+/// alto que la barra de antes (38 + márgenes = [altoPillsProgreso], contra 56).
+class _PillsProgreso extends StatelessWidget {
+  const _PillsProgreso({required this.controller});
+  final TabController controller;
+
+  /// Alto de la fila. Con 4 arriba y 6 abajo da [altoPillsProgreso] (Victor,
+  /// 2026-12-09).
+  static const alto = 38.0;
+
+  static const _etiquetas = ['Resumen', 'Evaluar', 'Contenidos'];
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return SizedBox(
+      height: alto,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(PivotRadios.boton),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: PivotVidrio.desenfoque, sigmaY: PivotVidrio.desenfoque),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              // Vidrio de la página: deja ver (desenfocado) lo que scrollea
+              // por detrás.
+              color: p.fondo.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(PivotRadios.boton),
+              border: Border.all(color: p.tarjetaBorde.withValues(alpha: 0.6)),
+            ),
+            child: DecoratedBox(
+              // Brillo del vidrio: reflejo blanco de arriba hacia abajo
+              // (Victor, 2026-12-09).
+              decoration: BoxDecoration(gradient: PivotVidrio.brillo, borderRadius: BorderRadius.circular(PivotRadios.boton)),
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  final ancho = c.maxWidth / _etiquetas.length;
+                  return AnimatedBuilder(
+                    animation: controller.animation!,
+                    builder: (context, _) {
+                      // Acompaña el dedo: 0, 1, 2 y los valores intermedios
+                      // (Victor, 2026-12-09).
+                      final pos = controller.animation!.value;
+                      final marcada = pos.round().clamp(0, _etiquetas.length - 1);
+                      return Stack(
+                        children: [
+                          // La única pastilla marcada; el fondo se desliza
+                          // (Victor, 2026-12-09).
+                          Positioned(
+                            left: pos * ancho + 2,
+                            top: 2,
+                            width: ancho - 4,
+                            height: alto - 4,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                // El tono suave de la marca, como el
+                                // SegmentedButton: se distingue en claro y en
+                                // oscuro (Victor, 2026-12-09).
+                                color: p.suave.withValues(alpha: 0.92),
+                                borderRadius: BorderRadius.circular(PivotRadios.boton),
+                                border: Border.all(color: p.tarjetaBorde),
+                              ),
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(gradient: PivotVidrio.brillo, borderRadius: BorderRadius.circular(PivotRadios.boton)),
+                              ),
+                            ),
+                          ),
+                          Row(
+                            children: [
+                              for (final (i, etiqueta) in _etiquetas.indexed)
+                                Expanded(
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: i == controller.index
+                                        ? null
+                                        : () => controller.animateTo(i, duration: Movimiento.largo, curve: Movimiento.curva),
+                                    child: Center(
+                                      child: Text(
+                                        etiqueta,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: i == marcada ? FontWeight.w800 : FontWeight.w600,
+                                          color: i == marcada ? p.sobreSuave : p.textoSecundario,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
