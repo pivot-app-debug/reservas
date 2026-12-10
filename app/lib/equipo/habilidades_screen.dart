@@ -12,7 +12,6 @@ export '../coach/niveles_coach.dart' show nivelesCoach, nivelesCoachElegibles, N
 import '../coach/coach_screen.dart' show barraCoach, errorCoach;
 import '../core/api.dart';
 import '../coach/niveles_coach.dart';
-import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
 import '../sesion/sesion.dart';
@@ -572,7 +571,20 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     final p = context.pivot;
     final l = _l;
     if (l == null) {
-      if (!_fallo) return const Esqueleto(key: ValueKey('c'));
+      // Sin el esqueleto gris: una línea de carga (Victor, 2026-12-09).
+      if (!_fallo) {
+        return Padding(
+          key: const ValueKey('c'),
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Row(
+            children: [
+              SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: p.marcaTexto)),
+              const SizedBox(width: 10),
+              Text('Cargando habilidades…', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+            ],
+          ),
+        );
+      }
       return Card(
         key: const ValueKey('fallo'),
         margin: const EdgeInsets.symmetric(vertical: 4),

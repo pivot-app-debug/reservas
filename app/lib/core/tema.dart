@@ -281,13 +281,16 @@ class PivotVidrio {
 
   /// Alto de la franja que desvanece el contenido contra la barra de abajo
   /// (Victor, 2026-12-09): el cuerpo pasa por detrás y no hay corte sólido.
-  static const altoFranja = 18.0;
+  static const altoFranja = 26.0;
 
   /// Degradado de la franja: transparente arriba y el color de la barra abajo.
   static LinearGradient franja(PivotPaleta p) => LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [plano(p).withValues(alpha: 0), plano(p)],
+    // Tres paradas: sin esto el color de la barra aparece de golpe y se ve
+    // como un borde oscuro encima de la nav (Victor, 2026-12-09).
+    colors: [plano(p).withValues(alpha: 0), plano(p).withValues(alpha: 0.55), plano(p)],
+    stops: const [0, 0.55, 1],
   );
 
   /// Degradado de la barra: arriba más claro (brillo), abajo con el tinte de marca.

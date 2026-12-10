@@ -12,7 +12,7 @@ import 'package:speech_to_text/speech_to_text.dart';
 import '../ajustes/componentes.dart';
 import '../core/api.dart';
 import '../core/esqueleto.dart';
-import '../core/encabezado_seccion.dart' show TarjetaCrear, BotonCrear;
+import '../core/encabezado_seccion.dart' show TarjetaCrear, BotonCrear, EncabezadoSeccion;
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../core/tour.dart';
@@ -2115,6 +2115,9 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                     ),
                   // Por niveles de la liga (Victor, 2026-11-27): un nivel completo es
                   // un logro y sus habilidades se pliegan; también cada grupo completo.
+                  // Título de la sección de logros, antes del último
+                  // (Victor, 2026-12-09).
+                  if (ultimoLogro != null) const EncabezadoSeccion(titulo: 'Logros'),
                   for (final n in NivelesCoach.lista)
                     if (habs.any((h) => '${h['tipo'] ?? NivelesCoach.primero}' == n.clave))
                       if (logros.containsKey(n.clave) && n.clave == ultimoLogro)

@@ -59,24 +59,39 @@ class _VidrioState extends State<Vidrio> {
     // la página (Victor, 2026-11-16: al cruzar dos capas a medias, por un
     // instante el contenido se veía nítido sobre la barra). Así lo que pasa
     // por detrás siempre queda desenfocado.
+    final cuerpo = Stack(
+      children: [
+        Positioned.fill(child: IgnorePointer(child: ColoredBox(color: PivotVidrio.plano(p)))),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: vidrio ? 0 : 1),
+              duration: Movimiento.corto,
+              builder: (context, a, _) => ColoredBox(color: p.fondo.withValues(alpha: a)),
+            ),
+          ),
+        ),
+        widget.child,
+      ],
+    );
+    // En la barra de arriba, el borde de abajo se desvanece para que el
+    // contenido no corte contra ella (Victor, 2026-12-09): la máscara va
+    // sobre el vidrio, no sobre los íconos, que están en la parte alta.
     return ClipRect(
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: PivotVidrio.desenfoque, sigmaY: PivotVidrio.desenfoque, tileMode: TileMode.mirror),
-        child: Stack(
-          children: [
-            Positioned.fill(child: IgnorePointer(child: ColoredBox(color: PivotVidrio.plano(p)))),
-            Positioned.fill(
-              child: IgnorePointer(
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(end: vidrio ? 0 : 1),
-                  duration: Movimiento.corto,
-                  builder: (context, a, _) => ColoredBox(color: p.fondo.withValues(alpha: a)),
-                ),
+        child: widget.abajo
+            ? cuerpo
+            : ShaderMask(
+                blendMode: BlendMode.dstIn,
+                shaderCallback: (r) => LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: const [Color(0xFF000000), Color(0xFF000000), Color(0x00000000)],
+                  stops: const [0, 0.8, 1],
+                ).createShader(r),
+                child: cuerpo,
               ),
-            ),
-            widget.child,
-          ],
-        ),
       ),
     );
   }
