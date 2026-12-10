@@ -110,18 +110,18 @@ class CuentaScreen extends StatelessWidget {
                     for (final k in prefs.getKeys().where((k) => k.startsWith('tour.')).toList()) {
                       await prefs.remove(k);
                     }
-                    m.showSnackBar(const SnackBar(content: Text('Tours guiados reestablecidos')));
+                    m.showSnackBar(const SnackBar(content: Text('Tours guiados restablecidos')));
                   },
                 ),
                 FilaAjuste(
                   icono: Icons.visibility_off_rounded,
-                  titulo: 'Reestablecer tarjetas informativas',
+                  titulo: 'Restablecer tarjetas informativas',
                   valor: 'Vuelve a mostrar las que ocultaste',
                   alTocar: () async {
                     final prefs = await SharedPreferences.getInstance();
                     await prefs.remove(_claveOcultas);
                     if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tarjetas informativas reestablecidas')));
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tarjetas informativas restablecidas')));
                     }
                   },
                 ),
@@ -188,10 +188,7 @@ class CuentaScreen extends StatelessWidget {
 
   /// Pide escribir el nombre de usuario para confirmar (web `mecValidar()`).
   Future<void> _eliminarCuenta(BuildContext context) async {
-    final si = await abrirFormulario<bool>(
-      context,
-      builder: (_) => _HojaEliminar(usuario: sesion.nombre ?? ''),
-    );
+    final si = await abrirFormulario<bool>(context, builder: (_) => _HojaEliminar(usuario: sesion.nombre ?? ''));
     if (si != true || !context.mounted) return;
     final nav = Navigator.of(context);
     final ok = await guardarConAviso(context, sesion.eliminarCuenta, ok: 'Tu cuenta fue eliminada');

@@ -80,6 +80,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   final _kCorte = GlobalKey();
   final _kCorteLiga = GlobalKey();
   Map<String, dynamic>? _corte;
+
   /// El corte que rige en cada equipo (`cortePorEquipo` del servidor). Un
   /// equipo sin configuración propia trae la de la liga ya aplicada.
   Map<String, Map<String, dynamic>> _cortePorEquipo = const {};
@@ -128,6 +129,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   bool _gestiona = false;
   String? _error;
   final _abiertas = <String>{};
+
   /// Tipos de regla que se están viendo (Victor, 2026-12-10): vacío = todos.
   /// Se eligen junto con el equipo en la hoja del control «Estás viendo».
   final Set<String> _filtros = {};
@@ -356,7 +358,9 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     await guardarReglaLiga(context, c, {'rankingVisible': v});
   }
 
-  Future<T?> _hoja<T>(String titulo, List<(T, String, String?, bool)> ops) => abrirHoja<T>(context, builder: (h) => SafeArea(
+  Future<T?> _hoja<T>(String titulo, List<(T, String, String?, bool)> ops) => abrirHoja<T>(
+    context,
+    builder: (h) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -595,7 +599,9 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       final nombres = [for (final e in _equipos) '${e['nombre']}'];
       final eq = nombres.length <= 1
           ? nombres.firstOrNull
-          : await abrirHoja<String>(context, builder: (h) => SafeArea(
+          : await abrirHoja<String>(
+              context,
+              builder: (h) => SafeArea(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -619,7 +625,9 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     }
     final c = ConfigLiga.de(s);
     Future<void> abrir(Widget w) => SubAjustes.abrir<void>(context, w);
-    Future<String?> elegir(List<(String, String, IconData)> ops) => abrirHoja<String>(context, builder: (h) => SafeArea(
+    Future<String?> elegir(List<(String, String, IconData)> ops) => abrirHoja<String>(
+      context,
+      builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [for (final (k, t, i) in ops) ListTile(leading: Icon(i), title: Text(t), onTap: () => Navigator.pop(h, k))],
@@ -660,7 +668,9 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
 
   /// FAB «Crear regla»: lo que se puede sumar como regla nueva.
   Future<void> _crearRegla() async {
-    final op = await abrirHoja<String>(context, builder: (h) => SafeArea(
+    final op = await abrirHoja<String>(
+      context,
+      builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -705,7 +715,9 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
 
   Future<void> _opcionesRegla(String id, String titulo) async {
     final quitar = _quitables(id);
-    final op = await abrirHoja<int>(context, builder: (h) => SafeArea(
+    final op = await abrirHoja<int>(
+      context,
+      builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -819,100 +831,100 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-          // Una abierta a la vez con scroll al expandir (Victor, 2026-12-05).
-          onTap: () => _abrirTarjeta(id),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Icon(_icono(id), color: p.marcaTexto),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        '${t['titulo']}',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+            // Una abierta a la vez con scroll al expandir (Victor, 2026-12-05).
+            onTap: () => _abrirTarjeta(id),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(_icono(id), color: p.marcaTexto),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          '${t['titulo']}',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+                        ),
                       ),
-                    ),
-                    AnimatedRotation(
-                      turns: abierta ? 0.5 : 0,
-                      duration: Movimiento.medio,
-                      child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
-                    ),
-                    // Tres puntos para cambiar o quitar la regla (Victor, 2026-12-06).
-                    if (_gestiona && cambiar == null)
-                      IconButton(
-                        tooltip: 'Opciones de la regla',
-                        icon: Icon(Icons.more_vert_rounded, color: p.textoSecundario),
-                        onPressed: () => _opcionesRegla(id, '${t['titulo']}'),
+                      AnimatedRotation(
+                        turns: abierta ? 0.5 : 0,
+                        duration: Movimiento.medio,
+                        child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                // Qué dice: siempre a la vista.
-                for (final l in regla)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(l, style: TextStyle(height: 1.4, color: p.texto)),
+                      // Tres puntos para cambiar o quitar la regla (Victor, 2026-12-06).
+                      if (_gestiona && cambiar == null)
+                        IconButton(
+                          tooltip: 'Opciones de la regla',
+                          icon: Icon(Icons.more_vert_rounded, color: p.textoSecundario),
+                          onPressed: () => _opcionesRegla(id, '${t['titulo']}'),
+                        ),
+                    ],
                   ),
-                AnimatedSize(
-                  duration: Movimiento.medio,
-                  curve: Movimiento.curva,
-                  alignment: Alignment.topCenter,
-                  child: !abierta
-                      ? const SizedBox(width: double.infinity)
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (_gestiona) _bloque(context, 'EN LA LIGA', _lineas(t['liga']), destacado: true),
-                            _bloque(context, 'EN CADA EQUIPO', _lineas(t['equipos'])),
-                            if (t['noAplica'] != null)
-                              _bloque(context, 'TU CASO', ['${t['noAplica']}'])
-                            else
-                              _bloque(
-                                context,
-                                'TU CASO',
-                                _lineas(t['tuyo']),
-                                // Atajo dentro de «Tu caso», sutil (Victor, 2026-12-05).
-                                extra: id == 'ausencias'
-                                    ? Padding(
-                                        padding: const EdgeInsets.only(top: 6),
-                                        child: TextButton.icon(
-                                          style: TextButton.styleFrom(
-                                            padding: EdgeInsets.zero,
-                                            minimumSize: const Size(0, 36),
-                                            alignment: Alignment.centerLeft,
+                  const SizedBox(height: 8),
+                  // Qué dice: siempre a la vista.
+                  for (final l in regla)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(l, style: TextStyle(height: 1.4, color: p.texto)),
+                    ),
+                  AnimatedSize(
+                    duration: Movimiento.medio,
+                    curve: Movimiento.curva,
+                    alignment: Alignment.topCenter,
+                    child: !abierta
+                        ? const SizedBox(width: double.infinity)
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (_gestiona) _bloque(context, 'EN LA LIGA', _lineas(t['liga']), destacado: true),
+                              _bloque(context, 'EN CADA EQUIPO', _lineas(t['equipos'])),
+                              if (t['noAplica'] != null)
+                                _bloque(context, 'TU CASO', ['${t['noAplica']}'])
+                              else
+                                _bloque(
+                                  context,
+                                  'TU CASO',
+                                  _lineas(t['tuyo']),
+                                  // Atajo dentro de «Tu caso», sutil (Victor, 2026-12-05).
+                                  extra: id == 'ausencias'
+                                      ? Padding(
+                                          padding: const EdgeInsets.only(top: 6),
+                                          child: TextButton.icon(
+                                            style: TextButton.styleFrom(
+                                              padding: EdgeInsets.zero,
+                                              minimumSize: const Size(0, 36),
+                                              alignment: Alignment.centerLeft,
+                                            ),
+                                            onPressed: () => SubAjustes.abrir<void>(context, AnticipadaScreen(repo: EventosRepo(s))),
+                                            icon: const Icon(Icons.event_available_outlined, size: 18),
+                                            label: const Text('Crea una asistencia anticipada'),
                                           ),
-                                          onPressed: () => SubAjustes.abrir<void>(context, AnticipadaScreen(repo: EventosRepo(s))),
-                                          icon: const Icon(Icons.event_available_outlined, size: 18),
-                                          label: const Text('Crea una asistencia anticipada'),
-                                        ),
-                                      )
-                                    : null,
-                              ),
-                            if (_gestiona)
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(top: 8),
-                                  child: TextButton.icon(
-                                    // Lleva al ajuste exacto y lo resalta (Victor, 2026-12-05).
-                                    onPressed: cambiar ?? () => _irAjuste(_ajustePorTarjeta[id] ?? ''),
-                                    icon: const Icon(Icons.edit_outlined),
-                                    label: const Text('Cambiar'),
+                                        )
+                                      : null,
+                                ),
+                              if (_gestiona)
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(top: 8),
+                                    child: TextButton.icon(
+                                      // Lleva al ajuste exacto y lo resalta (Victor, 2026-12-05).
+                                      onPressed: cambiar ?? () => _irAjuste(_ajustePorTarjeta[id] ?? ''),
+                                      icon: const Icon(Icons.edit_outlined),
+                                      label: const Text('Cambiar'),
+                                    ),
                                   ),
                                 ),
-                              ),
-                          ],
-                        ),
-                ),
-              ],
+                            ],
+                          ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -935,7 +947,10 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   /// «Cobros y asistencia»… (Victor, 2026-12-10). Solo va en mayúscula la
   /// primera palabra, como en el resto de los textos.
   String get _resumenTipos {
-    final nombres = [for (final t in _tiposRegla.entries) if (_filtros.contains(t.key)) t.value];
+    final nombres = [
+      for (final t in _tiposRegla.entries)
+        if (_filtros.contains(t.key)) t.value,
+    ];
     if (nombres.isEmpty) return 'Todos';
     final resto = [for (final n in nombres.skip(1)) n.toLowerCase()];
     if (resto.isEmpty) return nombres.first;
@@ -1135,11 +1150,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                     autofocus: true,
                     onChanged: (v) => setState(() => _busca = v),
                   )
-                : const Align(
-                    key: ValueKey('titulo'),
-                    alignment: Alignment.centerLeft,
-                    child: Text('Reglas'),
-                  ),
+                : const Align(key: ValueKey('titulo'), alignment: Alignment.centerLeft, child: Text('Reglas')),
           ),
           // Buscador e Historial fijos juntos en la barra superior (Victor, 2026-12-08).
           actions: [
@@ -1198,126 +1209,125 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
 
   Widget _listaLigaCuerpo(BuildContext context, List<Map<String, dynamic>> l) => RefreshIndicator(
     onRefresh: _cargar,
-    child: ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-      children: _contenidoLiga(context, l),
-    ),
+    child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: _contenidoLiga(context, l)),
   );
 
   /// Tarjetas de las reglas de la liga y sus accesos, sin el ListView propio:
   /// así se ven igual en la vista con selector (Toda la liga) para Pivots.
   List<Widget> _contenidoLiga(BuildContext context, List<Map<String, dynamic>> l, {Widget? extra}) => [
-        // «Así funciona tu liga» se quitó para Pivots: no agregaba (Victor, 2026-12-05).
-        if (!_gestiona)
-          const BannerAyuda(clave: 'ayuda_reglas_de_la_liga', titulo: '¿Qué reglas tiene la liga?', texto: 'Cada tarjeta dice la regla y cómo te afecta. Toca una para ver tu caso.'),
-        // Reglas más usadas el mes pasado y a quién (2026-12-04).
-        if (_gestiona && _usadas.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-            child: Text('REGLAS MÁS USADAS EN ${_mesPasado.toUpperCase()}', style: PivotEstilos.tituloSeccion(context.pivot)),
-          ),
-          Material(
-            color: context.pivot.tarjeta,
-            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                for (final u in _usadas.take(5))
-                  ExpansionTile(
-                    shape: const Border(),
-                    collapsedShape: const Border(),
-                    title: Text('${u['regla']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('${u['veces']} ${u['veces'] == 1 ? 'vez' : 'veces'}'),
-                    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                    expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Se aplicó a: ${(u['quienes'] as List? ?? const []).join(', ')}',
-                        style: TextStyle(height: 1.4, color: context.pivot.textoSecundario),
+    // «Así funciona tu liga» se quitó para Pivots: no agregaba (Victor, 2026-12-05).
+    if (!_gestiona)
+      const BannerAyuda(
+        clave: 'ayuda_reglas_de_la_liga',
+        titulo: '¿Qué reglas tiene la liga?',
+        texto: 'Cada tarjeta dice la regla y cómo te afecta. Toca una para ver tu caso.',
+      ),
+    // Reglas más usadas el mes pasado y a quién (2026-12-04).
+    if (_gestiona && _usadas.isNotEmpty) ...[
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+        child: Text('REGLAS MÁS USADAS EN ${_mesPasado.toUpperCase()}', style: PivotEstilos.tituloSeccion(context.pivot)),
+      ),
+      Material(
+        color: context.pivot.tarjeta,
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            for (final u in _usadas.take(5))
+              ExpansionTile(
+                shape: const Border(),
+                collapsedShape: const Border(),
+                title: Text('${u['regla']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text('${u['veces']} ${u['veces'] == 1 ? 'vez' : 'veces'}'),
+                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Se aplicó a: ${(u['quienes'] as List? ?? const []).join(', ')}', style: TextStyle(height: 1.4, color: context.pivot.textoSecundario)),
+                ],
+              ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
+    ],
+    // Sugerencias según cómo está armada la liga (2026-12-04).
+    // Sin encabezado y descartables (Victor, 2026-12-05).
+    if (_gestiona && _sugerencias.any(_sugerenciaVisible)) ...[
+      for (final x in _sugerencias.where(_sugerenciaVisible))
+        Builder(
+          builder: (context) {
+            final p = context.pivot;
+            final texto = '${x['texto']}';
+            final abierta = _sugAbiertas.contains(texto);
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Material(
+                color: p.suave,
+                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    InkWell(
+                      onTap: () => setState(() => abierta ? _sugAbiertas.remove(texto) : _sugAbiertas.add(texto)),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
+                        child: Row(
+                          children: [
+                            Icon(Icons.lightbulb_outline_rounded, color: p.sobreSuave),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                _tituloSugerencia(x),
+                                style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave),
+                              ),
+                            ),
+                            AnimatedRotation(
+                              turns: abierta ? 0.5 : 0,
+                              duration: Movimiento.medio,
+                              child: Icon(Icons.expand_more_rounded, color: p.sobreSuave),
+                            ),
+                            IconButton(
+                              tooltip: 'Descartar',
+                              icon: Icon(Icons.close_rounded, color: p.sobreSuave),
+                              onPressed: () => _descartar(texto),
+                            ),
+                          ],
+                        ),
                       ),
-                    ],
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-        // Sugerencias según cómo está armada la liga (2026-12-04).
-        // Sin encabezado y descartables (Victor, 2026-12-05).
-        if (_gestiona && _sugerencias.any(_sugerenciaVisible)) ...[
-          for (final x in _sugerencias.where(_sugerenciaVisible))
-            Builder(
-              builder: (context) {
-                final p = context.pivot;
-                final texto = '${x['texto']}';
-                final abierta = _sugAbiertas.contains(texto);
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Material(
-                    color: p.suave,
-                    borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        InkWell(
-                          onTap: () => setState(() => abierta ? _sugAbiertas.remove(texto) : _sugAbiertas.add(texto)),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
-                            child: Row(
-                              children: [
-                                Icon(Icons.lightbulb_outline_rounded, color: p.sobreSuave),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    _tituloSugerencia(x),
-                                    style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave),
-                                  ),
-                                ),
-                                AnimatedRotation(
-                                  turns: abierta ? 0.5 : 0,
-                                  duration: Movimiento.medio,
-                                  child: Icon(Icons.expand_more_rounded, color: p.sobreSuave),
-                                ),
-                                IconButton(
-                                  tooltip: 'Descartar',
-                                  icon: Icon(Icons.close_rounded, color: p.sobreSuave),
-                                  onPressed: () => _descartar(texto),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        Plegable(
-                          abierto: abierta,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(52, 0, 16, 12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(texto, style: TextStyle(height: 1.4, color: p.sobreSuave)),
-                                const SizedBox(height: 8),
-                                FilledButton.tonal(onPressed: () => _irAjuste(_ajusteDeSugerencia(texto)), child: const Text('Ir al ajuste')),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
-                  ),
-                );
-              },
-            ),
-        const SizedBox(height: 6),
-        ],
-        // Los tipos se eligen en el control «Estás viendo» de arriba
-        // (Victor, 2026-12-10); acá solo queda el espacio antes de las tarjetas.
-        const SizedBox(height: 2),
-        // Todas las reglas como tarjetas (Victor, 2026-12-07): las del servidor y
-        // las que arma la app; sin Más reglas de la liga ni Armar con preguntas.
-        for (final t in [...l, ..._locales(ConfigLiga.de(s))].where(_coincide).where((t) => _filtros.isEmpty || _filtros.contains(_tipoRegla(t)))) _tarjeta(context, t),
-        ?extra,
-        const SizedBox(height: 80),
+                    Plegable(
+                      abierto: abierta,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(52, 0, 16, 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(texto, style: TextStyle(height: 1.4, color: p.sobreSuave)),
+                            const SizedBox(height: 8),
+                            FilledButton.tonal(onPressed: () => _irAjuste(_ajusteDeSugerencia(texto)), child: const Text('Ir al ajuste')),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      const SizedBox(height: 6),
+    ],
+    // Los tipos se eligen en el control «Estás viendo» de arriba
+    // (Victor, 2026-12-10); acá solo queda el espacio antes de las tarjetas.
+    const SizedBox(height: 2),
+    // Todas las reglas como tarjetas (Victor, 2026-12-07): las del servidor y
+    // las que arma la app; sin Más reglas de la liga ni Armar con preguntas.
+    for (final t in [...l, ..._locales(ConfigLiga.de(s))].where(_coincide).where((t) => _filtros.isEmpty || _filtros.contains(_tipoRegla(t))))
+      _tarjeta(context, t),
+    ?extra,
+    const SizedBox(height: 80),
   ];
 
   /// Vista de reglas para quien gestiona: un solo control «Estás viendo» que
@@ -1353,12 +1363,15 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                 child: Column(
                   key: const ValueKey('liga'),
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: _contenidoLiga(context, l,
-                      extra: Padding(
-                        key: _kCorteLiga,
-                        padding: const EdgeInsets.only(top: 2),
-                        child: _tarjetaCorte(context, titulo: 'Cuándo se aplican los cambios de la liga', corte: corteVista, equipo: null),
-                      )),
+                  children: _contenidoLiga(
+                    context,
+                    l,
+                    extra: Padding(
+                      key: _kCorteLiga,
+                      padding: const EdgeInsets.only(top: 2),
+                      child: _tarjetaCorte(context, titulo: 'Cuándo se aplican los cambios de la liga', corte: corteVista, equipo: null),
+                    ),
+                  ),
                 ),
               )
             else
@@ -1463,7 +1476,10 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                     Text.rich(
                       TextSpan(
                         children: [
-                          TextSpan(text: titulo, style: TextStyle(fontSize: chico ? 15.5 : 17, fontWeight: FontWeight.w800, color: p.sobreSuave)),
+                          TextSpan(
+                            text: titulo,
+                            style: TextStyle(fontSize: chico ? 15.5 : 17, fontWeight: FontWeight.w800, color: p.sobreSuave),
+                          ),
                           TextSpan(
                             text: ' · $resumen',
                             style: TextStyle(fontSize: chico ? 12 : 13.5, fontWeight: FontWeight.w600, color: p.sobreSuave.withValues(alpha: 0.8)),
@@ -1478,10 +1494,21 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
               ),
               if (chico) ...[
                 const SizedBox(width: 8),
-                Text('Cambiar', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.marcaTexto)),
+                Text(
+                  'Cambiar',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.marcaTexto),
+                ),
                 const SizedBox(width: 2),
               ],
-              Icon(Icons.chevron_right_rounded, size: chico ? 20 : 24, color: chico ? p.marcaTexto : p.sobreSuave),
+              // El mismo ícono de filtros que el resto de la app (Victor,
+              // 2026-12-10): aquí se elige el equipo y los tipos de regla.
+              chico
+                  ? Icon(Icons.chevron_right_rounded, size: 20, color: p.marcaTexto)
+                  : Badge(
+                      isLabelVisible: _filtros.isNotEmpty,
+                      smallSize: 8,
+                      child: Icon(Icons.tune_rounded, size: 24, color: p.sobreSuave),
+                    ),
             ],
           ),
         ),
@@ -1517,7 +1544,10 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(t, style: TextStyle(fontWeight: FontWeight.w700, color: activa ? p.sobreSuave : p.texto)),
+                  Text(
+                    t,
+                    style: TextStyle(fontWeight: FontWeight.w700, color: activa ? p.sobreSuave : p.texto),
+                  ),
                   const SizedBox(height: 2),
                   Text(sub, style: TextStyle(fontSize: 13, height: 1.35, color: activa ? p.sobreSuave : p.textoSecundario)),
                 ],
@@ -1558,9 +1588,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
               ),
               const SizedBox(height: 6),
               Text(
-                modo == 'auto'
-                    ? 'Automático: apenas alguien cumple o deja de cumplir.'
-                    : 'Revisar antes: llega la lista antes del día $dia de cada mes.',
+                modo == 'auto' ? 'Automático: apenas alguien cumple o deja de cumplir.' : 'Revisar antes: llega la lista antes del día $dia de cada mes.',
                 style: TextStyle(height: 1.4, color: p.texto),
               ),
               Plegable(
@@ -1568,17 +1596,10 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    opcion(
-                      'revisar',
-                      'Revisar antes',
-                      'Los cambios llegan a Notificaciones antes del día de corte para aprobarlos o dejarlos como están.',
-                    ),
+                    opcion('revisar', 'Revisar antes', 'Los cambios llegan a Notificaciones antes del día de corte para aprobarlos o dejarlos como están.'),
                     opcion('auto', 'Automático', 'Se aplican solos, sin revisión.'),
                     const SizedBox(height: 10),
-                    Text(
-                      textoCorteExplicacion(modo, dia, aviso, auto),
-                      style: TextStyle(fontSize: 13.5, height: 1.4, color: p.textoSecundario),
-                    ),
+                    Text(textoCorteExplicacion(modo, dia, aviso, auto), style: TextStyle(fontSize: 13.5, height: 1.4, color: p.textoSecundario)),
                     Container(
                       margin: const EdgeInsets.only(top: 10),
                       padding: const EdgeInsets.all(12),
@@ -1591,10 +1612,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: p.textoSecundario),
                           ),
                           const SizedBox(height: 4),
-                          Text(
-                            tuCasoCorte(_equipos, _miCaso, modo, dia, aviso, auto),
-                            style: TextStyle(height: 1.4, color: p.texto),
-                          ),
+                          Text(tuCasoCorte(_equipos, _miCaso, modo, dia, aviso, auto), style: TextStyle(height: 1.4, color: p.texto)),
                         ],
                       ),
                     ),
@@ -1663,7 +1681,10 @@ class _HojaVistaReglasState extends State<_HojaVistaReglas> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-          child: Text('Estás viendo', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.texto)),
+          child: Text(
+            'Estás viendo',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.texto),
+          ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
@@ -1680,12 +1701,7 @@ class _HojaVistaReglasState extends State<_HojaVistaReglas> {
               ),
               _opcion(equipo: '__liga__', titulo: 'Reglas de la liga', icono: Icons.public_rounded),
               for (final e in widget.equipos)
-                _opcion(
-                  equipo: '${e['nombre']}',
-                  titulo: 'Reglas de ${e['nombre']}',
-                  logo: e['logo'] as String?,
-                  icono: Icons.groups_rounded,
-                ),
+                _opcion(equipo: '${e['nombre']}', titulo: 'Reglas de ${e['nombre']}', logo: e['logo'] as String?, icono: Icons.groups_rounded),
               const SizedBox(height: 16),
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
@@ -1697,11 +1713,7 @@ class _HojaVistaReglasState extends State<_HojaVistaReglas> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    FilterChip(
-                      label: const Text('Todos'),
-                      selected: _filtros.isEmpty,
-                      onSelected: (_) => setState(_filtros.clear),
-                    ),
+                    FilterChip(label: const Text('Todos'), selected: _filtros.isEmpty, onSelected: (_) => setState(_filtros.clear)),
                     for (final t in _ReglasLigaScreenState._tiposRegla.entries)
                       FilterChip(
                         label: Text(t.value),
@@ -1744,7 +1756,12 @@ class _HojaVistaReglasState extends State<_HojaVistaReglas> {
                 else if (icono != null)
                   Icon(icono, size: 30, color: elegido ? p.sobreSuave : p.textoSecundario),
                 const SizedBox(width: 10),
-                Expanded(child: Text(titulo, style: TextStyle(fontWeight: FontWeight.w700, color: elegido ? p.sobreSuave : p.texto))),
+                Expanded(
+                  child: Text(
+                    titulo,
+                    style: TextStyle(fontWeight: FontWeight.w700, color: elegido ? p.sobreSuave : p.texto),
+                  ),
+                ),
                 if (elegido) Icon(Icons.check_rounded, size: 20, color: p.marcaTexto) else const SizedBox(width: 20),
               ],
             ),

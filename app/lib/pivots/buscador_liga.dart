@@ -170,7 +170,7 @@ const entradasPerfil = [
   EntradaAjuste('cuenta', 'Cuenta y acceso', 'Mi perfil', 'usuario correo contraseña clave', dentro: 'cuenta'),
   EntradaAjuste('cuenta', 'Cerrar sesión', 'Mi perfil › Cuenta y acceso', 'salir cerrar sesión', dentro: 'cuenta'),
   EntradaAjuste('cuenta', 'Ver de nuevo los tours guiados', 'Mi perfil › Cuenta y acceso', 'tour ayuda guía tutorial', dentro: 'cuenta'),
-  EntradaAjuste('cuenta', 'Reestablecer tarjetas informativas', 'Mi perfil › Cuenta y acceso', 'banners ocultar mostrar tarjeta informativa', dentro: 'cuenta'),
+  EntradaAjuste('cuenta', 'Restablecer tarjetas informativas', 'Mi perfil › Cuenta y acceso', 'banners ocultar mostrar tarjeta informativa', dentro: 'cuenta'),
   EntradaAjuste('cuenta', 'Eliminar cuenta', 'Mi perfil › Cuenta y acceso', 'borrar cuenta darme de baja', dentro: 'cuenta'),
   EntradaAjuste('comentarios', 'Enviar comentarios', 'Mi perfil', 'error idea duda sugerencia ayuda soporte'),
 ];

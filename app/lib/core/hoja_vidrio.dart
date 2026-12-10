@@ -7,21 +7,20 @@ import 'tema.dart';
 /// Hoja de abajo con vidrio (Victor, 2026-12-09): el fondo se desenfoca de
 /// verdad en vez de quedar un color sólido. Se usa para las hojas que solo
 /// eligen opciones; lo que se escribe con el teclado va en una subsección.
-Future<T?> abrirHoja<T>(
-  BuildContext context, {
-  required WidgetBuilder builder,
-  double? alto,
-}) {
+Future<T?> abrirHoja<T>(BuildContext context, {required WidgetBuilder builder, double? alto}) {
   return showModalBottomSheet<T>(
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    barrierColor: Colors.black.withValues(alpha: 0.35),
+    barrierColor: context.pivot.velo.withValues(alpha: 0.35),
     // El tirador lo dibuja la propia hoja de vidrio, si no queda invisible
     // sobre el fondo transparente.
     showDragHandle: false,
-    builder: (c) => HojaVidrio(alto: alto, child: Builder(builder: builder)),
+    builder: (c) => HojaVidrio(
+      alto: alto,
+      child: Builder(builder: builder),
+    ),
   );
 }
 
@@ -52,10 +51,7 @@ class HojaVidrio extends StatelessWidget {
                   child: Container(
                     width: 36,
                     height: 4,
-                    decoration: BoxDecoration(
-                      color: p.textoSecundario.withValues(alpha: 0.5),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
+                    decoration: BoxDecoration(color: p.textoSecundario.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(2)),
                   ),
                 ),
                 Flexible(child: child),

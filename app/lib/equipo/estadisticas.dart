@@ -68,9 +68,7 @@ class _Anio {
   /// Si el equipo de destino está más arriba que el de origen, según el
   /// orden que ya manda `progreso.tiers`. Null cuando alguno no está.
   bool? subeDe(String desde, String hasta) {
-    final orden = <String, int>{
-      for (final t in tiers) '${t['nombre'] ?? ''}'.trim().toLowerCase(): (t['orden'] as num?)?.toInt() ?? 0,
-    };
+    final orden = <String, int>{for (final t in tiers) '${t['nombre'] ?? ''}'.trim().toLowerCase(): (t['orden'] as num?)?.toInt() ?? 0};
     final d = orden[desde.trim().toLowerCase()], h = orden[hasta.trim().toLowerCase()];
     if (d == null || h == null) return null;
     return h < d;
@@ -345,7 +343,9 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
     // año que se está viendo todavía no haya cargado (Victor, 2026-12-09).
     final d = _datos[_anio] ?? _algunAnio;
     if (d == null || d.anios.length < 2) return;
-    final a = await abrirHoja<int>(context, builder: (c) => SafeArea(
+    final a = await abrirHoja<int>(
+      context,
+      builder: (c) => SafeArea(
         child: ListView(
           shrinkWrap: true,
           children: [
@@ -519,7 +519,16 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
         key: const ValueKey('l'),
         padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
         children: [
-          _verAnio ? _filaAnios(base) : _filaMeses(base),
+          // Las pills de mes y de año también cambian con fundido (Victor,
+          // 2026-12-10: el cambio se trababa).
+          AnimatedSwitcher(
+            duration: Movimiento.medio,
+            switchInCurve: Movimiento.curva,
+            switchOutCurve: Movimiento.curvaSalida,
+            transitionBuilder: Movimiento.fundido,
+            layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
+            child: KeyedSubtree(key: ValueKey(_verAnio), child: _verAnio ? _filaAnios(base) : _filaMeses(base)),
+          ),
           const SizedBox(height: 12),
           AnimatedSwitcher(
             duration: Movimiento.medio,
@@ -644,7 +653,9 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
 
   num _maximo(Iterable<num?> valores) => valores.fold<num>(1, (a, b) => b != null && b > a ? b : a);
 
-  String get _sufijo => '';
+  /// Las barras siempre dicen la unidad (Victor, 2026-12-10: un «107» suelto
+  /// no se entendía).
+  String get _sufijo => ' pts';
 
   /// El toggle del gráfico: puntos de asistencia y puntos de tareas, sin
   /// títulos de período (Victor, 2026-12-09).
@@ -695,11 +706,11 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text('$_anio', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: pal.sobreSuave)),
-                        if (puedeCambiarAnio) ...[
-                          const SizedBox(width: 2),
-                          Icon(Icons.expand_more_rounded, size: 18, color: pal.sobreSuave),
-                        ],
+                        Text(
+                          '$_anio',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: pal.sobreSuave),
+                        ),
+                        if (puedeCambiarAnio) ...[const SizedBox(width: 2), Icon(Icons.expand_more_rounded, size: 18, color: pal.sobreSuave)],
                       ],
                     ),
                   ),
@@ -838,7 +849,9 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
                       children: [
                         Icon(icono, size: 18, color: pal.marcaTexto),
                         const SizedBox(width: 10),
-                        Expanded(child: Text(texto, style: TextStyle(fontSize: 14, height: 1.3, color: pal.texto))),
+                        Expanded(
+                          child: Text(texto, style: TextStyle(fontSize: 14, height: 1.3, color: pal.texto)),
+                        ),
                       ],
                     ),
                   ),
@@ -886,10 +899,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
             const SizedBox(height: 14),
             _Barras(barras: barras, maximo: _maximo(barras.map((b) => b.valor)), sufijo: _sufijo),
             const SizedBox(height: 6),
-            for (final (i, m) in meses.indexed) ...[
-              if (i > 0) Divider(height: 18, color: pal.fondo),
-              _filaMes(d, m),
-            ],
+            for (final (i, m) in meses.indexed) ...[if (i > 0) Divider(height: 18, color: pal.fondo), _filaMes(d, m)],
             ..._listaCambios(d, anio: _anio, meses: meses.toSet(), periodo: 'los meses elegidos', mostrarVacio: false),
           ],
         ),
@@ -923,7 +933,10 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
               style: TextStyle(fontSize: 12.5, color: pal.textoSecundario),
             ),
           ),
-          Text(pct == null ? '—' : '$pct%', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: pal.texto)),
+          Text(
+            pct == null ? '—' : '$pct%',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: pal.texto),
+          ),
           const SizedBox(width: 10),
           SizedBox(
             width: 64,
@@ -975,13 +988,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
     final pal = context.pivot;
     final anios = _aniosElegidos.toList()..sort();
     final barras = [
-      for (final a in anios)
-        _Barra(
-          etiqueta: '$a',
-          valor: _valorAnio(a),
-          destacada: true,
-          alTocar: anios.length > 1 ? () => _alternarAnio(a) : null,
-        ),
+      for (final a in anios) _Barra(etiqueta: '$a', valor: _valorAnio(a), destacada: true, alTocar: anios.length > 1 ? () => _alternarAnio(a) : null),
     ];
     return _Caja(
       titulo: _cabeceraGrafico(),
@@ -994,10 +1001,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
           children: [
             _Barras(barras: barras, maximo: _maximo(barras.map((b) => b.valor)), sufijo: _sufijo),
             const SizedBox(height: 6),
-            for (final (i, a) in anios.indexed) ...[
-              if (i > 0) Divider(height: 20, color: pal.fondo),
-              _filaAnio(a),
-            ],
+            for (final (i, a) in anios.indexed) ...[if (i > 0) Divider(height: 20, color: pal.fondo), _filaAnio(a)],
             ..._listaCambios(d, anios: anios.toSet(), periodo: 'los años elegidos'),
           ],
         ),
@@ -1014,14 +1018,22 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
           children: [
-            SizedBox(width: 46, child: Text('$anio', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: pal.texto))),
+            SizedBox(
+              width: 46,
+              child: Text(
+                '$anio',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: pal.texto),
+              ),
+            ),
             const SizedBox(width: 8),
             if (error == null) ...[
               const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
               const SizedBox(width: 8),
               Text('Cargando…', style: TextStyle(fontSize: 13, color: pal.textoSecundario)),
             ] else ...[
-              Expanded(child: Text(error, style: TextStyle(fontSize: 12.5, color: pal.textoSecundario))),
+              Expanded(
+                child: Text(error, style: TextStyle(fontSize: 12.5, color: pal.textoSecundario)),
+              ),
               TextButton(onPressed: () => _cargar(anio), child: const Text('Reintentar')),
             ],
           ],
@@ -1047,14 +1059,23 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              SizedBox(width: 46, child: Text('$anio', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: pal.texto))),
+              SizedBox(
+                width: 46,
+                child: Text(
+                  '$anio',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: pal.texto),
+                ),
+              ),
               Expanded(
                 child: Text(
                   d.eventos.isEmpty ? 'Sin clases' : '$fue de ${d.eventos.length} clases',
                   style: TextStyle(fontSize: 13, color: pal.textoSecundario),
                 ),
               ),
-              Text(pct == null ? '—' : '$pct%', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: pal.marcaTexto)),
+              Text(
+                pct == null ? '—' : '$pct%',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: pal.marcaTexto),
+              ),
             ],
           ),
           const SizedBox(height: 4),
@@ -1136,10 +1157,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
     if (!d.hayHistorialEquipo) {
       return _Caja(
         titulo: titulo,
-        hijo: Text(
-          'El historial de equipo todavía no está disponible.',
-          style: TextStyle(fontSize: 13, height: 1.3, color: pal.textoSecundario),
-        ),
+        hijo: Text('El historial de equipo todavía no está disponible.', style: TextStyle(fontSize: 13, height: 1.3, color: pal.textoSecundario)),
       );
     }
     final equipos = _equiposDelAnio(d, anio);
@@ -1156,13 +1174,9 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
     final hasta = Fechas.mes(DateTime(anio, considerados.last));
     final String textoMeses;
     if (todos) {
-      textoMeses = anio == _hoy.year
-          ? 'Sí: estuvo en ${equipo.equipo} de enero a $hasta.'
-          : 'Sí: estuvo todo $anio en ${equipo.equipo}.';
+      textoMeses = anio == _hoy.year ? 'Sí: estuvo en ${equipo.equipo} de enero a $hasta.' : 'Sí: estuvo todo $anio en ${equipo.equipo}.';
     } else {
-      textoMeses = anio == _hoy.year
-          ? 'No: en lo que va de $anio estuvo en ${_unir(nombres)}.'
-          : 'No: en $anio estuvo en ${_unir(nombres)}.';
+      textoMeses = anio == _hoy.year ? 'No: en lo que va de $anio estuvo en ${_unir(nombres)}.' : 'No: en $anio estuvo en ${_unir(nombres)}.';
     }
     return _Caja(
       logo: equipo.logo,
@@ -1174,17 +1188,40 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
             '${equipo.equipo} · $anio',
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: pal.textoSecundario),
           ),
-          const SizedBox(height: 8),
-          // Solo si estuvo en el equipo o cambió (Victor, 2026-12-10): sin
-          // números que no se explican.
+          const SizedBox(height: 12),
+          // Cada número con su nombre completo (Victor, 2026-12-10): antes un
+          // «107» sin unidad no se entendía.
+          _fila([
+            _Stat(valor: equipo.pct == null ? '—' : '${equipo.pct}%', etiqueta: 'Asistencia en el año'),
+            _Stat(valor: '${equipo.meses.length} de ${considerados.length}', etiqueta: 'Meses en el equipo'),
+            _Stat(valor: numero(equipo.total), etiqueta: 'Puntos en el año'),
+          ]),
+          const SizedBox(height: 12),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(todos ? Icons.check_circle_outline_rounded : Icons.swap_horiz_rounded, size: 18, color: pal.marcaTexto),
               const SizedBox(width: 8),
-              Expanded(child: Text(textoMeses, style: TextStyle(fontSize: 13.5, height: 1.3, color: pal.texto))),
+              Expanded(
+                child: Text(textoMeses, style: TextStyle(fontSize: 13.5, height: 1.3, color: pal.texto)),
+              ),
             ],
           ),
+          if (equipos.length > 1) ...[
+            const SizedBox(height: 14),
+            Text('EQUIPOS DEL AÑO', style: PivotEstilos.tituloSeccion(pal)),
+            const SizedBox(height: 2),
+            Text(
+              _verTareas ? 'Puntos de tareas que sumaste en cada equipo.' : 'Puntos de asistencia que sumaste en cada equipo.',
+              style: TextStyle(fontSize: 12.5, height: 1.3, color: pal.textoSecundario),
+            ),
+            const SizedBox(height: 4),
+            _Barras(
+              barras: [for (final e in equipos) _Barra(etiqueta: e.equipo, valor: _verTareas ? e.tareas : e.asistencia, destacada: e.equipo == equipo.equipo)],
+              maximo: _maximo([for (final e in equipos) _verTareas ? e.tareas : e.asistencia]),
+              sufijo: _sufijo,
+            ),
+          ],
           ..._listaCambios(d, anio: anio, periodo: '$anio', mostrarVacio: false),
         ],
       ),
@@ -1194,11 +1231,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
   Widget _cargandoLinea() => Padding(
     padding: const EdgeInsets.symmetric(vertical: 18),
     child: Center(
-      child: SizedBox(
-        width: 20,
-        height: 20,
-        child: CircularProgressIndicator(strokeWidth: 2, color: context.pivot.marcaTexto),
-      ),
+      child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: context.pivot.marcaTexto)),
     ),
   );
 
@@ -1207,14 +1240,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
   /// Los cambios de equipo del período, con su fecha (Victor, 2026-12-09).
   /// El servidor manda `{fecha, desde, hasta}`; si alguna vez trae `motivo`,
   /// se muestra; si no, se avisa que no está disponible, sin inventarlo.
-  List<Widget> _listaCambios(
-    _Anio d, {
-    int? anio,
-    Set<int>? meses,
-    Set<int>? anios,
-    required String periodo,
-    bool mostrarVacio = true,
-  }) {
+  List<Widget> _listaCambios(_Anio d, {int? anio, Set<int>? meses, Set<int>? anios, required String periodo, bool mostrarVacio = true}) {
     final pal = context.pivot;
     final hayCampo = d.hayHistorialEquipo;
     if (!hayCampo && !repo.esAdmin) return const [];
@@ -1263,10 +1289,12 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_textoCambio(d, c), style: TextStyle(fontWeight: FontWeight.w700, color: pal.texto)),
+                    Text(
+                      _textoCambio(d, c),
+                      style: TextStyle(fontWeight: FontWeight.w700, color: pal.texto),
+                    ),
                     Text(Fechas.corta(fecha), style: TextStyle(fontSize: 12.5, color: pal.textoSecundario)),
-                    if (motivo.isNotEmpty)
-                      Text('Motivo: $motivo', style: TextStyle(fontSize: 12.5, height: 1.3, color: pal.textoSecundario)),
+                    if (motivo.isNotEmpty) Text('Motivo: $motivo', style: TextStyle(fontSize: 12.5, height: 1.3, color: pal.textoSecundario)),
                   ],
                 ),
               ),
@@ -1300,7 +1328,11 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
     final hasta = '${c['hasta'] ?? ''}'.trim();
     if (desde.isEmpty || hasta.isEmpty) return Icons.swap_horiz_rounded;
     final sube = d.subeDe(desde, hasta);
-    return sube == true ? Icons.trending_up_rounded : sube == false ? Icons.trending_down_rounded : Icons.swap_horiz_rounded;
+    return sube == true
+        ? Icons.trending_up_rounded
+        : sube == false
+        ? Icons.trending_down_rounded
+        : Icons.swap_horiz_rounded;
   }
 
   String _textoCambio(_Anio d, Map<String, dynamic> c) {
@@ -1332,7 +1364,10 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
     final pal = context.pivot;
     String n(num v) => v == v.roundToDouble() ? '${v.toInt()}' : v.toStringAsFixed(1);
     return _Caja(
-      titulo: Text('Pruebas', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: pal.texto)),
+      titulo: Text(
+        'Pruebas',
+        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: pal.texto),
+      ),
       hijo: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1372,7 +1407,11 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
           children: [
             Icon(Icons.cloud_off_rounded, size: 36, color: pal.textoSecundario),
             const SizedBox(height: 12),
-            Text(texto, textAlign: TextAlign.center, style: TextStyle(color: pal.textoSecundario)),
+            Text(
+              texto,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: pal.textoSecundario),
+            ),
             const SizedBox(height: 12),
             FilledButton(onPressed: () => _cargar(_anio), child: const Text('Reintentar')),
           ],
@@ -1391,7 +1430,11 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
       hijo: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(error, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: pal.textoSecundario)),
+          Text(
+            error,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13, color: pal.textoSecundario),
+          ),
           const SizedBox(height: 12),
           Center(
             child: FilledButton(onPressed: () => _cargar(anio), child: const Text('Reintentar')),
@@ -1607,7 +1650,11 @@ class _Barras extends StatelessWidget {
   Widget build(BuildContext context) {
     final pal = context.pivot;
     const alto = 110.0;
-    final ancho = barras.length > 6 ? 14.0 : barras.length > 3 ? 22.0 : 34.0;
+    final ancho = barras.length > 6
+        ? 14.0
+        : barras.length > 3
+        ? 22.0
+        : 34.0;
     return SizedBox(
       height: alto + 48,
       child: Row(
@@ -1625,11 +1672,7 @@ class _Barras extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(
                         b.valor == null ? '' : '${numero(b.valor!)}$sufijo',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: b.destacada ? pal.marcaTexto : pal.textoSecundario,
-                        ),
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: b.destacada ? pal.marcaTexto : pal.textoSecundario),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1641,10 +1684,7 @@ class _Barras extends StatelessWidget {
                         duration: Movimiento.corto,
                         width: ancho,
                         height: 4 + (alto - 4) * v,
-                        decoration: BoxDecoration(
-                          color: b.destacada ? pal.marca : pal.suave,
-                          borderRadius: BorderRadius.circular(PivotRadios.chip),
-                        ),
+                        decoration: BoxDecoration(color: b.destacada ? pal.marca : pal.suave, borderRadius: BorderRadius.circular(PivotRadios.chip)),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -1729,7 +1769,10 @@ class _Caja extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [if (titulo != null) ...[titulo!, const SizedBox(height: 12)], hijo],
+            children: [
+              if (titulo != null) ...[titulo!, const SizedBox(height: 12)],
+              hijo,
+            ],
           ),
         ),
       ),

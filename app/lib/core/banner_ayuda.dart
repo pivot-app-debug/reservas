@@ -58,9 +58,7 @@ class _BannerAyudaState extends State<BannerAyuda> {
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('¿Ocultar esta tarjeta?'),
-        content: const Text(
-          'Deja de aparecer. Si después la quieres de vuelta, ve a Mi perfil, Cuenta y acceso, y toca Reestablecer tarjetas informativas.',
-        ),
+        content: const Text('Deja de aparecer. Si después la quieres de vuelta, ve a Mi perfil, Cuenta y acceso, y toca Restablecer tarjetas informativas.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
           FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Ocultar')),

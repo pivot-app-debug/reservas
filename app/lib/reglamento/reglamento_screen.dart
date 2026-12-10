@@ -637,17 +637,18 @@ class _TarjetaAvance extends StatelessWidget {
                 tween: Tween(end: porcentajeTotal(progresos).toDouble()),
                 duration: Movimiento.medio,
                 curve: Movimiento.curva,
-                builder: (_, v, _) => Text(
-                  'Sabes el ${v.round()} % del reglamento',
-                  style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, height: 1.2),
-                ),
+                builder: (_, v, _) =>
+                    Text('Sabes el ${v.round()} % del reglamento', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, height: 1.2)),
               ),
               const SizedBox(height: 2),
-              Text('Lo leído y lo acertado en «Ponte a prueba».', style: TextStyle(fontSize: 13.5, color: p.textoSecundario)),
+              Text('Lo leído y lo acertado en Ponte a prueba.', style: TextStyle(fontSize: 13.5, color: p.textoSecundario)),
               const SizedBox(height: 6),
               Row(
                 children: [
-                  Text('Ver el detalle', style: TextStyle(fontWeight: FontWeight.w700, color: p.marcaTexto)),
+                  Text(
+                    'Ver el detalle',
+                    style: TextStyle(fontWeight: FontWeight.w700, color: p.marcaTexto),
+                  ),
                   Icon(Icons.chevron_right_rounded, color: p.marcaTexto),
                 ],
               ),
@@ -676,10 +677,7 @@ class _TarjetaModo extends StatelessWidget {
         title: const Text('Modo de práctica', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 2),
-          child: Text(
-            'Recuerda tus lecturas y pruebas, y cuándo toca repasar.',
-            style: TextStyle(fontSize: 13, height: 1.3, color: p.textoSecundario),
-          ),
+          child: Text('Recuerda tus lecturas y pruebas, y cuándo toca repasar.', style: TextStyle(fontSize: 13, height: 1.3, color: p.textoSecundario)),
         ),
         value: avance.modo,
         onChanged: (v) => _cambiar(context, v),
@@ -690,9 +688,7 @@ class _TarjetaModo extends StatelessWidget {
   Future<void> _cambiar(BuildContext context, bool activo) async {
     final m = ScaffoldMessenger.of(context);
     await ReglamentoProgresoServicio.instancia.alternarModo(sesion.nombre ?? '', activo: activo);
-    m.showSnackBar(
-      SnackBar(content: Text(activo ? 'Modo activado: aquí mismo te recordamos qué te toca.' : 'Modo desactivado: tu avance sigue guardado.')),
-    );
+    m.showSnackBar(SnackBar(content: Text(activo ? 'Modo activado: aquí mismo te recordamos qué te toca.' : 'Modo desactivado: tu avance sigue guardado.')));
   }
 }
 
@@ -717,7 +713,10 @@ class _Recordatorio extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(top: 12),
       color: p.suave,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta), side: BorderSide(color: p.marca, width: 1.5)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        side: BorderSide(color: p.marca, width: 1.5),
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
         onTap: accion,
@@ -731,7 +730,10 @@ class _Recordatorio extends StatelessWidget {
                   Icon(Icons.notifications_active_rounded, color: p.marcaTexto, size: 22),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text('Tu recordatorio de hoy', style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave, fontSize: 15.5)),
+                    child: Text(
+                      'Tu recordatorio de hoy',
+                      style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave, fontSize: 15.5),
+                    ),
                   ),
                 ],
               ),
@@ -766,7 +768,7 @@ class _Recordatorio extends StatelessWidget {
     switch (paso.tipo) {
       case PasoSiguienteTipo.leer:
         final sec = reglamento.secciones['reglas:${paso.capitulo}'];
-        return 'Te toca leer «${sec?.completo ?? paso.capitulo}». Suma a tu barra de ${plan.nombre}.';
+        return 'Te toca leer ${sec?.completo ?? paso.capitulo}. Suma a tu barra de ${plan.nombre}.';
       case PasoSiguienteTipo.prueba:
         final faltan = paso.progreso.faltanAciertos;
         return 'Te toca una prueba de ${plan.nombre}: ${faltan == 1 ? 'te falta 1 acierto' : 'te faltan $faltan aciertos'} para completar la barra.';
@@ -794,7 +796,10 @@ class _Logros extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
-    final logros = [for (final x in progresos) if (x.completadoEn != null) x];
+    final logros = [
+      for (final x in progresos)
+        if (x.completadoEn != null) x,
+    ];
     if (logros.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -811,7 +816,9 @@ class _Logros extends StatelessWidget {
   Widget _logro(BuildContext context, ProgresoRol x, PivotPaleta p) {
     final fecha = x.completadoEn!;
     final due = x.diasSinRepaso(Fechas.hoy()) >= 14;
-    final detalle = due ? 'Toca repasar para no olvidarlo.' : (x.ultimoRepaso == null ? 'Todavía no hiciste un repaso.' : 'Último repaso: ${Fechas.corta(x.ultimoRepaso!)}.');
+    final detalle = due
+        ? 'Toca repasar para no olvidarlo.'
+        : (x.ultimoRepaso == null ? 'Todavía no hiciste un repaso.' : 'Último repaso: ${Fechas.corta(x.ultimoRepaso!)}.');
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: Padding(
@@ -861,8 +868,13 @@ class _BarraParte extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(x.plan.nombre, style: const TextStyle(fontWeight: FontWeight.w700))),
-              Text('${x.porcentaje} %', style: TextStyle(fontWeight: FontWeight.w800, color: x.completo ? p.marcaTexto : p.texto)),
+              Expanded(
+                child: Text(x.plan.nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
+              ),
+              Text(
+                '${x.porcentaje} %',
+                style: TextStyle(fontWeight: FontWeight.w800, color: x.completo ? p.marcaTexto : p.texto),
+              ),
             ],
           ),
           const SizedBox(height: 6),
@@ -932,13 +944,11 @@ class _AvanceReglamentoScreenState extends State<AvanceReglamentoScreen> {
                       tween: Tween(end: porcentajeTotal(progresos).toDouble()),
                       duration: Movimiento.medio,
                       curve: Movimiento.curva,
-                      builder: (_, v, _) => Text(
-                        'Sabes el ${v.round()} % del reglamento',
-                        style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, height: 1.2),
-                      ),
+                      builder: (_, v, _) =>
+                          Text('Sabes el ${v.round()} % del reglamento', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, height: 1.2)),
                     ),
                     const SizedBox(height: 4),
-                    Text('Cuenta los capítulos que leíste y lo que aciertas en «Ponte a prueba».', style: TextStyle(color: p.textoSecundario, height: 1.35)),
+                    Text('Cuenta los capítulos que leíste y lo que aciertas en Ponte a prueba.', style: TextStyle(color: p.textoSecundario, height: 1.35)),
                   ],
                 ),
               ),
@@ -950,10 +960,7 @@ class _AvanceReglamentoScreenState extends State<AvanceReglamentoScreen> {
             Card(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [for (final x in progresos) _BarraParte(x)],
-                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final x in progresos) _BarraParte(x)]),
               ),
             ),
           ],
@@ -1305,10 +1312,7 @@ class _SeccionReglamentoScreenState extends State<SeccionReglamentoScreen> {
                 ],
                 // Cada capítulo de las reglas se puede marcar como leído y suma
                 // a las barras de los roles que lo piden (Victor, 2026-12-09).
-                if (sec.parte == 'reglas' && sec.num.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  _CapituloLeido(sesion: s, reglamento: r, seccion: sec.num),
-                ],
+                if (sec.parte == 'reglas' && sec.num.isNotEmpty) ...[const SizedBox(height: 8), _CapituloLeido(sesion: s, reglamento: r, seccion: sec.num)],
                 const SizedBox(height: 20),
                 Row(
                   children: [
@@ -1407,9 +1411,7 @@ class _CapituloLeidoState extends State<_CapituloLeido> {
                         Text(leido ? 'Capítulo leído' : 'Marcar como leído', style: const TextStyle(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 2),
                         Text(
-                          leido
-                              ? 'Ya cuenta para tu barra. Toca para quitarlo.'
-                              : 'Suma a tu barra de ${_nombres([for (final plan in cubren) plan.nombre])}.',
+                          leido ? 'Ya cuenta para tu barra. Toca para quitarlo.' : 'Suma a tu barra de ${_nombres([for (final plan in cubren) plan.nombre])}.',
                           style: TextStyle(fontSize: 12.5, color: p.textoSecundario, height: 1.3),
                         ),
                       ],
@@ -1665,11 +1667,7 @@ class _GlosarioScreenState extends State<GlosarioScreen> {
           return ListView(
             padding: EdgeInsets.fromLTRB(16, 4, 16, 32 + MediaQuery.paddingOf(context).bottom),
             children: [
-              CampoBusqueda(
-                controller: _buscar,
-                hint: 'Buscar un término (también en inglés)',
-                onChanged: (v) => setState(() => _q = v),
-              ),
+              CampoBusqueda(controller: _buscar, hint: 'Buscar un término (también en inglés)', onChanged: (v) => setState(() => _q = v)),
               const SizedBox(height: 8),
               for (final g in lista) ...[
                 if (letra != (letra = Reglamento.normalizar(g.t).substring(0, 1).toUpperCase()))
@@ -1831,7 +1829,10 @@ class _AprenderReglamentoScreenState extends State<AprenderReglamentoScreen> {
   /// (Victor, 2026-12-09).
   List<Caso> _pool(Reglamento r) {
     final base = widget.rol == null ? r.casos : casosDelPlan(r, widget.rol!);
-    return [for (final c in base) if (c.resultado.isNotEmpty) c];
+    return [
+      for (final c in base)
+        if (c.resultado.isNotEmpty) c,
+    ];
   }
 
   void _siguiente(Reglamento r) {
@@ -1841,7 +1842,10 @@ class _AprenderReglamentoScreenState extends State<AprenderReglamentoScreen> {
       return;
     }
     if (_esRepaso && _meta == 0) _meta = min(_escenariosRepaso, pool.length);
-    final quedan = [for (final c in pool) if (!_hechos.contains(c.id)) c];
+    final quedan = [
+      for (final c in pool)
+        if (!_hechos.contains(c.id)) c,
+    ];
     if (_esRepaso && (quedan.isEmpty || _hechos.length >= _meta)) {
       _terminar();
       return;
@@ -1919,9 +1923,7 @@ class _AprenderReglamentoScreenState extends State<AprenderReglamentoScreen> {
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
-    final titulo = widget.repaso
-        ? 'Repaso de ${widget.rol!.nombre}'
-        : (widget.rol == null ? 'Ponte a prueba' : 'Prueba de ${widget.rol!.nombre}');
+    final titulo = widget.repaso ? 'Repaso de ${widget.rol!.nombre}' : (widget.rol == null ? 'Ponte a prueba' : 'Prueba de ${widget.rol!.nombre}');
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
@@ -2060,7 +2062,11 @@ class _AprenderReglamentoScreenState extends State<AprenderReglamentoScreen> {
               children: [
                 Icon(Icons.emoji_events_rounded, color: p.marcaTexto, size: 44),
                 const SizedBox(height: 10),
-                Text('Repaso de ${rol.nombre} listo', textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                Text(
+                  'Repaso de ${rol.nombre} listo',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+                ),
                 const SizedBox(height: 4),
                 Text(
                   _total == 0

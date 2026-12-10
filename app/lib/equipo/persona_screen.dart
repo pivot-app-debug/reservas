@@ -242,7 +242,10 @@ class _FichaState extends State<_Ficha> {
               const SizedBox(height: 18),
               // Siempre abierto y visible para cualquier persona; los controles
               // solo se pueden tocar si quien mira es Pivot (Victor, 2026-12-09).
-              KeyedSubtree(key: _kPivot, child: _FuncionesPivot(repo: repo, p: p)),
+              KeyedSubtree(
+                key: _kPivot,
+                child: _FuncionesPivot(repo: repo, p: p),
+              ),
             ],
           ),
         ),
@@ -726,9 +729,7 @@ class _AdministracionState extends State<_Administracion> {
                   subtitle: Text(p.funcionesTecnicas.isNotEmpty ? 'Entrena, evalúa y arma planes de su equipo' : 'Podrá evaluar y armar planes'),
                   trailing: Switch(
                     value: p.funcionesTecnicas.isNotEmpty,
-                    onChanged: puede
-                        ? (v) => _hacer(() => repo.cambiarTecnico(p, v), v ? 'Ahora es personal técnico' : 'Ya no es personal técnico')
-                        : null,
+                    onChanged: puede ? (v) => _hacer(() => repo.cambiarTecnico(p, v), v ? 'Ahora es personal técnico' : 'Ya no es personal técnico') : null,
                   ),
                 ),
                 // Acceso de Pivot (Victor, 2026-11-13): se gestiona en Mi Liga →
@@ -814,7 +815,7 @@ class _AdministracionState extends State<_Administracion> {
                     child: ListTile(
                       leading: Icon(Icons.help_outline_rounded, color: pal.marcaTexto),
                       title: const Text('¿Consultas o dudas?', style: TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: const Text('Si crees que algo está mal o necesitas ayuda con algún ajuste, contacta al Pivot que corresponda.'),
+                      subtitle: const Text('Si crees que algo está mal o necesitas ayuda con algún ajuste, puedes contactar al Pivot que corresponda.'),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => _abrirConsultas(context, repo),
                     ),
@@ -823,26 +824,26 @@ class _AdministracionState extends State<_Administracion> {
                 // Clase gratis de bienvenida (web "Cupones", Victor 2026-11-14).
                 if (!pagaPorMes)
                   SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  secondary: Icon(Icons.local_activity_outlined, color: pal.marcaTexto),
-                  title: const Text('Clase gratis disponible'),
-                  subtitle: const Text('Cupón de bienvenida para reservar una clase sin pagar.'),
-                  // Cambia al instante y se guarda detrás (Victor, 2026-11-21: tardaba).
-                  value: _cupon ?? p.cuponDisponible,
-                  onChanged: puede
-                      ? (v) async {
-                          setState(() => _cupon = v);
-                          final m = ScaffoldMessenger.of(context);
-                          try {
-                            await repo.cambiarCupon(p, v);
-                            m.showSnackBar(SnackBar(content: Text(v ? 'Tiene una clase gratis' : 'Ya no tiene clase gratis')));
-                          } catch (e) {
-                            if (mounted) setState(() => _cupon = !v);
-                            m.showSnackBar(SnackBar(content: Text(e.toString())));
+                    contentPadding: EdgeInsets.zero,
+                    secondary: Icon(Icons.local_activity_outlined, color: pal.marcaTexto),
+                    title: const Text('Clase gratis disponible'),
+                    subtitle: const Text('Cupón de bienvenida para reservar una clase sin pagar.'),
+                    // Cambia al instante y se guarda detrás (Victor, 2026-11-21: tardaba).
+                    value: _cupon ?? p.cuponDisponible,
+                    onChanged: puede
+                        ? (v) async {
+                            setState(() => _cupon = v);
+                            final m = ScaffoldMessenger.of(context);
+                            try {
+                              await repo.cambiarCupon(p, v);
+                              m.showSnackBar(SnackBar(content: Text(v ? 'Tiene una clase gratis' : 'Ya no tiene clase gratis')));
+                            } catch (e) {
+                              if (mounted) setState(() => _cupon = !v);
+                              m.showSnackBar(SnackBar(content: Text(e.toString())));
+                            }
                           }
-                        }
-                      : null,
-                ),
+                        : null,
+                  ),
                 // Archivar solo con inactividad (Victor, 2026-11-07); el
                 // servidor además lo impide con reservas o cuotas activas.
                 if (p.inactivx && !repo.esYo(p))
@@ -1161,7 +1162,9 @@ void _abrirConsultas(BuildContext context, EquipoRepo repo) {
             const SizedBox(height: 4),
             Text('Escríbele al Pivot que tenga el área que necesitas.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
             const SizedBox(height: 12),
-            Flexible(child: SingleChildScrollView(child: _ContactoPivots(repo: repo, enHoja: true))),
+            Flexible(
+              child: SingleChildScrollView(child: _ContactoPivots(repo: repo, enHoja: true)),
+            ),
           ],
         ),
       ),
@@ -1220,7 +1223,12 @@ class _ContactoPivotsState extends State<_ContactoPivots> {
     final l = _pivots;
     if (_error || (l != null && l.isEmpty)) return const SizedBox.shrink();
     // Sin tarjeta para quien mira: a sí mismx no hace falta escribirle.
-    final otros = l == null ? null : [for (final x in l) if (x.username.toLowerCase() != (s.nombre ?? '').toLowerCase()) x];
+    final otros = l == null
+        ? null
+        : [
+            for (final x in l)
+              if (x.username.toLowerCase() != (s.nombre ?? '').toLowerCase()) x,
+          ];
     if (otros != null && otros.isEmpty) return const SizedBox.shrink();
     final canal = ConfigLiga.de(s);
     return Column(
@@ -1252,9 +1260,7 @@ class _ContactoPivotsState extends State<_ContactoPivots> {
   Widget _tarjeta(BuildContext context, PivotPaleta pal, ConfigLiga canal, PivotInfo x) {
     final per = widget.repo.persona(x.username);
     final tel = per?.telefono ?? '';
-    final completo = tel.isEmpty
-        ? ''
-        : '+${(per!.prefijo.isEmpty ? '593' : per.prefijo)}${tel.startsWith('0') ? tel.substring(1) : tel}';
+    final completo = tel.isEmpty ? '' : '+${(per!.prefijo.isEmpty ? '593' : per.prefijo)}${tel.startsWith('0') ? tel.substring(1) : tel}';
     final correo = per?.email ?? '';
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -1293,10 +1299,7 @@ class _ContactoPivotsState extends State<_ContactoPivots> {
               if (completo.isEmpty && correo.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 6, bottom: 4),
-                  child: Text(
-                    'Su ficha no tiene teléfono ni correo.',
-                    style: TextStyle(fontSize: 12.5, color: pal.textoSecundario),
-                  ),
+                  child: Text('Su ficha no tiene teléfono ni correo.', style: TextStyle(fontSize: 12.5, color: pal.textoSecundario)),
                 )
               else
                 Wrap(
@@ -1304,20 +1307,14 @@ class _ContactoPivotsState extends State<_ContactoPivots> {
                   children: [
                     if (completo.isNotEmpty)
                       TextButton.icon(
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
+                        style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                         onPressed: () => canal.escribir(completo),
                         icon: Icon(canal.icono, size: 18),
                         label: Text(canal.nombreCanalCorto),
                       ),
                     if (correo.isNotEmpty)
                       TextButton.icon(
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
+                        style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                         onPressed: () => launchUrl(Uri.parse('mailto:$correo')),
                         icon: const Icon(Icons.mail_outline_rounded, size: 18),
                         label: const Text('Correo'),

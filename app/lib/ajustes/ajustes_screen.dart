@@ -14,6 +14,7 @@ import '../core/navegacion.dart';
 import '../core/vidrio.dart';
 import '../equipo/equipo_repo.dart';
 import '../equipo/persona_screen.dart';
+import '../eventos/anticipada_screen.dart';
 import '../eventos/eventos_repo.dart';
 import '../sesion/sesion.dart';
 import 'comentarios.dart';
@@ -212,6 +213,18 @@ class _AjustesScreenState extends State<AjustesScreen> {
                       valor: 'Tus excepciones y solicitudes',
                       alTocar: () => SubAjustes.abrir(context, ExcepcionesPanelScreen(sesion: sesion)),
                     ),
+                  // Avisar que estarás fuera (Victor, 2026-12-09): enfermedad,
+                  // viaje o lesión desde Mi perfil. Abre Asistencia anticipada
+                  // con No asistiré y el motivo; si la liga pide aprobación,
+                  // queda como pedido para un Pivot en Notificaciones.
+                  if (conFicha)
+                    FilaAjuste(
+                      icono: Icons.event_busy_rounded,
+                      seccion: 'salud',
+                      titulo: 'Avisar que estarás fuera',
+                      valor: 'Viaje, enfermedad, lesión u otro motivo',
+                      alTocar: () => SubAjustes.abrir(context, AnticipadaScreen(repo: eventos, abrirNueva: true)),
+                    ),
                   // Sección Equipamiento (Victor, 2026-12-07): adentro, tu
                   // equipamiento o la roja de emergencia, y lo que tienes de la liga.
                   if (conFicha && _reglaPrestamo != null)
@@ -332,7 +345,9 @@ String fechaLarga(Object? iso) {
 /// Galería, cámara o quitar. La imagen se reduce antes de subirla.
 Future<void> cambiarFoto(BuildContext context, Sesion sesion) async {
   final tiene = sesion.fotoPerfil.isNotEmpty;
-  final opcion = await abrirHoja<String>(context, builder: (c) => SafeArea(
+  final opcion = await abrirHoja<String>(
+    context,
+    builder: (c) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

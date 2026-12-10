@@ -142,7 +142,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     }
     // El orden guardado manda; lo que no está en la lista, alfabético
     // (Victor, 2026-12-09).
-    int por( String nivel, String a, String b) {
+    int por(String nivel, String a, String b) {
       final orden = _ordenSub[nivel] ?? const <String>[];
       final ia = orden.indexOf(a), ib = orden.indexOf(b);
       if (ia >= 0 && ib >= 0) return ia.compareTo(ib);
@@ -150,9 +150,8 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
       if (ib >= 0) return 1;
       return a.toLowerCase().compareTo(b.toLowerCase());
     }
-    return {
-      for (final e in m.entries) e.key: (e.value.toList()..sort((a, b) => por(e.key, a, b))),
-    };
+
+    return {for (final e in m.entries) e.key: (e.value.toList()..sort((a, b) => por(e.key, a, b)))};
   }
 
   /// Reordena los subgrupos de un nivel y lo guarda (Victor, 2026-12-09).
@@ -316,24 +315,18 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   Future<void> _guardarRoles(String id, List<String> roles, {List<String> antes = const []}) async {
     if (id.isEmpty) return;
     if (roles.length == antes.length && roles.every(antes.contains)) return;
-    await _hacer(
-      {'accion': 'rolHabilidad', 'id': id, 'roles': jsonEncode(roles)},
-      ok: roles.isEmpty ? 'La habilidad quedó para todas las personas.' : 'Roles guardados.',
-    );
+    await _hacer({
+      'accion': 'rolHabilidad',
+      'id': id,
+      'roles': jsonEncode(roles),
+    }, ok: roles.isEmpty ? 'La habilidad quedó para todas las personas.' : 'Roles guardados.');
   }
 
   /// Selector de roles de una habilidad ya guardada, desde su menú
   /// (Victor, 2026-12-09): son solo chips, sin teclado.
   Future<void> _editarRoles(Map<String, dynamic> h) async {
     final antes = [for (final r in (h['roles'] as List? ?? const [])) '$r'];
-    final roles = await SubAjustes.abrir<List<String>>(
-      context,
-      RolesHabilidadScreen(
-        nombre: '${h['nombre']}',
-        catalogo: _rolesJugador,
-        roles: antes,
-      ),
-    );
+    final roles = await SubAjustes.abrir<List<String>>(context, RolesHabilidadScreen(nombre: '${h['nombre']}', catalogo: _rolesJugador, roles: antes));
     if (roles == null) return;
     await _guardarRoles('${h['id']}', roles, antes: antes);
   }
@@ -523,7 +516,9 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   }
 
   Future<void> _menuNivel(NivelCoach nv, int n) async {
-    final op = await abrirHoja<String>(context, builder: (h) => SafeArea(
+    final op = await abrirHoja<String>(
+      context,
+      builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -553,7 +548,9 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   /// de jugador. Solo opciones, sin teclado dentro de la hoja.
   Future<void> _menuHabilidad(Map<String, dynamic> h) async {
     final roles = [for (final r in (h['roles'] as List? ?? const [])) '$r'];
-    final op = await abrirHoja<String>(context, builder: (hoja) => SafeArea(
+    final op = await abrirHoja<String>(
+      context,
+      builder: (hoja) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -588,7 +585,9 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
       setState(() => _quitarVacio(nivel, sub));
       return;
     }
-    final op = await abrirHoja<String>(context, builder: (h) => SafeArea(
+    final op = await abrirHoja<String>(
+      context,
+      builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -662,11 +661,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                 children: [
                   Text('${h['nombre']}', style: TextStyle(fontSize: 15, color: p.texto)),
                   // A qué roles de jugador aplica (Victor, 2026-12-09).
-                  if (roles.isNotEmpty)
-                    Text(
-                      'Roles: ${roles.join(' · ')}',
-                      style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
-                    ),
+                  if (roles.isNotEmpty) Text('Roles: ${roles.join(' · ')}', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
                 ],
               ),
             ),
@@ -705,8 +700,8 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
           ),
         ),
         childWhenDragging: Opacity(opacity: 0.35, child: fila),
-      child: fila,
-  );
+        child: fila,
+      );
     }
 
     Widget subgrupo(String nivel, String sub, List<Map<String, dynamic>> habs) {
@@ -765,19 +760,19 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                 ],
               ),
               if (!colapsado) ...[
-              ReorderableListView(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                buildDefaultDragHandles: false,
-                proxyDecorator: (hijo, _, _) => Material(color: p.tarjeta, elevation: 6, borderRadius: BorderRadius.circular(PivotRadios.chip), child: hijo),
-                onReorderItem: (de, a) => _ordenar(habs, de, a),
-                children: [for (final (i, h) in habs.indexed) habilidad(h, i)],
-              ),
-              AnimatedSize(
-                duration: Movimiento.corto,
-                curve: Movimiento.curva,
-                child: _escribiendo == clave ? _campoRapido('Nueva habilidad en $sub') : const SizedBox(width: double.infinity),
-              ),
+                ReorderableListView(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  buildDefaultDragHandles: false,
+                  proxyDecorator: (hijo, _, _) => Material(color: p.tarjeta, elevation: 6, borderRadius: BorderRadius.circular(PivotRadios.chip), child: hijo),
+                  onReorderItem: (de, a) => _ordenar(habs, de, a),
+                  children: [for (final (i, h) in habs.indexed) habilidad(h, i)],
+                ),
+                AnimatedSize(
+                  duration: Movimiento.corto,
+                  curve: Movimiento.curva,
+                  child: _escribiendo == clave ? _campoRapido('Nueva habilidad en $sub') : const SizedBox(width: double.infinity),
+                ),
               ],
             ],
           ),
@@ -855,7 +850,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                 layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
                 child: !abierto
                     ? const SizedBox(key: ValueKey('c'), width: double.infinity)
-                      : Padding(
+                    : Padding(
                         key: const ValueKey('a'),
                         padding: const EdgeInsets.fromLTRB(10, 0, 8, 10),
                         child: Column(
@@ -865,7 +860,8 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                               shrinkWrap: true,
                               physics: const NeverScrollableScrollPhysics(),
                               buildDefaultDragHandles: false,
-                              proxyDecorator: (hijo, _, _) => Material(color: p.tarjeta, elevation: 6, borderRadius: BorderRadius.circular(PivotRadios.tarjeta), child: hijo),
+                              proxyDecorator: (hijo, _, _) =>
+                                  Material(color: p.tarjeta, elevation: 6, borderRadius: BorderRadius.circular(PivotRadios.tarjeta), child: hijo),
                               onReorderItem: (de, a) => _ordenarSubgrupos(nivel, de, a),
                               children: [
                                 for (final entry in g.entries)
@@ -1081,7 +1077,7 @@ class _EditarHabilidadScreenState extends State<EditarHabilidadScreen> {
               const SizedBox(height: 4),
               Text(
                 widget.rolesJugador.isEmpty
-                    ? 'Todavía no hay roles en la liga. Se pueden crear en Ajustes de la liga › Roles.'
+                    ? 'Todavía no hay roles en la liga. Se pueden crear en Ajustes de la liga, en Roles.'
                     : 'Opcional. En Evaluar se califica a quien tenga alguno de estos roles; sin ninguno, la habilidad es para todo el equipo.',
                 style: TextStyle(fontSize: 13, height: 1.35, color: context.pivot.textoSecundario),
               ),
@@ -1128,14 +1124,7 @@ class SelectorRolesHabilidad extends StatelessWidget {
   Widget build(BuildContext context) => Wrap(
     spacing: 8,
     runSpacing: 6,
-    children: [
-      for (final r in catalogo)
-        FilterChip(
-          label: Text(r),
-          selected: elegidos.contains(r),
-          onSelected: (si) => alCambiar(r, si),
-        ),
-    ],
+    children: [for (final r in catalogo) FilterChip(label: Text(r), selected: elegidos.contains(r), onSelected: (si) => alCambiar(r, si))],
   );
 }
 
@@ -1166,7 +1155,10 @@ class _RolesHabilidadScreenState extends State<RolesHabilidadScreen> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 12 + altoBarra(context), 16, 120 + MediaQuery.paddingOf(context).bottom),
         children: [
-          Text(widget.nombre, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.texto)),
+          Text(
+            widget.nombre,
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.texto),
+          ),
           const SizedBox(height: 6),
           Text(
             'En Evaluar se califica esta habilidad solo a quien tenga alguno de estos roles. Sin ninguno, es para todo el equipo.',
@@ -1174,16 +1166,9 @@ class _RolesHabilidadScreenState extends State<RolesHabilidadScreen> {
           ),
           const SizedBox(height: 16),
           if (widget.catalogo.isEmpty)
-            Text(
-              'Todavía no hay roles en la liga. Se crean en Ajustes de la liga › Roles.',
-              style: TextStyle(height: 1.35, color: p.textoSecundario),
-            )
+            Text('Todavía no hay roles en la liga. Se crean en Ajustes de la liga, en Roles.', style: TextStyle(height: 1.35, color: p.textoSecundario))
           else
-            SelectorRolesHabilidad(
-              catalogo: widget.catalogo,
-              elegidos: _roles,
-              alCambiar: (r, si) => setState(() => si ? _roles.add(r) : _roles.remove(r)),
-            ),
+            SelectorRolesHabilidad(catalogo: widget.catalogo, elegidos: _roles, alCambiar: (r, si) => setState(() => si ? _roles.add(r) : _roles.remove(r))),
         ],
       ),
       bottomNavigationBar: SafeArea(
@@ -1191,10 +1176,7 @@ class _RolesHabilidadScreenState extends State<RolesHabilidadScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: SizedBox(
             width: double.infinity,
-            child: FilledButton(
-              onPressed: () => Navigator.of(context).pop(_roles.toList()),
-              child: const Text('Guardar'),
-            ),
+            child: FilledButton(onPressed: () => Navigator.of(context).pop(_roles.toList()), child: const Text('Guardar')),
           ),
         ),
       ),

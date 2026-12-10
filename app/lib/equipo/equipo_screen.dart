@@ -126,7 +126,10 @@ class EquipoScreen extends StatefulWidget {
       _cacheAreas = (
         clave: clave,
         areas: {for (final p in pivots) p.username: p.areas},
-        principales: {for (final p in pivots) if (p.principal) p.username},
+        principales: {
+          for (final p in pivots)
+            if (p.principal) p.username,
+        },
       );
     } catch (_) {}
   }
@@ -395,11 +398,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                   offset: _selectorFijo && !_selectorAbierto ? Offset.zero : const Offset(0, -0.35),
                   duration: Movimiento.corto,
                   curve: Movimiento.curva,
-                  child: AnimatedOpacity(
-                    opacity: _selectorFijo && !_selectorAbierto ? 1 : 0,
-                    duration: Movimiento.corto,
-                    child: _selectorChico(p, elegida),
-                  ),
+                  child: AnimatedOpacity(opacity: _selectorFijo && !_selectorAbierto ? 1 : 0, duration: Movimiento.corto, child: _selectorChico(p, elegida)),
                 ),
               ),
             ),
@@ -434,7 +433,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
             clave: ClavesTour.ligaAtajos,
             titulo: 'Ajustes de la liga',
             texto:
-                'En «Estás viendo» están los equipos, Sin actividad, Equipo técnico, Pivots y Personal de liga, y al final Ajustes de la liga: Comunidad, Inventario${_conFinanzas ? ', Finanzas' : ''} y Reglas. $equipamiento',
+                'En Estás viendo están los equipos, Sin actividad, Equipo técnico, Pivots y Personal de liga, y al final Ajustes de la liga: Comunidad, Inventario${_conFinanzas ? ', Finanzas' : ''} y Reglas. $equipamiento',
           ),
         ],
       );
@@ -523,10 +522,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       // Ajustes de la liga reemplaza a «Más sobre la liga» (Victor, 2026-12-09).
       contenido = KeyedSubtree(key: ValueKey('vista-$vista'), child: _ajustesLigaVista());
     } else if (grupo.isEmpty) {
-      contenido = KeyedSubtree(
-        key: ValueKey('vista-$vista'),
-        child: hayFiltros ? _nadieCoincide(p) : _vacio(p, _nombreVacio(vista)),
-      );
+      contenido = KeyedSubtree(key: ValueKey('vista-$vista'), child: hayFiltros ? _nadieCoincide(p) : _vacio(p, _nombreVacio(vista)));
     } else {
       contenido = Column(
         key: ValueKey('vista-$vista'),
@@ -568,29 +564,29 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                   child: ListView(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                  children: [
-                    for (final f in favoritos)
-                      InkWell(
-                        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                        onTap: () => _abrir(f),
-                        child: SizedBox(
-                          width: 76,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              _AvatarEstado(p: f, tamano: 52, hero: false),
-                              const SizedBox(height: 6),
-                              // Nombre largo: se desliza con fundido en los bordes (Victor, 2026-11-07).
-                              TextoDeslizante(
-                                texto: f.nombreMostrar,
-                                estilo: TextStyle(fontSize: 12, color: p.texto),
-                              ),
-                            ],
+                    children: [
+                      for (final f in favoritos)
+                        InkWell(
+                          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                          onTap: () => _abrir(f),
+                          child: SizedBox(
+                            width: 76,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                _AvatarEstado(p: f, tamano: 52, hero: false),
+                                const SizedBox(height: 6),
+                                // Nombre largo: se desliza con fundido en los bordes (Victor, 2026-11-07).
+                                TextoDeslizante(
+                                  texto: f.nombreMostrar,
+                                  estilo: TextStyle(fontSize: 12, color: p.texto),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -784,7 +780,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       ),
       _vPersonal => (
         'Funciones',
-        [for (final f in const ['Bench', 'Coach', 'NSO', 'SO']) (f, nombreRol(f))],
+        [
+          for (final f in const ['Bench', 'Coach', 'NSO', 'SO']) (f, nombreRol(f)),
+        ],
         _filtroFunciones,
         (String k) => _alternarFiltroVista(vista, k),
         () => _limpiarFiltroVista(vista),
@@ -803,20 +801,20 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         },
       ),
     };
-    abrirHoja<void>(context, builder: (_) => _HojaFiltros(
-        titulo: titulo,
-        opciones: opciones,
-        seleccionadas: seleccionadas,
-        alAlternar: alAlternar,
-        alLimpiar: alLimpiar,
-      ),
+    abrirHoja<void>(
+      context,
+      builder: (_) => _HojaFiltros(titulo: titulo, opciones: opciones, seleccionadas: seleccionadas, alAlternar: alAlternar, alLimpiar: alLimpiar),
     );
   }
 
   /// Nadie con los filtros puestos (Victor, 2026-12-09).
   Widget _nadieCoincide(PivotPaleta p) => Padding(
     padding: const EdgeInsets.all(32),
-    child: Text('Nadie coincide con estos filtros.', textAlign: TextAlign.center, style: TextStyle(color: p.textoSecundario)),
+    child: Text(
+      'Nadie coincide con estos filtros.',
+      textAlign: TextAlign.center,
+      style: TextStyle(color: p.textoSecundario),
+    ),
   );
 
   /// Un desplegable sin nadie (Victor, 2026-12-08): tarjeta centrada con
@@ -842,9 +840,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         Icons.sports_rounded,
         'entrenamientos',
         'Todavía no hay equipo técnico',
-        _pivot
-            ? 'Quien entrena o hace bench lo pide desde Progreso y lo apruebas aquí.'
-            : 'Quienes forman parte del equipo técnico aparecerán aquí.',
+        _pivot ? 'Quien entrena o hace bench lo pide desde Progreso y lo apruebas aquí.' : 'Quienes forman parte del equipo técnico aparecerán aquí.',
       ),
       'Pivots' => (
         Icons.admin_panel_settings_outlined,
@@ -856,9 +852,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         Icons.groups_outlined,
         'organizacion',
         'Todavía no hay nadie en $g',
-        _pivot
-            ? 'Quien cumple sus requisitos pasa a $g en el próximo cambio de equipo.'
-            : 'Cuando alguien se sume a $g aparecerá aquí.',
+        _pivot ? 'Quien cumple sus requisitos pasa a $g en el próximo cambio de equipo.' : 'Cuando alguien se sume a $g aparecerá aquí.',
       ),
     };
     return Padding(
@@ -939,8 +933,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     // quien mira es Pivot (Victor, 2026-12-09).
     final hayInactivxs = personas.any((x) => x.grupo == 'Inactivxs');
     return [
-      for (final e in _equiposLiga(personas))
-        (clave: e, titulo: e, logo: '${repo.tiers[e]?['logo'] ?? ''}', icono: _iconoTitulo(e), equipo: true),
+      for (final e in _equiposLiga(personas)) (clave: e, titulo: e, logo: '${repo.tiers[e]?['logo'] ?? ''}', icono: _iconoTitulo(e), equipo: true),
       if (hayInactivxs) (clave: _vInactivxs, titulo: _tituloVista(_vInactivxs), logo: '', icono: _iconoTitulo(_vInactivxs), equipo: false),
       if (FuncionesLiga.coach(repo.sesion) || _pivot)
         (clave: _vCoaches, titulo: _tituloVista(_vCoaches), logo: '', icono: _iconoTitulo(_vCoaches), equipo: false),
@@ -974,11 +967,10 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       _vInactivxs || _vCoaches || _vAjustes => true,
       _ => repo.pasaRoles(x),
     };
-    return personas.where((x) => coincide(x) && pasa(x)).toList()
-      ..sort((a, b) {
-        if (repo.esYo(a) != repo.esYo(b)) return repo.esYo(a) ? -1 : 1;
-        return BuscadorEquipo.normalizar(a.nombreMostrar).compareTo(BuscadorEquipo.normalizar(b.nombreMostrar));
-      });
+    return personas.where((x) => coincide(x) && pasa(x)).toList()..sort((a, b) {
+      if (repo.esYo(a) != repo.esYo(b)) return repo.esYo(a) ? -1 : 1;
+      return BuscadorEquipo.normalizar(a.nombreMostrar).compareTo(BuscadorEquipo.normalizar(b.nombreMostrar));
+    });
   }
 
   /// La vista que se está mostrando: la elegida si sigue existiendo; si no,
@@ -994,7 +986,10 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     if (esta(mio)) return mio!;
     final equipo = yo?.categoria;
     if (esta(equipo)) return equipo!;
-    final equipos = [for (final o in opciones) if (o.equipo) o.clave];
+    final equipos = [
+      for (final o in opciones)
+        if (o.equipo) o.clave,
+    ];
     return equipos.isNotEmpty ? equipos.first : opciones.first.clave;
   }
 
@@ -1032,8 +1027,14 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     final elegida = opciones.firstWhere((o) => o.clave == vista);
     final n = porVista[vista]?.length ?? 0;
     final accion = _accionVista(vista);
-    final equipos = [for (final o in opciones) if (o.equipo) o];
-    final grupos = [for (final o in opciones) if (!o.equipo && o.clave != _vAjustes) o];
+    final equipos = [
+      for (final o in opciones)
+        if (o.equipo) o,
+    ];
+    final grupos = [
+      for (final o in opciones)
+        if (!o.equipo && o.clave != _vAjustes) o,
+    ];
     final ajustes = opciones.firstWhere((o) => o.clave == _vAjustes);
     Widget opcion(_OpcionVista o) => _opcionVista(o, elegido: o.clave == vista, cantidad: porVista[o.clave]?.length ?? 0);
     return Material(
@@ -1074,7 +1075,10 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
                                 decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.chip)),
-                                child: Text('$n', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.sobreSuave)),
+                                child: Text(
+                                  '$n',
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.sobreSuave),
+                                ),
                               ),
                             ],
                           ],
@@ -1108,11 +1112,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                   for (final o in equipos) opcion(o),
                   // Crear un equipo justo debajo del último, solo para Pivots
                   // (Victor, 2026-12-09: antes era un botón flotante).
-                  if (_pivot)
-                    BotonCrear(
-                      texto: 'Crear nuevo equipo',
-                      alTocar: _crearEquipo,
-                    ),
+                  if (_pivot) BotonCrear(texto: 'Crear nuevo equipo', alTocar: _crearEquipo),
                   // Líneas con aire y en el tono de borde (Victor, 2026-12-09):
                   // antes quedaban pegadas a «Crear nuevo equipo» y a los ajustes.
                   if (equipos.isNotEmpty && grupos.isNotEmpty) _divisorSelector(context),
@@ -1154,9 +1154,17 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           children: [
             _logoOIcono(p, o, 30),
             const SizedBox(width: 10),
-            Expanded(child: Text(o.titulo, style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave))),
+            Expanded(
+              child: Text(
+                o.titulo,
+                style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave),
+              ),
+            ),
             if (cantidad > 0)
-              Text('$cantidad', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.sobreSuave.withValues(alpha: 0.72))),
+              Text(
+                '$cantidad',
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.sobreSuave.withValues(alpha: 0.72)),
+              ),
             const SizedBox(width: 6),
             if (elegido) Icon(Icons.check_rounded, size: 20, color: p.marcaTexto) else const SizedBox(width: 20),
           ],
@@ -1190,7 +1198,10 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                     style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: p.sobreSuave),
                   ),
                 ),
-                Text('Cambiar', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.marcaTexto)),
+                Text(
+                  'Cambiar',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.marcaTexto),
+                ),
                 const SizedBox(width: 2),
                 Icon(Icons.keyboard_arrow_up_rounded, size: 18, color: p.marcaTexto),
               ],
@@ -1438,8 +1449,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     AccesoLiga.progreso => Icons.trending_up_rounded,
     AccesoLiga.reglasLiga => Icons.rule_rounded,
     AccesoLiga.reglamento => Icons.menu_book_outlined,
-    AccesoLiga.ajustes => Icons.settings_outlined,
-    AccesoLiga.ajustesLiga => Icons.tune_rounded,
+    AccesoLiga.ajustes => Symbols.settings_rounded,
+    AccesoLiga.ajustesLiga => Symbols.settings_rounded,
     AccesoLiga.pivots => Icons.admin_panel_settings_outlined,
     AccesoLiga.archivadas => Icons.archive_outlined,
   };
@@ -1495,13 +1506,23 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   /// Reglas de la liga para el buscador global (Victor, 2026-12-09). El id es
   /// el de la tarjeta de `ReglasLigaScreen`.
   static const _entradasReglas = <EntradaAjuste>[
-    EntradaAjuste('cuota', 'Cuota mensual, fecha límite y recargo', 'Reglas de la liga', 'pagar mensualidad vence vencimiento fecha límite recargo multa mora gracia atraso'),
-    EntradaAjuste('clases', 'Clases sueltas y reservas', 'Reglas de la liga', 'reservar clases sueltas cierre sin aprobar cupón cancelar'),
-    EntradaAjuste('premios', 'Recompensas por pagar a tiempo', 'Reglas de la liga', 'premio recompensa punto extra clase gratis saldo a favor racha pronto pago'),
+    EntradaAjuste(
+      'cuota',
+      'Cuota mensual, fecha límite y recargo',
+      'Reglas de la liga',
+      'cobro cobros pagar pago pagos mensualidad vence vencimiento fecha límite recargo multa mora gracia atraso',
+    ),
+    EntradaAjuste('clases', 'Clases sueltas y reservas', 'Reglas de la liga', 'cobro cobros pago reservar clases sueltas cierre sin aprobar cupón cancelar'),
+    EntradaAjuste(
+      'premios',
+      'Recompensas por pagar a tiempo',
+      'Reglas de la liga',
+      'premio recompensa punto extra clase gratis saldo a favor racha pronto pago',
+    ),
     EntradaAjuste('puntos', 'Puntos por asistencia', 'Reglas de la liga', 'puntos a tiempo tarde asistencia'),
     EntradaAjuste('equipos', 'Cómo se sube o baja de equipo', 'Reglas de la liga', 'equipos ascenso descenso subir bajar requisitos gracia'),
     EntradaAjuste('ausencias', 'Ausencias, estados y excepciones', 'Reglas de la liga', 'ausencia estado lesión viaje enfermedad excepción no paga mes'),
-    EntradaAjuste('deuda', 'Si alguien debe', 'Reglas de la liga', 'deuda debe bloqueo aviso pagar comprobante'),
+    EntradaAjuste('deuda', 'Si alguien debe', 'Reglas de la liga', 'cobro cobros deuda debe bloqueo aviso pagar comprobante'),
     EntradaAjuste('sinCobro', 'Meses y periodos sin cobro', 'Reglas de la liga', 'sin cobro gratis vacaciones descuento periodo fechas cuota'),
     EntradaAjuste('cupon', 'Clase gratis de bienvenida', 'Reglas de la liga', 'cupón primera clase gratis nueva persona cancelar'),
     EntradaAjuste('racha', 'Racha de asistencia', 'Reglas de la liga', 'racha asistencias seguidas puntos extra'),
@@ -1518,8 +1539,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   List<EntradaAjuste> get _entradasAjustesLiga => [
     const EntradaAjuste('comunidad', 'Comunidad', 'Ajustes de la liga', 'grupos redes canales whatsapp signal telegram instagram correo enlaces avisos'),
     const EntradaAjuste('inventario', 'Inventario', 'Ajustes de la liga', 'equipamiento préstamos patines protecciones material tallas'),
-    if (_conFinanzas)
-      const EntradaAjuste('tesoreria', 'Finanzas', 'Ajustes de la liga', 'dinero cuentas caja banco saldo plata cuotas cobros movimientos'),
+    if (_conFinanzas) const EntradaAjuste('tesoreria', 'Finanzas', 'Ajustes de la liga', 'dinero cuentas caja banco saldo plata cuotas cobros movimientos'),
     const EntradaAjuste('reglas', 'Reglas', 'Ajustes de la liga', 'cuota puntos equipos premios ausencias reglas de la liga'),
     if (_pivot) ...entradasLiga.where((e) => const {'salud', 'pais', 'zona', 'moneda'}.contains(e.id)),
   ];
@@ -1558,13 +1578,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         (clave: e.id, titulo: e.titulo, ruta: 'Reglas de la liga', equipo: null),
     ];
     if (repo.tiers.isNotEmpty && _pivot) {
-      final deEquipos = ReglasDeEquipo.entradasBusqueda(
-        repo.tiers.values.toList(),
-        ConfigLiga.de(repo.sesion),
-        conFinanzas: _conFinanzas,
-      );
+      final deEquipos = ReglasDeEquipo.entradasBusqueda(repo.tiers.values.toList(), ConfigLiga.de(repo.sesion), conFinanzas: _conFinanzas);
       for (final e in deEquipos) {
-        if (!coincide('${e.equipo} ${e.titulo} ${e.texto}')) continue;
+        if (!coincide('${e.equipo} ${e.titulo} ${e.texto} ${e.clave}')) continue;
         res.add((clave: e.clave, titulo: e.titulo, ruta: 'Reglas de ${e.equipo}', equipo: e.equipo));
       }
     }
@@ -1655,7 +1671,10 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
             key: ValueKey('regla-${r.equipo ?? 'liga'}-${r.clave}-${r.titulo}'),
             contentPadding: const EdgeInsets.symmetric(horizontal: 20),
             leading: Icon(Icons.rule_rounded, color: p.marcaTexto),
-            title: Text(r.titulo, style: TextStyle(fontWeight: FontWeight.w700, color: p.texto)),
+            title: Text(
+              r.titulo,
+              style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+            ),
             subtitle: Text(r.ruta, style: TextStyle(color: p.textoSecundario)),
             trailing: Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
             onTap: () => _abrirRegla(r),
@@ -1668,7 +1687,10 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
             key: ValueKey('ajuste-${e.id}-${e.titulo}'),
             contentPadding: const EdgeInsets.symmetric(horizontal: 20),
             leading: Icon(_iconoAjuste(e.id), color: p.marcaTexto),
-            title: Text(e.titulo, style: TextStyle(fontWeight: FontWeight.w700, color: p.texto)),
+            title: Text(
+              e.titulo,
+              style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+            ),
             subtitle: Text(e.ruta, style: TextStyle(color: p.textoSecundario)),
             trailing: Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
             onTap: () => _abrirAjusteLiga(e),
@@ -1991,13 +2013,7 @@ class _PlegableState extends State<_Plegable> with SingleTickerProviderStateMixi
 /// Pivots y funciones en Personal de liga. Es una hoja de opciones, sin
 /// teclado.
 class _HojaFiltros extends StatefulWidget {
-  const _HojaFiltros({
-    required this.titulo,
-    required this.opciones,
-    required this.seleccionadas,
-    required this.alAlternar,
-    required this.alLimpiar,
-  });
+  const _HojaFiltros({required this.titulo, required this.opciones, required this.seleccionadas, required this.alAlternar, required this.alLimpiar});
   final String titulo;
   final List<(String, String)> opciones;
   final Set<String> seleccionadas;

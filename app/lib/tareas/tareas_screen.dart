@@ -217,21 +217,14 @@ class _TareasScreenState extends State<TareasScreen> {
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
       flexibleSpace: const Vidrio(child: SizedBox.expand()),
-      leading: _buscando
-          ? IconButton(tooltip: 'Cerrar búsqueda', icon: const Icon(Icons.arrow_back_rounded), onPressed: _cerrarBusqueda)
-          : null,
+      leading: _buscando ? IconButton(tooltip: 'Cerrar búsqueda', icon: const Icon(Icons.arrow_back_rounded), onPressed: _cerrarBusqueda) : null,
       titleSpacing: _buscando ? 0 : null,
       title: _buscando ? _campoBusqueda(context) : null,
       actions: [
         if (!_buscando) ...[
           IconButton(
-            tooltip: _q.trim().isEmpty ? 'Buscar' : 'Buscar («${_q.trim()}»)',
-            icon: Badge(
-              isLabelVisible: _q.trim().isNotEmpty,
-              smallSize: 8,
-              backgroundColor: p.marca,
-              child: const Icon(Icons.search_rounded),
-            ),
+            tooltip: _q.trim().isEmpty ? 'Buscar' : 'Buscar: ${_q.trim()}',
+            icon: Badge(isLabelVisible: _q.trim().isNotEmpty, smallSize: 8, backgroundColor: p.marca, child: const Icon(Icons.search_rounded)),
             onPressed: _abrirBusqueda,
           ),
           _botonFiltros(context),
@@ -260,12 +253,7 @@ class _TareasScreenState extends State<TareasScreen> {
     final p = context.pivot;
     return IconButton(
       tooltip: _hayFiltros ? 'Filtros (activos)' : 'Filtros',
-      icon: Badge(
-        isLabelVisible: _hayFiltros,
-        smallSize: 8,
-        backgroundColor: p.marca,
-        child: const Icon(Icons.tune_rounded),
-      ),
+      icon: Badge(isLabelVisible: _hayFiltros, smallSize: 8, backgroundColor: p.marca, child: const Icon(Icons.tune_rounded)),
       onPressed: _abrirFiltros,
     );
   }
@@ -428,7 +416,8 @@ class _TareasScreenState extends State<TareasScreen> {
     // Recurrentes y Archivadas solo para Pivots, como hasta ahora (Victor,
     // 2026-12-09).
     if (repo.esAdmin) (clave: _VistaTareas.recurrentes, titulo: 'Recurrentes', icono: Icons.repeat_rounded, cuenta: _textoCuenta(_recurrentes.length)),
-    if (repo.esAdmin) (clave: _VistaTareas.archivadas, titulo: 'Archivadas', icono: Icons.archive_outlined, cuenta: _textoCuenta(_archivadasRecientes.length, tope: true)),
+    if (repo.esAdmin)
+      (clave: _VistaTareas.archivadas, titulo: 'Archivadas', icono: Icons.archive_outlined, cuenta: _textoCuenta(_archivadasRecientes.length, tope: true)),
   ];
 
   _VistaTareas _vistaActual(List<_OpcionVistaTarea> opciones) => opciones.any((o) => o.clave == _vista) ? _vista : _VistaTareas.disponibles;
@@ -456,13 +445,7 @@ class _TareasScreenState extends State<TareasScreen> {
   /// Busca por título, notas, área y persona, y aplica área, fechas y persona
   /// (Victor, 2026-12-09). [conFecha] se apaga en Recurrentes, que no tienen
   /// fecha.
-  bool _pasaCampos({
-    required List<String> areas,
-    required List<(String, String)> personas,
-    required DateTime? fecha,
-    String texto = '',
-    bool conFecha = true,
-  }) {
+  bool _pasaCampos({required List<String> areas, required List<(String, String)> personas, required DateTime? fecha, String texto = '', bool conFecha = true}) {
     if (_areasFiltro.isNotEmpty && !areas.any(_areasFiltro.contains)) return false;
     if (_personasFiltro.isNotEmpty && !personas.any((x) => _personasFiltro.contains(x.$1))) return false;
     if (conFecha && !_pasaFecha(fecha)) return false;
@@ -560,7 +543,10 @@ class _TareasScreenState extends State<TareasScreen> {
               children: [
                 Icon(icono, size: 20, color: p.textoSecundario),
                 const SizedBox(width: 8),
-                Text(texto, style: TextStyle(fontWeight: FontWeight.w700, color: p.texto)),
+                Text(
+                  texto,
+                  style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                ),
               ],
             ),
           );
@@ -753,9 +739,7 @@ class _TareasScreenState extends State<TareasScreen> {
 
   String _detalleRecurrente(Recurrente r) {
     final cupos = r.cupos == 1 ? '1 cupo' : '${r.cupos} cupos';
-    final fijas = r.personasFijas.isEmpty
-        ? ''
-        : ' · ${r.personasFijas.length == 1 ? '1 persona fija' : '${r.personasFijas.length} personas fijas'}';
+    final fijas = r.personasFijas.isEmpty ? '' : ' · ${r.personasFijas.length == 1 ? '1 persona fija' : '${r.personasFijas.length} personas fijas'}';
     return '${r.pausada ? 'Pausada · ' : ''}${r.frecuencia} · $cupos$fijas';
   }
 
@@ -775,10 +759,7 @@ class _TareasScreenState extends State<TareasScreen> {
       total: l.length,
       tarjetas: [
         if (l.isEmpty)
-          if (_hayBusquedaOFiltros)
-            _sinResultados(icono: Icons.front_hand_outlined)
-          else
-            _SinTareas(esPivot: repo.esAdmin, alCrear: _nueva)
+          if (_hayBusquedaOFiltros) _sinResultados(icono: Icons.front_hand_outlined) else _SinTareas(esPivot: repo.esAdmin, alCrear: _nueva)
         else
           for (final t in l)
             TarjetaTareaLista(
@@ -841,14 +822,7 @@ class _TareasScreenState extends State<TareasScreen> {
             )
         else
           for (final t in l)
-            TarjetaTareaLista(
-              areas: t.areas,
-              titulo: t.titulo,
-              puntos: t.puntos,
-              detalle: _detalleTarea(t),
-              personas: t.personas,
-              alTocar: () => _abrir(t),
-            ),
+            TarjetaTareaLista(areas: t.areas, titulo: t.titulo, puntos: t.puntos, detalle: _detalleTarea(t), personas: t.personas, alTocar: () => _abrir(t)),
       ],
     );
   }
@@ -869,14 +843,7 @@ class _TareasScreenState extends State<TareasScreen> {
             )
         else
           for (final t in l)
-            TarjetaTareaLista(
-              areas: t.areas,
-              titulo: t.titulo,
-              puntos: t.puntos,
-              detalle: _detalleTarea(t),
-              personas: t.personas,
-              alTocar: () => _abrir(t),
-            ),
+            TarjetaTareaLista(areas: t.areas, titulo: t.titulo, puntos: t.puntos, detalle: _detalleTarea(t), personas: t.personas, alTocar: () => _abrir(t)),
       ],
     );
   }
@@ -885,7 +852,8 @@ class _TareasScreenState extends State<TareasScreen> {
     final l = _baulReciente.where(_pasaTarea).toList();
     return _armar(
       total: l.length,
-      nota: 'Tareas que vencieron sin terminarse. Al rescatar una tienes el mismo plazo que tenía, contado desde hoy. '
+      nota:
+          'Tareas que vencieron sin terminarse. Al rescatar una tienes el mismo plazo que tenía, contado desde hoy. '
           'Solo se muestran las de los últimos 3 meses.',
       tarjetas: [
         if (l.isEmpty)
@@ -899,14 +867,7 @@ class _TareasScreenState extends State<TareasScreen> {
             )
         else
           for (final t in l)
-            TarjetaTareaLista(
-              areas: t.areas,
-              titulo: t.titulo,
-              puntos: t.puntos,
-              detalle: _detalleTarea(t),
-              personas: t.personas,
-              alTocar: () => _abrir(t),
-            ),
+            TarjetaTareaLista(areas: t.areas, titulo: t.titulo, puntos: t.puntos, detalle: _detalleTarea(t), personas: t.personas, alTocar: () => _abrir(t)),
       ],
     );
   }
@@ -914,13 +875,8 @@ class _TareasScreenState extends State<TareasScreen> {
   List<Widget> _vistaRecurrentes() {
     final l = _recurrentes
         .where(
-          (r) => _pasaCampos(
-            areas: r.areas,
-            personas: [for (final u in r.personasFijas) (u, u)],
-            fecha: null,
-            texto: '${r.titulo} ${r.notas}',
-            conFecha: false,
-          ),
+          (r) =>
+              _pasaCampos(areas: r.areas, personas: [for (final u in r.personasFijas) (u, u)], fecha: null, texto: '${r.titulo} ${r.notas}', conFecha: false),
         )
         .toList();
     return _armar(
@@ -983,8 +939,7 @@ class _TareasScreenState extends State<TareasScreen> {
               texto: 'Cuando se terminen o archiven tareas, vas a verlas aquí.',
             )
         else
-          for (final x in l)
-            _tarjetaArchivada(x),
+          for (final x in l) _tarjetaArchivada(x),
         // La lista completa (con buscador y la opción de borrar) sigue en su
         // pantalla, como antes con «Ver todas» (Victor, 2026-12-09).
         if (_archivadas.isNotEmpty) _verTodasArchivadas(),
@@ -1036,7 +991,9 @@ class _TareasScreenState extends State<TareasScreen> {
     final p = context.pivot;
     return Row(
       children: [
-        Expanded(child: Text(n == 1 ? '1 tarea' : '$n tareas', style: TextStyle(fontSize: 13, color: p.textoSecundario))),
+        Expanded(
+          child: Text(n == 1 ? '1 tarea' : '$n tareas', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+        ),
         TextButton(onPressed: _limpiarTodo, child: Text(_textoQuitar)),
       ],
     );
@@ -1063,7 +1020,9 @@ class _TareasScreenState extends State<TareasScreen> {
   // recurrentes_screen.dart, que no se toca en este rediseño.
 
   Future<void> _opcionesRecurrente(Recurrente r) async {
-    final v = await abrirHoja<String>(context, builder: (c) => HojaBase(
+    final v = await abrirHoja<String>(
+      context,
+      builder: (c) => HojaBase(
         titulo: r.titulo,
         ayuda: '${r.area} · ${textoPuntos(r.puntos)} · ${r.cupos == 1 ? '1 cupo' : '${r.cupos} cupos'}',
         child: Column(
@@ -1303,7 +1262,12 @@ class _TareasScreenState extends State<TareasScreen> {
           children: [
             Icon(o.icono, size: 22, color: p.sobreSuave),
             const SizedBox(width: 12),
-            Expanded(child: Text(o.titulo, style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave))),
+            Expanded(
+              child: Text(
+                o.titulo,
+                style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave),
+              ),
+            ),
             const SizedBox(width: 8),
             _pildoraCuenta(o.cuenta, p),
             const SizedBox(width: 6),
@@ -1318,7 +1282,11 @@ class _TareasScreenState extends State<TareasScreen> {
   Widget _pildoraCuenta(String cuenta, PivotPaleta p) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
     decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.chip)),
-    child: Text(cuenta, maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.sobreSuave)),
+    child: Text(
+      cuenta,
+      maxLines: 1,
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.sobreSuave),
+    ),
   );
 
   /// Selector chico y fijo mientras se scrollea, con «Cambiar» para volver
@@ -1346,7 +1314,10 @@ class _TareasScreenState extends State<TareasScreen> {
             ),
             _pildoraCuenta(elegida.cuenta, p),
             const SizedBox(width: 10),
-            Text('Cambiar', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.marcaTexto)),
+            Text(
+              'Cambiar',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.marcaTexto),
+            ),
             const SizedBox(width: 2),
             Icon(Icons.keyboard_arrow_up_rounded, size: 18, color: p.marcaTexto),
           ],
@@ -1443,11 +1414,12 @@ class _VacioVista extends StatelessWidget {
             style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: p.texto),
           ),
           const SizedBox(height: 4),
-          Text(texto, textAlign: TextAlign.center, style: TextStyle(height: 1.4, color: p.textoSecundario)),
-          if (accion != null) ...[
-            const SizedBox(height: 12),
-            TextButton(onPressed: accion!.$2, child: Text(accion!.$1)),
-          ],
+          Text(
+            texto,
+            textAlign: TextAlign.center,
+            style: TextStyle(height: 1.4, color: p.textoSecundario),
+          ),
+          if (accion != null) ...[const SizedBox(height: 12), TextButton(onPressed: accion!.$2, child: Text(accion!.$1))],
         ],
       ),
     );
