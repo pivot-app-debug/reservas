@@ -667,6 +667,8 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
   DateTimeRange? _rango;
   late String _grupo = widget.grupo;
   String _q = '';
+  // Controlador del buscador compartido (Victor, 2026-12-09).
+  final _ctlHistorial = TextEditingController();
   String? _error;
 
   static const _grupos = {
@@ -897,6 +899,12 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
   };
 
   @override
+  void dispose() {
+    _ctlHistorial.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final p = context.pivot;
     final todos = _items;
@@ -922,9 +930,12 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
         children: [
           Padding(
             padding: EdgeInsets.fromLTRB(16, 4 + altoBarra(context), 16, 4),
-            child: TextField(
+            // Buscador compartido (Victor, 2026-12-09).
+            child: CampoBusqueda(
+              controller: _ctlHistorial,
+              hint: 'Buscar (persona, equipo, regla…)',
               onChanged: (v) => setState(() => _q = v),
-              decoration: const InputDecoration(hintText: 'Buscar (persona, equipo, regla…)', prefixIcon: Icon(Icons.search_rounded), isDense: true),
+              onLimpiar: () => setState(() => _q = ''),
             ),
           ),
           SizedBox(
