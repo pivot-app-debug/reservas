@@ -774,7 +774,7 @@ async function adminLogin(params: Record<string, any>): Promise<Record<string, a
   if (!info) return { ok: false, error: 'Token de Google inválido.' };
   const email = (info.email ?? '').toLowerCase();
   const esAdmin = await _esAdmin(email);
-  if (!esAdmin) return { ok: false, error: 'Este email no tiene permisos de administradorx.' };
+  if (!esAdmin) return { ok: false, error: 'Este correo no tiene permisos de Pivot.' };
   // Mismo fix que loginGoogle() -- ver ese comentario: buscar la fila ANTES
   // de emitir el adminToken, para poder rechazar una cuenta archivada sin
   // que caiga al fallback de "admin puro sin fila".
@@ -2034,7 +2034,7 @@ async function verificarGoogle(params: Record<string, any>): Promise<Record<stri
   if (!info) return { error: 'Token de Google inválido o expirado.' };
   const email = (info.email ?? '').toLowerCase();
   const esAdmin = await _esAdmin(email);
-  if (esAdmin) return { error: 'Esta cuenta es de administradorx — iniciá sesión desde el panel admin.' };
+  if (esAdmin) return { error: 'Esta cuenta es de un Pivot: entra desde el panel de Pivots.' };
   const row = await _getEquipoRowByEmail(email);
   return { yaRegistrado: !!row, email, foto: info.picture ?? '', nombre: info.given_name ?? info.name ?? '' };
 }
@@ -7006,6 +7006,23 @@ async function _habilidades(): Promise<any[]> {
   return data ?? [];
 }
 
+/// Orden de los subgrupos de habilidades (Victor, 2026-12-09). Se guarda en
+/// `config_app` (sin columnas nuevas): `{ '<nivel>': ['sub1', 'sub2'] }`.
+async function _ordenSubgruposHabilidades(): Promise<Record<string, string[]>> {
+  const { data } = await supabase.from('config_app').select('value').eq('key', 'habilidades_subgrupos_orden').maybeSingle();
+  try {
+    const v = JSON.parse(String(data?.value ?? '{}'));
+    const out: Record<string, string[]> = {};
+    for (const [k, l] of Object.entries(v ?? {})) if (Array.isArray(l)) out[k] = l.map(String);
+    return out;
+  } catch { return {}; }
+}
+
+async function _guardarOrdenSubgruposHabilidades(v: Record<string, string[]>): Promise<boolean> {
+  const { error } = await supabase.from('config_app').upsert({ key: 'habilidades_subgrupos_orden', value: JSON.stringify(v) }, { onConflict: 'liga_id,key' });
+  return !error;
+}
+
 /// Niveles de habilidades de la liga, en orden (Victor, 2026-11-27). Una liga
 /// nueva arranca con los dos de siempre.
 const _NIVELES_BASE = [
@@ -7781,6 +7798,14 @@ async function coachGuardar(params: Record<string, any>): Promise<Record<string,
     } else {
       await supabase.from('coach_habilidades').update({ activa: false }).eq('nivel', nivel).eq('categoria', de);
     }
+  } else if (accion === 'ordenSubgrupos') {
+    // Orden de los subgrupos de un nivel, arrastrando (Victor, 2026-12-09).
+    const nivel = String(params.nivel ?? '');
+    let subs: string[] = [];
+    try { subs = (JSON.parse(String(params.subs ?? '[]')) as unknown[]).map(String).slice(0, 100); } catch { subs = []; }
+    if (!nivel || !subs.length) return { exito: false, error: 'Nada que ordenar.' };
+    const actual = await _ordenSubgruposHabilidades();
+    await _guardarOrdenSubgruposHabilidades({ ...actual, [nivel]: subs });
   } else if (accion === 'ordenNiveles') {
     let claves: string[] = [];
     try { claves = JSON.parse(String(params.claves ?? '[]')).map(String); } catch { claves = []; }
@@ -7822,7 +7847,7 @@ async function coachGuardar(params: Record<string, any>): Promise<Record<string,
 async function getHabilidades(params: Record<string, any>): Promise<Record<string, any>> {
   const c = await _coachDe(String(params.token ?? ''));
   if (!c) return { exito: false, error: 'No estás en el equipo técnico.' };
-  return { exito: true, habilidades: await _habilidades(), niveles: await _nivelesLiga() };
+  return { exito: true, habilidades: await _habilidades(), niveles: await _nivelesLiga(), subgruposOrden: await _ordenSubgruposHabilidades() };
 }
 
 // Plan de un evento: lo edita el coach; lxs jugadorxs lo ven si está compartido.

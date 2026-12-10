@@ -584,11 +584,10 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
   }
 
   Widget _panelCalendario(BuildContext context) {
+    // Sin borde duro y con transparencia sutil: lo que queda debajo se ve
+    // apenas (Victor, 2026-12-09).
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.pivot.fondo,
-        border: Border(bottom: BorderSide(color: context.pivot.tarjetaBorde)),
-      ),
+      decoration: BoxDecoration(color: context.pivot.fondo.withValues(alpha: 0.94)),
       child: PanelCalendario(
         key: _panel,
         repo: repo,

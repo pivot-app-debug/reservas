@@ -587,9 +587,9 @@ class _AdministracionState extends State<_Administracion> {
     // Con soloVer (no es Pivot) todo se ve igual, pero nada se puede tocar
     // (Victor, 2026-12-09).
     final puede = !widget.soloVer && !_ocupado;
-    // Los equipos que cobran por mes no usan la clase gratis suelta: el cupón
-    // no aplica (Victor, 2026-12-09).
-    final pagaPorMes = const {'mes', 'elige', 'segun_equipamiento'}.contains('${ConfigLiga.de(repo.sesion).cobroEquipo(p.categoria)['modo']}');
+    // Los equipos que cobran por mes (o que no cobran) no usan la clase gratis
+    // suelta: el cupón no aplica (Victor, 2026-12-09).
+    final pagaPorMes = const {'mes', 'elige', 'segun_equipamiento', 'sin_cobro'}.contains('${ConfigLiga.de(repo.sesion).cobroEquipo(p.categoria)['modo']}');
     return Material(
       color: pal.tarjeta,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),

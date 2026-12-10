@@ -1027,7 +1027,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                       tooltip: _tooltipAccion(vista),
                       visualDensity: VisualDensity.compact,
                       onPressed: accion,
-                      icon: Icon(Icons.settings, color: p.sobreSuave),
+                      icon: Icon(Symbols.settings_rounded, color: p.sobreSuave),
                     ),
                   AnimatedRotation(
                     turns: _selectorAbierto ? 0.5 : 0,

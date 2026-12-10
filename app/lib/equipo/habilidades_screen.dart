@@ -123,7 +123,29 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     for (final h in _l ?? const <Map<String, dynamic>>[]) {
       (m['${h['nivel'] ?? NivelesCoach.primero}'] ??= {}).add('${h['categoria']}');
     }
-    return {for (final e in m.entries) e.key: (e.value.toList()..sort())};
+    // El orden guardado manda; lo que no está en la lista, alfabético
+    // (Victor, 2026-12-09).
+    int por( String nivel, String a, String b) {
+      final orden = _ordenSub[nivel] ?? const <String>[];
+      final ia = orden.indexOf(a), ib = orden.indexOf(b);
+      if (ia >= 0 && ib >= 0) return ia.compareTo(ib);
+      if (ia >= 0) return -1;
+      if (ib >= 0) return 1;
+      return a.toLowerCase().compareTo(b.toLowerCase());
+    }
+    return {
+      for (final e in m.entries) e.key: (e.value.toList()..sort((a, b) => por(e.key, a, b))),
+    };
+  }
+
+  /// Reordena los subgrupos de un nivel y lo guarda (Victor, 2026-12-09).
+  Future<void> _ordenarSubgrupos(String nivel, int de, int a) async {
+    final actual = [...(_subgrupos[nivel] ?? const <String>[])];
+    if (de < 0 || de >= actual.length || a < 0 || a > actual.length) return;
+    final movido = actual.removeAt(de);
+    actual.insert(a > de ? a - 1 : a, movido);
+    setState(() => _ordenSub = {..._ordenSub, nivel: actual});
+    await _hacer({'accion': 'ordenSubgrupos', 'nivel': nivel, 'subs': jsonEncode(actual)});
   }
 
   @override
@@ -182,14 +204,29 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   /// Lo último cargado: al abrir el desplegable se ve enseguida, sin trabarse (Victor, 2026-12-06).
   static List<Map<String, dynamic>>? _cache;
 
+  /// Orden de los subgrupos por nivel (Victor, 2026-12-09): se guarda en
+  /// `config_app` y llega con `getHabilidades`.
+  Map<String, List<String>> _ordenSub = {};
+
+  /// Subgrupos plegados (Victor, 2026-12-09).
+  final Set<String> _subColapsados = {};
+
   Future<void> _cargar() async {
     try {
       final r = await s.api.get('getHabilidades');
       NivelesCoach.actualizar(r['niveles']);
       _cache = [for (final h in (r['habilidades'] as List? ?? const [])) Map<String, dynamic>.from(h as Map)];
+      final orden = <String, List<String>>{};
+      final o = r['subgruposOrden'];
+      if (o is Map) {
+        for (final e in o.entries) {
+          if (e.value is List) orden['${e.key}'] = List<String>.from((e.value as List).map((x) => '$x'));
+        }
+      }
       if (mounted) {
         setState(() {
           _l = _cache;
+          _ordenSub = orden;
           _fallo = false;
         });
       }
@@ -519,6 +556,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
 
     Widget subgrupo(String nivel, String sub, List<Map<String, dynamic>> habs) {
       final clave = 'hab:$nivel\u0001$sub';
+      final colapsado = _subColapsados.contains(clave);
       return DragTarget<Map<String, dynamic>>(
         onWillAcceptWithDetails: (d) => '${d.data['nivel'] ?? NivelesCoach.primero}' != nivel || '${d.data['categoria']}' != sub,
         onAcceptWithDetails: (d) => _mover(d.data, nivel, sub),
@@ -532,7 +570,27 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text(sub.toUpperCase(), style: PivotEstilos.tituloSeccion(p))),
+                  Expanded(
+                    // Tocar el nombre pliega o despliega el subgrupo
+                    // (Victor, 2026-12-09).
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(PivotRadios.chip),
+                      onTap: () => setState(() => colapsado ? _subColapsados.remove(clave) : _subColapsados.add(clave)),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          children: [
+                            Expanded(child: Text(sub.toUpperCase(), style: PivotEstilos.tituloSeccion(p))),
+                            AnimatedRotation(
+                              turns: colapsado ? 0 : 0.5,
+                              duration: Movimiento.corto,
+                              child: Icon(Icons.expand_more_rounded, size: 20, color: p.textoSecundario),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                   IconButton(
                     tooltip: 'Añadir habilidad',
                     visualDensity: VisualDensity.compact,
@@ -547,6 +605,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                   ),
                 ],
               ),
+              if (!colapsado) ...[
               ReorderableListView(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
@@ -560,6 +619,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                 curve: Movimiento.curva,
                 child: _escribiendo == clave ? _campoRapido('Nueva habilidad en $sub') : const SizedBox(width: double.infinity),
               ),
+              ],
             ],
           ),
         ),
@@ -642,8 +702,11 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                               physics: const NeverScrollableScrollPhysics(),
                               buildDefaultDragHandles: false,
                               proxyDecorator: (hijo, _, _) => Material(color: p.tarjeta, elevation: 6, borderRadius: BorderRadius.circular(PivotRadios.tarjeta), child: hijo),
-                              onReorderItem: null,
-                              children: [for (final (_, entry) in g.entries.indexed) subgrupo(nivel, entry.key, entry.value)],
+                              onReorderItem: (de, a) => _ordenarSubgrupos(nivel, de, a),
+                              children: [
+                                for (final entry in g.entries)
+                                  KeyedSubtree(key: ValueKey('sub:$nivel|${entry.key}'), child: subgrupo(nivel, entry.key, entry.value)),
+                              ],
                             ),
                             AnimatedSize(
                               duration: Movimiento.corto,

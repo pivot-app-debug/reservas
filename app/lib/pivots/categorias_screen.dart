@@ -498,7 +498,19 @@ class _Fila extends StatelessWidget {
                 type: MaterialType.transparency,
                 child: InkWell(
                   borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                  onTap: () => est.abierta.value = abierta ? '' : id,
+                  // Al abrir, la trae a la vista como en Reglas de la liga
+                  // (Victor, 2026-12-09).
+                  onTap: () {
+                    final abrir = !abierta;
+                    est.abierta.value = abrir ? id : '';
+                    if (abrir) {
+                      Future<void>.delayed(Movimiento.medio, () {
+                        if (context.mounted) {
+                          Scrollable.ensureVisible(context, duration: Movimiento.medio, curve: Movimiento.curva, alignment: 0.1);
+                        }
+                      });
+                    }
+                  },
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
                     child: Column(
