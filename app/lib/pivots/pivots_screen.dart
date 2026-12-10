@@ -1,4 +1,5 @@
 import '../core/banner_ayuda.dart';
+import '../core/campo_busqueda.dart';
 
 import 'dart:convert';
 
@@ -436,10 +437,11 @@ class _NombrarPivotAsistenteState extends State<NombrarPivotAsistente> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: TextField(
+          // Buscador compartido (Victor, 2026-12-09).
+          child: CampoBusqueda(
             controller: _buscar,
+            hint: 'Buscar por nombre',
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(hintText: 'Buscar por nombre', prefixIcon: Icon(Icons.search_rounded), isDense: true),
           ),
         ),
         Expanded(

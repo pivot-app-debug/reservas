@@ -5,6 +5,7 @@ import '../liga/perfil_liga.dart' show recordarPerfilLiga;
 import '../liga/directorio_screen.dart' show FilasDirectorio;
 import '../core/navegacion.dart';
 import '../core/deporte.dart';
+import '../core/campo_busqueda.dart';
 
 import 'dart:async';
 
@@ -52,12 +53,12 @@ import 'persona_screen.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 
-/// Pestaña Equipo (Victor, 2026-11-07; plan en el Claude Doc "Pivot app —
+/// PestaÃ±a Equipo (Victor, 2026-11-07; plan en el Claude Doc "Pivot app â€”
 /// Equipo, Tareas, Ajustes y Mi Liga"): favoritos en una fila de avatares y,
-/// debajo, un solo selector para el equipo que se está viendo, con accesos a
-/// Sin actividad, Equipo técnico, Pivots y Personal de liga (Victor,
-/// 2026-12-09: antes cada grupo era una sección del acordeón y, en un equipo
-/// grande, había que scrollear de más para llegar a las de abajo). El listado
+/// debajo, un solo selector para el equipo que se estÃ¡ viendo, con accesos a
+/// Sin actividad, Equipo tÃ©cnico, Pivots y Personal de liga (Victor,
+/// 2026-12-09: antes cada grupo era una secciÃ³n del acordeÃ³n y, en un equipo
+/// grande, habÃ­a que scrollear de mÃ¡s para llegar a las de abajo). El listado
 /// es el de siempre, con tu fila primero, un dato relevante por persona que
 /// rota con fundido, buscador inteligente y, para admins, emergencia
 /// (marcadx hoy) y archivar (en Sin actividad).
@@ -69,7 +70,7 @@ class EquipoScreen extends StatefulWidget {
   State<EquipoScreen> createState() => _EquipoScreenState();
 }
 
-/// Pestañas de Liga (Victor, 2026-11-22): Comunidad (la gente), Redes,
+/// PestaÃ±as de Liga (Victor, 2026-11-22): Comunidad (la gente), Redes,
 /// Inventario y, para quien gestiona finanzas, Finanzas.
 enum PestanaLiga { comunidad, redes, inventario, finanzas, miLiga }
 
@@ -79,9 +80,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   bool get _pivot => repo.sesion.esAdmin && repo.sesion.adminToken != null;
   AvisosLiga get _avisos => AvisosLiga.de(repo.sesion);
 
-  /// Liga sin pestañas (Victor, 2026-11-26): Equipos es la pantalla y arriba
-  /// van los íconos de Comunicación, Inventario, Finanzas y Ajustes, cada uno
-  /// solo con acceso. Cada uno abre su subsección.
+  /// Liga sin pestaÃ±as (Victor, 2026-11-26): Equipos es la pantalla y arriba
+  /// van los Ã­conos de ComunicaciÃ³n, Inventario, Finanzas y Ajustes, cada uno
+  /// solo con acceso. Cada uno abre su subsecciÃ³n.
   List<PestanaLiga> _atajos() => [
     PestanaLiga.redes,
     PestanaLiga.inventario,
@@ -128,7 +129,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   final _focoBusqueda = FocusNode();
 
   /// Vista elegida en el selector: un equipo de la liga o uno de los grupos
-  /// de siempre. null = todavía no eligió, va la suya (Victor, 2026-12-09).
+  /// de siempre. null = todavÃ­a no eligiÃ³, va la suya (Victor, 2026-12-09).
   String? _vista;
 
   /// Claves de los grupos que no son equipos (Victor, 2026-12-09).
@@ -138,7 +139,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   static const _vPersonal = '__personal';
   static const _vAjustes = '__ajustes_liga';
 
-  /// Filtros de las vistas que no son un equipo (Victor, 2026-12-09): áreas
+  /// Filtros de las vistas que no son un equipo (Victor, 2026-12-09): Ã¡reas
   /// de Pivot y funciones del personal de liga. Los equipos siguen con los
   /// roles del repo.
   final Set<String> _filtroAreas = {};
@@ -146,7 +147,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   Map<String, List<String>> _areasPorPivot = const {};
   Set<String> _pivotsPrincipales = const {};
 
-  /// Tarjeta «Estás viendo», para saber cuándo pasó debajo de la barra y para
+  /// Tarjeta Â«EstÃ¡s viendoÂ», para saber cuÃ¡ndo pasÃ³ debajo de la barra y para
   /// volver a ella desde el selector chico (Victor, 2026-12-09).
   GlobalKey _kSelector = GlobalKey();
   final _scroll = ScrollController();
@@ -154,13 +155,13 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   bool _selectorAbierto = false;
   bool _revisionSelectorPendiente = false;
 
-  /// Si la última vista armada es la lista (y no los resultados de buscar).
+  /// Si la Ãºltima vista armada es la lista (y no los resultados de buscar).
   /// Al volver a la lista se renueva la clave del selector: la anterior se
-  /// queda desvaneciéndose y no puede haber dos claves globales iguales
+  /// queda desvaneciÃ©ndose y no puede haber dos claves globales iguales
   /// (Victor, 2026-12-09).
   bool _enLista = false;
 
-  /// Reloj común de las filas: todas cambian de dato a la vez.
+  /// Reloj comÃºn de las filas: todas cambian de dato a la vez.
   final _tick = ValueNotifier<int>(0);
   Timer? _reloj;
   bool _scrolleando = false;
@@ -168,7 +169,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   @override
   void initState() {
     super.initState();
-    repo.cargar(forzar: repo.personas != null); // al abrir, siempre al día
+    repo.cargar(forzar: repo.personas != null); // al abrir, siempre al dÃ­a
     _cargarAtajos();
     _cargarTiers();
     _cargarAreasPivots();
@@ -211,28 +212,28 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   Widget build(BuildContext context) {
     final p = context.pivot;
     return PopScope(
-      // Atrás con texto en el buscador: primero lo borra.
+      // AtrÃ¡s con texto en el buscador: primero lo borra.
       canPop: _busqueda.text.isEmpty,
       onPopInvokedWithResult: (hizo, _) {
         if (!hizo) setState(_busqueda.clear);
       },
       child: Scaffold(
-        // Barra de vidrio: la lista pasa por detrás (Victor, 2026-11-13).
+        // Barra de vidrio: la lista pasa por detrÃ¡s (Victor, 2026-11-13).
         extendBodyBehindAppBar: true,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
           scrolledUnderElevation: 0,
           flexibleSpace: const Vidrio(child: SizedBox.expand()),
-          // Liga, opción B del mockup (Victor, 2026-11-27): el buscador con
+          // Liga, opciÃ³n B del mockup (Victor, 2026-11-27): el buscador con
           // filtros va en la barra y los atajos en tarjetas debajo.
           toolbarHeight: 64,
           titleSpacing: 12,
           title: KeyedSubtree(key: ClavesTour.ligaBuscador, child: _buscador(p)),
-          // Inventario y Ajustes se abren menos: íconos al lado del buscador
+          // Inventario y Ajustes se abren menos: Ã­conos al lado del buscador
           // (Victor, 2026-11-27).
-          // Mismos íconos (y trazo) que el resto de la app (QA 2026-11-27).
-          // Ajustes de la liga pasó a «Más sobre la liga» (Victor, 2026-12-05).
+          // Mismos Ã­conos (y trazo) que el resto de la app (QA 2026-11-27).
+          // Ajustes de la liga pasÃ³ a Â«MÃ¡s sobre la ligaÂ» (Victor, 2026-12-05).
           actions: const [SizedBox(width: 4)],
         ),
         body: _comunidad(context, p),
@@ -283,7 +284,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       } else {
         cuerpo = Builder(key: const ValueKey('lista'), builder: (c) => _lista(c, p, personas, opciones, porVista, vista!));
       }
-      // El buscador queda fijo debajo de la barra; la lista empieza debajo de él.
+      // El buscador queda fijo debajo de la barra; la lista empieza debajo de Ã©l.
       final mq = MediaQuery.of(context);
       final arriba = altoBarra(context);
       return Stack(
@@ -302,9 +303,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
               child: const LinearProgressIndicator(minHeight: 2),
             ),
           ),
-          // Selector chico pegado arriba al scrollear, con «Cambiar»
-          // (Victor, 2026-12-09: mismo patrón que Reglas de la liga). Se
-          // esconde mientras la lista está abierta, para no taparla.
+          // Selector chico pegado arriba al scrollear, con Â«CambiarÂ»
+          // (Victor, 2026-12-09: mismo patrÃ³n que Reglas de la liga). Se
+          // esconde mientras la lista estÃ¡ abierta, para no taparla.
           if (elegida != null)
             Positioned(
               top: arriba + 8,
@@ -331,16 +332,16 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
 
   /// Buscar y filtrar en la barra de Liga.
   /// Tour de Liga la primera vez que se ve (Victor, 2026-11-28), con el
-  /// equipamiento explicado según cada persona.
+  /// equipamiento explicado segÃºn cada persona.
   void _tour() {
     if (Navegacion.pestanaActual.value != 'Liga') return;
     Future.delayed(const Duration(milliseconds: 900), () {
       if (!mounted || Navegacion.pestanaActual.value != 'Liga' || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
       final s = repo.sesion;
-      final usaPropio = '${s.datos['necesitaPatines'] ?? ''}' != 'Sí';
+      final usaPropio = '${s.datos['necesitaPatines'] ?? ''}' != 'SÃ­';
       final equipamiento = usaPropio
-          ? 'Usas tu propio equipamiento: si se te rompió algo o te falta para entrenar, aquí pides equipamiento de emergencia.'
-          : 'Aquí cambias tus tallas o pides lo que necesitas del equipamiento de la liga.';
+          ? 'Usas tu propio equipamiento: si se te rompiÃ³ algo o te falta para entrenar, aquÃ­ pides equipamiento de emergencia.'
+          : 'AquÃ­ cambias tus tallas o pides lo que necesitas del equipamiento de la liga.';
       Tour.mostrarSiCorresponde(
         context,
         preferencia: 'tour_liga_v1',
@@ -349,13 +350,13 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
             clave: ClavesTour.ligaBuscador,
             titulo: 'Busca en la liga',
             texto:
-                'Por nombre, rol (${Deporte.ejemploRolBusqueda}), equipo o pronombres; un mes ("abril") o "cumpleaños"; "whatsapp" o "grupos"; o una sección ("inventario", "tareas").',
+                'Por nombre, rol (${Deporte.ejemploRolBusqueda}), equipo o pronombres; un mes ("abril") o "cumpleaÃ±os"; "whatsapp" o "grupos"; o una secciÃ³n ("inventario", "tareas").',
           ),
           PasoTour(
             clave: ClavesTour.ligaAtajos,
             titulo: 'Ajustes de la liga',
             texto:
-                'En «Estás viendo» están los equipos, Sin actividad, Equipo técnico, Pivots y Personal de liga, y al final Ajustes de la liga: Comunidad, Inventario${_conFinanzas ? ', Finanzas' : ''} y Reglas. $equipamiento',
+                'En Â«EstÃ¡s viendoÂ» estÃ¡n los equipos, Sin actividad, Equipo tÃ©cnico, Pivots y Personal de liga, y al final Ajustes de la liga: Comunidad, Inventario${_conFinanzas ? ', Finanzas' : ''} y Reglas. $equipamiento',
           ),
         ],
       );
@@ -371,11 +372,11 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     return _claveVista(personas, opciones);
   }
 
-  /// Un equipo (o una categoría): sus filtros son los roles de siempre
+  /// Un equipo (o una categorÃ­a): sus filtros son los roles de siempre
   /// (Victor, 2026-12-09).
   bool _esEquipo(String vista) => !const {_vInactivxs, _vCoaches, _vPivots, _vPersonal, _vAjustes}.contains(vista);
 
-  /// Dónde tiene sentido el botón de filtros (Victor, 2026-12-09).
+  /// DÃ³nde tiene sentido el botÃ³n de filtros (Victor, 2026-12-09).
   bool _tieneFiltros(String vista) => _esEquipo(vista) || vista == _vPivots || vista == _vPersonal;
 
   bool _hayFiltrosVista(String vista) => switch (vista) {
@@ -384,45 +385,31 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     _ => _esEquipo(vista) ? repo.hayFiltros : false,
   };
 
+  // Buscador compartido, con el alto Ãºnico de la app y los filtros pegados
+  // (Victor, 2026-12-09).
   Widget _buscador(PivotPaleta p) {
     final vista = _vistaActual;
     final conFiltros = vista != null && _tieneFiltros(vista);
-    return SizedBox(
-      height: 48,
-      child: TextField(
-        controller: _busqueda,
-        focusNode: _focoBusqueda,
-        // Sin foco automático (bug 2026-11-27: al volver de una sección se abría el buscador).
-        textInputAction: TextInputAction.search,
-        onTapOutside: (_) => _focoBusqueda.unfocus(),
-        onChanged: (_) {
-          // Con el buscador abierto no hay selector; al borrarlo, se revisa de
-          // nuevo si la tarjeta quedó arriba (Victor, 2026-12-09).
-          setState(() {
-            _selectorFijo = false;
-            if (_busqueda.text.trim().isNotEmpty) _selectorAbierto = false;
-          });
-          if (_busqueda.text.trim().isEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _alScrollear());
-        },
-        decoration: InputDecoration(
-          hintText: 'Buscar en la liga',
-          isDense: true,
-          prefixIcon: const Icon(Icons.search_rounded),
-          suffixIcon: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_busqueda.text.isNotEmpty)
-                IconButton(tooltip: 'Borrar texto', icon: const Icon(Icons.close_rounded), onPressed: () => setState(_busqueda.clear)),
-              if (conFiltros)
-                IconButton(
-                  tooltip: 'Filtros',
-                  onPressed: _abrirFiltros,
-                  icon: Badge(isLabelVisible: _hayFiltrosVista(vista), smallSize: 8, child: const Icon(Icons.tune_rounded)),
-                ),
-            ],
-          ),
-        ),
-      ),
+    return CampoBusqueda(
+      controller: _busqueda,
+      focusNode: _focoBusqueda,
+      hint: 'Buscar en la liga',
+      onChanged: (_) {
+        // Con el buscador abierto no hay selector; al borrarlo, se revisa de
+        // nuevo si la tarjeta quedÃ³ arriba (Victor, 2026-12-09).
+        setState(() {
+          _selectorFijo = false;
+          if (_busqueda.text.trim().isNotEmpty) _selectorAbierto = false;
+        });
+        if (_busqueda.text.trim().isEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _alScrollear());
+      },
+      accion: conFiltros
+          ? IconButton(
+              tooltip: 'Filtros',
+              onPressed: _abrirFiltros,
+              icon: Badge(isLabelVisible: _hayFiltrosVista(vista), smallSize: 8, child: const Icon(Icons.tune_rounded)),
+            )
+          : null,
     );
   }
 
@@ -448,14 +435,14 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     final grupo = porVista[vista] ?? const <Integrante>[];
     final hayFiltros = _hayFiltrosVista(vista);
 
-    // La tarjeta «Estás viendo» cambia de alto con el contenido: se revisa
-    // después de cada armado para que el selector chico aparezca cuando toca
+    // La tarjeta Â«EstÃ¡s viendoÂ» cambia de alto con el contenido: se revisa
+    // despuÃ©s de cada armado para que el selector chico aparezca cuando toca
     // (Victor, 2026-12-09).
     WidgetsBinding.instance.addPostFrameCallback((_) => _alScrollear());
 
     final Widget contenido;
     if (vista == _vAjustes) {
-      // Ajustes de la liga reemplaza a «Más sobre la liga» (Victor, 2026-12-09).
+      // Ajustes de la liga reemplaza a Â«MÃ¡s sobre la ligaÂ» (Victor, 2026-12-09).
       contenido = KeyedSubtree(key: ValueKey('vista-$vista'), child: _ajustesLigaVista());
     } else if (grupo.isEmpty) {
       contenido = KeyedSubtree(
@@ -468,7 +455,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         children: [
           for (final x in grupo) vista == _vCoaches ? _filaCoach(context, p, x) : _fila(context, x, hoy),
           // Personal de liga se sigue gestionando adentro de la lista, como
-          // hasta ahora (Victor, 2026-12-09). Con miembros, la tarjeta de vacío
+          // hasta ahora (Victor, 2026-12-09). Con miembros, la tarjeta de vacÃ­o
           // ya no aparece (Victor, 2026-12-09).
           if (vista == _vPersonal && _pivot)
             Padding(
@@ -486,9 +473,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverToBoxAdapter(child: SizedBox(height: MediaQuery.paddingOf(context).top)),
-          // Tu equipamiento pasó a Mi perfil, arriba de todo (Victor, 2026-12-06).
+          // Tu equipamiento pasÃ³ a Mi perfil, arriba de todo (Victor, 2026-12-06).
           if (hayFiltros) SliverToBoxAdapter(child: _filtrosActivos(p, vista)),
-          // Cosas para llevar hoy o mañana, para Pivots (Victor, 2026-11-22).
+          // Cosas para llevar hoy o maÃ±ana, para Pivots (Victor, 2026-11-22).
           if (!hayFiltros && _pivot && EventosRepo.actual != null)
             SliverToBoxAdapter(
               child: AvisoCosasParaLlevar(eventos: EventosRepo.actual!, equipo: repo),
@@ -531,7 +518,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
             ),
           ],
           // Un solo selector para los equipos y los grupos de siempre
-          // (Victor, 2026-12-09): dice qué se está viendo y al tocarlo abre
+          // (Victor, 2026-12-09): dice quÃ© se estÃ¡ viendo y al tocarlo abre
           // la lista para elegir otro.
           SliverToBoxAdapter(
             child: Padding(
@@ -553,7 +540,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
               child: contenido,
             ),
           ),
-          // Sin botón flotante, abajo solo queda el aire de la barra (Victor,
+          // Sin botÃ³n flotante, abajo solo queda el aire de la barra (Victor,
           // 2026-12-09: antes eran 160 px para el FAB).
           SliverToBoxAdapter(child: SizedBox(height: 16 + MediaQuery.paddingOf(context).bottom)),
         ],
@@ -561,9 +548,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     );
   }
 
-  /// Ajustes de la liga (Victor, 2026-12-09): reemplaza a «Más sobre la liga».
-  /// Las filas abren lo mismo que abrían los atajos de antes; los ajustes
-  /// rápidos son los de Ajustes de la liga, solo para Pivots.
+  /// Ajustes de la liga (Victor, 2026-12-09): reemplaza a Â«MÃ¡s sobre la ligaÂ».
+  /// Las filas abren lo mismo que abrÃ­an los atajos de antes; los ajustes
+  /// rÃ¡pidos son los de Ajustes de la liga, solo para Pivots.
   Widget _ajustesLigaVista() {
     final s = repo.sesion;
     final c = ConfigLiga.de(s);
@@ -587,7 +574,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                 icono: Symbols.inventory_2_rounded,
                 seccion: 'mantenimiento',
                 titulo: 'Inventario',
-                valor: 'Equipamiento y préstamos de la liga',
+                valor: 'Equipamiento y prÃ©stamos de la liga',
                 pendiente: _avisos.inventario,
                 alTocar: () => _abrirAtajo(PestanaLiga.inventario),
               ),
@@ -616,13 +603,13 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                   icono: Icons.health_and_safety_outlined,
                   seccion: 'salud',
                   titulo: 'Salud y seguros',
-                  valor: '${c.atencionMedica.length} opciones de atención · ${c.segurosPrivados.length} seguros privados',
+                  valor: '${c.atencionMedica.length} opciones de atenciÃ³n Â· ${c.segurosPrivados.length} seguros privados',
                   alTocar: () => SubAjustes.abrir<void>(context, SaludLigaScreen(config: c)),
                 ),
                 FilaAjuste(
                   icono: Icons.flag_outlined,
                   seccion: 'identidad',
-                  titulo: 'País',
+                  titulo: 'PaÃ­s',
                   valor: Paises.porCodigo(c.pais).nombre,
                   alTocar: () => _editarPais(c),
                 ),
@@ -649,12 +636,12 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   }
 
   Future<void> _editarPais(ConfigLiga c) async {
-    final p = await elegirPais(context, paisEquipo: c.pais, actual: Paises.porCodigo(c.pais), titulo: 'País de la liga');
+    final p = await elegirPais(context, paisEquipo: c.pais, actual: Paises.porCodigo(c.pais), titulo: 'PaÃ­s de la liga');
     if (p != null && p.codigo != c.pais && mounted) await guardarLiga(context, c, {'pais': p.codigo});
   }
 
-  /// Filtros de la vista que se está viendo (Victor, 2026-12-09): roles en un
-  /// equipo, áreas en Pivots y funciones en Personal de liga.
+  /// Filtros de la vista que se estÃ¡ viendo (Victor, 2026-12-09): roles en un
+  /// equipo, Ã¡reas en Pivots y funciones en Personal de liga.
   List<(String, String)> _filtrosDeVista(String vista) {
     if (_esEquipo(vista)) return [for (final r in repo.filtroRoles) (r, nombreRol(r))];
     if (vista == _vPivots) return [for (final a in _filtroAreas) (a, areasPivot[a]?.$1 ?? a)];
@@ -677,7 +664,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     });
   }
 
-  /// Fila de filtros activos, cada uno con su ✕ (web: badge del botón Filtros).
+  /// Fila de filtros activos, cada uno con su âœ• (web: badge del botÃ³n Filtros).
   Widget _filtrosActivos(PivotPaleta p, String vista) {
     final filtros = _filtrosDeVista(vista);
     if (filtros.isEmpty) return const SizedBox.shrink();
@@ -711,7 +698,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     _focoBusqueda.unfocus();
     final (titulo, opciones, seleccionadas, alAlternar, alLimpiar) = switch (vista) {
       _vPivots => (
-        'Áreas de Pivot',
+        'Ãreas de Pivot',
         [for (final a in areasPivot.entries) (a.key, a.value.$1)],
         _filtroAreas,
         (String k) => _alternarFiltroVista(vista, k),
@@ -760,7 +747,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   );
 
   /// Un desplegable sin nadie (Victor, 2026-12-08): tarjeta centrada con
-  /// ícono en recuadro, igual que Cursos cuando no hay cursos.
+  /// Ã­cono en recuadro, igual que Cursos cuando no hay cursos.
   Widget _vacio(PivotPaleta p, String g) {
     if (g == 'Personal' && _pivot) {
       return Padding(
@@ -775,30 +762,30 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       'Personal' => (
         Icons.badge_outlined,
         'organizacion',
-        'Todavía no hay personal de liga',
-        'Quien acompaña a la liga sin jugar ni pagar cuota aparecerá aquí.',
+        'TodavÃ­a no hay personal de liga',
+        'Quien acompaÃ±a a la liga sin jugar ni pagar cuota aparecerÃ¡ aquÃ­.',
       ),
       'Coaches' => (
         Icons.sports_rounded,
         'entrenamientos',
-        'Todavía no hay equipo técnico',
+        'TodavÃ­a no hay equipo tÃ©cnico',
         _pivot
-            ? 'Quien entrena o hace bench lo pide desde Progreso y lo apruebas aquí.'
-            : 'Quienes forman parte del equipo técnico aparecerán aquí.',
+            ? 'Quien entrena o hace bench lo pide desde Progreso y lo apruebas aquÃ­.'
+            : 'Quienes forman parte del equipo tÃ©cnico aparecerÃ¡n aquÃ­.',
       ),
       'Pivots' => (
         Icons.admin_panel_settings_outlined,
         'organizacion',
-        'Todavía no hay Pivots',
-        'Las personas encargadas de administrar la liga aparecerán aquí.',
+        'TodavÃ­a no hay Pivots',
+        'Las personas encargadas de administrar la liga aparecerÃ¡n aquÃ­.',
       ),
       _ => (
         Icons.groups_outlined,
         'organizacion',
-        'Todavía no hay nadie en $g',
+        'TodavÃ­a no hay nadie en $g',
         _pivot
-            ? 'Quien cumple sus requisitos pasa a $g en el próximo cambio de equipo.'
-            : 'Cuando alguien se sume a $g aparecerá aquí.',
+            ? 'Quien cumple sus requisitos pasa a $g en el prÃ³ximo cambio de equipo.'
+            : 'Cuando alguien se sume a $g aparecerÃ¡ aquÃ­.',
       ),
     };
     return Padding(
@@ -830,7 +817,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   void _entrar(String titulo) {
     final s = repo.sesion;
     _focoBusqueda.unfocus();
-    // Equipo técnico se gestiona aquí, en su subsección (Victor, 2026-12-06).
+    // Equipo tÃ©cnico se gestiona aquÃ­, en su subsecciÃ³n (Victor, 2026-12-06).
     if (titulo == 'Coaches') {
       SubAjustes.abrir(context, EquipoTecnicoScreen(sesion: s));
     } else if (titulo == 'Inactivxs') {
@@ -847,15 +834,15 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     }
   }
 
-  // ─── Selector de equipo y grupos (Victor, 2026-12-09) ─────────────────
+  // â”€â”€â”€ Selector de equipo y grupos (Victor, 2026-12-09) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   //
-  // Un solo desplegable reemplaza las secciones Quindes/Mirlxs del acordeón:
-  // la tarjeta dice qué equipo se está viendo y, al abrirla, deja elegir
-  // equipo o ir a Sin actividad, Equipo técnico, Pivots y Personal de liga.
-  // Así se llega a todo sin scrollear la lista de personas.
+  // Un solo desplegable reemplaza las secciones Quindes/Mirlxs del acordeÃ³n:
+  // la tarjeta dice quÃ© equipo se estÃ¡ viendo y, al abrirla, deja elegir
+  // equipo o ir a Sin actividad, Equipo tÃ©cnico, Pivots y Personal de liga.
+  // AsÃ­ se llega a todo sin scrollear la lista de personas.
 
-  /// Los equipos de la liga, en el orden que ya trae el servidor, más las
-  /// categorías que aparezcan en las personas (por si los equipos todavía no
+  /// Los equipos de la liga, en el orden que ya trae el servidor, mÃ¡s las
+  /// categorÃ­as que aparezcan en las personas (por si los equipos todavÃ­a no
   /// llegaron). No hay otra fuente: `repo.personas` y `_tiers`.
   List<String> _equiposLiga(List<Integrante> personas) {
     final vistos = <String>{};
@@ -870,12 +857,12 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     return res;
   }
 
-  /// Opciones del selector: primero los equipos y después Sin actividad,
-  /// Equipo técnico, Pivots, Personal de liga y Ajustes de la liga (Victor,
+  /// Opciones del selector: primero los equipos y despuÃ©s Sin actividad,
+  /// Equipo tÃ©cnico, Pivots, Personal de liga y Ajustes de la liga (Victor,
   /// 2026-12-09).
   List<_OpcionVista> _opcionesVista(List<Integrante> personas) {
-    // Sin actividad se muestra si hay alguien, como la sección de antes
-    // (Victor, 2026-12-07). El equipo técnico solo si la liga usa Coach o
+    // Sin actividad se muestra si hay alguien, como la secciÃ³n de antes
+    // (Victor, 2026-12-07). El equipo tÃ©cnico solo si la liga usa Coach o
     // quien mira es Pivot (Victor, 2026-12-09).
     final hayInactivxs = personas.any((x) => x.grupo == 'Inactivxs');
     return [
@@ -890,8 +877,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     ];
   }
 
-  /// Quiénes se ven en cada opción, con el filtro de su vista y tu fila
-  /// primero (Victor, 2026-12-09): roles en un equipo, áreas en Pivots y
+  /// QuiÃ©nes se ven en cada opciÃ³n, con el filtro de su vista y tu fila
+  /// primero (Victor, 2026-12-09): roles en un equipo, Ã¡reas en Pivots y
   /// funciones en Personal de liga.
   List<Integrante> _personasDeVista(String vista, List<Integrante> personas) {
     bool coincide(Integrante x) => switch (vista) {
@@ -900,8 +887,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       _vPivots => x.esAdminMiembro,
       _vPersonal => x.personalLiga,
       _vAjustes => false,
-      // Equipo: quien está activx en esa categoría. Antes se agrupaba solo
-      // por Quindes/Mirlxs; con más equipos, cada unx va al suyo.
+      // Equipo: quien estÃ¡ activx en esa categorÃ­a. Antes se agrupaba solo
+      // por Quindes/Mirlxs; con mÃ¡s equipos, cada unx va al suyo.
       _ => !x.inactivx && x.categoria == vista,
     };
     bool pasa(Integrante x) => switch (vista) {
@@ -921,14 +908,14 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       });
   }
 
-  /// La vista que se está mostrando: la elegida si sigue existiendo; si no,
+  /// La vista que se estÃ¡ mostrando: la elegida si sigue existiendo; si no,
   /// tu grupo (o el primer equipo) (Victor, 2026-12-09).
   String _claveVista(List<Integrante> personas, List<_OpcionVista> opciones) {
     bool esta(String? clave) => clave != null && opciones.any((o) => o.clave == clave);
     if (esta(_vista)) return _vista!;
     final yo = personas.where(repo.esYo).firstOrNull;
-    // Tu grupo primero, como el acordeón de antes: tu equipo o, si estás sin
-    // actividad, esa sección. Se usa la categoría real (no `grupo`, que
+    // Tu grupo primero, como el acordeÃ³n de antes: tu equipo o, si estÃ¡s sin
+    // actividad, esa secciÃ³n. Se usa la categorÃ­a real (no `grupo`, que
     // junta todos los equipos que no son Quindes en Mirlxs).
     final mio = yo == null ? null : (yo.inactivx ? _vInactivxs : yo.categoria);
     if (esta(mio)) return mio!;
@@ -941,12 +928,12 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   /// Nombre visible de una vista (Victor, 2026-12-09).
   String _tituloVista(String vista) => switch (vista) {
     _vInactivxs => 'Sin actividad',
-    _vCoaches => 'Equipo técnico',
+    _vCoaches => 'Equipo tÃ©cnico',
     _vPivots => 'Pivots',
     _vPersonal => 'Personal de liga',
-    // Para quien no puede ajustar nada, «Ajustes de la liga» no dice nada
+    // Para quien no puede ajustar nada, Â«Ajustes de la ligaÂ» no dice nada
     // (Victor, 2026-12-09): es la puerta a Comunidad, Inventario y Reglas.
-    _vAjustes => _pivot ? 'Ajustes de la liga' : 'Más de la liga',
+    _vAjustes => _pivot ? 'Ajustes de la liga' : 'MÃ¡s de la liga',
     _ => vista,
   };
 
@@ -960,13 +947,13 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     _ => vista,
   };
 
-  /// Ícono o logo de una opción del selector (Victor, 2026-12-09).
+  /// Ãcono o logo de una opciÃ³n del selector (Victor, 2026-12-09).
   Widget _logoOIcono(PivotPaleta p, _OpcionVista o, double tamano) {
     if (o.logo.isNotEmpty) return LogoEquipo(nombre: o.titulo, url: o.logo, tamano: tamano);
     return Icon(o.icono, size: tamano, color: p.sobreSuave);
   }
 
-  /// La tarjeta «Estás viendo» con su lista de equipos y grupos
+  /// La tarjeta Â«EstÃ¡s viendoÂ» con su lista de equipos y grupos
   /// (Victor, 2026-12-09).
   Widget _selectorVista(PivotPaleta p, List<_OpcionVista> opciones, Map<String, List<Integrante>> porVista, String vista) {
     final elegida = opciones.firstWhere((o) => o.clave == vista);
@@ -996,7 +983,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'ESTÁS VIENDO',
+                          'ESTÃS VIENDO',
                           style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: p.sobreSuave.withValues(alpha: 0.78)),
                         ),
                         Row(
@@ -1046,15 +1033,15 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final o in equipos) opcion(o),
-                  // Crear un equipo justo debajo del último, solo para Pivots
-                  // (Victor, 2026-12-09: antes era un botón flotante).
+                  // Crear un equipo justo debajo del Ãºltimo, solo para Pivots
+                  // (Victor, 2026-12-09: antes era un botÃ³n flotante).
                   if (_pivot)
                     BotonCrear(
                       texto: 'Crear nuevo equipo',
                       alTocar: _crearEquipo,
                     ),
-                  // Líneas con aire y en el tono de borde (Victor, 2026-12-09):
-                  // antes quedaban pegadas a «Crear nuevo equipo» y a los ajustes.
+                  // LÃ­neas con aire y en el tono de borde (Victor, 2026-12-09):
+                  // antes quedaban pegadas a Â«Crear nuevo equipoÂ» y a los ajustes.
                   if (equipos.isNotEmpty && grupos.isNotEmpty) _divisorSelector(context),
                   for (final o in grupos) opcion(o),
                   // Ajustes de la liga, separado como los grupos (Victor,
@@ -1070,15 +1057,15 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     );
   }
 
-  /// Línea divisoria del selector, con aire arriba y abajo y en el tono de
+  /// LÃ­nea divisoria del selector, con aire arriba y abajo y en el tono de
   /// borde en vez del gris de Material (Victor, 2026-12-09).
   Widget _divisorSelector(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 10),
     child: Divider(height: 1, thickness: 1, color: context.pivot.bordeSuave),
   );
 
-  /// Una opción del selector, con su logo (o ícono), cuántas personas tiene y
-  /// un check si es la que se está viendo (Victor, 2026-12-09).
+  /// Una opciÃ³n del selector, con su logo (o Ã­cono), cuÃ¡ntas personas tiene y
+  /// un check si es la que se estÃ¡ viendo (Victor, 2026-12-09).
   Widget _opcionVista(_OpcionVista o, {required bool elegido, required int cantidad}) {
     final p = context.pivot;
     return InkWell(
@@ -1105,8 +1092,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     );
   }
 
-  /// Selector chico y fijo mientras se scrollea, con «Cambiar» para volver
-  /// arriba y abrir la lista (Victor, 2026-12-09: mismo patrón que Reglas).
+  /// Selector chico y fijo mientras se scrollea, con Â«CambiarÂ» para volver
+  /// arriba y abrir la lista (Victor, 2026-12-09: mismo patrÃ³n que Reglas).
   /// Selector chico y fijo, con vidrio como las barras (Victor, 2026-12-09).
   Widget _selectorChico(PivotPaleta p, _OpcionVista elegida) => ClipRRect(
     borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
@@ -1157,8 +1144,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     repo.cargar(forzar: true);
   }
 
-  /// Acción del engranaje de la tarjeta, si esa vista tiene una pantalla de
-  /// gestión (Victor, 2026-12-09). Personal y Ajustes se gestionan adentro.
+  /// AcciÃ³n del engranaje de la tarjeta, si esa vista tiene una pantalla de
+  /// gestiÃ³n (Victor, 2026-12-09). Personal y Ajustes se gestionan adentro.
   VoidCallback? _accionVista(String vista) {
     if (vista == _vPersonal || vista == _vAjustes) return null;
     if (vista == _vInactivxs) return _pivot ? () => _entrar('Inactivxs') : null;
@@ -1169,14 +1156,14 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
 
   String _tooltipAccion(String vista) => switch (vista) {
     _vInactivxs => 'Personas archivadas',
-    _vCoaches => 'Gestionar equipo técnico',
+    _vCoaches => 'Gestionar equipo tÃ©cnico',
     _vPivots => 'Gestionar Pivots',
     _ => 'Abrir ${_tituloVista(vista)}',
   };
 
-  /// Muestra el selector chico cuando la tarjeta «Estás viendo» termina de
-  /// pasar debajo de la barra (Victor, 2026-12-09). Se revisa después del
-  /// frame: durante el scroll la posición todavía es la del frame anterior.
+  /// Muestra el selector chico cuando la tarjeta Â«EstÃ¡s viendoÂ» termina de
+  /// pasar debajo de la barra (Victor, 2026-12-09). Se revisa despuÃ©s del
+  /// frame: durante el scroll la posiciÃ³n todavÃ­a es la del frame anterior.
   void _alScrollear() {
     if (!mounted || _revisionSelectorPendiente) return;
     _revisionSelectorPendiente = true;
@@ -1211,12 +1198,12 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     await _scroll.animateTo(destino, duration: Movimiento.medio, curve: Movimiento.curva);
   }
 
-  /// Coach en la lista: solo lo básico y su ficha, sin estadísticas.
+  /// Coach en la lista: solo lo bÃ¡sico y su ficha, sin estadÃ­sticas.
   Widget _filaCoach(BuildContext context, PivotPaleta p, Integrante x) => ListTile(
     key: ValueKey('coach-${x.username}'),
     contentPadding: const EdgeInsets.symmetric(horizontal: 16),
     leading: AvatarPersona(nombre: x.nombreMostrar, foto: x.foto, tamano: 44),
-    // Con sus funciones técnicas en pills (Victor, 2026-12-03).
+    // Con sus funciones tÃ©cnicas en pills (Victor, 2026-12-03).
     title: Row(
       children: [
         Flexible(
@@ -1252,7 +1239,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     } catch (_) {}
   }
 
-  /// Áreas de cada Pivot, para filtrar la vista Pivots (Victor, 2026-12-09).
+  /// Ãreas de cada Pivot, para filtrar la vista Pivots (Victor, 2026-12-09).
   /// La misma lista que usa Pivots y permisos (Victor, 2026-12-09).
   Future<void> _cargarAreasPivots() async {
     try {
@@ -1265,7 +1252,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     } catch (_) {}
   }
 
-  /// Ícono junto al título de cada sección (Victor, 2026-12-06).
+  /// Ãcono junto al tÃ­tulo de cada secciÃ³n (Victor, 2026-12-06).
   IconData _iconoTitulo(String titulo) => switch (titulo) {
     _vInactivxs || 'Inactivxs' => Symbols.bedtime_rounded,
     _vCoaches || 'Coaches' => Symbols.badge_rounded,
@@ -1311,13 +1298,13 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   }
 
   /// Archivar desde la lista de Inactivxs (el servidor lo impide con reservas
-  /// activas o cuotas pendientes y explica por qué).
+  /// activas o cuotas pendientes y explica por quÃ©).
   Future<void> _archivar(Integrante x) async {
     final m = ScaffoldMessenger.of(context);
     final si = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text('¿Archivar a ${x.nombreMostrar}?'),
+        title: Text('Â¿Archivar a ${x.nombreMostrar}?'),
         content: const Text(
           'Deja de aparecer en Liga. Su historial se conserva y, si vuelve a ingresar, sale de archivo y queda activx. No se puede archivar si tiene reservas activas o cuotas pendientes.',
         ),
@@ -1328,7 +1315,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       ),
     );
     if (si != true) return;
-    m.showSnackBar(SnackBar(content: Text('${x.nombreMostrar} quedó archivadx')));
+    m.showSnackBar(SnackBar(content: Text('${x.nombreMostrar} quedÃ³ archivadx')));
     try {
       await repo.archivar(x);
     } catch (e) {
@@ -1336,7 +1323,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     }
   }
 
-  /// Abre la sección que eligió en el buscador.
+  /// Abre la secciÃ³n que eligiÃ³ en el buscador.
   void _abrirAcceso(AccesoLiga a) {
     final s = repo.sesion;
     _focoBusqueda.unfocus();
@@ -1442,29 +1429,29 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   /// Reglas de la liga para el buscador global (Victor, 2026-12-09). El id es
   /// el de la tarjeta de `ReglasLigaScreen`.
   static const _entradasReglas = <EntradaAjuste>[
-    EntradaAjuste('cuota', 'Cuota mensual, fecha límite y recargo', 'Reglas de la liga', 'pagar mensualidad vence vencimiento fecha límite recargo multa mora gracia atraso'),
-    EntradaAjuste('clases', 'Clases sueltas y reservas', 'Reglas de la liga', 'reservar clases sueltas cierre sin aprobar cupón cancelar'),
+    EntradaAjuste('cuota', 'Cuota mensual, fecha lÃ­mite y recargo', 'Reglas de la liga', 'pagar mensualidad vence vencimiento fecha lÃ­mite recargo multa mora gracia atraso'),
+    EntradaAjuste('clases', 'Clases sueltas y reservas', 'Reglas de la liga', 'reservar clases sueltas cierre sin aprobar cupÃ³n cancelar'),
     EntradaAjuste('premios', 'Recompensas por pagar a tiempo', 'Reglas de la liga', 'premio recompensa punto extra clase gratis saldo a favor racha pronto pago'),
     EntradaAjuste('puntos', 'Puntos por asistencia', 'Reglas de la liga', 'puntos a tiempo tarde asistencia'),
-    EntradaAjuste('equipos', 'Cómo se sube o baja de equipo', 'Reglas de la liga', 'equipos ascenso descenso subir bajar requisitos gracia'),
-    EntradaAjuste('ausencias', 'Ausencias, estados y excepciones', 'Reglas de la liga', 'ausencia estado lesión viaje enfermedad excepción no paga mes'),
+    EntradaAjuste('equipos', 'CÃ³mo se sube o baja de equipo', 'Reglas de la liga', 'equipos ascenso descenso subir bajar requisitos gracia'),
+    EntradaAjuste('ausencias', 'Ausencias, estados y excepciones', 'Reglas de la liga', 'ausencia estado lesiÃ³n viaje enfermedad excepciÃ³n no paga mes'),
     EntradaAjuste('deuda', 'Si alguien debe', 'Reglas de la liga', 'deuda debe bloqueo aviso pagar comprobante'),
     EntradaAjuste('sinCobro', 'Meses y periodos sin cobro', 'Reglas de la liga', 'sin cobro gratis vacaciones descuento periodo fechas cuota'),
-    EntradaAjuste('cupon', 'Clase gratis de bienvenida', 'Reglas de la liga', 'cupón primera clase gratis nueva persona cancelar'),
+    EntradaAjuste('cupon', 'Clase gratis de bienvenida', 'Reglas de la liga', 'cupÃ³n primera clase gratis nueva persona cancelar'),
     EntradaAjuste('racha', 'Racha de asistencia', 'Reglas de la liga', 'racha asistencias seguidas puntos extra'),
     EntradaAjuste('tolerancia', 'Llegadas tarde', 'Reglas de la liga', 'tarde minutos tolerancia llegar atraso'),
-    EntradaAjuste('rectificaciones', 'Corregir una asistencia', 'Reglas de la liga', 'rectificación corregir asistencia mal tomada días revisar'),
-    EntradaAjuste('minimo', 'Pocas personas en un evento', 'Reglas de la liga', 'cancelar mínimo personas evento'),
-    EntradaAjuste('privacidad', 'Quién ve los puntos de otras personas', 'Reglas de la liga', 'ranking puntos privacidad ocultar ver'),
-    EntradaAjuste('tecnico', 'Equipo técnico y entrenamientos', 'Reglas de la liga', 'coach entrenador equipo técnico pago entrenamientos'),
-    EntradaAjuste('cuentas', 'Cuentas de la liga y transparencia', 'Reglas de la liga', 'cuentas finanzas transparencia movimientos cierre año'),
+    EntradaAjuste('rectificaciones', 'Corregir una asistencia', 'Reglas de la liga', 'rectificaciÃ³n corregir asistencia mal tomada dÃ­as revisar'),
+    EntradaAjuste('minimo', 'Pocas personas en un evento', 'Reglas de la liga', 'cancelar mÃ­nimo personas evento'),
+    EntradaAjuste('privacidad', 'QuiÃ©n ve los puntos de otras personas', 'Reglas de la liga', 'ranking puntos privacidad ocultar ver'),
+    EntradaAjuste('tecnico', 'Equipo tÃ©cnico y entrenamientos', 'Reglas de la liga', 'coach entrenador equipo tÃ©cnico pago entrenamientos'),
+    EntradaAjuste('cuentas', 'Cuentas de la liga y transparencia', 'Reglas de la liga', 'cuentas finanzas transparencia movimientos cierre aÃ±o'),
   ];
 
   /// Entradas del buscador para las filas de Ajustes de la liga (Victor,
   /// 2026-12-09): reutiliza `EntradaAjuste` y `buscarAjustes`.
   List<EntradaAjuste> get _entradasAjustesLiga => [
     const EntradaAjuste('comunidad', 'Comunidad', 'Ajustes de la liga', 'grupos redes canales whatsapp signal telegram instagram correo enlaces avisos'),
-    const EntradaAjuste('inventario', 'Inventario', 'Ajustes de la liga', 'equipamiento préstamos patines protecciones material tallas'),
+    const EntradaAjuste('inventario', 'Inventario', 'Ajustes de la liga', 'equipamiento prÃ©stamos patines protecciones material tallas'),
     if (_conFinanzas)
       const EntradaAjuste('tesoreria', 'Finanzas', 'Ajustes de la liga', 'dinero cuentas caja banco saldo plata cuotas cobros movimientos'),
     const EntradaAjuste('reglas', 'Reglas', 'Ajustes de la liga', 'cuota puntos equipos premios ausencias reglas de la liga'),
@@ -1546,7 +1533,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     }
   }
 
-  /// Resultados agrupados (Victor, 2026-12-03): Cumpleaños, Personas, Reglas,
+  /// Resultados agrupados (Victor, 2026-12-03): CumpleaÃ±os, Personas, Reglas,
   /// Ajustes, Canales y Accesos, cada grupo con su encabezado.
   Widget _resultados(BuildContext context, PivotPaleta p, List<Integrante> personas) {
     final hoy = Fechas.hoy();
@@ -1566,7 +1553,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     if (res.vacio && reglas.isEmpty && ajustes.isEmpty) {
       return ListView(
         key: const ValueKey('sin-resultados'),
-        // La barra de vidrio está encima del cuerpo: el texto empieza debajo de ella (QA 2026-11-18).
+        // La barra de vidrio estÃ¡ encima del cuerpo: el texto empieza debajo de ella (QA 2026-11-18).
         padding: EdgeInsets.fromLTRB(32, 32 + MediaQuery.paddingOf(context).top, 32, 32),
         children: [
           Icon(Icons.search_off_rounded, size: 40, color: p.textoSecundario),
@@ -1578,7 +1565,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           ),
           const SizedBox(height: 8),
           Text(
-            'Prueba con un nombre, un rol (${Deporte.ejemploRolBusqueda}), un mes ("diciembre"), "cumpleaños", "whatsapp", "grupos" o una sección como "inventario" o "tareas".',
+            'Prueba con un nombre, un rol (${Deporte.ejemploRolBusqueda}), un mes ("diciembre"), "cumpleaÃ±os", "whatsapp", "grupos" o una secciÃ³n como "inventario" o "tareas".',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, color: p.textoSecundario),
           ),
@@ -1588,7 +1575,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     final hijos = <Widget>[
       if (res.resumen != null) _resumen(p, res.resumen!, [...res.cumpleanos, ...res.personas]),
       if (res.cumpleanos.isNotEmpty) ...[
-        _tituloGrupo(p, 'Cumpleaños', res.cumpleanos.length),
+        _tituloGrupo(p, 'CumpleaÃ±os', res.cumpleanos.length),
         for (final r in res.cumpleanos) _fila(context, r.persona, hoy, motivos: r.motivos),
       ],
       if (res.personas.isNotEmpty) ...[
@@ -1670,8 +1657,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   }
 }
 
-/// Una opción del selector de Liga (Victor, 2026-12-09): un equipo de la
-/// liga o uno de los grupos de siempre (Sin actividad, Equipo técnico,
+/// Una opciÃ³n del selector de Liga (Victor, 2026-12-09): un equipo de la
+/// liga o uno de los grupos de siempre (Sin actividad, Equipo tÃ©cnico,
 /// Pivots, Personal de liga) o Ajustes de la liga.
 typedef _OpcionVista = ({String clave, String titulo, String logo, IconData icono, bool equipo});
 
@@ -1716,7 +1703,7 @@ class _AvatarEstado extends StatelessWidget {
       ),
       child: AvatarPersona(nombre: p.nombreMostrar, foto: p.foto, tamano: tamano),
     );
-    // Punto si se fue de viaje o se lesionó y no lo viste (Victor, 2026-11-22).
+    // Punto si se fue de viaje o se lesionÃ³ y no lo viste (Victor, 2026-11-22).
     final conPunto = Badge(isLabelVisible: AvisosLiga.actual?.nueva(p) ?? false, smallSize: 11, backgroundColor: pal.marca, child: avatar);
     return hero ? HeroAvatar(tag: 'avatar-${p.username}', child: conPunto) : conPunto;
   }
@@ -1744,7 +1731,7 @@ class _FilaIntegrante extends StatelessWidget {
   final VoidCallback? emergencia;
   final VoidCallback? archivar;
 
-  /// Botón para escribirle por WhatsApp (búsqueda «whatsapp»).
+  /// BotÃ³n para escribirle por WhatsApp (bÃºsqueda Â«whatsappÂ»).
   final VoidCallback? whatsapp;
 
   @override
@@ -1788,7 +1775,7 @@ class _FilaIntegrante extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
                           decoration: BoxDecoration(color: pal.suave, borderRadius: BorderRadius.circular(PivotRadios.chip)),
                           child: Text(
-                            'Tú',
+                            'TÃº',
                             style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: pal.sobreSuave),
                           ),
                         ),
@@ -1796,10 +1783,10 @@ class _FilaIntegrante extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 2),
-                  // En la búsqueda: por qué aparece. En la lista: el dato que rota.
+                  // En la bÃºsqueda: por quÃ© aparece. En la lista: el dato que rota.
                   if (motivos != null)
                     Text(
-                      motivos!.isEmpty ? (p.roles.isEmpty ? '@${p.username}' : p.roles.map(nombreRol).join(' · ')) : motivos!.join(' · '),
+                      motivos!.isEmpty ? (p.roles.isEmpty ? '@${p.username}' : p.roles.map(nombreRol).join(' Â· ')) : motivos!.join(' Â· '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 13, color: pal.textoSecundario),
@@ -1812,7 +1799,7 @@ class _FilaIntegrante extends StatelessWidget {
                         final DatoFila? dato = datos.isEmpty ? null : (datos.first.fijo || rota.length <= 1 || reducir ? datos.first : rota[n % rota.length]);
                         final linea = dato == null
                             ? Text(
-                                p.roles.isEmpty ? '@${p.username}' : p.roles.map(nombreRol).join(' · '),
+                                p.roles.isEmpty ? '@${p.username}' : p.roles.map(nombreRol).join(' Â· '),
                                 key: const ValueKey('base'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -1870,9 +1857,9 @@ class _FilaIntegrante extends StatelessWidget {
   }
 }
 
-/// Contenido de una sección del acordeón: se abre y cierra deslizando la
+/// Contenido de una secciÃ³n del acordeÃ³n: se abre y cierra deslizando la
 /// altura (desde arriba) con fundido; la que se cierra y la que se abre usan
-/// la misma curva y duración, así el resto de la lista no da saltos.
+/// la misma curva y duraciÃ³n, asÃ­ el resto de la lista no da saltos.
 class _Plegable extends StatefulWidget {
   const _Plegable({required this.abierto, required this.child});
   final bool abierto;
@@ -1927,7 +1914,7 @@ class _PlegableState extends State<_Plegable> with SingleTickerProviderStateMixi
   }
 }
 
-/// Filtros de la vista (Victor, 2026-12-09): roles en un equipo, áreas en
+/// Filtros de la vista (Victor, 2026-12-09): roles en un equipo, Ã¡reas en
 /// Pivots y funciones en Personal de liga. Es una hoja de opciones, sin
 /// teclado.
 class _HojaFiltros extends StatefulWidget {

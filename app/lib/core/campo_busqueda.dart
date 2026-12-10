@@ -21,6 +21,7 @@ class CampoBusqueda extends StatefulWidget {
     this.cargando = false,
     this.maxLength,
     this.textCapitalization = TextCapitalization.none,
+    this.accion,
   });
 
   /// Alto único de todos los buscadores (Victor, 2026-12-09).
@@ -48,6 +49,10 @@ class CampoBusqueda extends StatefulWidget {
   final int? maxLength;
   final TextCapitalization textCapitalization;
 
+  /// Acción extra a la derecha (por ejemplo el botón de filtros de Liga),
+  /// para los buscadores que la tenían pegada (Victor, 2026-12-09).
+  final Widget? accion;
+
   @override
   State<CampoBusqueda> createState() => _CampoBusquedaState();
 }
@@ -70,6 +75,7 @@ class CampoBusquedaBarra extends StatelessWidget {
     this.cargando = false,
     this.maxLength,
     this.textCapitalization = TextCapitalization.none,
+    this.accion,
   });
 
   final TextEditingController controller;
@@ -83,6 +89,7 @@ class CampoBusquedaBarra extends StatelessWidget {
   final bool cargando;
   final int? maxLength;
   final TextCapitalization textCapitalization;
+  final Widget? accion;
 
   @override
   Widget build(BuildContext context) => CampoBusqueda(
@@ -97,6 +104,7 @@ class CampoBusquedaBarra extends StatelessWidget {
     cargando: cargando,
     maxLength: maxLength,
     textCapitalization: textCapitalization,
+    accion: accion,
   );
 }
 
@@ -163,17 +171,24 @@ class _CampoBusquedaState extends State<CampoBusqueda> {
           contentPadding: EdgeInsets.zero,
           prefixIcon: Icon(Icons.search_rounded, size: 22, color: p.textoSecundario),
           prefixIconConstraints: const BoxConstraints(minWidth: 46, minHeight: CampoBusqueda.alto),
-          suffixIcon: widget.cargando
-              ? const Padding(
-                  padding: EdgeInsets.only(right: 16),
-                  child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-                )
-              : hayTexto
-              ? IconButton(
-                  tooltip: 'Borrar',
-                  icon: const Icon(Icons.close_rounded, size: 20),
-                  color: p.textoSecundario,
-                  onPressed: _limpiar,
+          suffixIcon: (widget.accion != null || widget.cargando || hayTexto)
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (widget.cargando)
+                      const Padding(
+                        padding: EdgeInsets.only(right: 16),
+                        child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                      )
+                    else if (hayTexto)
+                      IconButton(
+                        tooltip: 'Borrar',
+                        icon: const Icon(Icons.close_rounded, size: 20),
+                        color: p.textoSecundario,
+                        onPressed: _limpiar,
+                      ),
+                    if (widget.accion != null) widget.accion!,
+                  ],
                 )
               : null,
           suffixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: CampoBusqueda.alto),
