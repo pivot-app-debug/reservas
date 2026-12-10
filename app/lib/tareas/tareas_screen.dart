@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../ajustes/componentes.dart';
 import '../core/api.dart' show ApiException;
 import '../core/banner_ayuda.dart';
+import '../core/campo_busqueda.dart';
 import '../core/encabezado_seccion.dart';
 import '../core/esqueleto.dart';
 import '../core/fechas.dart';
@@ -22,18 +23,18 @@ import 'tareas_widgets.dart';
 
 export 'tareas_widgets.dart' show HeroOpcional, PillPuntos, PilaAvatares, IconosAreas;
 
-/// Pestaña Tareas (nativa, 2026-11-08). Mismo lenguaje que Ajustes: grupos
-/// en tarjeta, íconos con el degradado del área.
+/// PestaÃ±a Tareas (nativa, 2026-11-08). Mismo lenguaje que Ajustes: grupos
+/// en tarjeta, Ã­conos con el degradado del Ã¡rea.
 ///
-/// Rediseño del 2026-12-09 (Victor): selector «Estás viendo» con las vistas
-/// Disponibles, Mis tareas, Sugeridas, Sin cupos, Baúl, Recurrentes y
-/// Archivadas (ya no hay «Todas»). Cada vista es una lista de tarjetas
-/// iguales, sin acordeón y sin título de sección, con el buscador y los
+/// RediseÃ±o del 2026-12-09 (Victor): selector Â«EstÃ¡s viendoÂ» con las vistas
+/// Disponibles, Mis tareas, Sugeridas, Sin cupos, BaÃºl, Recurrentes y
+/// Archivadas (ya no hay Â«TodasÂ»). Cada vista es una lista de tarjetas
+/// iguales, sin acordeÃ³n y sin tÃ­tulo de secciÃ³n, con el buscador y los
 /// filtros en la barra superior.
 class TareasScreen extends StatefulWidget {
   const TareasScreen({super.key, required this.repo, this.embebida = false});
 
-  /// Dentro de una pestaña de Actividad: sin barra propia.
+  /// Dentro de una pestaÃ±a de Actividad: sin barra propia.
   final bool embebida;
   final TareasRepo repo;
 
@@ -44,14 +45,14 @@ class TareasScreen extends StatefulWidget {
 class _TareasScreenState extends State<TareasScreen> {
   TareasRepo get repo => widget.repo;
 
-  /// Tarea que se está tomando desde la lista (Victor, 2026-11-22).
+  /// Tarea que se estÃ¡ tomando desde la lista (Victor, 2026-11-22).
   String? _tomando;
 
-  /// Vista elegida en el selector «Estás viendo» (Victor, 2026-12-09).
+  /// Vista elegida en el selector Â«EstÃ¡s viendoÂ» (Victor, 2026-12-09).
   _VistaTareas _vista = _VistaTareas.disponibles;
 
-  /// Tarjeta «Estás viendo», para saber cuándo pasó debajo de la barra y para
-  /// volver a ella desde el selector chico (Victor, 2026-12-09: mismo patrón
+  /// Tarjeta Â«EstÃ¡s viendoÂ», para saber cuÃ¡ndo pasÃ³ debajo de la barra y para
+  /// volver a ella desde el selector chico (Victor, 2026-12-09: mismo patrÃ³n
   /// que Liga y Reglas).
   final _kSelector = GlobalKey();
   final _scroll = ScrollController();
@@ -145,7 +146,7 @@ class _TareasScreenState extends State<TareasScreen> {
     });
   }
 
-  /// Vuelve a pedir las recurrentes si su carga falló (Victor, 2026-12-09).
+  /// Vuelve a pedir las recurrentes si su carga fallÃ³ (Victor, 2026-12-09).
   Future<void> _reintentarRecurrentes() async {
     final r = await _pedirRecurrentes();
     if (!mounted) return;
@@ -168,7 +169,7 @@ class _TareasScreenState extends State<TareasScreen> {
       await repo.tomar(t);
       m.showSnackBar(const SnackBar(content: Text('Tarea tomada')));
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo completar. Revisa tu conexión.')));
+      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo completar. Revisa tu conexiÃ³n.')));
     } finally {
       if (mounted) setState(() => _tomando = null);
     }
@@ -185,13 +186,13 @@ class _TareasScreenState extends State<TareasScreen> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: widget.embebida ? null : _barra(context),
-      // Sin botón flotante: «Crear tarea» vive al final del selector
-      // (Victor, 2026-12-09: mismo patrón que Liga).
+      // Sin botÃ³n flotante: Â«Crear tareaÂ» vive al final del selector
+      // (Victor, 2026-12-09: mismo patrÃ³n que Liga).
       body: ListenableBuilder(
         listenable: repo,
         builder: (context, _) {
           // Un solo cambio, de la carga a la lista (Victor, 2026-11-17: se
-          // veía rota un momento al cruzarse dos listas).
+          // veÃ­a rota un momento al cruzarse dos listas).
           final listo = repo.cargado && _extrasListos;
           return AnimatedSwitcher(
             duration: Movimiento.medio,
@@ -206,7 +207,7 @@ class _TareasScreenState extends State<TareasScreen> {
     );
   }
 
-  /// Barra superior (Victor, 2026-12-09): donde estaba el título «Tareas» van
+  /// Barra superior (Victor, 2026-12-09): donde estaba el tÃ­tulo Â«TareasÂ» van
   /// el buscador y los filtros. La lupa abre el campo, como en el Calendario.
   PreferredSizeWidget _barra(BuildContext context) {
     final p = context.pivot;
@@ -216,14 +217,14 @@ class _TareasScreenState extends State<TareasScreen> {
       scrolledUnderElevation: 0,
       flexibleSpace: const Vidrio(child: SizedBox.expand()),
       leading: _buscando
-          ? IconButton(tooltip: 'Cerrar búsqueda', icon: const Icon(Icons.arrow_back_rounded), onPressed: _cerrarBusqueda)
+          ? IconButton(tooltip: 'Cerrar bÃºsqueda', icon: const Icon(Icons.arrow_back_rounded), onPressed: _cerrarBusqueda)
           : null,
       titleSpacing: _buscando ? 0 : null,
       title: _buscando ? _campoBusqueda(context) : null,
       actions: [
         if (!_buscando) ...[
           IconButton(
-            tooltip: _q.trim().isEmpty ? 'Buscar' : 'Buscar («${_q.trim()}»)',
+            tooltip: _q.trim().isEmpty ? 'Buscar' : 'Buscar (Â«${_q.trim()}Â»)',
             icon: Badge(
               isLabelVisible: _q.trim().isNotEmpty,
               smallSize: 8,
@@ -240,32 +241,20 @@ class _TareasScreenState extends State<TareasScreen> {
     );
   }
 
-  Widget _campoBusqueda(BuildContext context) => TextField(
+  // Buscador compartido, con el alto Ãºnico de la app (Victor, 2026-12-09).
+  Widget _campoBusqueda(BuildContext context) => CampoBusqueda(
     controller: _buscar,
     focusNode: _focoBusqueda,
-    textInputAction: TextInputAction.search,
-    onTapOutside: (_) => _focoBusqueda.unfocus(),
+    hint: 'Buscar por tÃ­tulo, notas, Ã¡rea o persona',
+    autofocus: true,
     onChanged: (v) {
       setState(() => _q = v);
       WidgetsBinding.instance.addPostFrameCallback((_) => _alScrollear());
     },
-    decoration: InputDecoration(
-      hintText: 'Buscar por título, notas, área o persona',
-      isDense: true,
-      suffixIcon: _q.isEmpty
-          ? null
-          : IconButton(
-              tooltip: 'Borrar búsqueda',
-              icon: const Icon(Icons.close_rounded),
-              onPressed: () {
-                _buscar.clear();
-                setState(() => _q = '');
-              },
-            ),
-    ),
+    onLimpiar: () => setState(() => _q = ''),
   );
 
-  /// Punto cuando hay algún filtro activo (Victor, 2026-12-09).
+  /// Punto cuando hay algÃºn filtro activo (Victor, 2026-12-09).
   Widget _botonFiltros(BuildContext context) {
     final p = context.pivot;
     return IconButton(
@@ -292,7 +281,7 @@ class _TareasScreenState extends State<TareasScreen> {
 
   /// La pantalla con el selector y la vista elegida (Victor, 2026-12-09): el
   /// selector grande va en la lista y, al scrollear, queda el chico con
-  /// «Cambiar», como en Liga.
+  /// Â«CambiarÂ», como en Liga.
   Widget _listo(BuildContext context) {
     final opciones = _opcionesVista();
     final vista = _vistaActual(opciones);
@@ -303,9 +292,9 @@ class _TareasScreenState extends State<TareasScreen> {
         fit: StackFit.expand,
         children: [
           Sincroniza(onRefresh: _refrescar, child: _lista(context, opciones, vista)),
-          // Selector chico pegado arriba al scrollear, con «Cambiar»
-          // (Victor, 2026-12-09: mismo patrón que Liga). Se esconde mientras
-          // la lista está abierta, para no taparla.
+          // Selector chico pegado arriba al scrollear, con Â«CambiarÂ»
+          // (Victor, 2026-12-09: mismo patrÃ³n que Liga). Se esconde mientras
+          // la lista estÃ¡ abierta, para no taparla.
           Positioned(
             top: altoBarra(context) + 8,
             left: 16,
@@ -330,12 +319,12 @@ class _TareasScreenState extends State<TareasScreen> {
   }
 
   Widget _lista(BuildContext context, List<_OpcionVistaTarea> opciones, _VistaTareas vista) {
-    // El selector chico aparece cuando la tarjeta «Estás viendo» pasa debajo
+    // El selector chico aparece cuando la tarjeta Â«EstÃ¡s viendoÂ» pasa debajo
     // de la barra (Victor, 2026-12-09).
     WidgetsBinding.instance.addPostFrameCallback((_) => _alScrollear());
     return ListView(
       controller: _scroll,
-      // Sin botón flotante, abajo solo queda el aire de la barra (Victor,
+      // Sin botÃ³n flotante, abajo solo queda el aire de la barra (Victor,
       // 2026-12-09: antes eran 96 px para el FAB).
       padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 16 + MediaQuery.paddingOf(context).bottom),
       children: [
@@ -343,13 +332,13 @@ class _TareasScreenState extends State<TareasScreen> {
           padding: const EdgeInsets.only(top: 2, bottom: 8),
           child: KeyedSubtree(key: _kSelector, child: _selectorVista(context, opciones, vista)),
         ),
-        // Sin barra propia (dentro de una pestaña) el buscador va en la lista
+        // Sin barra propia (dentro de una pestaÃ±a) el buscador va en la lista
         // (Victor, 2026-12-09).
         if (widget.embebida) _barraEmbebida(context),
-        // Cómo funcionan las tareas: la misma tarjeta informativa en todas
+        // CÃ³mo funcionan las tareas: la misma tarjeta informativa en todas
         // las vistas (Victor, 2026-12-09).
         _ayudaTareas(),
-        // Las tarjetas de la vista cambian con un fundido, sin acordeón
+        // Las tarjetas de la vista cambian con un fundido, sin acordeÃ³n
         // (Victor, 2026-12-09).
         AnimatedSwitcher(
           duration: Movimiento.corto,
@@ -378,11 +367,11 @@ class _TareasScreenState extends State<TareasScreen> {
   /// La tarjeta informativa de siempre (Victor, 2026-11-20).
   Widget _ayudaTareas() => BannerAyuda(
     clave: 'ayuda.tareas',
-    titulo: '¿Cómo funcionan las tareas?',
+    titulo: 'Â¿CÃ³mo funcionan las tareas?',
     texto: 'Son cosas que el equipo necesita y que suman puntos a quien las hace.',
     pasos: [
-      (Icons.front_hand_outlined, 'Toma una tarea disponible y termínala antes de que venza. Cada tarea dice cuántos puntos da.'),
-      (Icons.verified_outlined, 'Cuando la marcas como hecha, un Pivot la revisa: si está bien, la aprueba y recibes los puntos.'),
+      (Icons.front_hand_outlined, 'Toma una tarea disponible y termÃ­nala antes de que venza. Cada tarea dice cuÃ¡ntos puntos da.'),
+      (Icons.verified_outlined, 'Cuando la marcas como hecha, un Pivot la revisa: si estÃ¡ bien, la aprueba y recibes los puntos.'),
       (
         Icons.add_task_rounded,
         repo.esAdmin
@@ -392,10 +381,10 @@ class _TareasScreenState extends State<TareasScreen> {
     ],
   );
 
-  // ─── Contadores y filtros (Victor, 2026-12-09) ──────────────────────────
+  // â”€â”€â”€ Contadores y filtros (Victor, 2026-12-09) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-  /// Primer día de hace 3 meses (Victor, 2026-12-09): Baúl y Archivadas se
-  /// cuentan y se muestran solo con lo de ese período.
+  /// Primer dÃ­a de hace 3 meses (Victor, 2026-12-09): BaÃºl y Archivadas se
+  /// cuentan y se muestran solo con lo de ese perÃ­odo.
   DateTime get _hace3Meses {
     final h = Fechas.hoy();
     return DateTime(h.year, h.month - 3, h.day);
@@ -406,7 +395,7 @@ class _TareasScreenState extends State<TareasScreen> {
     return d == null ? null : DateTime(d.year, d.month, d.day);
   }
 
-  /// Baúl con lo que venció en los últimos 3 meses (Victor, 2026-12-09).
+  /// BaÃºl con lo que venciÃ³ en los Ãºltimos 3 meses (Victor, 2026-12-09).
   List<Tarea> get _baulReciente {
     final desde = _hace3Meses;
     return [
@@ -415,7 +404,7 @@ class _TareasScreenState extends State<TareasScreen> {
     ];
   }
 
-  /// Archivadas de los últimos 3 meses (Victor, 2026-12-09).
+  /// Archivadas de los Ãºltimos 3 meses (Victor, 2026-12-09).
   List<Map<String, dynamic>> get _archivadasRecientes {
     final desde = _hace3Meses;
     final l = <Map<String, dynamic>>[];
@@ -426,7 +415,7 @@ class _TareasScreenState extends State<TareasScreen> {
     return l;
   }
 
-  /// «+1000» cuando pasa de mil (Victor, 2026-12-09).
+  /// Â«+1000Â» cuando pasa de mil (Victor, 2026-12-09).
   String _textoCuenta(int n, {bool tope = false}) => tope && n > 1000 ? '+1000' : '$n';
 
   List<_OpcionVistaTarea> _opcionesVista() => [
@@ -434,7 +423,7 @@ class _TareasScreenState extends State<TareasScreen> {
     (clave: _VistaTareas.mias, titulo: 'Mis tareas', icono: Icons.assignment_ind_outlined, cuenta: _textoCuenta(repo.mias.length)),
     (clave: _VistaTareas.sugeridas, titulo: 'Sugeridas', icono: Icons.auto_awesome_outlined, cuenta: _textoCuenta(repo.sugeridas.length)),
     (clave: _VistaTareas.sinCupos, titulo: 'Sin cupos', icono: Icons.group_off_outlined, cuenta: _textoCuenta(repo.completas.length)),
-    (clave: _VistaTareas.baul, titulo: 'Baúl', icono: Icons.inventory_2_outlined, cuenta: _textoCuenta(_baulReciente.length, tope: true)),
+    (clave: _VistaTareas.baul, titulo: 'BaÃºl', icono: Icons.inventory_2_outlined, cuenta: _textoCuenta(_baulReciente.length, tope: true)),
     // Recurrentes y Archivadas solo para Pivots, como hasta ahora (Victor,
     // 2026-12-09).
     if (repo.esAdmin) (clave: _VistaTareas.recurrentes, titulo: 'Recurrentes', icono: Icons.repeat_rounded, cuenta: _textoCuenta(_recurrentes.length)),
@@ -446,7 +435,7 @@ class _TareasScreenState extends State<TareasScreen> {
   bool get _hayFiltros => _areasFiltro.isNotEmpty || _personasFiltro.isNotEmpty || _mes != null || _rango != null;
   bool get _hayBusquedaOFiltros => _hayFiltros || _q.trim().isNotEmpty;
 
-  String get _textoQuitar => _q.trim().isEmpty ? 'Quitar filtros' : (_hayFiltros ? 'Quitar búsqueda y filtros' : 'Quitar búsqueda');
+  String get _textoQuitar => _q.trim().isEmpty ? 'Quitar filtros' : (_hayFiltros ? 'Quitar bÃºsqueda y filtros' : 'Quitar bÃºsqueda');
 
   bool _pasaFecha(DateTime? d) {
     if (_mes == null && _rango == null) return true;
@@ -463,7 +452,7 @@ class _TareasScreenState extends State<TareasScreen> {
     return true;
   }
 
-  /// Busca por título, notas, área y persona, y aplica área, fechas y persona
+  /// Busca por tÃ­tulo, notas, Ã¡rea y persona, y aplica Ã¡rea, fechas y persona
   /// (Victor, 2026-12-09). [conFecha] se apaga en Recurrentes, que no tienen
   /// fecha.
   bool _pasaCampos({
@@ -498,7 +487,7 @@ class _TareasScreenState extends State<TareasScreen> {
       if (x is Map) PersonaTarea(Map<String, dynamic>.from(x)),
   ];
 
-  /// Áreas y personas de la vista actual: son las opciones de los filtros y
+  /// Ãreas y personas de la vista actual: son las opciones de los filtros y
   /// cambian con la vista (Victor, 2026-12-09).
   ({List<String> areas, Map<String, String> personas}) _opcionesFiltro(_VistaTareas vista) {
     final areas = <String>{};
@@ -548,8 +537,8 @@ class _TareasScreenState extends State<TareasScreen> {
     return (areas: ordenadas, personas: {for (final x in gente) x.key: x.value});
   }
 
-  /// Hoja de filtros (Victor, 2026-12-09): área, fechas (mes y año, o rango) y
-  /// persona. Se aplican al instante sobre la vista que se está viendo.
+  /// Hoja de filtros (Victor, 2026-12-09): Ã¡rea, fechas (mes y aÃ±o, o rango) y
+  /// persona. Se aplican al instante sobre la vista que se estÃ¡ viendo.
   Future<void> _abrirFiltros() async {
     FocusScope.of(context).unfocus();
     final vista = _vistaActual(_opcionesVista());
@@ -580,15 +569,15 @@ class _TareasScreenState extends State<TareasScreen> {
 
           return HojaBase(
             titulo: 'Filtros',
-            ayuda: 'Se aplican a lo que estás viendo.',
+            ayuda: 'Se aplican a lo que estÃ¡s viendo.',
             accion: ('Listo', () => Navigator.pop(hoja)),
             secundaria: _hayFiltros ? ('Quitar filtros', () => cambiar(_limpiarFiltros)) : null,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                titulo('Área', Icons.category_outlined),
+                titulo('Ãrea', Icons.category_outlined),
                 if (op.areas.isEmpty)
-                  Text('No hay áreas en esta vista.', style: TextStyle(color: p.textoSecundario))
+                  Text('No hay Ã¡reas en esta vista.', style: TextStyle(color: p.textoSecundario))
                 else
                   Wrap(
                     spacing: 8,
@@ -614,7 +603,7 @@ class _TareasScreenState extends State<TareasScreen> {
                     children: [
                       FilterChip(
                         avatar: const Icon(Icons.calendar_month_rounded, size: 18),
-                        label: Text(_mes == null ? 'Mes y año' : Fechas.mesAnio(_mes!)),
+                        label: Text(_mes == null ? 'Mes y aÃ±o' : Fechas.mesAnio(_mes!)),
                         selected: _mes != null,
                         showCheckmark: false,
                         onSelected: (_) async {
@@ -661,7 +650,7 @@ class _TareasScreenState extends State<TareasScreen> {
     );
   }
 
-  /// Mes y año: el mismo selector de la tesorería (Victor, 2026-12-05).
+  /// Mes y aÃ±o: el mismo selector de la tesorerÃ­a (Victor, 2026-12-05).
   Future<void> _elegirMes() async {
     var anio = _mes?.year ?? Fechas.hoy().year;
     final elegido = await showDialog<DateTime>(
@@ -670,9 +659,9 @@ class _TareasScreenState extends State<TareasScreen> {
         builder: (d, set) => AlertDialog(
           title: Row(
             children: [
-              IconButton(tooltip: 'Año anterior', onPressed: () => set(() => anio--), icon: const Icon(Icons.chevron_left_rounded)),
+              IconButton(tooltip: 'AÃ±o anterior', onPressed: () => set(() => anio--), icon: const Icon(Icons.chevron_left_rounded)),
               Expanded(child: Text('$anio', textAlign: TextAlign.center)),
-              IconButton(tooltip: 'Año siguiente', onPressed: () => set(() => anio++), icon: const Icon(Icons.chevron_right_rounded)),
+              IconButton(tooltip: 'AÃ±o siguiente', onPressed: () => set(() => anio++), icon: const Icon(Icons.chevron_right_rounded)),
             ],
           ),
           content: SizedBox(
@@ -701,14 +690,14 @@ class _TareasScreenState extends State<TareasScreen> {
     });
   }
 
-  /// Texto del filtro de rango: "9 de diciembre" o "9 de diciembre – 20 de
+  /// Texto del filtro de rango: "9 de diciembre" o "9 de diciembre â€“ 20 de
   /// enero" (Victor, 2026-12-09).
   String get _textoRango {
     final r = _rango;
     if (r == null) return 'Rango de fechas';
     final a = DateTime(r.start.year, r.start.month, r.start.day);
     final b = DateTime(r.end.year, r.end.month, r.end.day);
-    return a == b ? Fechas.corta(a) : '${Fechas.corta(a)} – ${Fechas.corta(b)}';
+    return a == b ? Fechas.corta(a) : '${Fechas.corta(a)} â€“ ${Fechas.corta(b)}';
   }
 
   /// Rango de fechas, como en Tareas archivadas (Victor, 2026-11-18).
@@ -729,7 +718,7 @@ class _TareasScreenState extends State<TareasScreen> {
     });
   }
 
-  /// Borra los filtros sin tocar la búsqueda (Victor, 2026-12-09).
+  /// Borra los filtros sin tocar la bÃºsqueda (Victor, 2026-12-09).
   void _limpiarFiltros() {
     _areasFiltro.clear();
     _personasFiltro.clear();
@@ -737,7 +726,7 @@ class _TareasScreenState extends State<TareasScreen> {
     _rango = null;
   }
 
-  /// Borra búsqueda y filtros y cierra el campo de búsqueda (Victor,
+  /// Borra bÃºsqueda y filtros y cierra el campo de bÃºsqueda (Victor,
   /// 2026-12-09).
   void _limpiarTodo() {
     _buscar.clear();
@@ -749,18 +738,18 @@ class _TareasScreenState extends State<TareasScreen> {
     });
   }
 
-  // ─── Cada vista: una lista de tarjetas iguales (Victor, 2026-12-09) ─────
+  // â”€â”€â”€ Cada vista: una lista de tarjetas iguales (Victor, 2026-12-09) â”€â”€â”€â”€â”€
 
   String _detalleTarea(Tarea t) {
-    if (t.enBaul) return 'Venció · se puede rescatar';
+    if (t.enBaul) return 'VenciÃ³ Â· se puede rescatar';
     final vence = textoVence(t.vence);
-    if (t.libres == 0) return 'Sin cupos · $vence';
-    return '${t.libres == 1 ? '1 cupo libre' : '${t.libres} cupos libres'} · $vence';
+    if (t.libres == 0) return 'Sin cupos Â· $vence';
+    return '${t.libres == 1 ? '1 cupo libre' : '${t.libres} cupos libres'} Â· $vence';
   }
 
   String _detalleMia(MiTarea m) {
-    if (m.enRevision) return 'En revisión';
-    if (m.notaRechazo.isNotEmpty) return 'Con cambios pedidos · ${textoVence(m.vence)}';
+    if (m.enRevision) return 'En revisiÃ³n';
+    if (m.notaRechazo.isNotEmpty) return 'Con cambios pedidos Â· ${textoVence(m.vence)}';
     return textoVence(m.vence);
   }
 
@@ -768,8 +757,8 @@ class _TareasScreenState extends State<TareasScreen> {
     final cupos = r.cupos == 1 ? '1 cupo' : '${r.cupos} cupos';
     final fijas = r.personasFijas.isEmpty
         ? ''
-        : ' · ${r.personasFijas.length == 1 ? '1 persona fija' : '${r.personasFijas.length} personas fijas'}';
-    return '${r.pausada ? 'Pausada · ' : ''}${r.frecuencia} · $cupos$fijas';
+        : ' Â· ${r.personasFijas.length == 1 ? '1 persona fija' : '${r.personasFijas.length} personas fijas'}';
+    return '${r.pausada ? 'Pausada Â· ' : ''}${r.frecuencia} Â· $cupos$fijas';
   }
 
   List<Widget> _contenidoVista(_VistaTareas vista) => switch (vista) {
@@ -819,7 +808,7 @@ class _TareasScreenState extends State<TareasScreen> {
             const _VacioVista(
               icono: Icons.assignment_ind_outlined,
               titulo: 'No tienes tareas por ahora',
-              texto: 'Cuando tomes una tarea de Disponibles, va a aparecer aquí.',
+              texto: 'Cuando tomes una tarea de Disponibles, va a aparecer aquÃ­.',
             )
         else
           for (final m in l)
@@ -878,7 +867,7 @@ class _TareasScreenState extends State<TareasScreen> {
             const _VacioVista(
               icono: Icons.group_off_outlined,
               titulo: 'No hay tareas sin cupos',
-              texto: 'Aquí aparecen las tareas que ya tomaron otras personas.',
+              texto: 'AquÃ­ aparecen las tareas que ya tomaron otras personas.',
             )
         else
           for (final t in l)
@@ -898,8 +887,8 @@ class _TareasScreenState extends State<TareasScreen> {
     final l = _baulReciente.where(_pasaTarea).toList();
     return _armar(
       total: l.length,
-      nota: 'Tareas que vencieron sin terminarse. Al rescatar una tienes el mismo plazo que tenía, contado desde hoy. '
-          'Solo se muestran las de los últimos 3 meses.',
+      nota: 'Tareas que vencieron sin terminarse. Al rescatar una tienes el mismo plazo que tenÃ­a, contado desde hoy. '
+          'Solo se muestran las de los Ãºltimos 3 meses.',
       tarjetas: [
         if (l.isEmpty)
           if (_hayBusquedaOFiltros)
@@ -907,8 +896,8 @@ class _TareasScreenState extends State<TareasScreen> {
           else
             const _VacioVista(
               icono: Icons.inventory_2_outlined,
-              titulo: 'El baúl está vacío',
-              texto: 'Aquí caen las tareas que vencieron sin terminarse, para rescatarlas.',
+              titulo: 'El baÃºl estÃ¡ vacÃ­o',
+              texto: 'AquÃ­ caen las tareas que vencieron sin terminarse, para rescatarlas.',
             )
         else
           for (final t in l)
@@ -944,7 +933,7 @@ class _TareasScreenState extends State<TareasScreen> {
             _VacioVista(
               icono: Icons.repeat_rounded,
               titulo: 'No se pudieron cargar las recurrentes',
-              texto: 'Revisa tu conexión y vuelve a intentarlo.',
+              texto: 'Revisa tu conexiÃ³n y vuelve a intentarlo.',
               accion: ('Reintentar', _reintentarRecurrentes),
             )
           else if (_hayBusquedaOFiltros)
@@ -953,7 +942,7 @@ class _TareasScreenState extends State<TareasScreen> {
             const _VacioVista(
               icono: Icons.repeat_rounded,
               titulo: 'No hay tareas recurrentes',
-              texto: 'Las tareas que se repiten solas todos los meses aparecen aquí.',
+              texto: 'Las tareas que se repiten solas todos los meses aparecen aquÃ­.',
             )
         else
           for (final r in l)
@@ -962,7 +951,7 @@ class _TareasScreenState extends State<TareasScreen> {
               titulo: r.titulo,
               puntos: r.puntos,
               detalle: _detalleRecurrente(r),
-              // La recurrente es la plantilla: todavía no hay personas
+              // La recurrente es la plantilla: todavÃ­a no hay personas
               // asignadas (Victor, 2026-12-09).
               personas: null,
               alTocar: () => _opcionesRecurrente(r),
@@ -984,7 +973,7 @@ class _TareasScreenState extends State<TareasScreen> {
         .toList();
     return _armar(
       total: l.length,
-      nota: _archivadas.isEmpty ? null : 'Solo se muestran las archivadas de los últimos 3 meses.',
+      nota: _archivadas.isEmpty ? null : 'Solo se muestran las archivadas de los Ãºltimos 3 meses.',
       tarjetas: [
         if (l.isEmpty)
           if (_hayBusquedaOFiltros)
@@ -993,13 +982,13 @@ class _TareasScreenState extends State<TareasScreen> {
             const _VacioVista(
               icono: Icons.archive_outlined,
               titulo: 'No hay tareas archivadas',
-              texto: 'Cuando se terminen o archiven tareas, vas a verlas aquí.',
+              texto: 'Cuando se terminen o archiven tareas, vas a verlas aquÃ­.',
             )
         else
           for (final x in l)
             _tarjetaArchivada(x),
-        // La lista completa (con buscador y la opción de borrar) sigue en su
-        // pantalla, como antes con «Ver todas» (Victor, 2026-12-09).
+        // La lista completa (con buscador y la opciÃ³n de borrar) sigue en su
+        // pantalla, como antes con Â«Ver todasÂ» (Victor, 2026-12-09).
         if (_archivadas.isNotEmpty) _verTodasArchivadas(),
       ],
     );
@@ -1025,8 +1014,8 @@ class _TareasScreenState extends State<TareasScreen> {
     ),
   );
 
-  /// Abre la pantalla completa de archivadas (con buscador y la opción de
-  /// borrar) y, al volver, actualiza el contador por si se borró algo
+  /// Abre la pantalla completa de archivadas (con buscador y la opciÃ³n de
+  /// borrar) y, al volver, actualiza el contador por si se borrÃ³ algo
   /// (Victor, 2026-12-09).
   Future<void> _abrirArchivadas() async {
     await SubAjustes.abrir<void>(context, TareasArchivadasScreen(repo: repo));
@@ -1037,8 +1026,8 @@ class _TareasScreenState extends State<TareasScreen> {
     } catch (_) {}
   }
 
-  /// Encabezado de una vista (Victor, 2026-12-09): cuántas hay cuando hay
-  /// búsqueda o filtros, una nota explicativa y las tarjetas.
+  /// Encabezado de una vista (Victor, 2026-12-09): cuÃ¡ntas hay cuando hay
+  /// bÃºsqueda o filtros, una nota explicativa y las tarjetas.
   List<Widget> _armar({required List<Widget> tarjetas, required int total, String? nota}) => [
     if (total > 0 && _hayBusquedaOFiltros) _resumen(total),
     if (nota != null) _nota(nota),
@@ -1066,14 +1055,14 @@ class _TareasScreenState extends State<TareasScreen> {
   Widget _sinResultados({required IconData icono}) => _VacioVista(
     icono: icono,
     titulo: 'No hay tareas que coincidan',
-    texto: 'Prueba con otra búsqueda o quita los filtros.',
+    texto: 'Prueba con otra bÃºsqueda o quita los filtros.',
     accion: (_textoQuitar, _limpiarTodo),
   );
 
-  // ─── Recurrentes: las mismas opciones que su carrusel ──────────────────
+  // â”€â”€â”€ Recurrentes: las mismas opciones que su carrusel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // La vista Recurrentes ahora es una lista de tarjetas (Victor,
-  // 2026-12-09). Las opciones se repiten aquí porque su carrusel vive en
-  // recurrentes_screen.dart, que no se toca en este rediseño.
+  // 2026-12-09). Las opciones se repiten aquÃ­ porque su carrusel vive en
+  // recurrentes_screen.dart, que no se toca en este rediseÃ±o.
 
   Future<void> _opcionesRecurrente(Recurrente r) async {
     final v = await showModalBottomSheet<String>(
@@ -1082,7 +1071,7 @@ class _TareasScreenState extends State<TareasScreen> {
       showDragHandle: true,
       builder: (c) => HojaBase(
         titulo: r.titulo,
-        ayuda: '${r.area} · ${textoPuntos(r.puntos)} · ${r.cupos == 1 ? '1 cupo' : '${r.cupos} cupos'}',
+        ayuda: '${r.area} Â· ${textoPuntos(r.puntos)} Â· ${r.cupos == 1 ? '1 cupo' : '${r.cupos} cupos'}',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1106,7 +1095,7 @@ class _TareasScreenState extends State<TareasScreen> {
             ListTile(
               leading: Icon(Icons.stop_circle_outlined, color: context.pivot.marcaTexto),
               title: Text('Terminar', style: TextStyle(color: context.pivot.marcaTexto)),
-              subtitle: const Text('La tarea se dará por terminada y no volverá a aparecer'),
+              subtitle: const Text('La tarea se darÃ¡ por terminada y no volverÃ¡ a aparecer'),
               onTap: () => Navigator.pop(c, 'terminada'),
             ),
           ],
@@ -1120,8 +1109,8 @@ class _TareasScreenState extends State<TareasScreen> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: const Text('¿Terminar la recurrente?'),
-          content: const Text('Deja de crearse. Si la que está en curso no la tomó nadie, también se quita.'),
+          title: const Text('Â¿Terminar la recurrente?'),
+          content: const Text('Deja de crearse. Si la que estÃ¡ en curso no la tomÃ³ nadie, tambiÃ©n se quita.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
             FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Terminar')),
@@ -1154,7 +1143,7 @@ class _TareasScreenState extends State<TareasScreen> {
   Future<void> _editarRecurrente(Recurrente r) async {
     final titulo = await editarTexto(
       context,
-      titulo: 'Título',
+      titulo: 'TÃ­tulo',
       valor: r.titulo,
       maxLength: maxTituloTarea,
       validar: (v) => v.length < 3 ? 'Escribe al menos 3 caracteres.' : (v.length > maxTituloTarea ? 'Usa hasta $maxTituloTarea caracteres.' : null),
@@ -1164,7 +1153,7 @@ class _TareasScreenState extends State<TareasScreen> {
     if (notas == null || !mounted) return;
     final area = await elegirOpciones(
       context,
-      titulo: 'Áreas',
+      titulo: 'Ãreas',
       ayuda: 'Puedes elegir una o varias.',
       multi: true,
       opciones: [for (final a in AreaTarea.lista) a.nombre],
@@ -1177,7 +1166,7 @@ class _TareasScreenState extends State<TareasScreen> {
       valor: '${r.puntos}',
       teclado: TextInputType.number,
       maxLength: 3,
-      validar: (v) => int.tryParse(v) == null ? 'Escribe un número.' : null,
+      validar: (v) => int.tryParse(v) == null ? 'Escribe un nÃºmero.' : null,
     );
     if (puntos == null || !mounted) return;
     final cupos = await editarTexto(
@@ -1206,7 +1195,7 @@ class _TareasScreenState extends State<TareasScreen> {
       titulo: 'Personas fijas',
       contenido: (set) => [
         Text(
-          'Se asignan solas cada vez que aparece "${r.titulo}". Hasta ${r.cupos == 1 ? '1 persona' : '${r.cupos} personas'} (los cupos). Si alguien se archiva o borra su cuenta, sale de aquí y su cupo queda libre.',
+          'Se asignan solas cada vez que aparece "${r.titulo}". Hasta ${r.cupos == 1 ? '1 persona' : '${r.cupos} personas'} (los cupos). Si alguien se archiva o borra su cuenta, sale de aquÃ­ y su cupo queda libre.',
           style: TextStyle(color: context.pivot.textoSecundario),
         ),
         const SizedBox(height: 8),
@@ -1226,10 +1215,10 @@ class _TareasScreenState extends State<TareasScreen> {
     await _hacerRecurrente(() => repo.fijarPersonas(r, elegidas.toList()), elegidas.isEmpty ? 'Ya no hay personas fijas' : 'Personas fijas guardadas');
   }
 
-  // ─── Selector «Estás viendo» ────────────────────────────────────────────
+  // â”€â”€â”€ Selector Â«EstÃ¡s viendoÂ» â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-  /// La tarjeta «Estás viendo» con la lista de vistas y «Crear tarea» al
-  /// final (Victor, 2026-12-09: reemplaza las pestañas y el FAB).
+  /// La tarjeta Â«EstÃ¡s viendoÂ» con la lista de vistas y Â«Crear tareaÂ» al
+  /// final (Victor, 2026-12-09: reemplaza las pestaÃ±as y el FAB).
   Widget _selectorVista(BuildContext context, List<_OpcionVistaTarea> opciones, _VistaTareas vista) {
     final p = context.pivot;
     final elegida = opciones.firstWhere((o) => o.clave == vista);
@@ -1253,7 +1242,7 @@ class _TareasScreenState extends State<TareasScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'ESTÁS VIENDO',
+                          'ESTÃS VIENDO',
                           style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: p.sobreSuave.withValues(alpha: 0.78)),
                         ),
                         Row(
@@ -1290,8 +1279,8 @@ class _TareasScreenState extends State<TareasScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final o in opciones) _opcionVista(o, elegido: o.clave == vista),
-                  // «Crear tarea» al final del selector, como «Crear nuevo
-                  // equipo» en Liga (Victor, 2026-12-09: antes era un FAB).
+                  // Â«Crear tareaÂ» al final del selector, como Â«Crear nuevo
+                  // equipoÂ» en Liga (Victor, 2026-12-09: antes era un FAB).
                   // Quien no es Pivot propone, igual que antes.
                   BotonCrear(texto: repo.esAdmin ? 'Crear tarea' : 'Proponer tarea', alTocar: _nuevaDesdeSelector),
                 ],
@@ -1303,8 +1292,8 @@ class _TareasScreenState extends State<TareasScreen> {
     );
   }
 
-  /// Una opción del selector, con su ícono, cuántos hay y un check si es la
-  /// que se está viendo (Victor, 2026-12-09).
+  /// Una opciÃ³n del selector, con su Ã­cono, cuÃ¡ntos hay y un check si es la
+  /// que se estÃ¡ viendo (Victor, 2026-12-09).
   Widget _opcionVista(_OpcionVistaTarea o, {required bool elegido}) {
     final p = context.pivot;
     return InkWell(
@@ -1331,15 +1320,15 @@ class _TareasScreenState extends State<TareasScreen> {
     );
   }
 
-  /// Pastilla con cuántos hay en la vista (Victor, 2026-12-09).
+  /// Pastilla con cuÃ¡ntos hay en la vista (Victor, 2026-12-09).
   Widget _pildoraCuenta(String cuenta, PivotPaleta p) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
     decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.chip)),
     child: Text(cuenta, maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.sobreSuave)),
   );
 
-  /// Selector chico y fijo mientras se scrollea, con «Cambiar» para volver
-  /// arriba y abrir la lista (Victor, 2026-12-09: mismo patrón que Liga).
+  /// Selector chico y fijo mientras se scrollea, con Â«CambiarÂ» para volver
+  /// arriba y abrir la lista (Victor, 2026-12-09: mismo patrÃ³n que Liga).
   Widget _selectorChico(PivotPaleta p, _OpcionVistaTarea elegida) => Material(
     color: p.suave,
     elevation: 2,
@@ -1382,15 +1371,15 @@ class _TareasScreenState extends State<TareasScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _alScrollear());
   }
 
-  /// «Crear tarea» desde el selector (Victor, 2026-12-09: reemplaza al FAB).
+  /// Â«Crear tareaÂ» desde el selector (Victor, 2026-12-09: reemplaza al FAB).
   Future<void> _nuevaDesdeSelector() async {
     setState(() => _selectorAbierto = false);
     await _nueva();
   }
 
-  /// Muestra el selector chico cuando la tarjeta «Estás viendo» termina de
-  /// pasar debajo de la barra (Victor, 2026-12-09). Se revisa después del
-  /// frame: durante el scroll la posición todavía es la del frame anterior.
+  /// Muestra el selector chico cuando la tarjeta Â«EstÃ¡s viendoÂ» termina de
+  /// pasar debajo de la barra (Victor, 2026-12-09). Se revisa despuÃ©s del
+  /// frame: durante el scroll la posiciÃ³n todavÃ­a es la del frame anterior.
   void _alScrollear() {
     if (!mounted || _revisionSelectorPendiente) return;
     _revisionSelectorPendiente = true;
@@ -1426,17 +1415,17 @@ class _TareasScreenState extends State<TareasScreen> {
   }
 }
 
-/// Vistas del selector «Estás viendo» (Victor, 2026-12-09): una lista por
-/// vista, sin pestañas y sin «Todas».
+/// Vistas del selector Â«EstÃ¡s viendoÂ» (Victor, 2026-12-09): una lista por
+/// vista, sin pestaÃ±as y sin Â«TodasÂ».
 enum _VistaTareas { disponibles, mias, sugeridas, sinCupos, baul, recurrentes, archivadas }
 
-/// Una opción del selector: la vista, su nombre, su ícono y cuántos hay, ya
-/// formateado («+1000» cuando pasa de mil) (Victor, 2026-12-09).
+/// Una opciÃ³n del selector: la vista, su nombre, su Ã­cono y cuÃ¡ntos hay, ya
+/// formateado (Â«+1000Â» cuando pasa de mil) (Victor, 2026-12-09).
 typedef _OpcionVistaTarea = ({_VistaTareas clave, String titulo, IconData icono, String cuenta});
 
-/// Vista sin contenido (Victor, 2026-12-09): tarjeta con el ícono en recuadro,
-/// como los vacíos del resto de la app. [accion] aparece cuando el vacío es
-/// por la búsqueda o los filtros.
+/// Vista sin contenido (Victor, 2026-12-09): tarjeta con el Ã­cono en recuadro,
+/// como los vacÃ­os del resto de la app. [accion] aparece cuando el vacÃ­o es
+/// por la bÃºsqueda o los filtros.
 class _VacioVista extends StatelessWidget {
   const _VacioVista({required this.icono, required this.titulo, required this.texto, this.accion});
   final IconData icono;
@@ -1471,7 +1460,7 @@ class _VacioVista extends StatelessWidget {
   }
 }
 
-/// Disponibles vacía: invitación a crear (o proponer) una tarea.
+/// Disponibles vacÃ­a: invitaciÃ³n a crear (o proponer) una tarea.
 class _SinTareas extends StatelessWidget {
   const _SinTareas({required this.esPivot, required this.alCrear});
   final bool esPivot;
@@ -1481,23 +1470,23 @@ class _SinTareas extends StatelessWidget {
   Widget build(BuildContext context) => TarjetaCrear(
     icono: Icons.task_alt_rounded,
     titulo: 'No hay tareas disponibles',
-    texto: esPivot ? 'Crea una para que el equipo sume puntos ayudando.' : 'Propón una: un Pivot la revisa y la publica.',
+    texto: esPivot ? 'Crea una para que el equipo sume puntos ayudando.' : 'PropÃ³n una: un Pivot la revisa y la publica.',
     boton: esPivot ? 'Crear una tarea' : 'Proponer una tarea',
     alTocar: alCrear,
   );
 }
 
-/// Fila de una tarea: ícono del área, título, vencimiento o cupos, puntos.
+/// Fila de una tarea: Ã­cono del Ã¡rea, tÃ­tulo, vencimiento o cupos, puntos.
 /// Sigue siendo la fila de la bandeja de Novedades y el Calendario (Victor,
 /// 2026-12-09: la lista de Tareas usa `TarjetaTareaLista`).
 class FilaTarea extends StatelessWidget {
   const FilaTarea({super.key, required this.tarea, this.mia, this.alTocar, this.hero = true, this.alTomar});
   final Tarea tarea;
 
-  /// Botón "Toma esta tarea" en la fila (Victor, 2026-11-22).
+  /// BotÃ³n "Toma esta tarea" en la fila (Victor, 2026-11-22).
   final VoidCallback? alTomar;
 
-  /// Vuela el ícono al detalle. Apagado donde la misma tarea puede repetirse (Sugeridas).
+  /// Vuela el Ã­cono al detalle. Apagado donde la misma tarea puede repetirse (Sugeridas).
   final bool hero;
   final MiTarea? mia;
   final VoidCallback? alTocar;
@@ -1511,13 +1500,13 @@ class FilaTarea extends StatelessWidget {
     final vencida = m != null && !m.enRevision && (m.dias ?? 0) < 0;
     final String detalle;
     if (m != null) {
-      detalle = m.enRevision ? 'En revisión' : (m.notaRechazo.isNotEmpty ? 'Con cambios pedidos · ${textoVence(m.vence)}' : textoVence(m.vence));
+      detalle = m.enRevision ? 'En revisiÃ³n' : (m.notaRechazo.isNotEmpty ? 'Con cambios pedidos Â· ${textoVence(m.vence)}' : textoVence(m.vence));
     } else if (tarea.enBaul) {
-      detalle = 'Venció · se puede rescatar';
+      detalle = 'VenciÃ³ Â· se puede rescatar';
     } else if (tarea.libres == 0) {
-      detalle = 'Sin cupos · ${textoVence(tarea.vence)}';
+      detalle = 'Sin cupos Â· ${textoVence(tarea.vence)}';
     } else {
-      detalle = '${tarea.libres == 1 ? '1 cupo libre' : '${tarea.libres} cupos libres'} · ${textoVence(tarea.vence)}';
+      detalle = '${tarea.libres == 1 ? '1 cupo libre' : '${tarea.libres} cupos libres'} Â· ${textoVence(tarea.vence)}';
     }
     final personas = tarea.personas;
     final areas = tarea.areas;
@@ -1544,7 +1533,7 @@ class FilaTarea extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      // Títulos largos se deslizan en bucle (Victor, QA 2026-11-18).
+                      // TÃ­tulos largos se deslizan en bucle (Victor, QA 2026-11-18).
                       Expanded(
                         child: TextoDeslizante(
                           texto: tarea.titulo,
