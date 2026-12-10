@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../ajustes/componentes.dart';
 import '../core/tema.dart';
-import '../eventos/widgets_comunes.dart' show AvatarPersona;
+import '../eventos/widgets_comunes.dart' show AvatarPersona, TextoDeslizante;
 import 'tareas_modelos.dart';
 
 /// Piezas comunes de las tarjetas de tareas (home, disponibles, recurrentes,
@@ -239,6 +239,124 @@ Future<void> mostrarAreasTarea(BuildContext context, List<String> areas) {
       );
     },
   );
+}
+
+/// Tarjeta uniforme de las listas de Tareas (Victor, 2026-12-09): el mismo
+/// molde que la tarjeta de Tareas archivadas para todas las vistas de «Estás
+/// viendo», sin desplegables y sin título de sección. Arriba las áreas y los
+/// puntos, después el título, el vencimiento o el estado y las personas.
+class TarjetaTareaLista extends StatelessWidget {
+  const TarjetaTareaLista({
+    super.key,
+    required this.areas,
+    required this.titulo,
+    required this.puntos,
+    required this.detalle,
+    this.personas,
+    this.alTocar,
+    this.alTomar,
+    this.vencida = false,
+  });
+
+  final List<String> areas;
+  final String titulo;
+  final int puntos;
+
+  /// Vencimiento, cupos o estado, en la línea de abajo (Victor, 2026-12-09).
+  final String detalle;
+
+  /// Quiénes la tienen. Si es null, la tarjeta no muestra personas
+  /// (recurrentes, que no tienen asignaciones todavía) (Victor, 2026-12-09).
+  final List<PersonaTarea>? personas;
+  final VoidCallback? alTocar;
+
+  /// Botón «Toma esta tarea», solo en Disponibles (Victor, 2026-12-09).
+  final VoidCallback? alTomar;
+
+  /// Vencida: el detalle va en el rojo de la marca, como en «Mis tareas»
+  /// (Victor, 2026-12-09).
+  final bool vencida;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final gente = personas;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: p.tarjeta,
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+          onTap: alTocar,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 6, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    IconosAreas(areas: areas, tamano: 24),
+                    const Spacer(),
+                    PillPuntos(puntos: puntos, completo: true),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: TextoDeslizante(
+                    texto: titulo,
+                    alineacion: TextAlign.start,
+                    estilo: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: p.texto),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          detalle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: vencida ? p.marcaTexto : p.textoSecundario,
+                            fontWeight: vencida ? FontWeight.w700 : FontWeight.normal,
+                          ),
+                        ),
+                      ),
+                      if (gente != null) ...[
+                        const SizedBox(width: 8),
+                        if (gente.isEmpty)
+                          Text('Sin personas', style: TextStyle(fontSize: 13, color: p.textoSecundario))
+                        else
+                          PilaAvatares(personas: gente, siempreAbre: true),
+                      ],
+                    ],
+                  ),
+                ),
+                if (alTomar != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10, right: 8),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FilledButton.tonalIcon(
+                        onPressed: alTomar,
+                        icon: const Icon(Icons.add_task_rounded, size: 18),
+                        label: const Text('Toma esta tarea'),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Indicador de recurrente pausada: ícono dentro de un círculo rojo de la app.

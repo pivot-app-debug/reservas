@@ -22,6 +22,8 @@ class _Ev {
   bool get fue => estado != null;
 }
 
+int? _pct(List<_Ev> l) => l.isEmpty ? null : (l.where((e) => e.fue).length * 100 / l.length).round();
+
 /// Datos de un año (`getEstadisticasPersona`).
 class _Anio {
   _Anio(Map<String, dynamic> r)
@@ -45,14 +47,93 @@ class _Anio {
       if (e.fecha.month == mes) e,
   ];
   num pts(int mes, String k) => (puntos[mes]?[k] as num?) ?? 0;
+  num suma(String k) => puntos.values.fold<num>(0, (s, x) => s + ((x[k] as num?) ?? 0));
+  num sumaMeses(Iterable<int> meses, String k) => meses.fold<num>(0, (s, m) => s + pts(m, k));
+
+  /// `progreso.tiers` del servidor (nombre, orden y logo de cada equipo).
+  List<Map<String, dynamic>> get tiers => [
+    for (final t in (progreso?['tiers'] as List? ?? const []))
+      if (t is Map) t.cast<String, dynamic>(),
+  ];
+
+  Map<String, dynamic>? tierDe(String nombre) {
+    final n = nombre.trim().toLowerCase();
+    for (final t in tiers) {
+      if ('${t['nombre'] ?? ''}'.trim().toLowerCase() == n) return t;
+    }
+    return null;
+  }
+
+  /// Si el equipo de destino está más arriba que el de origen, según el
+  /// orden que ya manda `progreso.tiers`. Null cuando alguno no está.
+  bool? subeDe(String desde, String hasta) {
+    final orden = <String, int>{
+      for (final t in tiers) '${t['nombre'] ?? ''}'.trim().toLowerCase(): (t['orden'] as num?)?.toInt() ?? 0,
+    };
+    final d = orden[desde.trim().toLowerCase()], h = orden[hasta.trim().toLowerCase()];
+    if (d == null || h == null) return null;
+    return h < d;
+  }
+
+  /// Cambios de equipo que manda el servidor (Victor, 2026-12-09): un mes con
+  /// equipo distinto al anterior, como `{fecha, desde, hasta}`. No trae el
+  /// motivo: la app no lo inventa.
+  List<Map<String, dynamic>> get cambiosEquipo {
+    final crudo = progreso?['cambiosEquipo'];
+    if (crudo is! List) return const [];
+    return [
+      for (final c in crudo)
+        if (c is Map && DateTime.tryParse('${c['fecha'] ?? ''}') != null) c.cast<String, dynamic>(),
+    ];
+  }
+
+  /// Solo hay historial cuando el servidor manda una lista (aunque esté vacía).
+  bool get hayHistorialEquipo => progreso?['cambiosEquipo'] is List;
+
+  String? get equipoActual {
+    final c = '${progreso?['categoria'] ?? ''}'.trim();
+    return c.isEmpty ? null : c;
+  }
+}
+
+/// Un equipo con los meses del año en los que estuvo la persona y los números
+/// de esos meses (Victor, 2026-12-09). El servidor manda los puntos por mes y
+/// el historial de equipo por mes; cada mes se suma al equipo en el que estaba.
+class _EquipoAnio {
+  _EquipoAnio({
+    required this.equipo,
+    required this.meses,
+    required this.eventos,
+    required this.asistencia,
+    required this.tareas,
+    required this.total,
+    required this.logo,
+  });
+  final String equipo;
+  final List<int> meses;
+  final List<_Ev> eventos;
+  final num asistencia;
+  final num tareas;
+  final num total;
+  final String? logo;
+
+  int? get pct => _pct(eventos);
+}
+
+/// Una barra del gráfico: etiqueta, valor y si va marcada.
+class _Barra {
+  const _Barra({required this.etiqueta, required this.valor, this.destacada = false, this.alTocar});
+  final String etiqueta;
+  final num? valor;
+  final bool destacada;
+  final VoidCallback? alTocar;
 }
 
 /// Estadísticas de una persona (Victor, 2026-11-13): pantalla propia, desde
 /// Mi perfil ("Mis estadísticas") y desde la ficha de Equipo ("Ver
-/// estadísticas"). Año y mes elegibles, porcentajes siempre en %, lecturas
-/// concretas ("del 1 al 13 de noviembre fuiste a 5 clases…"), gráfico de
-/// asistencia o puntos por mes y la tarjeta de Equipo con lo que
-/// falta, sin regañar.
+/// estadísticas"). El período se elige con pills arriba (meses o años),
+/// varios meses o varios años se comparan en un mismo gráfico y «Mi equipo»
+/// muestra el año cuando el período es un año.
 class EstadisticasScreen extends StatefulWidget {
   const EstadisticasScreen({super.key, required this.repo, required this.username, required this.nombre});
   final EquipoRepo repo;
@@ -70,9 +151,22 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
   static DateTime get _hoy => Fechas.hoy();
   late int _anio = _hoy.year;
   late int _mes = _hoy.month;
+
+  /// Meses elegidos: uno o varios para comparar (Victor, 2026-12-09).
+  late Set<int> _mesesElegidos = {_hoy.month};
+
+  /// Años elegidos: uno o varios para comparar (Victor, 2026-12-09).
+  late Set<int> _aniosElegidos = {_hoy.year};
+
   final Map<int, _Anio> _datos = {};
-  String? _error;
-  bool _verPuntos = false;
+  final Set<int> _cargando = {};
+  final Map<int, String> _errores = {};
+  bool _verTareas = false;
+  bool _verAnio = false;
+
+  /// La pill del mes principal, para dejarla a la vista al entrar o cambiar
+  /// de año (Victor, 2026-12-09).
+  final GlobalKey _claveMes = GlobalKey();
 
   EquipoRepo get repo => widget.repo;
   bool get _yo => widget.username.toLowerCase() == (repo.sesion.nombre ?? '').toLowerCase();
@@ -100,16 +194,11 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
     _cargarPruebas();
   }
 
-  /// Ver el mes elegido o todo el año (Victor, 2026-11-16: reemplaza la
-  /// tarjeta "Todo el año"; en Año se suman las horas patinadas).
-  bool _verAnio = false;
-
-  /// Los otros años se están pidiendo para la comparación año contra año
-  /// (Victor, 2026-12-09).
-  bool _cargandoAnios = false;
-
   Future<void> _cargar(int anio) async {
-    if (_datos.containsKey(anio)) return;
+    if (_datos.containsKey(anio) || _cargando.contains(anio)) return;
+    _cargando.add(anio);
+    _errores.remove(anio);
+    if (mounted) setState(() {});
     try {
       final r = await repo.sesion.api.get('getEstadisticasPersona', {
         'nombreUsuario': widget.username,
@@ -117,54 +206,210 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
         if (repo.esAdmin) 'adminToken': repo.sesion.adminToken,
       });
       if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo cargar.'}');
-      if (mounted) setState(() => _datos[anio] = _Anio(r));
-      // Al entrar en Año hacen falta los demás años (Victor, 2026-12-09).
-      _cargarAniosQueFaltan();
+      if (!mounted) return;
+      setState(() => _datos[anio] = _Anio(r));
+      _mostrarMes();
     } catch (e) {
-      if (mounted) setState(() => _error = e is ApiException ? e.message : 'No se pudo cargar. Revisa tu conexión.');
+      if (mounted) setState(() => _errores[anio] = e is ApiException ? e.message : 'No se pudo cargar. Revisa tu conexión.');
+    } finally {
+      if (mounted) setState(() => _cargando.remove(anio));
     }
   }
 
-  /// Comparar año contra año necesita todos los años, no solo el elegido
-  /// (Victor, 2026-12-09). Se piden una vez y quedan en memoria.
-  Future<void> _cargarAniosQueFaltan() async {
-    if (!mounted || !_verAnio || _cargandoAnios) return;
-    final d = _datos[_anio];
-    if (d == null) return;
-    final faltan = [for (final a in d.anios) if (!_datos.containsKey(a)) a];
-    if (faltan.isEmpty) return;
-    setState(() => _cargandoAnios = true);
-    for (final a in faltan) {
-      await _cargar(a);
+  /// Deja la pill del mes principal a la vista dentro del carrusel (Victor,
+  /// 2026-12-09). Usa solo el scroll horizontal, no el de la pantalla.
+  void _mostrarMes() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final ctx = _claveMes.currentContext;
+      if (ctx == null) return;
+      final box = ctx.findRenderObject();
+      final scrollable = Scrollable.maybeOf(ctx);
+      if (box == null || scrollable == null) return;
+      scrollable.position.ensureVisible(box, alignment: 0.5, duration: Movimiento.largo, curve: Movimiento.curva);
+    });
+  }
+
+  /// Meses del año que ya empezaron (en el año en curso no se muestran los
+  /// que todavía no llegaron).
+  List<int> _mesesDelAnio(int anio) => [
+    for (var m = 1; m <= 12; m++)
+      if (anio != _hoy.year || m <= _hoy.month) m,
+  ];
+
+  /// El equipo de cada mes del año, armado con `progreso.cambiosEquipo`
+  /// (Victor, 2026-12-09). El servidor manda un cambio por mes con equipo
+  /// distinto al anterior: el equipo de los meses sin cambio es el del primer
+  /// cambio que viene después o, si no hay, el del último cambio anterior.
+  List<String?> _equiposPorMes(_Anio d, int anio) {
+    final meses = _mesesDelAnio(anio);
+    final cambios = [...d.cambiosEquipo]..sort((a, b) => '${a['fecha']}'.compareTo('${b['fecha']}'));
+    final primero = DateTime(anio, 1, 1);
+    String? inicial;
+    for (final c in cambios) {
+      final f = DateTime.tryParse('${c['fecha']}');
+      if (f == null || f.isBefore(primero)) continue;
+      final desde = '${c['desde'] ?? ''}'.trim();
+      if (desde.isNotEmpty) inicial = desde;
+      break;
     }
-    if (mounted) setState(() => _cargandoAnios = false);
+    if (inicial == null) {
+      for (final c in cambios) {
+        final f = DateTime.tryParse('${c['fecha']}');
+        if (f == null || !f.isBefore(primero)) continue;
+        final hasta = '${c['hasta'] ?? ''}'.trim();
+        if (hasta.isNotEmpty) inicial = hasta;
+      }
+    }
+    inicial ??= d.equipoActual;
+    final salida = <String?>[for (final _ in meses) inicial];
+    for (final c in cambios) {
+      final f = DateTime.tryParse('${c['fecha']}');
+      if (f == null || f.year != anio) continue;
+      final hasta = '${c['hasta'] ?? ''}'.trim();
+      if (hasta.isEmpty) continue;
+      for (var i = 0; i < meses.length; i++) {
+        if (meses[i] >= f.month) salida[i] = hasta;
+      }
+    }
+    return salida;
+  }
+
+  /// Los equipos en los que estuvo ese año, con sus meses y números (Victor,
+  /// 2026-12-09). Solo esos: no se comparan todos los equipos de la liga.
+  List<_EquipoAnio> _equiposDelAnio(_Anio d, int anio) {
+    final porMes = _equiposPorMes(d, anio);
+    final meses = _mesesDelAnio(anio);
+    final porEquipo = <String, List<int>>{};
+    for (var i = 0; i < meses.length; i++) {
+      final e = porMes[i];
+      if (e == null || e.isEmpty) continue;
+      porEquipo.putIfAbsent(e, () => []).add(meses[i]);
+    }
+    return [
+      for (final e in porEquipo.entries)
+        _EquipoAnio(
+          equipo: e.key,
+          meses: e.value,
+          eventos: [for (final m in e.value) ...d.delMes(m)],
+          asistencia: d.sumaMeses(e.value, 'asistencia'),
+          tareas: d.sumaMeses(e.value, 'tareas'),
+          total: d.sumaMeses(e.value, 'total'),
+          logo: _logoDe(d, e.key),
+        ),
+    ];
+  }
+
+  String? _logoDe(_Anio d, String equipo) {
+    final l = '${d.tierDe(equipo)?['logo'] ?? ''}'.trim();
+    return l.isEmpty ? null : l;
+  }
+
+  /// El equipo del último mes del período es «Mi equipo»; si cambió, el
+  /// gráfico de equipos muestra los demás (Victor, 2026-12-09).
+  _EquipoAnio? _equipoPrincipal(List<_EquipoAnio> equipos) {
+    if (equipos.isEmpty) return null;
+    var mejor = equipos.first;
+    for (final e in equipos) {
+      if (e.meses.last > mejor.meses.last) mejor = e;
+    }
+    return mejor;
   }
 
   /// Mes ↔ año con un solo cambio de estado: el fundido lo hace el
   /// AnimatedSwitcher del cuerpo (Victor, 2026-12-09).
   void _cambiarVista(bool anio) {
     if (anio == _verAnio) return;
-    setState(() => _verAnio = anio);
-    if (anio) _cargarAniosQueFaltan();
+    setState(() {
+      _verAnio = anio;
+      if (anio) {
+        // La comparación de años arranca con el año que se estaba viendo.
+        _aniosElegidos = {_anio};
+      } else {
+        _anio = _aniosElegidos.reduce((a, b) => a > b ? a : b);
+        final maxMes = _anio == _hoy.year ? _hoy.month : 12;
+        if (_mes < 1 || _mes > maxMes) _mes = maxMes;
+        _mesesElegidos = {_mes};
+      }
+    });
+    _cargar(_anio);
+    if (!anio) {
+      _mostrarMes();
+      if (_mes == 1) _cargar(_anio - 1);
+    }
   }
 
-  Future<void> _elegirAnio(int a) async {
+  Future<void> _elegirAnioMes() async {
+    // La lista de años es la misma en cualquier respuesta: sirve aunque el
+    // año que se está viendo todavía no haya cargado (Victor, 2026-12-09).
+    final d = _datos[_anio] ?? _algunAnio;
+    if (d == null || d.anios.length < 2) return;
+    final a = await showModalBottomSheet<int>(
+      context: context,
+      useRootNavigator: true,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text('Elige el año', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            ),
+            for (final x in d.anios)
+              ListTile(
+                title: Text('$x'),
+                trailing: x == _anio ? Icon(Icons.check_rounded, color: c.pivot.marcaTexto) : null,
+                onTap: () => Navigator.of(c).pop(x),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (a == null || !mounted || a == _anio) return;
     setState(() {
       _anio = a;
       _mes = a == _hoy.year ? _hoy.month : 12;
+      _mesesElegidos = {_mes};
     });
     await _cargar(a);
-    // Enero: la comparación con diciembre necesita el año anterior.
-    if (_mes == 1) await _cargar(a - 1);
-    if (_verAnio) _cargarAniosQueFaltan();
+    _mostrarMes();
+    if (_mes == 1) _cargar(a - 1);
   }
 
-  /// Meses elegibles del año (hasta el actual).
-  List<int> get _meses => [for (var m = 1; m <= (_anio == _hoy.year ? _hoy.month : 12); m++) m];
+  /// Un mes se suma o se quita de la comparación (Victor, 2026-12-09).
+  void _alternarMes(int m) {
+    final maxMes = _anio == _hoy.year ? _hoy.month : 12;
+    if (m < 1 || m > maxMes) return;
+    if (_mesesElegidos.contains(m) && _mesesElegidos.length == 1) return;
+    setState(() {
+      if (_mesesElegidos.contains(m)) {
+        _mesesElegidos.remove(m);
+        if (_mes == m) _mes = _mesesElegidos.first;
+      } else {
+        _mesesElegidos.add(m);
+        _mes = m;
+      }
+    });
+    if (_mesesElegidos.length == 1 && _mes == 1) _cargar(_anio - 1);
+    _mostrarMes();
+  }
 
-  static int? _pct(List<_Ev> l) => l.isEmpty ? null : (l.where((e) => e.fue).length * 100 / l.length).round();
-
-  String _mesTxt(int anio, int mes) => Fechas.mes(DateTime(anio, mes));
+  /// Un año se suma o se quita de la comparación (Victor, 2026-12-09).
+  void _alternarAnio(int a) {
+    if (_aniosElegidos.contains(a) && _aniosElegidos.length == 1) return;
+    final agregando = !_aniosElegidos.contains(a);
+    setState(() {
+      if (agregando) {
+        _aniosElegidos.add(a);
+      } else {
+        _aniosElegidos.remove(a);
+        // Si queda uno solo, el cuerpo vuelve a ser el de ese año.
+        if (_aniosElegidos.length == 1) _anio = _aniosElegidos.single;
+      }
+    });
+    if (agregando) _cargar(a);
+  }
 
   /// El mes anterior (puede ser diciembre del año pasado).
   (int, int) _anterior(int anio, int mes) => mes == 1 ? (anio - 1, 12) : (anio, mes - 1);
@@ -176,7 +421,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
     final ahora = _eventosDe(_anio, _mes) ?? const [];
     final (aA, mA) = _anterior(_anio, _mes);
     final antes = _eventosDe(aA, mA);
-    final mes = _mesTxt(_anio, _mes), mesAntes = _mesTxt(aA, mA);
+    final mes = Fechas.mes(DateTime(_anio, _mes)), mesAntes = Fechas.mes(DateTime(aA, mA));
     final esActual = _anio == _hoy.year && _mes == _hoy.month;
     final fue = ahora.where((e) => e.fue).length;
     final tu = _yo ? 'fuiste' : 'fue';
@@ -250,77 +495,34 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
     return out.take(4).toList();
   }
 
-  Future<void> _elegirMes() async {
-    final m = await showModalBottomSheet<int>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (c) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('Ver datos de', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-            ),
-            for (final x in _meses.reversed)
-              ListTile(
-                title: Text(Fechas.mesNombre(DateTime(_anio, x))),
-                trailing: x == _mes ? Icon(Icons.check_rounded, color: c.pivot.marcaTexto) : null,
-                onTap: () => Navigator.of(c).pop(x),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (m == null || !mounted) return;
-    setState(() => _mes = m);
-    if (m == 1) _cargar(_anio - 1);
-  }
-
   @override
   Widget build(BuildContext context) {
     final pal = context.pivot;
     final d = _datos[_anio];
+    final base = d ?? _algunAnio;
     final Widget cuerpo;
-    if (d == null) {
-      cuerpo = _error != null ? Center(key: const ValueKey('e'), child: Text(_error!)) : const Esqueleto(forma: FormaEsqueleto.tarjetas, key: ValueKey('c'));
+    if (base == null) {
+      final error = _errores[_anio];
+      cuerpo = error != null || !_cargando.contains(_anio)
+          ? _errorCarga(error ?? 'No se pudo cargar. Revisa tu conexión.')
+          : const Esqueleto(forma: FormaEsqueleto.tarjetas, key: ValueKey('c'));
     } else {
+      final comparando = _verAnio ? _aniosElegidos.length > 1 : _mesesElegidos.length > 1;
+      final anioUnico = _verAnio && !comparando ? _aniosElegidos.single : null;
+      final contenido = _verAnio
+          ? (comparando ? _comparacionAnios(base) : _contenidoAnio(anioUnico!))
+          : (d == null ? _cartaCargando(_anio) : (comparando ? _comparacionMeses(d) : _mesCaja(d)));
+      final claveContenido = _verAnio ? 'anio-${comparando ? 'varios' : 'uno'}' : 'mes-${comparando ? 'varios' : 'uno'}-$_anio';
+      final extras = <Widget>[
+        if (_verAnio && !comparando && anioUnico != null && _puedeVerEquipo()) _miEquipoAnio(anioUnico),
+        if (!_verAnio && !comparando && _mes == _hoy.month && _anio == _hoy.year && d?.progreso != null)
+          _ProgresoCategoria(progreso: d!.progreso!, yo: _yo, verPrivado: _yo || repo.esAdmin),
+      ];
       cuerpo = ListView(
         key: const ValueKey('l'),
         padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
         children: [
-          if (d.anios.length > 1) ...[
-            // Se desvanece en los bordes y llega al borde de la pantalla (Victor, 2026-12-09).
-            BordesDifuminados(
-              sangria: 16,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    for (final a in d.anios)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(label: Text('$a'), selected: a == _anio, onSelected: (_) => _elegirAnio(a)),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
-          // El bloque de arriba y el gráfico cambian de contenido sin cortar
-          // la lista: el scroll no salta y el fundido es el de Movimiento
-          // (Victor, 2026-12-09).
-          AnimatedSwitcher(
-            duration: Movimiento.medio,
-            switchInCurve: Movimiento.curva,
-            switchOutCurve: Movimiento.curvaSalida,
-            transitionBuilder: Movimiento.fundido,
-            layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
-            child: KeyedSubtree(key: ValueKey('vista-$_verAnio'), child: _verAnio ? _anioCaja(d) : _mesCaja(d)),
-          ),
+          _verAnio ? _filaAnios(base) : _filaMeses(base),
           const SizedBox(height: 12),
           AnimatedSwitcher(
             duration: Movimiento.medio,
@@ -328,12 +530,51 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
             switchOutCurve: Movimiento.curvaSalida,
             transitionBuilder: Movimiento.fundido,
             layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
-            child: KeyedSubtree(key: ValueKey('grafico-$_verAnio'), child: _verAnio ? _comparacionCaja(d) : _graficoCaja(d)),
+            child: KeyedSubtree(key: ValueKey(claveContenido), child: contenido),
           ),
-          if (_anio == _hoy.year && d.progreso != null) ...[
-            const SizedBox(height: 12),
-            _ProgresoCategoria(progreso: d.progreso!, yo: _yo, verPrivado: _yo || repo.esAdmin),
-          ],
+          AnimatedSize(
+            duration: Movimiento.medio,
+            curve: Movimiento.curva,
+            alignment: Alignment.topCenter,
+            child: AnimatedSwitcher(
+              duration: Movimiento.medio,
+              switchInCurve: Movimiento.curva,
+              switchOutCurve: Movimiento.curvaSalida,
+              transitionBuilder: Movimiento.fundido,
+              layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
+              child: comparando || (!_verAnio && d == null)
+                  ? const SizedBox(key: ValueKey('sin-grafico'), width: double.infinity)
+                  : Padding(
+                      key: ValueKey('grafico-${_verAnio ? 'anio' : 'mes'}-$_anio'),
+                      padding: const EdgeInsets.only(top: 12),
+                      child: _verAnio ? _graficoAnio(anioUnico!) : _graficoMeses(d!),
+                    ),
+            ),
+          ),
+          AnimatedSize(
+            duration: Movimiento.medio,
+            curve: Movimiento.curva,
+            alignment: Alignment.topCenter,
+            child: AnimatedSwitcher(
+              duration: Movimiento.medio,
+              switchInCurve: Movimiento.curva,
+              switchOutCurve: Movimiento.curvaSalida,
+              transitionBuilder: Movimiento.fundido,
+              layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
+              child: extras.isEmpty
+                  ? const SizedBox(key: ValueKey('sin-extras'), width: double.infinity)
+                  : Padding(
+                      key: ValueKey('extras-$_verAnio-${comparando ? 'varios' : 'uno'}-${anioUnico ?? _anio}'),
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final (i, e) in extras.indexed) ...[if (i > 0) const SizedBox(height: 12), e],
+                        ],
+                      ),
+                    ),
+            ),
+          ),
           if ((_pruebas ?? const []).isNotEmpty) ...[const SizedBox(height: 12), _pruebasCaja()],
         ],
       );
@@ -379,34 +620,131 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
     );
   }
 
-  Widget _mesCaja(_Anio d) {
+  _Anio? get _algunAnio {
+    for (final d in _datos.values) {
+      return d;
+    }
+    return null;
+  }
+
+  bool _puedeVerEquipo() {
+    if (repo.persona(widget.username)?.personalLiga == true) return false;
+    return true;
+  }
+
+  /// El gráfico del mes o del año según el toggle (Victor, 2026-12-09):
+  /// puntos de asistencia o puntos de tareas, nunca el total mezclado.
+  num? _valorMes(_Anio d, int m) {
+    if (d.puntos[m] == null) return null;
+    return d.pts(m, _verTareas ? 'tareas' : 'asistencia');
+  }
+
+  num? _valorAnio(int anio) {
+    final d = _datos[anio];
+    if (d == null) return null;
+    return d.suma(_verTareas ? 'tareas' : 'asistencia');
+  }
+
+  num _maximo(Iterable<num?> valores) => valores.fold<num>(1, (a, b) => b != null && b > a ? b : a);
+
+  String get _sufijo => '';
+
+  /// El toggle del gráfico: puntos de asistencia y puntos de tareas, sin
+  /// títulos de período (Victor, 2026-12-09).
+  Widget _cabeceraGrafico() => Align(
+    alignment: Alignment.centerRight,
+    child: SegmentedButton<bool>(
+      showSelectedIcon: false,
+      style: const ButtonStyle(visualDensity: VisualDensity.compact),
+      segments: const [
+        ButtonSegment(value: false, label: Text('Asistencia')),
+        ButtonSegment(value: true, label: Text('Tareas')),
+      ],
+      selected: {_verTareas},
+      onSelectionChanged: (s) => setState(() => _verTareas = s.first),
+    ),
+  );
+
+  /// Cards de mes/año con su contenido y su fundido.
+  Widget _contenidoAnio(int anio) {
+    final d = _datos[anio];
+    if (d == null) return _cartaCargando(anio);
+    return _anioCaja(d, anio);
+  }
+
+  // ─── Pills de período ──────────────────────────────────────────────────
+
+  Widget _filaMeses(_Anio d) {
     final pal = context.pivot;
-    final ev = d.delMes(_mes);
-    final pct = _pct(ev);
-    final lecturas = _lecturas();
-    return _Caja(
-      titulo: Row(
+    final maxMes = _anio == _hoy.year ? _hoy.month : 12;
+    final puedeCambiarAnio = d.anios.length > 1;
+    return SizedBox(
+      height: 36,
+      child: Row(
         children: [
-          Material(
-            color: pal.suave,
-            shape: const StadiumBorder(),
-            child: InkWell(
-              customBorder: const StadiumBorder(),
-              onTap: _elegirMes,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AnimatedSwitcher(
-                      duration: Movimiento.corto,
-                      child: Text(
-                        Fechas.mesNombre(DateTime(_anio, _mes)),
-                        key: ValueKey('$_anio-$_mes'),
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: pal.sobreSuave),
-                      ),
+          // El año queda fijo a la izquierda: no se va con el deslizamiento
+          // de los meses (Victor, 2026-12-09).
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Material(
+              color: pal.suave,
+              borderRadius: BorderRadius.circular(PivotRadios.boton),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(PivotRadios.boton),
+                onTap: puedeCambiarAnio ? _elegirAnioMes : null,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Center(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('$_anio', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: pal.sobreSuave)),
+                        if (puedeCambiarAnio) ...[
+                          const SizedBox(width: 2),
+                          Icon(Icons.expand_more_rounded, size: 18, color: pal.sobreSuave),
+                        ],
+                      ],
                     ),
-                    Icon(Icons.expand_more_rounded, size: 20, color: pal.sobreSuave),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: BordesDifuminados(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (var m = 1; m <= 12; m++)
+                      Padding(
+                        key: m == _mes ? _claveMes : null,
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: Opacity(
+                          opacity: m <= maxMes ? 1 : 0.35,
+                          child: Material(
+                            color: _mesesElegidos.contains(m) ? pal.marca : pal.tarjeta,
+                            borderRadius: BorderRadius.circular(PivotRadios.boton),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(PivotRadios.boton),
+                              onTap: m <= maxMes ? () => _alternarMes(m) : null,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 14),
+                                child: Center(
+                                  child: Text(
+                                    Fechas.mes(DateTime(_anio, m)).substring(0, 3),
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: _mesesElegidos.contains(m) ? FontWeight.w700 : FontWeight.w500,
+                                      color: _mesesElegidos.contains(m) ? pal.sobreMarca : pal.texto,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -414,6 +752,60 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _filaAnios(_Anio d) {
+    return SizedBox(
+      height: 36,
+      child: BordesDifuminados(
+        sangria: 16,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              for (final a in d.anios)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: Material(
+                    color: _aniosElegidos.contains(a) ? context.pivot.marca : context.pivot.tarjeta,
+                    borderRadius: BorderRadius.circular(PivotRadios.boton),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(PivotRadios.boton),
+                      onTap: () => _alternarAnio(a),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Center(
+                          child: Text(
+                            '$a',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: _aniosElegidos.contains(a) ? FontWeight.w700 : FontWeight.w500,
+                              color: _aniosElegidos.contains(a) ? context.pivot.sobreMarca : context.pivot.texto,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ─── Contenido de un mes ───────────────────────────────────────────────
+
+  Widget _mesCaja(_Anio d) {
+    final pal = context.pivot;
+    final ev = d.delMes(_mes);
+    final pct = _pct(ev);
+    final fue = ev.where((e) => e.fue).length;
+    final lecturas = _lecturas();
+    return _Caja(
       hijo: AnimatedSize(
         duration: Movimiento.medio,
         curve: Movimiento.curva,
@@ -427,7 +819,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
             children: [
               _fila([
                 _Stat(valor: pct == null ? '—' : '$pct%', etiqueta: 'Asistencia'),
-                _Stat(valor: ev.isEmpty ? '—' : '${ev.where((e) => e.fue).length}/${ev.length}', etiqueta: 'Clases'),
+                _Stat(valor: ev.isEmpty ? '—' : '$fue/${ev.length}', etiqueta: 'Clases'),
               ]),
               const SizedBox(height: 10),
               _fila([
@@ -449,15 +841,13 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
                       children: [
                         Icon(icono, size: 18, color: pal.marcaTexto),
                         const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(texto, style: TextStyle(fontSize: 14, height: 1.3, color: pal.texto)),
-                        ),
+                        Expanded(child: Text(texto, style: TextStyle(fontSize: 14, height: 1.3, color: pal.texto))),
                       ],
                     ),
                   ),
               ],
               // Un cambio de equipo en el mes que se está viendo (Victor, 2026-12-09).
-              ..._cambiosEquipo(d, periodo: Fechas.mes(DateTime(_anio, _mes)), mes: _mes),
+              ..._listaCambios(d, anio: _anio, meses: {_mes}, periodo: Fechas.mes(DateTime(_anio, _mes))),
             ],
           ),
         ),
@@ -465,55 +855,508 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
     );
   }
 
-  Widget _graficoCaja(_Anio d) {
+  /// Comparación de los meses elegidos: los mismos números y el gráfico
+  /// comparativo en una sola tarjeta (Victor, 2026-12-09).
+  Widget _comparacionMeses(_Anio d) {
     final pal = context.pivot;
-    final meses = _meses;
+    final meses = _mesesElegidos.toList()..sort();
+    final ev = [for (final m in meses) ...d.delMes(m)];
+    final pct = _pct(ev);
+    final fue = ev.where((e) => e.fue).length;
+    final barras = [
+      for (final m in meses)
+        _Barra(
+          etiqueta: Fechas.mes(DateTime(_anio, m)).substring(0, 3).toUpperCase(),
+          valor: _valorMes(d, m),
+          destacada: true,
+          alTocar: meses.length > 1 ? () => _alternarMes(m) : null,
+        ),
+    ];
     return _Caja(
-      titulo: Row(
-        children: [
-          Expanded(
-            child: Text(
-              'Por mes en $_anio',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: pal.texto),
-            ),
-          ),
-          SegmentedButton<bool>(
-            showSelectedIcon: false,
-            style: const ButtonStyle(visualDensity: VisualDensity.compact),
-            segments: const [
-              ButtonSegment(value: false, label: Text('Asistencia')),
-              ButtonSegment(value: true, label: Text('Puntos')),
+      titulo: _cabeceraGrafico(),
+      hijo: AnimatedSize(
+        duration: Movimiento.medio,
+        curve: Movimiento.curva,
+        alignment: Alignment.topCenter,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _fila([
+              _Stat(valor: pct == null ? '—' : '$pct%', etiqueta: 'Asistencia'),
+              _Stat(valor: ev.isEmpty ? '—' : '$fue/${ev.length}', etiqueta: 'Clases'),
+              _Stat(valor: numero(d.sumaMeses(meses, 'total')), etiqueta: 'Puntos en total'),
+            ]),
+            const SizedBox(height: 14),
+            _Barras(barras: barras, maximo: _maximo(barras.map((b) => b.valor)), sufijo: _sufijo),
+            const SizedBox(height: 6),
+            for (final (i, m) in meses.indexed) ...[
+              if (i > 0) Divider(height: 18, color: pal.fondo),
+              _filaMes(d, m),
             ],
-            selected: {_verPuntos},
-            onSelectionChanged: (s) => setState(() => _verPuntos = s.first),
-          ),
-        ],
-      ),
-      hijo: Builder(
-        builder: (context) {
-          final valores = <num?>[for (final m in meses) _verPuntos ? (d.puntos[m] == null ? null : d.pts(m, 'total')) : _pct(d.delMes(m))];
-          final maximo = _verPuntos ? valores.fold<num>(1, (a, b) => b != null && b > a ? b : a) : 100;
-          return _Barras(
-            meses: [for (final m in meses) DateTime(_anio, m)],
-            valores: valores,
-            maximo: maximo,
-            sufijo: _verPuntos ? '' : '%',
-            elegido: DateTime(_anio, _mes),
-            alElegir: (m) => setState(() => (_mes = m.month, _verAnio = false)),
-          );
-        },
+            ..._listaCambios(d, anio: _anio, meses: meses.toSet(), periodo: 'los meses elegidos', mostrarVacio: false),
+          ],
+        ),
       ),
     );
   }
+
+  Widget _filaMes(_Anio d, int m) {
+    final pal = context.pivot;
+    final ev = d.delMes(m);
+    final pct = _pct(ev);
+    final fue = ev.where((e) => e.fue).length;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 84,
+            child: Text(
+              Fechas.mesNombre(DateTime(_anio, m)),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: pal.texto),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              ev.isEmpty ? 'Sin clases' : '$fue de ${ev.length} clases',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12.5, color: pal.textoSecundario),
+            ),
+          ),
+          Text(pct == null ? '—' : '$pct%', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: pal.texto)),
+          const SizedBox(width: 10),
+          SizedBox(
+            width: 64,
+            child: Text(
+              '${numero(d.pts(m, 'total'))} pts',
+              textAlign: TextAlign.right,
+              style: TextStyle(fontSize: 12.5, color: pal.textoSecundario),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Contenido de un año ───────────────────────────────────────────────
+
+  Widget _anioCaja(_Anio d, int anio) {
+    final pal = context.pivot;
+    final fue = d.eventos.where((e) => e.fue).length;
+    final pct = _pct(d.eventos);
+    final p = repo.persona(widget.username);
+    return _Caja(
+      hijo: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _fila([
+            _Stat(valor: pct == null ? '—' : '$pct%', etiqueta: 'Asistencia'),
+            _Stat(valor: d.eventos.isEmpty ? '—' : '$fue/${d.eventos.length}', etiqueta: 'Clases'),
+            if (anio == _hoy.year && p != null) _Stat(valor: numero(p.horasAnio), etiqueta: 'Horas patinadas'),
+          ]),
+          const SizedBox(height: 10),
+          _fila([
+            _Stat(valor: numero(d.suma('asistencia')), etiqueta: 'Puntos por asistencia'),
+            _Stat(valor: numero(d.suma('tareas')), etiqueta: 'Puntos por tareas'),
+            _Stat(valor: numero(d.suma('racha')), etiqueta: 'Puntos por racha'),
+          ]),
+          if (d.eventos.isEmpty && d.puntos.isEmpty) ...[
+            const SizedBox(height: 12),
+            Text('No hay clases ni puntos registrados en $anio.', style: TextStyle(fontSize: 13, color: pal.textoSecundario)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Comparación de los años elegidos: el gráfico y, debajo, los datos
+  /// completos de cada año (asistencia, puntos y equipos) (Victor, 2026-12-09).
+  Widget _comparacionAnios(_Anio d) {
+    final pal = context.pivot;
+    final anios = _aniosElegidos.toList()..sort();
+    final barras = [
+      for (final a in anios)
+        _Barra(
+          etiqueta: '$a',
+          valor: _valorAnio(a),
+          destacada: true,
+          alTocar: anios.length > 1 ? () => _alternarAnio(a) : null,
+        ),
+    ];
+    return _Caja(
+      titulo: _cabeceraGrafico(),
+      hijo: AnimatedSize(
+        duration: Movimiento.medio,
+        curve: Movimiento.curva,
+        alignment: Alignment.topCenter,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Barras(barras: barras, maximo: _maximo(barras.map((b) => b.valor)), sufijo: _sufijo),
+            const SizedBox(height: 6),
+            for (final (i, a) in anios.indexed) ...[
+              if (i > 0) Divider(height: 20, color: pal.fondo),
+              _filaAnio(a),
+            ],
+            ..._listaCambios(d, anios: anios.toSet(), periodo: 'los años elegidos'),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _filaAnio(int anio) {
+    final pal = context.pivot;
+    final d = _datos[anio];
+    if (d == null) {
+      final error = _errores[anio];
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            SizedBox(width: 46, child: Text('$anio', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: pal.texto))),
+            const SizedBox(width: 8),
+            if (error == null) ...[
+              const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+              const SizedBox(width: 8),
+              Text('Cargando…', style: TextStyle(fontSize: 13, color: pal.textoSecundario)),
+            ] else ...[
+              Expanded(child: Text(error, style: TextStyle(fontSize: 12.5, color: pal.textoSecundario))),
+              TextButton(onPressed: () => _cargar(anio), child: const Text('Reintentar')),
+            ],
+          ],
+        ),
+      );
+    }
+    final pct = _pct(d.eventos);
+    final fue = d.eventos.where((e) => e.fue).length;
+    final equipos = _equiposDelAnio(d, anio);
+    final nombres = !d.hayHistorialEquipo
+        ? 'Sin historial'
+        : equipos.isEmpty
+        ? 'Sin equipo'
+        : [for (final e in equipos) '${e.equipo} (${e.meses.length} ${e.meses.length == 1 ? 'mes' : 'meses'})'].join(' · ');
+    final puntos =
+        '${numero(d.suma('asistencia'))} de asistencia · ${numero(d.suma('tareas'))} de tareas · '
+        '${numero(d.suma('racha'))} de racha · ${numero(d.suma('total'))} en total';
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              SizedBox(width: 46, child: Text('$anio', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: pal.texto))),
+              Expanded(
+                child: Text(
+                  d.eventos.isEmpty ? 'Sin clases' : '$fue de ${d.eventos.length} clases',
+                  style: TextStyle(fontSize: 13, color: pal.textoSecundario),
+                ),
+              ),
+              Text(pct == null ? '—' : '$pct%', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: pal.marcaTexto)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text('Puntos: $puntos', style: TextStyle(fontSize: 12.5, height: 1.3, color: pal.textoSecundario)),
+          const SizedBox(height: 2),
+          Text('Equipos: $nombres', style: TextStyle(fontSize: 12.5, height: 1.3, color: pal.textoSecundario)),
+        ],
+      ),
+    );
+  }
+
+  /// El gráfico del período: los meses del año, los meses elegidos o los
+  /// años elegidos, según el caso (Victor, 2026-12-09).
+  Widget _graficoMeses(_Anio d) {
+    final barras = [
+      for (final m in _mesesDelAnio(_anio))
+        _Barra(
+          etiqueta: Fechas.mes(DateTime(_anio, m)).substring(0, 3).toUpperCase(),
+          valor: _valorMes(d, m),
+          destacada: _mesesElegidos.contains(m),
+          alTocar: () => _alternarMes(m),
+        ),
+    ];
+    return _Caja(
+      titulo: _cabeceraGrafico(),
+      hijo: _Barras(barras: barras, maximo: _maximo(barras.map((b) => b.valor)), sufijo: _sufijo),
+    );
+  }
+
+  Widget _graficoAnio(int anio) {
+    final d = _datos[anio];
+    if (d == null) return const SizedBox.shrink();
+    final barras = [
+      for (final m in _mesesDelAnio(anio))
+        _Barra(
+          etiqueta: Fechas.mes(DateTime(anio, m)).substring(0, 3).toUpperCase(),
+          valor: _valorMes(d, m),
+          destacada: true,
+          alTocar: () {
+            setState(() {
+              _verAnio = false;
+              _mes = m;
+              _mesesElegidos = {m};
+            });
+            _mostrarMes();
+          },
+        ),
+    ];
+    return _Caja(
+      titulo: _cabeceraGrafico(),
+      hijo: _Barras(barras: barras, maximo: _maximo(barras.map((b) => b.valor)), sufijo: _sufijo),
+    );
+  }
+
+  // ─── Mi equipo con año ─────────────────────────────────────────────────
+
+  /// «Mi equipo» cuando el período es un año (Victor, 2026-12-09): la
+  /// asistencia y los puntos del equipo en el que terminó el año, si estuvo
+  /// todos los meses o cambió, el gráfico de los equipos de ese año y los
+  /// cambios con su fecha. El motivo no viene del servidor: no se inventa.
+  Widget _miEquipoAnio(int anio) {
+    final pal = context.pivot;
+    final titulo = Row(
+      children: [
+        Icon(Icons.workspace_premium_outlined, size: 20, color: pal.marcaTexto),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            _yo ? 'Mi equipo' : 'Su equipo',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: pal.texto),
+          ),
+        ),
+      ],
+    );
+    final d = _datos[anio];
+    if (d == null) {
+      return _Caja(titulo: titulo, hijo: _cargandoLinea());
+    }
+    if (!d.hayHistorialEquipo) {
+      return _Caja(
+        titulo: titulo,
+        hijo: Text(
+          'El historial de equipo todavía no está disponible.',
+          style: TextStyle(fontSize: 13, height: 1.3, color: pal.textoSecundario),
+        ),
+      );
+    }
+    final equipos = _equiposDelAnio(d, anio);
+    final equipo = _equipoPrincipal(equipos);
+    if (equipo == null) {
+      return _Caja(
+        titulo: titulo,
+        hijo: Text('No hay datos de equipo para $anio.', style: TextStyle(fontSize: 13, height: 1.3, color: pal.textoSecundario)),
+      );
+    }
+    final considerados = _mesesDelAnio(anio);
+    final todos = equipos.length == 1;
+    final nombres = [for (final e in equipos) e.equipo];
+    final hasta = Fechas.mes(DateTime(anio, considerados.last));
+    final String textoMeses;
+    if (todos) {
+      textoMeses = anio == _hoy.year
+          ? 'Sí: estuvo en ${equipo.equipo} de enero a $hasta.'
+          : 'Sí: estuvo todo $anio en ${equipo.equipo}.';
+    } else {
+      textoMeses = anio == _hoy.year
+          ? 'No: en lo que va de $anio estuvo en ${_unir(nombres)}.'
+          : 'No: en $anio estuvo en ${_unir(nombres)}.';
+    }
+    final barras = [
+      for (final e in equipos)
+        _Barra(
+          etiqueta: e.equipo,
+          valor: _verTareas ? e.tareas : e.asistencia,
+          destacada: e.equipo == equipo.equipo,
+        ),
+    ];
+    return _Caja(
+      logo: equipo.logo,
+      titulo: titulo,
+      hijo: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '${equipo.equipo} · $anio',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: pal.textoSecundario),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Asistencia y puntos de los meses en ${equipo.equipo}.',
+            style: TextStyle(fontSize: 12.5, height: 1.3, color: pal.textoSecundario),
+          ),
+          const SizedBox(height: 12),
+          _fila([
+            _Stat(valor: equipo.pct == null ? '—' : '${equipo.pct}%', etiqueta: 'Asistencia'),
+            _Stat(valor: '${equipo.meses.length}/${considerados.length}', etiqueta: 'Meses en el equipo'),
+            _Stat(valor: numero(equipo.total), etiqueta: 'Puntos en el año'),
+          ]),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(todos ? Icons.check_circle_outline_rounded : Icons.swap_horiz_rounded, size: 18, color: pal.marcaTexto),
+              const SizedBox(width: 8),
+              Expanded(child: Text(textoMeses, style: TextStyle(fontSize: 13.5, height: 1.3, color: pal.texto))),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text('EQUIPOS DEL AÑO', style: PivotEstilos.tituloSeccion(pal)),
+          const SizedBox(height: 4),
+          _Barras(barras: barras, maximo: _maximo(barras.map((b) => b.valor)), sufijo: _sufijo),
+          ..._listaCambios(d, anio: anio, periodo: '$anio', mostrarVacio: false),
+        ],
+      ),
+    );
+  }
+
+  Widget _cargandoLinea() => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 18),
+    child: Center(
+      child: SizedBox(
+        width: 20,
+        height: 20,
+        child: CircularProgressIndicator(strokeWidth: 2, color: context.pivot.marcaTexto),
+      ),
+    ),
+  );
+
+  // ─── Cambios de equipo ─────────────────────────────────────────────────
+
+  /// Los cambios de equipo del período, con su fecha (Victor, 2026-12-09).
+  /// El servidor manda `{fecha, desde, hasta}`; si alguna vez trae `motivo`,
+  /// se muestra; si no, se avisa que no está disponible, sin inventarlo.
+  List<Widget> _listaCambios(
+    _Anio d, {
+    int? anio,
+    Set<int>? meses,
+    Set<int>? anios,
+    required String periodo,
+    bool mostrarVacio = true,
+  }) {
+    final pal = context.pivot;
+    final hayCampo = d.hayHistorialEquipo;
+    if (!hayCampo && !repo.esAdmin) return const [];
+    final cambios = <Map<String, dynamic>>[];
+    for (final c in d.cambiosEquipo) {
+      final f = DateTime.tryParse('${c['fecha']}');
+      if (f == null) continue;
+      if (anio != null && f.year != anio) continue;
+      if (anios != null && !anios.contains(f.year)) continue;
+      if (meses != null && meses.isNotEmpty && !meses.contains(f.month)) continue;
+      cambios.add(c);
+    }
+    cambios.sort((a, b) => '${a['fecha']}'.compareTo('${b['fecha']}'));
+    if (!hayCampo) {
+      return [
+        const SizedBox(height: 14),
+        Text('CAMBIOS DE EQUIPO', style: PivotEstilos.tituloSeccion(pal)),
+        const SizedBox(height: 6),
+        _nota('El historial de cambios de equipo todavía no está disponible.'),
+      ];
+    }
+    if (cambios.isEmpty) {
+      if (!mostrarVacio) return const [];
+      return [
+        const SizedBox(height: 14),
+        Text('CAMBIOS DE EQUIPO', style: PivotEstilos.tituloSeccion(pal)),
+        const SizedBox(height: 6),
+        Text('Sin cambios de equipo en $periodo.', style: TextStyle(fontSize: 13, color: pal.textoSecundario)),
+      ];
+    }
+    var conMotivo = false;
+    final filas = <Widget>[];
+    for (final c in cambios) {
+      final motivo = '${c['motivo'] ?? ''}'.trim();
+      if (motivo.isNotEmpty) conMotivo = true;
+      final fecha = DateTime.tryParse('${c['fecha']}')!;
+      filas.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(_iconoCambio(d, c), size: 18, color: pal.marcaTexto),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_textoCambio(d, c), style: TextStyle(fontWeight: FontWeight.w700, color: pal.texto)),
+                    Text(Fechas.corta(fecha), style: TextStyle(fontSize: 12.5, color: pal.textoSecundario)),
+                    if (motivo.isNotEmpty)
+                      Text('Motivo: $motivo', style: TextStyle(fontSize: 12.5, height: 1.3, color: pal.textoSecundario)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return [
+      const SizedBox(height: 14),
+      Text('CAMBIOS DE EQUIPO', style: PivotEstilos.tituloSeccion(pal)),
+      const SizedBox(height: 6),
+      ...filas,
+      if (!conMotivo) _nota('El motivo no está disponible.'),
+    ];
+  }
+
+  Widget _nota(String texto) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(Icons.info_outline_rounded, size: 16, color: context.pivot.textoSecundario),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(texto, style: TextStyle(fontSize: 12.5, height: 1.3, color: context.pivot.textoSecundario)),
+      ),
+    ],
+  );
+
+  IconData _iconoCambio(_Anio d, Map<String, dynamic> c) {
+    final desde = '${c['desde'] ?? ''}'.trim();
+    final hasta = '${c['hasta'] ?? ''}'.trim();
+    if (desde.isEmpty || hasta.isEmpty) return Icons.swap_horiz_rounded;
+    final sube = d.subeDe(desde, hasta);
+    return sube == true ? Icons.trending_up_rounded : sube == false ? Icons.trending_down_rounded : Icons.swap_horiz_rounded;
+  }
+
+  String _textoCambio(_Anio d, Map<String, dynamic> c) {
+    final desde = '${c['desde'] ?? ''}'.trim();
+    final hasta = '${c['hasta'] ?? ''}'.trim();
+    if (desde.isEmpty && hasta.isEmpty) return 'Cambió de equipo';
+    if (desde.isEmpty) return 'Entró a $hasta';
+    if (hasta.isEmpty) return 'Salió de $desde';
+    final sube = d.subeDe(desde, hasta);
+    if (sube == true) return 'Subió de $desde a $hasta';
+    if (sube == false) return 'Bajó de $desde a $hasta';
+    return 'Pasó de $desde a $hasta';
+  }
+
+  /// "A, B y C" (sin repetir).
+  String _unir(List<String> l) {
+    final v = <String>[];
+    for (final x in l) {
+      if (x.isNotEmpty && !v.contains(x)) v.add(x);
+    }
+    if (v.isEmpty) return '';
+    if (v.length == 1) return v.first;
+    return '${v.sublist(0, v.length - 1).join(', ')} y ${v.last}';
+  }
+
+  // ─── Piezas ─────────────────────────────────────────────────────────────
 
   Widget _pruebasCaja() {
     final pal = context.pivot;
     String n(num v) => v == v.roundToDouble() ? '${v.toInt()}' : v.toStringAsFixed(1);
     return _Caja(
-      titulo: Text(
-        'Pruebas',
-        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: pal.texto),
-      ),
+      titulo: Text('Pruebas', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: pal.texto)),
       hijo: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -542,234 +1385,44 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
     );
   }
 
-  Widget _anioCaja(_Anio d) {
+  Widget _errorCarga(String texto) {
     final pal = context.pivot;
-    final fue = d.eventos.where((e) => e.fue).length;
-    final pct = _pct(d.eventos);
-    final p = repo.persona(widget.username);
-    num suma(String k) => d.puntos.values.fold<num>(0, (s, x) => s + ((x[k] as num?) ?? 0));
-    final hijos = <Widget>[
-      _fila([
-        _Stat(valor: pct == null ? '—' : '$pct%', etiqueta: 'Asistencia'),
-        _Stat(valor: d.eventos.isEmpty ? '—' : '$fue/${d.eventos.length}', etiqueta: 'Clases'),
-        if (_anio == _hoy.year && p != null) _Stat(valor: numero(p.horasAnio), etiqueta: 'Horas patinadas'),
-      ]),
-      const SizedBox(height: 10),
-      _fila([
-        _Stat(valor: numero(suma('asistencia')), etiqueta: 'Puntos por asistencia'),
-        _Stat(valor: numero(suma('tareas')), etiqueta: 'Puntos por tareas'),
-        _Stat(valor: numero(suma('racha')), etiqueta: 'Puntos por racha'),
-      ]),
-    ];
-
-    // Comparación año contra año: vive en su propia tarjeta debajo, para que en
-    // Año se vean los totales de cada año y la diferencia con el anterior
-    // (Victor, 2026-12-09).
-    hijos.addAll(_cambiosEquipo(d, periodo: '$_anio'));
-
-    return _Caja(
-      titulo: Text(
-        'Todo $_anio',
-        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: pal.texto),
-      ),
-      hijo: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: hijos,
-      ),
-    );
-  }
-
-  /// Comparación año contra año (Victor, 2026-12-09): cada año con su total y,
-  /// debajo, la diferencia con el anterior. Reemplaza a los meses del año en la
-  /// vista Año. Con un solo año de datos se sigue mostrando el gráfico mensual.
-  Widget _comparacionCaja(_Anio d) {
-    final pal = context.pivot;
-    final anios = [...d.anios]..sort();
-    if (anios.length < 2) return _graficoCaja(d);
-    final filas = <Widget>[];
-    int? anterior;
-    for (final (i, a) in anios.indexed) {
-      final da = _datos[a];
-      final pct = da == null ? null : _pct(da.eventos);
-      final fue = da == null ? 0 : da.eventos.where((e) => e.fue).length;
-      final total = da?.eventos.length ?? 0;
-      final pts = da == null ? 0 : da.puntos.values.fold<num>(0, (s, x) => s + ((x['total'] as num?) ?? 0));
-      final esActual = a == _anio;
-      if (i > 0) filas.add(Divider(height: 1, color: pal.fondo));
-      filas.add(
-        InkWell(
-          onTap: () => _elegirAnio(a),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 46,
-                  child: Text(
-                    '$a',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: esActual ? pal.marcaTexto : pal.texto),
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    da == null
-                        ? (_cargandoAnios ? 'Cargando…' : 'Sin datos')
-                        : '$fue de $total clases · ${numero(pts)} pts',
-                    style: TextStyle(fontSize: 13.5, color: pal.textoSecundario),
-                  ),
-                ),
-                Text(
-                  pct == null ? '—' : '$pct%',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: esActual ? pal.marcaTexto : pal.texto),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-      // La diferencia solo tiene sentido con el año de al lado.
-      if (anterior != null && a - anterior == 1 && da != null && _datos[anterior] != null) {
-        filas.add(_lineaAnio(antes: _datos[anterior]!, despues: da, anioAntes: anterior));
-      }
-      anterior = a;
-    }
-    return _Caja(
-      titulo: Text(
-        'Comparación por año',
-        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: pal.texto),
-      ),
-      hijo: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ...filas,
-          if (_cargandoAnios)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: LinearProgressIndicator(minHeight: 3, color: pal.marca, backgroundColor: pal.fondo),
-            ),
-        ],
-      ),
-    );
-  }
-
-  /// «8 % más de asistencia y 4 clases menos que en 2025» (Victor, 2026-12-09).
-  Widget _lineaAnio({required _Anio antes, required _Anio despues, required int anioAntes}) {
-    final pal = context.pivot;
-    final p1 = _pct(despues.eventos), p0 = _pct(antes.eventos);
-    final c1 = despues.eventos.where((e) => e.fue).length, c0 = antes.eventos.where((e) => e.fue).length;
-    final partes = <String>[];
-    bool? sube;
-    if (p1 != null && p0 != null && p1 != p0) {
-      sube = p1 > p0;
-      partes.add('${(p1 - p0).abs()} % ${sube ? 'más' : 'menos'} de asistencia');
-    }
-    if (c1 != c0) {
-      final n = (c1 - c0).abs();
-      sube ??= c1 > c0;
-      partes.add('$n ${n == 1 ? 'clase' : 'clases'} ${c1 > c0 ? 'más' : 'menos'}');
-    }
-    final s = sube ?? true;
-    final texto = partes.isEmpty ? 'Igual que en $anioAntes.' : '${partes.join(' y ')} que en $anioAntes.';
-    return Padding(
-      padding: const EdgeInsets.only(left: 46, bottom: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            partes.isEmpty ? Icons.remove_rounded : (s ? Icons.trending_up_rounded : Icons.trending_down_rounded),
-            size: 16,
-            color: partes.isNotEmpty && s ? pal.marcaTexto : pal.textoSecundario,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(texto, style: TextStyle(fontSize: 12.5, height: 1.3, color: pal.textoSecundario)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Cambios de equipo del período que se está viendo (mes o año) (Victor,
-  /// 2026-12-09).
-  ///
-  /// Contrato esperado del servidor en `getEstadisticasPersona`, dentro de
-  /// `progreso`: `cambiosEquipo: [{fecha: 'aaaa-mm-dd', desde: 'equipo',
-  /// hasta: 'equipo'}]`, armado desde `historial_tier` (username, mes,
-  /// tier_nombre). Hoy ese campo no llega: la tarjeta queda armada para cuando
-  /// llegue y, mientras tanto, solo un Pivot ve que todavía no está.
-  List<Widget> _cambiosEquipo(_Anio d, {required String periodo, int? mes}) {
-    final pal = context.pivot;
-    final crudo = d.progreso?['cambiosEquipo'];
-    // Solo se da por bueno un historial de verdad: una lista. Si el campo no
-    // llega (o llega nulo), no se afirma que no hubo cambios (Victor, 2026-12-09).
-    final hayCampo = crudo is List;
-    final cambios = <Map<String, dynamic>>[
-      if (crudo is List)
-        for (final c in crudo)
-          if (c is Map && _enPeriodo('${c['fecha'] ?? ''}', mes)) c.cast<String, dynamic>(),
-    ];
-    if (!hayCampo && !repo.esAdmin) return const [];
-    return [
-      const SizedBox(height: 14),
-      Text('Cambios de equipo', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: pal.texto)),
-      const SizedBox(height: 6),
-      if (!hayCampo)
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return Center(
+      key: const ValueKey('e'),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.info_outline_rounded, size: 16, color: pal.textoSecundario),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'El historial de cambios de equipo todavía no está disponible.',
-                style: TextStyle(fontSize: 12.5, height: 1.3, color: pal.textoSecundario),
-              ),
-            ),
+            Icon(Icons.cloud_off_rounded, size: 36, color: pal.textoSecundario),
+            const SizedBox(height: 12),
+            Text(texto, textAlign: TextAlign.center, style: TextStyle(color: pal.textoSecundario)),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: () => _cargar(_anio), child: const Text('Reintentar')),
           ],
-        )
-      else if (cambios.isEmpty)
-        Text('Sin cambios de equipo en $periodo.', style: TextStyle(fontSize: 13, color: pal.textoSecundario))
-      else
-        for (final c in cambios)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.swap_horiz_rounded, size: 16, color: pal.marcaTexto),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(_textoCambio(c), style: TextStyle(fontWeight: FontWeight.w700, color: pal.texto)),
-                      if (_fechaCambio(c) != null)
-                        Text(Fechas.corta(_fechaCambio(c)!), style: TextStyle(fontSize: 12.5, color: pal.textoSecundario)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+        ),
+      ),
+    );
+  }
+
+  Widget _cartaCargando(int anio) {
+    final pal = context.pivot;
+    final error = _errores[anio];
+    if (error == null) {
+      return _Caja(hijo: _cargandoLinea());
+    }
+    return _Caja(
+      hijo: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(error, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: pal.textoSecundario)),
+          const SizedBox(height: 12),
+          Center(
+            child: FilledButton(onPressed: () => _cargar(anio), child: const Text('Reintentar')),
           ),
-    ];
-  }
-
-  /// Un cambio de equipo desde `historial_tier`, sin inventar nada si falta.
-  String _textoCambio(Map<String, dynamic> c) {
-    final desde = '${c['desde'] ?? ''}'.trim();
-    final hasta = '${c['hasta'] ?? ''}'.trim();
-    if (desde.isEmpty && hasta.isEmpty) return 'Cambió de equipo';
-    if (desde.isEmpty) return 'Entró a $hasta';
-    if (hasta.isEmpty) return 'Salió de $desde';
-    return 'De $desde a $hasta';
-  }
-
-  DateTime? _fechaCambio(Map<String, dynamic> c) => DateTime.tryParse('${c['fecha'] ?? ''}');
-
-  bool _enPeriodo(String fecha, int? mes) {
-    final f = DateTime.tryParse(fecha);
-    if (f == null) return mes == null;
-    return f.year == _anio && (mes == null || f.month == mes);
+        ],
+      ),
+    );
   }
 
   Widget _fila(List<Widget> tarjetas) => IntrinsicHeight(
@@ -952,10 +1605,10 @@ class _Avance extends StatelessWidget {
           const SizedBox(height: 4),
           TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: v),
-            duration: const Duration(milliseconds: 500),
+            duration: Movimiento.largo,
             curve: Movimiento.curva,
             builder: (context, x, _) => ClipRRect(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(PivotRadios.chip),
               child: LinearProgressIndicator(value: x, minHeight: 8, backgroundColor: pal.fondo, color: pal.marca),
             ),
           ),
@@ -965,58 +1618,73 @@ class _Avance extends StatelessWidget {
   }
 }
 
-/// Barras por mes; tocar una elige ese mes arriba.
+/// Barras comparativas (Victor, 2026-12-09): sirven para los meses del año,
+/// los meses o años elegidos y los equipos del año. Tocar una barra la
+/// elige o la quita, según lo que diga quien la usa.
 class _Barras extends StatelessWidget {
-  const _Barras({required this.meses, required this.valores, required this.maximo, required this.sufijo, required this.elegido, required this.alElegir});
-  final List<DateTime> meses;
-  final List<num?> valores;
+  const _Barras({required this.barras, required this.maximo, required this.sufijo});
+  final List<_Barra> barras;
   final num maximo;
   final String sufijo;
-  final DateTime elegido;
-  final void Function(DateTime) alElegir;
 
   @override
   Widget build(BuildContext context) {
     final pal = context.pivot;
     const alto = 110.0;
+    final ancho = barras.length > 6 ? 14.0 : barras.length > 3 ? 22.0 : 34.0;
     return SizedBox(
-      height: alto + 44,
+      height: alto + 48,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          for (final (i, m) in meses.indexed)
+          for (final b in barras)
             Expanded(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => alElegir(m),
+                onTap: b.alTocar,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     FittedBox(
+                      fit: BoxFit.scaleDown,
                       child: Text(
-                        valores[i] == null ? '' : '${numero(valores[i]!)}$sufijo',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: m == elegido ? pal.marcaTexto : pal.textoSecundario),
+                        b.valor == null ? '' : '${numero(b.valor!)}$sufijo',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: b.destacada ? pal.marcaTexto : pal.textoSecundario,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 4),
                     TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0, end: maximo <= 0 ? 0 : ((valores[i] ?? 0) / maximo).clamp(0.0, 1.0).toDouble()),
-                      duration: const Duration(milliseconds: 500),
+                      tween: Tween(begin: 0, end: maximo <= 0 ? 0 : ((b.valor ?? 0) / maximo).clamp(0.0, 1.0).toDouble()),
+                      duration: Movimiento.largo,
                       curve: Movimiento.curva,
                       builder: (context, v, _) => AnimatedContainer(
                         duration: Movimiento.corto,
-                        width: meses.length > 6 ? 14 : 22,
+                        width: ancho,
                         height: 4 + (alto - 4) * v,
-                        decoration: BoxDecoration(color: m == elegido ? pal.marca : pal.suave, borderRadius: BorderRadius.circular(6)),
+                        decoration: BoxDecoration(
+                          color: b.destacada ? pal.marca : pal.suave,
+                          borderRadius: BorderRadius.circular(PivotRadios.chip),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(
-                      Fechas.mes(m).substring(0, meses.length > 6 ? 1 : 3).toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: m == elegido ? FontWeight.w800 : FontWeight.w500,
-                        color: m == elegido ? pal.texto : pal.textoSecundario,
+                    SizedBox(
+                      height: 18,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          b.etiqueta,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: b.destacada ? FontWeight.w800 : FontWeight.w500,
+                            color: b.destacada ? pal.texto : pal.textoSecundario,
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -1068,8 +1736,8 @@ class _Stat extends StatelessWidget {
 }
 
 class _Caja extends StatelessWidget {
-  const _Caja({required this.titulo, required this.hijo, this.logo});
-  final Widget titulo;
+  const _Caja({required this.hijo, this.titulo, this.logo});
+  final Widget? titulo;
   final Widget hijo;
   final String? logo;
 
@@ -1083,7 +1751,10 @@ class _Caja extends StatelessWidget {
         url: logo,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [titulo, const SizedBox(height: 12), hijo]),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [if (titulo != null) ...[titulo!, const SizedBox(height: 12)], hijo],
+          ),
         ),
       ),
     );

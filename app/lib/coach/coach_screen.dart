@@ -1679,12 +1679,29 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
     ];
   }
 
+  /// Nombre lindo de un logro guardado como clave (Victor, 2026-12-09):
+  /// `nivel` para un nivel completo y `nivel|grupo` para un grupo completo.
+  String _tituloLogro(String clave) {
+    final partes = clave.split('|');
+    final nivel = NivelesCoach.lista.where((n) => n.clave == partes.first).firstOrNull;
+    final nombreNivel = nivel?.nombre ?? partes.first;
+    if (partes.length > 1) return 'Grupo completo: ${partes[1]}';
+    return 'Nivel completo: $nombreNivel';
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
     final d = _d;
     final habs = [for (final h in (d?['habilidades'] as List? ?? const [])) Map<String, dynamic>.from(h as Map)];
     final logros = {for (final x in (d?['logros'] as List? ?? const [])) '${(x as Map)['clave']}': '${x['fecha'] ?? ''}'};
+    // Logros completados: solo se muestra el último y, si hay más, un botón
+    // para verlos todos (Victor, 2026-12-09).
+    final entradasLogro = [
+      for (final e in logros.entries) (clave: e.key, titulo: _tituloLogro(e.key), fecha: e.value),
+    ]..sort((a, b) => b.fecha.compareTo(a.fecha));
+    final ultimoLogro = entradasLogro.isEmpty ? null : entradasLogro.first.clave;
+    final logrosVisibles = {for (final e in logros.entries) if (e.key == ultimoLogro) e.key: e.value};
     final notas = [for (final n in (d?['notas'] as List? ?? const [])) Map<String, dynamic>.from(n as Map)];
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -1746,7 +1763,7 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                   // un logro y sus habilidades se pliegan; también cada grupo completo.
                   for (final n in NivelesCoach.lista)
                     if (habs.any((h) => '${h['tipo'] ?? NivelesCoach.primero}' == n.clave))
-                      if (logros.containsKey(n.clave))
+                      if (logros.containsKey(n.clave) && n.clave == ultimoLogro)
                         _LogroNivel(
                           titulo: n.nombre,
                           fecha: logros[n.clave]!,
@@ -1754,8 +1771,10 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                           alAbrir: () => _alternar(n.clave),
                           hijos: _filasNivel(context, habs, n.clave),
                         )
+                      // Nivel ya completo que no es el último: se ve en «Ver todos».
+                      else if (logros.containsKey(n.clave)) const SizedBox.shrink()
                       // Nivel en curso: solo sus grupos ya completos, como logros.
-                      else if (logros.keys.any((k) => k.startsWith('${n.clave}|'))) ...[
+                      else if (logrosVisibles.keys.any((k) => k.startsWith('${n.clave}|'))) ...[
                         const SizedBox(height: 20),
                         Text(
                           n.nombre,
@@ -1765,8 +1784,19 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                           '${habs.where((h) => '${h['tipo'] ?? NivelesCoach.primero}' == n.clave && h['nivel'] == 'logrado').length} de ${habs.where((h) => '${h['tipo'] ?? NivelesCoach.primero}' == n.clave).length} logradas · ${n.textoRegla}',
                           style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
                         ),
-                        ..._filasNivel(context, habs, n.clave, logros),
+                        ..._filasNivel(context, habs, n.clave, logrosVisibles),
                       ],
+                  // Todos los logros, en una subsección (Victor, 2026-12-09):
+                  // arriba solo queda el último para no llenar la vista.
+                  if (entradasLogro.length > 1)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: OutlinedButton.icon(
+                        onPressed: () => SubAjustes.abrir<void>(context, _TodosLosLogros(entradas: entradasLogro)),
+                        icon: const Icon(Icons.emoji_events_outlined),
+                        label: Text('Ver todos los logros (${entradasLogro.length})'),
+                      ),
+                    ),
                   _ProgresoFicha(d: d, puedeEditar: _puedeEditar, alMarca: (pr) => _nuevaMarca(pr)),
                   // Resultados de cursos (Victor, 2026-12-06).
                   CursosDePersona(sesion: s, username: widget.username),
@@ -3887,5 +3917,44 @@ class _HistorialNotas extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Todos los logros completados, en una subsección (Victor, 2026-12-09): en
+/// Resumen queda solo el último para no llenar la vista.
+class _TodosLosLogros extends StatelessWidget {
+  const _TodosLosLogros({required this.entradas});
+  final List<({String clave, String titulo, String fecha})> entradas;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Scaffold(
+      appBar: barraCoach('Logros completados'),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32),
+        children: [
+          for (final e in entradas)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Material(
+                color: p.tarjeta,
+                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  leading: Icon(Icons.emoji_events_rounded, color: p.marcaTexto),
+                  title: Text(e.titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text(_fechaTexto(e.fecha), style: TextStyle(color: p.textoSecundario)),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static String _fechaTexto(String iso) {
+    final d = DateTime.tryParse(iso.substring(0, iso.length < 10 ? iso.length : 10));
+    return d == null ? iso : Fechas.corta(d);
   }
 }
