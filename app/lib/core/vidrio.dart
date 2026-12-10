@@ -51,27 +51,20 @@ class _VidrioState extends State<Vidrio> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     // Todas las barras iguales (Victor, 2026-11-13 arriba y 2026-11-14
-    // abajo): el desenfoque con el fondo translúcido, más el acabado glossy
-    // (Victor, 2026-12-09: un brillo de blanco muy suave de arriba hacia abajo
-    // y una línea de luz de 1 px en el borde superior).
+    // abajo): el desenfoque con el fondo translúcido. Sin brillo ni línea:
+    // como estaban antes, el acabado glossy quedó solo en la franja que
+    // desvanece el contenido contra la barra (Victor, 2026-12-09).
     final vidrio = widget.abajo || _obs == null || _debajo;
     // El desenfoque está siempre debajo y encima se desvanece el color de
     // la página (Victor, 2026-11-16: al cruzar dos capas a medias, por un
     // instante el contenido se veía nítido sobre la barra). Así lo que pasa
-    // por detrás siempre queda desenfocado. El brillo va debajo de ese
-    // desvanecido (se ve cuando el vidrio está activo) y la línea de luz de
-    // 1 px va arriba de todo, siempre visible (Victor, 2026-12-09).
+    // por detrás siempre queda desenfocado.
     return ClipRect(
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: PivotVidrio.desenfoque, sigmaY: PivotVidrio.desenfoque, tileMode: TileMode.mirror),
         child: Stack(
           children: [
             Positioned.fill(child: IgnorePointer(child: ColoredBox(color: PivotVidrio.plano(p)))),
-            // Brillo glossy: blanco de alfa muy baja arriba, transparente abajo
-            // (Victor, 2026-12-09).
-            const Positioned.fill(
-              child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: PivotVidrio.brillo))),
-            ),
             Positioned.fill(
               child: IgnorePointer(
                 child: TweenAnimationBuilder<double>(
@@ -82,15 +75,6 @@ class _VidrioState extends State<Vidrio> {
               ),
             ),
             widget.child,
-            // Línea de luz del borde superior (Victor, 2026-12-09).
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: IgnorePointer(
-                child: SizedBox(height: 1, child: ColoredBox(color: PivotVidrio.luz(p))),
-              ),
-            ),
           ],
         ),
       ),
