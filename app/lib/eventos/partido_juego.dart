@@ -12,6 +12,7 @@ import '../sesion/sesion.dart';
 import 'modelos.dart' show Evento;
 import 'widgets_comunes.dart' show AvatarPersona;
 import '../core/vidrio.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Partidos, parte 2: coaching (Victor, 2026-11-28; solo roller derby). Para
 /// el equipo técnico y el Bench, varias personas a la vez: Antes (estrategia y
@@ -649,11 +650,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
         trailing: const Icon(Icons.swap_horiz_rounded),
         onTap: () async {
           var sel = [...elegidos];
-          final ok = await showModalBottomSheet<bool>(
-            context: context,
-            showDragHandle: true,
-            isScrollControlled: true,
-            builder: (ctx) => StatefulBuilder(
+          final ok = await abrirHoja<bool>(context, builder: (ctx) => StatefulBuilder(
               builder: (ctx, set) => SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -740,11 +737,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
         if (!jam.enPista.contains(x.username)) x,
     ];
     String? quien;
-    final codigo = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (ctx) => StatefulBuilder(
+    final codigo = await abrirHoja<String>(context, builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),

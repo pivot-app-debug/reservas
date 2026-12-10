@@ -232,11 +232,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
     if (h == null || !mounted) return null;
     var lugar = '${base?['lugar'] ?? _lugarHabitual}';
     if (widget.lugares.length > 1) {
-      final l = await showModalBottomSheet<String>(
-        useRootNavigator: true,
-        context: context,
-        showDragHandle: true,
-        builder: (c) => SafeArea(
+      final l = await abrirHoja<String>(context, builder: (c) => SafeArea(
           child: ListView(
             shrinkWrap: true,
             children: [

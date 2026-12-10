@@ -8,6 +8,7 @@ import '../equipo/equipo_modelos.dart' show Integrante;
 import '../equipo/equipo_repo.dart';
 import '../sesion/sesion.dart';
 import 'niveles_coach.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Piezas de Mi progreso (Victor, 2026-12-05, mockup de la tanda 2): la curva
 /// de los últimos meses, por qué avanzas lento y cada grupo con lo que falta.
@@ -180,10 +181,7 @@ class PorQueAvanzas extends StatelessWidget {
       return;
     }
     var elegido = coaches.length == 1 ? coaches.first : null;
-    elegido ??= await showModalBottomSheet<Integrante>(
-      context: context,
-      showDragHandle: true,
-      builder: (h) => SafeArea(
+    elegido ??= await abrirHoja<Integrante>(context, builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

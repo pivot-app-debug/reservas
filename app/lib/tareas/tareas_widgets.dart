@@ -4,6 +4,7 @@ import '../ajustes/componentes.dart';
 import '../core/tema.dart';
 import '../eventos/widgets_comunes.dart' show AvatarPersona, TextoDeslizante;
 import 'tareas_modelos.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Piezas comunes de las tarjetas de tareas (home, disponibles, recurrentes,
 /// archivadas y carrusel): avatares, íconos de áreas y pill de puntos.
@@ -164,11 +165,7 @@ class IconosAreas extends StatelessWidget {
 
 /// Ventana con todas las personas de una tarea (y su estado, si lo hay).
 Future<void> mostrarPersonasTarea(BuildContext context, List<PersonaTarea> personas) {
-  return showModalBottomSheet<void>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    builder: (c) {
+  return abrirHoja<void>(context, builder: (c) {
       final p = c.pivot;
       return HojaBase(
         titulo: personas.length == 1 ? '1 persona' : '${personas.length} personas',
@@ -207,11 +204,7 @@ Future<void> mostrarPersonasTarea(BuildContext context, List<PersonaTarea> perso
 
 /// Ventana con todas las áreas de una tarea.
 Future<void> mostrarAreasTarea(BuildContext context, List<String> areas) {
-  return showModalBottomSheet<void>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    builder: (c) {
+  return abrirHoja<void>(context, builder: (c) {
       final p = c.pivot;
       return HojaBase(
         titulo: areas.length == 1 ? '1 área' : '${areas.length} áreas',

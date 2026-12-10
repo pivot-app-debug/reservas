@@ -22,6 +22,7 @@ import 'social_repo.dart';
 import 'social_vista.dart' show estadosSociales, versionSocial;
 import '../../core/movimiento.dart';
 import '../../core/vidrio.dart';
+import '../../core/hoja_vidrio.dart';
 
 /// Piezas del evento Social que comparten la cuenta del equipo (detalle del
 /// evento) y lx invitadx +1 sin cuenta (InvitadoSocialScreen).
@@ -325,11 +326,7 @@ Future<void> preguntarParticipacion(BuildContext context, SocialRepo repo, Estad
   final robado = e.modulo('regaloRobado') && e.inscripcionAbierta && (fase == null || fase == 'pila');
   if (!e.asiste || e.respondioParticipa || (!amigo && !robado)) return;
   var siAmigo = e.participaAmigo, siRobado = e.participaRobado;
-  await showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (h) => StatefulBuilder(
+  await abrirHoja<void>(context, builder: (h) => StatefulBuilder(
       builder: (h, set) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
@@ -1525,10 +1522,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
       fab: admin
           ? FloatingActionButton.extended(
               onPressed: () async {
-                final op = await showModalBottomSheet<String>(
-                  context: context,
-                  showDragHandle: true,
-                  builder: (h) => SafeArea(
+                final op = await abrirHoja<String>(context, builder: (h) => SafeArea(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -2379,10 +2373,7 @@ class ACargoTarjeta extends StatelessWidget {
                 await launchUrl(Uri.parse(grupos.first.$2), mode: LaunchMode.externalApplication);
                 return;
               }
-              final url = await showModalBottomSheet<String>(
-                context: context,
-                showDragHandle: true,
-                builder: (h) => SafeArea(
+              final url = await abrirHoja<String>(context, builder: (h) => SafeArea(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [

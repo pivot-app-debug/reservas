@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../sesion/sesion.dart';
 import 'tema.dart';
+import 'hoja_vidrio.dart';
 
 /// Un grupo de datos del perfil que falta completar.
 class DatoPendiente {
@@ -72,12 +73,7 @@ class DatosPendientes {
     final hasta = prefs.getInt(_prefPosponer) ?? 0;
     if (DateTime.now().millisecondsSinceEpoch < hasta || !context.mounted) return;
     _mostradoEnSesion = true;
-    final r = await showModalBottomSheet<String>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (_) => _HojaDatos(faltan: faltan),
+    final r = await abrirHoja<String>(context, builder: (_) => _HojaDatos(faltan: faltan),
     );
     if (r != null && r != 'posponer') abrir(r);
     if (r == 'posponer') {

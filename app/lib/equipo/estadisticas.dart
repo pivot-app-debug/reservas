@@ -13,6 +13,7 @@ import 'equipo_repo.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Un evento con asistencia tomada y cómo le fue a la persona.
 class _Ev {
@@ -344,11 +345,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
     // año que se está viendo todavía no haya cargado (Victor, 2026-12-09).
     final d = _datos[_anio] ?? _algunAnio;
     if (d == null || d.anios.length < 2) return;
-    final a = await showModalBottomSheet<int>(
-      context: context,
-      useRootNavigator: true,
-      showDragHandle: true,
-      builder: (c) => SafeArea(
+    final a = await abrirHoja<int>(context, builder: (c) => SafeArea(
         child: ListView(
           shrinkWrap: true,
           children: [

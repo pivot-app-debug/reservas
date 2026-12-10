@@ -6,6 +6,7 @@ import '../core/tema.dart';
 import 'eventos_repo.dart';
 import 'modelos.dart';
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Rectificaciones (Victor, 2026-11-12): en un evento pasado con la lista
 /// tomada, "¿Es correcto?" deja pedir a los Pivots que corrijan tu
@@ -37,11 +38,7 @@ class BotonRectificacion extends StatelessWidget {
       EstadoReal.tarde => 'Tarde',
       null => 'Sin registrar',
     };
-    final elegido = await showModalBottomSheet<String>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (hoja) => SafeArea(
+    final elegido = await abrirHoja<String>(context, builder: (hoja) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -81,11 +78,7 @@ class BotonRectificacion extends StatelessWidget {
   void _info(BuildContext context, Map<String, dynamic> r) {
     final pendiente = r['decision'] == 'Pendiente';
     final dias = (r['diasQuedan'] as num?)?.toInt() ?? 0;
-    showModalBottomSheet<void>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (hoja) {
+    abrirHoja<void>(context, builder: (hoja) {
         final p = hoja.pivot;
         return SafeArea(
           child: Padding(

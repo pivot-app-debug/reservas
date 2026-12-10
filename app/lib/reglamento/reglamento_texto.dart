@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/tema.dart';
 import 'reglamento_datos.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Texto del reglamento (markdown sencillo del documento): párrafos, negrita,
 /// cursiva, listas, tablas y enlaces. Los términos del glosario quedan
@@ -237,11 +238,7 @@ class _TextoReglaState extends State<TextoRegla> {
 
 /// Definición de un término del glosario en una hoja abajo.
 Future<void> verTermino(BuildContext context, Termino g, void Function(String) alAbrir) {
-  return showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (ctx) {
+  return abrirHoja<void>(context, builder: (ctx) {
       final p = ctx.pivot;
       return SafeArea(
         child: ConstrainedBox(

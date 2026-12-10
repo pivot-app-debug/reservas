@@ -27,6 +27,7 @@ import 'mi_progreso_hero.dart';
 import 'niveles_coach.dart';
 import '../core/desplegable.dart';
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Entreno en la barra de abajo (Victor, 2026-11-26; rediseño del
 /// 2026-11-27, mockups A y B): Mi progreso manda, arriba y grande; después
@@ -160,10 +161,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
 
   /// Curso nuevo o el detalle de uno, sin pasar por la lista de Cursos.
   Future<void> _opcionesCurso(Map<String, dynamic> c) async {
-    final op = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (h) => SafeArea(
+    final op = await abrirHoja<String>(context, builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

@@ -1063,11 +1063,7 @@ class _TareasScreenState extends State<TareasScreen> {
   // recurrentes_screen.dart, que no se toca en este rediseÃ±o.
 
   Future<void> _opcionesRecurrente(Recurrente r) async {
-    final v = await showModalBottomSheet<String>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (c) => HojaBase(
+    final v = await abrirHoja<String>(context, builder: (c) => HojaBase(
         titulo: r.titulo,
         ayuda: '${r.area} Â· ${textoPuntos(r.puntos)} Â· ${r.cupos == 1 ? '1 cupo' : '${r.cupos} cupos'}',
         child: Column(

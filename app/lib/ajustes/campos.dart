@@ -10,6 +10,7 @@ import '../core/tema.dart';
 import '../equipo/equipo_repo.dart';
 import '../sesion/sesion.dart';
 import 'componentes.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Pantallas de datos propios de Ajustes. Cada fila abre una hoja y guarda
 /// ese campo solo (`actualizarDatosPersona`); la fila se actualiza al toque.
@@ -88,12 +89,7 @@ Future<void> editarTelefono(BuildContext context, Sesion s, String campoPrefijo,
 /// Lista de todos los países con buscador (nombre, siglas o prefijo); el
 /// del equipo primero.
 Future<Pais?> elegirPais(BuildContext context, {required String paisEquipo, Pais? actual, String titulo = 'País', bool conPrefijo = false}) {
-  return showModalBottomSheet<Pais>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (_) => _HojaPais(paisEquipo: paisEquipo, actual: actual, titulo: titulo, conPrefijo: conPrefijo),
+  return abrirHoja<Pais>(context, builder: (_) => _HojaPais(paisEquipo: paisEquipo, actual: actual, titulo: titulo, conPrefijo: conPrefijo),
   );
 }
 

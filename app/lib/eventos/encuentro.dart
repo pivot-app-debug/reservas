@@ -17,6 +17,7 @@ import 'modelos.dart' show Evento;
 import 'widgets_comunes.dart' show Etiqueta;
 import '../core/movimiento.dart';
 import '../core/vidrio.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Encuentros, parte 3 (Victor, 2026-11-28; solo roller derby): lo que
 /// organiza la liga en un evento «Partido» o «Torneo». Lo gestionan los
@@ -929,10 +930,8 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
     if (!mounted) return;
     final ligas = [for (final x in ((err?['ligas'] as List?) ?? const [])) (x as Map).cast<String, dynamic>()];
     final ya = {for (final i in d.invitaciones) '${i['liga_invitada']}'};
-    final elegida = await showModalBottomSheet<Map<String, dynamic>>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
+    final elegida = await abrirHoja<Map<String, dynamic>>(
+      context,
       builder: (c) => SafeArea(
         child: SizedBox(
           height: MediaQuery.sizeOf(c).height * 0.6,

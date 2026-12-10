@@ -5,6 +5,7 @@ import '../core/config_liga.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'componentes.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Funciones que cada liga activa o desactiva (Victor, 2026-11-19): Finanzas
 /// y Coach salieron de la barra de abajo y viven en Ajustes → Herramientas de
@@ -52,11 +53,7 @@ class GrupoHerramientasLiga extends StatelessWidget {
   static bool visible(Sesion s) => (s.esAdmin && s.adminToken != null) || s.tieneArea('finanzas');
 
   Future<void> _activar(BuildContext context, String clave, String nombre, String que) async {
-    final ok = await showModalBottomSheet<bool>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (h) => SafeArea(
+    final ok = await abrirHoja<bool>(context, builder: (h) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Column(

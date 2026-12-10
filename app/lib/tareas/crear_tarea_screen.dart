@@ -12,6 +12,7 @@ import 'tareas_modelos.dart';
 import 'tareas_repo.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 enum ModoTarea { crear, editar, duplicar, proponer }
 
@@ -510,11 +511,7 @@ class _CrearTareaScreenState extends State<CrearTareaScreen> {
   Future<void> _otroVencimiento() async {
     var semanas = _venceEnDias >= 7 && _venceEnDias % 7 == 0;
     var n = semanas ? _venceEnDias ~/ 7 : _venceEnDias;
-    final ok = await showModalBottomSheet<bool>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (hoja) => StatefulBuilder(
+    final ok = await abrirHoja<bool>(context, builder: (hoja) => StatefulBuilder(
         builder: (hoja, refrescar) {
           final maximo = semanas ? 52 : 365;
           return SafeArea(
@@ -569,11 +566,7 @@ class _CrearTareaScreenState extends State<CrearTareaScreen> {
   Future<void> _otraFrecuencia() async {
     var n = _cadaN;
     var u = _unidad;
-    final ok = await showModalBottomSheet<bool>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (hoja) => StatefulBuilder(
+    final ok = await abrirHoja<bool>(context, builder: (hoja) => StatefulBuilder(
         builder: (hoja, refrescar) => SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -836,11 +829,8 @@ class _ListaPersonasState extends State<_ListaPersonas> {
 /// Hoja para asignar personas a una tarea existente (admins).
 Future<Set<String>?> elegirPersonas(BuildContext context, {required TareasRepo repo, required Set<String> iniciales, required int maximo}) {
   final elegidas = {...iniciales};
-  return showModalBottomSheet<Set<String>>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
+  return abrirHoja<Set<String>>(
+    context,
     builder: (c) => SizedBox(
       height: MediaQuery.of(c).size.height * 0.8,
       child: StatefulBuilder(

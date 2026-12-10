@@ -19,6 +19,7 @@ import 'reservas_repo.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 enum _Paso { elegir, pago }
 
@@ -231,11 +232,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
 
   /// Transferencia o billetera: sin la foto del pago no se crea la suscripción.
   Future<void> _pedirFoto(MedioPago m) async {
-    final si = await showModalBottomSheet<bool>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (h) => SafeArea(
+    final si = await abrirHoja<bool>(context, builder: (h) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Column(
@@ -450,12 +447,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
     }
     final usa = Map<String, String>.of(_r.equipoEsta ?? mio);
     var guardar = false;
-    final ok = await showModalBottomSheet<bool>(
-      useRootNavigator: true,
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (h) => StatefulBuilder(
+    final ok = await abrirHoja<bool>(context, builder: (h) => StatefulBuilder(
         builder: (h, set) => SafeArea(
           child: ListView(
             shrinkWrap: true,
@@ -664,11 +656,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
   /// Sin patines de tu talla esa fecha: elegir otra talla libre (web:
   /// `abrirSheetTallaNuevaReserva()`).
   Future<String?> _elegirTalla(FechaClase c) {
-    return showModalBottomSheet<String>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (context) => FutureBuilder<List<String>>(
+    return abrirHoja<String>(context, builder: (context) => FutureBuilder<List<String>>(
         future: _r.tallasLibres(c.id),
         builder: (context, s) {
           final p = context.pivot;
@@ -1187,11 +1175,7 @@ class _ReservaExitoScreenState extends State<ReservaExitoScreen> with WidgetsBin
 
   Future<void> _preguntarAlVolver() async {
     _preguntando = true;
-    final si = await showModalBottomSheet<bool>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (h) => SafeArea(
+    final si = await abrirHoja<bool>(context, builder: (h) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Column(

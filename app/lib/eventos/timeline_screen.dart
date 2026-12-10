@@ -2114,11 +2114,7 @@ class _TarjetaDescanso extends StatelessWidget {
   final EventosRepo repo;
 
   Future<void> _acciones(BuildContext context) async {
-    final accion = await showModalBottomSheet<String>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (c) => SafeArea(
+    final accion = await abrirHoja<String>(context, builder: (c) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

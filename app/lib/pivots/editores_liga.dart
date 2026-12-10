@@ -14,6 +14,7 @@ import '../core/moneda.dart';
 import '../core/monedas_mundo.dart';
 import '../core/movimiento.dart';
 import '../core/vidrio.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Editores de los ajustes de la liga, compartidos por Mi Liga, Reglas,
 /// Cobros y los ajustes de cada equipo (Victor, 2026-11-14).
@@ -80,12 +81,7 @@ Future<void> elegirZonaLiga(BuildContext context, ConfigLiga c) async {
 }
 
 Future<void> elegirLiga(BuildContext context, ConfigLiga c, String titulo, Map<String, String> opciones, String actual, String clave, {String? ayuda}) async {
-  final v = await showModalBottomSheet<String>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (h) => SafeArea(
+  final v = await abrirHoja<String>(context, builder: (h) => SafeArea(
       child: ListView(
         shrinkWrap: true,
         children: [
@@ -139,11 +135,7 @@ Future<void> precioLiga(BuildContext context, ConfigLiga c, String titulo, num? 
 
 Future<void> numeroLiga(BuildContext context, ConfigLiga c, String titulo, String clave, int actual, int min, int max, String etiqueta) async {
   var v = actual;
-  final ok = await showModalBottomSheet<bool>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    builder: (h) => StatefulBuilder(
+  final ok = await abrirHoja<bool>(context, builder: (h) => StatefulBuilder(
       builder: (h, set) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -175,12 +167,7 @@ Future<void> numeroLiga(BuildContext context, ConfigLiga c, String titulo, Strin
 /// Repaso antes de guardar una regla (Victor, 2026-12-04; claude/reglas-en-tarjetas.md):
 /// qué cambia (en frases, sin flechas) y qué pasa de inmediato. true = guardar.
 Future<bool> repasarCambio(BuildContext context, {required List<String> cambia, required String efecto}) async {
-  final ok = await showModalBottomSheet<bool>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (h) {
+  final ok = await abrirHoja<bool>(context, builder: (h) {
       final p = h.pivot;
       Widget bloque(String t, List<String> l) => Container(
         margin: const EdgeInsets.only(bottom: 10),

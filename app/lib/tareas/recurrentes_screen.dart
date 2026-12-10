@@ -9,6 +9,7 @@ import '../eventos/widgets_comunes.dart' show TextoDeslizante, AvatarPersona;
 import '../equipo/equipo_repo.dart';
 import '../pivots/editores_liga.dart' show abrirSubseccion;
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Tareas recurrentes (Pivots) como tarjetas que se deslizan de lado dentro
 /// de Tareas (Victor, 2026-11-13: no como subsección). Tocar una la edita,
@@ -35,11 +36,7 @@ class _RecurrentesScreenState extends State<RecurrentesScreen> {
   }
 
   Future<void> _opciones(Recurrente r) async {
-    final v = await showModalBottomSheet<String>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (c) => HojaBase(
+    final v = await abrirHoja<String>(context, builder: (c) => HojaBase(
         titulo: r.titulo,
         ayuda: '${r.area} · ${textoPuntos(r.puntos)} · ${r.cupos == 1 ? '1 cupo' : '${r.cupos} cupos'}',
         child: Column(

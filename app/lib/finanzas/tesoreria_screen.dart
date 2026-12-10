@@ -31,6 +31,7 @@ import '../core/vidrio.dart';
 import '../core/moneda.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 IconData _iconoCuenta(String t) => switch (t) {
   'efectivo' => Icons.payments_outlined,
@@ -203,11 +204,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
   }
 
   Future<void> _opcionesCuenta(Map<String, dynamic> c) async {
-    final a = await showModalBottomSheet<String>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (h) => SafeArea(
+    final a = await abrirHoja<String>(context, builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -275,11 +272,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
 
   Future<void> _archivadas() async {
     final l = _todas.where((c) => c['archivada'] == true).toList();
-    final r = await showModalBottomSheet<String>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (h) => SafeArea(
+    final r = await abrirHoja<String>(context, builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -889,11 +882,7 @@ Future<void> detalleMovimiento(
     _aviso(context, 'Este movimiento está anulado: se conserva en el historial.');
     return;
   }
-  final a = await showModalBottomSheet<String>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    builder: (h) => SafeArea(
+  final a = await abrirHoja<String>(context, builder: (h) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1327,11 +1316,7 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
       'Mes pasado': DateTimeRange(start: DateTime(h.year, h.month - 1, 1), end: DateTime(h.year, h.month, 0)),
       'Este año': DateTimeRange(start: DateTime(h.year, 1, 1), end: h),
     };
-    final v = await showModalBottomSheet<Object>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (s) => SafeArea(
+    final v = await abrirHoja<Object>(context, builder: (s) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1357,12 +1342,7 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
   }
 
   Future<void> _elegir(String titulo, Map<String?, String> opciones, void Function(String?) alElegir) async {
-    final v = await showModalBottomSheet<(String?,)>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (s) => SafeArea(
+    final v = await abrirHoja<(String?,)>(context, builder: (s) => SafeArea(
         child: ListView(
           shrinkWrap: true,
           children: [

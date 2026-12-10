@@ -8,6 +8,7 @@ import '../sesion/sesion.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Ajustes → Notificaciones: interruptor general y uno por tipo, generados
 /// desde el catálogo del servidor (`getCatalogoNotificaciones`). Guardado
@@ -148,11 +149,7 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
           subtitle: Text('Quiénes vienen y qué equipamiento llevar · ${_horasTexto[_horas] ?? '1 hora antes'}'),
           trailing: const Icon(Icons.unfold_more_rounded),
           onTap: () async {
-            final v = await showModalBottomSheet<int>(
-              useRootNavigator: true,
-              context: context,
-              showDragHandle: true,
-              builder: (h) => SafeArea(
+            final v = await abrirHoja<int>(context, builder: (h) => SafeArea(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [

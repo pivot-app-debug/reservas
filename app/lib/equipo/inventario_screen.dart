@@ -25,6 +25,7 @@ import '../core/esqueleto.dart';
 import '../pivots/categorias_screen.dart' show elegirYSubirLogo;
 import '../core/movimiento.dart';
 import '../core/encabezado_seccion.dart' show EncabezadoSeccion, IconoRecuadro;
+import '../core/hoja_vidrio.dart';
 
 /// Inventario del equipo (Victor, 2026-11-13): listas personalizables
 /// (con tallas, sets de piezas, unidades o insumos), quién tiene qué
@@ -216,11 +217,7 @@ class _InventarioScreenState extends State<InventarioScreen> {
   }
 
   Future<void> _opcionesPrestamo(Prestamo pr) async {
-    final a = await showModalBottomSheet<String>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (h) => SafeArea(
+    final a = await abrirHoja<String>(context, builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -775,11 +772,7 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
   /// "Se usó": descuenta del botiquín o de los insumos y avisa si falta.
   Future<void> _seUso(StockFila f) async {
     var n = 1;
-    final ok = await showModalBottomSheet<bool>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (h) => StatefulBuilder(
+    final ok = await abrirHoja<bool>(context, builder: (h) => StatefulBuilder(
         builder: (h, set) => SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -1210,12 +1203,7 @@ class _ReglasPrestamoScreenState extends State<ReglasPrestamoScreen> {
     bool activa = r?.activa ?? true;
     final listas = repo.listas.where((l) => l.seccion == 'equipamiento').toList();
     String iso(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-    final res = await showModalBottomSheet<String>(
-      useRootNavigator: true,
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (h) => StatefulBuilder(
+    final res = await abrirHoja<String>(context, builder: (h) => StatefulBuilder(
         builder: (h, set) {
           final p = h.pivot;
           Widget titulo(String t) => Padding(

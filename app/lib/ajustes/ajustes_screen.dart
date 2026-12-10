@@ -31,6 +31,7 @@ import 'recorte_foto.dart';
 import '../push/avisos_obligatorios.dart';
 import '../pivots/buscador_liga.dart' show BuscadorLigaScreen, EntradaAjuste, entradasPerfil;
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Pestaña Ajustes (rediseño de Victor, 2026-11-07/08): como en la web, solo
 /// ajustes de la app, de seguridad y de emergencia; lo que ve el resto del
@@ -328,11 +329,7 @@ String fechaLarga(Object? iso) {
 /// Galería, cámara o quitar. La imagen se reduce antes de subirla.
 Future<void> cambiarFoto(BuildContext context, Sesion sesion) async {
   final tiene = sesion.fotoPerfil.isNotEmpty;
-  final opcion = await showModalBottomSheet<String>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    builder: (c) => SafeArea(
+  final opcion = await abrirHoja<String>(context, builder: (c) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

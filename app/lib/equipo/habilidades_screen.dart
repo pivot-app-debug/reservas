@@ -16,6 +16,7 @@ import '../core/tema.dart';
 import '../core/vidrio.dart';
 import '../sesion/sesion.dart';
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Habilidades en Equipo (Victor, 2026-11-19): salieron de Coach. Una sola
 /// sección con dos vistas: "Personas" (buscador con filtros por nivel, equipo
@@ -469,10 +470,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   }
 
   Future<void> _menuNivel(NivelCoach nv, int n) async {
-    final op = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (h) => SafeArea(
+    final op = await abrirHoja<String>(context, builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -502,10 +500,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   /// de jugador. Solo opciones, sin teclado dentro de la hoja.
   Future<void> _menuHabilidad(Map<String, dynamic> h) async {
     final roles = [for (final r in (h['roles'] as List? ?? const [])) '$r'];
-    final op = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (hoja) => SafeArea(
+    final op = await abrirHoja<String>(context, builder: (hoja) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -540,10 +535,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
       setState(() => _quitarVacio(nivel, sub));
       return;
     }
-    final op = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (h) => SafeArea(
+    final op = await abrirHoja<String>(context, builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

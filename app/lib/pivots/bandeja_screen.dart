@@ -37,6 +37,7 @@ import '../core/vidrio.dart';
 import '../core/moneda.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Bandeja de Pivots (etapa 3, Victor 2026-11-12): todo lo que espera una
 /// decisión, agrupado. Aprobar o rechazar quita la tarjeta con una
@@ -204,12 +205,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
           return;
         }
         final p = context.pivot;
-        final elegida = await showModalBottomSheet<String>(
-          useRootNavigator: true,
-          context: context,
-          showDragHandle: true,
-          isScrollControlled: true,
-          builder: (h) => SafeArea(
+        final elegida = await abrirHoja<String>(context, builder: (h) => SafeArea(
             child: ConstrainedBox(
               constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(h).height * 0.7),
               child: ListView(
@@ -390,11 +386,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
         (m?.cuentaId != null && cuentas.any((c) => c['id'] == m!.cuentaId) ? m!.cuentaId : null) ??
         cuentas.where((c) => c['tipo'] == tipoMedio).map((c) => c['id'] as String).firstOrNull ??
         cuentas.first['id'] as String;
-    final ok = await showModalBottomSheet<bool>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (h) => StatefulBuilder(
+    final ok = await abrirHoja<bool>(context, builder: (h) => StatefulBuilder(
         builder: (h, set) => SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -1009,12 +1001,7 @@ Future<Map<String, Object?>?> elegirDuracionExcepcion(BuildContext context, Pedi
   var efecto = 'media';
   final economica = p.m['tipo'] != 'ausencias';
   String clave(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}';
-  return showModalBottomSheet<Map<String, Object?>>(
-    useRootNavigator: true,
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (hoja) => StatefulBuilder(
+  return abrirHoja<Map<String, Object?>>(context, builder: (hoja) => StatefulBuilder(
       builder: (hoja, refrescar) {
         final pal = hoja.pivot;
         Text titulo(String t) => Text(

@@ -354,11 +354,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     await guardarReglaLiga(context, c, {'rankingVisible': v});
   }
 
-  Future<T?> _hoja<T>(String titulo, List<(T, String, String?, bool)> ops) => showModalBottomSheet<T>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    builder: (h) => SafeArea(
+  Future<T?> _hoja<T>(String titulo, List<(T, String, String?, bool)> ops) => abrirHoja<T>(context, builder: (h) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -587,10 +583,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       final nombres = [for (final e in _equipos) '${e['nombre']}'];
       final eq = nombres.length <= 1
           ? nombres.firstOrNull
-          : await showModalBottomSheet<String>(
-              context: context,
-              showDragHandle: true,
-              builder: (h) => SafeArea(
+          : await abrirHoja<String>(context, builder: (h) => SafeArea(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -614,10 +607,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     }
     final c = ConfigLiga.de(s);
     Future<void> abrir(Widget w) => SubAjustes.abrir<void>(context, w);
-    Future<String?> elegir(List<(String, String, IconData)> ops) => showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (h) => SafeArea(
+    Future<String?> elegir(List<(String, String, IconData)> ops) => abrirHoja<String>(context, builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [for (final (k, t, i) in ops) ListTile(leading: Icon(i), title: Text(t), onTap: () => Navigator.pop(h, k))],
@@ -658,10 +648,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
 
   /// FAB Â«Crear reglaÂ»: lo que se puede sumar como regla nueva.
   Future<void> _crearRegla() async {
-    final op = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (h) => SafeArea(
+    final op = await abrirHoja<String>(context, builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -706,10 +693,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
 
   Future<void> _opcionesRegla(String id, String titulo) async {
     final quitar = _quitables(id);
-    final op = await showModalBottomSheet<int>(
-      context: context,
-      showDragHandle: true,
-      builder: (h) => SafeArea(
+    final op = await abrirHoja<int>(context, builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

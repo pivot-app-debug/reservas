@@ -11,18 +11,14 @@ import 'reservas_repo.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 /// "Cancelar o reagendar" una reserva (web: `abrirGestionar()` y su hoja
 /// `#sheet-gestionar`): primero las dos opciones; cancelar pide
 /// confirmación con los mismos avisos que la web; cambiar de fecha abre la
 /// lista de fechas o meses disponibles.
 Future<void> gestionarReserva(BuildContext context, EventosRepo repo, ReservaActiva r) async {
-  final accion = await showModalBottomSheet<String>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (_) => _HojaGestionar(reserva: r, repo: repo),
+  final accion = await abrirHoja<String>(context, builder: (_) => _HojaGestionar(reserva: r, repo: repo),
   );
   if (accion == 'reagendar' && context.mounted) {
     await Navigator.of(context).push(
@@ -71,12 +67,7 @@ class _HojaGestionarState extends State<_HojaGestionar> {
     final m = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);
     final usa = Map<String, String>.of(widget.reserva.equipo);
-    final ok = await showModalBottomSheet<bool>(
-      useRootNavigator: true,
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (h) => StatefulBuilder(
+    final ok = await abrirHoja<bool>(context, builder: (h) => StatefulBuilder(
         builder: (h, set) => SafeArea(
           child: ListView(
             shrinkWrap: true,

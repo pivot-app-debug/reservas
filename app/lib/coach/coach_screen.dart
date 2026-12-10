@@ -36,6 +36,7 @@ import 'estadisticas_bloque.dart';
 import '../ajustes/herramientas_liga.dart';
 import '../sesion/sesion.dart';
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Coach (Victor, 2026-11-16; rediseño 2026-11-19): portada con atajos
 /// (en Ajustes → Herramientas de la liga), ficha deportiva, plan y evaluación
@@ -252,12 +253,7 @@ class _CoachScreenState extends State<CoachScreen> {
       for (final e in widget.eventos.eventos)
         if (!e.cancelado && !e.fecha.isBefore(hoy)) e,
     ]..sort((a, b) => '${Fechas.iso(a.fecha)} ${a.horaInicio}'.compareTo('${Fechas.iso(b.fecha)} ${b.horaInicio}'));
-    final e = await showModalBottomSheet<Evento>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (h) => SafeArea(
+    final e = await abrirHoja<Evento>(context, builder: (h) => SafeArea(
         child: ListView(
           shrinkWrap: true,
           children: [
@@ -1398,11 +1394,7 @@ class _PlanEventoScreenState extends State<PlanEventoScreen> {
 
   Future<void> _copiar() async {
     final otros = widget.otros.where((x) => x['id_evento'] != widget.evento.id || '${x['equipo'] ?? ''}' != widget.equipo).toList();
-    final x = await showModalBottomSheet<Map<String, dynamic>>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (c) => SafeArea(
+    final x = await abrirHoja<Map<String, dynamic>>(context, builder: (c) => SafeArea(
         child: ListView(
           shrinkWrap: true,
           children: [
@@ -1573,11 +1565,7 @@ Future<String?> elegirEquipoPlan(BuildContext context, Map<String, dynamic> d, L
   if (opciones.isEmpty) return '';
   if (opciones.length == 1) return opciones.first;
   final hay = {for (final x in hechos) '${x['equipo'] ?? ''}'};
-  return showModalBottomSheet<String>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    builder: (h) => SafeArea(
+  return abrirHoja<String>(context, builder: (h) => SafeArea(
       child: ListView(
         shrinkWrap: true,
         children: [
@@ -1912,11 +1900,7 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
   }
 
   Future<void> _evaluar(Map h) async {
-    final n = await showModalBottomSheet<String>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (c) => SafeArea(
+    final n = await abrirHoja<String>(context, builder: (c) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1957,12 +1941,7 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
   }
 
   Future<void> _nuevaNota() async {
-    final r = await showModalBottomSheet<(String, bool, String)>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (_) => const _EditorNota(),
+    final r = await abrirHoja<(String, bool, String)>(context, builder: (_) => const _EditorNota(),
     );
     if (r == null) return;
     if (await _guardar({'accion': 'nota', 'texto': r.$1, 'porVoz': r.$2, 'visible': r.$3}) && mounted) {
@@ -2375,11 +2354,7 @@ Future<List<String>?> elegirEquiposCoach(BuildContext context, Sesion s, List<St
   }
   if (!context.mounted) return null;
   final sel = {...actuales};
-  return showModalBottomSheet<List<String>>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    builder: (c) => StatefulBuilder(
+  return abrirHoja<List<String>>(context, builder: (c) => StatefulBuilder(
       builder: (c, set) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
@@ -2452,11 +2427,7 @@ class _CoachesScreenState extends State<CoachesScreen> {
   }
 
   Future<void> _opciones(Map<String, dynamic> c) async {
-    final a = await showModalBottomSheet<String>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (h) => SafeArea(
+    final a = await abrirHoja<String>(context, builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -3330,10 +3301,7 @@ class _PruebasCoachState extends State<_PruebasCoach> {
   }
 
   Future<void> _opciones(Map<String, dynamic> x) async {
-    final op = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (h) => SafeArea(
+    final op = await abrirHoja<String>(context, builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -3673,11 +3641,7 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
   }
 
   Future<void> _elegirVisible() async {
-    await showModalBottomSheet<void>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (h) => StatefulBuilder(
+    await abrirHoja<void>(context, builder: (h) => StatefulBuilder(
         builder: (h, set) => SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),

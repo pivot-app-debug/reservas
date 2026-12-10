@@ -10,6 +10,7 @@ import 'equipo_modelos.dart';
 import 'equipo_repo.dart';
 import 'inventario_modelos.dart';
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 String _enLista(List<String> l) => l.length <= 1 ? l.join() : '${l.sublist(0, l.length - 1).join(', ')} y ${l.last}';
 
@@ -491,12 +492,7 @@ Future<Map<String, Object?>?> elegirPlazoPrestamo(
   var cada = recordarCada;
   var en = entrega;
   String iso(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-  return showModalBottomSheet<Map<String, Object?>>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (hoja) => StatefulBuilder(
+  return abrirHoja<Map<String, Object?>>(context, builder: (hoja) => StatefulBuilder(
       builder: (hoja, refrescar) {
         final p = hoja.pivot;
         return SafeArea(

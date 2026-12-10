@@ -45,6 +45,7 @@ import 'widgets_comunes.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Grupos de asistencia del detalle (mismo orden que la web).
 enum _Grupo { asisten, noAsisten, noJugador, sinRespuesta }
@@ -152,10 +153,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
   // ─── Acciones de admin ──────────────────────────────────────────────────
 
   Future<void> _menuAdmin(Evento ev) async {
-    final accion = await showModalBottomSheet<String>(
-      useRootNavigator: true,
-      context: context,
-      builder: (c) => SafeArea(
+    final accion = await abrirHoja<String>(context, builder: (c) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -295,12 +293,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
     ]..sort((a, b) => '${Fechas.iso(a.fecha)} ${a.horaInicio}'.compareTo('${Fechas.iso(b.fecha)} ${b.horaInicio}'));
     final sugerido = proximos.where((e) => e.tipo == ev.tipo).firstOrNull;
     String titulo(Evento e) => '${e.tipo} · ${Fechas.dia(e.fecha)} ${Fechas.corta(e.fecha)} · ${e.horaInicio}';
-    final destino = await showModalBottomSheet<String>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (h) => SafeArea(
+    final destino = await abrirHoja<String>(context, builder: (h) => SafeArea(
         child: ListView(
           shrinkWrap: true,
           children: [
@@ -786,11 +779,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
       saldo = ((r['saldo'] as num?) ?? 0).toDouble();
     } catch (_) {}
     if (!mounted) return;
-    final ir = await showModalBottomSheet<bool>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (h) => SafeArea(
+    final ir = await abrirHoja<bool>(context, builder: (h) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Column(
@@ -1153,11 +1142,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
   /// Admins: cambiar o quitar la respuesta de alguien (Victor, 2026-11-12).
   Future<void> _cambiarRespuesta(Evento ev, Persona per) async {
     final actual = ev.rsvps.where((r) => r.persona.username == per.username).firstOrNull?.estado;
-    final elegido = await showModalBottomSheet<(EstadoRsvp?,)>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (c) => SafeArea(
+    final elegido = await abrirHoja<(EstadoRsvp?,)>(context, builder: (c) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1190,11 +1175,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
 
   /// Pivots: cambiar cómo llegó alguien sin abrir la toma de asistencia.
   Future<void> _cambiarReal(Evento ev, AsistenciaReal a) async {
-    final elegido = await showModalBottomSheet<(EstadoReal?,)>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (hoja) => SafeArea(
+    final elegido = await abrirHoja<(EstadoReal?,)>(context, builder: (hoja) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

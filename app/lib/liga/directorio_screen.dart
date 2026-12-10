@@ -10,6 +10,7 @@ import '../core/tema.dart';
 import '../core/vidrio.dart';
 import '../sesion/sesion.dart';
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 /// "Ligas en Pivot" (Victor, 2026-11-17): directorio para Pivots con la
 /// información básica de cada liga y lo que cada una decide mostrar
@@ -63,11 +64,7 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
   void _ver(Map<String, dynamic> l) {
     final contacto = Map<String, dynamic>.from(l['contacto'] as Map? ?? const {});
     final comunidad = [for (final c in (l['comunidad'] as List? ?? const [])) Map<String, dynamic>.from(c as Map)];
-    showModalBottomSheet<void>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (c) => SafeArea(
+    abrirHoja<void>(context, builder: (c) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Column(
@@ -437,11 +434,7 @@ class SugerenciaReglas {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool(_clave) != true) return;
     if (DateTime.now().millisecondsSinceEpoch < (prefs.getInt(_hasta) ?? 0) || !context.mounted) return;
-    final r = await showModalBottomSheet<String>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (c) => SafeArea(
+    final r = await abrirHoja<String>(context, builder: (c) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
           child: Column(

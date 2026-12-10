@@ -15,6 +15,7 @@ import '../core/vidrio.dart';
 import '../core/moneda.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 /// "Mis pagos y reservas" (Victor, 2026-11-08): reemplaza a "Mis reservas".
 /// Solo aparece en Ajustes si la persona tiene algo que mostrar (reservas,
@@ -181,10 +182,7 @@ class _PagosScreenState extends State<PagosScreen> {
     final ops = ReservasRepo(widget.repo.sesion).opciones;
     final nav = Navigator.of(context);
     TipoReserva? t = ops.length == 1 ? ops.first : null;
-    t ??= await showModalBottomSheet<TipoReserva>(
-      context: context,
-      showDragHandle: true,
-      builder: (h) => SafeArea(
+    t ??= await abrirHoja<TipoReserva>(context, builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -229,11 +227,7 @@ class _PagosScreenState extends State<PagosScreen> {
       if (r['uso_cupon'] == true) ('Descuento', 'Cupón aplicado'),
       if (r['tipo'] == 'mensual' && '${r['validezHasta'] ?? ''}'.isNotEmpty) ('Vigente hasta', '${r['validezHasta']}'),
     ];
-    showModalBottomSheet<void>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (c) => HojaBase(
+    abrirHoja<void>(context, builder: (c) => HojaBase(
         titulo: 'Recibo',
         child: Container(
           padding: const EdgeInsets.all(16),

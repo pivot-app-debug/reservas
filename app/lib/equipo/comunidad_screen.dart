@@ -20,6 +20,7 @@ import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Un enlace de la comunidad (grupo de WhatsApp, Instagram…).
 class EnlaceComunidad {
@@ -205,11 +206,7 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
 
   Future<void> _opciones(int i) async {
     final e = repo.enlaces[i];
-    final r = await showModalBottomSheet<String>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (hoja) => SafeArea(
+    final r = await abrirHoja<String>(context, builder: (hoja) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

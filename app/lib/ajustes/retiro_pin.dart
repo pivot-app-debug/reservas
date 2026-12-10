@@ -7,6 +7,7 @@ import '../sesion/sesion.dart';
 import 'componentes.dart' show guardarConAviso, abrirFormulario;
 import 'cuenta.dart' show HojaContrasena, fechaRetiroPin;
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Retiro del PIN (Victor, 2026-12-04): quien entra con PIN y no tiene
 /// contraseña ve un aviso una vez por día durante 30 días; desde la fecha de
@@ -33,11 +34,7 @@ class RetiroPin {
     if (!context.mounted || prefs.getString('pin.aviso_dia') == hoy) return;
     await prefs.setString('pin.aviso_dia', hoy);
     if (!context.mounted) return;
-    final crear = await showModalBottomSheet<bool>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      builder: (h) => SafeArea(
+    final crear = await abrirHoja<bool>(context, builder: (h) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Column(

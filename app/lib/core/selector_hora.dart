@@ -2,17 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'tema.dart';
+import 'hoja_vidrio.dart';
 
 /// Selector de hora con ruedas de hora, minutos y a. m./p. m., como el del
 /// reloj de Google (Victor, 2026-11-17). Se usa en toda la app en lugar del
 /// reloj de Material. Devuelve null si se cierra sin elegir.
 Future<TimeOfDay?> elegirHora(BuildContext context, {TimeOfDay? inicial, String titulo = 'Elige la hora', int pasoMinutos = 5}) {
   final base = inicial ?? const TimeOfDay(hour: 19, minute: 0);
-  return showModalBottomSheet<TimeOfDay>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    builder: (h) => _SelectorHora(inicial: base, titulo: titulo, paso: pasoMinutos),
+  return abrirHoja<TimeOfDay>(context, builder: (h) => _SelectorHora(inicial: base, titulo: titulo, paso: pasoMinutos),
   );
 }
 

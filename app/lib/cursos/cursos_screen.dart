@@ -38,6 +38,7 @@ import '../eventos/eventos_repo.dart' show EventosRepo;
 
 import 'importar_clases.dart';
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 part 'asistente_curso.dart';
 
@@ -310,11 +311,7 @@ class _CursosAbiertosScreenState extends State<CursosAbiertosScreen> {
     MedioPago? medio;
     if (c.precio > 0) {
       final medios = ConfigLiga.de(s).mediosActivos;
-      medio = await showModalBottomSheet<MedioPago>(
-        useRootNavigator: true,
-        context: context,
-        showDragHandle: true,
-        builder: (h) => SafeArea(
+      medio = await abrirHoja<MedioPago>(context, builder: (h) => SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -800,12 +797,7 @@ class _DetalleCursoState extends State<_DetalleCurso> {
   Future<void> _evaluar(Curso curso, Map<String, dynamic> x) async {
     final temas = curso.temasEvaluacion;
     final notas = <String, int?>{for (final t in temas) '${t['nombre']}': ((x['notas'] as Map?)?['${t['nombre']}'] as num?)?.toInt()};
-    final ok = await showModalBottomSheet<bool>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (h) => StatefulBuilder(
+    final ok = await abrirHoja<bool>(context, builder: (h) => StatefulBuilder(
         builder: (h, set) {
           final p = h.pivot;
           final aprueba = temas.every((t) => (notas['${t['nombre']}'] ?? 0) >= (t['minimo'] as int));
@@ -887,12 +879,7 @@ class _DetalleCursoState extends State<_DetalleCurso> {
     final curso = c;
     if (curso == null) return;
     var equipo = x['equipo'] as String? ?? curso.equipoDestino ?? (widget.equipos.isEmpty ? null : widget.equipos.first);
-    final r = await showModalBottomSheet<String>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (h) => StatefulBuilder(
+    final r = await abrirHoja<String>(context, builder: (h) => StatefulBuilder(
         builder: (h, set) => SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),

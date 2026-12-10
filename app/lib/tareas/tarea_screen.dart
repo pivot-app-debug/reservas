@@ -10,6 +10,7 @@ import 'tareas_modelos.dart';
 import 'tareas_repo.dart';
 import 'tareas_screen.dart';
 import '../core/vidrio.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Detalle de una tarea: datos, quiénes la tienen y lo que se puede hacer
 /// (tomar, soltar, enviar a revisión, rescatar). Admins además editan,
@@ -81,11 +82,7 @@ class _TareaScreenState extends State<TareaScreen> {
   }
 
   /// Recurrente: ¿solo la de este período o también las siguientes?
-  Future<bool?> _alcance() => showModalBottomSheet<bool>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    builder: (c) => HojaBase(
+  Future<bool?> _alcance() => abrirHoja<bool>(context, builder: (c) => HojaBase(
       titulo: 'Editar tarea recurrente',
       ayuda: 'Esta tarea se repite sola.',
       child: Column(

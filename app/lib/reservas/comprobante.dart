@@ -10,6 +10,7 @@ import '../core/tema.dart';
 import '../eventos/eventos_repo.dart';
 import 'reservas_repo.dart';
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Elige la captura del pago y la sube a esas reservas (Victor, 2026-11-14).
 /// Devuelve true si se subió. La copia temporal que deja el selector se
@@ -125,11 +126,7 @@ Future<void> recordarComprobante(BuildContext context, EventosRepo eventos) asyn
   final faltan = ReservasRepo.activas(c).where((r) => r.faltaComprobante && r.id.isNotEmpty).toList();
   if (faltan.isEmpty) return;
   final p = context.pivot;
-  final si = await showModalBottomSheet<bool>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    builder: (h) => SafeArea(
+  final si = await abrirHoja<bool>(context, builder: (h) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
         child: Column(

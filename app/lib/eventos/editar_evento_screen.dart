@@ -11,6 +11,7 @@ import 'modelos.dart';
 import 'nuevo_lugar_screen.dart';
 import 'selector_fechas.dart';
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 enum _Paso { cambios, alcance }
 
@@ -92,12 +93,7 @@ class _EditarEventoScreenState extends State<EditarEventoScreen> {
 
   /// Hoja con buscador para cambiar de lugar (en vez del desplegable).
   Future<void> _elegirLugar() async {
-    final elegido = await showModalBottomSheet<String>(
-      useRootNavigator: true,
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => _HojaLugares(lugares: _lugares, actual: _lugar, alAgregar: _agregarLugar, alEditar: _editarLugar),
+    final elegido = await abrirHoja<String>(context, builder: (_) => _HojaLugares(lugares: _lugares, actual: _lugar, alAgregar: _agregarLugar, alEditar: _editarLugar),
     );
     if (elegido != null && mounted) setState(() => _lugar = elegido);
   }

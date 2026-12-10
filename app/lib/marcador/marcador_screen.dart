@@ -17,6 +17,7 @@ import 'red_local.dart';
 import 'statsbook.dart';
 import 'sync.dart';
 import '../core/vidrio.dart';
+import '../core/hoja_vidrio.dart';
 
 /// Marcador oficial (parte 5, Victor 2026-11-28; solo roller derby): pantalla
 /// grande, mesa de control (relojes, tiempos muertos, puntos, lead), faltas y
@@ -735,10 +736,7 @@ class _FaltasMarcadorState extends State<FaltasMarcador> {
 
   Future<void> _falta(String numero) async {
     final p = context.pivot;
-    final codigo = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (c) => SafeArea(
+    final codigo = await abrirHoja<String>(context, builder: (c) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(

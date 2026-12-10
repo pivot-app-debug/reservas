@@ -52,6 +52,7 @@ import 'equipo_repo.dart';
 import 'persona_screen.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import '../core/hoja_vidrio.dart';
 
 /// PestaÃ±a Equipo (Victor, 2026-11-07; plan en el Claude Doc "Pivot app â€”
 /// Equipo, Tareas, Ajustes y Mi Liga"): favoritos en una fila de avatares y,
@@ -725,12 +726,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         },
       ),
     };
-    showModalBottomSheet<void>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (_) => _HojaFiltros(
+    abrirHoja<void>(context, builder: (_) => _HojaFiltros(
         titulo: titulo,
         opciones: opciones,
         seleccionadas: seleccionadas,

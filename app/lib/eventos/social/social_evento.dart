@@ -24,6 +24,7 @@ import 'social_widgets.dart';
 import 'pistas_screen.dart';
 import 'social_vista.dart';
 import '../../core/movimiento.dart';
+import '../../core/hoja_vidrio.dart';
 
 /// Secciones del "Social o fiesta" en su detalle (NAVIQUINDE.md): encabezado
 /// (nombre, sorpresa, aprobación), +1, amigo secreto, regalo robado, comida,
@@ -254,10 +255,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
     final tel = contacto.contains('@') ? '' : telefonoInternacional(contacto);
     final texto = _mensaje(inv);
     final canales = canalesPara(tel, _redes, texto: texto);
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (h) => SafeArea(
+    await abrirHoja<void>(context, builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -543,12 +541,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
     };
     final mio = {...permisos[usuario] ?? const <String>{}};
     final nombre = '${e.aCargo.where((x) => x['username'] == usuario).firstOrNull?['nombre'] ?? usuario}';
-    final r = await showModalBottomSheet<String>(
-      context: context,
-      useRootNavigator: true,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (h) => StatefulBuilder(
+    final r = await abrirHoja<String>(context, builder: (h) => StatefulBuilder(
         builder: (h, set) => SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
