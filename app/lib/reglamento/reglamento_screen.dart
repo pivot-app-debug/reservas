@@ -234,19 +234,20 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         flexibleSpace: const Vidrio(child: SizedBox.expand()),
-        title: const Text('Reglamento', style: TextStyle(fontWeight: FontWeight.w800)),
+        titleSpacing: 16,
+        // El buscador reemplaza al título «Reglamento» (Victor, 2026-12-10).
+        title: CampoBusquedaBarra(
+          controller: _buscar,
+          hint: 'Buscar en el reglamento',
+          autofocus: false,
+          onChanged: _alEscribir,
+          onLimpiar: () => setState(() => _consulta = ''),
+        ),
       ),
       body: _ConDatos(
         builder: (context, r) => ListView(
-          padding: EdgeInsets.fromLTRB(16, 4, 16, 32 + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
           children: [
-            CampoBusqueda(
-              controller: _buscar,
-              hint: 'Busca o pregunta: "¿puedo bloquear con el codo?"',
-              onChanged: _alEscribir,
-              onLimpiar: () => setState(() => _consulta = ''),
-            ),
-            const SizedBox(height: 12),
             AnimatedSwitcher(
               duration: Movimiento.medio,
               child: _consulta.isEmpty
@@ -279,8 +280,13 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Cuánto sabe, barra por rol, modo y logros (Victor, 2026-12-09).
-        _BloqueAvance(sesion: s, reglamento: r),
+        // «Sabes X %» arriba, en una sola card que abre el detalle por parte
+        // (Victor, 2026-12-10).
+        _ConAvance(
+          sesion: s,
+          reglamento: r,
+          builder: (context, _, progresos) => _TarjetaAvance(sesion: s, reglamento: r, progresos: progresos),
+        ),
         ValueListenableBuilder<String?>(
           valueListenable: ReglamentoRepo.avisoWftda,
           builder: (context, fecha, _) => AnimatedSize(
@@ -333,6 +339,25 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
         ),
         const SizedBox(height: 14),
         _tarjetaAprender(context, r),
+        // El modo de práctica, debajo de «Ponte a prueba»: una card corta con
+        // su interruptor (Victor, 2026-12-10).
+        _ConAvance(
+          sesion: s,
+          reglamento: r,
+          builder: (context, avance, _) => _TarjetaModo(sesion: s, avance: avance),
+        ),
+        // El recordatorio del día y los logros siguen existiendo, ahora
+        // debajo de todo lo anterior (Victor, 2026-12-10).
+        _ConAvance(
+          sesion: s,
+          reglamento: r,
+          builder: (context, avance, progresos) => _Recordatorio(sesion: s, reglamento: r, avance: avance, progresos: progresos),
+        ),
+        _ConAvance(
+          sesion: s,
+          reglamento: r,
+          builder: (context, _, progresos) => _Logros(sesion: s, progresos: progresos),
+        ),
         const SizedBox(height: 18),
         Padding(
           padding: const EdgeInsets.only(left: 2, bottom: 8),
@@ -554,17 +579,17 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
   }
 }
 
-/// Bloque de arriba de Reglamento: recordatorio (si el modo está activo),
-/// cuánto sabe la persona, una barra por rol, el botón del modo y los logros
-/// (Victor, 2026-12-09).
-class _BloqueAvance extends StatelessWidget {
-  const _BloqueAvance({required this.sesion, required this.reglamento});
+/// Envuelve lo que depende del avance guardado y de los roles de la ficha.
+/// Mientras falte alguno no dibuja nada, para no mostrar un 0 que no es real
+/// (Victor, 2026-12-10).
+class _ConAvance extends StatelessWidget {
+  const _ConAvance({required this.sesion, required this.reglamento, required this.builder});
   final Sesion sesion;
   final Reglamento reglamento;
+  final Widget Function(BuildContext, AvanceReglamento, List<ProgresoRol>) builder;
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pivot;
     final servicio = ReglamentoProgresoServicio.instancia;
     final equipo = EquipoRepo.de(sesion);
     return AnimatedSize(
@@ -576,113 +601,121 @@ class _BloqueAvance extends StatelessWidget {
         builder: (context, _) {
           final avance = servicio.avance;
           final roles = rolesDeLaPersona(sesion);
-          if (avance == null || (roles == null && equipo.cargando)) return const SizedBox.shrink();
+          if (avance == null || (roles == null && equipo.cargando)) return const SizedBox(width: double.infinity);
           final planes = planesPara(reglamento, roles ?? const []);
           final progresos = [for (final plan in planes) CalculoReglamento.calcular(plan, avance.roles[plan.clave])];
-          if (progresos.isEmpty) return const SizedBox.shrink();
-          final paso = avance.modo ? siguientePaso(progresos) : null;
-          final logros = [for (final x in progresos) if (x.completadoEn != null) x];
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (paso != null) ...[_recordatorio(context, paso), const SizedBox(height: 14)],
-              Padding(
-                padding: const EdgeInsets.only(left: 2, bottom: 8),
-                child: Text('TU AVANCE', style: PivotEstilos.tituloSeccion(p)),
-              ),
-              Card(
-                margin: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      TweenAnimationBuilder<double>(
-                        tween: Tween(end: porcentajeTotal(progresos).toDouble()),
-                        duration: Movimiento.medio,
-                        curve: Movimiento.curva,
-                        builder: (_, v, _) => Text('Sabes el ${v.round()} % del reglamento', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, height: 1.2)),
-                      ),
-                      const SizedBox(height: 4),
-                      Text('Cuenta los capítulos que leíste y lo que aciertas en «Ponte a prueba».', style: TextStyle(color: p.textoSecundario, height: 1.35)),
-                      for (final x in progresos) _barra(p, x),
-                      const SizedBox(height: 10),
-                      Container(height: 1, color: p.bordeSuave),
-                      const SizedBox(height: 12),
-                      Text(avance.modo ? 'Modo de recordatorios activo' : 'Modo de recordatorios', style: const TextStyle(fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 4),
-                      Text(
-                        avance.modo
-                            ? 'Arriba ves qué te toca leer o qué prueba hacer. Sin avisos al teléfono.'
-                            : 'Te recuerda qué capítulo leer y qué prueba hacer, según lo que te falta. Sin avisos al teléfono.',
-                        style: TextStyle(fontSize: 13, color: p.textoSecundario, height: 1.35),
-                      ),
-                      const SizedBox(height: 10),
-                      avance.modo
-                          ? OutlinedButton.icon(
-                              onPressed: () => _cambiarModo(context, false),
-                              icon: const Icon(Icons.notifications_off_rounded),
-                              label: const Text('Desactivar el modo'),
-                            )
-                          : FilledButton.tonalIcon(
-                              onPressed: () => _cambiarModo(context, true),
-                              icon: const Icon(Icons.notifications_active_rounded),
-                              label: const Text('Activar el modo'),
-                            ),
-                    ],
-                  ),
-                ),
-              ),
-              if (logros.isNotEmpty) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
-                  child: Text('LOGROS', style: PivotEstilos.tituloSeccion(p)),
-                ),
-                for (final x in logros) _logro(context, x),
-              ],
-              const SizedBox(height: 18),
-            ],
-          );
+          if (progresos.isEmpty) return const SizedBox(width: double.infinity);
+          return builder(context, avance, progresos);
         },
       ),
     );
   }
+}
 
-  Widget _barra(PivotPaleta p, ProgresoRol x) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+/// Card muy resumida con cuánto sabe del reglamento; el detalle de cada parte
+/// está en su subsección (Victor, 2026-12-10).
+class _TarjetaAvance extends StatelessWidget {
+  const _TarjetaAvance({required this.sesion, required this.reglamento, required this.progresos});
+  final Sesion sesion;
+  final Reglamento reglamento;
+  final List<ProgresoRol> progresos;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => SubAjustes.abrir(context, AvanceReglamentoScreen(sesion: sesion, reglamento: reglamento)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: Text(x.plan.nombre, style: const TextStyle(fontWeight: FontWeight.w700))),
-              Text('${x.porcentaje} %', style: TextStyle(fontWeight: FontWeight.w800, color: x.completo ? p.marcaTexto : p.texto)),
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: porcentajeTotal(progresos).toDouble()),
+                duration: Movimiento.medio,
+                curve: Movimiento.curva,
+                builder: (_, v, _) => Text(
+                  'Sabes el ${v.round()} % del reglamento',
+                  style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, height: 1.2),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text('Lo leído y lo acertado en «Ponte a prueba».', style: TextStyle(fontSize: 13.5, color: p.textoSecundario)),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Text('Ver el detalle', style: TextStyle(fontWeight: FontWeight.w700, color: p.marcaTexto)),
+                  Icon(Icons.chevron_right_rounded, color: p.marcaTexto),
+                ],
+              ),
             ],
           ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(PivotRadios.chip),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: x.porcentaje / 100),
-              duration: Movimiento.largo,
-              curve: Movimiento.curva,
-              builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 10, backgroundColor: p.suave, color: p.marca),
-            ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Card del modo de práctica, debajo de «Ponte a prueba»: el interruptor y una
+/// línea con lo que hace (Victor, 2026-12-10).
+class _TarjetaModo extends StatelessWidget {
+  const _TarjetaModo({required this.sesion, required this.avance});
+  final Sesion sesion;
+  final AvanceReglamento avance;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Card(
+      margin: const EdgeInsets.only(top: 12),
+      child: SwitchListTile(
+        contentPadding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+        title: const Text('Modo de práctica', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Text(
+            'Recuerda tus lecturas y pruebas, y cuándo toca repasar.',
+            style: TextStyle(fontSize: 13, height: 1.3, color: p.textoSecundario),
           ),
-          const SizedBox(height: 4),
-          Text(x.detalle, style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
-        ],
+        ),
+        value: avance.modo,
+        onChanged: (v) => _cambiar(context, v),
       ),
     );
   }
 
-  Widget _recordatorio(BuildContext context, PasoSiguiente paso) {
+  Future<void> _cambiar(BuildContext context, bool activo) async {
+    final m = ScaffoldMessenger.of(context);
+    await ReglamentoProgresoServicio.instancia.alternarModo(sesion.nombre ?? '', activo: activo);
+    m.showSnackBar(
+      SnackBar(content: Text(activo ? 'Modo activado: aquí mismo te recordamos qué te toca.' : 'Modo desactivado: tu avance sigue guardado.')),
+    );
+  }
+}
+
+/// «Tu recordatorio de hoy»: el paso que toca leer o probar. Solo aparece con
+/// el modo activo (Victor, 2026-12-09) y ahora va debajo de su card
+/// (Victor, 2026-12-10).
+class _Recordatorio extends StatelessWidget {
+  const _Recordatorio({required this.sesion, required this.reglamento, required this.avance, required this.progresos});
+  final Sesion sesion;
+  final Reglamento reglamento;
+  final AvanceReglamento avance;
+  final List<ProgresoRol> progresos;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!avance.modo) return const SizedBox.shrink();
+    final paso = siguientePaso(progresos);
+    if (paso == null) return const SizedBox.shrink();
     final p = context.pivot;
     final texto = _textoPaso(paso, Fechas.hoy());
     final accion = _accion(context, paso);
     return Card(
-      margin: EdgeInsets.zero,
+      margin: const EdgeInsets.only(top: 12),
       color: p.suave,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta), side: BorderSide(color: p.marca, width: 1.5)),
       child: InkWell(
@@ -750,9 +783,32 @@ class _BloqueAvance extends StatelessWidget {
     PasoSiguienteTipo.prueba => () => SubAjustes.abrir(context, AprenderReglamentoScreen(sesion: sesion, rol: paso.progreso.plan)),
     PasoSiguienteTipo.repasar => () => SubAjustes.abrir(context, AprenderReglamentoScreen(sesion: sesion, rol: paso.progreso.plan, repaso: true)),
   };
+}
 
-  Widget _logro(BuildContext context, ProgresoRol x) {
+/// Logros de las barras completadas, con su repaso (Victor, 2026-12-09).
+class _Logros extends StatelessWidget {
+  const _Logros({required this.sesion, required this.progresos});
+  final Sesion sesion;
+  final List<ProgresoRol> progresos;
+
+  @override
+  Widget build(BuildContext context) {
     final p = context.pivot;
+    final logros = [for (final x in progresos) if (x.completadoEn != null) x];
+    if (logros.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
+          child: Text('LOGROS', style: PivotEstilos.tituloSeccion(p)),
+        ),
+        for (final x in logros) _logro(context, x, p),
+      ],
+    );
+  }
+
+  Widget _logro(BuildContext context, ProgresoRol x, PivotPaleta p) {
     final fecha = x.completadoEn!;
     final due = x.diasSinRepaso(Fechas.hoy()) >= 14;
     final detalle = due ? 'Toca repasar para no olvidarlo.' : (x.ultimoRepaso == null ? 'Todavía no hiciste un repaso.' : 'Último repaso: ${Fechas.corta(x.ultimoRepaso!)}.');
@@ -786,11 +842,124 @@ class _BloqueAvance extends StatelessWidget {
       ),
     );
   }
+}
 
-  Future<void> _cambiarModo(BuildContext context, bool activo) async {
-    final m = ScaffoldMessenger.of(context);
-    await ReglamentoProgresoServicio.instancia.alternarModo(sesion.nombre ?? '', activo: activo);
-    m.showSnackBar(SnackBar(content: Text(activo ? 'Modo activado: aquí mismo te recordamos qué te toca.' : 'Modo desactivado: tu avance sigue guardado.')));
+/// Barra de una parte del reglamento con su porcentaje y su detalle
+/// (Victor, 2026-12-09). Ahora vive en el detalle de «Sabes X %»
+/// (Victor, 2026-12-10).
+class _BarraParte extends StatelessWidget {
+  const _BarraParte(this.x);
+  final ProgresoRol x;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(x.plan.nombre, style: const TextStyle(fontWeight: FontWeight.w700))),
+              Text('${x.porcentaje} %', style: TextStyle(fontWeight: FontWeight.w800, color: x.completo ? p.marcaTexto : p.texto)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(PivotRadios.chip),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: x.porcentaje / 100),
+              duration: Movimiento.largo,
+              curve: Movimiento.curva,
+              builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 10, backgroundColor: p.suave, color: p.marca),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(x.detalle, style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Detalle de «Sabes X % del reglamento»: cuánto sabe de cada parte, con su
+/// barra y su porcentaje (Victor, 2026-12-10).
+class AvanceReglamentoScreen extends StatefulWidget {
+  const AvanceReglamentoScreen({super.key, required this.sesion, required this.reglamento});
+  final Sesion sesion;
+  final Reglamento reglamento;
+
+  @override
+  State<AvanceReglamentoScreen> createState() => _AvanceReglamentoScreenState();
+}
+
+class _AvanceReglamentoScreenState extends State<AvanceReglamentoScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Por si la subsección se abre sin pasar por Reglamento: el avance y los
+    // roles se piden igual (Victor, 2026-12-10).
+    final s = widget.sesion;
+    unawaited(ReglamentoProgresoServicio.instancia.cargar(s.nombre ?? ''));
+    unawaited(EquipoRepo.de(s).cargar());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+        title: const Text('Tu avance', style: TextStyle(fontWeight: FontWeight.w800)),
+      ),
+      body: _ConAvance(
+        sesion: widget.sesion,
+        reglamento: widget.reglamento,
+        builder: (context, _, progresos) => ListView(
+          padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
+          children: [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(end: porcentajeTotal(progresos).toDouble()),
+                      duration: Movimiento.medio,
+                      curve: Movimiento.curva,
+                      builder: (_, v, _) => Text(
+                        'Sabes el ${v.round()} % del reglamento',
+                        style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, height: 1.2),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text('Cuenta los capítulos que leíste y lo que aciertas en «Ponte a prueba».', style: TextStyle(color: p.textoSecundario, height: 1.35)),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
+              child: Text('CÓMO VAS POR PARTE', style: PivotEstilos.tituloSeccion(p)),
+            ),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [for (final x in progresos) _BarraParte(x)],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

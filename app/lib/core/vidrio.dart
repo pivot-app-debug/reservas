@@ -50,48 +50,23 @@ class _VidrioState extends State<Vidrio> {
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
-    // Todas las barras iguales (Victor, 2026-11-13 arriba y 2026-11-14
-    // abajo): el desenfoque con el fondo translúcido. Sin brillo ni línea:
-    // como estaban antes, el acabado glossy quedó solo en la franja que
-    // desvanece el contenido contra la barra (Victor, 2026-12-09).
+    // Todas las barras iguales (Victor, 2026-11-13 arriba y 2026-11-14 abajo):
+    // solo el desenfoque con el fondo translúcido, sin tinte, degradado,
+    // reflejo ni borde. Se volvió a esto (Victor, 2026-12-10): el acabado
+    // glossy y las máscaras de los bordes quedaron solo donde se piden.
     final vidrio = widget.abajo || _obs == null || _debajo;
-    // El desenfoque está siempre debajo y encima se desvanece el color de
-    // la página (Victor, 2026-11-16: al cruzar dos capas a medias, por un
-    // instante el contenido se veía nítido sobre la barra). Así lo que pasa
-    // por detrás siempre queda desenfocado.
-    final cuerpo = Stack(
-      children: [
-        Positioned.fill(child: IgnorePointer(child: ColoredBox(color: PivotVidrio.plano(p)))),
-        Positioned.fill(
-          child: IgnorePointer(
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: vidrio ? 0 : 1),
-              duration: Movimiento.corto,
-              builder: (context, a, _) => ColoredBox(color: p.fondo.withValues(alpha: a)),
-            ),
-          ),
-        ),
-        widget.child,
-      ],
-    );
-    // En la barra de arriba, el borde de abajo se desvanece para que el
-    // contenido no corte contra ella (Victor, 2026-12-09): la máscara va
-    // sobre el vidrio, no sobre los íconos, que están en la parte alta.
     return ClipRect(
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: PivotVidrio.desenfoque, sigmaY: PivotVidrio.desenfoque, tileMode: TileMode.mirror),
-        child: widget.abajo
-            ? cuerpo
-            : ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (r) => LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: const [Color(0xFF000000), Color(0xFF000000), Color(0x00000000)],
-                  stops: const [0, 0.8, 1],
-                ).createShader(r),
-                child: cuerpo,
-              ),
+        child: ColoredBox(
+          color: PivotVidrio.plano(p),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: vidrio ? 0 : 1),
+            duration: Movimiento.corto,
+            child: widget.child,
+            builder: (context, a, hijo) => ColoredBox(color: p.fondo.withValues(alpha: a), child: hijo),
+          ),
+        ),
       ),
     );
   }

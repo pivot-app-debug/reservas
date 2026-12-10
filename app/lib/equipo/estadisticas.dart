@@ -1164,14 +1164,6 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
           ? 'No: en lo que va de $anio estuvo en ${_unir(nombres)}.'
           : 'No: en $anio estuvo en ${_unir(nombres)}.';
     }
-    final barras = [
-      for (final e in equipos)
-        _Barra(
-          etiqueta: e.equipo,
-          valor: _verTareas ? e.tareas : e.asistencia,
-          destacada: e.equipo == equipo.equipo,
-        ),
-    ];
     return _Caja(
       logo: equipo.logo,
       titulo: titulo,
@@ -1182,18 +1174,9 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
             '${equipo.equipo} · $anio',
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: pal.textoSecundario),
           ),
-          const SizedBox(height: 2),
-          Text(
-            'Asistencia y puntos de los meses en ${equipo.equipo}.',
-            style: TextStyle(fontSize: 12.5, height: 1.3, color: pal.textoSecundario),
-          ),
-          const SizedBox(height: 12),
-          _fila([
-            _Stat(valor: equipo.pct == null ? '—' : '${equipo.pct}%', etiqueta: 'Asistencia'),
-            _Stat(valor: '${equipo.meses.length}/${considerados.length}', etiqueta: 'Meses en el equipo'),
-            _Stat(valor: numero(equipo.total), etiqueta: 'Puntos en el año'),
-          ]),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
+          // Solo si estuvo en el equipo o cambió (Victor, 2026-12-10): sin
+          // números que no se explican.
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1202,10 +1185,6 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
               Expanded(child: Text(textoMeses, style: TextStyle(fontSize: 13.5, height: 1.3, color: pal.texto))),
             ],
           ),
-          const SizedBox(height: 14),
-          Text('EQUIPOS DEL AÑO', style: PivotEstilos.tituloSeccion(pal)),
-          const SizedBox(height: 4),
-          _Barras(barras: barras, maximo: _maximo(barras.map((b) => b.valor)), sufijo: _sufijo),
           ..._listaCambios(d, anio: anio, periodo: '$anio', mostrarVacio: false),
         ],
       ),

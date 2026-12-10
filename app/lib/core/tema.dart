@@ -455,7 +455,8 @@ ThemeData construirTema(Brightness brillo) {
     // sólidos. El color queda translúcido (sin desenfoque: el tema no puede
     // meter un BackdropFilter detrás de una hoja o un diálogo).
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: p.suave.withValues(alpha: 0.9),
+      // FAB sólido otra vez (Victor, 2026-12-10): sin transparencia.
+      backgroundColor: p.suave,
       foregroundColor: p.sobreSuave,
       elevation: 2,
       focusElevation: 3,

@@ -3,6 +3,7 @@ import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'dart:ui' show ImageFilter;
 
 import 'social/ruletas_pendientes.dart';
 
@@ -586,11 +587,15 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
   }
 
   Widget _panelCalendario(BuildContext context) {
-    // Sin borde duro y con transparencia sutil: lo que queda debajo se ve
-    // apenas (Victor, 2026-12-09).
-    return DecoratedBox(
-      decoration: BoxDecoration(color: context.pivot.fondo.withValues(alpha: 0.94)),
-      child: PanelCalendario(
+    // Extensión de la barra: el calendario desplegado es de vidrio, así que se
+    // ve el contenido de abajo desenfocado y no un bloque sólido
+    // (Victor, 2026-12-10).
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: PivotVidrio.desenfoque, sigmaY: PivotVidrio.desenfoque, tileMode: TileMode.mirror),
+        child: ColoredBox(
+          color: PivotVidrio.plano(context.pivot),
+          child: PanelCalendario(
         key: _panel,
         repo: repo,
         mesInicial: _mesPanel,
@@ -603,6 +608,8 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
         alArrastrar: _arrastrar,
         alSoltar: _soltar,
         diaSeleccionado: _diaSel,
+      ),
+        ),
       ),
     );
   }

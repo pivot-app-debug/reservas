@@ -379,11 +379,8 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
           mainAxisSize: MainAxisSize.min,
           children: [
             AvisoSinConexion(repo: widget.repo),
-            // El contenido se desvanece contra la barra en vez de cortarse de
-            // golpe (Victor, 2026-12-09). La franja suma alto a la barra, así
-            // el padding del cuerpo (MediaQuery.padding.bottom) también sube y
-            // nada queda tapado.
-            const FranjaVidrio(),
+            // Barra de abajo como estaba (Victor, 2026-12-10): sin franja de
+            // degradado, el contenido pasa por detrás desenfocado.
             Vidrio(
               abajo: true,
               child: NavigationBar(

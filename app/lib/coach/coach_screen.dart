@@ -100,16 +100,9 @@ const infoPlanes = (
   'El plan de cada entrenamiento: qué se va a trabajar, con ejercicios y tiempos. El equipo técnico lo arma y todo el equipo lo puede consultar antes de ir.',
 );
 
-/// Alto total de la fila de pills de Progreso (Victor, 2026-12-09): 4 arriba +
-/// 38 de la fila + 6 abajo. Es menos que la barra de antes (56), que tenía las
-/// pestañas adentro, y el contenido de cada pestaña empieza debajo.
-const altoPillsProgreso = 48.0;
-
-/// Una sección de la pestaña Contenidos de Progreso (Victor, 2026-12-09): antes
-/// eran desplegables; ahora se eligen con «Estás viendo» y se ve solo la
-/// elegida. [hijo] es su contenido, [info] la explicación del botón (i) y
-/// [cuenta] el número que va en la pastilla.
-typedef SeccionContenidos = ({String clave, String titulo, IconData icono, Widget hijo, (String, String)? info, int? cuenta});
+/// Alto de la fila de pills de Progreso (Victor, 2026-12-10): 46, como las
+/// pills grandes de la app. El contenido de cada pestaña empieza 8 px debajo.
+const altoPillsProgreso = 46.0;
 
 class CoachScreen extends StatefulWidget {
   const CoachScreen({
@@ -123,15 +116,13 @@ class CoachScreen extends StatefulWidget {
     this.herramienta,
     this.pestanas = false,
     this.contenidosExtra = const [],
-    this.reglamento,
+    this.contenidosArriba = const [],
     this.miProgreso,
     this.enfoque,
   });
 
-  /// Contenido de la sección Reglamento de «Contenidos» (solo roller derby).
-  /// Lo pasa la pantalla de afuera: acá no se toca el reglamento (Victor,
-  /// 2026-12-09).
-  final Widget? reglamento;
+  /// Lo que va primero en «Contenidos» (Reglamento).
+  final List<Widget> contenidosArriba;
 
   /// Pestaña Mi progreso completa (la ficha de la persona). Con ella, los
   /// próximos entrenamientos van en Contenidos.
@@ -147,9 +138,8 @@ class CoachScreen extends StatefulWidget {
   /// visible (Victor, 2026-12-09).
   final bool pestanas;
 
-  /// Secciones que se suman a «Contenidos» (Cursos). Se eligen con «Estás
-  /// viendo» como las demás (Victor, 2026-12-09).
-  final List<SeccionContenidos> contenidosExtra;
+  /// Lo que va además en «Contenidos» (Cursos).
+  final List<Widget> contenidosExtra;
 
   /// Atajos que van primero en la grilla (Mi progreso y Cursos, desde Entreno).
   final List<AtajoColor> atajosExtra;
@@ -178,34 +168,17 @@ class _CoachScreenState extends State<CoachScreen> {
   Sesion get s => widget.sesion;
   bool get _pivot => s.esAdmin && s.adminToken != null;
 
-  /// Sección elegida en «Estás viendo» de Contenidos (Victor, 2026-12-09): con
-  /// vacío se muestra la primera que haya (Reglamento si la liga es de derby).
-  String _contenidosSeccion = '';
-
-  /// Tarjeta «Estás viendo» de Contenidos, para saber cuándo pasó debajo de la
-  /// barra y para volver a ella desde el selector chico (Victor, 2026-12-09:
-  /// mismo patrón que Liga y Tareas).
-  final _kContenidos = GlobalKey();
-  final _scrollContenidos = ScrollController();
-  bool _contenidosFijo = false;
-  bool _contenidosAbierto = false;
-  bool _revisionContenidosPendiente = false;
-
   @override
   void initState() {
     super.initState();
     _cargar();
     widget.eventos.cargar();
     widget.herramienta?.addListener(_abrirHerramienta);
-    _scrollContenidos.addListener(_alScrollearContenidos);
   }
 
   @override
   void dispose() {
     widget.herramienta?.removeListener(_abrirHerramienta);
-    _scrollContenidos
-      ..removeListener(_alScrollearContenidos)
-      ..dispose();
     super.dispose();
   }
 
@@ -298,9 +271,9 @@ class _CoachScreenState extends State<CoachScreen> {
     ),
   );
 
-  /// Con qué empieza cada pestaña: la barra y, cuando hay pestañas, la fila de
-  /// pills que vive en la pantalla de afuera (Victor, 2026-12-09).
-  double _arribaLista(BuildContext context) => altoBarra(context) + (widget.pestanas ? altoPillsProgreso : 0) + 8;
+  /// Con qué empieza cada pestaña: sin barra superior, la fila de pills que
+  /// vive en la pantalla de afuera (Victor, 2026-12-10).
+  double _arribaLista(BuildContext context) => (widget.pestanas ? altoPillsProgreso : altoBarra(context)) + 8;
 
   Widget _lista(BuildContext context, List<Widget> hijos, {Key? key, ScrollController? scroll}) => RefreshIndicator(
     key: key,
@@ -351,9 +324,36 @@ class _CoachScreenState extends State<CoachScreen> {
                         TarjetasPorEvaluar(sesion: s, pegado: true),
                         ..._evaluar(context),
                       ]),
-                      // Contenidos con «Estás viendo» (Victor, 2026-12-09):
-                      // se elige una sección y se ve solo esa.
-                      _contenidos(context),
+                      // Reglamento arriba de todo (QA Victor, 2026-12-04).
+                      _lista(context, key: const PageStorageKey('contenidos'), [
+                        ...widget.contenidosArriba,
+                        // Próximos entrenamientos en el desplegable Planes de entrenamiento (Victor, 2026-12-06).
+                        if (widget.miProgreso != null) ..._planesEntrenamiento(context),
+                        KeyedSubtree(
+                          key: ClavesTour.progresoHabilidades,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // Desplegables como en Liga (Victor, 2026-12-05).
+                              SeccionDesplegable(
+                                grupo: contenidosAbierto,
+                                id: 'habilidades',
+                                info: infoHabilidades,
+                                titulo: 'Habilidades',
+                                hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _habilidades(context)),
+                              ),
+                              SeccionDesplegable(
+                                grupo: contenidosAbierto,
+                                id: 'pruebas',
+                                info: infoPruebas,
+                                titulo: 'Pruebas',
+                                hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _pruebas(context)),
+                              ),
+                            ],
+                          ),
+                        ),
+                        ...widget.contenidosExtra,
+                      ]),
                     ],
                   );
                 }
@@ -413,10 +413,10 @@ class _CoachScreenState extends State<CoachScreen> {
     if (ok == true && mounted) setState(() {});
   }
 
-  /// Planes de entrenamiento (Victor, 2026-12-06; sección de Contenidos desde
-  /// el 2026-12-09): los próximos entrenamientos con su plan, los planes sin
-  /// fecha y «Armar un plan». Null si no hay nada que mostrar.
-  ({int cuenta, Widget hijo})? _planesContenido(BuildContext context) {
+  /// Planes de entrenamiento (Victor, 2026-12-06): un desplegable con los
+  /// próximos 6 entrenamientos, su plan (Ver plan) o Armar plan, los planes
+  /// sin fecha y Ver todos, que lleva al Calendario.
+  List<Widget> _planesEntrenamiento(BuildContext context) {
     final p = context.pivot;
     // Solo los entrenamientos que ya tienen plan (Victor, 2026-12-06); para
     // armar uno, el botón del final abre el asistente y ahí se elige cuál.
@@ -432,354 +432,45 @@ class _CoachScreenState extends State<CoachScreen> {
         if ((PlanEnEvento.cache[e.id]?['planes'] as List? ?? const []).isNotEmpty) e,
     ];
     final sinFecha = _sinFecha(context);
-    if (conPlan.isEmpty && sinFecha.isEmpty && (!s.esCoach || _proximos.isEmpty)) return null;
-    return (
-      cuenta: conPlan.length,
-      hijo: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (conPlan.isEmpty && sinFecha.isEmpty && s.esCoach)
-            TarjetaCrear(
-              icono: Icons.assignment_outlined,
-              seccion: 'entrenamientos',
-              titulo: 'Todavía no hay planes',
-              texto: 'Elige uno de los próximos entrenamientos y arma qué se va a trabajar.',
-              boton: 'Armar un plan',
-              alTocar: _armarNuevo,
-            )
-          else ...[
-            if (conPlan.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text('Los próximos entrenamientos todavía no tienen plan.', style: TextStyle(color: p.textoSecundario)),
-              ),
-            for (final (i, e) in conPlan.indexed) _tarjetaEntrenamiento(context, e, i),
-            ...sinFecha,
-            if (s.esCoach && _proximos.isNotEmpty) BotonCrear(texto: 'Armar un plan', alTocar: _armarNuevo),
+    if (conPlan.isEmpty && sinFecha.isEmpty && (!s.esCoach || _proximos.isEmpty)) return const [];
+    return [
+      SeccionDesplegable(
+        grupo: contenidosAbierto,
+        id: 'planes',
+        titulo: 'Planes de entrenamiento',
+        cantidad: conPlan.isEmpty ? null : conPlan.length,
+        info: infoPlanes,
+        hijo: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (conPlan.isEmpty && sinFecha.isEmpty && s.esCoach)
+              TarjetaCrear(
+                icono: Icons.assignment_outlined,
+                seccion: 'entrenamientos',
+                titulo: 'Todavía no hay planes',
+                texto: 'Elige uno de los próximos entrenamientos y arma qué se va a trabajar.',
+                boton: 'Armar un plan',
+                alTocar: _armarNuevo,
+              )
+            else ...[
+              if (conPlan.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text('Los próximos entrenamientos todavía no tienen plan.', style: TextStyle(color: p.textoSecundario)),
+                ),
+              for (final (i, e) in conPlan.indexed) _tarjetaEntrenamiento(context, e, i),
+              ...sinFecha,
+              if (s.esCoach && _proximos.isNotEmpty) BotonCrear(texto: 'Armar un plan', alTocar: _armarNuevo),
+            ],
           ],
-        ],
+        ),
       ),
-    );
+    ];
   }
 
   Future<void> _armarNuevo() async {
     final ok = await SubAjustes.abrir<bool>(context, ArmarPlanScreen(sesion: s, entrenamientos: _proximos));
     if (ok == true && mounted) setState(() {});
-  }
-
-  // ─── Contenidos: «Estás viendo» (Victor, 2026-12-09) ─────────────────────
-
-  /// Las secciones de Contenidos, en orden (Victor, 2026-12-09): Reglamento
-  /// solo en roller derby y Planes solo con ficha propia (quien no juega no
-  /// los veía antes).
-  List<SeccionContenidos> _seccionesContenidos(BuildContext context) {
-    final planes = widget.miProgreso == null ? null : _planesContenido(context);
-    return [
-      if (widget.reglamento != null)
-        (
-          clave: 'reglamento',
-          titulo: 'Reglamento',
-          icono: Icons.menu_book_rounded,
-          hijo: widget.reglamento!,
-          info: null,
-          cuenta: null,
-        ),
-      (
-        clave: 'habilidades',
-        titulo: 'Habilidades',
-        icono: Icons.military_tech_rounded,
-        hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _habilidades(context)),
-        info: infoHabilidades,
-        cuenta: (_d?['totalHabilidades'] as num?)?.toInt(),
-      ),
-      (
-        clave: 'pruebas',
-        titulo: 'Pruebas',
-        icono: Icons.timer_rounded,
-        hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _pruebas(context)),
-        info: infoPruebas,
-        cuenta: _pruebasL?.length,
-      ),
-      if (planes != null)
-        (
-          clave: 'planes',
-          titulo: 'Planes',
-          icono: Icons.assignment_outlined,
-          hijo: planes.hijo,
-          info: infoPlanes,
-          cuenta: planes.cuenta,
-        ),
-      ...widget.contenidosExtra,
-    ];
-  }
-
-  /// Pestaña Contenidos (Victor, 2026-12-09): un solo selector «Estás viendo»
-  /// con las secciones y se ve solo la elegida. Al scrollear el selector queda
-  /// fijo y más chico, con «Cambiar», como en Liga y Tareas.
-  Widget _contenidos(BuildContext context) {
-    final secciones = _seccionesContenidos(context);
-    final elegida = secciones.firstWhere((x) => x.clave == _contenidosSeccion, orElse: () => secciones.first);
-    // El selector chico aparece cuando la tarjeta pasa debajo de la barra: se
-    // revisa después del frame, durante el scroll la posición todavía es la
-    // del frame anterior (Victor, 2026-12-09).
-    WidgetsBinding.instance.addPostFrameCallback((_) => _alScrollearContenidos());
-    return RefreshIndicator(
-      onRefresh: _cargar,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ListView(
-            key: const PageStorageKey('contenidos'),
-            controller: _scrollContenidos,
-            padding: EdgeInsets.fromLTRB(16, _arribaLista(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 2, bottom: 8),
-                // Los pasos del tour de Progreso apuntan al selector: es donde
-                // se eligen Habilidades y el Reglamento (Victor, 2026-12-09).
-                // Van alrededor de la tarjeta y no del contenido para que no
-                // haya dos claves iguales mientras la sección cambia con fundido.
-                child: KeyedSubtree(
-                  key: ClavesTour.progresoHabilidades,
-                  child: KeyedSubtree(
-                    key: ClavesTour.progresoReglamento,
-                    child: KeyedSubtree(key: _kContenidos, child: _selectorContenidos(context, secciones, elegida)),
-                  ),
-                ),
-              ),
-              // La sección cambia con un fundido, sin acordeón (Victor, 2026-12-09).
-              AnimatedSwitcher(
-                duration: Movimiento.corto,
-                transitionBuilder: Movimiento.fundido,
-                layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
-                child: KeyedSubtree(key: ValueKey('contenidos-${elegida.clave}'), child: elegida.hijo),
-              ),
-            ],
-          ),
-          // Selector chico pegado debajo de las pills al scrollear, con
-          // «Cambiar» (Victor, 2026-12-09). Se esconde mientras la lista está
-          // abierta, para no taparla.
-          Positioned(
-            top: altoBarra(context) + (widget.pestanas ? altoPillsProgreso : 0) + 4,
-            left: 16,
-            right: 16,
-            child: IgnorePointer(
-              ignoring: !_contenidosFijo || _contenidosAbierto,
-              child: AnimatedSlide(
-                offset: _contenidosFijo && !_contenidosAbierto ? Offset.zero : const Offset(0, -0.35),
-                duration: Movimiento.corto,
-                curve: Movimiento.curva,
-                child: AnimatedOpacity(
-                  opacity: _contenidosFijo && !_contenidosAbierto ? 1 : 0,
-                  duration: Movimiento.corto,
-                  child: _selectorContenidosChico(context.pivot, elegida),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// La tarjeta «Estás viendo» de Contenidos, con la sección actual, su
-  /// explicación y la lista para cambiar (Victor, 2026-12-09: mismo patrón que
-  /// Liga y Tareas).
-  Widget _selectorContenidos(BuildContext context, List<SeccionContenidos> secciones, SeccionContenidos elegida) {
-    final p = context.pivot;
-    final info = elegida.info;
-    return Material(
-      color: p.suave,
-      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InkWell(
-            onTap: () => setState(() => _contenidosAbierto = !_contenidosAbierto),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-              child: Row(
-                children: [
-                  Icon(elegida.icono, size: 30, color: p.sobreSuave),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'ESTÁS VIENDO',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: p.sobreSuave.withValues(alpha: 0.78)),
-                        ),
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                elegida.titulo,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.sobreSuave),
-                              ),
-                            ),
-                            if ((elegida.cuenta ?? 0) > 0) ...[
-                              const SizedBox(width: 8),
-                              _pildoraCuenta('${elegida.cuenta}', p),
-                            ],
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (info != null)
-                    IconButton(
-                      tooltip: info.$1,
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => mostrarInfo(context, info.$1, info.$2),
-                      icon: Icon(Icons.info_outline_rounded, color: p.sobreSuave.withValues(alpha: 0.78)),
-                    ),
-                  AnimatedRotation(
-                    turns: _contenidosAbierto ? 0.5 : 0,
-                    duration: Movimiento.medio,
-                    child: Icon(Icons.expand_more_rounded, color: p.sobreSuave),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Plegable(
-            abierto: _contenidosAbierto,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [for (final x in secciones) _opcionContenidos(x, elegido: x.clave == elegida.clave)],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Una sección en la lista del selector, con un check en la que se ve
-  /// (Victor, 2026-12-09).
-  Widget _opcionContenidos(SeccionContenidos x, {required bool elegido}) {
-    final p = context.pivot;
-    return InkWell(
-      borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 2),
-      onTap: () => _elegirContenidos(x.clave),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: elegido ? p.tarjeta.withValues(alpha: 0.7) : Colors.transparent,
-          borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 2),
-        ),
-        child: Row(
-          children: [
-            Icon(x.icono, size: 22, color: p.sobreSuave),
-            const SizedBox(width: 12),
-            Expanded(child: Text(x.titulo, style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave))),
-            if ((x.cuenta ?? 0) > 0) ...[
-              const SizedBox(width: 8),
-              _pildoraCuenta('${x.cuenta}', p),
-            ],
-            const SizedBox(width: 6),
-            if (elegido) Icon(Icons.check_rounded, size: 20, color: p.marcaTexto) else const SizedBox(width: 20),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Pastilla con cuántas hay en la sección (Victor, 2026-12-09).
-  Widget _pildoraCuenta(String cuenta, PivotPaleta p) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-    decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.chip)),
-    child: Text(cuenta, maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.sobreSuave)),
-  );
-
-  /// Selector chico y fijo mientras se scrollea, con «Cambiar» para volver
-  /// arriba y abrir la lista (Victor, 2026-12-09: mismo patrón que Liga).
-  Widget _selectorContenidosChico(PivotPaleta p, SeccionContenidos elegida) => ClipRRect(
-    borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-    child: Vidrio(
-      child: Material(
-        color: p.suave.withValues(alpha: 0.72),
-        child: InkWell(
-          onTap: _abrirContenidosArriba,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-            child: Row(
-              children: [
-                Icon(elegida.icono, size: 22, color: p.sobreSuave),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    elegida.titulo,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: p.sobreSuave),
-                  ),
-                ),
-                if ((elegida.cuenta ?? 0) > 0) ...[
-                  _pildoraCuenta('${elegida.cuenta}', p),
-                  const SizedBox(width: 10),
-                ],
-                Text('Cambiar', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.marcaTexto)),
-                const SizedBox(width: 2),
-                Icon(Icons.keyboard_arrow_up_rounded, size: 18, color: p.marcaTexto),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-
-  /// Elige una sección y cierra la lista (Victor, 2026-12-09).
-  void _elegirContenidos(String clave) {
-    setState(() {
-      _contenidosSeccion = clave;
-      _contenidosAbierto = false;
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) => _alScrollearContenidos());
-  }
-
-  /// Vuelve a la tarjeta grande y abre la lista (Victor, 2026-12-09).
-  Future<void> _abrirContenidosArriba() async {
-    setState(() => _contenidosAbierto = true);
-    final c = _kContenidos.currentContext;
-    if (c == null || !c.mounted || !_scrollContenidos.hasClients) return;
-    final b = c.findRenderObject();
-    if (b is! RenderBox || !b.attached) return;
-    final pos = _scrollContenidos.position;
-    final arriba = altoBarra(context) + (widget.pestanas ? altoPillsProgreso : 0);
-    final destino = (pos.pixels + b.localToGlobal(Offset.zero).dy - arriba - 8).clamp(0.0, pos.maxScrollExtent).toDouble();
-    await _scrollContenidos.animateTo(destino, duration: Movimiento.medio, curve: Movimiento.curva);
-  }
-
-  /// Muestra el selector chico cuando la tarjeta «Estás viendo» termina de
-  /// pasar debajo de la barra (Victor, 2026-12-09).
-  void _alScrollearContenidos() {
-    if (!mounted || _revisionContenidosPendiente) return;
-    _revisionContenidosPendiente = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _revisionContenidosPendiente = false;
-      if (mounted) _revisarContenidosFijo();
-    });
-  }
-
-  void _revisarContenidosFijo() {
-    var fijo = false;
-    final c = _kContenidos.currentContext;
-    if (c != null && c.mounted) {
-      final b = c.findRenderObject();
-      if (b is RenderBox && b.attached) {
-        final arriba = altoBarra(context) + (widget.pestanas ? altoPillsProgreso : 0) - 4;
-        fijo = b.localToGlobal(Offset.zero).dy + b.size.height < arriba;
-      }
-    }
-    if (fijo != _contenidosFijo) setState(() => _contenidosFijo = fijo);
   }
 
   Widget _tarjetaEntrenamiento(BuildContext context, Evento e, int indice) {
@@ -1853,10 +1544,6 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
   Sesion get s => widget.sesion;
   bool get _puedeEditar => _d?['puedeEditar'] == true;
 
-  /// Roles de jugador de la persona (Victor, 2026-12-09): llegan de la ficha
-  /// de Equipo, que es la que ya usa toda la app.
-  List<String> _roles = const [];
-
   @override
   void initState() {
     super.initState();
@@ -1868,20 +1555,7 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
       final r = await s.api.get('getFichaDeportiva', {'username': ?widget.username, if (s.adminToken != null) 'adminToken': s.adminToken});
       NivelesCoach.actualizar(r['niveles']);
       if (r['exito'] == false) throw ApiException('${r['error']}');
-      // Roles de la persona, para el progreso por rol del Resumen
-      // (Victor, 2026-12-09).
-      List<String> roles = const [];
-      try {
-        final repo = EquipoRepo.de(s);
-        await repo.cargar();
-        roles = repo.persona('${r['username'] ?? widget.username ?? s.nombre ?? ''}')?.roles ?? const [];
-      } catch (_) { /* sin roles: no se muestra la tarjeta */ }
-      if (mounted) {
-        setState(() {
-          _d = r;
-          _roles = roles;
-        });
-      }
+      if (mounted) setState(() => _d = r);
     } catch (e) {
       if (mounted) setState(() => _error_ = errorCoach(e));
     }
@@ -1953,17 +1627,50 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
   String? _abiertoProgreso = 'trabajando';
   void _alternar(String k) => setState(() => _abiertoProgreso = _abiertoProgreso == k ? null : k);
 
+  /// Pill chico con el rol de una habilidad (Victor, 2026-12-10): solo cuando
+  /// el servidor manda `roles` para esa habilidad.
+  Widget _pillRol(BuildContext context, String rol) {
+    final p = context.pivot;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+      decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.chip)),
+      child: Text(
+        rol,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: p.sobreSuave),
+      ),
+    );
+  }
+
   /// Las habilidades de un nivel, por grupo.
   /// Habilidades de un nivel por grupo. Con [logros], un grupo completo es un
   /// logro plegado (Victor, 2026-11-27); dentro de un nivel completo, no.
-  Widget _filaHab(BuildContext context, Map<String, dynamic> h) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    dense: true,
-    title: Text('${h['nombre']}', style: const TextStyle(fontSize: 15)),
-    subtitle: h['fecha'] == null ? null : Text('Desde el ${Fechas.corta(DateTime.parse('${h['fecha']}').toLocal())}'),
-    trailing: _Nivel(nivel: h['nivel'] as String?),
-    onTap: _puedeEditar ? () => _evaluar(h) : null,
-  );
+  Widget _filaHab(BuildContext context, Map<String, dynamic> h) {
+    final roles = [for (final r in (h['roles'] as List? ?? const [])) '$r'.trim()]..removeWhere((r) => r.isEmpty);
+    final fecha = h['fecha'] == null ? null : 'Desde el ${Fechas.corta(DateTime.parse('${h['fecha']}').toLocal())}';
+    // El rol va como un pill chico debajo del nombre (Victor, 2026-12-10): sin
+    // tarjetas ni secciones nuevas.
+    final pie = roles.isEmpty && fecha == null
+        ? null
+        : Wrap(
+            spacing: 4,
+            runSpacing: 2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final rol in roles) _pillRol(context, rol),
+              if (fecha != null) Text(fecha),
+            ],
+          );
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      title: Text('${h['nombre']}', style: const TextStyle(fontSize: 15)),
+      subtitle: pie,
+      trailing: _Nivel(nivel: h['nivel'] as String?),
+      onTap: _puedeEditar ? () => _evaluar(h) : null,
+    );
+  }
 
   List<Widget> _filasNivel(BuildContext context, List<Map<String, dynamic>> habs, String nivel, [Map<String, String>? logros]) {
     final p = context.pivot;
@@ -1971,17 +1678,7 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
     for (final h in habs.where((h) => '${h['tipo'] ?? NivelesCoach.primero}' == nivel)) {
       (g['${h['categoria']}'] ??= []).add(h);
     }
-    List<Widget> filas(List<Map<String, dynamic>> hs) => [
-      for (final h in hs)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          dense: true,
-          title: Text('${h['nombre']}', style: const TextStyle(fontSize: 15)),
-          subtitle: h['fecha'] == null ? null : Text('Desde el ${Fechas.corta(DateTime.parse('${h['fecha']}').toLocal())}'),
-          trailing: _Nivel(nivel: h['nivel'] as String?),
-          onTap: _puedeEditar ? () => _evaluar(h) : null,
-        ),
-    ];
+    List<Widget> filas(List<Map<String, dynamic>> hs) => [for (final h in hs) _filaHab(context, h)];
     return [
       for (final c in g.entries)
         if (logros?['$nivel|${c.key}'] case final fecha?)
@@ -2059,7 +1756,14 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
             ? (_error_ == null ? const Esqueleto(key: ValueKey('c'), forma: FormaEsqueleto.ajustes) : Center(key: const ValueKey('e'), child: Text(_error_!)))
             : ListView(
                 key: const ValueKey('l'),
-                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context) + widget.altoSuperior, 16, 96 + MediaQuery.paddingOf(context).bottom),
+                // Embebida en Progreso no hay barra: arriba solo está la fila
+                // de pills (Victor, 2026-12-10).
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  (widget.embebida ? 8 + widget.altoSuperior : 8 + altoBarra(context) + widget.altoSuperior),
+                  16,
+                  96 + MediaQuery.paddingOf(context).bottom,
+                ),
                 children: [
                   // Estadísticas arriba del Resumen (Victor, 2026-12-09): la
                   // vista corta de la persona y, según el rol, la de la liga.
@@ -2069,13 +1773,6 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                   // la barra y las asistencias (Victor, 2026-12-05).
                   if (habs.isNotEmpty) CurvaProgreso(habs: habs),
                   if (widget.username == null) PorQueAvanzas(d: d, habs: habs, sesion: s),
-                  // Avance por rol de jugador (Victor, 2026-12-09): una tarjeta
-                  // por cada rol de la persona, con lo logrado de ese rol.
-                  ProgresoPorRol(
-                    habs: habs,
-                    logros: [for (final x in (d['logros'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)],
-                    roles: _roles,
-                  ),
                   // Todos los grupos en curso en una sola tarjeta (Victor, 2026-12-06).
                   EnLoQueTrabajas(
                     habs: habs,
@@ -2122,15 +1819,18 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                         ),
                         ..._filasNivel(context, habs, n.clave, logrosVisibles),
                       ],
-                  // Todos los logros, en una subsección (Victor, 2026-12-09):
-                  // arriba solo queda el último para no llenar la vista.
+                  // Historial de logros, como «Ver historial de feedback» de la
+                  // ficha (Victor, 2026-12-10): arriba queda el último logro.
                   if (entradasLogro.length > 1)
                     Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: OutlinedButton.icon(
-                        onPressed: () => SubAjustes.abrir<void>(context, _TodosLosLogros(entradas: entradasLogro)),
-                        icon: const Icon(Icons.emoji_events_outlined),
-                        label: Text('Ver todos los logros (${entradasLogro.length})'),
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () => SubAjustes.abrir<void>(context, _TodosLosLogros(entradas: entradasLogro)),
+                          icon: const Icon(Icons.history_rounded),
+                          label: const Text('Ver historial de logros'),
+                        ),
                       ),
                     ),
                   _ProgresoFicha(d: d, puedeEditar: _puedeEditar, alMarca: (pr) => _nuevaMarca(pr)),
