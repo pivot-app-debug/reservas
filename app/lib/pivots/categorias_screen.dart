@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../finanzas/pago_coaches_screen.dart';
 
 import '../core/banner_ayuda.dart';
+import '../core/campo_busqueda.dart';
 
 import '../core/sincroniza.dart';
 
@@ -2065,14 +2066,12 @@ class _EquipoScreenState extends State<_EquipoScreen> {
                   key: const ValueKey('t'),
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 )
-              : TextField(
+              : CampoBusqueda(
                   key: const ValueKey('b'),
                   controller: _ctlQ,
+                  hint: 'Buscar en $_nombre',
                   autofocus: widget.buscar == null,
-                  textInputAction: TextInputAction.search,
-                  onTapOutside: (_) => FocusScope.of(context).unfocus(),
                   onChanged: (v) => setState(() => _q = v),
-                  decoration: InputDecoration(hintText: 'Buscar en $_nombre', border: InputBorder.none, filled: false),
                 ),
         ),
         // Sin buscador (Victor, 2026-12-06): las reglas tienen su propia sección.
@@ -3899,26 +3898,14 @@ class _InvitarPersonalScreenState extends State<_InvitarPersonalScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                child: TextField(
+                // Buscador compartido (Victor, 2026-12-09).
+                child: CampoBusqueda(
                   controller: _busqueda,
                   focusNode: _foco,
+                  hint: 'Buscar por nombre o usuario',
                   autofocus: true,
                   onChanged: (v) => setState(() => _q = v),
-                  decoration: InputDecoration(
-                    hintText: 'Buscar por nombre o usuario',
-                    isDense: true,
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: _q.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: 'Borrar texto',
-                            icon: const Icon(Icons.close_rounded),
-                            onPressed: () {
-                              _busqueda.clear();
-                              setState(() => _q = '');
-                            },
-                          ),
-                  ),
+                  onLimpiar: () => setState(() => _q = ''),
                 ),
               ),
               Expanded(
