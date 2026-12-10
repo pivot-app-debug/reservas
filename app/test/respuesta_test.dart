@@ -43,8 +43,11 @@ void main() {
   });
   test('Quindes responde normal; equipo del club no en entrenamientos', () {
     expect(_repo({'categoria': 'Quindes'}).motivoSinRespuesta(_ev(futuro)), isNull);
-    expect(_repo({'categoria': 'Quindes', 'necesitaPatines': 'Sí'}).motivoSinRespuesta(_ev(futuro)), contains('equipamiento del equipo'));
-    expect(_repo({'categoria': 'Quindes', 'necesitaPatines': 'Sí'}).motivoSinRespuesta(_ev(futuro, tipo: 'Partido')), isNull);
+    // El aviso de reservar solo sale si su equipo reserva por clase (Victor, 2026-12-10).
+    final porClase = _repo({'categoria': 'Quindes', 'necesitaPatines': 'Sí'})..sesion.modoCobro = 'clase';
+    expect(porClase.motivoSinRespuesta(_ev(futuro)), contains('equipamiento del equipo'));
+    expect(porClase.motivoSinRespuesta(_ev(futuro, tipo: 'Partido')), isNull);
+    expect((_repo({'categoria': 'Quindes', 'necesitaPatines': 'Sí'})..sesion.modoCobro = 'mes').motivoSinRespuesta(_ev(futuro)), isNull);
   });
   test('Con reserva para el evento no responde', () {
     final r = _repo(

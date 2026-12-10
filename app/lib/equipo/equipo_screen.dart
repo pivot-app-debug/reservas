@@ -226,19 +226,11 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   Map<String, List<String>> _areasPorPivot = const {};
   Set<String> _pivotsPrincipales = const {};
 
-  /// Tarjeta «Estás viendo», para saber cuándo pasó debajo de la barra y para
-  /// volver a ella desde el selector chico (Victor, 2026-12-09).
-  GlobalKey _kSelector = GlobalKey();
   final _scroll = ScrollController();
-  bool _selectorFijo = false;
-  bool _selectorAbierto = false;
-  bool _revisionSelectorPendiente = false;
 
-  /// Si la última vista armada es la lista (y no los resultados de buscar).
-  /// Al volver a la lista se renueva la clave del selector: la anterior se
-  /// queda desvaneciéndose y no puede haber dos claves globales iguales
-  /// (Victor, 2026-12-09).
-  bool _enLista = false;
+  /// Estás viendo y el buscador son un solo campo en la barra (Victor,
+  /// 2026-12-10, opción A): con la lupa el campo pasa a ser el buscador.
+  bool _buscando = false;
 
   /// Reloj común de las filas: todas cambian de dato a la vez.
   final _tick = ValueNotifier<int>(0);
@@ -265,7 +257,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       });
     }
     Navegacion.pestanaActual.addListener(_tour);
-    _scroll.addListener(_alScrollear);
     _reloj = Timer.periodic(const Duration(seconds: 4), (_) {
       if (!_scrolleando && mounted) _tick.value++;
     });
@@ -275,7 +266,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   void dispose() {
     Navegacion.pestanaActual.removeListener(_tour);
     _reloj?.cancel();
-    _scroll.removeListener(_alScrollear);
     _scroll.dispose();
     _tick.dispose();
     _busqueda.dispose();
@@ -293,10 +283,10 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   Widget build(BuildContext context) {
     final p = context.pivot;
     return PopScope(
-      // Atrás con texto en el buscador: primero lo borra.
-      canPop: _busqueda.text.isEmpty,
+      // Atrás con el buscador abierto: primero lo cierra.
+      canPop: _busqueda.text.isEmpty && !_buscando,
       onPopInvokedWithResult: (hizo, _) {
-        if (!hizo) setState(_busqueda.clear);
+        if (!hizo) _cerrarBusqueda();
       },
       child: Scaffold(
         // Barra de vidrio: la lista pasa por detrás (Victor, 2026-11-13).
@@ -310,7 +300,11 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           // filtros va en la barra y los atajos en tarjetas debajo.
           toolbarHeight: 64,
           titleSpacing: 12,
-          title: KeyedSubtree(key: ClavesTour.ligaBuscador, child: _buscador(p)),
+          title: KeyedSubtree(
+            key: ClavesTour.ligaBuscador,
+            // Se arma de nuevo cuando llega la liga (Estás viendo necesita las personas).
+            child: ListenableBuilder(listenable: repo, builder: (context, _) => _buscador(p)),
+          ),
           // Inventario y Ajustes se abren menos: íconos al lado del buscador
           // (Victor, 2026-11-27).
           // Mismos íconos (y trazo) que el resto de la app (QA 2026-11-27).
@@ -327,13 +321,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     builder: (context, _) {
       final personas = repo.personas;
       final enLista = personas != null && _busqueda.text.trim().isEmpty;
-      // Al volver de los resultados, la lista se arma de nuevo: clave nueva
-      // para el selector mientras la anterior se desvanece (Victor, 2026-12-09).
-      if (enLista && !_enLista) {
-        _kSelector = GlobalKey();
-        _selectorFijo = false;
-      }
-      _enLista = enLista;
       // Equipos y grupos de una vez, para el selector y para su lista
       // (Victor, 2026-12-09). Con el buscador abierto no hay selector.
       List<_OpcionVista> opciones = const [];
@@ -344,7 +331,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         porVista = {for (final o in opciones) o.clave: _personasDeVista(o.clave, personas)};
         vista = _claveVista(personas, opciones);
       }
-      final elegida = vista == null ? null : opciones.firstWhere((o) => o.clave == vista);
       final Widget cuerpo;
       if (personas == null) {
         cuerpo = repo.error != null
@@ -384,24 +370,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
               child: const LinearProgressIndicator(minHeight: 2),
             ),
           ),
-          // Selector chico pegado arriba al scrollear, con «Cambiar»
-          // (Victor, 2026-12-09: mismo patrón que Reglas de la liga). Se
-          // esconde mientras la lista está abierta, para no taparla.
-          if (elegida != null)
-            Positioned(
-              top: arriba + 8,
-              left: 16,
-              right: 16,
-              child: IgnorePointer(
-                ignoring: !_selectorFijo || _selectorAbierto,
-                child: AnimatedSlide(
-                  offset: _selectorFijo && !_selectorAbierto ? Offset.zero : const Offset(0, -0.35),
-                  duration: Movimiento.corto,
-                  curve: Movimiento.curva,
-                  child: AnimatedOpacity(opacity: _selectorFijo && !_selectorAbierto ? 1 : 0, duration: Movimiento.corto, child: _selectorChico(p, elegida)),
-                ),
-              ),
-            ),
         ],
       );
     },
@@ -462,31 +430,201 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     _ => _esEquipo(vista) ? repo.hayFiltros : false,
   };
 
-  // Buscador compartido, con el alto único de la app y los filtros pegados
-  // (Victor, 2026-12-09).
+  void _abrirBusqueda() {
+    setState(() => _buscando = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focoBusqueda.requestFocus();
+    });
+  }
+
+  void _cerrarBusqueda() {
+    _focoBusqueda.unfocus();
+    setState(() {
+      _busqueda.clear();
+      _buscando = false;
+    });
+  }
+
+  /// Un solo campo en la barra (Victor, 2026-12-10, opción A): a la izquierda
+  /// lo que estás viendo (al tocarlo se elige otro en una hoja), los filtros
+  /// si esa vista los tiene y la lupa; con la lupa el campo se agranda y pasa
+  /// a ser el buscador de toda la liga.
   Widget _buscador(PivotPaleta p) {
-    final vista = _vistaActual;
-    final conFiltros = vista != null && _tieneFiltros(vista);
-    return CampoBusqueda(
-      controller: _busqueda,
-      focusNode: _focoBusqueda,
-      hint: 'Buscar en la liga',
-      onChanged: (_) {
-        // Con el buscador abierto no hay selector; al borrarlo, se revisa de
-        // nuevo si la tarjeta quedó arriba (Victor, 2026-12-09).
-        setState(() {
-          _selectorFijo = false;
-          if (_busqueda.text.trim().isNotEmpty) _selectorAbierto = false;
-        });
-        if (_busqueda.text.trim().isEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _alScrollear());
-      },
-      accion: conFiltros
-          ? IconButton(
-              tooltip: 'Filtros',
-              onPressed: _abrirFiltros,
-              icon: Badge(isLabelVisible: _hayFiltrosVista(vista), smallSize: 8, child: const Icon(Icons.tune_rounded)),
+    final personas = repo.personas;
+    final buscando = _buscando || _busqueda.text.trim().isNotEmpty;
+    final Widget hijo;
+    if (buscando || personas == null) {
+      hijo = CampoBusqueda(
+        key: const ValueKey('buscar'),
+        controller: _busqueda,
+        focusNode: _focoBusqueda,
+        hint: 'Buscar en la liga',
+        onChanged: (_) => setState(() {}),
+        accion: personas == null ? null : IconButton(tooltip: 'Cerrar la búsqueda', onPressed: _cerrarBusqueda, icon: const Icon(Icons.close_rounded)),
+      );
+    } else {
+      final opciones = _opcionesVista(personas);
+      final vista = _claveVista(personas, opciones);
+      final elegida = opciones.firstWhere((o) => o.clave == vista);
+      final n = _personasDeVista(vista, personas).length;
+      hijo = Material(
+        key: const ValueKey('vista'),
+        color: p.suave,
+        borderRadius: BorderRadius.circular(CampoBusqueda.alto / 2),
+        clipBehavior: Clip.antiAlias,
+        child: SizedBox(
+          height: CampoBusqueda.alto,
+          child: Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  onTap: () => _hojaVista(personas),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 10, right: 4),
+                    child: Row(
+                      children: [
+                        _logoOIcono(p, elegida, 32),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'ESTÁS VIENDO',
+                                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: p.sobreSuave.withValues(alpha: 0.78)),
+                              ),
+                              Text(
+                                n > 0 && vista != _vAjustes ? '${elegida.titulo} · $n' : elegida.titulo,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.sobreSuave),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.expand_more_rounded, color: p.sobreSuave),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              if (_tieneFiltros(vista))
+                IconButton(
+                  tooltip: 'Filtros',
+                  onPressed: _abrirFiltros,
+                  icon: Badge(
+                    isLabelVisible: _hayFiltrosVista(vista),
+                    smallSize: 8,
+                    child: Icon(Icons.tune_rounded, color: p.sobreSuave),
+                  ),
+                ),
+              IconButton(
+                tooltip: 'Buscar en la liga',
+                onPressed: _abrirBusqueda,
+                icon: Icon(Icons.search_rounded, color: p.sobreSuave),
+              ),
+              const SizedBox(width: 4),
+            ],
+          ),
+        ),
+      );
+    }
+    return KeyedSubtree(
+      key: ClavesTour.ligaAtajos,
+      child: AnimatedSwitcher(
+        duration: Movimiento.medio,
+        switchInCurve: Movimiento.curva,
+        switchOutCurve: Movimiento.curvaSalida,
+        transitionBuilder: Movimiento.fundido,
+        child: hijo,
+      ),
+    );
+  }
+
+  /// La hoja para elegir qué ver (Victor, 2026-12-10): los equipos, Crear
+  /// nuevo equipo, los grupos y Ajustes de la liga, cada uno con su tuerca si
+  /// tiene pantalla de gestión.
+  Future<void> _hojaVista(List<Integrante> personas) async {
+    final opciones = _opcionesVista(personas);
+    final vista = _claveVista(personas, opciones);
+    final equipos = [
+      for (final o in opciones)
+        if (o.equipo) o,
+    ];
+    final grupos = [
+      for (final o in opciones)
+        if (!o.equipo && o.clave != _vAjustes) o,
+    ];
+    final ajustes = opciones.firstWhere((o) => o.clave == _vAjustes);
+    Widget opcion(BuildContext h, _OpcionVista o) {
+      final accion = _accionVista(o.clave);
+      return Row(
+        children: [
+          Expanded(
+            child: _opcionVista(
+              o,
+              elegido: o.clave == vista,
+              cantidad: o.clave == _vAjustes ? 0 : _personasDeVista(o.clave, personas).length,
+              alTocar: () {
+                Navigator.of(h).pop();
+                _elegirVista(o.clave);
+              },
+            ),
+          ),
+          if (accion != null)
+            IconButton(
+              tooltip: _tooltipAccion(o.clave),
+              visualDensity: VisualDensity.compact,
+              onPressed: () {
+                Navigator.of(h).pop();
+                accion();
+              },
+              icon: Icon(Symbols.settings_rounded, color: context.pivot.textoSecundario),
             )
-          : null,
+          else
+            const SizedBox(width: 40),
+        ],
+      );
+    }
+
+    await abrirHoja<void>(
+      context,
+      builder: (h) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                child: Text(
+                  'Estás viendo',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: context.pivot.texto),
+                ),
+              ),
+              for (final o in equipos) opcion(h, o),
+              // Crear un equipo justo debajo del último, solo para Pivots
+              // (Victor, 2026-12-09: antes era un botón flotante).
+              if (_pivot)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: BotonCrear(
+                    texto: 'Crear nuevo equipo',
+                    alTocar: () {
+                      Navigator.of(h).pop();
+                      _crearEquipo();
+                    },
+                  ),
+                ),
+              if (equipos.isNotEmpty && grupos.isNotEmpty) _divisorSelector(context),
+              for (final o in grupos) opcion(h, o),
+              _divisorSelector(context),
+              opcion(h, ajustes),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -511,11 +649,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     final favoritos = personas.where((x) => repo.favoritos.contains(x.username)).toList();
     final grupo = porVista[vista] ?? const <Integrante>[];
     final hayFiltros = _hayFiltrosVista(vista);
-
-    // La tarjeta «Estás viendo» cambia de alto con el contenido: se revisa
-    // después de cada armado para que el selector chico aparezca cuando toca
-    // (Victor, 2026-12-09).
-    WidgetsBinding.instance.addPostFrameCallback((_) => _alScrollear());
 
     final Widget contenido;
     if (vista == _vAjustes) {
@@ -591,21 +724,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
               ),
             ),
           ],
-          // Un solo selector para los equipos y los grupos de siempre
-          // (Victor, 2026-12-09): dice qué se está viendo y al tocarlo abre
-          // la lista para elegir otro.
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-              child: KeyedSubtree(
-                key: ClavesTour.ligaAtajos,
-                child: KeyedSubtree(
-                  key: ClavesTour.ligaAjustes,
-                  child: KeyedSubtree(key: _kSelector, child: _selectorVista(p, opciones, porVista, vista)),
-                ),
-              ),
-            ),
-          ),
           SliverToBoxAdapter(
             child: AnimatedSwitcher(
               duration: Movimiento.medio,
@@ -1021,115 +1139,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     return Icon(o.icono, size: tamano, color: p.sobreSuave);
   }
 
-  /// La tarjeta «Estás viendo» con su lista de equipos y grupos
-  /// (Victor, 2026-12-09).
-  Widget _selectorVista(PivotPaleta p, List<_OpcionVista> opciones, Map<String, List<Integrante>> porVista, String vista) {
-    final elegida = opciones.firstWhere((o) => o.clave == vista);
-    final n = porVista[vista]?.length ?? 0;
-    final accion = _accionVista(vista);
-    final equipos = [
-      for (final o in opciones)
-        if (o.equipo) o,
-    ];
-    final grupos = [
-      for (final o in opciones)
-        if (!o.equipo && o.clave != _vAjustes) o,
-    ];
-    final ajustes = opciones.firstWhere((o) => o.clave == _vAjustes);
-    Widget opcion(_OpcionVista o) => _opcionVista(o, elegido: o.clave == vista, cantidad: porVista[o.clave]?.length ?? 0);
-    return Material(
-      color: p.suave,
-      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InkWell(
-            onTap: () => setState(() => _selectorAbierto = !_selectorAbierto),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-              child: Row(
-                children: [
-                  _logoOIcono(p, elegida, 36),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'ESTÁS VIENDO',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: p.sobreSuave.withValues(alpha: 0.78)),
-                        ),
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                elegida.titulo,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.sobreSuave),
-                              ),
-                            ),
-                            if (n > 0) ...[
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-                                decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.chip)),
-                                child: Text(
-                                  '$n',
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.sobreSuave),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (accion != null)
-                    IconButton(
-                      tooltip: _tooltipAccion(vista),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: accion,
-                      icon: Icon(Symbols.settings_rounded, color: p.sobreSuave),
-                    ),
-                  AnimatedRotation(
-                    turns: _selectorAbierto ? 0.5 : 0,
-                    duration: Movimiento.medio,
-                    child: Icon(Icons.expand_more_rounded, color: p.sobreSuave),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Plegable(
-            abierto: _selectorAbierto,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final o in equipos) opcion(o),
-                  // Crear un equipo justo debajo del último, solo para Pivots
-                  // (Victor, 2026-12-09: antes era un botón flotante).
-                  if (_pivot) BotonCrear(texto: 'Crear nuevo equipo', alTocar: _crearEquipo),
-                  // Líneas con aire y en el tono de borde (Victor, 2026-12-09):
-                  // antes quedaban pegadas a «Crear nuevo equipo» y a los ajustes.
-                  if (equipos.isNotEmpty && grupos.isNotEmpty) _divisorSelector(context),
-                  for (final o in grupos) opcion(o),
-                  // Ajustes de la liga, separado como los grupos (Victor,
-                  // 2026-12-09).
-                  _divisorSelector(context),
-                  opcion(ajustes),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   /// Línea divisoria del selector, con aire arriba y abajo y en el tono de
   /// borde en vez del gris de Material (Victor, 2026-12-09).
   Widget _divisorSelector(BuildContext context) => Padding(
@@ -1139,11 +1148,11 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
 
   /// Una opción del selector, con su logo (o ícono), cuántas personas tiene y
   /// un check si es la que se está viendo (Victor, 2026-12-09).
-  Widget _opcionVista(_OpcionVista o, {required bool elegido, required int cantidad}) {
+  Widget _opcionVista(_OpcionVista o, {required bool elegido, required int cantidad, required VoidCallback alTocar}) {
     final p = context.pivot;
     return InkWell(
       borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 2),
-      onTap: () => _elegirVista(o.clave),
+      onTap: alTocar,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
@@ -1173,56 +1182,14 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     );
   }
 
-  /// Selector chico y fijo mientras se scrollea, con «Cambiar» para volver
-  /// arriba y abrir la lista (Victor, 2026-12-09: mismo patrón que Reglas).
-  /// Selector chico y fijo, con vidrio como las barras (Victor, 2026-12-09).
-  Widget _selectorChico(PivotPaleta p, _OpcionVista elegida) => ClipRRect(
-    borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-    child: Vidrio(
-      child: Material(
-        color: p.suave.withValues(alpha: 0.72),
-        elevation: 0,
-        child: InkWell(
-          onTap: _abrirSelectorArriba,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-            child: Row(
-              children: [
-                _logoOIcono(p, elegida, 28),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    elegida.titulo,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: p.sobreSuave),
-                  ),
-                ),
-                Text(
-                  'Cambiar',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.marcaTexto),
-                ),
-                const SizedBox(width: 2),
-                Icon(Icons.keyboard_arrow_up_rounded, size: 18, color: p.marcaTexto),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-
   /// Elige una vista y cierra la lista (Victor, 2026-12-09).
   void _elegirVista(String clave) {
-    setState(() {
-      _vista = clave;
-      _selectorAbierto = false;
-    });
+    setState(() => _vista = clave);
+    if (_scroll.hasClients) _scroll.animateTo(0, duration: Movimiento.medio, curve: Movimiento.curva);
   }
 
   /// Crear un equipo desde el selector (Victor, 2026-12-09: reemplaza al FAB).
   Future<void> _crearEquipo() async {
-    setState(() => _selectorAbierto = false);
     await SubAjustes.abrir(context, NuevoEquipoScreen(sesion: repo.sesion));
     // Recargar el repo trae también los equipos con su logo (Victor,
     // 2026-12-10: antes había una carga aparte de equipos en la pantalla).
@@ -1245,43 +1212,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     _vPivots => 'Gestionar Pivots',
     _ => 'Abrir ${_tituloVista(vista)}',
   };
-
-  /// Muestra el selector chico cuando la tarjeta «Estás viendo» termina de
-  /// pasar debajo de la barra (Victor, 2026-12-09). Se revisa después del
-  /// frame: durante el scroll la posición todavía es la del frame anterior.
-  void _alScrollear() {
-    if (!mounted || _revisionSelectorPendiente) return;
-    _revisionSelectorPendiente = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _revisionSelectorPendiente = false;
-      if (mounted) _revisarSelectorFijo();
-    });
-  }
-
-  void _revisarSelectorFijo() {
-    var fijo = false;
-    final c = _kSelector.currentContext;
-    if (c != null && c.mounted && _busqueda.text.trim().isEmpty) {
-      final b = c.findRenderObject();
-      if (b is RenderBox && b.attached) {
-        final arriba = altoBarra(context) - 4;
-        fijo = b.localToGlobal(Offset.zero).dy + b.size.height < arriba;
-      }
-    }
-    if (fijo != _selectorFijo) setState(() => _selectorFijo = fijo);
-  }
-
-  /// Vuelve a la tarjeta grande y abre la lista (Victor, 2026-12-09).
-  Future<void> _abrirSelectorArriba() async {
-    setState(() => _selectorAbierto = true);
-    final c = _kSelector.currentContext;
-    if (c == null || !c.mounted || !_scroll.hasClients) return;
-    final b = c.findRenderObject();
-    if (b is! RenderBox || !b.attached) return;
-    final pos = _scroll.position;
-    final destino = (pos.pixels + b.localToGlobal(Offset.zero).dy - altoBarra(context) - 8).clamp(0.0, pos.maxScrollExtent).toDouble();
-    await _scroll.animateTo(destino, duration: Movimiento.medio, curve: Movimiento.curva);
-  }
 
   /// Coach en la lista: solo lo básico y su ficha, sin estadísticas.
   Widget _filaCoach(BuildContext context, PivotPaleta p, Integrante x) => ListTile(

@@ -68,6 +68,15 @@ class _RecompensasPagoScreenState extends State<RecompensasPagoScreen> {
 
   bool get _vacia => textoRecompensa(_nueva).isEmpty;
 
+  /// Clase gratis solo si el equipo (o, para toda la liga, algún equipo) paga
+  /// por clase; si ya estaba elegida, se ve para poder quitarla (Victor, 2026-12-10).
+  bool get _ofreceClase {
+    if (_orig['claseGratis'] == true || _clase) return true;
+    final c = widget.config;
+    if (c is ConfigEquipo) return c.base.cobroEquipo(c.equipo)['modo'] == 'clase';
+    return ((c.reglas['cobroEquipos'] as Map?) ?? const {}).values.any((x) => x is Map && x['modo'] == 'clase');
+  }
+
   bool get _cambio {
     final n = _nueva, o = _orig;
     return n['activa'] != (o['activa'] != false) ||
@@ -158,14 +167,16 @@ class _RecompensasPagoScreenState extends State<RecompensasPagoScreen> {
                                 ],
                               ),
                             ),
-                            Divider(height: 24, color: p.bordeSuave),
-                            _Opcion(
-                              icono: Icons.local_activity_outlined,
-                              titulo: 'Clase gratis',
-                              texto: 'Para reservar una clase suelta sin pagar. Si ya tiene una sin usar, no se acumula.',
-                              valor: _clase,
-                              alCambiar: (v) => setState(() => _clase = v),
-                            ),
+                            if (_ofreceClase) ...[
+                              Divider(height: 24, color: p.bordeSuave),
+                              _Opcion(
+                                icono: Icons.local_activity_outlined,
+                                titulo: 'Clase gratis',
+                                texto: 'Para reservar una clase suelta sin pagar. Si ya tiene una sin usar, no se acumula.',
+                                valor: _clase,
+                                alCambiar: (v) => setState(() => _clase = v),
+                              ),
+                            ],
                             Divider(height: 24, color: p.bordeSuave),
                             _Opcion(
                               icono: Icons.savings_outlined,

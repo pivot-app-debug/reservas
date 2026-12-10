@@ -81,6 +81,9 @@ class _PagosScreenState extends State<PagosScreen> {
 
   Widget _contenido(BuildContext context, Cuota c) {
     final p = context.pivot;
+    // Lo que de verdad puede pagar según el cobro de su equipo (Victor, 2026-12-10).
+    final ops = ReservasRepo(widget.repo.sesion).opciones;
+    final paraSaldo = [if (ops.contains(TipoReserva.clase)) 'una clase', if (ops.contains(TipoReserva.mes)) 'tu cuota'];
     final activas = ReservasRepo.activas(c);
     final historial = [...c.reservas]..sort((a, b) => _fechaDe(b).compareTo(_fechaDe(a)));
     final pendientes = c.reservas.where((r) => r['estado'] == 'Pendiente');
@@ -133,10 +136,20 @@ class _PagosScreenState extends State<PagosScreen> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-            child: Text('Puedes usarlo al pagar una clase o tu cuota.', style: TextStyle(fontSize: 12.5, color: context.pivot.textoSecundario)),
+            // Texto según lo que paga (Victor, 2026-12-10).
+            child: Text(
+              paraSaldo.isEmpty ? 'Consulta a un Pivot de finanzas cómo usarlo.' : 'Puedes usarlo al pagar ${paraSaldo.join(' o ')}.',
+              style: TextStyle(fontSize: 12.5, color: context.pivot.textoSecundario),
+            ),
           ),
         ],
-        _Estado(cuota: c, enRevision: enRevision, cantidadRevision: pendientes.length, alPagar: () => _pagarCuota(context)),
+        // "Pagar la cuota" solo si su equipo cobra por mes (Victor, 2026-12-10).
+        _Estado(
+          cuota: c,
+          enRevision: enRevision,
+          cantidadRevision: pendientes.length,
+          alPagar: ops.contains(TipoReserva.mes) ? () => _pagarCuota(context) : null,
+        ),
         if (activas.isNotEmpty) ...[
           const SizedBox(height: 22),
           _titulo(p, 'Reservas activas'),
@@ -182,7 +195,9 @@ class _PagosScreenState extends State<PagosScreen> {
     final ops = ReservasRepo(widget.repo.sesion).opciones;
     final nav = Navigator.of(context);
     TipoReserva? t = ops.length == 1 ? ops.first : null;
-    t ??= await abrirHoja<TipoReserva>(context, builder: (h) => SafeArea(
+    t ??= await abrirHoja<TipoReserva>(
+      context,
+      builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -227,7 +242,9 @@ class _PagosScreenState extends State<PagosScreen> {
       if (r['uso_cupon'] == true) ('Descuento', 'Cupón aplicado'),
       if (r['tipo'] == 'mensual' && '${r['validezHasta'] ?? ''}'.isNotEmpty) ('Vigente hasta', '${r['validezHasta']}'),
     ];
-    abrirHoja<void>(context, builder: (c) => HojaBase(
+    abrirHoja<void>(
+      context,
+      builder: (c) => HojaBase(
         titulo: 'Recibo',
         child: Container(
           padding: const EdgeInsets.all(16),
@@ -265,7 +282,7 @@ class _Estado extends StatelessWidget {
   final Cuota cuota;
   final double enRevision;
   final int cantidadRevision;
-  final VoidCallback alPagar;
+  final VoidCallback? alPagar;
 
   @override
   Widget build(BuildContext context) {
@@ -310,7 +327,7 @@ class _Estado extends StatelessWidget {
               ),
             ),
           ],
-          if (debe) ...[
+          if (debe && alPagar != null) ...[
             const SizedBox(height: 14),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: sobre, foregroundColor: PivotPaleta.seccionSalud),

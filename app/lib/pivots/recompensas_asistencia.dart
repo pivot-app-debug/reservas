@@ -7,6 +7,7 @@ import '../core/asistente.dart';
 import 'package:flutter/services.dart';
 
 import '../core/api.dart';
+import '../core/config_liga.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import '../core/moneda.dart';
@@ -136,6 +137,23 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
   }
 
   _Tipo? get _t => _tipos.where((t) => t.clave == _tipo).firstOrNull;
+
+  /// Premios según cómo paga el equipo elegido, o algún equipo si es toda la
+  /// liga (Victor, 2026-12-10): clase gratis solo con cobro por clase;
+  /// mensualidad gratis solo si paga por mes. Si ya estaba elegido, se ve
+  /// para poder quitarlo.
+  List<String> get _destino => _equipo == null ? widget.equipos : [_equipo!];
+  String _modo(String e) => '${ConfigLiga.de(widget.repo.s).cobroEquipo(e)['modo']}';
+  bool get _ofreceClase => widget.regla?.premio['claseGratis'] == true || _destino.any((e) => _modo(e) == 'clase');
+  bool get _ofreceMes =>
+      widget.regla?.premio['mensualidadGratis'] == true || _destino.any((e) => const {'mes', 'elige', 'segun_equipamiento'}.contains(_modo(e)));
+
+  /// Al cambiar el equipo, se quita lo que ya no se ofrece (Victor, 2026-12-10).
+  void _elegirEquipo(String? e) => setState(() {
+    _equipo = e;
+    if (!_ofreceClase) _clase = false;
+    if (!_ofreceMes) _mensualidad = false;
+  });
   num get _montoSaldo => num.tryParse(_saldo.text.replaceAll(',', '.')) ?? 0;
 
   String get _textoPremio {
@@ -382,7 +400,7 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
             for (final e in <String?>[null, ...widget.equipos])
               _tarjetaOpcion(
                 sel: _equipo == e,
-                alTocar: () => setState(() => _equipo = e),
+                alTocar: () => _elegirEquipo(e),
                 child: Text(
                   e ?? 'Toda la liga',
                   style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
@@ -409,20 +427,22 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
                 ],
               ),
             ),
-            _premio(
-              Icons.local_activity_outlined,
-              'Clase gratis',
-              'Para reservar una clase suelta sin pagar. No se acumula.',
-              _clase,
-              (v) => setState(() => _clase = v),
-            ),
-            _premio(
-              Icons.calendar_month_outlined,
-              'Mensualidad gratis',
-              'No paga la mensualidad del mes siguiente. Si ya la pagó, se le da como saldo a favor.',
-              _mensualidad,
-              (v) => setState(() => _mensualidad = v),
-            ),
+            if (_ofreceClase)
+              _premio(
+                Icons.local_activity_outlined,
+                'Clase gratis',
+                'Para reservar una clase suelta sin pagar. No se acumula.',
+                _clase,
+                (v) => setState(() => _clase = v),
+              ),
+            if (_ofreceMes)
+              _premio(
+                Icons.calendar_month_outlined,
+                'Mensualidad gratis',
+                'No paga la mensualidad del mes siguiente. Si ya la pagó, se le da como saldo a favor.',
+                _mensualidad,
+                (v) => setState(() => _mensualidad = v),
+              ),
             _premio(
               Icons.percent_rounded,
               'Descuento en porcentaje',

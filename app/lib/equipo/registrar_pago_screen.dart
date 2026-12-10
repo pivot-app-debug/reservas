@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../core/config_liga.dart';
 import '../core/fechas.dart';
 import '../core/moneda.dart';
 import '../core/tema.dart';
 import '../eventos/widgets_comunes.dart';
 import 'equipo_repo.dart';
 import 'equipo_modelos.dart';
+import 'inventario_screen.dart' show tieneEquipoPropio;
 import '../core/movimiento.dart';
 import '../core/vidrio.dart';
 
@@ -30,7 +32,12 @@ class RegistrarPagoScreen extends StatefulWidget {
 }
 
 class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
-  var _tipo = 'mensual';
+  /// Cómo paga su equipo (Victor, 2026-12-10): solo se ofrece Mensualidad o
+  /// Clase si su equipo cobra así, y se preselecciona la que corresponde.
+  String get _modo => '${ConfigLiga.de(widget.repo.sesion).cobroEquipo(widget.persona.categoria)['modo']}';
+  bool get _conMensual => const {'mes', 'elige', 'segun_equipamiento'}.contains(_modo);
+  bool get _conClase => const {'clase', 'elige', 'segun_equipamiento'}.contains(_modo);
+  late var _tipo = _conMensual && !(_modo == 'segun_equipamiento' && !tieneEquipoPropio(widget.persona.m)) ? 'mensual' : (_conClase ? 'clase' : 'saldo');
   var _mes = DateTime(Fechas.hoy().year, Fechas.hoy().month);
   var _forma = 'Efectivo';
   String? _clase;
@@ -142,10 +149,11 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
               width: double.infinity,
               child: SegmentedButton<String>(
                 showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: 'mensual', label: Text('Mensualidad')),
-                  ButtonSegment(value: 'clase', label: Text('Clase')),
-                  ButtonSegment(value: 'saldo', label: Text('A favor')),
+                // Según el cobro de su equipo (Victor, 2026-12-10).
+                segments: [
+                  if (_conMensual) const ButtonSegment(value: 'mensual', label: Text('Mensualidad')),
+                  if (_conClase) const ButtonSegment(value: 'clase', label: Text('Clase')),
+                  const ButtonSegment(value: 'saldo', label: Text('A favor')),
                 ],
                 selected: {_tipo},
                 onSelectionChanged: (s) {

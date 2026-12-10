@@ -211,6 +211,9 @@ class InventarioRepo {
   /// Qué dice la regla de préstamo para quien mira: 'si' | 'excepcional' | 'no'.
   String reglaPrestamo = 'excepcional';
 
+  /// Id de la regla de préstamo que le aplica; null = no hay ninguna creada (Victor, 2026-12-10).
+  String? reglaPrestamoId;
+
   Future<void> cargar() async {
     final r = await _api.get('getInventario', {if (esPivot) ..._admin});
     if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo cargar.'}');
@@ -224,6 +227,8 @@ class InventarioRepo {
     ];
     proxima = r['proxima'] is Map<String, dynamic> ? r['proxima'] as Map<String, dynamic> : null;
     reglaPrestamo = '${(r['reglaPrestamo'] as Map?)?['presta'] ?? 'excepcional'}';
+    final idRegla = (r['reglaPrestamo'] as Map?)?['id'];
+    reglaPrestamoId = idRegla == null ? null : '$idRegla';
   }
 
   Future<void> _ok(Future<Map<String, dynamic>> f) async {

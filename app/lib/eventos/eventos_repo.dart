@@ -9,6 +9,7 @@ import '../core/api.dart';
 import '../core/cola_offline.dart';
 import '../core/fechas.dart';
 import '../core/periodos_sin_cobro.dart';
+import '../reservas/reservas_repo.dart' show ReservasRepo, TipoReserva;
 import '../sesion/sesion.dart';
 import 'anticipada.dart';
 import 'modelos.dart';
@@ -235,10 +236,14 @@ class EventosRepo extends ChangeNotifier {
         !exenta &&
         c != null &&
         ev.fecha.isAfter(Fechas.hoy()) &&
-        !c.mesPagado(ev.fecha.month, ev.fecha.year)) {
+        // Con excepción aprobada o mes sin cobro también puede (Victor, 2026-12-10).
+        !c.cubreMes(ev.fecha.month, ev.fecha.year)) {
       return 'Para responder necesitas tener pagado el mes de ${Fechas.mes(ev.fecha)}.';
     }
-    if (ev.tipo == 'Entrenamiento' && (d['necesitaPatines'] == 'Sí' || d['necesitaProtecciones'] == 'Sí')) {
+    // Solo si su equipo reserva por clase (Victor, 2026-12-10): con cuota mensual no hay reserva que hacer.
+    if (ev.tipo == 'Entrenamiento' &&
+        (d['necesitaPatines'] == 'Sí' || d['necesitaProtecciones'] == 'Sí') &&
+        ReservasRepo(sesion).opciones.contains(TipoReserva.clase)) {
       return 'Como usas equipamiento del equipo, tu lugar en los entrenamientos se confirma con la reserva.';
     }
     // Fiestas y festividades no piden la cuota al día para marcar asistencia (Victor, 2026-11-20).
@@ -403,7 +408,8 @@ class EventosRepo extends ChangeNotifier {
     if (c == null) return null;
     if (d['exenta_cuota'] == true || d['exenta_cuota'] == 'true') return null;
     if (d['estado_miembro'] == 'Técnico') return null;
-    if (c.mesPagado(ev.fecha.month, ev.fecha.year)) return null;
+    // Excepción aprobada o mes sin cobro también cubren el mes (Victor, 2026-12-10).
+    if (c.cubreMes(ev.fecha.month, ev.fecha.year)) return null;
     final yo = (sesion.nombre ?? '').trim().toUpperCase();
     final delMes = eventos.where((e) => e.id != ev.id && e.tipo == 'Entrenamiento' && e.fecha.year == ev.fecha.year && e.fecha.month == ev.fecha.month);
     final confirmadas = delMes.where((e) => e.asistentes.any((a) => a.persona.username.trim().toUpperCase() == yo)).length;

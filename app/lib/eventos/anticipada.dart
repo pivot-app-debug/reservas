@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/config_liga.dart';
 import '../core/fechas.dart';
+import '../core/periodos_sin_cobro.dart';
 import '../sesion/sesion.dart';
 import 'modelos.dart';
 
@@ -265,13 +266,24 @@ class ReglaAnticipada {
 /// literal de la web (`_evAntPagaCuotaMensual()`, `_evMesPagado()`,
 /// `_evVencimientoCuota()`, `_evTieneCuotaAlDia()`, `_evAntLimiteCuota()`).
 class Cuota {
-  Cuota({required this.datos, required this.esAdmin, required this.nombre, required this.reservas, required this.excepciones});
+  Cuota({required this.datos, required this.esAdmin, required this.nombre, required this.reservas, required this.excepciones, this.periodos});
 
   final Map<String, dynamic> datos;
   final bool esAdmin;
   final String nombre;
   final List<Map<String, dynamic>> reservas;
   final List<Map<String, dynamic>> excepciones;
+
+  /// Meses y periodos sin cobro de la liga (Victor, 2026-12-10): se leen al
+  /// preguntar, porque las reglas de la liga pueden llegar después.
+  final List<PeriodoSinCobro> Function()? periodos;
+
+  /// Ese mes no se cobra para su equipo (Victor, 2026-12-10): cuenta como pagado.
+  bool mesSinCobro(int mes, int anio) =>
+      periodos != null && PeriodoSinCobro.mesSinCobro(periodos!(), DateTime(anio, mes), equipo: '${datos['categoria'] ?? ''}');
+
+  /// Mes cubierto (Victor, 2026-12-10): pagado, con excepción aprobada o sin cobro.
+  bool cubreMes(int mes, int anio) => mesPagado(mes, anio) || _excepcion(mes, anio) || mesSinCobro(mes, anio);
 
   static const _meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
@@ -320,7 +332,8 @@ class Cuota {
   /// Al día = alguna cuota sin vencer (vence el fin del mes pagado).
   bool get alDia {
     final hoy = Fechas.hoy();
-    if (_excepcion(hoy.month, hoy.year) || _especial) return true;
+    // Un mes sin cobro también cuenta como al día (Victor, 2026-12-10).
+    if (_excepcion(hoy.month, hoy.year) || _especial || mesSinCobro(hoy.month, hoy.year)) return true;
     return _mensuales.any((r) {
       final v = _vence(r);
       return v != null && !hoy.isAfter(v);
@@ -343,12 +356,13 @@ class Cuota {
 
   /// "Asistiré" en asistencia anticipada solo para fechas pagadas (regla
   /// 2026-11-07): mes con cuota de ese año, excepción del admin o clase reservada.
-  bool cubre(Evento ev) => _especial || mesPagado(ev.fecha.month, ev.fecha.year) || _excepcion(ev.fecha.month, ev.fecha.year) || tieneReserva(ev.id);
+  /// Los meses sin cobro también (Victor, 2026-12-10).
+  bool cubre(Evento ev) => _especial || cubreMes(ev.fecha.month, ev.fecha.year) || tieneReserva(ev.id);
 
   /// Hay algo pagado de hoy en adelante (si no, "Asistiré" queda deshabilitado).
   bool get asistireHabilitado {
     final hoy = Fechas.hoy();
-    if (_especial || _excepcion(hoy.month, hoy.year)) return true;
+    if (_especial || _excepcion(hoy.month, hoy.year) || mesSinCobro(hoy.month, hoy.year)) return true;
     return reservas.any((r) {
       if (r['estado'] == 'Cancelada' || r['estado'] == 'Crédito usado') return false;
       if (r['tipo'] == 'mensual') {
@@ -363,7 +377,8 @@ class Cuota {
   /// Con "Asistiré" y cuota mensual: solo meses pagados.
   bool restringe(EstadoRsvp? estado) => estado == EstadoRsvp.asistire && pagaCuotaMensual;
 
-  bool mesPermitido(EstadoRsvp? estado, int mes, int anio) => !restringe(estado) || mesPagado(mes, anio) || _excepcion(mes, anio);
+  // Con los meses sin cobro (Victor, 2026-12-10).
+  bool mesPermitido(EstadoRsvp? estado, int mes, int anio) => !restringe(estado) || cubreMes(mes, anio);
 
   DateTime? limite(EstadoRsvp? estado) {
     if (!restringe(estado)) return null;
@@ -421,6 +436,7 @@ class AnticipadaRepo {
       nombre: sesion.nombre ?? '',
       reservas: res[0].whereType<Map<String, dynamic>>().toList(),
       excepciones: res[1].whereType<Map<String, dynamic>>().toList(),
+      periodos: () => ConfigLiga.de(sesion).periodosSinCobro,
     );
   }
 

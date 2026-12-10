@@ -153,7 +153,9 @@ class _DetalleScreenState extends State<DetalleScreen> {
   // ─── Acciones de admin ──────────────────────────────────────────────────
 
   Future<void> _menuAdmin(Evento ev) async {
-    final accion = await abrirHoja<String>(context, builder: (c) => SafeArea(
+    final accion = await abrirHoja<String>(
+      context,
+      builder: (c) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -293,7 +295,9 @@ class _DetalleScreenState extends State<DetalleScreen> {
     ]..sort((a, b) => '${Fechas.iso(a.fecha)} ${a.horaInicio}'.compareTo('${Fechas.iso(b.fecha)} ${b.horaInicio}'));
     final sugerido = proximos.where((e) => e.tipo == ev.tipo).firstOrNull;
     String titulo(Evento e) => '${e.tipo} · ${Fechas.dia(e.fecha)} ${Fechas.corta(e.fecha)} · ${e.horaInicio}';
-    final destino = await abrirHoja<String>(context, builder: (h) => SafeArea(
+    final destino = await abrirHoja<String>(
+      context,
+      builder: (h) => SafeArea(
         child: ListView(
           shrinkWrap: true,
           children: [
@@ -433,8 +437,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                   child: Etiqueta(texto: textoEstadoEvento(ev), apagada: true),
                 ),
               // Armar plan en la barra superior a la derecha (Victor, 2026-12-08).
-              if (ev.tipo != kTipoSocial && !ev.cancelado && !ev.finalizado)
-                _BotonArmarPlanBarra(sesion: repo.sesion, evento: ev),
+              if (ev.tipo != kTipoSocial && !ev.cancelado && !ev.finalizado) _BotonArmarPlanBarra(sesion: repo.sesion, evento: ev),
               // Fiesta (Victor, 2026-11-21): cuánto falta y Dudas y preguntas en la barra.
               if (ev.tipo == kTipoSocial && !ev.cancelado && !ev.yaEmpezo)
                 Etiqueta(
@@ -779,7 +782,9 @@ class _DetalleScreenState extends State<DetalleScreen> {
       saldo = ((r['saldo'] as num?) ?? 0).toDouble();
     } catch (_) {}
     if (!mounted) return;
-    final ir = await abrirHoja<bool>(context, builder: (h) => SafeArea(
+    final ir = await abrirHoja<bool>(
+      context,
+      builder: (h) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Column(
@@ -1093,7 +1098,8 @@ class _DetalleScreenState extends State<DetalleScreen> {
       final futuro = ev.tipo == 'Entrenamiento' && !ev.cancelado && !ev.yaEmpezo && !ev.fecha.isBefore(hoy);
       final opciones = _esAdmin || !futuro ? const <TipoReserva>[] : ReservasRepo(repo.sesion).opciones;
       final cuota = repo.cuota;
-      final mesLibre = opciones.contains(TipoReserva.mes) && cuota != null && !cuota.mesPagado(ev.fecha.month, ev.fecha.year);
+      // Sin "Reservar <mes>" si ese mes tiene excepción aprobada o no se cobra (Victor, 2026-12-10).
+      final mesLibre = opciones.contains(TipoReserva.mes) && cuota != null && !cuota.cubreMes(ev.fecha.month, ev.fecha.year);
       if (!opciones.contains(TipoReserva.clase) && !mesLibre) return const SizedBox.shrink(key: ValueKey('nada'));
       contenido = Column(
         key: const ValueKey('reservar'),
@@ -1142,7 +1148,9 @@ class _DetalleScreenState extends State<DetalleScreen> {
   /// Admins: cambiar o quitar la respuesta de alguien (Victor, 2026-11-12).
   Future<void> _cambiarRespuesta(Evento ev, Persona per) async {
     final actual = ev.rsvps.where((r) => r.persona.username == per.username).firstOrNull?.estado;
-    final elegido = await abrirHoja<(EstadoRsvp?,)>(context, builder: (c) => SafeArea(
+    final elegido = await abrirHoja<(EstadoRsvp?,)>(
+      context,
+      builder: (c) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1175,7 +1183,9 @@ class _DetalleScreenState extends State<DetalleScreen> {
 
   /// Pivots: cambiar cómo llegó alguien sin abrir la toma de asistencia.
   Future<void> _cambiarReal(Evento ev, AsistenciaReal a) async {
-    final elegido = await abrirHoja<(EstadoReal?,)>(context, builder: (hoja) => SafeArea(
+    final elegido = await abrirHoja<(EstadoReal?,)>(
+      context,
+      builder: (hoja) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1702,10 +1712,7 @@ class _BotonArmarPlanBarraState extends State<_BotonArmarPlanBarra> {
   }
 
   Future<void> _armar() async {
-    final ok = await SubAjustes.abrir<bool>(
-      context,
-      ArmarPlanScreen(sesion: widget.sesion, entrenamientos: [widget.evento], inicial: widget.evento),
-    );
+    final ok = await SubAjustes.abrir<bool>(context, ArmarPlanScreen(sesion: widget.sesion, entrenamientos: [widget.evento], inicial: widget.evento));
     if (ok == true) {
       await PlanEnEvento.precargar(widget.sesion, widget.evento.id, forzar: true);
       PlanEnEvento.version.value++;
@@ -1722,11 +1729,7 @@ class _BotonArmarPlanBarraState extends State<_BotonArmarPlanBarra> {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: TextButton.icon(
-        style: TextButton.styleFrom(
-          foregroundColor: p.marcaTexto,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          minimumSize: const Size(0, 40),
-        ),
+        style: TextButton.styleFrom(foregroundColor: p.marcaTexto, padding: const EdgeInsets.symmetric(horizontal: 10), minimumSize: const Size(0, 40)),
         onPressed: _armar,
         icon: const Icon(Icons.assignment_outlined, size: 19),
         label: const Text('Armar plan', style: TextStyle(fontWeight: FontWeight.w700)),

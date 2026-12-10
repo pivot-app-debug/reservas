@@ -30,6 +30,7 @@ import 'pagos_screen.dart';
 import '../finanzas/transparencia_screen.dart';
 import 'recorte_foto.dart';
 import '../push/avisos_obligatorios.dart';
+import '../reservas/reservas_repo.dart' show ReservasRepo, TipoReserva;
 import '../pivots/buscador_liga.dart' show BuscadorLigaScreen, EntradaAjuste, entradasPerfil;
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
@@ -83,8 +84,12 @@ class _AjustesScreenState extends State<AjustesScreen> {
   Future<void> _buscar() async {
     final e = await Navigator.of(context).push<EntradaAjuste>(
       MaterialPageRoute(
-        builder: (_) => const BuscadorLigaScreen(
-          entradas: entradasPerfil,
+        builder: (_) => BuscadorLigaScreen(
+          // Sin "Excepción de cuota" si no paga cuota mensual (Victor, 2026-12-10).
+          entradas: [
+            for (final e in entradasPerfil)
+              if (e.dentro != 'excepcion' || _muestraExcepcion) e,
+          ],
           donde: 'Mi perfil',
           ejemplo: 'Escribe lo que buscas: "alergias", "contraseña", "cumpleaños", "avisos"…',
         ),
@@ -114,6 +119,13 @@ class _AjustesScreenState extends State<AjustesScreen> {
       // Lo de tu perfil está arriba; el equipo técnico, abajo.
       _scroll.animateTo(e.id == 'coach' ? _scroll.position.maxScrollExtent : 0, duration: const Duration(milliseconds: 400), curve: Movimiento.curva);
     }
+  }
+
+  /// Excepción de cuota solo para quien paga cuota mensual (Victor, 2026-12-10):
+  /// según el cobro de su equipo y su equipamiento, nunca exentx ni personal de liga.
+  bool get _muestraExcepcion {
+    final d = sesion.datos;
+    return d['exenta_cuota'] != true && d['personalLiga'] != true && ReservasRepo(sesion).opciones.contains(TipoReserva.mes);
   }
 
   @override
@@ -179,8 +191,9 @@ class _AjustesScreenState extends State<AjustesScreen> {
           final c = eventos.cuota;
           final pagos = PagosScreen.tieneAlgo(c);
           final debe = c != null && c.pagaCuotaMensual && !c.alDia;
-          // Excepción de cuota solo para quien paga cuota mensual (Victor, 2026-11-12).
-          final pagaCuota = d['exenta_cuota'] != true && ('${d['categoria'] ?? ''}'.toLowerCase() == 'quindes' || (c?.pagaCuotaMensual ?? false));
+          // Excepción de cuota solo para quien paga cuota mensual (Victor, 2026-11-12);
+          // por el cobro de su equipo, no por la categoría (Victor, 2026-12-10).
+          final pagaCuota = _muestraExcepcion;
           return ListView(
             controller: _scroll,
             padding: EdgeInsets.fromLTRB(16, 8 + MediaQuery.paddingOf(context).top, 16, 40 + MediaQuery.paddingOf(context).bottom),

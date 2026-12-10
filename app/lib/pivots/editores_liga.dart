@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../ajustes/componentes.dart' show abrirFormulario;
 
@@ -86,7 +86,9 @@ Future<void> elegirZonaLiga(BuildContext context, ConfigLiga c) async {
 }
 
 Future<void> elegirLiga(BuildContext context, ConfigLiga c, String titulo, Map<String, String> opciones, String actual, String clave, {String? ayuda}) async {
-  final v = await abrirHoja<String>(context, builder: (h) => SafeArea(
+  final v = await abrirHoja<String>(
+    context,
+    builder: (h) => SafeArea(
       child: ListView(
         shrinkWrap: true,
         children: [
@@ -140,7 +142,9 @@ Future<void> precioLiga(BuildContext context, ConfigLiga c, String titulo, num? 
 
 Future<void> numeroLiga(BuildContext context, ConfigLiga c, String titulo, String clave, int actual, int min, int max, String etiqueta) async {
   var v = actual;
-  final ok = await abrirHoja<bool>(context, builder: (h) => StatefulBuilder(
+  final ok = await abrirHoja<bool>(
+    context,
+    builder: (h) => StatefulBuilder(
       builder: (h, set) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -172,7 +176,9 @@ Future<void> numeroLiga(BuildContext context, ConfigLiga c, String titulo, Strin
 /// Repaso antes de guardar una regla (Victor, 2026-12-04; claude/reglas-en-tarjetas.md):
 /// qué cambia (en frases, sin flechas) y qué pasa de inmediato. true = guardar.
 Future<bool> repasarCambio(BuildContext context, {required List<String> cambia, required String efecto}) async {
-  final ok = await abrirHoja<bool>(context, builder: (h) {
+  final ok = await abrirHoja<bool>(
+    context,
+    builder: (h) {
       final p = h.pivot;
       Widget bloque(String t, List<String> l) => Container(
         margin: const EdgeInsets.only(bottom: 10),
@@ -247,7 +253,11 @@ Future<void> guardarReglaLiga(BuildContext context, ConfigLiga c, Map<String, Ob
 }
 
 String textoGracia(ConfigLiga c) {
-  final g = c.graciaPorEquipo;
+  // Solo los equipos que pagan por mes: en los demás no rige (Victor, 2026-12-10).
+  final g = {
+    for (final e in c.graciaPorEquipo.entries)
+      if (c.cobroEquipo(e.key)['modo'] == 'mes') e.key: e.value,
+  };
   if (g.isEmpty) return 'Ningún equipo tiene clases de gracia';
   return [for (final e in g.entries) '${e.key}: ${e.value == 0 ? 'paga antes' : '${e.value} ${e.value == 1 ? 'clase' : 'clases'}'}'].join(' · ');
 }
@@ -268,10 +278,24 @@ Future<void> editarGracia(BuildContext context, Sesion sesion, ConfigLiga c, {St
   // Se guardan todos los equipos aunque se edite uno solo (si no, se borraban los demás).
   final visibles = soloEquipo == null ? equipos : equipos.where((e) => e == soloEquipo).toList();
   // Equipos que pagan por clase o no pagan: no aplica (Victor, 2026-11-16).
-  bool porMes(String e) => const {'mes', 'elige', 'segun_equipamiento'}.contains('${c.cobroEquipo(e)['modo']}');
+  // El servidor solo usa la gracia con cobro 'mes' (Victor, 2026-12-10).
+  String modo(String e) => '${c.cobroEquipo(e)['modo']}';
+  bool porMes(String e) => modo(e) == 'mes';
+  // Por qué no aplica, según su cobro; sin cobro no dice "Paga por clase" (Victor, 2026-12-10).
+  String sinGracia(String e) => switch (modo(e)) {
+    'sin_cobro' => 'No paga cuota: no usa clases de gracia',
+    'clase' => 'Paga por clase: no usa clases de gracia',
+    _ => 'Se puede pagar por clase: no usa clases de gracia',
+  };
   String ejemplo(String e) {
     final n = v[e];
-    if (!porMes(e)) return '$e no paga mensualidad, así que no usa clases de gracia: cada clase se reserva y se paga.';
+    if (!porMes(e)) {
+      return switch (modo(e)) {
+        'sin_cobro' => '$e no paga cuota, así que no usa clases de gracia.',
+        'clase' => '$e no paga mensualidad, así que no usa clases de gracia: cada clase se reserva y se paga.',
+        _ => 'En $e se puede pagar por clase, así que no usa clases de gracia: quien no ha pagado el mes reserva y paga la clase.',
+      };
+    }
     if (n == null) return '$e no usa clases de gracia: quien no ha pagado la cuota sigue su forma de pago.';
     if (n == 0) return 'En $e, quien no ha pagado la cuota del mes debe pagar antes de marcar Asistiré.';
     return 'En $e, quien no ha pagado la cuota puede venir a $n ${n == 1 ? 'clase' : 'clases'} del mes. Desde la clase ${n + 1}, al marcar Asistiré se le pide pagar.';
@@ -289,7 +313,7 @@ Future<void> editarGracia(BuildContext context, Sesion sesion, ConfigLiga c, {St
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(e, style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: const Text('Paga por clase: no usa clases de gracia'),
+            subtitle: Text(sinGracia(e)),
           )
         else ...[
           SwitchListTile(
