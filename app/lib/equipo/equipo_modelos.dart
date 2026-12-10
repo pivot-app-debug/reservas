@@ -65,6 +65,9 @@ class Integrante {
   /// Personal de liga (Victor, 2026-11-27): no juega, sin cuota ni puntos.
   bool get personalLiga => m['personalLiga'] == true;
 
+  /// Pidió no recibir fondos de viaje (solo con vista de Pivot; Victor, 2026-12-10).
+  bool get sinFondosViaje => m['sinFondosViaje'] == true;
+
   /// Funciones del equipo técnico (mismas que `ROLES_TECNICOS` del servidor).
   static const rolesTecnicos = ['Coach', 'Bench'];
 

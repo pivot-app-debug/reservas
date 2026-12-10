@@ -1444,6 +1444,15 @@ async function adminReglasLiga(params: Record<string, any>): Promise<Record<stri
     };
     // Herramientas de la liga (Victor, 2026-11-19): activar o desactivar Finanzas y Coach.
     for (const k of ['finanzasActiva', 'coachActivo']) if (reglasNuevas[k] !== undefined) r[k] = reglasNuevas[k] !== false && reglasNuevas[k] !== 'false';
+    // Personal de liga: que gane puntos y que reciba fondos de viaje (Victor,
+    // 2026-12-10). Se guardan como periodos desde el día en que se activa, así
+    // nunca cambian puntos ya ganados ni fondos ya armados.
+    if (reglasNuevas.personalPuntosActivo !== undefined) {
+      r.personalPuntos = _alternarPeriodo(antes.personalPuntos, reglasNuevas.personalPuntosActivo === true || reglasNuevas.personalPuntosActivo === 'true', hoy);
+    }
+    if (reglasNuevas.personalFondosActivo !== undefined) {
+      r.personalFondos = _alternarPeriodo(antes.personalFondos, reglasNuevas.personalFondosActivo === true || reglasNuevas.personalFondosActivo === 'true', hoy);
+    }
     // Personal de liga sin rol de jugador: por defecto no paga cuota; la liga
     // puede activarlo (Victor, 2026-12-04). Se aplica a quienes ya lo son.
     if (reglasNuevas.personalPagaCuota !== undefined) {
@@ -1702,7 +1711,8 @@ async function _aplicarCambioEquipo(fila: any, estado: 'aprobado' | 'auto', por:
   const act = { ...(fila.actualizacion ?? {}), categoria: fila.a };
   await supabase.from('equipo').update(act).eq('username', fila.username);
   const mes = _hoyEcuadorISO().slice(0, 7);
-  await supabase.from('historial_tier').upsert({ username: fila.username, mes, tier_nombre: fila.a }, { onConflict: 'username,mes' });
+  // Con el motivo que dejó el recálculo (Victor, 2026-12-10).
+  await supabase.from('historial_tier').upsert({ username: fila.username, mes, tier_nombre: fila.a, motivo: fila.motivo ?? null }, { onConflict: 'username,mes' });
     await supabase.from('cambios_equipo').update({ estado, resuelto_por: por, resuelto_en: new Date().toISOString() }).eq('id', fila.id);
   await _avisarCambioEquipo(fila.username, fila.de, fila.a);
 }
@@ -2825,8 +2835,21 @@ async function _calificaFondosViajePorUsuarios(usernames: string[]): Promise<Rec
     if (!tierPorUsuarioYMes[h.username]) tierPorUsuarioYMes[h.username] = {};
     tierPorUsuarioYMes[h.username][h.mes] = h.tier_nombre;
   });
+  // Personal de liga con fondos activados y quien pidió no recibirlos
+  // (Victor, 2026-12-10), a la fecha de hoy.
+  const hoyIso = _hoyEcuadorISO();
+  const [{ data: filasEq }, reglas] = await Promise.all([
+    supabase.from('equipo').select('username, personal_liga, sin_fondos_viaje').in('username', usernames),
+    _reglasLiga(),
+  ]);
+  const personalEntra = _enPeriodos(reglas.personalFondos, hoyIso);
+  const filaDe: Record<string, any> = {};
+  (filasEq ?? []).forEach((f: any) => { filaDe[f.username] = f; });
   usernames.forEach((u) => {
     const porMes = tierPorUsuarioYMes[u] ?? {};
+    const f = filaDe[u];
+    if (f && _enPeriodos(f.sin_fondos_viaje, hoyIso)) { resultado[u] = false; return; }
+    if (f?.personal_liga === true && personalEntra) { resultado[u] = true; return; }
     resultado[u] = mesesRequeridos.every((mes) => !!porMes[mes] && calificaPorTier[porMes[mes]] === true);
   });
   return resultado;
@@ -5510,7 +5533,8 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
     const tot = (pm ?? []).reduce((a: number, x: any) => a + (Number(x.puntos_asistencia) || 0), 0);
     pts.liga = [`En ${MESES[mo - 1]} la liga lleva ${String(Math.round(tot * 10) / 10).replace('.', ',')} puntos por asistencia.`];
   }
-  if (yoFila?.personal_liga) pts.noAplica = 'No te aplica: el personal de liga no suma puntos por asistencia.';
+  // Salvo que la liga haya activado que el personal gane puntos (Victor, 2026-12-10).
+  if (yoFila?.personal_liga && !_enPeriodos(r.personalPuntos, _hoyEcuadorISO())) pts.noAplica = 'No te aplica: el personal de liga no suma puntos por asistencia.';
   else if (Number(v.aTiempo) > 0) {
     const mio = (pm ?? []).find((x: any) => x.nombre_usuario === yo);
     pts.tuyo = [`Este mes llevas ${String(Math.round((Number(mio?.puntos_asistencia) || 0) * 10) / 10).replace('.', ',')} puntos por asistencia.`];
@@ -8363,8 +8387,36 @@ async function _recalcularPuntosAsistenciaPersona(nombre: string, mes: number, a
   }
     const versiones = await _versionesPuntos();
   const eqDe = await _equipoEnMes(versiones, [nombre]);
-  const puntos = Object.values(ultima).reduce((s, x) => s + _valorMarca(x.estado, x.fecha, versiones, eqDe(nombre, x.fecha)), 0);
+  // Personal de liga: solo suman las marcas de los periodos en que la liga
+  // activó que gane puntos (Victor, 2026-12-10). Antes acá sumaba hasta que el
+  // cron lo borraba.
+  const { data: filaP } = await supabase.from('equipo').select('personal_liga').eq('username', nombre).maybeSingle();
+  const periodosP = filaP?.personal_liga ? (await _reglasLiga()).personalPuntos : null;
+  const puntos = Object.values(ultima)
+    .filter((x) => !filaP?.personal_liga || _enPeriodos(periodosP, x.fecha))
+    .reduce((s, x) => s + _valorMarca(x.estado, x.fecha, versiones, eqDe(nombre, x.fecha)), 0);
   await supabase.from('puntos_mensuales').upsert({ nombre_usuario: nombre, anio, mes, puntos_asistencia: puntos }, { onConflict: 'nombre_usuario,anio,mes' });
+}
+
+/** La fecha cae en alguno de los periodos `{desde, hasta}` (hasta sin incluir;
+ *  sin hasta, sigue). Para reglas que se activan y desactivan sin tocar lo
+ *  anterior (Victor, 2026-12-10). */
+function _enPeriodos(periodos: unknown, fecha: string): boolean {
+  if (!Array.isArray(periodos) || !fecha) return false;
+  return periodos.some((p: any) => p && typeof p.desde === 'string' && p.desde <= fecha && (!p.hasta || fecha < String(p.hasta)));
+}
+
+/** Activa o cierra el periodo abierto de una lista de periodos, desde hoy. */
+function _alternarPeriodo(periodos: unknown, activo: boolean, hoy: string): { desde: string; hasta?: string }[] {
+  const l: { desde: string; hasta?: string }[] = Array.isArray(periodos) ? periodos.filter((p: any) => p && typeof p.desde === 'string').map((p: any) => ({ ...p })) : [];
+  const abierto = l.find((p) => !p.hasta);
+  if (activo && !abierto) l.push({ desde: hoy });
+  if (!activo && abierto) {
+    // Activado y desactivado el mismo día: no queda periodo.
+    if (abierto.desde >= hoy) l.splice(l.indexOf(abierto), 1);
+    else abierto.hasta = hoy;
+  }
+  return l;
 }
 
 /**
@@ -8589,9 +8641,8 @@ async function _recalcularPuntosDeOtraLiga(ligaId: string, username: string, fec
     if (!anio || !mes) return;
     const cliente = await _clienteDeLiga(ligaId);
     await _alsLiga.run({ cliente, ligaId }, async () => {
-      // Personal de liga no suma puntos (misma regla que recalcularPuntosAsistencia()).
-      const { data: fila } = await cliente.from('equipo').select('personal_liga').eq('username', username).maybeSingle();
-      if (fila?.personal_liga) return;
+      // Personal de liga: el recálculo ya cuenta solo los periodos en que esa
+      // liga lo activó (Victor, 2026-12-10).
       await _recalcularPuntosAsistenciaPersona(username, mes, anio);
     });
   } catch (e) { console.error('[externa-auto] recálculo en', ligaId, e); }
@@ -10555,7 +10606,15 @@ async function adminTesoreria(params: Record<string, any>): Promise<Record<strin
     tramos = tramos.map((t: any) => ({ min: Math.max(0, Math.min(100, Number(t.min) || 0)), pct: Math.max(0, Math.min(100, Number(t.pct) || 0)) }))
       .sort((a, b) => b.min - a.min);
     if (tramos.reduce((s, t) => s + t.pct, 0) > 100) return { exito: false, error: 'Los tramos suman más del 100 %.' };
-    const vista = await _repartoFondo(desde, hasta, monto, tramos);
+    // Fecha de referencia del fondo (Victor, 2026-12-10): la de cuando se armó.
+    // Las reglas de personal de liga y de quien no quiere fondos rigen desde
+    // que se activan, así un fondo ya armado no cambia.
+    let ref = hoy;
+    if (d.id) {
+      const { data: previo } = await supabase.from('fondos_viaje').select('created_at').eq('id', d.id).maybeSingle();
+      if (previo?.created_at) ref = String(previo.created_at).slice(0, 10);
+    }
+    const vista = await _repartoFondo(desde, hasta, monto, tramos, ref);
     if (accion === 'previsualizarFondo') return { exito: true, ...vista };
     const nombre = String(d.nombre ?? '').trim().slice(0, 80);
     if (!nombre) return { exito: false, error: 'Ponle nombre al viaje.' };
@@ -10569,13 +10628,19 @@ async function adminTesoreria(params: Record<string, any>): Promise<Record<strin
 }
 
 /** Reparto de un fondo de viaje: % de asistencia de cada persona de equipos que califican. */
-async function _repartoFondo(desde: string, hasta: string, monto: number, tramos: { min: number; pct: number }[]): Promise<Record<string, any>> {
-  const [{ data: tiers }, eventos, logs, { data: gente }] = await Promise.all([
+async function _repartoFondo(desde: string, hasta: string, monto: number, tramos: { min: number; pct: number }[], ref: string): Promise<Record<string, any>> {
+  const [{ data: tiers }, eventos, logs, { data: gente }, reglas] = await Promise.all([
     supabase.from('config_tiers').select('nombre, califica_fondos_viaje'),
     _paginado((a, b) => supabase.from('asistencias').select('id_evento').not('estado', 'in', '("Evento Cancelado","No se entrena","Eliminado")').gte('fecha', desde).lte('fecha', hasta).range(a, b)),
     _paginado((a, b) => supabase.from('log_asistencias').select('id_evento, nombre_usuario, estado, marca_temporal').eq('origen', 'Admin').gte('fecha_entrenamiento', desde).lte('fecha_entrenamiento', hasta).range(a, b)),
-    supabase.from('equipo').select('username, nombre_derby, foto_perfil, categoria').is('eliminado_en', null),
+    supabase.from('equipo').select('username, nombre_derby, foto_perfil, categoria, personal_liga, sin_fondos_viaje').is('eliminado_en', null),
+    _reglasLiga(),
   ]);
+  // Quién entra (Victor, 2026-12-10): su equipo califica o, si la liga lo
+  // activó a la fecha del fondo, es personal de liga; y no pidió quedar fuera.
+  const personalEntra = _enPeriodos(reglas.personalFondos, ref);
+  const entra = (p: any) =>
+    (califican.has(p.categoria) || (personalEntra && p.personal_liga === true)) && !_enPeriodos(p.sin_fondos_viaje, ref);
   const califican = new Set((tiers ?? []).filter((t: any) => t.califica_fondos_viaje).map((t: any) => t.nombre));
   const idsEventos = new Set(eventos.map((e: any) => e.id_evento));
   // Solo eventos con lista tomada cuentan en el total.
@@ -10590,7 +10655,7 @@ async function _repartoFondo(desde: string, hasta: string, monto: number, tramos
   const fue: Record<string, number> = {};
   for (const [k, v] of Object.entries(ultima)) if (v.estado === 'A tiempo' || v.estado === 'Tarde') { const u = k.split('|').slice(1).join('|'); fue[u] = (fue[u] ?? 0) + 1; }
   const total = conLista.size;
-  const personas = (gente ?? []).filter((p: any) => califican.has(p.categoria)).map((p: any) => ({
+  const personas = (gente ?? []).filter(entra).map((p: any) => ({
     username: p.username, nombre: p.nombre_derby || p.username, foto: p.foto_perfil || '', categoria: p.categoria,
     clases: fue[p.username] ?? 0, pct: total ? Math.round(((fue[p.username] ?? 0) * 1000) / total) / 10 : 0, recibe: 0, tramo: -1,
   }));
@@ -11386,6 +11451,24 @@ async function adminSetExentaCuota(params: Record<string, any>): Promise<Record<
   return { exito: true };
 }
 
+// Recibe fondos de viaje (Victor, 2026-12-10): un Pivot marca que una persona
+// no los quiere. Se guarda como periodo desde hoy: los fondos ya armados no
+// cambian.
+async function adminFondosViajePersona(params: Record<string, any>): Promise<Record<string, any>> {
+  const adminEmail = await _validarAdminToken(params.adminToken);
+  if (!adminEmail) return { exito: false, error: 'Sesión admin inválida.' };
+  const nombre = String(params.nombre ?? '').trim();
+  if (!nombre) return { exito: false, error: 'Falta la persona.' };
+  const recibe = params.recibe === true || params.recibe === 'true';
+  const { data: fila } = await supabase.from('equipo').select('sin_fondos_viaje').eq('username', nombre).maybeSingle();
+  if (!fila) return { exito: false, error: 'No encontramos a esa persona.' };
+  const periodos = _alternarPeriodo(fila.sin_fondos_viaje, !recibe, _hoyEcuadorISO());
+  const { error } = await supabase.from('equipo').update({ sin_fondos_viaje: periodos }).eq('username', nombre);
+  if (error) return { exito: false, error: error.message };
+  await _registrarAjuste('fondos_viaje_persona', { nombre, recibe: !recibe }, { nombre, recibe }, adminEmail);
+  return { exito: true, recibe };
+}
+
 // ─── Acciones: excepciones de cuota (admin marca a una persona Quindes/
 // Mirlxs como exenta de un mes puntual, o registra que ya lo pagó por
 // fuera del sistema de reservas mensuales) -- tabla propia `cuota_excepcion`
@@ -11637,13 +11720,15 @@ async function recalcularPuntosAsistencia(mes: number, anio: number): Promise<{ 
   // Valores por fecha (regla de oro, Victor 2026-11-13: un cambio nunca toca puntos ya ganados).
     const versiones = await _versionesPuntos();
   const eqDe = await _equipoEnMes(versiones);
-  // Personal de liga no suma puntos (Victor, 2026-11-27).
+  // Personal de liga no suma puntos (Victor, 2026-11-27), salvo en los
+  // periodos en que la liga lo activó (Victor, 2026-12-10).
   const { data: personal } = await supabase.from('equipo').select('username').eq('personal_liga', true);
   const sinPuntos = new Set((personal ?? []).map((x: any) => String(x.username)));
+  const periodosPersonal = (await _reglasLiga()).personalPuntos;
   const puntosPorUsuario: Record<string, number> = {};
   Object.keys(ultimaPorClave).forEach((clave) => {
     const l = ultimaPorClave[clave];
-    if (sinPuntos.has(l.nombre_usuario)) return;
+    if (sinPuntos.has(l.nombre_usuario) && !_enPeriodos(periodosPersonal, l.fecha)) return;
     const v = _valorMarca(l.estado, l.fecha, versiones, eqDe(l.nombre_usuario, l.fecha));
     if (v) puntosPorUsuario[l.nombre_usuario] = (puntosPorUsuario[l.nombre_usuario] || 0) + v;
   });
@@ -12844,7 +12929,7 @@ async function getEquipo(params: Record<string, any> = {}): Promise<Record<strin
   // (token de usuarix, o sin token) recibe el roster SIN esas claves.
   const vistaAdmin = params.adminToken ? !!(await _validarAdminToken(String(params.adminToken))) : false;
   const { data: filas } = await supabase.from('equipo')
-        .select('username, nombre_derby, numero_derby, foto_perfil, categoria, pronombres, prefijo, telefono, email, estado_miembro, solicitud_lesion_pendiente, tier_modo, exenta_cuota, personal_liga, horas_ano, asistencias_ano, total_eventos_ano, termometro_pct, fecha_ingreso, necesita_patines, necesita_protecciones, puntos_anteriores, racha_actual, tier_riesgo_desde, tier_riesgo_hasta, tier_riesgo_objetivo, viaje_desde, viaje_hasta, roles, fecha_nacimiento, fecha_publica, cupon_disponible, cupon_descuento, avisos')
+        .select('username, nombre_derby, numero_derby, foto_perfil, categoria, pronombres, prefijo, telefono, email, estado_miembro, solicitud_lesion_pendiente, tier_modo, exenta_cuota, personal_liga, horas_ano, asistencias_ano, total_eventos_ano, termometro_pct, fecha_ingreso, necesita_patines, necesita_protecciones, puntos_anteriores, racha_actual, tier_riesgo_desde, tier_riesgo_hasta, tier_riesgo_objetivo, viaje_desde, viaje_hasta, roles, fecha_nacimiento, fecha_publica, cupon_disponible, cupon_descuento, avisos, sin_fondos_viaje')
     .is('eliminado_en', null)
     .order('username');
   const personas = filas ?? [];
@@ -13254,6 +13339,8 @@ async function getEquipo(params: Record<string, any> = {}): Promise<Record<strin
             exentaCuota: r.exenta_cuota === true,
       cuponDisponible: r.cupon_disponible === true,
       cuponDescuento: r.cupon_descuento ?? null,
+      // Pidió no recibir fondos de viaje (Victor, 2026-12-10).
+      sinFondosViaje: _enPeriodos(r.sin_fondos_viaje, _hoyEcuadorISO()),
       // Notificaciones apagadas (lo informa la app al abrirse).
       avisosApagados: r.avisos != null && r.avisos !== 'activos',
     } : {}),
@@ -13480,14 +13567,16 @@ async function getEstadisticasPersona(params: Record<string, any>): Promise<Reco
 
   // Cambios de equipo por período (Victor, 2026-12-09): `historial_tier` guarda
   // el equipo de cada mes; un cambio es un mes con equipo distinto al anterior.
-  const { data: histTier } = await supabase.from('historial_tier').select('mes, tier_nombre').eq('username', username).order('mes', { ascending: true });
-  const cambiosEquipo: { fecha: string; desde: string; hasta: string }[] = [];
+  const { data: histTier } = await supabase.from('historial_tier').select('mes, tier_nombre, motivo').eq('username', username).order('mes', { ascending: true });
+  // Con el motivo cuando el recálculo lo dejó (Victor, 2026-12-10).
+  const cambiosEquipo: { fecha: string; desde: string; hasta: string; motivo?: string }[] = [];
   let equipoAnterior: string | null = null;
   for (const h of histTier ?? []) {
     const nombreEquipo = String((h as any).tier_nombre ?? '').trim();
     if (!nombreEquipo) continue;
     if (equipoAnterior && nombreEquipo !== equipoAnterior) {
-      cambiosEquipo.push({ fecha: `${String((h as any).mes).slice(0, 7)}-01`, desde: equipoAnterior, hasta: nombreEquipo });
+      const motivo = String((h as any).motivo ?? '').trim();
+      cambiosEquipo.push({ fecha: `${String((h as any).mes).slice(0, 7)}-01`, desde: equipoAnterior, hasta: nombreEquipo, ...(motivo ? { motivo } : {}) });
     }
     equipoAnterior = nombreEquipo;
   }
@@ -16938,6 +17027,7 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
       case 'adminSetEstadoMiembro':          return json(await adminSetEstadoMiembro(params));
       case 'adminSetTierModo':               return json(await adminSetTierModo(params));
       case 'adminSetExentaCuota':            return json(await adminSetExentaCuota(params));
+      case 'adminFondosViajePersona':        return json(await adminFondosViajePersona(params));
       case 'listarExcepcionesCuota':         return json(await listarExcepcionesCuota(params));
       case 'guardarExcepcionCuota':          return json(await guardarExcepcionCuota(params));
       case 'recalcularStatsEquipo':          return json(await recalcularStatsEquipo(params));

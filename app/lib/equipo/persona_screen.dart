@@ -764,6 +764,20 @@ class _AdministracionState extends State<_Administracion> {
                     ],
                   ),
                 ),
+                // Fondos de viaje: solo si su equipo los recibe o es personal de
+                // liga con fondos activados; un Pivot marca si no los quiere
+                // (Victor, 2026-12-10). Rige desde hoy.
+                if (repo.tiers[p.categoria]?['califica_fondos_viaje'] == true || (p.personalLiga && periodoActivo(cfg.reglas['personalFondos'])))
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: !p.sinFondosViaje,
+                    onChanged: puede
+                        ? (v) => _hacer(() => repo.cambiarFondosViaje(p, v), v ? 'Vuelve a recibir fondos de viaje' : 'Ya no recibe fondos de viaje')
+                        : null,
+                    secondary: Icon(Icons.flight_takeoff_rounded, color: pal.marcaTexto),
+                    title: const Text('Recibe fondos de viaje'),
+                    subtitle: const Text('Desde hoy; los fondos ya armados no cambian'),
+                  ),
                 // Personal de liga junto a Nombrar Pivot (Victor, 2026-12-09).
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -771,7 +785,11 @@ class _AdministracionState extends State<_Administracion> {
                   onChanged: puede ? _cambiarPersonal : null,
                   secondary: Icon(Icons.badge_outlined, color: pal.marcaTexto),
                   title: const Text('Personal de liga'),
-                  subtitle: const Text('No juega: sin equipo, sin cuota y sin puntos. Puede confirmar asistencia.'),
+                  subtitle: Text(
+                    periodoActivo(cfg.reglas['personalPuntos'])
+                        ? 'No juega: sin equipo y sin cuota. Suma puntos por asistencia y puede confirmar asistencia.'
+                        : 'No juega: sin equipo, sin cuota y sin puntos. Puede confirmar asistencia.',
+                  ),
                 ),
                 // Personal técnico, junto a Nombrar Pivot (Victor, 2026-12-09).
                 ListTile(

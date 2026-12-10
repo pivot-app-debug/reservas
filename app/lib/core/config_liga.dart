@@ -294,3 +294,8 @@ class ConfigEquipo extends ConfigLiga {
     },
   });
 }
+
+/// Una regla guardada como periodos `{desde, hasta}` está activa hoy si hay un
+/// periodo sin `hasta` (Victor, 2026-12-10: personal de liga con puntos o
+/// fondos de viaje).
+bool periodoActivo(Object? periodos) => periodos is List && periodos.any((p) => p is Map && p['desde'] != null && p['hasta'] == null);

@@ -612,6 +612,8 @@ async function _manejar(req: Request): Promise<Response> {
       let nuevoRiesgoObjetivo: string | null | undefined;
       let nuevosMesesConsecutivos: number | undefined;
       let nuevoUltimoMes: string | null | undefined; // `meses_consecutivos_ultimo_mes`, undefined = no tocar
+      // Por qué cambia de equipo, para Estadísticas (Victor, 2026-12-10).
+      let motivo: string | null = null;
 
             // Equipamiento por liga (Victor, 2026-11-17): cada equipo pide propio
       // ciertas listas (`requisitos.propio`). Quien usa de la liga algo que su
@@ -635,6 +637,7 @@ async function _manejar(req: Request): Promise<Response> {
                 categoriaAsignada = porLista
           ? (tiers.filter((t: any) => t.orden > tierActualEq.orden && !choca(t)).sort((a: any, b: any) => a.orden - b.orden)[0] ?? tierDefault).nombre
           : 'Mirlxs';
+        motivo = `Usa equipamiento de la liga que ${tierActualEq.nombre} pide propio.`;
         nuevosMesesConsecutivos = 0; nuevoUltimoMes = null;
         nuevoRiesgoDesde = null; nuevoRiesgoHasta = null; nuevoRiesgoObjetivo = null;
       } else if (m.vueltaEn && username !== soloUsuario && m.vueltaEn > periodoTier(tierActualEq).desde) {
@@ -677,6 +680,7 @@ async function _manejar(req: Request): Promise<Response> {
               // -- empieza de cero para un eventual ascenso siguiente si
               // hubiera más niveles.
               categoriaAsignada = tierSuperior.nombre;
+              motivo = `Cumplió lo que pide ${tierSuperior.nombre} ${umbralAscenso} ${umbralAscenso === 1 ? 'mes' : 'meses seguidos'}.`;
               nuevosMesesConsecutivos = 0; nuevoUltimoMes = mesActualStr; // el mes del ascenso no cuenta para el tier nuevo
             } else {
               categoriaAsignada = categoriaActual;
@@ -709,6 +713,7 @@ async function _manejar(req: Request): Promise<Response> {
               const umbralAscenso = Number(tierSuperior.meses_consecutivos_ascenso) || 3;
               if (nuevosMesesConsecutivos >= umbralAscenso && evaluarCumpleTier(username, tierSuperior)) {
                 categoriaAsignada = tierSuperior.nombre;
+                motivo = `Cumplió lo que pide ${tierSuperior.nombre} ${umbralAscenso} ${umbralAscenso === 1 ? 'mes' : 'meses seguidos'}.`;
                 nuevosMesesConsecutivos = 0; nuevoUltimoMes = mesActualStr; // el mes del ascenso no cuenta para el tier nuevo
               }
             }
@@ -721,6 +726,7 @@ async function _manejar(req: Request): Promise<Response> {
               // Sin período de gracia configurado -- demotion inmediata,
               // comportamiento IDÉNTICO al que existía antes de esta Fase 2.
               categoriaAsignada = mejorTierPara(username);
+              motivo = `No cumplió lo que pide ${categoriaActual} en el período.`;
               nuevoRiesgoDesde = null; nuevoRiesgoHasta = null; nuevoRiesgoObjetivo = null;
             } else if (!m.tierRiesgoDesde) {
               // Recién entra en riesgo -- NO se demota todavía. La fecha
@@ -743,6 +749,7 @@ async function _manejar(req: Request): Promise<Response> {
               // el `tier_riesgo_objetivo` guardado como snapshot -- si algo
               // cambió durante la gracia, esto refleja el estado real ahora).
               categoriaAsignada = mejorTierPara(username);
+              motivo = `No cumplió lo que pide ${categoriaActual} y terminó su período de gracia.`;
               nuevoRiesgoDesde = null; nuevoRiesgoHasta = null; nuevoRiesgoObjetivo = null;
             } else {
               // Sigue en período de gracia -- sin cambios, se deja como está.
@@ -785,7 +792,7 @@ async function _manejar(req: Request): Promise<Response> {
         // Rechazado este mes con el mismo destino: no se vuelve a proponer.
         if (!(ya && ya.a === categoriaAsignada && ya.estado !== 'pendiente')) {
                     await supabase.from('cambios_equipo').upsert({
-            username, de: categoriaPrevia, a: categoriaAsignada, mes: mesCorte, actualizacion: update,
+            username, de: categoriaPrevia, a: categoriaAsignada, mes: mesCorte, actualizacion: update, motivo,
             estado: 'pendiente', updated_at: new Date().toISOString(),
           }, { onConflict: 'username,mes' });
           // Con aprobación manual pueden quedar pedidos de cortes anteriores:
@@ -819,7 +826,7 @@ async function _manejar(req: Request): Promise<Response> {
       // (Parte 7) necesita confirmar continuidad mes a mes, no solo los
       // momentos de cambio.
       await supabase.from('historial_tier')
-        .upsert({ username, mes: mesActualStr, tier_nombre: categoriaAsignada }, { onConflict: 'username,mes' });
+        .upsert({ username, mes: mesActualStr, tier_nombre: categoriaAsignada, ...(categoriaAsignada !== categoriaPrevia ? { motivo } : {}) }, { onConflict: 'username,mes' });
 
       resultados.push({ username, categoria: categoriaAsignada, enRiesgo: !!nuevoRiesgoDesde });
     }

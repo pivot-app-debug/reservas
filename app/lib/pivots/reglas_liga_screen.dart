@@ -121,7 +121,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     final id = '${t['id']}';
     if (['deuda', 'sinCobro', 'cupon'].contains(id)) return 'cobros';
     if (['racha', 'tolerancia', 'rectificaciones'].contains(id)) return 'asistencia';
-    if (['minimo', 'privacidad', 'tecnico', 'cuentas'].contains(id)) return 'equipos';
+    if (['minimo', 'privacidad', 'tecnico', 'cuentas', 'personal'].contains(id)) return 'equipos';
     return null;
   }
 
@@ -301,6 +301,20 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         'tuyo': [ver ? 'Ves tus puntos y los de las demás personas.' : 'Solo ves tus puntos.'],
         'cambiar': () => _elegirPrivacidad(c),
       },
+      // Personal de liga: puntos y fondos de viaje (Victor, 2026-12-10).
+      if (_gestiona)
+        {
+          'id': 'personal',
+          'titulo': 'Personal de liga',
+          'regla': [
+            periodoActivo(r['personalPuntos']) ? 'El personal de liga suma puntos por asistencia.' : 'El personal de liga no suma puntos por asistencia.',
+            periodoActivo(r['personalFondos'])
+                ? 'El personal de liga recibe fondos de viaje, aunque su equipo no los reciba.'
+                : 'El personal de liga recibe fondos de viaje solo si su equipo los recibe.',
+          ],
+          'liga': ['Un cambio rige desde el día en que lo guardas: no cambia puntos ya ganados ni fondos ya armados.'],
+          'cambiar': () => _editarPersonal(c),
+        },
       if (_gestiona)
         {
           'id': 'tecnico',
@@ -341,6 +355,46 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     final v = await _hoja<String>('Si alguien debe', [for (final (k, t, d) in opciones) (k, t, d, c.deudaModo == k)]);
     if (v == null || v == c.deudaModo || !mounted) return;
     await guardarReglaLiga(context, c, {'deudaModo': v});
+  }
+
+  /// Personal de liga: puntos y fondos de viaje (Victor, 2026-12-10).
+  Future<void> _editarPersonal(ConfigLiga c) async {
+    final puntos0 = periodoActivo(c.reglas['personalPuntos']), fondos0 = periodoActivo(c.reglas['personalFondos']);
+    var puntos = puntos0, fondos = fondos0;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => StatefulBuilder(
+        builder: (d, set) => AlertDialog(
+          title: const Text('Personal de liga'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Suma puntos por asistencia'),
+                value: puntos,
+                onChanged: (v) => set(() => puntos = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Recibe fondos de viaje'),
+                subtitle: const Text('Aunque su equipo no los reciba'),
+                value: fondos,
+                onChanged: (v) => set(() => fondos = v),
+              ),
+              const SizedBox(height: 8),
+              Text('Rige desde hoy: los puntos ya ganados y los fondos ya armados no cambian.', style: TextStyle(color: d.pivot.textoSecundario)),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
+            FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Guardar')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || (puntos == puntos0 && fondos == fondos0) || !mounted) return;
+    await guardarReglaLiga(context, c, {if (puntos != puntos0) 'personalPuntosActivo': puntos, if (fondos != fondos0) 'personalFondosActivo': fondos});
   }
 
   Future<void> _elegirPrivacidad(ConfigLiga c) async {

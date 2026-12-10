@@ -259,6 +259,9 @@ class EquipoRepo extends ChangeNotifier {
       _admin('adminSetTierModo', {'nombre': p.username, 'tierModo': modo, if (equipo != null && equipo.isNotEmpty) 'equipo': equipo});
   Future<void> cambiarPagaCuota(Integrante p, bool paga) => _admin('adminSetExentaCuota', {'nombre': p.username, 'valor': !paga});
 
+  /// Recibe o no fondos de viaje (Victor, 2026-12-10).
+  Future<void> cambiarFondosViaje(Integrante p, bool recibe) => _admin('adminFondosViajePersona', {'nombre': p.username, 'recibe': recibe});
+
   /// Cupón manual: 10, 15, 25, 50 o 100 % para su próximo pago (0 = quitar).
   Future<void> cuponDescuento(Integrante p, int pct) => _admin('adminCuponDescuento', {'nombre': p.username, 'pct': pct});
   Future<void> cambiarAdmin(Integrante p, bool admin) =>

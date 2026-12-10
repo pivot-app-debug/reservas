@@ -3,6 +3,8 @@
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
 ## 2026-12-10 noche
+- Personal de liga: en Reglas de la liga se elige si suma puntos y si recibe fondos de viaje; en la ficha de cada persona, Recibe fondos de viaje. Todo rige desde el día en que se cambia.
+- Estadísticas: cada cambio de equipo dice por qué (para los cambios desde ahora).
 - Progreso › Contenidos: todos los encabezados siempre a la vista (los de arriba apilados y los de abajo fijos sobre la barra), el grupo de habilidades abierto fijo debajo de Habilidades, y animación al abrir y cerrar.
 - Liga y Reglas: Estás viendo y la lupa en un solo campo en la barra superior.
 - Reglas de equipo: la app ya no ofrece opciones que no aplican según cómo cobra el equipo (excepción de cuota, paga cuota, descuento, registrar pago, no paga un mes, clase gratis, clases de gracia, préstamo, recompensas) y cuenta las excepciones y los meses sin cobro al responder.
