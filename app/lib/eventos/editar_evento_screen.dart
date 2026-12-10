@@ -3,6 +3,7 @@ import '../core/selector_hora.dart';
 import 'package:flutter/material.dart';
 
 import '../core/asistente.dart';
+import '../core/campo_busqueda.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import 'eventos_repo.dart';
@@ -361,7 +362,14 @@ class _HojaLugares extends StatefulWidget {
 }
 
 class _HojaLugaresState extends State<_HojaLugares> {
+  final _buscar = TextEditingController();
   String _q = '';
+
+  @override
+  void dispose() {
+    _buscar.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -378,8 +386,9 @@ class _HojaLugaresState extends State<_HojaLugares> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: TextField(
-              decoration: const InputDecoration(hintText: 'Buscar lugar', prefixIcon: Icon(Icons.search_rounded), isDense: true),
+            child: CampoBusqueda(
+              controller: _buscar,
+              hint: 'Buscar lugar',
               onChanged: (v) => setState(() => _q = v.trim()),
             ),
           ),

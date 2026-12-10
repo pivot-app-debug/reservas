@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/api.dart';
 import '../core/asistente.dart';
+import '../core/campo_busqueda.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../eventos/widgets_comunes.dart';
@@ -775,17 +776,10 @@ class _PrestamoAsistenteState extends State<PrestamoAsistente> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: TextField(
+          child: CampoBusqueda(
             controller: _buscar,
+            hint: 'Buscar por nombre',
             onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              hintText: 'Buscar por nombre',
-              prefixIcon: const Icon(Icons.search_rounded),
-              isDense: true,
-              suffixIcon: q.isEmpty
-                  ? null
-                  : IconButton(tooltip: 'Borrar texto', icon: const Icon(Icons.close_rounded), onPressed: () => setState(_buscar.clear)),
-            ),
           ),
         ),
         Expanded(

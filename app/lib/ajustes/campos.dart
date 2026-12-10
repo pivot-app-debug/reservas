@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/campo_busqueda.dart';
 import '../core/fechas.dart';
 import '../core/paises.dart';
 import '../core/tema.dart';
@@ -108,7 +109,14 @@ class _HojaPais extends StatefulWidget {
 }
 
 class _HojaPaisState extends State<_HojaPais> {
+  final _buscar = TextEditingController();
   String _q = '';
+
+  @override
+  void dispose() {
+    _buscar.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -127,10 +135,10 @@ class _HojaPaisState extends State<_HojaPais> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: TextField(
-                autocorrect: false,
+              child: CampoBusqueda(
+                controller: _buscar,
+                hint: widget.conPrefijo ? 'Buscar prefijo' : 'Buscar país',
                 onChanged: (v) => setState(() => _q = v),
-                decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: widget.conPrefijo ? 'Buscar prefijo' : 'Buscar país'),
               ),
             ),
             Expanded(

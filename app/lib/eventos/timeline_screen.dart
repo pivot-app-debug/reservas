@@ -14,6 +14,7 @@ import 'package:flutter/rendering.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/campo_busqueda.dart';
 import '../core/vidrio.dart';
 import '../core/fechas.dart';
 import '../core/reloj.dart';
@@ -1026,25 +1027,11 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
             children: [
               IconButton(tooltip: 'Cerrar búsqueda', icon: const Icon(Icons.arrow_back_rounded), onPressed: _cerrarBusqueda),
               Expanded(
-                child: TextField(
+                child: CampoBusquedaBarra(
                   controller: _textoBusqueda,
                   focusNode: _focoBusqueda,
-                  textInputAction: TextInputAction.search,
+                  hint: 'Buscar en la línea de tiempo',
                   onChanged: (v) => _cambiarFiltros(() => _consulta = v),
-                  decoration: InputDecoration(
-                    hintText: 'Buscar en la línea de tiempo',
-                    isDense: true,
-                    suffixIcon: _consulta.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: 'Borrar texto',
-                            icon: const Icon(Icons.close_rounded),
-                            onPressed: () => _cambiarFiltros(() {
-                              _consulta = '';
-                              _textoBusqueda.clear();
-                            }),
-                          ),
-                  ),
                 ),
               ),
             ],

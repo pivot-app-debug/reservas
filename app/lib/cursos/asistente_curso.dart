@@ -686,10 +686,10 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
                   ],
                 ),
         ),
-        TextField(
+        CampoBusqueda(
           controller: _buscaPersona,
+          hint: 'Buscar persona',
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Buscar persona'),
         ),
         const SizedBox(height: 4),
         ConstrainedBox(
@@ -1347,13 +1347,13 @@ class _HojaTemasState extends State<_HojaTemas> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: TextField(
+                child: CampoBusqueda(
                   controller: _q,
+                  hint: 'Busca o escribe un tema nuevo',
                   autofocus: true,
                   maxLength: 40,
                   textCapitalization: TextCapitalization.sentences,
                   onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Busca o escribe un tema nuevo', counterText: ''),
                 ),
               ),
               if (widget.soloNivel != null)

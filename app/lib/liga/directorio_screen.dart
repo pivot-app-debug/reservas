@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../ajustes/componentes.dart';
 import '../core/api.dart';
+import '../core/campo_busqueda.dart';
 import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
@@ -34,7 +35,14 @@ class DirectorioLigasScreen extends StatefulWidget {
 class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
   List<Map<String, dynamic>>? _l;
   String? _error;
+  final _buscar = TextEditingController();
   String _q = '';
+
+  @override
+  void dispose() {
+    _buscar.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -166,9 +174,10 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
                       ),
                     ),
                   const SizedBox(height: 12),
-                  TextField(
+                  CampoBusqueda(
+                    controller: _buscar,
+                    hint: 'Buscar liga o ciudad',
                     onChanged: (v) => setState(() => _q = v),
-                    decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Buscar liga o ciudad'),
                   ),
                   const SizedBox(height: 8),
                   for (final x in l)

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../ajustes/componentes.dart';
 import '../core/api.dart';
 import '../core/asistente.dart';
+import '../core/campo_busqueda.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../equipo/equipo_repo.dart';
@@ -752,12 +753,19 @@ class _ListaPersonas extends StatefulWidget {
 
 class _ListaPersonasState extends State<_ListaPersonas> {
   late final eq = EquipoRepo.de(widget.repo.sesion);
+  final _buscar = TextEditingController();
   String _q = '';
 
   @override
   void initState() {
     super.initState();
     if (eq.personas == null) eq.cargar();
+  }
+
+  @override
+  void dispose() {
+    _buscar.dispose();
+    super.dispose();
   }
 
   @override
@@ -784,9 +792,10 @@ class _ListaPersonasState extends State<_ListaPersonas> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
-              child: TextField(
+              child: CampoBusqueda(
+                controller: _buscar,
+                hint: 'Buscar',
                 onChanged: (v) => setState(() => _q = v),
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Buscar'),
               ),
             ),
             Padding(

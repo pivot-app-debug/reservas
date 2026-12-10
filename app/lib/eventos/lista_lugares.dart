@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/asistente.dart';
+import '../core/campo_busqueda.dart';
 import '../core/esqueleto.dart';
 import '../core/tema.dart';
 
@@ -40,7 +41,14 @@ class ListaLugares extends StatefulWidget {
 }
 
 class _ListaLugaresState extends State<ListaLugares> {
+  final _buscar = TextEditingController();
   String _busqueda = '';
+
+  @override
+  void dispose() {
+    _buscar.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -77,8 +85,9 @@ class _ListaLugaresState extends State<ListaLugares> {
       padding: const EdgeInsets.all(16),
       children: [
         if (porNombre.length > 5) ...[
-          TextField(
-            decoration: const InputDecoration(hintText: 'Buscar lugar', prefixIcon: Icon(Icons.search_rounded)),
+          CampoBusqueda(
+            controller: _buscar,
+            hint: 'Buscar lugar',
             onChanged: (v) => setState(() => _busqueda = v),
           ),
           const SizedBox(height: 12),

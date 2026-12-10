@@ -26,6 +26,7 @@ Cada pieza vive en un solo lugar. Cambiarla ahí la cambia en toda la app. El im
 | Pregunta plegable | `PreguntaPlegable` (`liga/perfil_liga.dart`) | Pregunta con la respuesta elegida debajo; al tocarla se abren las opciones. Al responder se cierra y abre la siguiente. Perfil de la liga y asistente de crear liga (textos en futuro). |
 | Guardar cambios | `BotonGuardarCambios` + `ProtegerCambios` (`core/cambios_sin_guardar.dart`) | En pantallas que se guardan con botón: «Guardar» aparece abajo solo con cambios, y al volver atrás pregunta «Hay cambios sin guardar». Ya en Perfil de la liga; el resto se pasa en el QA. |
 | Bloque de filas | `GrupoAjustes` + `FilaAjuste` | Listas de opciones o de datos que se tocan (como en Mi perfil). Filas separadas por línea fina. |
+| Buscador | `CampoBusqueda` / `CampoBusquedaBarra` (`core/campo_busqueda.dart`) | Todos los buscadores de la app: 52 de alto, esquinas de tarjeta, lupa a la izquierda y × para borrar. `suave` cuando va sobre una tarjeta del mismo color; `CampoBusquedaBarra` para el `title` de un `AppBar`. |
 | Tarjeta | `Card` (usa `cardTheme`) o `Material(color: p.tarjeta, borderRadius: PivotRadios.tarjeta)` | Contenido propio, como un resumen o un formulario corto. Sin sombra. |
 | Tarjeta resumen que abre algo | Número o título grande, detalle gris, etiquetas de texto y un enlace en rojo al final | Para los contenidos de Progreso (Habilidades, Pruebas). |
 | Vacío | `TarjetaCrear` | Cuando no hay nada: invita a crear el primero. |
@@ -93,6 +94,7 @@ Las formas y tamaños están en el tema: 48 de alto, letra de 14,5 en negrita. N
 | Chips | `chipTheme` |
 | Tarjetas | `cardTheme` y `PivotRadios.tarjeta` |
 | Títulos de sección | `PivotEstilos.tituloSeccion` |
+| Buscadores | `CampoBusqueda` en `core/campo_busqueda.dart` |
 | Animaciones | `Movimiento` |
 | Transición entre pantallas | `pageTransitionsTheme` y `SubAjustes.abrir` |
 | Asistentes | `Movimiento.pasoAsistente` y el encabezado de pasos |

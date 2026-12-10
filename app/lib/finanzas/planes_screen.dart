@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../core/api.dart';
 import '../core/banner_ayuda.dart';
+import '../core/campo_busqueda.dart';
 import '../core/encabezado_seccion.dart' show TarjetaCrear;
 import '../core/esqueleto.dart';
 import '../core/moneda.dart';
@@ -467,12 +468,19 @@ class ElegirPersonasScreen extends StatefulWidget {
 
 class _ElegirPersonasScreenState extends State<ElegirPersonasScreen> {
   final sel = <String>{};
+  final _buscar = TextEditingController();
   var q = '';
 
   @override
   void initState() {
     super.initState();
     sel.addAll(widget.seleccionadas);
+  }
+
+  @override
+  void dispose() {
+    _buscar.dispose();
+    super.dispose();
   }
 
   @override
@@ -493,9 +501,10 @@ class _ElegirPersonasScreenState extends State<ElegirPersonasScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-              child: TextField(
+              child: CampoBusqueda(
+                controller: _buscar,
+                hint: 'Buscar persona',
                 onChanged: (v) => setState(() => q = v),
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Buscar persona'),
               ),
             ),
             Expanded(

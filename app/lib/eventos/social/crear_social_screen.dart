@@ -4,6 +4,7 @@ import '../../ajustes/componentes.dart' show abrirFormulario;
 
 import '../../core/api.dart';
 import '../../core/asistente.dart';
+import '../../core/campo_busqueda.dart';
 import '../../core/fechas.dart';
 import '../../core/moneda.dart';
 import '../../core/selector_hora.dart';
@@ -894,13 +895,13 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
     }
     final personas = _equipo!.personas.where((x) => !excluir.contains(x.username)).toList();
     final sel = {...actual};
-    var busqueda = '';
-    return abrirFormulario<Set<String>>(
+    final buscar = TextEditingController();
+    final r = await abrirFormulario<Set<String>>(
       context,
       builder: (h) => StatefulBuilder(
         builder: (h, set) {
           final p = h.pivot;
-          final q = busqueda.trim().toLowerCase();
+          final q = buscar.text.trim().toLowerCase();
           final lista = q.isEmpty ? personas : personas.where((x) => x.nombre.toLowerCase().contains(q) || x.equipo.toLowerCase().contains(q)).toList();
           return SafeArea(
             child: SizedBox(
@@ -917,9 +918,10 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
                           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: p.texto),
                         ),
                         const SizedBox(height: 8),
-                        TextField(
-                          decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Buscar por nombre o equipo'),
-                          onChanged: (v) => set(() => busqueda = v),
+                        CampoBusqueda(
+                          controller: buscar,
+                          hint: 'Buscar por nombre o equipo',
+                          onChanged: (_) => set(() {}),
                         ),
                       ],
                     ),
@@ -953,6 +955,8 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
         },
       ),
     );
+    buscar.dispose();
+    return r;
   }
 
   // ─── Paso 4: piezas ─────────────────────────────────────────────────────

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/campo_busqueda.dart';
 import '../core/config_liga.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
@@ -27,7 +28,14 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
   List<MiembroRoster>? _roster;
   Set<String> _sugeridos = const {};
   String? _error;
+  final _buscar = TextEditingController();
   String _busqueda = '';
+
+  @override
+  void dispose() {
+    _buscar.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -122,8 +130,9 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
             children: [
               Padding(
                 padding: EdgeInsets.fromLTRB(16, 4 + altoBarra(context), 16, 8),
-                child: TextField(
-                  decoration: const InputDecoration(hintText: 'Buscar persona', prefixIcon: Icon(Icons.search_rounded), isDense: true),
+                child: CampoBusqueda(
+                  controller: _buscar,
+                  hint: 'Buscar persona',
                   onChanged: (v) => setState(() => _busqueda = v),
                 ),
               ),

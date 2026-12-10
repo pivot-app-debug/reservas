@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../ajustes/componentes.dart';
 import '../core/api.dart';
+import '../core/campo_busqueda.dart';
 import '../core/config_liga.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
@@ -45,10 +46,11 @@ void _aviso(BuildContext context, String t) => ScaffoldMessenger.of(context)
 String _error(Object e) => e is ApiException ? e.message : 'No se pudo completar. Revisa tu conexión.';
 
 /// Elegir una persona del equipo (buscador). Devuelve el username o null.
-Future<Integrante?> elegirPersona(BuildContext context, Sesion s, {String titulo = '¿Quién?'}) {
+Future<Integrante?> elegirPersona(BuildContext context, Sesion s, {String titulo = '¿Quién?'}) async {
   final equipo = EquipoRepo.de(s)..cargar();
+  final buscar = TextEditingController();
   var q = '';
-  return abrirFormulario<Integrante>(
+  final r = await abrirFormulario<Integrante>(
     context,
     builder: (h) => StatefulBuilder(
       builder: (h, set) => SafeArea(
@@ -69,9 +71,10 @@ Future<Integrante?> elegirPersona(BuildContext context, Sesion s, {String titulo
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: TextField(
+                    child: CampoBusqueda(
+                      controller: buscar,
+                      hint: 'Buscar por nombre',
                       autofocus: true,
-                      decoration: const InputDecoration(hintText: 'Buscar por nombre', prefixIcon: Icon(Icons.search_rounded), isDense: true),
                       onChanged: (v) => set(() => q = v.trim()),
                     ),
                   ),
@@ -97,6 +100,8 @@ Future<Integrante?> elegirPersona(BuildContext context, Sesion s, {String titulo
       ),
     ),
   );
+  buscar.dispose();
+  return r;
 }
 
 /// Mi perfil → Tesorería (Pivots con Finanzas).
@@ -1773,7 +1778,14 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
   DateTime _mes = DateTime(DateTime.now().year, DateTime.now().month);
   Map<String, dynamic>? _r;
   String? _error;
+  final _buscar = TextEditingController();
   String _q = '';
+
+  @override
+  void dispose() {
+    _buscar.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -1914,9 +1926,10 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: TextField(
+            child: CampoBusqueda(
+              controller: _buscar,
+              hint: 'Buscar persona',
               onChanged: (v) => setState(() => _q = v.trim()),
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Buscar persona'),
             ),
           ),
           Expanded(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/campo_busqueda.dart';
 import '../core/tema.dart';
 import '../equipo/buscador_equipo.dart' show BuscadorEquipo;
 import '../eventos/widgets_comunes.dart' show AvatarPersona;
@@ -106,22 +107,14 @@ class _SelectorPersonasState extends State<SelectorPersonas> {
                             ],
                           ),
                         ),
-                      TextField(
+                      CampoBusqueda(
                         controller: _q,
                         focusNode: _foco,
-                        textInputAction: TextInputAction.search,
+                        hint: 'Buscar por nombre para sumar',
                         onChanged: (_) => setState(() {}),
                         onSubmitted: (_) {
                           if (resultados.length == 1) _sumar(resultados.single);
                         },
-                        decoration: InputDecoration(
-                          hintText: 'Buscar por nombre para sumar',
-                          isDense: true,
-                          prefixIcon: const Icon(Icons.search_rounded),
-                          suffixIcon: _q.text.isEmpty
-                              ? null
-                              : IconButton(tooltip: 'Borrar texto', icon: const Icon(Icons.close_rounded), onPressed: () => setState(_q.clear)),
-                        ),
                       ),
                       AnimatedSwitcher(
                         duration: Movimiento.corto,

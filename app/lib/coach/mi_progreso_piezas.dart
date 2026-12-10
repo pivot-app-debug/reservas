@@ -722,3 +722,96 @@ class _CursosDePersonaState extends State<CursosDePersona> {
     );
   }
 }
+
+/// Progreso por rol de jugador (Victor, 2026-12-09): una tarjeta por cada rol
+/// de la persona con lo logrado de sus habilidades. Sale de la ficha: cada
+/// habilidad trae sus `roles`, su `nivel` y los `logros` ya completos.
+class ProgresoPorRol extends StatelessWidget {
+  const ProgresoPorRol({super.key, required this.habs, required this.logros, required this.roles});
+  final List<Map<String, dynamic>> habs;
+  final List<Map<String, dynamic>> logros;
+  final List<String> roles;
+
+  static List<String> _rolesDe(Map<String, dynamic> h) => [for (final r in (h['roles'] as List? ?? const [])) '$r'];
+
+  /// Logros completos (nivel o grupo) cuyas habilidades son todas de este rol.
+  int _logrosDe(String rol) {
+    var n = 0;
+    for (final x in logros) {
+      final partes = '${x['clave']}'.split('|');
+      final nivel = partes.first;
+      final grupo = partes.length > 1 ? partes[1] : null;
+      final hs = habs
+          .where((h) => '${h['tipo'] ?? NivelesCoach.primero}' == nivel && (grupo == null || '${h['categoria']}' == grupo))
+          .toList();
+      if (hs.isEmpty) continue;
+      if (hs.every((h) => _rolesDe(h).any((r) => r.toLowerCase() == rol.toLowerCase()))) n++;
+    }
+    return n;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (roles.isEmpty) return const SizedBox.shrink();
+    final p = context.pivot;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+          child: Text('POR ROL', style: PivotEstilos.tituloSeccion(p)),
+        ),
+        for (final rol in roles)
+          Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+            child: Builder(
+              builder: (context) {
+                final propias = habs
+                    .where((h) => _rolesDe(h).any((r) => r.toLowerCase() == rol.toLowerCase()))
+                    .toList();
+                final total = propias.length;
+                final logradas = propias.where((h) => h['nivel'] == 'logrado').length;
+                final nLogros = _logrosDe(rol);
+                final pie = [
+                  if (total == 0) 'Todavía no hay habilidades de este rol' else if (logradas == total) 'Completo' else 'Te ${total - logradas == 1 ? 'falta 1' : 'faltan ${total - logradas}'}',
+                  if (nLogros > 0) nLogros == 1 ? '1 logro' : '$nLogros logros',
+                ].join(' · ');
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(rol, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto)),
+                        ),
+                        Text(
+                          total == 0 ? 'Sin habilidades' : '$logradas de $total',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.textoSecundario),
+                        ),
+                      ],
+                    ),
+                    if (total > 0) ...[
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(PivotRadios.chip),
+                        child: LinearProgressIndicator(
+                          value: logradas / total,
+                          minHeight: 8,
+                          backgroundColor: p.suave,
+                          color: p.marca,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 6),
+                    Text(pie, style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+                  ],
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}

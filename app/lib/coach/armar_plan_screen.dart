@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/esqueleto.dart';
+import '../core/campo_busqueda.dart';
 import '../core/fechas.dart';
 import '../core/banner_ayuda.dart';
 import '../core/tema.dart';
@@ -302,10 +303,10 @@ class _ElegirPersonasPlanState extends State<_ElegirPersonasPlan> {
           : ListView(
               padding: EdgeInsets.fromLTRB(16, 12 + altoBarra(context), 16, 120 + MediaQuery.paddingOf(context).bottom),
               children: [
-                TextField(
+                CampoBusqueda(
                   controller: _busca,
+                  hint: 'Buscar persona',
                   onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Buscar persona'),
                 ),
                 const SizedBox(height: 8),
                 for (final x in lista)

@@ -29,6 +29,8 @@ import 'prueba_en_vivo.dart';
 import 'selector_personas.dart';
 import '../equipo/funciones_tecnicas.dart';
 import '../equipo/habilidades_screen.dart';
+// Roles de la persona para Evaluar y el Resumen por rol (Victor, 2026-12-09).
+import '../equipo/equipo_repo.dart';
 // Estadísticas en Progreso › Resumen (Victor, 2026-12-09).
 import 'estadisticas_bloque.dart';
 import '../ajustes/herramientas_liga.dart';
@@ -1535,6 +1537,10 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
   Sesion get s => widget.sesion;
   bool get _puedeEditar => _d?['puedeEditar'] == true;
 
+  /// Roles de jugador de la persona (Victor, 2026-12-09): llegan de la ficha
+  /// de Equipo, que es la que ya usa toda la app.
+  List<String> _roles = const [];
+
   @override
   void initState() {
     super.initState();
@@ -1546,7 +1552,20 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
       final r = await s.api.get('getFichaDeportiva', {'username': ?widget.username, if (s.adminToken != null) 'adminToken': s.adminToken});
       NivelesCoach.actualizar(r['niveles']);
       if (r['exito'] == false) throw ApiException('${r['error']}');
-      if (mounted) setState(() => _d = r);
+      // Roles de la persona, para el progreso por rol del Resumen
+      // (Victor, 2026-12-09).
+      List<String> roles = const [];
+      try {
+        final repo = EquipoRepo.de(s);
+        await repo.cargar();
+        roles = repo.persona('${r['username'] ?? widget.username ?? s.nombre ?? ''}')?.roles ?? const [];
+      } catch (_) { /* sin roles: no se muestra la tarjeta */ }
+      if (mounted) {
+        setState(() {
+          _d = r;
+          _roles = roles;
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _error_ = errorCoach(e));
     }
@@ -1743,6 +1762,13 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                   // la barra y las asistencias (Victor, 2026-12-05).
                   if (habs.isNotEmpty) CurvaProgreso(habs: habs),
                   if (widget.username == null) PorQueAvanzas(d: d, habs: habs, sesion: s),
+                  // Avance por rol de jugador (Victor, 2026-12-09): una tarjeta
+                  // por cada rol de la persona, con lo logrado de ese rol.
+                  ProgresoPorRol(
+                    habs: habs,
+                    logros: [for (final x in (d['logros'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)],
+                    roles: _roles,
+                  ),
                   // Todos los grupos en curso en una sola tarjeta (Victor, 2026-12-06).
                   EnLoQueTrabajas(
                     habs: habs,
@@ -2226,6 +2252,16 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
   String _q = '';
   final Set<String> _abiertos = {};
 
+  /// Roles de la persona (Victor, 2026-12-09): primero se califican las
+  /// habilidades de sus roles y las que no tienen rol.
+  List<String> _rolesPersona = const [];
+
+  /// Se pudieron leer sus roles de la ficha. Si no, se muestran todas.
+  bool _rolesOk = false;
+
+  /// «Ver todas»: las habilidades de otros roles, al final y a pedido.
+  bool _verTodas = false;
+
   @override
   void initState() {
     super.initState();
@@ -2237,15 +2273,51 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
         if (mounted) setState(() => _habs = const []);
       },
     );
+    _cargarRoles();
+  }
+
+  /// Los roles salen de la ficha de la persona en Equipo (`getEquipo`), que es
+  /// la misma lista que usa el resto de la app (Victor, 2026-12-09).
+  Future<void> _cargarRoles() async {
+    try {
+      final repo = EquipoRepo.de(widget.sesion);
+      await repo.cargar();
+      final p = repo.persona(widget.username);
+      if (!mounted) return;
+      setState(() {
+        _rolesPersona = p?.roles ?? const [];
+        _rolesOk = p != null;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _rolesOk = false);
+    }
   }
 
   String? _nivel(Map<String, dynamic> h) => _cambios['${h['id']}'] ?? (h['nivel'] as String?);
 
-  Map<String, List<Map<String, dynamic>>> _agrupar(List<Map<String, dynamic>> l) {
+  /// Roles de jugador de la habilidad, en minúsculas para comparar
+  /// (Victor, 2026-12-09).
+  List<String> _rolesDe(Map<String, dynamic> h) => [for (final r in (h['roles'] as List? ?? const [])) '$r'.toLowerCase()];
+
+  /// Aplica a la persona: no tiene rol propio o comparte alguno con ella
+  /// (Victor, 2026-12-09).
+  bool _aplica(Map<String, dynamic> h) {
+    final roles = _rolesDe(h);
+    if (roles.isEmpty) return true;
+    // Sin sus roles no se puede filtrar: se usan todas (Victor, 2026-12-09).
+    if (!_rolesOk) return true;
+    final mios = _rolesPersona.map((r) => r.toLowerCase()).toSet();
+    return roles.any(mios.contains);
+  }
+
+  bool _coincide(Map<String, dynamic> h) {
     final q = _q.trim().toLowerCase();
-    final fil = l.where((h) => q.isEmpty || '${h['nombre']} ${h['categoria']}'.toLowerCase().contains(q)).toList();
+    return q.isEmpty || '${h['nombre']} ${h['categoria']}'.toLowerCase().contains(q);
+  }
+
+  Map<String, List<Map<String, dynamic>>> _agrupar(List<Map<String, dynamic>> l) {
     final g = <String, List<Map<String, dynamic>>>{};
-    for (final h in fil) {
+    for (final h in l.where(_coincide)) {
       final c = '${h['categoria'] ?? 'Sin categoría'}';
       g.putIfAbsent(c, () => []).add(h);
     }
@@ -2280,43 +2352,7 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
                   ? const Center(child: CircularProgressIndicator())
                   : _habs!.isEmpty
                   ? Center(child: Text('No hay habilidades.', style: TextStyle(color: p.textoSecundario)))
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                      children: _agrupar(_habs!).entries.map((e) {
-                        return ExpansionTile(
-                          key: ValueKey('grupo:${e.key}'),
-                          initiallyExpanded: _abiertos.contains(e.key),
-                          onExpansionChanged: (ab) => setState(() => ab ? _abiertos.add(e.key) : _abiertos.remove(e.key)),
-                          title: Text(
-                            e.key,
-                            style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
-                          ),
-                          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                          children: [
-                            for (final h in e.value)
-                              ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                title: Text('${h['nombre']}'),
-                                subtitle: Text('${h['categoria']}'),
-                                trailing: SegmentedButton<String>(
-                                  showSelectedIcon: false,
-                                  emptySelectionAllowed: true,
-                                  style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                                  segments: const [
-                                    ButtonSegment(value: 'no', label: Text('No')),
-                                    ButtonSegment(value: 'proceso', label: Text('Proceso')),
-                                    ButtonSegment(value: 'logrado', label: Text('Sí')),
-                                  ],
-                                  selected: {?_nivel(h)},
-                                  onSelectionChanged: (v) => setState(() {
-                                    if (v.isNotEmpty) _cambios['${h['id']}'] = v.first;
-                                  }),
-                                ),
-                              ),
-                          ],
-                        );
-                      }).toList(),
-                    ),
+                  : _lista(context),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -2331,6 +2367,82 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _lista(BuildContext context) {
+    final p = context.pivot;
+    final l = _habs!;
+    final mostrarTodas = !_rolesOk || _verTodas;
+    final propias = mostrarTodas ? l : l.where(_aplica).toList();
+    final otras = mostrarTodas ? const <Map<String, dynamic>>[] : l.where((h) => !_aplica(h)).toList();
+    final nOtras = otras.where(_coincide).length;
+    final grupos = _agrupar(propias);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      children: [
+        // Sin roles en su ficha se muestran primero las que no tienen rol;
+        // las demás quedan detrás de «Ver todas» (Victor, 2026-12-09).
+        if (_rolesOk && _rolesPersona.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'La persona no tiene roles asignados: se muestran las habilidades sin rol.',
+              style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario),
+            ),
+          ),
+        if (_rolesOk && _rolesPersona.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'Sus roles: ${_rolesPersona.join(' · ')}. Se muestran primero sus habilidades.',
+              style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario),
+            ),
+          ),
+        for (final e in grupos.entries)
+          ExpansionTile(
+            key: ValueKey('grupo:${e.key}'),
+            initiallyExpanded: _abiertos.contains(e.key),
+            onExpansionChanged: (ab) => setState(() => ab ? _abiertos.add(e.key) : _abiertos.remove(e.key)),
+            title: Text(
+              e.key,
+              style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
+            ),
+            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            children: [
+              for (final h in e.value)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('${h['nombre']}'),
+                  subtitle: Text('${h['categoria']}'),
+                  trailing: SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    emptySelectionAllowed: true,
+                    style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                    segments: const [
+                      ButtonSegment(value: 'no', label: Text('No')),
+                      ButtonSegment(value: 'proceso', label: Text('Proceso')),
+                      ButtonSegment(value: 'logrado', label: Text('Sí')),
+                    ],
+                    selected: {?_nivel(h)},
+                    onSelectionChanged: (v) => setState(() {
+                      if (v.isNotEmpty) _cambios['${h['id']}'] = v.first;
+                    }),
+                  ),
+                ),
+            ],
+          ),
+        // Las de otros roles, al final y solo si se piden (Victor, 2026-12-09).
+        if (_rolesOk && (!_verTodas ? nOtras > 0 : l.any((h) => !_aplica(h))))
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => setState(() => _verTodas = !_verTodas),
+              icon: Icon(_verTodas ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+              label: Text(_verTodas ? 'Ver solo las de sus roles' : 'Ver todas (${otras.length})'),
+            ),
+          ),
+      ],
     );
   }
 }

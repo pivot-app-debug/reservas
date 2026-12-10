@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'campo_busqueda.dart';
 import 'tema.dart';
 import 'movimiento.dart';
 
@@ -126,34 +127,15 @@ class _SelectorUbicacionState extends State<SelectorUbicacion> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
+        CampoBusqueda(
           controller: _busqueda,
           focusNode: _foco,
-          textInputAction: TextInputAction.search,
+          hint: 'Buscar dirección o lugar',
+          cargando: _buscando,
           onChanged: _alEscribir,
           onSubmitted: (q) {
             if (q.trim().length >= 3) _buscar(q.trim());
           },
-          decoration: InputDecoration(
-            hintText: 'Buscar dirección o lugar',
-            prefixIcon: const Icon(Icons.search_rounded),
-            suffixIcon: _buscando
-                ? const Padding(
-                    padding: EdgeInsets.all(14),
-                    child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-                  )
-                : (_busqueda.text.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'Borrar',
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: () => setState(() {
-                            _busqueda.clear();
-                            _resultados = const [];
-                            _aviso = null;
-                          }),
-                        )),
-          ),
         ),
         const SizedBox(height: 10),
         Expanded(

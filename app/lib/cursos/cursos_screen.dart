@@ -6,6 +6,7 @@ import '../core/selector_hora.dart';
 import 'package:flutter/material.dart';
 
 import '../core/banner_ayuda.dart';
+import '../core/campo_busqueda.dart';
 
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';

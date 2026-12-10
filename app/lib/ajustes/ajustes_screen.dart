@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../coach/coach_screen.dart';
 import '../core/actualizacion.dart';
+import '../core/campo_busqueda.dart';
 import '../core/datos_pendientes.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
@@ -125,7 +126,6 @@ class _AjustesScreenState extends State<AjustesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
     return Scaffold(
       // Barra de vidrio: el contenido pasa por detrás (Victor, 2026-11-13).
       extendBodyBehindAppBar: true,
@@ -140,22 +140,22 @@ class _AjustesScreenState extends State<AjustesScreen> {
         title: Semantics(
           button: true,
           label: 'Buscar un ajuste',
-          // Misma forma que el buscador del Calendario (QA 2026-11-27).
+          // Misma forma y alto que el buscador compartido (Victor, 2026-12-09).
           child: Material(
             color: context.pivot.tarjeta,
-            borderRadius: BorderRadius.circular(PivotRadios.boton),
+            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: _buscar,
               child: SizedBox(
-                height: 48,
+                height: CampoBusqueda.alto,
                 child: Row(
                   children: [
-                    const SizedBox(width: 14),
-                    Icon(Icons.search_rounded, color: context.pivot.textoSecundario),
+                    const SizedBox(width: 16),
+                    Icon(Icons.search_rounded, size: 22, color: context.pivot.textoSecundario),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text('Buscar en Mi perfil', style: t.bodyLarge?.copyWith(color: context.pivot.textoSecundario)),
+                      child: Text('Buscar en Mi perfil', style: TextStyle(fontSize: 15, color: context.pivot.textoSecundario)),
                     ),
                   ],
                 ),

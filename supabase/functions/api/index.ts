@@ -4389,7 +4389,28 @@ async function adminRolesEquipo(params: Record<string, any>): Promise<Record<str
       if (!error) cambiadas++;
     }
   }
+  // Las habilidades que tenían ese rol se actualizan (Victor, 2026-12-09).
+  if (accion === 'renombrar') await _migrarRolEnHabilidades(nombre, nuevo);
+  if (accion === 'borrar') await _migrarRolEnHabilidades(nombre, null);
   return { exito: true, roles, cambiadas };
+}
+
+/// Al renombrar o borrar un rol, las habilidades que lo tenían asignado se
+/// actualizan solas (Victor, 2026-12-09): si no, quedaban apuntando a un rol
+/// que ya no existe.
+async function _migrarRolEnHabilidades(viejo: string, nuevo: string | null): Promise<void> {
+  const mapa = await _rolesDeHabilidades();
+  let cambio = false;
+  const igual = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  for (const [id, roles] of Object.entries(mapa)) {
+    const tiene = roles.some((r) => igual(r, viejo));
+    if (!tiene) continue;
+    const limpio = roles.filter((r) => !igual(r, viejo));
+    mapa[id] = nuevo ? [...new Set([...limpio, nuevo])] : limpio;
+    if (!mapa[id].length) delete mapa[id];
+    cambio = true;
+  }
+  if (cambio) await _guardarRolesDeHabilidades(mapa);
 }
 
 // Pausar (deja de generarse cada mes), reanudar o terminar una recurrente.
@@ -7003,7 +7024,30 @@ async function _asistencias30(usernames: string[]): Promise<Record<string, numbe
 
 async function _habilidades(): Promise<any[]> {
     const { data } = await supabase.from('coach_habilidades').select('id, categoria, nombre, orden, activa, nivel').order('orden');
-  return data ?? [];
+  // Cada habilidad con sus roles de jugador (Victor, 2026-12-09), para que la
+  // ficha y Evaluar sepan a quiénes aplica sin otra consulta.
+  const roles = await _rolesDeHabilidades();
+  return (data ?? []).map((h: any) => ({ ...h, roles: roles[String(h.id)] ?? [] }));
+}
+
+/// Roles de jugador de cada habilidad (Victor, 2026-12-09). Sin columnas
+/// nuevas: se guarda en `config_app` como
+/// `{ '<idHabilidad>': ['Jammer', 'Pivot'] }`.
+async function _rolesDeHabilidades(): Promise<Record<string, string[]>> {
+  const { data } = await supabase.from('config_app').select('value').eq('key', 'habilidades_roles').maybeSingle();
+  try {
+    const v = JSON.parse(String(data?.value ?? '{}'));
+    const out: Record<string, string[]> = {};
+    for (const [k, l] of Object.entries(v ?? {})) {
+      if (Array.isArray(l)) out[k] = [...new Set(l.map((x: any) => String(x).trim()).filter(Boolean))];
+    }
+    return out;
+  } catch { return {}; }
+}
+
+async function _guardarRolesDeHabilidades(v: Record<string, string[]>): Promise<boolean> {
+  const { error } = await supabase.from('config_app').upsert({ key: 'habilidades_roles', value: JSON.stringify(v) }, { onConflict: 'liga_id,key' });
+  return !error;
 }
 
 /// Orden de los subgrupos de habilidades (Victor, 2026-12-09). Se guarda en
@@ -7806,6 +7850,31 @@ async function coachGuardar(params: Record<string, any>): Promise<Record<string,
     if (!nivel || !subs.length) return { exito: false, error: 'Nada que ordenar.' };
     const actual = await _ordenSubgruposHabilidades();
     await _guardarOrdenSubgruposHabilidades({ ...actual, [nivel]: subs });
+  } else if (accion === 'rolHabilidad') {
+    // Roles de jugador de una habilidad (Victor, 2026-12-09): la relación va en
+    // `config_app`, sin columnas nuevas. Los roles se validan contra el
+    // catálogo de la liga (`roles_equipo`).
+    const id = String(params.id ?? '').trim();
+    const { data: hab } = id
+      ? await supabase.from('coach_habilidades').select('id').eq('id', id).maybeSingle()
+      : { data: null };
+    if (!hab) return { exito: false, error: 'Esa habilidad ya no existe.' };
+    let pedidos: string[] = [];
+    if (Array.isArray(params.roles)) pedidos = params.roles.map((x: any) => String(x));
+    else {
+      try { pedidos = (JSON.parse(String(params.roles ?? '[]')) as unknown[]).map((x) => String(x)); } catch { pedidos = []; }
+    }
+    const catalogo = await _rolesEquipo();
+    const roles: string[] = [];
+    for (const p of pedidos) {
+      const r = catalogo.find((c) => c.toLowerCase() === p.trim().toLowerCase());
+      if (!r) return { exito: false, error: 'Ese rol ya no existe. Vuelve a abrir la lista.' };
+      if (!roles.includes(r)) roles.push(r);
+    }
+    const actual = await _rolesDeHabilidades();
+    if (roles.length) actual[id] = roles; else delete actual[id];
+    if (!await _guardarRolesDeHabilidades(actual)) return { exito: false, error: 'No se pudo guardar.' };
+    return { exito: true, roles };
   } else if (accion === 'ordenNiveles') {
     let claves: string[] = [];
     try { claves = JSON.parse(String(params.claves ?? '[]')).map(String); } catch { claves = []; }
@@ -7847,7 +7916,15 @@ async function coachGuardar(params: Record<string, any>): Promise<Record<string,
 async function getHabilidades(params: Record<string, any>): Promise<Record<string, any>> {
   const c = await _coachDe(String(params.token ?? ''));
   if (!c) return { exito: false, error: 'No estás en el equipo técnico.' };
-  return { exito: true, habilidades: await _habilidades(), niveles: await _nivelesLiga(), subgruposOrden: await _ordenSubgruposHabilidades() };
+  return {
+    exito: true,
+    habilidades: await _habilidades(),
+    niveles: await _nivelesLiga(),
+    subgruposOrden: await _ordenSubgruposHabilidades(),
+    // Catálogo de roles de jugador de la liga (Victor, 2026-12-09): es el
+    // mismo que se edita en Ajustes y el que usa cada ficha.
+    rolesJugador: await _rolesEquipo(),
+  };
 }
 
 // Plan de un evento: lo edita el coach; lxs jugadorxs lo ven si está compartido.

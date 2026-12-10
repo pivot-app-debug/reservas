@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/api.dart';
+import '../core/campo_busqueda.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart' show altoBarra;
@@ -44,12 +45,12 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
     final resto = widget.jugadorxs.where((j) => !ya.contains('${j['username']}')).toList()
       ..sort((a, b) => '${a['nombre']}'.toLowerCase().compareTo('${b['nombre']}'.toLowerCase()));
     final elegidas = <String>{};
-    var busca = '';
+    final busca = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => StatefulBuilder(
         builder: (d, set) {
-          final l = resto.where((j) => '${j['nombre']}'.toLowerCase().contains(busca.toLowerCase())).toList();
+          final l = resto.where((j) => '${j['nombre']}'.toLowerCase().contains(busca.text.toLowerCase())).toList();
           return AlertDialog(
             title: const Text('Agregar personas'),
             contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -58,9 +59,10 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
               height: 380,
               child: Column(
                 children: [
-                  TextField(
-                    decoration: const InputDecoration(hintText: 'Buscar', prefixIcon: Icon(Icons.search_rounded), isDense: true),
-                    onChanged: (v) => set(() => busca = v),
+                  CampoBusqueda(
+                    controller: busca,
+                    hint: 'Buscar',
+                    onChanged: (_) => set(() {}),
                   ),
                   const SizedBox(height: 8),
                   Expanded(
@@ -88,6 +90,7 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
         },
       ),
     );
+    busca.dispose();
     if (ok != true || elegidas.isEmpty || !mounted) return;
     setState(() {
       _personas.addAll(resto.where((j) => elegidas.contains('${j['username']}')));

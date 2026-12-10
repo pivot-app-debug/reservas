@@ -9,6 +9,7 @@ import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'reglamento_datos.dart';
 import 'reglamento_texto.dart';
+import '../core/campo_busqueda.dart';
 import '../core/movimiento.dart';
 import '../core/vidrio.dart';
 
@@ -186,24 +187,11 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
         builder: (context, r) => ListView(
           padding: EdgeInsets.fromLTRB(16, 4, 16, 32 + MediaQuery.paddingOf(context).bottom),
           children: [
-            TextField(
+            CampoBusqueda(
               controller: _buscar,
+              hint: 'Busca o pregunta: "¿puedo bloquear con el codo?"',
               onChanged: _alEscribir,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: 'Busca o pregunta: "¿puedo bloquear con el codo?"',
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffixIcon: _consulta.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Borrar',
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () {
-                          _buscar.clear();
-                          setState(() => _consulta = '');
-                        },
-                      ),
-              ),
+              onLimpiar: () => setState(() => _consulta = ''),
             ),
             const SizedBox(height: 12),
             AnimatedSwitcher(
@@ -1086,7 +1074,14 @@ class GlosarioScreen extends StatefulWidget {
 }
 
 class _GlosarioScreenState extends State<GlosarioScreen> {
+  final _buscar = TextEditingController();
   String _q = '';
+
+  @override
+  void dispose() {
+    _buscar.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1110,9 +1105,10 @@ class _GlosarioScreenState extends State<GlosarioScreen> {
           return ListView(
             padding: EdgeInsets.fromLTRB(16, 4, 16, 32 + MediaQuery.paddingOf(context).bottom),
             children: [
-              TextField(
+              CampoBusqueda(
+                controller: _buscar,
+                hint: 'Buscar un término (también en inglés)',
                 onChanged: (v) => setState(() => _q = v),
-                decoration: const InputDecoration(hintText: 'Buscar un término (también en inglés)', prefixIcon: Icon(Icons.search_rounded)),
               ),
               const SizedBox(height: 8),
               for (final g in lista) ...[

@@ -1,0 +1,188 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
+
+import 'tema.dart';
+
+/// Buscador compartido de Pivot (Victor, 2026-12-09): todos los buscadores de
+/// la app se ven igual de grandes, como el de Mi perfil y los de Ajustes de
+/// Android: alto único, esquinas de tarjeta, lupa a la izquierda y × para
+/// borrar cuando hay texto. Ver DISENO.md.
+class CampoBusqueda extends StatefulWidget {
+  const CampoBusqueda({
+    super.key,
+    required this.controller,
+    this.focusNode,
+    this.hint = 'Buscar',
+    this.onChanged,
+    this.onLimpiar,
+    this.onSubmitted,
+    this.autofocus = false,
+    this.suave = false,
+    this.cargando = false,
+    this.maxLength,
+    this.textCapitalization = TextCapitalization.none,
+  });
+
+  /// Alto único de todos los buscadores (Victor, 2026-12-09).
+  static const alto = 52.0;
+
+  final TextEditingController controller;
+  final FocusNode? focusNode;
+  final String hint;
+  final ValueChanged<String>? onChanged;
+
+  /// Se llama después de vaciar el campo con la × (para limpiar resultados,
+  /// avisos o lo que la pantalla guarde aparte).
+  final VoidCallback? onLimpiar;
+  final ValueChanged<String>? onSubmitted;
+  final bool autofocus;
+
+  /// Fondo `p.suave` en vez de `p.tarjeta` (para cuando el campo va sobre una
+  /// tarjeta del mismo color).
+  final bool suave;
+
+  /// Muestra el indicador de carga a la derecha mientras se busca.
+  final bool cargando;
+
+  /// Tope de caracteres (sin el contador debajo, que no entra en el alto).
+  final int? maxLength;
+  final TextCapitalization textCapitalization;
+
+  @override
+  State<CampoBusqueda> createState() => _CampoBusquedaState();
+}
+
+/// Variante de [CampoBusqueda] para el `title` de un `AppBar` (Victor,
+/// 2026-12-09): la lupa de la barra expande el campo y queda con el mismo alto
+/// y estilo, con el foco puesto para escribir enseguida. Mismos parámetros que
+/// [CampoBusqueda].
+class CampoBusquedaBarra extends StatelessWidget {
+  const CampoBusquedaBarra({
+    super.key,
+    required this.controller,
+    this.focusNode,
+    this.hint = 'Buscar',
+    this.onChanged,
+    this.onLimpiar,
+    this.onSubmitted,
+    this.autofocus = true,
+    this.suave = false,
+    this.cargando = false,
+    this.maxLength,
+    this.textCapitalization = TextCapitalization.none,
+  });
+
+  final TextEditingController controller;
+  final FocusNode? focusNode;
+  final String hint;
+  final ValueChanged<String>? onChanged;
+  final VoidCallback? onLimpiar;
+  final ValueChanged<String>? onSubmitted;
+  final bool autofocus;
+  final bool suave;
+  final bool cargando;
+  final int? maxLength;
+  final TextCapitalization textCapitalization;
+
+  @override
+  Widget build(BuildContext context) => CampoBusqueda(
+    controller: controller,
+    focusNode: focusNode,
+    hint: hint,
+    onChanged: onChanged,
+    onLimpiar: onLimpiar,
+    onSubmitted: onSubmitted,
+    autofocus: autofocus,
+    suave: suave,
+    cargando: cargando,
+    maxLength: maxLength,
+    textCapitalization: textCapitalization,
+  );
+}
+
+class _CampoBusquedaState extends State<CampoBusqueda> {
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_alCambiarTexto);
+  }
+
+  @override
+  void didUpdateWidget(CampoBusqueda old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      old.controller.removeListener(_alCambiarTexto);
+      widget.controller.addListener(_alCambiarTexto);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_alCambiarTexto);
+    super.dispose();
+  }
+
+  /// La × aparece y desaparece con el texto, también si lo cambia la pantalla.
+  void _alCambiarTexto() {
+    if (mounted) setState(() {});
+  }
+
+  void _limpiar() {
+    widget.controller.clear();
+    widget.onChanged?.call('');
+    widget.onLimpiar?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final borde = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+      borderSide: BorderSide.none,
+    );
+    final hayTexto = widget.controller.text.isNotEmpty;
+    return SizedBox(
+      height: CampoBusqueda.alto,
+      child: TextField(
+        controller: widget.controller,
+        focusNode: widget.focusNode,
+        autofocus: widget.autofocus,
+        onChanged: widget.onChanged,
+        onSubmitted: widget.onSubmitted,
+        textCapitalization: widget.textCapitalization,
+        textInputAction: TextInputAction.search,
+        textAlignVertical: TextAlignVertical.center,
+        inputFormatters: [if (widget.maxLength != null) LengthLimitingTextInputFormatter(widget.maxLength)],
+        style: TextStyle(fontSize: 15, color: p.texto),
+        decoration: InputDecoration(
+          hintText: widget.hint,
+          hintStyle: TextStyle(fontSize: 15, color: p.textoSecundario),
+          filled: true,
+          fillColor: widget.suave ? p.suave : p.tarjeta,
+          isDense: true,
+          contentPadding: EdgeInsets.zero,
+          prefixIcon: Icon(Icons.search_rounded, size: 22, color: p.textoSecundario),
+          prefixIconConstraints: const BoxConstraints(minWidth: 46, minHeight: CampoBusqueda.alto),
+          suffixIcon: widget.cargando
+              ? const Padding(
+                  padding: EdgeInsets.only(right: 16),
+                  child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                )
+              : hayTexto
+              ? IconButton(
+                  tooltip: 'Borrar',
+                  icon: const Icon(Icons.close_rounded, size: 20),
+                  color: p.textoSecundario,
+                  onPressed: _limpiar,
+                )
+              : null,
+          suffixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: CampoBusqueda.alto),
+          border: borde,
+          enabledBorder: borde,
+          focusedBorder: borde,
+          disabledBorder: borde,
+        ),
+      ),
+    );
+  }
+}

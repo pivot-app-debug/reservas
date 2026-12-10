@@ -208,6 +208,11 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   /// `config_app` y llega con `getHabilidades`.
   Map<String, List<String>> _ordenSub = {};
 
+  /// Catálogo de roles de jugador de la liga (Victor, 2026-12-09): el mismo de
+  /// las fichas, editable en Ajustes. Cada habilidad se puede asignar a uno o
+  /// varios y llega con su lista `roles`.
+  List<String> _rolesJugador = const [];
+
   /// Subgrupos plegados (Victor, 2026-12-09).
   final Set<String> _subColapsados = {};
 
@@ -227,6 +232,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
         setState(() {
           _l = _cache;
           _ordenSub = orden;
+          _rolesJugador = [for (final r in (r['rolesJugador'] as List? ?? const [])) '$r'];
           _fallo = false;
         });
       }
@@ -253,8 +259,9 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     }
   }
 
-  /// Editar una habilidad (nombre, grupo, apagarla) en su subsección.
+  /// Editar una habilidad (nombre, grupo, roles, apagarla) en su subsección.
   Future<void> editar([Map<String, dynamic>? h, String? categoria, String? nivelInicial]) async {
+    final antes = [for (final r in (h?['roles'] as List? ?? const [])) '$r'];
     await SubAjustes.abrir<bool>(
       context,
       EditarHabilidadScreen(
@@ -263,12 +270,55 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
         categoria: categoria,
         nivelInicial: nivelInicial,
         subgrupos: _subgrupos,
+        rolesJugador: _rolesJugador,
+        rolesIniciales: antes,
         alGuardar: (resultado) async {
           if (mounted) setState(() => _abiertos.add('${resultado['nivel']}'));
-          _cargar();
+          await _cargar();
+          // Los roles se guardan después de la habilidad (Victor, 2026-12-09):
+          // al crear, el id sale de la lista recién recargada.
+          final roles = [for (final r in (resultado['roles'] as List? ?? const [])) '$r'];
+          var id = '${resultado['id'] ?? h?['id'] ?? ''}';
+          if (id.isEmpty) {
+            for (final x in (_l ?? const <Map<String, dynamic>>[]).reversed) {
+              if ('${x['nombre']}' == '${resultado['nombre']}' &&
+                  '${x['categoria']}' == '${resultado['categoria']}' &&
+                  '${x['nivel'] ?? NivelesCoach.primero}' == '${resultado['nivel']}') {
+                id = '${x['id']}';
+                break;
+              }
+            }
+          }
+          await _guardarRoles(id, roles, antes: antes);
         },
       ),
     );
+  }
+
+  /// Guarda los roles de una habilidad, solo si cambiaron (Victor, 2026-12-09).
+  Future<void> _guardarRoles(String id, List<String> roles, {List<String> antes = const []}) async {
+    if (id.isEmpty) return;
+    if (roles.length == antes.length && roles.every(antes.contains)) return;
+    await _hacer(
+      {'accion': 'rolHabilidad', 'id': id, 'roles': jsonEncode(roles)},
+      ok: roles.isEmpty ? 'La habilidad quedó para todas las personas.' : 'Roles guardados.',
+    );
+  }
+
+  /// Selector de roles de una habilidad ya guardada, desde su menú
+  /// (Victor, 2026-12-09): son solo chips, sin teclado.
+  Future<void> _editarRoles(Map<String, dynamic> h) async {
+    final antes = [for (final r in (h['roles'] as List? ?? const [])) '$r'];
+    final roles = await SubAjustes.abrir<List<String>>(
+      context,
+      RolesHabilidadScreen(
+        nombre: '${h['nombre']}',
+        catalogo: _rolesJugador,
+        roles: antes,
+      ),
+    );
+    if (roles == null) return;
+    await _guardarRoles('${h['id']}', roles, antes: antes);
   }
 
   void _escribir(String? clave) => setState(() {
@@ -449,6 +499,42 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     }
   }
 
+  /// Menú de una habilidad (Victor, 2026-12-09): renombrar o elegir sus roles
+  /// de jugador. Solo opciones, sin teclado dentro de la hoja.
+  Future<void> _menuHabilidad(Map<String, dynamic> h) async {
+    final roles = [for (final r in (h['roles'] as List? ?? const [])) '$r'];
+    final op = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (hoja) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text('${h['nombre']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              ),
+            ),
+            ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('Cambiar el nombre'), onTap: () => Navigator.pop(hoja, 'renombrar')),
+            ListTile(
+              leading: const Icon(Icons.groups_2_outlined),
+              title: const Text('Roles'),
+              subtitle: Text(roles.isEmpty ? 'La ve todo el equipo' : roles.join(' · ')),
+              onTap: () => Navigator.pop(hoja, 'roles'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (op == 'renombrar') {
+      await _cambiarNombre(h);
+    } else if (op == 'roles') {
+      await _editarRoles(h);
+    }
+  }
+
   Future<void> _menuSubgrupo(String nivel, String sub, int n) async {
     if (n == 0) {
       // Subgrupo sin habilidades todavía: solo está en el teléfono.
@@ -508,17 +594,29 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
 
     final niveles = NivelesCoach.lista;
     Widget habilidad(Map<String, dynamic> h, int indice) {
+      final roles = [for (final r in (h['roles'] as List? ?? const [])) '$r'];
       final fila = Padding(
         padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 2),
         child: Row(
           children: [
             Expanded(
-              child: Text('${h['nombre']}', style: TextStyle(fontSize: 15, color: p.texto)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${h['nombre']}', style: TextStyle(fontSize: 15, color: p.texto)),
+                  // A qué roles de jugador aplica (Victor, 2026-12-09).
+                  if (roles.isNotEmpty)
+                    Text(
+                      'Roles: ${roles.join(' · ')}',
+                      style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                    ),
+                ],
+              ),
             ),
             IconButton(
-              tooltip: 'Cambiar nombre',
+              tooltip: 'Opciones',
               visualDensity: VisualDensity.compact,
-              onPressed: () => _cambiarNombre(h),
+              onPressed: () => _menuHabilidad(h),
               icon: const Icon(Icons.more_horiz_rounded, size: 20),
             ),
             // Desde los puntitos se ordena dentro del subgrupo: las demás se
@@ -759,10 +857,17 @@ class EditarHabilidadScreen extends StatefulWidget {
     required this.nivelInicial,
     required this.alGuardar,
     this.subgrupos = const {},
+    this.rolesJugador = const [],
+    this.rolesIniciales = const [],
   });
 
   /// Subgrupos que ya existen en cada grupo principal (nivel), para elegir con un toque.
   final Map<String, List<String>> subgrupos;
+
+  /// Catálogo de roles de jugador de la liga y los que ya tiene la habilidad
+  /// (Victor, 2026-12-09). Sin roles, la habilidad es para todo el equipo.
+  final List<String> rolesJugador;
+  final List<String> rolesIniciales;
   final Sesion sesion;
   final Map<String, dynamic>? habilidad;
   final String? categoria;
@@ -778,6 +883,13 @@ class _EditarHabilidadScreenState extends State<EditarHabilidadScreen> {
   late final cat = TextEditingController();
   late bool activa = true;
   late String nivel = NivelesCoach.primero;
+
+  /// Roles de jugador elegidos (Victor, 2026-12-09). Se guardan al confirmar,
+  /// en `config_app.habilidades_roles`.
+  late final Set<String> _roles = {
+    for (final r in widget.rolesIniciales)
+      if (widget.rolesJugador.contains(r)) r,
+  };
 
   @override
   void initState() {
@@ -811,7 +923,14 @@ class _EditarHabilidadScreenState extends State<EditarHabilidadScreen> {
       });
       if (r['exito'] == false) throw ApiException('${r['error']}');
       if (!mounted) return;
-      widget.alGuardar({'nombre': nombre.text.trim(), 'categoria': cat.text.trim(), 'activa': activa, 'nivel': nivel});
+      widget.alGuardar({
+        'id': widget.habilidad?['id'],
+        'nombre': nombre.text.trim(),
+        'categoria': cat.text.trim(),
+        'activa': activa,
+        'nivel': nivel,
+        'roles': _roles.toList(),
+      });
       Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) {
@@ -887,6 +1006,26 @@ class _EditarHabilidadScreenState extends State<EditarHabilidadScreen> {
                   hintText: 'Ej. Frenos',
                 ),
               ),
+              const SizedBox(height: 18),
+              // Roles de jugador (Victor, 2026-12-09): la habilidad se califica
+              // solo a quien tiene alguno de estos roles. Sin roles, a todo el
+              // equipo.
+              const Text('4. Roles de jugador', style: TextStyle(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              Text(
+                widget.rolesJugador.isEmpty
+                    ? 'Todavía no hay roles en la liga. Se pueden crear en Ajustes de la liga › Roles.'
+                    : 'Opcional. En Evaluar se califica a quien tenga alguno de estos roles; sin ninguno, la habilidad es para todo el equipo.',
+                style: TextStyle(fontSize: 13, height: 1.35, color: context.pivot.textoSecundario),
+              ),
+              if (widget.rolesJugador.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                SelectorRolesHabilidad(
+                  catalogo: widget.rolesJugador,
+                  elegidos: _roles,
+                  alCambiar: (r, si) => setState(() => si ? _roles.add(r) : _roles.remove(r)),
+                ),
+              ],
               if (widget.habilidad != null)
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -901,6 +1040,94 @@ class _EditarHabilidadScreenState extends State<EditarHabilidadScreen> {
                 child: FilledButton(onPressed: _guardando ? null : _guardar, child: const Text('Guardar')),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Roles de las habilidades (Victor, 2026-12-09) ─────────────────────────
+
+/// Chips para elegir uno o varios roles de jugador, con el catálogo de la
+/// liga. Se usa al crear o editar una habilidad y en su menú «Roles».
+class SelectorRolesHabilidad extends StatelessWidget {
+  const SelectorRolesHabilidad({super.key, required this.catalogo, required this.elegidos, required this.alCambiar});
+  final List<String> catalogo;
+  final Set<String> elegidos;
+  final void Function(String rol, bool si) alCambiar;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    runSpacing: 6,
+    children: [
+      for (final r in catalogo)
+        FilterChip(
+          label: Text(r),
+          selected: elegidos.contains(r),
+          onSelected: (si) => alCambiar(r, si),
+        ),
+    ],
+  );
+}
+
+/// Subsección para elegir los roles de una habilidad ya guardada, desde su
+/// menú de 3 puntos (Victor, 2026-12-09). Solo chips, sin teclado.
+class RolesHabilidadScreen extends StatefulWidget {
+  const RolesHabilidadScreen({super.key, required this.nombre, required this.catalogo, required this.roles});
+  final String nombre;
+  final List<String> catalogo;
+  final List<String> roles;
+
+  @override
+  State<RolesHabilidadScreen> createState() => _RolesHabilidadScreenState();
+}
+
+class _RolesHabilidadScreenState extends State<RolesHabilidadScreen> {
+  late final Set<String> _roles = {
+    for (final r in widget.roles)
+      if (widget.catalogo.contains(r)) r,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: barraCoach('Roles de la habilidad'),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(16, 12 + altoBarra(context), 16, 120 + MediaQuery.paddingOf(context).bottom),
+        children: [
+          Text(widget.nombre, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.texto)),
+          const SizedBox(height: 6),
+          Text(
+            'En Evaluar se califica esta habilidad solo a quien tenga alguno de estos roles. Sin ninguno, es para todo el equipo.',
+            style: TextStyle(fontSize: 14, height: 1.35, color: p.textoSecundario),
+          ),
+          const SizedBox(height: 16),
+          if (widget.catalogo.isEmpty)
+            Text(
+              'Todavía no hay roles en la liga. Se crean en Ajustes de la liga › Roles.',
+              style: TextStyle(height: 1.35, color: p.textoSecundario),
+            )
+          else
+            SelectorRolesHabilidad(
+              catalogo: widget.catalogo,
+              elegidos: _roles,
+              alCambiar: (r, si) => setState(() => si ? _roles.add(r) : _roles.remove(r)),
+            ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: () => Navigator.of(context).pop(_roles.toList()),
+              child: const Text('Guardar'),
+            ),
           ),
         ),
       ),

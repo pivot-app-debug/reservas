@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/api.dart';
+import '../core/campo_busqueda.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
@@ -189,28 +190,10 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
             child: Text('No hay tareas archivadas.', style: TextStyle(color: p.textoSecundario)),
           )
         else ...[
-          TextField(
+          CampoBusqueda(
             controller: _buscar,
+            hint: 'Buscar por título, área o persona',
             onChanged: (v) => setState(() => _q = v),
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search_rounded),
-              hintText: 'Buscar por título, área o persona',
-              suffixIcon: AnimatedSwitcher(
-                duration: Movimiento.corto,
-                child: _q.isEmpty
-                    ? const SizedBox.shrink(key: ValueKey('vacio'))
-                    : IconButton(
-                        key: const ValueKey('borrar'),
-                        tooltip: 'Borrar búsqueda',
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () {
-                          _buscar.clear();
-                          setState(() => _q = '');
-                        },
-                      ),
-              ),
-            ),
           ),
           const SizedBox(height: 10),
           SizedBox(
