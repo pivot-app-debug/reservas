@@ -27,7 +27,7 @@ Future<void> guardarLiga(BuildContext context, ConfigLiga c, Map<String, Object?
     await c.guardar(cambios);
     m.showSnackBar(const SnackBar(content: Text('Guardado')));
   } catch (e) {
-    m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexiÃ³n.')));
+    m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
   }
 }
 
@@ -36,11 +36,11 @@ Future<void> elegirZonaLiga(BuildContext context, ConfigLiga c) async {
   var q = '';
   String sinTildes(String s) => s
       .toLowerCase()
-      .replaceAll(RegExp('[Ã¡Ã ]'), 'a')
-      .replaceAll(RegExp('[Ã©Ã¨]'), 'e')
-      .replaceAll(RegExp('[Ã­Ã¬]'), 'i')
-      .replaceAll(RegExp('[Ã³Ã²]'), 'o')
-      .replaceAll(RegExp('[ÃºÃ¼]'), 'u');
+      .replaceAll(RegExp('[áà]'), 'a')
+      .replaceAll(RegExp('[éè]'), 'e')
+      .replaceAll(RegExp('[íì]'), 'i')
+      .replaceAll(RegExp('[óò]'), 'o')
+      .replaceAll(RegExp('[úü]'), 'u');
   final ctl = TextEditingController();
   final v = await abrirFormulario<String>(
     context,
@@ -59,7 +59,7 @@ Future<void> elegirZonaLiga(BuildContext context, ConfigLiga c) async {
                 // Buscador compartido (Victor, 2026-12-10).
                 child: CampoBusqueda(
                   controller: ctl,
-                  hint: 'PaÃ­s o ciudad',
+                  hint: 'País o ciudad',
                   autofocus: true,
                   onChanged: (x) => set(() => q = x.trim()),
                   onLimpiar: () => set(() => q = ''),
@@ -165,12 +165,12 @@ Future<void> numeroLiga(BuildContext context, ConfigLiga c, String titulo, Strin
     await c.guardarReglas({clave: v});
     m.showSnackBar(const SnackBar(content: Text('Guardado')));
   } catch (e) {
-    m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexiÃ³n.')));
+    m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
   }
 }
 
 /// Repaso antes de guardar una regla (Victor, 2026-12-04; claude/reglas-en-tarjetas.md):
-/// quÃ© cambia (en frases, sin flechas) y quÃ© pasa de inmediato. true = guardar.
+/// qué cambia (en frases, sin flechas) y qué pasa de inmediato. true = guardar.
 Future<bool> repasarCambio(BuildContext context, {required List<String> cambia, required String efecto}) async {
   final ok = await abrirHoja<bool>(context, builder: (h) {
       final p = h.pivot;
@@ -203,8 +203,8 @@ Future<bool> repasarCambio(BuildContext context, {required List<String> cambia, 
             children: [
               const Text('Antes de guardar', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               const SizedBox(height: 12),
-              bloque('QUÃ‰ CAMBIA', cambia),
-              bloque('QUÃ‰ PASA DE INMEDIATO', [efecto]),
+              bloque('QUÉ CAMBIA', cambia),
+              bloque('QUÉ PASA DE INMEDIATO', [efecto]),
               const SizedBox(height: 6),
               FilledButton(
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
@@ -228,7 +228,7 @@ Future<void> guardarReglaLiga(BuildContext context, ConfigLiga c, Map<String, Ob
     String texto(Object? v) => switch (v) {
       'bloqueo' => 'a quien debe le aparece la pantalla de pago al abrir la app',
       'no' => 'no se le avisa nada a quien debe',
-      _ => 'a quien debe le aparece un aviso al marcar "AsistirÃ©"',
+      _ => 'a quien debe le aparece un aviso al marcar "Asistiré"',
     };
     final seguir = await repasarCambio(
       context,
@@ -242,14 +242,14 @@ Future<void> guardarReglaLiga(BuildContext context, ConfigLiga c, Map<String, Ob
     await c.guardarReglas(cambios);
     m.showSnackBar(const SnackBar(content: Text('Guardado')));
   } catch (e) {
-    m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexiÃ³n.')));
+    m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
   }
 }
 
 String textoGracia(ConfigLiga c) {
   final g = c.graciaPorEquipo;
-  if (g.isEmpty) return 'NingÃºn equipo tiene clases de gracia';
-  return [for (final e in g.entries) '${e.key}: ${e.value == 0 ? 'paga antes' : '${e.value} ${e.value == 1 ? 'clase' : 'clases'}'}'].join(' Â· ');
+  if (g.isEmpty) return 'Ningún equipo tiene clases de gracia';
+  return [for (final e in g.entries) '${e.key}: ${e.value == 0 ? 'paga antes' : '${e.value} ${e.value == 1 ? 'clase' : 'clases'}'}'].join(' · ');
 }
 
 /// Clases de gracia por equipo (Victor, 2026-11-14).
@@ -260,24 +260,24 @@ Future<void> editarGracia(BuildContext context, Sesion sesion, ConfigLiga c, {St
     final r = await sesion.api.get('getTiers', {'adminToken': sesion.adminToken});
     equipos = [for (final t in (r['tiers'] as List? ?? const [])) '${(t as Map)['nombre']}'];
   } catch (_) {
-    m.showSnackBar(const SnackBar(content: Text('No se pudieron cargar los equipos. Revisa tu conexiÃ³n.')));
+    m.showSnackBar(const SnackBar(content: Text('No se pudieron cargar los equipos. Revisa tu conexión.')));
     return;
   }
   if (!context.mounted) return;
   final v = <String, int?>{for (final e in equipos) e: c.graciaClases(e)};
-  // Se guardan todos los equipos aunque se edite uno solo (si no, se borraban los demÃ¡s).
+  // Se guardan todos los equipos aunque se edite uno solo (si no, se borraban los demás).
   final visibles = soloEquipo == null ? equipos : equipos.where((e) => e == soloEquipo).toList();
   // Equipos que pagan por clase o no pagan: no aplica (Victor, 2026-11-16).
   bool porMes(String e) => const {'mes', 'elige', 'segun_equipamiento'}.contains('${c.cobroEquipo(e)['modo']}');
   String ejemplo(String e) {
     final n = v[e];
-    if (!porMes(e)) return '$e no paga mensualidad, asÃ­ que no usa clases de gracia: cada clase se reserva y se paga.';
+    if (!porMes(e)) return '$e no paga mensualidad, así que no usa clases de gracia: cada clase se reserva y se paga.';
     if (n == null) return '$e no usa clases de gracia: quien no ha pagado la cuota sigue su forma de pago.';
-    if (n == 0) return 'En $e, quien no ha pagado la cuota del mes debe pagar antes de marcar AsistirÃ©.';
-    return 'En $e, quien no ha pagado la cuota puede venir a $n ${n == 1 ? 'clase' : 'clases'} del mes. Desde la clase ${n + 1}, al marcar AsistirÃ© se le pide pagar.';
+    if (n == 0) return 'En $e, quien no ha pagado la cuota del mes debe pagar antes de marcar Asistiré.';
+    return 'En $e, quien no ha pagado la cuota puede venir a $n ${n == 1 ? 'clase' : 'clases'} del mes. Desde la clase ${n + 1}, al marcar Asistiré se le pide pagar.';
   }
 
-  // SubsecciÃ³n en vez de hoja (Victor, 2026-11-15).
+  // Subsección en vez de hoja (Victor, 2026-11-15).
   final ok = await abrirSubseccion(
     context,
     titulo: 'Clases de gracia',
@@ -343,13 +343,13 @@ Future<void> editarGracia(BuildContext context, Sesion sesion, ConfigLiga c, {St
 
 String textoVencimiento(ConfigLiga c) {
   final d = c.cuotaVenceDia >= 1 && c.cuotaVenceDia <= 28 ? c.cuotaVenceDia : 15; // igual que el servidor
-  final g = c.cuotaRecargo > 0 && c.cuotaGraciaDias > 0 ? ' (+${c.cuotaGraciaDias} ${c.cuotaGraciaDias == 1 ? 'dÃ­a' : 'dÃ­as'} de margen)' : '';
+  final g = c.cuotaRecargo > 0 && c.cuotaGraciaDias > 0 ? ' (+${c.cuotaGraciaDias} ${c.cuotaGraciaDias == 1 ? 'día' : 'días'} de margen)' : '';
   final monto = c.recargoPorcentaje ? '${c.cuotaRecargo % 1 == 0 ? c.cuotaRecargo.toInt() : c.cuotaRecargo} %' : plataLiga(c.cuotaRecargo);
-  final r = c.cuotaRecargo > 0 ? ' Â· recargo $monto${c.recargoMensual ? ' por mes de atraso' : ''}$g' : ' Â· sin recargo';
-  return 'DÃ­a $d de cada mes$r';
+  final r = c.cuotaRecargo > 0 ? ' · recargo $monto${c.recargoMensual ? ' por mes de atraso' : ''}$g' : ' · sin recargo';
+  return 'Día $d de cada mes$r';
 }
 
-/// A quiÃ©n aplica un ajuste (Victor, 2026-11-14): "Toda la liga" o "Solo Quindes".
+/// A quién aplica un ajuste (Victor, 2026-11-14): "Toda la liga" o "Solo Quindes".
 class ChipAlcance extends StatelessWidget {
   const ChipAlcance({super.key, this.equipo});
 
@@ -371,18 +371,18 @@ class ChipAlcance extends StatelessWidget {
   }
 }
 
-/// Moneda de la liga (Mi Liga â†’ Datos de la liga): sÃ­mbolo de todos los
+/// Moneda de la liga (Mi Liga â†’ Datos de la liga): símbolo de todos los
 /// montos. Lista completa de monedas del mundo con buscador (Victor,
-/// 2026-11-16) o un sÃ­mbolo escrito a mano.
+/// 2026-11-16) o un símbolo escrito a mano.
 Future<void> elegirMonedaLiga(BuildContext context, ConfigLiga c) async {
   var q = '';
   String sinTildes(String s) => s
       .toLowerCase()
-      .replaceAll(RegExp('[Ã¡Ã ]'), 'a')
-      .replaceAll(RegExp('[Ã©Ã¨]'), 'e')
-      .replaceAll(RegExp('[Ã­Ã¬]'), 'i')
-      .replaceAll(RegExp('[Ã³Ã²]'), 'o')
-      .replaceAll(RegExp('[ÃºÃ¼]'), 'u');
+      .replaceAll(RegExp('[áà]'), 'a')
+      .replaceAll(RegExp('[éè]'), 'e')
+      .replaceAll(RegExp('[íì]'), 'i')
+      .replaceAll(RegExp('[óò]'), 'o')
+      .replaceAll(RegExp('[úü]'), 'u');
   final ctl = TextEditingController();
   final v = await abrirFormulario<(String, String)>(
     context,
@@ -402,7 +402,7 @@ Future<void> elegirMonedaLiga(BuildContext context, ConfigLiga c) async {
                 // Buscador compartido (Victor, 2026-12-10).
                 child: CampoBusqueda(
                   controller: ctl,
-                  hint: 'PaÃ­s, moneda o cÃ³digo',
+                  hint: 'País, moneda o código',
                   autofocus: true,
                   onChanged: (x) => set(() => q = x.trim()),
                   onLimpiar: () => set(() => q = ''),
@@ -416,7 +416,7 @@ Future<void> elegirMonedaLiga(BuildContext context, ConfigLiga c) async {
                     if (i == l.length) {
                       return ListTile(
                         leading: const Icon(Icons.edit_outlined),
-                        title: Text('Usar "$q" como sÃ­mbolo'),
+                        title: Text('Usar "$q" como símbolo'),
                         onTap: () => Navigator.of(h).pop((q, '')),
                       );
                     }
@@ -455,10 +455,10 @@ String textoMonedaLiga(ConfigLiga c) {
   for (final m in monedasMundo) {
     if (m.$1 == c.monedaCodigo) return '${m.$2} (${m.$3})';
   }
-  return c.moneda == r'$' && c.monedaCodigo.isEmpty ? r'DÃ³lar estadounidense ($)' : c.moneda;
+  return c.moneda == r'$' && c.monedaCodigo.isEmpty ? r'Dólar estadounidense ($)' : c.moneda;
 }
 
-/// SubsecciÃ³n para editar algo con "Guardar" (Victor, 2026-11-15: nada de
+/// Subsección para editar algo con "Guardar" (Victor, 2026-11-15: nada de
 /// hojas inferiores enormes). Devuelve true si se guarda.
 Future<bool?> abrirSubseccion(
   BuildContext context, {
