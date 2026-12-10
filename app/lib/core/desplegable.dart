@@ -23,8 +23,13 @@ class SeccionDesplegable extends StatefulWidget {
     this.grupo,
     this.id,
     this.info,
+    this.cerrable = false,
   });
   final String titulo;
+
+  /// En grupo, tocar la abierta la cierra y quedan todas cerradas (Progreso ›
+  /// Contenidos, Victor, 2026-12-10).
+  final bool cerrable;
   final Widget hijo;
   final int? cantidad;
 
@@ -54,7 +59,11 @@ class _SeccionDesplegableState extends State<SeccionDesplegable> {
     final g = widget.grupo;
     if (g == null) return setState(() => _propia = !_propia);
     // En grupo siempre queda una abierta: tocar la abierta no la cierra.
-    if (g.value != widget.id) g.value = widget.id!;
+    if (g.value != widget.id) {
+      g.value = widget.id!;
+    } else if (widget.cerrable) {
+      g.value = '';
+    }
   }
 
   void _cambio() => setState(() {});

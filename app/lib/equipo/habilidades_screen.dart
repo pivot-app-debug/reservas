@@ -67,8 +67,13 @@ class _HabilidadesEquipoScreenState extends State<HabilidadesEquipoScreen> {
 }
 
 class _ListaHabilidades extends StatefulWidget {
-  const _ListaHabilidades({super.key, required this.sesion, this.embebida = false, this.arribaVisible});
+  const _ListaHabilidades({super.key, required this.sesion, this.embebida = false, this.arribaVisible, this.sliver = false});
   final Sesion sesion;
+
+  /// Dentro de un `CustomScrollView` (Progreso › Contenidos, Victor,
+  /// 2026-12-10): cada grupo es un sliver con su encabezado fijo mientras está
+  /// abierto, debajo de los encabezados de Contenidos.
+  final bool sliver;
 
   /// Dentro del desplegable Habilidades de Contenidos (Victor, 2026-12-06).
   final bool embebida;
@@ -85,8 +90,12 @@ class _ListaHabilidades extends StatefulWidget {
 /// Habilidades con sus grupos, para agregar, editar y ordenar ahí mismo, sin
 /// entrar a otra pantalla (Victor, 2026-12-06).
 class HabilidadesEnLinea extends StatelessWidget {
-  const HabilidadesEnLinea({super.key, required this.sesion, this.arribaVisible});
+  const HabilidadesEnLinea({super.key, required this.sesion, this.arribaVisible, this.sliver = false});
   final Sesion sesion;
+
+  /// Devuelve slivers, con el encabezado del grupo abierto fijo (Victor,
+  /// 2026-12-10). Va directo dentro de un `CustomScrollView`.
+  final bool sliver;
 
   /// Desde el borde de arriba del scroll hasta donde puede quedar un
   /// encabezado sin taparse con la barra (Victor, 2026-12-10).
@@ -103,7 +112,7 @@ class HabilidadesEnLinea extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => _ListaHabilidades(sesion: sesion, embebida: true, arribaVisible: arribaVisible);
+  Widget build(BuildContext context) => _ListaHabilidades(sesion: sesion, embebida: true, arribaVisible: arribaVisible, sliver: sliver);
 }
 
 class _ListaHabilidadesState extends State<_ListaHabilidades> {
@@ -441,6 +450,13 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     });
   }
 
+  /// En modo sliver, lo que es una caja va en un `SliverToBoxAdapter`.
+  Widget _caja(Widget hijo) => widget.sliver
+      ? SliverToBoxAdapter(
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: hijo),
+        )
+      : hijo;
+
   /// Campo para escribir sin botones: Enter guarda, salir guarda o cierra.
   Widget _campoRapido(String pista) => Padding(
     padding: const EdgeInsets.only(top: 4, bottom: 6),
@@ -617,26 +633,30 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     if (l == null) {
       // Sin el esqueleto gris: una línea de carga (Victor, 2026-12-09).
       if (!_fallo) {
-        return Padding(
-          key: const ValueKey('c'),
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          child: Row(
-            children: [
-              SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: p.marcaTexto)),
-              const SizedBox(width: 10),
-              Text('Cargando habilidades…', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
-            ],
+        return _caja(
+          Padding(
+            key: const ValueKey('c'),
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Row(
+              children: [
+                SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: p.marcaTexto)),
+                const SizedBox(width: 10),
+                Text('Cargando habilidades…', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+              ],
+            ),
           ),
         );
       }
-      return Card(
-        key: const ValueKey('fallo'),
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        child: ListTile(
-          leading: Icon(Icons.cloud_off_rounded, color: p.textoSecundario),
-          title: const Text('No se pudieron cargar las habilidades'),
-          subtitle: const Text('Revisa la conexión y vuelve a intentarlo.'),
-          trailing: TextButton(onPressed: _cargar, child: const Text('Reintentar')),
+      return _caja(
+        Card(
+          key: const ValueKey('fallo'),
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          child: ListTile(
+            leading: Icon(Icons.cloud_off_rounded, color: p.textoSecundario),
+            title: const Text('No se pudieron cargar las habilidades'),
+            subtitle: const Text('Revisa la conexión y vuelve a intentarlo.'),
+            trailing: TextButton(onPressed: _cargar, child: const Text('Reintentar')),
+          ),
         ),
       );
     }
@@ -789,6 +809,134 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
         g.putIfAbsent(v, () => []);
       }
       final abierto = _abiertos.contains(nivel);
+      void alternar() {
+        setState(() => abierto ? _abiertos.remove(nivel) : _abiertos.add(nivel));
+        _acomodar(_clavesNivel[nivel]);
+      }
+
+      final encabezado = Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 4, 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    nv.nombre,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+                  ),
+                  Text('$n ${n == 1 ? 'habilidad' : 'habilidades'}', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Subir',
+              visualDensity: VisualDensity.compact,
+              onPressed: idx == 0 || _ocupado ? null : () => _moverNivel(idx, -1),
+              icon: const Icon(Icons.keyboard_arrow_up_rounded),
+            ),
+            IconButton(
+              tooltip: 'Bajar',
+              visualDensity: VisualDensity.compact,
+              onPressed: idx == niveles.length - 1 || _ocupado ? null : () => _moverNivel(idx, 1),
+              icon: const Icon(Icons.keyboard_arrow_down_rounded),
+            ),
+            IconButton(
+              tooltip: 'Más opciones',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => _menuNivel(nv, n),
+              icon: const Icon(Icons.more_vert_rounded),
+            ),
+            AnimatedRotation(
+              turns: abierto ? 0.5 : 0,
+              duration: Movimiento.medio,
+              child: Icon(Icons.expand_more_rounded, color: abierto ? p.marcaTexto : p.textoSecundario),
+            ),
+            const SizedBox(width: 8),
+          ],
+        ),
+      );
+      Widget cuerpo() => Padding(
+        padding: const EdgeInsets.fromLTRB(10, 0, 8, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ReorderableListView(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              buildDefaultDragHandles: false,
+              proxyDecorator: (hijo, _, _) => Material(color: p.tarjeta, elevation: 6, borderRadius: BorderRadius.circular(PivotRadios.tarjeta), child: hijo),
+              onReorderItem: (de, a) => _ordenarSubgrupos(nivel, de, a),
+              children: [for (final entry in g.entries) KeyedSubtree(key: ValueKey('sub:$nivel|${entry.key}'), child: subgrupo(nivel, entry.key, entry.value))],
+            ),
+            AnimatedSize(
+              duration: Movimiento.corto,
+              curve: Movimiento.curva,
+              child: _escribiendo == 'sub:$nivel'
+                  ? Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: _campoRapido('Nombre del subgrupo'))
+                  : _botonAnadir('Añadir subgrupo', () => _escribir('sub:$nivel')),
+            ),
+          ],
+        ),
+      );
+      if (widget.sliver) {
+        // El encabezado del grupo abierto queda fijo debajo de los de
+        // Contenidos mientras sus habilidades pasan por debajo, y se suelta al
+        // terminar el grupo (Victor, 2026-12-10). Abrir y cerrar se pliega con
+        // animación.
+        final r = Radius.circular(PivotRadios.tarjeta);
+        return SliverMainAxisGroup(
+          key: ValueKey('nivel-$nivel'),
+          slivers: [
+            SliverPersistentHeader(
+              pinned: abierto,
+              delegate: _EncabezadoGrupo(
+                alto: _altoEncabezadoGrupo,
+                abajo: abierto ? 0 : 12,
+                hijo: KeyedSubtree(
+                  key: _clave(_clavesNivel, nivel),
+                  child: AnimatedContainer(
+                    duration: Movimiento.medio,
+                    curve: Movimiento.curva,
+                    decoration: BoxDecoration(
+                      color: p.tarjeta,
+                      borderRadius: BorderRadius.vertical(top: r, bottom: abierto ? Radius.zero : r),
+                    ),
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        borderRadius: BorderRadius.vertical(top: r, bottom: abierto ? Radius.zero : r),
+                        onTap: alternar,
+                        child: encabezado,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Plegable(
+                abierto: abierto,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: Container(
+                    padding: const EdgeInsets.only(top: 6),
+                    decoration: BoxDecoration(
+                      color: p.tarjeta,
+                      borderRadius: BorderRadius.vertical(bottom: r),
+                    ),
+                    child: cuerpo(),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      }
       final tarjeta = Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Material(
@@ -886,6 +1034,29 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
       return KeyedSubtree(key: _clave(_clavesNivel, nivel), child: tarjeta);
     }
 
+    if (widget.sliver) {
+      return SliverMainAxisGroup(
+        slivers: [
+          for (final (i, nv) in niveles.indexed) nivelCard(i, nv),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: AnimatedSize(
+                duration: Movimiento.corto,
+                curve: Movimiento.curva,
+                child: _escribiendo == 'nivel'
+                    ? Material(
+                        color: p.tarjeta,
+                        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                        child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4), child: _campoRapido('Nombre del grupo')),
+                      )
+                    : _botonAnadir('Añadir grupo', () => _escribir('nivel'), rojo: true),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
     // Sin texto de introducción ni botones de guardar: se escribe y listo (Victor, 2026-12-05).
     Widget lista(List<Widget> hijos) => widget.embebida
         ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: hijos)
@@ -1351,4 +1522,34 @@ class _EditarNivelScreenState extends State<_EditarNivelScreen> {
       ),
     );
   }
+}
+
+/// Alto del encabezado de un grupo de habilidades fijo (Victor, 2026-12-10).
+const _altoEncabezadoGrupo = 60.0;
+
+/// Encabezado fijo de un grupo de habilidades dentro de Contenidos (Victor,
+/// 2026-12-10). Tapa con el fondo lo que pasa por detrás.
+class _EncabezadoGrupo extends SliverPersistentHeaderDelegate {
+  _EncabezadoGrupo({required this.alto, required this.abajo, required this.hijo});
+  final double alto;
+  final double abajo;
+  final Widget hijo;
+
+  @override
+  double get minExtent => alto + abajo;
+
+  @override
+  double get maxExtent => alto + abajo;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => ColoredBox(
+    color: context.pivot.fondo,
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, abajo),
+      child: SizedBox(height: alto, child: hijo),
+    ),
+  );
+
+  @override
+  bool shouldRebuild(_EncabezadoGrupo old) => true;
 }

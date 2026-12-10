@@ -142,7 +142,12 @@ const altoEncabezadoContenidos = altoTarjetaContenidos + aireContenidoContenidos
 /// `SeccionDesplegable`, que lo lleva adentro) porque el encabezado va en un
 /// sliver fijo. La tarjeta es la misma de `SeccionDesplegable`.
 class SeccionContenidos {
-  const SeccionContenidos({required this.id, required this.titulo, required this.hijo, this.cantidad, this.info, this.clave});
+  const SeccionContenidos({required this.id, required this.titulo, required this.hijo, this.cantidad, this.info, this.clave, this.sliver});
+
+  /// El contenido como sliver, con sus propios encabezados fijos (Habilidades,
+  /// Victor, 2026-12-10). [arriba] es lo que ocupan los encabezados fijos de
+  /// Contenidos. Si es null se usa [hijo].
+  final Widget Function(double arriba)? sliver;
 
   /// Clave del grupo: 'habilidades', 'pruebas', 'planes' o 'cursos'.
   final String id;
@@ -193,6 +198,7 @@ class _EncabezadoFijo extends SliverPersistentHeaderDelegate {
       titulo: seccion.titulo,
       cantidad: seccion.cantidad,
       info: seccion.info,
+      cerrable: true,
       // Solo el encabezado: el contenido va en su propio sliver (Victor,
       // 2026-12-10).
       hijo: const SizedBox.shrink(),
@@ -462,6 +468,9 @@ class _CoachScreenState extends State<CoachScreen> {
         info: infoHabilidades,
         clave: ClavesTour.progresoHabilidades,
         hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _habilidades(context)),
+        // Los grupos con su encabezado fijo debajo del de Habilidades
+        // (Victor, 2026-12-10).
+        sliver: _puedeGestionarHabilidades ? (arriba) => HabilidadesEnLinea(sesion: s, sliver: true, arribaVisible: arriba) : null,
       ),
       SeccionContenidos(
         id: 'pruebas',
@@ -475,45 +484,104 @@ class _CoachScreenState extends State<CoachScreen> {
       valueListenable: contenidosAbierto,
       builder: (context, abierta, _) {
         final iAbierta = secciones.indexWhere((s) => s.id == abierta);
+        // Encabezados siempre a la vista (Victor, 2026-12-10): los de arriba
+        // y el de la sección abierta se apilan fijos arriba; los de abajo
+        // quedan fijos sobre la barra de abajo. Sin ninguna abierta, todos en
+        // la lista.
+        final abajo = iAbierta < 0 ? const <SeccionContenidos>[] : secciones.sublist(iAbierta + 1);
+        final arriba = iAbierta < 0 ? secciones : secciones.sublist(0, iAbierta + 1);
+        // Lo que ocupan los encabezados fijos de arriba.
+        final altoArriba = iAbierta < 0 ? 0.0 : iAbierta * (altoTarjetaContenidos + 10) + altoEncabezadoContenidos;
+        final altoAbajo = abajo.length * (altoTarjetaContenidos + 8);
+        final finPantalla = MediaQuery.paddingOf(context).bottom;
+        final abiertaSec = iAbierta < 0 ? null : secciones[iAbierta];
         return Padding(
           // El contenido de Contenidos arranca en el borde de abajo de la barra
           // de vidrio: así los encabezados se fijan justo ahí y nada se ve por
           // detrás de las pills (Victor, 2026-12-10).
           padding: EdgeInsets.only(top: bordeBarraPills(context)),
-          child: RefreshIndicator(
-            onRefresh: _cargar,
-            child: CustomScrollView(
-              key: const PageStorageKey('contenidos'),
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                // Aire entre la barra de vidrio y el contenido (Victor,
-                // 2026-12-10).
-                SliverToBoxAdapter(child: SizedBox(height: aireBajoPillsProgreso)),
-                if (widget.contenidosArriba.isNotEmpty)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.contenidosArriba),
+          child: Stack(
+            children: [
+              RefreshIndicator(
+                onRefresh: _cargar,
+                child: CustomScrollView(
+                  key: const PageStorageKey('contenidos'),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aire entre la barra de vidrio y el contenido (Victor,
+                    // 2026-12-10).
+                    SliverToBoxAdapter(child: SizedBox(height: aireBajoPillsProgreso)),
+                    if (widget.contenidosArriba.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.contenidosArriba),
+                        ),
+                      ),
+                    for (final (i, sec) in arriba.indexed)
+                      SliverPersistentHeader(
+                        key: ValueKey('enc-${sec.id}'),
+                        pinned: iAbierta >= 0,
+                        delegate: _EncabezadoFijo(seccion: sec, abierta: i == iAbierta, claveVista: _claveSeccion(sec.id)),
+                      ),
+                    // El contenido de la sección abierta aparece con
+                    // fundido y deslizamiento (Victor, 2026-12-10: se había
+                    // perdido la animación).
+                    if (abiertaSec != null)
+                      if (abiertaSec.sliver case final armar?)
+                        _AparecerSliver(key: ValueKey('cont-${abiertaSec.id}'), sliver: armar(altoArriba))
+                      else
+                        SliverPadding(
+                          key: ValueKey('cont-${abiertaSec.id}'),
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                          sliver: SliverToBoxAdapter(child: _Aparecer(child: abiertaSec.hijo)),
+                        ),
+                    SliverToBoxAdapter(child: SizedBox(height: altoAbajo + 96 + finPantalla)),
+                  ],
+                ),
+              ),
+              // Los de abajo, fijos encima de la barra inferior (Victor,
+              // 2026-12-10).
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: finPantalla,
+                child: AnimatedSize(
+                  duration: Movimiento.medio,
+                  curve: Movimiento.curva,
+                  alignment: Alignment.bottomCenter,
+                  child: Container(
+                    color: context.pivot.fondo,
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final sec in abajo)
+                          SizedBox(
+                            key: ValueKey('abajo-${sec.id}'),
+                            height: altoTarjetaContenidos + 8,
+                            child: OverflowBox(
+                              alignment: Alignment.topCenter,
+                              minHeight: 0,
+                              maxHeight: double.infinity,
+                              child: SeccionDesplegable(
+                                grupo: contenidosAbierto,
+                                id: sec.id,
+                                titulo: sec.titulo,
+                                cantidad: sec.cantidad,
+                                info: sec.info,
+                                cerrable: true,
+                                hijo: const SizedBox.shrink(),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                for (final (i, sec) in secciones.indexed) ...[
-                  // El encabezado de la sección abierta queda fijo arriba
-                  // mientras su contenido pasa por debajo. Los de las
-                  // secciones de más abajo también se fijan al llegar, así
-                  // quedan siempre a mano para cambiar (Victor, 2026-12-10).
-                  SliverPersistentHeader(
-                    pinned: iAbierta >= 0 && i >= iAbierta,
-                    delegate: _EncabezadoFijo(seccion: sec, abierta: i == iAbierta, claveVista: _claveSeccion(sec.id)),
-                  ),
-                  if (i == iAbierta)
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                      sliver: SliverToBoxAdapter(child: sec.hijo),
-                    ),
-                ],
-                SliverToBoxAdapter(child: SizedBox(height: 96 + MediaQuery.paddingOf(context).bottom)),
-              ],
-            ),
+                ),
+              ),
+            ],
           ),
         );
       },
@@ -4533,4 +4601,44 @@ class _AvanceRol extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Contenido que aparece con fundido y un deslizamiento corto al abrir su
+/// sección (Victor, 2026-12-10).
+class _Aparecer extends StatelessWidget {
+  const _Aparecer({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: Movimiento.largo,
+    curve: Movimiento.curva,
+    child: child,
+    builder: (_, v, hijo) => ClipRect(
+      child: Align(
+        alignment: Alignment.topCenter,
+        heightFactor: v,
+        child: Opacity(
+          opacity: v,
+          child: Transform.translate(offset: Offset(0, -12 * (1 - v)), child: hijo),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Lo mismo para un sliver: aparece con fundido.
+class _AparecerSliver extends StatelessWidget {
+  const _AparecerSliver({super.key, required this.sliver});
+  final Widget sliver;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: Movimiento.largo,
+    curve: Movimiento.curva,
+    child: sliver,
+    builder: (_, v, hijo) => SliverOpacity(opacity: v, sliver: hijo),
+  );
 }
