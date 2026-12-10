@@ -21,6 +21,7 @@ import 'equipo_modelos.dart';
 import 'equipo_repo.dart';
 import 'registrar_pago_screen.dart';
 import '../core/vidrio.dart';
+import '../core/hoja_vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 
@@ -358,10 +359,8 @@ class _AdministracionState extends State<_Administracion> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudieron cargar los equipos. Revisa tu conexión.')));
       return;
     }
-    final v = await showModalBottomSheet<String>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
+    final v = await abrirHoja<String>(
+      context,
       builder: (h) => SafeArea(
         child: ListView(
           shrinkWrap: true,
@@ -395,10 +394,8 @@ class _AdministracionState extends State<_Administracion> {
 
   /// Cupón manual: elegir el % o quitarlo.
   Future<void> _elegirDescuento(Integrante p) async {
-    final pct = await showModalBottomSheet<int>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
+    final pct = await abrirHoja<int>(
+      context,
       builder: (h) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -494,10 +491,8 @@ class _AdministracionState extends State<_Administracion> {
 
   Future<void> _elegirEstado() async {
     final p = widget.p;
-    final e = await showModalBottomSheet<String>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
+    final e = await abrirHoja<String>(
+      context,
       builder: (c) {
         final pal = c.pivot;
         return SafeArea(
@@ -1152,11 +1147,8 @@ class _FuncionesPivot extends StatelessWidget {
 /// opciones: no se escribe nada.
 void _abrirConsultas(BuildContext context, EquipoRepo repo) {
   final p = context.pivot;
-  showModalBottomSheet<void>(
-    context: context,
-    useRootNavigator: true,
-    showDragHandle: true,
-    isScrollControlled: true,
+  abrirHoja<void>(
+    context,
     builder: (c) => SafeArea(
       top: false,
       child: Padding(

@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/campo_busqueda.dart';
 import '../core/vidrio.dart';
+import '../core/hoja_vidrio.dart';
 import '../core/fechas.dart';
 import '../core/reloj.dart';
 import '../core/navegacion.dart';
@@ -1072,11 +1073,8 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
   /// instante.
   Future<void> _abrirFiltros() async {
     FocusScope.of(context).unfocus();
-    await showModalBottomSheet<void>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
+    await abrirHoja<void>(
+      context,
       builder: (hoja) => StatefulBuilder(
         builder: (hoja, refrescar) {
           final p = hoja.pivot;

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ajustes/componentes.dart' show SubAjustes;
@@ -8,6 +8,7 @@ import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../core/campo_busqueda.dart';
 import '../core/vidrio.dart';
+import '../core/hoja_vidrio.dart';
 import '../sesion/sesion.dart';
 import 'cobro_equipo_screen.dart' show ReservasReglasScreen, ClaseBienvenidaScreen, EstadosScreen;
 import 'editores_liga.dart' show numeroLiga, guardarReglaLiga;
@@ -930,10 +931,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   /// Filtros de tipo, en hoja (Victor, 2026-12-09). Solo opciones.
   Future<void> _abrirFiltros() async {
     final pal = context.pivot;
-    final elegido = await showModalBottomSheet<String>(
-      context: context,
-      useRootNavigator: true,
-      showDragHandle: true,
+    final elegido = await abrirHoja<String>(
+      context,
       builder: (c) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,

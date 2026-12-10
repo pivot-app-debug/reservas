@@ -1,9 +1,10 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../ajustes/componentes.dart';
 import '../core/api.dart' show ApiException;
 import '../core/banner_ayuda.dart';
 import '../core/campo_busqueda.dart';
+import '../core/hoja_vidrio.dart';
 import '../core/encabezado_seccion.dart';
 import '../core/esqueleto.dart';
 import '../core/fechas.dart';
@@ -543,11 +544,8 @@ class _TareasScreenState extends State<TareasScreen> {
     FocusScope.of(context).unfocus();
     final vista = _vistaActual(_opcionesVista());
     final op = _opcionesFiltro(vista);
-    await showModalBottomSheet<void>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
+    await abrirHoja<void>(
+      context,
       builder: (hoja) => StatefulBuilder(
         builder: (hoja, refrescar) {
           final p = hoja.pivot;

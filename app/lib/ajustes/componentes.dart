@@ -5,6 +5,7 @@ import '../core/espacio_barra.dart';
 import '../core/api.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
+import '../core/hoja_vidrio.dart';
 import '../core/movimiento.dart';
 
 /// Piezas comunes de Ajustes: grupos en tarjeta, filas con valor y hojas
@@ -307,13 +308,8 @@ Future<String?> elegirOpciones(
 }) {
   final hoja = _HojaOpciones(titulo: titulo, opciones: opciones, valor: valor, multi: multi, otro: otro, ayuda: ayuda, secundaria: secundaria, etiqueta: etiqueta);
   if (otro) return abrirFormulario<String>(context, builder: (_) => hoja);
-  return showModalBottomSheet<String>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (_) => hoja,
-  );
+  // Hoja de vidrio (Victor, 2026-12-09): el fondo se desenfoca de verdad.
+  return abrirHoja<String>(context, builder: (_) => hoja);
 }
 
 class _HojaOpciones extends StatefulWidget {
