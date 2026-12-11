@@ -92,7 +92,7 @@ class _PlanesScreenState extends State<PlanesScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: p.suave,
+        color: PivotExpresivo.informativa(p),
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
         clipBehavior: Clip.antiAlias,
         child: Padding(
@@ -427,7 +427,7 @@ class _EditorPlanState extends State<_EditorPlan> {
               key: ValueKey(_ejemplo),
               width: double.infinity,
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+              decoration: BoxDecoration(color: PivotExpresivo.informativa(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
               child: Text(_ejemplo, style: TextStyle(height: 1.4, color: p.sobreSuave)),
             ),
           ),

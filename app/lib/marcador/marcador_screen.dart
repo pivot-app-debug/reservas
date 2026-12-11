@@ -815,7 +815,7 @@ class _FaltasMarcadorState extends State<FaltasMarcador> {
               for (final n in numeros)
                 Card(
                   margin: const EdgeInsets.only(bottom: 6),
-                  color: e.fuera(_eq, n) ? p.suave : null,
+                  color: e.fuera(_eq, n) ? PivotExpresivo.informativa(p) : null,
                   child: ListTile(
                     onTap: () => _falta(n),
                     leading: CircleAvatar(
@@ -898,7 +898,7 @@ class _CajaMarcadorState extends State<CajaMarcador> {
               for (final c in sentados)
                 Card(
                   margin: const EdgeInsets.only(top: 8),
-                  color: e.cajaRestante(c, ahora) <= const Duration(seconds: 10) ? p.suave : null,
+                  color: e.cajaRestante(c, ahora) <= const Duration(seconds: 10) ? PivotExpresivo.informativa(p) : null,
                   child: ListTile(
                     leading: CircleAvatar(
                       backgroundColor: p.marca,
@@ -999,7 +999,6 @@ class _RostersMarcadorState extends State<RostersMarcador> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pivot;
     return Scaffold(
       appBar: BarraPivot(
         title: const Text('Equipos y rosters', style: TextStyle(fontWeight: FontWeight.w800)),

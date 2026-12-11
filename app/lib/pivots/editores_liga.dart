@@ -188,7 +188,7 @@ Future<bool> repasarCambio(BuildContext context, {required List<String> cambia, 
       Widget bloque(String t, List<String> l) => Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+        decoration: BoxDecoration(color: PivotExpresivo.informativa(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

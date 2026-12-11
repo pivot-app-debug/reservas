@@ -316,7 +316,7 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
               key: ValueKey(_ejemplo),
               width: double.infinity,
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+              decoration: BoxDecoration(color: PivotExpresivo.informativa(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
               child: Text(_ejemplo, style: TextStyle(height: 1.4, color: p.sobreSuave)),
             ),
           ),

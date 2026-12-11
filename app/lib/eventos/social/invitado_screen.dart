@@ -256,7 +256,7 @@ class _PedirNombreState extends State<_PedirNombre> {
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+            decoration: BoxDecoration(color: PivotExpresivo.informativa(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
             child: Text(
               e.modulo('regaloRobado')
                   ? 'El amigo secreto ya se sorteó, así que esta vez no participas en él. Sí puedes participar del regalo robado.'

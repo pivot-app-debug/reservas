@@ -1434,7 +1434,7 @@ class _TarjetaRecomendacion extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: p.suave,
+        color: PivotExpresivo.informativa(p),
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
         child: InkWell(
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
