@@ -518,7 +518,10 @@ ThemeData construirTema(Brightness brillo) {
         minimumSize: const Size(64, 48),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         foregroundColor: p.texto,
-        side: BorderSide(color: p.borde),
+        // Sin contorno (Victor, 2026-12-11: sin bordes): el secundario va en
+        // la superficie secundaria.
+        backgroundColor: PivotExpresivo.secundaria(p),
+        side: BorderSide.none,
         shape: const StadiumBorder(),
         textStyle: fuente(14.5, FontWeight.w700),
       ),
@@ -599,6 +602,15 @@ ThemeData construirTema(Brightness brillo) {
       shadowColor: PivotExpresivo.sombra(p),
       barrierColor: PivotExpresivo.veloDialogo(p),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.grande)),
+    ),
+    // Menús de tres puntos con el vidrio de las hojas y esquinas grandes.
+    popupMenuTheme: PopupMenuThemeData(
+      color: PivotExpresivo.hoja(p).colors.first,
+      surfaceTintColor: Colors.transparent,
+      elevation: 8,
+      shadowColor: PivotExpresivo.sombra(p),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+      textStyle: fuente(14.5, FontWeight.w600, p.texto),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
