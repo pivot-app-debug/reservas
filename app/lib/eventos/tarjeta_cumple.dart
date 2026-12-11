@@ -14,6 +14,7 @@ import 'social/mensajeria.dart' show telefonoInternacional;
 import 'widgets_comunes.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Tarjeta de cumpleaños (timeline y Novedades). Por venir u hoy: tan
@@ -155,7 +156,9 @@ class _MensajeGrupoState extends State<_MensajeGrupo> {
           ? null
           : EquipoRepo.de(s).personas?.where((x) => x.nombreMostrar.toLowerCase() == widget.cumple.nombre.toLowerCase()).firstOrNull;
       final quien = widget.cumple.nombre;
-      elegido = await abrirHoja<EnlaceComunidad>(context, builder: (h) => SafeArea(
+      elegido = await abrirHoja<EnlaceComunidad>(
+        context,
+        builder: (h) => SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,

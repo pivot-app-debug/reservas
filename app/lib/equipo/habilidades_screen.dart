@@ -767,7 +767,10 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
           duration: Movimiento.corto,
           margin: const EdgeInsets.only(bottom: 6),
           padding: const EdgeInsets.symmetric(horizontal: 6),
-          decoration: BoxDecoration(color: candidatos.isNotEmpty ? PivotExpresivo.activo(p) : Colors.transparent, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+          decoration: BoxDecoration(
+            color: candidatos.isNotEmpty ? PivotExpresivo.activo(p) : Colors.transparent,
+            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

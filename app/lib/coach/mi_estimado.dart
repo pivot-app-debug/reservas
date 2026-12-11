@@ -4,6 +4,7 @@ import '../core/tema.dart';
 import '../finanzas/tesoreria_repo.dart' show plata;
 import '../sesion/sesion.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Lo que lleva cada entrenadorx este mes (Victor, 2026-11-26): el servidor ya

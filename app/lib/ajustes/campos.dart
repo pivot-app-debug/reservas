@@ -11,6 +11,7 @@ import '../equipo/equipo_repo.dart';
 import '../sesion/sesion.dart';
 import 'componentes.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Pantallas de datos propios de Ajustes. Cada fila abre una hoja y guarda
@@ -90,7 +91,9 @@ Future<void> editarTelefono(BuildContext context, Sesion s, String campoPrefijo,
 /// Lista de todos los países con buscador (nombre, siglas o prefijo); el
 /// del equipo primero.
 Future<Pais?> elegirPais(BuildContext context, {required String paisEquipo, Pais? actual, String titulo = 'País', bool conPrefijo = false}) {
-  return abrirHoja<Pais>(context, builder: (_) => _HojaPais(paisEquipo: paisEquipo, actual: actual, titulo: titulo, conPrefijo: conPrefijo),
+  return abrirHoja<Pais>(
+    context,
+    builder: (_) => _HojaPais(paisEquipo: paisEquipo, actual: actual, titulo: titulo, conPrefijo: conPrefijo),
   );
 }
 
@@ -132,11 +135,7 @@ class _HojaPaisState extends State<_HojaPais> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: CampoBusqueda(
-                controller: _buscar,
-                hint: widget.conPrefijo ? 'Buscar prefijo' : 'Buscar país',
-                onChanged: (v) => setState(() => _q = v),
-              ),
+              child: CampoBusqueda(controller: _buscar, hint: widget.conPrefijo ? 'Buscar prefijo' : 'Buscar país', onChanged: (v) => setState(() => _q = v)),
             ),
             Expanded(
               child: lista.isEmpty
