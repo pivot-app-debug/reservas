@@ -1557,7 +1557,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
             padding: const EdgeInsets.only(top: 10),
             child: Text(
               'Tienes alergias en Salud que no se están tomando en cuenta. Si quieres que se avisen (sin tu nombre), '
-              'agrégalas en Mi perfil › Salud y emergencia › Restricciones alimentarias.',
+              'agrégalas en Mi perfil, en Salud y emergencia, en Restricciones alimentarias.',
               style: TextStyle(fontSize: 13, color: p.textoSecundario),
             ),
           ),

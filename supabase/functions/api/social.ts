@@ -1762,10 +1762,18 @@ async function socialAnotarComida(params: Record<string, any>, deps: DepsSocial)
 
 
   const pt = params.paraTodxs;
+  // Reintento de la misma anotación (QA-023): si ya llegó, no se suma otra vez.
+  const uid = _texto(params.uid, 64);
+  if (uid) {
+    const { data: ya } = await db.from('social_comida_aportes').select('id').eq('uid', uid).maybeSingle();
+    if (ya) return { exito: true };
+  }
   const { error } = await db.from('social_comida_aportes').insert({
     categoria_id: cat.id, clave: q.clave, nombre: q.nombre, cantidad, detalle: _texto(params.detalle, 80) || null, liga_id: liga,
     para_todxs: pt === true || pt === 'true' ? true : pt === false || pt === 'false' ? false : null,
+    ...(uid ? { uid } : {}),
   });
+  if (error && uid && error.code === '23505') return { exito: true };
   if (error) return { exito: false, error: 'No se pudo guardar: ' + error.message };
   return { exito: true };
 }

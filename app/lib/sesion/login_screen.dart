@@ -12,6 +12,7 @@ import '../core/iconos_marca.dart';
 import '../core/tema.dart';
 import 'sesion.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -158,12 +159,30 @@ class _LoginScreenState extends State<LoginScreen> {
         if (kIsWeb)
           // Web: el botón oficial de Google (no se puede abrir desde uno
           // propio), con el mismo ancho que los demás.
+          // El botón queda montado mientras se espera (QA-008): solo se tapa,
+          // así no se vuelve a armar ni parpadea al cancelar.
           LayoutBuilder(
-            builder: (context, c) => AnimatedSwitcher(
-              duration: Movimiento.medio,
-              child: _googleWebListo && !_ocupado
-                  ? Center(child: botonGoogleWeb(ancho: c.maxWidth))
-                  : const SizedBox(height: 52, child: Center(child: CircularProgressIndicator(strokeWidth: 2.5))),
+            builder: (context, c) => SizedBox(
+              height: 52,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  if (_googleWebListo)
+                    AnimatedOpacity(
+                      opacity: _ocupado ? 0 : 1,
+                      duration: Movimiento.medio,
+                      child: IgnorePointer(
+                        ignoring: _ocupado,
+                        child: Center(child: botonGoogleWeb(ancho: c.maxWidth)),
+                      ),
+                    ),
+                  AnimatedOpacity(
+                    opacity: _googleWebListo && !_ocupado ? 0 : 1,
+                    duration: Movimiento.medio,
+                    child: const Center(child: CircularProgressIndicator(strokeWidth: 2.5)),
+                  ),
+                ],
+              ),
             ),
           )
         else

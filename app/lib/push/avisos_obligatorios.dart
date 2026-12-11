@@ -10,7 +10,9 @@ import 'aviso_web.dart';
 import '../core/instalar_web.dart' show esAppInstalada;
 import 'push.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../core/fondo_pivot.dart';
 
 /// Notificaciones sugeridas (Victor, 2026-11-18; desde el 2026-11-28 ya no
@@ -130,7 +132,7 @@ class EstadoAvisos {
             ? const [
                 'Estás en el navegador de otra app (WhatsApp, Instagram…), y ahí no llegan notificaciones.',
                 'Toca los tres puntos o el ícono de compartir y elige "Abrir en Safari".',
-                'En Safari, agrega Pivot a tu pantalla de inicio (Compartir › Agregar a inicio) y ábrelo desde ese ícono.',
+                'En Safari, agrega Pivot a tu pantalla de inicio (toca Compartir y luego Agregar a inicio) y ábrelo desde ese ícono.',
               ]
             : const [
                 'Estás en el navegador de otra app (WhatsApp, Instagram…), y ahí no llegan notificaciones.',
@@ -144,13 +146,17 @@ class EstadoAvisos {
     return switch (kIsWeb ? navegadorWeb() : 'app') {
       'app' => const ['Toca "Abrir ajustes".', 'Entra a Notificaciones.', 'Activa "Permitir notificaciones" para Pivot y vuelve a la app.'],
       'android' => const [
-        'Toca los tres puntos de Chrome › Configuración › Configuración de sitios › Notificaciones.',
+        'Toca los tres puntos de Chrome y entra a Configuración, luego a Configuración de sitios y luego a Notificaciones.',
         'Busca Pivot en la lista y elige "Permitir".',
         'Vuelve a Pivot y toca "Ya las activé".',
       ],
-      'ios' => const ['Abre Ajustes del iPhone › Notificaciones › Pivot.', 'Activa "Permitir notificaciones".', 'Vuelve a Pivot y toca "Ya las activé".'],
+      'ios' => const [
+        'Abre Ajustes del iPhone, entra a Notificaciones y luego a Pivot.',
+        'Activa "Permitir notificaciones".',
+        'Vuelve a Pivot y toca "Ya las activé".',
+      ],
       'safari' => const [
-        'En la barra de menú: Safari › Configuración › Sitios web › Notificaciones.',
+        'En la barra de menú abre Safari, luego Configuración, Sitios web y Notificaciones.',
         'Junto a Pivot elige "Permitir".',
         'Vuelve y toca "Ya las activé".',
       ],

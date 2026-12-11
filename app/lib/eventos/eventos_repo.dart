@@ -369,6 +369,22 @@ class EventosRepo extends ChangeNotifier {
   /// Lo que está en la cola se ve aplicado aunque el servidor no lo sepa aún.
   void _aplicarCola() {
     for (final ev in eventos) {
+      // Asistencia tomada sin señal (QA-022): se ve marcada aunque no haya subido.
+      for (final r in cola.pendientesCon('real|${ev.id}|')) {
+        final usuario = '${r['nombre'] ?? ''}';
+        if (usuario.isEmpty) continue;
+        final clave = usuario.trim().toUpperCase();
+        ev.asistentes.removeWhere((a) => a.persona.username.trim().toUpperCase() == clave);
+        final estado = EstadoReal.desde('${r['estado'] ?? ''}');
+        if (estado != null) {
+          ev.asistentes.add(
+            AsistenciaReal(
+              persona: Persona(username: usuario, nombreDerby: '${r['derby'] ?? ''}', fotoPerfil: '${r['foto'] ?? ''}'),
+              estado: estado,
+            ),
+          );
+        }
+      }
       final r = cola.pendiente('rsvp|${ev.id}');
       if (r != null) {
         final e = EstadoRsvp.values.where((x) => x.valor == r['estado']).firstOrNull;
@@ -663,6 +679,9 @@ class EventosRepo extends ChangeNotifier {
           'idEvento': ev.id,
           'nombre': persona.username,
           'estado': estado?.valor ?? 'Ninguno',
+          // Para mostrarla al volver sin señal (QA-022); el servidor no los lee.
+          'derby': persona.nombreDerby,
+          'foto': persona.fotoPerfil,
         }, clave: 'real|${ev.id}|$clave');
         return true;
       }
@@ -831,7 +850,15 @@ class EventosRepo extends ChangeNotifier {
     }
     if (primera != null) {
       _api
-          .get('pushEventoCreado', {'adminToken': token, 'tipo': tipoEvento, 'fecha': Fechas.iso(primera), 'hora': horaInicio, 'lugar': venue['lugar']})
+          .get('pushEventoCreado', {
+            'adminToken': token,
+            'tipo': tipoEvento,
+            'fecha': Fechas.iso(primera),
+            'hora': horaInicio,
+            'lugar': venue['lugar'],
+            // Con el id el aviso trae Asistiré y No asistiré y abre el evento (QA-013).
+            if (ultimoVenueId != null) 'idEvento': idEventoDe(ultimoVenueId!, primera),
+          })
           .catchError((_) => <String, dynamic>{});
     }
     _lugares = null;

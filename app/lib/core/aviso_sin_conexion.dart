@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../eventos/eventos_repo.dart';
 import 'tema.dart';
 import 'movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Franja sobre la barra de navegación cuando no hay señal o quedan cambios
@@ -15,10 +16,44 @@ class AvisoSinConexion extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return ListenableBuilder(
-      listenable: repo,
+      listenable: Listenable.merge([repo, repo.cola, repo.cola.api.usoGuardado]),
       builder: (context, _) {
         final n = repo.cola.pendientes;
-        final sin = repo.sinConexion || repo.cola.sinConexion;
+        // Lo que el servidor rechazó al subir queda a la vista hasta que se
+        // cierra (QA-019: antes se borraba sin avisar).
+        final rechazos = repo.cola.rechazos;
+        Widget? aviso;
+        if (rechazos.isNotEmpty && n == 0) {
+          final cuantos = rechazos.length;
+          aviso = Material(
+            key: const ValueKey('rechazos'),
+            color: p.suave,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
+              child: Row(
+                children: [
+                  Icon(Symbols.error_rounded, size: 18, color: p.sobreSuave),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      cuantos == 1
+                          ? 'Un cambio guardado sin conexión no se pudo subir: ${rechazos.first}'
+                          : '$cuantos cambios guardados sin conexión no se pudieron subir. El último: ${rechazos.last}',
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.sobreSuave),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: repo.cola.cerrarRechazos,
+                    child: Text('Entendido', style: TextStyle(color: p.sobreSuave)),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+        final sin = repo.sinConexion || repo.cola.sinConexion || repo.cola.api.usoGuardado.value;
         final texto = n > 0
             ? (sin ? 'Sin conexión · $n ${n == 1 ? 'cambio guardado' : 'cambios guardados'} en el teléfono' : 'Subiendo $n ${n == 1 ? 'cambio' : 'cambios'}…')
             : (sin ? 'Sin conexión · viendo lo último guardado' : null);
@@ -26,34 +61,36 @@ class AvisoSinConexion extends StatelessWidget {
           duration: Movimiento.medio,
           curve: Movimiento.curva,
           alignment: Alignment.bottomCenter,
-          child: texto == null
-              ? const SizedBox(width: double.infinity)
-              : Material(
-                  color: p.suave,
-                  child: InkWell(
-                    onTap: repo.cola.sincronizar,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      child: Row(
-                        children: [
-                          Icon(sin ? Symbols.cloud_off_rounded : Symbols.cloud_upload_rounded, size: 18, color: p.sobreSuave),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              texto,
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.sobreSuave),
-                            ),
+          child:
+              aviso ??
+              (texto == null
+                  ? const SizedBox(width: double.infinity)
+                  : Material(
+                      color: p.suave,
+                      child: InkWell(
+                        onTap: repo.cola.sincronizar,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          child: Row(
+                            children: [
+                              Icon(sin ? Symbols.cloud_off_rounded : Symbols.cloud_upload_rounded, size: 18, color: p.sobreSuave),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  texto,
+                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.sobreSuave),
+                                ),
+                              ),
+                              if (n > 0 && sin)
+                                Text(
+                                  'Reintentar',
+                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.sobreSuave),
+                                ),
+                            ],
                           ),
-                          if (n > 0 && sin)
-                            Text(
-                              'Reintentar',
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.sobreSuave),
-                            ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                ),
+                    )),
         );
       },
     );

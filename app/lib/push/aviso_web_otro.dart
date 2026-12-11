@@ -1,4 +1,4 @@
-void mostrarAvisoWeb(String titulo, String cuerpo) {}
+void mostrarAvisoWeb(String titulo, String cuerpo, {void Function()? alTocar}) {}
 
 String permisoAvisosWeb() => 'granted';
 Future<String> pedirPermisoAvisosWeb() async => 'granted';

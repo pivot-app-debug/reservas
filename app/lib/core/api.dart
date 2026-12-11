@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -22,8 +24,12 @@ class ApiConfig {
 }
 
 class ApiException implements Exception {
-  ApiException(this.message);
+  ApiException(this.message, {this.deRed = false});
   final String message;
+
+  /// El servidor no respondió como debía (502/503, HTML en vez de JSON): se
+  /// trata como falta de red y lo que esté en cola se reintenta (QA-021).
+  final bool deRed;
   @override
   String toString() => message;
 }
@@ -65,15 +71,26 @@ class Api {
   static bool _encolable(String action, Map<String, Object?> p) => switch (action) {
     'coachGuardar' => const {'evaluar', 'nota', 'plan', 'nivel'}.contains('${p['accion']}'),
     'coachPruebas' => '${p['accion']}' == 'marca',
-    'socialAnotarComida' || 'socialQuitarAporte' || 'socialParticipar' || 'socialAnotarTraer' || 'socialQuitarTraer' || 'socialMensaje' => true,
+    // socialDejaDeIr: lo del amigo secreto y la comida al dejar de ir a una fiesta sin señal (QA-025).
+    'socialAnotarComida' ||
+    'socialQuitarAporte' ||
+    'socialParticipar' ||
+    'socialAnotarTraer' ||
+    'socialQuitarTraer' ||
+    'socialMensaje' ||
+    'socialDejaDeIr' => true,
     _ => false,
   };
 
   /// La pone EventosRepo: deja una escritura en la cola sin conexión.
   Future<void> Function(String action, Map<String, Object?> params, String clave)? encolarSinRed;
 
-  /// Se mostraron datos guardados porque no había conexión.
-  bool usoGuardado = false;
+  /// Se mostraron datos guardados porque no había conexión (la franja de
+  /// abajo lo avisa, QA-024).
+  final usoGuardado = ValueNotifier<bool>(false);
+
+  /// Una copia guardada más vieja que esto ya no se muestra (QA-024).
+  static const _vidaGuardado = Duration(days: 14);
 
   String _claveGuardado(String action, Map<String, Object?> params) {
     final p = Map<String, Object?>.of(params)..removeWhere((k, v) => v == null || k == 'token' || k == 'adminToken');
@@ -91,22 +108,32 @@ class Api {
       if (guardar) {
         final raw = (await SharedPreferences.getInstance()).getString(_claveGuardado(action, params));
         if (raw != null) {
-          usoGuardado = true;
-          return Map<String, dynamic>.from(jsonDecode(raw) as Map);
+          final m = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+          final en = DateTime.tryParse('${m['_guardadoEn'] ?? ''}');
+          if (en != null && DateTime.now().difference(en) <= _vidaGuardado) {
+            usoGuardado.value = true;
+            return m..remove('_guardadoEn');
+          }
         }
       }
       rethrow;
     }
     final r = _decodificar(resp);
     if (guardar && r['exito'] != false) {
-      usoGuardado = false;
-      unawaited(SharedPreferences.getInstance().then((pr) => pr.setString(_claveGuardado(action, params), jsonEncode(r))).catchError((_) => false));
+      usoGuardado.value = false;
+      final copia = {...r, '_guardadoEn': DateTime.now().toIso8601String()};
+      unawaited(SharedPreferences.getInstance().then((pr) => pr.setString(_claveGuardado(action, params), jsonEncode(copia))).catchError((_) => false));
     }
     return r;
   }
 
   /// [sinCola]: la usa la propia cola al subir (para no volver a encolar).
   Future<Map<String, dynamic>> post(String action, [Map<String, Object?> params = const {}, bool sinCola = false]) async {
+    // Cada anotación de comida lleva su id: un reintento no la duplica (QA-023)
+    // y dos anotaciones iguales sin señal no se pisan en la cola (QA-026).
+    if (action == 'socialAnotarComida' && params['uid'] == null) {
+      params = {...params, 'uid': '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}'};
+    }
     final http.Response resp;
     try {
       resp = await _client
@@ -173,8 +200,9 @@ class Api {
     try {
       data = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
     } catch (_) {
-      throw ApiException('Respuesta inesperada del servidor (${resp.statusCode}).');
+      throw ApiException('Respuesta inesperada del servidor (${resp.statusCode}).', deRed: true);
     }
+    if (resp.statusCode >= 500 && data['error'] == null) throw ApiException('El servidor no respondió (${resp.statusCode}).', deRed: true);
     if (data['error'] is String && (data['error'] as String).isNotEmpty) {
       throw ApiException(data['error'] as String);
     }

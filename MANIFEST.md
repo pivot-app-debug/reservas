@@ -7,6 +7,15 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Arreglos del QA de DeepSeek, bloques 1, 9 y 10 (2026-12-11)
+
+- Cola sin conexión (`core/cola_offline.dart`): lo que el servidor rechaza queda en `rechazos` (guardado) y `AvisoSinConexion` lo muestra con «Entendido» (QA-019). Cada acción guarda el token de quien la hizo: si entró otra cuenta se descarta (QA-020). `ApiException.deRed` marca 5xx y respuestas que no son JSON como falta de red, así se reintentan (QA-021). `pendientesCon(prefijo)` deja ver la asistencia tomada sin señal al recargar (`EventosRepo._aplicarCola`, claves `real|evento|persona`, QA-022).
+- `api.dart`: `socialAnotarComida` lleva `uid` (columna nueva `social_comida_aportes.uid`, índice único parcial); el servidor no duplica un reintento y dos anotaciones iguales no se pisan en la cola (QA-023, QA-026). `socialDejaDeIr` es encolable (QA-025). Las lecturas guardadas llevan `_guardadoEn`, duran 14 días y `usoGuardado` es un `ValueNotifier` que la franja de abajo escucha (QA-024).
+- Avisos: `PANTALLA_POR_TIPO` suma descanso, saludo de fin de año y reglamento; la app ya no abre un evento vacío si el aviso no trae evento ni pantalla (QA-012). `pushEventoCreado` recibe `idEvento` (`EventosRepo.idEventoDe`, QA-013). Respuestas de estado, lesión, cambio de equipo y equipo técnico abren Equipo o Entreno (QA-014). En la web con la pestaña abierta el aviso abre su pantalla al tocarlo (`mostrarAvisoWeb(alTocar:)`, QA-015). El aviso de cambio de asistencia al equipo no va a quien ya recibió el de Pivots (QA-016). Pocas personas y pedido de equipo técnico usan `avisos_admin` (antes tipos fuera del catálogo que `sendPush` descartaba, QA-011).
+- Textos sin flechas en app y servidor (QA-002, QA-017); «Pivots» en el catálogo de avisos (QA-018).
+- Entrar: si la persona tiene contraseña y escribe su PIN vigente, también entra (QA-004). Un enlace de invitación (equipo o Personal de liga) que no existe ya no crea la cuenta: avisa (QA-005). `equipo_tier_modo_check` acepta `fijo` (QA-001).
+- Crear liga: premios ajustados a lo que la liga usa (QA-006), el paso de medios se salta si no cobra ni vende clases (QA-007), lápiz de Entrenamientos quitado del resumen (QA-003), textos (QA-009, QA-010).
+
 ## Estilo expresivo, tanda 2a: controles flotantes (2026-12-11)
 
 - `core/flotante.dart`: `PillFlotante`, `IconoFlotante`, `VeloArriba`. `core/grupo_conectado.dart`: `GrupoConectado<T>` reemplaza a todos los `SegmentedButton` (25 archivos; mismos parámetros: segments, selected, onSelectionChanged, emptySelectionAllowed, showSelectedIcon, style solo por densidad).

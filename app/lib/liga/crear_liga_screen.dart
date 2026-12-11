@@ -23,7 +23,9 @@ import 'crear_liga_widgets.dart';
 import 'perfil_liga.dart';
 import '../core/asistente.dart' show EncabezadoPasos;
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../core/grupo_conectado.dart';
 
 /// Asistente para crear una liga (Victor, 2026-11-17; rehecho 2026-12-03):
@@ -101,21 +103,28 @@ class _Premio {
   int porcentaje = 10;
   final monto = TextEditingController();
 
-  bool get alguno => puntos || claseGratis || saldo || mensualidad || descuento;
+  /// Lo que la liga usa (QA-006): sin puntos no hay puntos extra y sin pago
+  /// mensual no hay mensualidad gratis, aunque se hayan marcado antes.
+  bool usaPuntos = true;
+  bool usaMensual = true;
+  bool get _puntos => puntos && usaPuntos;
+  bool get _mensualidad => mensualidad && usaMensual;
+
+  bool get alguno => _puntos || claseGratis || saldo || _mensualidad || descuento;
 
   Map<String, Object?> json() => {
-    'puntos': puntos ? cuantosPuntos : 0,
+    'puntos': _puntos ? cuantosPuntos : 0,
     'claseGratis': claseGratis,
     'saldo': saldo ? (_numero(monto.text) ?? 0) : 0,
-    'mensualidadGratis': mensualidad,
+    'mensualidadGratis': _mensualidad,
     'descuentoPct': descuento ? porcentaje : 0,
   };
 
   String texto(String simbolo) {
     final l = [
-      if (mensualidad) 'la mensualidad siguiente gratis',
+      if (_mensualidad) 'la mensualidad siguiente gratis',
       if (descuento) '$porcentaje % de descuento en su próximo pago',
-      if (puntos) cuantosPuntos == 1 ? '1 punto extra' : '$cuantosPuntos puntos extra',
+      if (_puntos) cuantosPuntos == 1 ? '1 punto extra' : '$cuantosPuntos puntos extra',
       if (claseGratis) 'una clase gratis',
       if (saldo) '$simbolo ${monto.text.trim()} de saldo a favor',
     ];
@@ -256,7 +265,17 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   String get _monedaCodigo => monedaCodigoDe(_pais);
   String get _monedaSimbolo => monedaInfo(_monedaCodigo).$2;
 
-  List<_Paso> get _pasos => [_Paso.cuenta, _Paso.basico, _Paso.modo, if (_avanzado) ..._pasosAvanzados, _Paso.resumen, _Paso.perfil];
+  // Sin pago mensual ni clases pagas no se pregunta cómo les pagan (QA-007).
+  List<_Paso> get _pasos => [
+    _Paso.cuenta,
+    _Paso.basico,
+    _Paso.modo,
+    if (_avanzado)
+      for (final p in _pasosAvanzados)
+        if (p != _Paso.medios || _cobra != false || _vendeClase != false) p,
+    _Paso.resumen,
+    _Paso.perfil,
+  ];
 
   /// Roles de la liga, como los guarda el servidor.
   List<String> get _roles => _avanzado
@@ -636,6 +655,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     final nuevxs = equipos.any((e) => e.id == _nuevxsId) ? _nuevxsId : equipos.firstOrNull?.id;
     final cobra = _cobra == true && _validar(_Paso.cuota) == null;
     final vende = _vendeClase == true && _validar(_Paso.clase) == null;
+    _ajustarPremios();
     final premiosOk = _validar(_Paso.premios) == null;
     return {
       'nombre': _nombre.text.trim(),
@@ -1092,7 +1112,8 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         decoration: const InputDecoration(labelText: 'Ciudad'),
       ),
       const SizedBox(height: 16),
-      BannerAyuda(clave: 'ayuda_crear_liga_paso1', 
+      BannerAyuda(
+        clave: 'ayuda_crear_liga_paso1',
         key: ValueKey('moneda-$_pais'),
         titulo: 'Moneda $_monedaCodigo · Hora de ${etiquetaZona(_zona)}',
         texto: 'Se eligen solas según el país de tu liga.',
@@ -1132,13 +1153,12 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       icono: Symbols.tune_rounded,
       titulo: 'Paso a paso',
       texto: 'Haz que Pivot se ajuste a tu liga hasta el último detalle.',
-      pasos: '9 preguntas cortas, más el resumen y tu perfil',
+      pasos: '8 preguntas cortas, más el resumen y tu perfil',
       queSeCrea: [
         (Symbols.groups_rounded, 'Equipos y a cuál entra la gente nueva.'),
         (Symbols.payments_rounded, 'Pago mensual, vencimiento y recargo.'),
         (Symbols.confirmation_number_rounded, 'Clases sueltas.'),
         (Symbols.account_balance_rounded, 'Formas de pago.'),
-        (Symbols.event_repeat_rounded, 'Horarios de entrenamiento.'),
         (Symbols.star_outline_rounded, 'Puntos por asistencia y cambios de equipo.'),
         (Symbols.badge_rounded, 'Roles de jugadores y del personal de liga.'),
         (Symbols.tune_rounded, 'Equipo técnico, cuentas de la liga y pago mensual del personal.'),
@@ -1259,14 +1279,15 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     ];
   }
 
+  // La pregunta sigue a lo que se respondió del pago mensual (QA-007).
   List<Widget> _pasoClase() => [
     _titulo('Clases sueltas'),
-    const PreguntaPaso('¿Se puede pagar por clase sin el pago mensual?'),
+    PreguntaPaso(_cobra == true ? '¿Se puede pagar por clase sin el pago mensual?' : '¿Se cobra cada clase?'),
     ..._siNo(
       _vendeClase,
       (v) => _vendeClase = v,
-      si: (Symbols.confirmation_number_rounded, 'Sí, se puede pagar por clase', null),
-      no: (Symbols.block_rounded, 'No, solo con el pago mensual', null),
+      si: (Symbols.confirmation_number_rounded, _cobra == true ? 'Sí, se puede pagar por clase' : 'Sí, se paga cada clase', null),
+      no: (Symbols.block_rounded, _cobra == true ? 'No, solo con el pago mensual' : 'No, las clases son gratis', null),
     ),
     _abrir(_vendeClase == true, [const SizedBox(height: 6), _montoCampo(_precioClase, 'Precio por clase')]),
   ];
@@ -1321,7 +1342,8 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
 
   List<Widget> _pasoEntrenamientos() => [
     _titulo('Entrenamientos', 'Se repiten solos en el calendario, todas las semanas.'),
-    const BannerAyuda(clave: 'ayuda_crear_liga_paso2', 
+    const BannerAyuda(
+      clave: 'ayuda_crear_liga_paso2',
       titulo: '¿Cómo se arman?',
       texto: 'Con el mismo asistente del calendario, apenas se cree tu liga.',
       pasos: [
@@ -1410,6 +1432,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
 
   /// Qué se recibe por un premio (puntos, clase gratis, saldo a favor…).
   Widget _editorPremio(_Premio x, {bool conMensualidad = false}) {
+    _ajustarPremios();
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
       child: Column(
@@ -1419,10 +1442,10 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              FilterChip(label: const Text('Puntos extra'), selected: x.puntos, onSelected: (v) => setState(() => x.puntos = v)),
+              if (x.usaPuntos) FilterChip(label: const Text('Puntos extra'), selected: x.puntos, onSelected: (v) => setState(() => x.puntos = v)),
               FilterChip(label: const Text('Clase gratis'), selected: x.claseGratis, onSelected: (v) => setState(() => x.claseGratis = v)),
               FilterChip(label: const Text('Saldo a favor'), selected: x.saldo, onSelected: (v) => setState(() => x.saldo = v)),
-              if (conMensualidad)
+              if (conMensualidad && x.usaMensual)
                 FilterChip(label: const Text('Mensualidad gratis'), selected: x.mensualidad, onSelected: (v) => setState(() => x.mensualidad = v)),
               FilterChip(label: const Text('Descuento en %'), selected: x.descuento, onSelected: (v) => setState(() => x.descuento = v)),
             ],
@@ -1438,7 +1461,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
               alCambiar: (v) => setState(() => x.porcentaje = v),
             ),
           ]),
-          _abrir(x.puntos, [
+          _abrir(x.puntos && x.usaPuntos, [
             const SizedBox(height: 4),
             Contador(etiqueta: 'Puntos extra', valor: x.cuantosPuntos, min: 1, max: 10, alCambiar: (v) => setState(() => x.cuantosPuntos = v)),
           ]),
@@ -1509,7 +1532,21 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   /// Cambiar algo del resumen; si es del paso a paso, se pasa a ese camino.
   void _editar(_Paso p) {
     if (_pasosAvanzados.contains(p) && !_avanzado) setState(() => _avanzado = true);
+    // Un paso que ya no existe no se abre (QA-003: el índice daba -1).
+    if (!_pasos.contains(p)) return;
     _ir(p);
+  }
+
+  /// Los premios siguen lo que se respondió en Asistencia y Pago mensual
+  /// (QA-006). Sin puntos, un premio que solo tenía puntos pasa a clase gratis.
+  void _ajustarPremios() {
+    final puntos = !(_avanzado && _usaPuntos == false);
+    final mensual = _cobra == true;
+    for (final x in [_premioPago, _premioMes, _premioRacha, _premioTareas]) {
+      x.usaPuntos = puntos;
+      x.usaMensual = mensual;
+      if (!puntos && x.puntos && !x.alguno) x.claseGratis = true;
+    }
   }
 
   String get _textoEquipos {
@@ -1541,6 +1578,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   }
 
   String get _textoPremios {
+    _ajustarPremios();
     if (!_avanzado || _validar(_Paso.premios) != null) return 'Apagados. Se activan en Ajustes de la liga, en Recompensas.';
     final l = [
       if (_premioPagoActivo && _cobra == true) 'Pagar a tiempo: ${_premioPago.texto(_monedaSimbolo)}',
@@ -1574,13 +1612,8 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         valor: medios.isEmpty ? 'Ninguna por ahora. Se agregan en Ajustes de la liga, en Pagos.' : medios.map((m) => '${m['nombre']}').join(', '),
         alEditar: () => _editar(_Paso.medios),
       ),
-      FilaResumen(
-        titulo: 'Entrenamientos',
-        valor: _avanzado && _armarEntrenamientos == true
-            ? 'Se arman con el asistente apenas se cree la liga.'
-            : 'Ninguno por ahora. Se crean en el calendario.',
-        alEditar: () => _editar(_Paso.entrenamientos),
-      ),
+      // Entrenamientos ya no es un paso: se ofrecen al terminar (QA-003, sin lápiz).
+      const FilaResumen(titulo: 'Entrenamientos', valor: 'Al terminar te ofrecemos armarlos; también se crean en el calendario.'),
       FilaResumen(titulo: 'Puntos por asistencia', valor: _textoPuntos, alEditar: () => _editar(_Paso.asistencia)),
       FilaResumen(
         titulo: 'Cambios de equipo',
@@ -1613,7 +1646,8 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     final p = context.pivot;
     return [
       _titulo('Tu perfil'),
-      const BannerAyuda(clave: 'ayuda_crear_liga_resumen', 
+      const BannerAyuda(
+        clave: 'ayuda_crear_liga_resumen',
         titulo: 'Al crear tu cuenta serás Pivot de tu liga',
         texto: 'Pivot es quien organiza la liga en la app, con todos los permisos.',
         pasos: [
@@ -1831,7 +1865,7 @@ class _BienvenidaPivotState extends State<_BienvenidaPivot> {
       (
         Symbols.qr_code_2_rounded,
         'Invita a tu gente',
-        'En Liga, en Equipos, con "Gestionar" en cada equipo, tienes el enlace y el código QR de inscripción de cada equipo para compartirlo.',
+        'En Liga, toca el nombre del equipo arriba y después la tuerca de cada equipo: ahí está su enlace de inscripción para compartirlo o copiarlo.',
       ),
       (
         Symbols.group_add_rounded,

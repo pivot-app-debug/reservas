@@ -803,7 +803,7 @@ async function _avisarRetiroPin(): Promise<void> {
   await sendPush({
     tipo: 'avisos_admin', include_external_user_ids: usuarios,
     headings: { es: dias === 1 ? 'Mañana el PIN deja de funcionar' : `Crea tu contraseña: el PIN deja de funcionar en ${dias} días` },
-    contents: { es: 'Entra a Mi perfil › Cuenta y acceso › Crear contraseña. Toma un minuto.' }, url: APP_URL + '/?tab=ajustes',
+    contents: { es: 'Entra a Mi perfil, en Cuenta y acceso, y toca Crear contraseña. Toma un minuto.' }, url: APP_URL + '/?tab=ajustes',
   }).catch(() => {});
 }
 
@@ -823,7 +823,10 @@ async function validarPin(params: Record<string, any>): Promise<Record<string, a
   // Contraseña (app Android, 2026-11-08): mismo límite de intentos que el PIN.
   const password = String(params.password ?? '');
   if (password && row.password_hash) {
-    if (!(await _verificarPassword(password, row.password_hash))) {
+    // El campo dice «Contraseña o PIN» (QA-004): si no es la contraseña pero
+    // es el PIN vigente, también entra.
+    const pinVigente = !!pinHash && !!row.pin_hash && row.pin_hash === pinHash && !row.pin_needs_reset && _hoyEcuadorISO() < PIN_RETIRO;
+    if (!pinVigente && !(await _verificarPassword(password, row.password_hash))) {
       const bloqueado = await _registrarIntentoFallido(nombre, attemptCount);
       return bloqueado ? { valido: false, bloqueado: true } : { valido: false };
     }
@@ -1799,7 +1802,7 @@ async function adminCambiosEquipo(params: Record<string, any>): Promise<Record<s
       await _aplicarCambioEquipo(f, 'aprobado', email);
       await sendPush({
         tipo: 'solicitud_resuelta', include_external_user_ids: [f.username],
-        headings: { es: `Ahora estás en ${f.a}` }, contents: { es: `Pasaste de ${f.de ?? 'tu equipo'} a ${f.a}. Mira tus estadísticas para saber por qué.` }, url: APP_URL,
+        headings: { es: `Ahora estás en ${f.a}` }, contents: { es: `Pasaste de ${f.de ?? 'tu equipo'} a ${f.a}. Mira tus estadísticas para saber por qué.` }, url: APP_URL, pantalla: 'equipo',
       }).catch(() => {});
     } else if (accion === 'rechazar') {
       await supabase.from('cambios_equipo').update({ estado: 'rechazado', resuelto_por: email, resuelto_en: new Date().toISOString() }).eq('id', f.id);
@@ -2204,6 +2207,8 @@ async function inscribirPersona(params: Record<string, any>): Promise<Record<str
   let avisoEquipo = '';
   if (codigoEquipo) {
     const { data: t } = await supabase.from('config_tiers').select('nombre, requisitos').eq('codigo_invitacion', codigoEquipo).maybeSingle();
+    // Un código que no existe no crea la cuenta a ciegas (QA-005).
+    if (!t) return { exito: false, error: 'Este enlace de invitación no es válido o ya no existe. Pídele a tu liga uno nuevo.' };
     if (t) {
       // Lo que pide propio, con las listas de la liga (Victor, 2026-11-17).
       const listasE = await _listasEntrenar();
@@ -2241,6 +2246,7 @@ async function inscribirPersona(params: Record<string, any>): Promise<Record<str
   const codigoPersonal = String(params.personal ?? '').trim();
   if (codigoPersonal) {
     const { data: c } = await supabase.from('config_app').select('value').eq('key', 'codigo_personal_liga').maybeSingle();
+    if (!c?.value || c.value !== codigoPersonal) return { exito: false, error: 'Este enlace de Personal de liga no es válido o ya no existe. Pídele a tu liga uno nuevo.' };
     if (c?.value && c.value === codigoPersonal) {
       Object.assign(row, _camposPersonalLiga(true, (await _reglasLiga()).personalPagaCuota === true), { cupon_disponible: false });
       const f = FUNCIONES_PERSONAL.find((x) => x === String(params.funcion ?? ''));
@@ -2560,7 +2566,8 @@ async function cronSugerirCancelar(): Promise<Record<string, any>> {
     const users = pivots.map((p: any) => String(p.username)).filter(Boolean);
     if (!users.length) continue;
     await sendPush({
-      tipo: 'sugerir_cancelar',
+      // Tipo del catálogo (QA-011: 'sugerir_cancelar' no existía y el aviso se perdía).
+      tipo: 'avisos_admin',
       include_external_user_ids: users,
       headings: { es: 'Pocas personas para hoy' },
       contents: { es: `${ev.tipo_evento} de hoy a las ${hora}: ${count ?? 0} ${count === 1 ? 'persona anotada' : 'personas anotadas'}. ¿Se cancela?` },
@@ -4281,7 +4288,7 @@ async function _avisarPrestamosLargos(): Promise<void> {
     const cada = Math.max(1, Number(p.recordar_cada_dias) || 7) * 86400000;
     const ultimo = new Date(p.aviso_7d_en ?? p.desde).getTime();
     if (Date.now() - ultimo >= cada) {
-      await avisar(p, `¿Aún tienes ${que}? Respóndelo en Liga → Inventario.`, `¿${quien} aún tiene ${que}? Revísalo en Liga → Inventario.`);
+      await avisar(p, `¿Aún tienes ${que}? Respóndelo en Liga, en Inventario.`, `¿${quien} aún tiene ${que}? Revísalo en Liga, en Inventario.`);
       await supabase.from('inventario_prestamos').update({ aviso_7d_en: ahora, aviso_persona_en: ahora }).eq('id', p.id);
     }
   }
@@ -6951,7 +6958,7 @@ async function _cronReglamento(): Promise<void> {
         await sendPush({
           tipo: 'reglamento', broadcastEquipo: true, pantalla: 'reglamento',
           headings: { es: '📏 Cambió el reglamento de WFTDA' },
-          contents: { es: `${v.total} ${v.total === 1 ? 'cambio' : 'cambios'}${reglas ? ` (${reglas} en las reglas)` : ''}. Mira qué cambió en Progreso › Reglamento.` },
+          contents: { es: `${v.total} ${v.total === 1 ? 'cambio' : 'cambios'}${reglas ? ` (${reglas} en las reglas)` : ''}. Mira qué cambió en Progreso, en Reglamento.` },
         });
       }
     }
@@ -7241,7 +7248,7 @@ async function pedirCoach(params: Record<string, any>): Promise<Record<string, a
   await supabase.from('coaches').upsert({ username: yo, estado: 'pendiente', mensaje: String(params.mensaje ?? '').trim().slice(0, 300) || null, pedido_en: new Date().toISOString(), resuelto_por: null, resuelto_en: null });
   const admins = await _adminDestinatariosPush(undefined, 'equipo');
   if (admins.length) {
-    await sendPush({ tipo: 'nueva_solicitud', include_external_user_ids: admins, headings: { es: 'Pedido para sumarse al equipo técnico' }, contents: { es: `${yo} pidió sumarse al equipo técnico. Revísalo en Notificaciones.` }, url: APP_URL + '/' }).catch(() => {});
+    await sendPush({ tipo: 'avisos_admin', include_external_user_ids: admins, headings: { es: 'Pedido para sumarse al equipo técnico' }, contents: { es: `${yo} pidió sumarse al equipo técnico. Revísalo en Notificaciones.` }, url: APP_URL + '/' }).catch(() => {});
   }
   return { exito: true, estado: 'pendiente' };
 }
@@ -7558,7 +7565,7 @@ async function adminCoaches(params: Record<string, any>): Promise<Record<string,
     const { data: f } = await supabase.from('equipo').select('roles').eq('username', username).maybeSingle();
     const rs = Array.isArray(f?.roles) ? f!.roles : [];
     if (!rs.includes(ROL_COACH)) await supabase.from('equipo').update({ roles: [...rs, ROL_COACH] }).eq('username', username);
-    await sendPush({ tipo: 'solicitud_resuelta', include_external_user_ids: [username], headings: { es: '¡Ya estás en el equipo técnico!' }, contents: { es: 'Tienes la sección Entreno en la barra de abajo para seguir el progreso de la gente que entrenas.' }, url: APP_URL + '/' }).catch(() => {});
+    await sendPush({ tipo: 'solicitud_resuelta', include_external_user_ids: [username], headings: { es: '¡Ya estás en el equipo técnico!' }, contents: { es: 'Tienes la sección Entreno en la barra de abajo para seguir el progreso de la gente que entrenas.' }, url: APP_URL + '/', pantalla: 'entrenamiento' }).catch(() => {});
   } else if (accion === 'equipos') {
     await supabase.from('coaches').update({ equipos }).eq('username', username);
   } else if (accion === 'rechazar' || accion === 'quitar') {
@@ -7566,7 +7573,7 @@ async function adminCoaches(params: Record<string, any>): Promise<Record<string,
     const { data: f } = await supabase.from('equipo').select('roles').eq('username', username).maybeSingle();
     if (Array.isArray(f?.roles) && f!.roles.includes(ROL_COACH)) await supabase.from('equipo').update({ roles: f!.roles.filter((r: string) => r !== ROL_COACH) }).eq('username', username);
     if (accion === 'rechazar') {
-      await sendPush({ tipo: 'solicitud_resuelta', include_external_user_ids: [username], headings: { es: 'Pedido para sumarse al equipo técnico' }, contents: { es: 'Esta vez un Pivot no lo aprobó. Puedes hablarlo con el equipo.' }, url: APP_URL + '/' }).catch(() => {});
+      await sendPush({ tipo: 'solicitud_resuelta', include_external_user_ids: [username], headings: { es: 'Pedido para sumarse al equipo técnico' }, contents: { es: 'Esta vez un Pivot no lo aprobó. Puedes hablarlo con el equipo.' }, url: APP_URL + '/', pantalla: 'equipo' }).catch(() => {});
     }
   }
   const { data } = await supabase.from('coaches').select('*').neq('estado', 'rechazado').order('pedido_en');
@@ -12160,7 +12167,7 @@ async function adminAprobarLesion(params: Record<string, any>): Promise<Record<s
   await _notificarCambioEstadoMiembro(nombre, fila.estado_miembro, estado);
   await sendPush({
     tipo: 'solicitud_resuelta', include_external_user_ids: [nombre],
-    headings: { es: 'Pedido aprobado' }, contents: { es: `Ya estás como ${estado}. Si vienes a entrenar, vuelves a Activx.` }, url: APP_URL + '/',
+    headings: { es: 'Pedido aprobado' }, contents: { es: `Ya estás como ${estado}. Si vienes a entrenar, vuelves a Activx.` }, url: APP_URL + '/', pantalla: 'equipo',
   }).catch(() => {});
   return { exito: true };
 }
@@ -12174,7 +12181,7 @@ async function adminRechazarLesion(params: Record<string, any>): Promise<Record<
   if (error) return { exito: false, error: error.message };
   await sendPush({
     tipo: 'solicitud_resuelta', include_external_user_ids: [nombre],
-    headings: { es: 'Pedido no aprobado' }, contents: { es: 'Un Pivot no aprobó tu cambio de estado. Si tienes dudas, escríbele.' }, url: APP_URL + '/',
+    headings: { es: 'Pedido no aprobado' }, contents: { es: 'Un Pivot no aprobó tu cambio de estado. Si tienes dudas, escríbele.' }, url: APP_URL + '/', pantalla: 'equipo',
   }).catch(() => {});
   return { exito: true };
 }
@@ -12667,7 +12674,7 @@ async function adminCursos(params: Record<string, any>): Promise<Record<string, 
           await sendPush({
             tipo: 'curso_nuevo', include_external_user_ids: destino,
             headings: { es: pTipo === 'personas' ? `Te invitaron a ${nombre}` : `Nuevo ${fila.tipo === 'clinica' ? 'clínica' : 'curso'}: ${nombre}` },
-            contents: { es: 'Míralo en Calendario → Cursos y, si quieres, inscríbete.' }, url: APP_URL + '/?curso=' + r.data.id,
+            contents: { es: 'Míralo en Calendario, en Cursos, y si quieres inscríbete.' }, url: APP_URL + '/?curso=' + r.data.id,
           });
         }
       } catch (e) { console.error('[cursos] aviso:', e); }
@@ -14252,12 +14259,12 @@ const CATALOGO_NOTIFICACIONES: CatalogoNotifEntry[] = [
             { clave: 'curso_nuevo', nombre: 'Cursos nuevos', descripcion: 'Cuando se abre un curso o una clínica que puedes tomar.', categoria: 'Entrenamientos' },
       { clave: 'tarea_nueva', nombre: 'Tareas nuevas', descripcion: 'Cuando se publica una tarea que puedes tomar.', categoria: 'Tareas' },
   { clave: 'tarea_vence', nombre: 'Tareas por vencer', descripcion: 'Un día antes de que venza una tarea que tomaste.', categoria: 'Tareas' },
-  { clave: 'tarea_revisada', nombre: 'Revisión de tus tareas', descripcion: 'Cuando admins aprueban o devuelven una tarea que enviaste.', categoria: 'Tareas' },
+  { clave: 'tarea_revisada', nombre: 'Revisión de tus tareas', descripcion: 'Cuando un Pivot aprueba o devuelve una tarea que enviaste.', categoria: 'Tareas' },
     { clave: 'aviso_pivots', nombre: 'Avisos de los Pivots', descripcion: 'Mensajes que los Pivots envían al equipo.', categoria: 'Equipo' },
   { clave: 'social', nombre: 'Sociales y fiestas', descripcion: 'Amigo secreto listo, lo que te falta completar, tu evento aprobado o con cambios y mensajes para ti.', categoria: 'Equipo' },
   { clave: 'reglamento', nombre: 'Cambios del reglamento', descripcion: 'Cuando WFTDA publica una versión nueva de las reglas de roller derby y cambia algo.', categoria: 'Equipo' },
   { clave: 'saludo_fin_anio', nombre: 'Saludos de fin de año', descripcion: 'Feliz Navidad en el último entrenamiento antes del 25 y las gracias al terminar el año.', categoria: 'Equipo', fijo: true },
-  { clave: 'avisos_admin', nombre: 'Avisos para admins', descripcion: 'Resumen antes del entrenamiento, bajas de última hora, solicitudes pendientes y cambios de reservas.', categoria: 'Administración', soloAdmin: true },
+  { clave: 'avisos_admin', nombre: 'Avisos para Pivots', descripcion: 'Resumen antes del entrenamiento, bajas de última hora, solicitudes pendientes y cambios de reservas.', categoria: 'Administración', soloAdmin: true },
 ];
 const CATALOGO_CLAVES = new Set(CATALOGO_NOTIFICACIONES.map((c) => c.clave));
 const CLAVES_FIJAS = new Set(CATALOGO_NOTIFICACIONES.filter((c) => c.fijo).map((c) => c.clave));
@@ -14759,6 +14766,8 @@ const PANTALLA_POR_TIPO: Record<string, string> = {
   aviso_entrenador: 'entrenamiento', novedades_progreso: 'progreso', logro_nivel: 'progreso', coach_por_evaluar: 'entrenamiento', coach_pedido_plan: 'entrenamiento',
   avisos_admin: 'novedades', aviso_pivots: 'novedades', cumpleanos: 'novedades', cumpleanos_propio: 'novedades', aniversario: 'novedades', social: 'novedades',
   integrante_nuevo: 'equipo', cambio_estado_miembro: 'equipo', cambio_categoria: 'equipo',
+  // QA-012: estos llegaban sin destino.
+  descanso_programado: 'novedades', saludo_fin_anio: 'novedades', reglamento: 'reglamento',
 };
 
 function _esActivx(row: { estado_miembro?: string | null } | null | undefined): boolean {
@@ -15354,9 +15363,10 @@ async function _notificarCambioAsistenciaCore(username: string, idEventoRaw: unk
     texto = `${nombre} cambió su asistencia del ${evento} a ${estadoNuevo}.`;
   }
   const url = _urlEvento(idEvento);
+  const pivotsAviso: string[] = await _adminDestinatariosPush(quien?.email, 'asistencia', 'cambios');
   await sendPush({
     tipo: 'avisos_admin',
-    include_external_user_ids: await _adminDestinatariosPush(quien?.email, 'asistencia', 'cambios'),
+    include_external_user_ids: pivotsAviso,
     headings: { es: estadoAnterior ? 'Cambio de asistencia' : 'Nueva asistencia' },
     contents: { es: texto },
     url,
@@ -15368,7 +15378,8 @@ async function _notificarCambioAsistenciaCore(username: string, idEventoRaw: unk
     const { data: miembros } = await supabase.from('equipo').select('username').is('eliminado_en', null);
     const destinatarios = (miembros ?? [])
       .map((m: any) => m.username)
-      .filter((u: string) => u && u !== username);
+      // Quien ya recibió el aviso de Pivots no recibe otro igual (QA-016).
+      .filter((u: string) => u && u !== username && !pivotsAviso.includes(u));
     if (destinatarios.length > 0) {
       await sendPush({
         tipo: 'cambios_asistencia',
@@ -15533,17 +15544,17 @@ async function pushEventoEditado(params: Record<string, any>): Promise<Record<st
   if (params.antesLugar !== undefined) {
     const antes = String(params.antesLugar || '');
     const despues = String(ev.donde || '');
-    if (antes !== despues) diffs.push(`Cambió el lugar: ${antes || SIN_DEFINIR} → ${despues || SIN_DEFINIR}`);
+    if (antes !== despues) diffs.push(`Cambió el lugar: ahora es ${despues || SIN_DEFINIR} (antes ${antes || SIN_DEFINIR})`);
   }
   if (params.antesHoraInicio !== undefined) {
     const antes = String(params.antesHoraInicio || '');
     const despues = ev.inicia ? String(ev.inicia).substring(0, 5) : '';
-    if (antes !== despues) diffs.push(`Cambió la hora de inicio: ${antes ? _horaEs(antes) : SIN_DEFINIR} → ${despues ? _horaEs(despues) : SIN_DEFINIR}`);
+    if (antes !== despues) diffs.push(`Cambió la hora de inicio: ahora es ${despues ? _horaEs(despues) : SIN_DEFINIR} (antes ${antes ? _horaEs(antes) : SIN_DEFINIR})`);
   }
   if (params.antesHoraFin !== undefined) {
     const antes = String(params.antesHoraFin || '');
     const despues = ev.termina ? String(ev.termina).substring(0, 5) : '';
-    if (antes !== despues) diffs.push(`Cambió la hora de fin: ${antes ? _horaEs(antes) : SIN_DEFINIR} → ${despues ? _horaEs(despues) : SIN_DEFINIR}`);
+    if (antes !== despues) diffs.push(`Cambió la hora de fin: ahora es ${despues ? _horaEs(despues) : SIN_DEFINIR} (antes ${antes ? _horaEs(antes) : SIN_DEFINIR})`);
   }
   if (!diffs.length) return { exito: true, omitido: true };
 
@@ -16726,7 +16737,7 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
     if (areaAccion && params.adminToken) {
       const em = await _validarAdminToken(String(params.adminToken));
       if (em && !(await _areasDe(em)).includes(areaAccion)) {
-        return json({ exito: false, error: 'No tienes permiso para esta área. Otro Pivot te la puede dar en Mi Liga → Pivots y permisos.' });
+        return json({ exito: false, error: 'No tienes permiso para esta área. Otro Pivot te la puede dar en Ajustes de la liga, en Pivots y permisos.' });
       }
     }
 

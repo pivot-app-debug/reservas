@@ -307,7 +307,7 @@ class Sesion extends ChangeNotifier {
     final res = await api.post('validarPin', {'nombre': usuario, 'pinHash': hash, 'password': clave});
     if (res['bloqueado'] == true) throw LoginFallido('Demasiados intentos. Espera 15 minutos e inténtalo de nuevo.');
     if (res['pinRetirado'] == true) {
-      throw LoginFallido('El PIN ya no sirve para entrar. Entra con Google o con un código por correo y crea tu contraseña en Mi perfil › Cuenta y acceso.');
+      throw LoginFallido('El PIN ya no sirve para entrar. Entra con Google o con un código por correo y crea tu contraseña en Mi perfil, en Cuenta y acceso.');
     }
     if (res['pinNeedsReset'] == true) throw LoginFallido('Tu PIN fue reiniciado. Entra con Google para configurar uno nuevo.');
     if (res['valido'] != true) throw LoginFallido('Contraseña o PIN incorrecto.');

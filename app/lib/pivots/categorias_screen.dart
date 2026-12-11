@@ -47,6 +47,7 @@ import 'vencimiento_screen.dart' show VencimientoScreen;
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
 import '../reservas/reservas_repo.dart' show ReservasRepo, TipoReserva;
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Persona con clases y puntos por mes calendario (`adminDatosCategorias`):
@@ -1305,15 +1306,15 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     if (yoPersona != null && yoPersona.cursosAprobados.contains(cursoId)) {
       return 'Ya aprobaste $cursoNombre, así que cumples este requisito para $_nombre.';
     }
-    return 'Aún no tienes aprobado $cursoNombre. Cuando se abra una edición, puedes inscribirte desde Calendario › Cursos.';
+    return 'Aún no tienes aprobado $cursoNombre. Cuando se abra una edición, puedes inscribirte desde Calendario, en Cursos.';
   }
 
   String _tuCasoPrestamo() {
     final d = s.datos;
     if (tieneEquipoPropio(d)) {
-      return 'Usas equipamiento propio: si se te rompe algo o le das mantenimiento, puedes solicitar equipamiento de emergencia desde Mi perfil › Equipamiento.';
+      return 'Usas equipamiento propio: si se te rompe algo o le das mantenimiento, puedes solicitar equipamiento de emergencia desde Mi perfil, en Equipamiento.';
     }
-    return 'Usas equipamiento de la liga para entrenar: puedes revisar o cambiar tu talla en Mi perfil › Equipamiento.';
+    return 'Usas equipamiento de la liga para entrenar: puedes revisar o cambiar tu talla en Mi perfil, en Equipamiento.';
   }
 
   String _tuCasoPuntos(Map? pe) {
@@ -3895,11 +3896,7 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
             _o(p),
             SizedBox(
               width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: _invitar,
-                icon: const Icon(Symbols.person_add_rounded),
-                label: const Text('Invitar a alguien de la liga'),
-              ),
+              child: OutlinedButton.icon(onPressed: _invitar, icon: const Icon(Symbols.person_add_rounded), label: const Text('Invitar a alguien de la liga')),
             ),
             const SizedBox(height: 6),
             Text(

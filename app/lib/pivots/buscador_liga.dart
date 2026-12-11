@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/tema.dart';
 import '../core/movimiento.dart';
 import '../core/vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Buscador de Mi Liga (Victor, 2026-11-13), como el de ajustes de Android:
@@ -17,7 +18,7 @@ class EntradaAjuste {
   final String id;
   final String titulo;
 
-  /// Dónde está, para mostrarlo: "Mi Liga › Equipos y puntos".
+  /// Dónde está, para mostrarlo: "Liga · Equipos".
   final String ruta;
 
   /// Sinónimos para encontrarlo aunque no se escriba el nombre exacto.
@@ -28,83 +29,83 @@ class EntradaAjuste {
 }
 
 const entradasLiga = [
-  EntradaAjuste('equipos', 'Equipos', 'Liga › Equipos', 'categorías quindes mirlxs equipo ajustes de un equipo crear equipo nuevo', dentro: 'liga'),
+  EntradaAjuste('equipos', 'Equipos', 'Liga · Equipos', 'categorías quindes mirlxs equipo ajustes de un equipo crear equipo nuevo', dentro: 'liga'),
   EntradaAjuste('tesoreria', 'Finanzas', 'Barra de abajo', 'dinero cuentas caja banco saldo plata finanzas ingreso egreso'),
-  EntradaAjuste('pivots', 'Pivots y permisos', 'Liga › Equipos › Pivots', 'administradores admins áreas acceso permisos roles', dentro: 'pivots'),
-  EntradaAjuste('coaches', 'Equipo técnico', 'Liga › Equipos › Equipo técnico', 'coaches entrenadores entrenadorxs coach nombrar quitar', dentro: 'coaches'),
-  EntradaAjuste('pedidos', 'Pedidos de Pivots', 'Ajustes › Pivots y permisos', 'aprobar solicitudes otro pivot automático', dentro: 'pivots'),
+  EntradaAjuste('pivots', 'Pivots y permisos', 'Liga · Equipos · Pivots', 'administradores admins áreas acceso permisos roles', dentro: 'pivots'),
+  EntradaAjuste('coaches', 'Equipo técnico', 'Liga · Equipos · Equipo técnico', 'coaches entrenadores entrenadorxs coach nombrar quitar', dentro: 'coaches'),
+  EntradaAjuste('pedidos', 'Pedidos de Pivots', 'Ajustes · Pivots y permisos', 'aprobar solicitudes otro pivot automático', dentro: 'pivots'),
   EntradaAjuste(
     'reglas',
     'Reglas de la liga',
-    'Ajustes › Equipos › De toda la liga',
+    'Ajustes · Equipos · De toda la liga',
     'reglas cobros asistencia puntos equipamiento privacidad',
     dentro: 'reglas',
   ),
-  EntradaAjuste('avisos', 'Avisos al equipo', 'Liga › Comunidad', 'notificaciones mensaje enviar programar push anuncio quién recibe', dentro: 'avisos'),
+  EntradaAjuste('avisos', 'Avisos al equipo', 'Liga · Comunidad', 'notificaciones mensaje enviar programar push anuncio quién recibe', dentro: 'avisos'),
   EntradaAjuste(
     'archivadas',
     'Personas archivadas',
-    'Liga › Equipos › Sin actividad',
+    'Liga · Equipos · Sin actividad',
     'usuarios eliminadas restaurar volver archivo bajas inactivos',
     dentro: 'archivadas',
   ),
-  EntradaAjuste('salud', 'Salud y seguros', 'Ajustes › Datos de la liga', 'seguro médico privado salud pública emergencia atención iess msp'),
-  EntradaAjuste('pais', 'País', 'Ajustes › Datos de la liga', 'país teléfono prefijo'),
-  EntradaAjuste('zona', 'Zona horaria', 'Ajustes › Datos de la liga', 'hora horario reloj'),
-  EntradaAjuste('moneda', 'Moneda', 'Ajustes › Datos de la liga', 'dinero símbolo dólar sol euro peso divisa'),
+  EntradaAjuste('salud', 'Salud y seguros', 'Ajustes · Datos de la liga', 'seguro médico privado salud pública emergencia atención iess msp'),
+  EntradaAjuste('pais', 'País', 'Ajustes · Datos de la liga', 'país teléfono prefijo'),
+  EntradaAjuste('zona', 'Zona horaria', 'Ajustes · Datos de la liga', 'hora horario reloj'),
+  EntradaAjuste('moneda', 'Moneda', 'Ajustes · Datos de la liga', 'dinero símbolo dólar sol euro peso divisa'),
   // Dentro de Reglas.
   EntradaAjuste(
     'vencimiento',
     'Fecha límite de pago',
-    'Ajustes › Reglas',
+    'Ajustes · Reglas',
     'vence vencimiento día gracia recargo multa tarde atraso pagar mora',
     dentro: 'reglas',
   ),
   EntradaAjuste(
     'tolerancia',
     'Tolerancia para llegadas tarde',
-    'Ajustes › Reglas',
+    'Ajustes · Reglas',
     'tarde minutos llegar atraso lista tolerancia de llegada',
     dentro: 'reglas',
   ),
   EntradaAjuste(
     'puntoExtra',
     'Recompensas por pagar a tiempo',
-    'Ajustes › Reglas',
+    'Ajustes · Reglas',
     'punto extra premio bono descuento clase gratis saldo a favor pronto pago recompensa racha asistencia perfecta mensualidad gratis',
     dentro: 'reglas',
   ),
-  EntradaAjuste('rectificaciones', 'Rectificaciones', 'Ajustes › Reglas', 'corregir asistencia mal tomada días revisar pedido', dentro: 'reglas'),
-  EntradaAjuste('minimo', 'Pocas personas en un evento', 'Ajustes › Reglas', 'cancelar mínimo personas evento', dentro: 'reglas'),
+  EntradaAjuste('rectificaciones', 'Rectificaciones', 'Ajustes · Reglas', 'corregir asistencia mal tomada días revisar pedido', dentro: 'reglas'),
+  EntradaAjuste('minimo', 'Pocas personas en un evento', 'Ajustes · Reglas', 'cancelar mínimo personas evento', dentro: 'reglas'),
   EntradaAjuste(
     'estados',
     'Estados',
-    'Ajustes › Reglas',
+    'Ajustes · Reglas',
     'lesionadx lesión viaje enfermedad situación personal otro inactividad inactivos pausado aprobar',
     dentro: 'reglas',
   ),
-  EntradaAjuste('reservas', 'Reservas por clase', 'Ajustes › Reglas', 'reservar clases cierre sin aprobar próximas', dentro: 'reglas'),
-  EntradaAjuste('cupon', 'Clase gratis de bienvenida', 'Ajustes › Reglas', 'cupón primera clase gratis nueva persona cancelar', dentro: 'reglas'),
+  EntradaAjuste('reservas', 'Reservas por clase', 'Ajustes · Reglas', 'reservar clases cierre sin aprobar próximas', dentro: 'reglas'),
+  EntradaAjuste('cupon', 'Clase gratis de bienvenida', 'Ajustes · Reglas', 'cupón primera clase gratis nueva persona cancelar', dentro: 'reglas'),
   EntradaAjuste(
     'sinCobro',
     'Meses y periodos sin cobro',
-    'Ajustes › Reglas',
+    'Ajustes · Reglas',
     'no se cobra gratis vacaciones diciembre descuento porcentaje periodo fechas cuota clases',
     dentro: 'reglas',
   ),
-  EntradaAjuste('equipos', 'Clases de gracia', 'Ajustes › Equipos › cada equipo', 'gracia gratis sin pagar primera clase cuota equipo'),
-  EntradaAjuste('ranking', 'Puntos de otras personas', 'Ajustes › Reglas', 'ranking tabla privacidad ver puntos ocultar', dentro: 'reglas'),
-  EntradaAjuste('equipos', 'Préstamo de equipamiento', 'Ajustes › Equipos › cada equipo', 'prestar patines protecciones excepcional emergencia'),
-  EntradaAjuste('equipos', 'Cobros de un equipo', 'Ajustes › Equipos › cada equipo', 'cómo paga mensualidad por clase precio propio exentos no pagan cuota'),
+  EntradaAjuste('equipos', 'Clases de gracia', 'Ajustes · Equipos · cada equipo', 'gracia gratis sin pagar primera clase cuota equipo'),
+  EntradaAjuste('ranking', 'Puntos de otras personas', 'Ajustes · Reglas', 'ranking tabla privacidad ver puntos ocultar', dentro: 'reglas'),
+  EntradaAjuste('equipos', 'Préstamo de equipamiento', 'Ajustes · Equipos · cada equipo', 'prestar patines protecciones excepcional emergencia'),
+  EntradaAjuste('equipos', 'Cobros de un equipo', 'Ajustes · Equipos · cada equipo', 'cómo paga mensualidad por clase precio propio exentos no pagan cuota'),
   // Dentro de Equipos: se abren directo (Victor, 2026-11-16).
-  EntradaAjuste('corte', 'Cuándo se aplican los cambios', 'Ajustes › Equipos', 'corte revisar antes automático día cambio de equipo', dentro: 'equipos'),
-  EntradaAjuste('equipos', 'Puntos por asistencia', 'Ajustes › Equipos › cada equipo', 'valor a tiempo tarde puntos fecha'),
-  EntradaAjuste('equipos', 'Qué cuenta como clase', 'Ajustes › Equipos › cada equipo', 'clase tipos de evento partido llegadas tarde suman'),
-  EntradaAjuste('historial', 'Historial de cambios', 'Ajustes › Equipos', 'quién cambió registro auditoría', dentro: 'equipos'),
-  EntradaAjuste('nuevoEquipo', 'Crear un equipo', 'Ajustes › Equipos', 'nuevo equipo agregar', dentro: 'equipos'),
+  EntradaAjuste('corte', 'Cuándo se aplican los cambios', 'Ajustes · Equipos', 'corte revisar antes automático día cambio de equipo', dentro: 'equipos'),
+  EntradaAjuste('equipos', 'Puntos por asistencia', 'Ajustes · Equipos · cada equipo', 'valor a tiempo tarde puntos fecha'),
+  EntradaAjuste('equipos', 'Qué cuenta como clase', 'Ajustes · Equipos · cada equipo', 'clase tipos de evento partido llegadas tarde suman'),
+  EntradaAjuste('historial', 'Historial de cambios', 'Ajustes · Equipos', 'quién cambió registro auditoría', dentro: 'equipos'),
+  EntradaAjuste('nuevoEquipo', 'Crear un equipo', 'Ajustes · Equipos', 'nuevo equipo agregar', dentro: 'equipos'),
   // Dentro de Tesorería → Cobros.
-  EntradaAjuste('mensualidad', 'Mensualidad', 'Finanzas › Cobros', 'precio cuota mes valor', dentro: 'cobros'),
-  EntradaAjuste('clase', 'Valor por clase', 'Finanzas › Cobros', 'precio por clase valor clase suelta', dentro: 'cobros'),
+  EntradaAjuste('mensualidad', 'Mensualidad', 'Finanzas · Cobros', 'precio cuota mes valor', dentro: 'cobros'),
+  EntradaAjuste('clase', 'Valor por clase', 'Finanzas · Cobros', 'precio por clase valor clase suelta', dentro: 'cobros'),
 
   EntradaAjuste(
     'coaches',
@@ -112,11 +113,11 @@ const entradasLiga = [
     'Barra de abajo',
     'entrenamiento coach entrenador entrenadorxs seguimiento jugadorxs progreso ficha deportiva habilidades',
   ),
-  EntradaAjuste('planes', 'Planes de pago', 'Finanzas › Cobros', 'paquete pack trimestral semestral meses clases descuento', dentro: 'cobros'),
+  EntradaAjuste('planes', 'Planes de pago', 'Finanzas · Cobros', 'paquete pack trimestral semestral meses clases descuento', dentro: 'cobros'),
   EntradaAjuste(
     'formas',
     'Formas de pago',
-    'Finanzas › Cobros',
+    'Finanzas · Cobros',
     'medios cuentas billetera virtual banco transferencia efectivo enlace comprobante logo color',
     dentro: 'cobros',
   ),
@@ -126,7 +127,7 @@ const entradasLiga = [
   EntradaAjuste('pagoCoaches', 'Pago al equipo técnico', 'Finanzas', 'coach entrenadorx entrenador porcentaje 25 pagar sueldo le debe', dentro: 'tesoreria'),
   EntradaAjuste('cobrosBanco', 'Cobros del banco', 'Finanzas', 'mantenimiento comisión banco sms notificación cargo mensual programado', dentro: 'tesoreria'),
   EntradaAjuste('revisionTesoreria', 'Revisar cuentas', 'Finanzas', 'auditoría cuadrar duplicados sin registrar errores descuadre', dentro: 'tesoreria'),
-  EntradaAjuste('viajes', 'Fondos de viaje', 'Ajustes › Equipos › De toda la liga', 'fondos de viaje torneo reparto asistencia', dentro: 'viajes'),
+  EntradaAjuste('viajes', 'Fondos de viaje', 'Ajustes · Equipos · De toda la liga', 'fondos de viaje torneo reparto asistencia', dentro: 'viajes'),
   EntradaAjuste('movimientos', 'Ver movimientos', 'Finanzas', 'todos los movimientos ingresos gastos exportar excel csv filtrar', dentro: 'tesoreria'),
   EntradaAjuste('transparencia', 'Transparencia', 'Finanzas', 'equipo ve totales público', dentro: 'tesoreria'),
 ];
@@ -152,27 +153,27 @@ const entradasPerfil = [
   EntradaAjuste('transparencia', 'Cuentas de la liga', 'Mi perfil', 'transparencia finanzas gastos ingresos cierre año dinero', dentro: 'transparencia'),
   EntradaAjuste('excepcion', 'Excepción de cuota', 'Mi perfil', 'no pagar mes viaje lesión pedir excepción', dentro: 'excepcion'),
   EntradaAjuste('salud', 'Salud y emergencia', 'Mi perfil', 'contacto de emergencia ficha médica', dentro: 'salud'),
-  EntradaAjuste('salud', 'Alergias', 'Mi perfil › Salud y emergencia', 'alergia alimentos medicamentos', dentro: 'salud'),
-  EntradaAjuste('salud', 'Dieta', 'Mi perfil › Salud y emergencia', 'vegetariana vegana comida eventos fiestas', dentro: 'salud'),
+  EntradaAjuste('salud', 'Alergias', 'Mi perfil · Salud y emergencia', 'alergia alimentos medicamentos', dentro: 'salud'),
+  EntradaAjuste('salud', 'Dieta', 'Mi perfil · Salud y emergencia', 'vegetariana vegana comida eventos fiestas', dentro: 'salud'),
   EntradaAjuste(
     'salud',
     'Restricciones alimentarias',
-    'Mi perfil › Salud y emergencia',
+    'Mi perfil · Salud y emergencia',
     'lactosa gluten intolerancia comida fiestas alergia maní',
     dentro: 'salud',
   ),
-  EntradaAjuste('salud', 'Medicamentos y antecedentes', 'Mi perfil › Salud y emergencia', 'medicamentos enfermedades antecedentes', dentro: 'salud'),
-  EntradaAjuste('salud', 'Seguro', 'Mi perfil › Salud y emergencia', 'seguro médico privado público contacto del seguro', dentro: 'salud'),
+  EntradaAjuste('salud', 'Medicamentos y antecedentes', 'Mi perfil · Salud y emergencia', 'medicamentos enfermedades antecedentes', dentro: 'salud'),
+  EntradaAjuste('salud', 'Seguro', 'Mi perfil · Salud y emergencia', 'seguro médico privado público contacto del seguro', dentro: 'salud'),
   EntradaAjuste('identidad', 'Identidad y dirección', 'Mi perfil', 'documento cédula pasaporte nombre legal dirección dónde vives', dentro: 'identidad'),
   EntradaAjuste('privacidad', 'Privacidad', 'Mi perfil', 'qué ve el equipo ocultar público', dentro: 'privacidad'),
-  EntradaAjuste('privacidad', 'Mi cumpleaños y mi edad', 'Mi perfil › Privacidad', 'fecha de nacimiento cumpleaños edad mostrar', dentro: 'privacidad'),
+  EntradaAjuste('privacidad', 'Mi cumpleaños y mi edad', 'Mi perfil · Privacidad', 'fecha de nacimiento cumpleaños edad mostrar', dentro: 'privacidad'),
   EntradaAjuste('notificaciones', 'Notificaciones', 'Mi perfil', 'avisos push alertas recordatorios silenciar', dentro: 'notificaciones'),
   EntradaAjuste('coach', 'Equipo técnico', 'Mi perfil', 'coach entrenador entrenadora pedir'),
   EntradaAjuste('cuenta', 'Cuenta y acceso', 'Mi perfil', 'usuario correo contraseña clave', dentro: 'cuenta'),
-  EntradaAjuste('cuenta', 'Cerrar sesión', 'Mi perfil › Cuenta y acceso', 'salir cerrar sesión', dentro: 'cuenta'),
-  EntradaAjuste('cuenta', 'Ver de nuevo los tours guiados', 'Mi perfil › Cuenta y acceso', 'tour ayuda guía tutorial', dentro: 'cuenta'),
-  EntradaAjuste('cuenta', 'Restablecer tarjetas informativas', 'Mi perfil › Cuenta y acceso', 'banners ocultar mostrar tarjeta informativa', dentro: 'cuenta'),
-  EntradaAjuste('cuenta', 'Eliminar cuenta', 'Mi perfil › Cuenta y acceso', 'borrar cuenta darme de baja', dentro: 'cuenta'),
+  EntradaAjuste('cuenta', 'Cerrar sesión', 'Mi perfil · Cuenta y acceso', 'salir cerrar sesión', dentro: 'cuenta'),
+  EntradaAjuste('cuenta', 'Ver de nuevo los tours guiados', 'Mi perfil · Cuenta y acceso', 'tour ayuda guía tutorial', dentro: 'cuenta'),
+  EntradaAjuste('cuenta', 'Restablecer tarjetas informativas', 'Mi perfil · Cuenta y acceso', 'banners ocultar mostrar tarjeta informativa', dentro: 'cuenta'),
+  EntradaAjuste('cuenta', 'Eliminar cuenta', 'Mi perfil · Cuenta y acceso', 'borrar cuenta darme de baja', dentro: 'cuenta'),
   EntradaAjuste('comentarios', 'Enviar comentarios', 'Mi perfil', 'error idea duda sugerencia ayuda soporte'),
 ];
 
@@ -197,7 +198,7 @@ List<EntradaAjuste> entradasEquipos(Iterable<String> equipos) => [
       ('Fondos de viaje', 'viaje torneo fondo'),
       ('Pago al equipo técnico', 'coach entrenadorx entrenador porcentaje pagar sueldo 25'),
     ])
-      EntradaAjuste(t, '$t de $e', 'Liga › Equipos › $e', '$palabras $e equipo', dentro: 'equipo:$e'),
+      EntradaAjuste(t, '$t de $e', 'Liga · Equipos · $e', '$palabras $e equipo', dentro: 'equipo:$e'),
 ];
 
 List<EntradaAjuste> buscarAjustes(String q, {bool tesoreria = true, String? solo, List<EntradaAjuste> entradas = entradasLiga}) {

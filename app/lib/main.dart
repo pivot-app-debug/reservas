@@ -232,6 +232,8 @@ class _RaizState extends State<_Raiz> {
       WidgetsBinding.instance.addPostFrameCallback((_) => _abrirPantalla(pantalla));
       return;
     }
+    // Sin evento ni pantalla (QA-012): queda en el inicio, no en un evento vacío.
+    if (a.eventoId.isEmpty) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _navegador.currentState?.push(
         MaterialPageRoute(

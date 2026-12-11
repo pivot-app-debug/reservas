@@ -95,7 +95,19 @@ class Push {
     if (kIsWeb) {
       try {
         await Firebase.initializeApp(options: firebaseWeb).timeout(const Duration(seconds: 15));
-        FirebaseMessaging.onMessage.listen((m) => mostrarAvisoWeb('${m.data['titulo'] ?? 'Pivot'}', '${m.data['cuerpo'] ?? ''}'));
+        FirebaseMessaging.onMessage.listen((m) {
+          final d = m.data;
+          final ev = (d['evento_id'] ?? '').toString();
+          final pantalla = (d['pantalla'] ?? '').toString();
+          final liga = (d['liga'] ?? '').toString();
+          mostrarAvisoWeb(
+            '${d['titulo'] ?? 'Pivot'}',
+            '${d['cuerpo'] ?? ''}',
+            alTocar: ev.isEmpty && pantalla.isEmpty
+                ? null
+                : () => _aperturas.add(AperturaPush(eventoId: ev, pantalla: pantalla.isEmpty ? null : pantalla, liga: liga.isEmpty ? null : liga)),
+          );
+        });
         disponible = true;
       } catch (e) {
         debugPrint('Notificaciones web no disponibles: $e');

@@ -15,13 +15,18 @@ import 'api.dart';
 /// - Se guarda cifrado (FlutterSecureStorage): lleva el token de admin.
 /// - Una acción por `clave` (evento + persona): si se marca dos veces sin
 ///   señal, solo vale la última, en el orden en que se hicieron.
-/// - Si el servidor rechaza una (ej. el evento se canceló), se descarta y se
-///   avisa con `rechazos`; si es la red otra vez, se reintenta más tarde.
+/// - Si el servidor rechaza una (ej. el evento se canceló), se descarta y queda
+///   en `rechazos`, que la franja de abajo muestra hasta que la persona la
+///   cierra (QA-019); si es la red otra vez, se reintenta más tarde.
+/// - Cada acción guarda el token de quien la hizo y se sube con ese token; si
+///   en el teléfono entró otra cuenta, lo de la cuenta anterior se descarta
+///   (QA-020).
 class ColaOffline extends ChangeNotifier {
   ColaOffline(this.api);
   final Api api;
 
   static const _llave = 'cola_offline';
+  static const _llaveRechazos = 'cola_offline_rechazos';
   static const _almacen = FlutterSecureStorage();
 
   final List<Map<String, dynamic>> _items = [];
@@ -32,14 +37,24 @@ class ColaOffline extends ChangeNotifier {
   /// Hay acciones esperando conexión.
   int get pendientes => _items.length;
 
-  /// Mensajes de acciones que el servidor rechazó al subirlas (se vacía al leer).
+  /// Mensajes de cambios guardados sin conexión que no se pudieron subir.
+  /// Se muestran en la franja de abajo hasta que la persona los cierra.
   final List<String> rechazos = [];
+
+  /// La persona leyó el aviso de lo que no se pudo subir.
+  Future<void> cerrarRechazos() async {
+    rechazos.clear();
+    try {
+      await _almacen.delete(key: _llaveRechazos);
+    } catch (_) {}
+    notifyListeners();
+  }
 
   /// La última petición falló por falta de red.
   bool sinConexion = false;
 
-  /// ¿Es un error de red (no de la app)?
-  static bool esDeRed(Object e) => e is! ApiException;
+  /// ¿Es un error de red (no de la app)? Un servidor caído (502, HTML) también.
+  static bool esDeRed(Object e) => e is! ApiException || e.deRed;
 
   Future<void> cargar() async {
     if (_cargada) return;
@@ -49,7 +64,10 @@ class ColaOffline extends ChangeNotifier {
       if (raw != null && raw.isNotEmpty) {
         _items.addAll((jsonDecode(raw) as List).whereType<Map<String, dynamic>>());
       }
+      final rech = await _almacen.read(key: _llaveRechazos);
+      if (rech != null && rech.isNotEmpty) rechazos.addAll((jsonDecode(rech) as List).map((e) => '$e'));
     } catch (_) {}
+    if (rechazos.isNotEmpty) notifyListeners();
     if (_items.isNotEmpty) {
       notifyListeners();
       unawaited(sincronizar());
@@ -59,6 +77,7 @@ class ColaOffline extends ChangeNotifier {
   Future<void> _guardar() async {
     try {
       await _almacen.write(key: _llave, value: jsonEncode(_items));
+      await _almacen.write(key: _llaveRechazos, value: jsonEncode(rechazos));
     } catch (_) {}
   }
 
@@ -66,12 +85,18 @@ class ColaOffline extends ChangeNotifier {
   Future<void> encolar(String accion, Map<String, Object?> params, {required String clave, Map<String, Object?>? despues}) async {
     await cargar();
     _items.removeWhere((x) => x['clave'] == clave);
-    _items.add({'accion': accion, 'params': params, 'clave': clave, 'despues': ?despues, 'creado': DateTime.now().toIso8601String()});
+    _items.add({'accion': accion, 'params': params, 'clave': clave, 'despues': ?despues, 'token': ?api.token, 'creado': DateTime.now().toIso8601String()});
     sinConexion = true;
     await _guardar();
     notifyListeners();
     _programar();
   }
+
+  /// Valores encolados cuyas claves empiezan con [prefijo], en orden.
+  List<Map<String, dynamic>> pendientesCon(String prefijo) => [
+    for (final x in _items)
+      if ('${x['clave']}'.startsWith(prefijo)) Map<String, dynamic>.from(x['params'] as Map),
+  ];
 
   /// Valor encolado para una clave (para mostrarlo en la app sin conexión).
   Map<String, dynamic>? pendiente(String clave) {
@@ -96,8 +121,18 @@ class ColaOffline extends ChangeNotifier {
     try {
       while (_items.isNotEmpty) {
         final x = _items.first;
+        // Lo guardó otra cuenta que ya no está en este teléfono: no se sube con
+        // la sesión de quien entró ahora (QA-020).
+        final tokenDe = x['token'];
+        if (tokenDe is String && api.token != null && tokenDe != api.token) {
+          _items.removeAt(0);
+          cambio = true;
+          continue;
+        }
         try {
-          final r = await api.post('${x['accion']}', Map<String, Object?>.from(x['params'] as Map), true);
+          final params = Map<String, Object?>.from(x['params'] as Map);
+          if (tokenDe is String) params['token'] ??= tokenDe;
+          final r = await api.post('${x['accion']}', params, true);
           if (r['exito'] == false) rechazos.add('${r['error'] ?? 'Un cambio guardado sin conexión no se pudo subir.'}');
           // Aviso secundario (ej. notificar el cambio de asistencia): sin reintentos.
           final despues = x['despues'];
