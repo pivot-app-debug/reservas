@@ -8,7 +8,7 @@ Lo escribe DeepSeek siguiendo `QA_V1.md` (sección 6). Claude anota debajo de ca
 - Bloque 1, crear cuenta, crear liga y entrar (10/12, 3b49770b): 8 hallazgos, uno Bloquea (paso Entrenamientos), dos Graves de sesión e invitación y uno de premios. Entrar con usuario y contraseña funciona; la cuenta de Google con liga ya no puede crear otra.
 - Bloque 9, notificaciones (10/12, 3b49770b): 8 hallazgos. Dos avisos no se envían nunca y varios abren la pantalla equivocada o ninguna.
 - Bloque 10, sin conexión (10/12, 3b49770b): 8 hallazgos, uno Bloquea (un cambio rechazado se borra sin avisar). La cola se guarda al cerrar la app y se reintenta bien cuando el problema es de red.
-- Bloque 2, calendario (en curso, 10/12, e497670): las seis cuentas entran con usuario y contraseña y cada una con su rol (QA Pivot y QA Finanzas con permisos de Pivot; QA Coach, QA Mes, QA Clase y QA Personal sin ellos). El calendario de la liga de prueba devuelve 9 eventos en diciembre, los lunes, miércoles y sábados. Falta probar asistencia, cobros, clase de gracia, saldo a favor y cancelar con motivo.
+- Bloque 2, calendario (11/12, 302a58b5): las seis cuentas entran con su rol; fiesta, tarea, curso y préstamo de Inventario creados por QA Pivot y visibles para las personas. Asistiré y No asistiré con QA Mes y QA Clase, y QA Pivot los ve y los cambia. Mes de $20 mostrado y cobrado igual, saldo a favor de $2 aplicado ($18), comprobante subido y clase de gracia: la primera pasa y la segunda pide pagar. Asistencia anticipada (origenAuto) deja una sola marca y no pisa una respuesta. Temporada de descanso quita y devuelve los eventos. Permisos cruzados y ficha de emergencia bien. Quedan 2 Bloquea en reservar clase y 2 Graves al cancelar y reactivar.
 
 Sesión de API confirmada el 10/12: QA Pivot entra con usuario y contraseña y devuelve token y permisos de Pivot.
 
@@ -145,4 +145,26 @@ Pasos: sin señal, anotar dos veces el mismo aporte.
 Esperado: se suben los dos.  Pasó: el segundo borra al primero en la cola y solo se manda el último.
 Arreglado en la versión 1.0.467 (2026-12-11, Claude).
 
+QA-027 · Bloquea · Calendario › Reservar clase · Persona (QA Clase) · 302a58b5
+Pasos: 1. Con QA Pivot, crear un curso y un Social o fiesta en «Cancha de prueba», el lugar de los entrenamientos (adminCursos y socialCrear, como lo hace la app). 2. Entrar con QA Clase y abrir Reservar, o llamar getFechasDisponibles. 3. Revisar getEventosRango y getInventario.
+Esperado: el lugar de los entrenamientos sigue ofreciendo clases y su próxima clase aparece en Inventario.  Pasó: getFechasDisponibles devuelve [] para QA Clase y para QA Mes; los entrenamientos de ese lugar salen con requiereReserva: false y getInventario ya no muestra la próxima clase. Causa: `_mapaRequiereReservaPorLugar` (index.ts:441) guarda un solo valor por `lugar` y el curso y el Social insertan su venue con requiere_reserva: false (index.ts:12746 y social.ts:1088), así que pisan el del entrenamiento y `_proximosEntrenamientos` filtra todo ese lugar.
+
+QA-028 · Bloquea · Calendario › Suscripción a clase · Persona (QA Clase y QA Mes) · 302a58b5
+Pasos: 1. Con QA Clase (Equipo Clase, $5 por clase) llamar guardarReserva con fecha=EV-4bd12a31-fc4c-4825-b72e-2990ae4328bd-20261214, monto=5.00, talla y protecciones «No» y medio «Banco de prueba», como manda la app. 2. Repetir con QA Mes y el id del entrenamiento del 16/12.
+Esperado: una reserva de clase de $5 atada a ese evento.  Pasó: con QA Clase responde «En tu equipo se paga por clase: no hay cuota mensual.»; con QA Mes guarda una reserva mensual de $20 con mes_texto = «EV-4bd12a31-fc4c-4825-b72e-2990ae4328bd-20261216» y validez_hasta vacío. Causa: guardarReserva decide esMensual con `!fecha.startsWith('ev_')` (index.ts:9290) y los ids de evento empiezan con «EV-»; el mismo criterio usa _reservaActiva (index.ts:9555) para cancelar o reagendar, así que una clase tampoco se podría cancelar por su evento.
+
+QA-029 · Grave · Calendario › Cancelar evento con motivo · Pivot (QA Pivot) · 302a58b5
+Pasos: 1. Cancelar el entrenamiento del 23/12 con motivo «clima» (adminCancelarEvento, como el diálogo de la app). 2. Abrir el evento y leer getEventosRango. 3. Consultar la fila en asistencias.
+Esperado: el evento queda cancelado y el motivo se ve en la tarjeta («Se canceló: …»).  Pasó: el servidor responde exito y el evento queda «Evento Cancelado», pero motivoCancelacion llega null y en la base no existe la columna asistencias.motivo_cancelacion (error 42703), así que el respaldo del servidor descarta el motivo. La migración 20261209140000_cancelar_evento_motivo.sql está en el repo pero no está aplicada en el proyecto.
+
+QA-030 · Grave · Calendario › Reactivar evento · Pivot (QA Pivot) · 302a58b5
+Pasos: 1. Cancelar un entrenamiento. 2. Elegir «Reactivar evento» en el evento, o llamar adminReactivarEvento por GET y por POST. 3. Volver a leer el evento.
+Esperado: vuelve a «Próximo» y la gente puede responder.  Pasó: responde {exito: true} pero la fila sigue con estado «Evento Cancelado» y es_excepcion = true; el evento sigue cancelado en el calendario y repetir la acción no cambia nada.
+
+QA-031 · Menor · Calendario › Asistiré en evento cancelado · Persona (QA Clase) · 302a58b5
+Pasos: 1. Cancelar el entrenamiento del 23/12. 2. Con QA Clase llamar marcarAsistenciaUsuario con estado «Asistiré» para ese evento (como lo manda la cola sin conexión). 3. Revisar log_asistencias.
+Esperado: el servidor rechaza una respuesta en un evento cancelado.  Pasó: responde {exito: true} y deja una fila «Asistiré» en log_asistencias del evento cancelado. La pantalla esconde los botones, pero la cola sin conexión puede reenviar una respuesta marcada antes de la cancelación.
+
 ## Preguntas
+
+Pregunta 1 (bloque 2): ¿Una cuota en revisión (comprobante subido, sin aprobar) debe habilitar todas las clases del mes? Hoy QA Mes pudo marcar Asistiré el 12/12 (la clase de gracia) y después también el 14 y el 16/12 con diciembre en «en_revision», sin que la clase de gracia limite nada. A) Que cuente como pagada hasta que un Pivot la rechace (lo de hoy). B) Que solo cuente la clase de gracia hasta que se apruebe el pago. C) Que deje marcar pero avise a los Pivots. Recomiendo B: es dinero y una cuota sin aprobar todavía no está pagada.
