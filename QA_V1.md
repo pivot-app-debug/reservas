@@ -6,35 +6,49 @@ Escrito el 10/12/2026. Lee `AGENTS.md` completo antes de empezar: vale todo lo q
 
 - **Objetivo:** probar la app completa, sección por sección y rol por rol, y anotar todo lo que falle o no cumpla las reglas de Pivot. Al terminar, Victor debe saber qué falta para cerrar la versión 1.0.
 - **Solo pruebas y reportas. No cambias código.** Mientras pruebas, Claude está cambiando la app en `main` (ronda estética del 10/12). Si los dos tocamos los mismos archivos, se pisan los cambios. No hagas commits en `app/`, `supabase/` ni en los archivos de reglas. Lo único que escribes es el doc de QA (sección 6).
-- **Nada en la liga real.** Quindes Volcánicos es una liga real con personas y dinero de verdad. Ahí no marques Asistiré, no pagues, no apruebes ni rechaces nada, no crees eventos ni tareas y no mandes avisos. Todo se prueba en la liga de prueba (sección 3).
+- **Nada en la liga real.** Quindes Volcánicos es una liga real con personas y dinero de verdad. Nunca uses un token de Quindes ni toques sus datos. Todo se prueba en la «Liga de prueba QA» (sección 3).
 - **Nada de dinero real ni datos personales reales.** En los pagos usa montos chicos de prueba, dentro de la liga de prueba.
-- **No pongas contraseñas ni datos de tarjetas.** Si una pantalla los pide, Victor entra por ti.
+- **No pruebes envíos de avisos masivos** (`adminEnviarPush` a todos) ni nada que mande correos: aunque la liga sea de prueba, el servidor es el de verdad.
 
-## 2. Dónde se prueba
+## 2. Cómo se prueba (sin navegador)
 
-1. **Web:** https://pivot-d65f4.web.app en Chrome, en tamaño de teléfono (DevTools, 390 × 844) y también en uno más chico (360 × 740). La web se publica sola en cada push, así que siempre es la última versión.
-2. **Android:** el APK del último build de App Android (GitHub Actions) en el emulador de la PC de Victor (Android SDK ya instalado). Lo que solo funciona en Android: notificaciones push, ficha de emergencia, modo sin conexión, marcador por red local y actualización de la app.
-3. **Código (lectura):** clona `pivot-app-debug/reservas` y haz `git pull` al empezar cada sesión. Úsalo para entender qué debería pasar y para las revisiones automáticas de la sección 5. Si tienes el conector de Supabase, solo consultas `select`: nunca `insert`, `update`, `delete` ni migraciones.
+DeepSeek no usa Chrome, así que el QA tiene tres partes:
 
-En cada reporte anota la versión que probaste (en Mi perfil, abajo, o el número del build).
+1. **Leer el código de cada pantalla** (`app/lib/<sección>/`): qué muestra, qué botones tiene, qué acción del servidor llama y con qué parámetros (`api.get('acción', {...})` o `api.post(...)`). Con eso se revisan textos, permisos, estados vacíos y de carga, diseño (sección 5) y la lógica de la pantalla.
+2. **Probar el servidor de verdad**, haciendo lo mismo que hace la app: llamar a la Edge Function con las cuentas de prueba, con `curl` o un script en Python o Node.
+   - URL: `https://uusbnreitoobqssizbfq.supabase.co/functions/v1/api`, con los encabezados `apikey` y `Authorization: Bearer <clave>`. La clave pública es `ApiConfig.anonKey`, en `app/lib/core/api.dart`.
+   - Entrar: `GET ?action=validarPin&nombre=QA Pivot&password=<contraseña>` devuelve `token` (y `adminToken` si es Pivot). Cada acción siguiente lleva `token=` (y `adminToken=` las de Pivots), con los mismos parámetros que manda la app.
+   - Para cada flujo: hazlo con la cuenta que corresponde y después revisa el resultado con otra (por ejemplo, QA Mes marca Asistiré y QA Pivot lo ve en la asistencia). Prueba también lo que **no** debería poder hacer cada rol (por ejemplo, QA Clase llamando a una acción de Pivots).
+   - Escribe los scripts en una carpeta tuya fuera del repo, y no los subas.
+3. **Revisar la base, solo lectura**, si tienes el conector de Supabase: `select` filtrando siempre por la liga de prueba (`liga_id = '0a000000-0000-4000-8000-0000000000aa'`). Sirve para ver que lo que hiciste por la API quedó bien guardado. Nunca `insert`, `update`, `delete` ni migraciones: los datos se crean por la API, como lo haría una persona.
 
-## 3. Liga y cuentas de prueba (lo prepara Victor)
+Lo visual (cómo se ve, animaciones, tamaños) lo revisa Victor en el teléfono. Si al leer el código ves algo que seguramente se ve mal (un texto que se corta, algo tapado por la barra), repórtalo como «revisar en el teléfono».
 
-Hace falta una liga de prueba, creada desde la app con Crear liga, y una cuenta por rol. Para no mezclar datos, ninguna de estas cuentas está en Quindes.
+Haz `git pull` al empezar cada sesión. En cada reporte anota el commit que leíste (`git log -1`).
 
-| Cuenta | Rol en la liga de prueba |
+## 3. Liga y cuentas de prueba (ya creadas)
+
+**Liga de prueba QA** (oculta en el directorio de ligas; se borra al terminar el QA). Tiene dos equipos:
+
+- **Equipo Mes:** cobra $20 por mes, vence el 15, con 1 clase de gracia.
+- **Equipo Clase:** cobra $5 por clase. Es el equipo inicial, donde entra la gente nueva.
+
+Tiene entrenamientos los lunes, miércoles y sábado de 19:00 a 21:00 en «Cancha de prueba» y dos formas de pago de prueba (transferencia y efectivo). El pago al equipo técnico está activo, con el 25 %.
+
+| Usuario | Rol |
 |---|---|
-| QA Pivot | Pivot con todas las áreas (creó la liga) |
-| QA Finanzas | Pivot solo de Finanzas |
-| QA Coach | Equipo técnico (Coach) |
-| QA Mes | Persona de un equipo que paga por mes |
-| QA Clase | Persona de un equipo que paga por clase |
-| QA Personal | Personal de liga |
-| QA Nueva | Cuenta nueva que entra con el enlace de invitación |
+| QA Pivot | Pivot con todas las áreas, en Equipo Mes |
+| QA Finanzas | Pivot solo de Finanzas, en Equipo Mes |
+| QA Coach | Equipo técnico (Coach aprobado) |
+| QA Mes | Persona de Equipo Mes |
+| QA Clase | Persona de Equipo Clase |
+| QA Personal | Personal de liga (NSO) |
 
-La liga de prueba tiene dos equipos: uno que cobra por mes con clase de gracia y otro que cobra por clase.
+Todas entran con usuario y contraseña. La contraseña y los códigos de invitación están en el doc de QA, pestaña «Liga de prueba QA»: no los copies en el repo.
 
-Antes de empezar, arma con la cuenta QA Pivot lo mínimo para probar: entrenamientos de las próximas 2 semanas, una fiesta, una tarea, un curso y algo prestado en Inventario.
+Para probar una cuenta nueva, regístrala por la API con el código de invitación de un equipo (acción `inscribirPersona` con `equipo=<código>`), con un nombre que empiece con «QA» y un correo `@example.com`.
+
+Antes del bloque 2, arma con QA Pivot (por la API) lo mínimo para probar: una fiesta, una tarea, un curso y algo prestado en Inventario.
 
 ## 4. Orden de las pasadas
 
@@ -42,7 +56,7 @@ Haz una pasada por bloque y reporta al terminar cada bloque, sin esperar al fina
 
 | # | Bloque | Qué mirar en especial |
 |---|---|---|
-| 1 | Crear cuenta, crear liga, entrar con Google, usuario y PIN, enlace de invitación | Victor ya vio que el asistente de crear liga se contradice: por ejemplo, si eliges que el equipo no cobra cuota, después igual te pregunta cuánto cobra. Revisa cada paso contra las respuestas anteriores, en el modo Rápido y en Paso a paso. Una cuenta de Google que ya tiene liga no debería poder crear otra con el mismo usuario. El botón de Google no debe parpadear y todos los botones deben tener el mismo ancho. |
+| 1 | Crear cuenta, crear liga, entrar con usuario y contraseña, enlace de invitación (crear liga solo en el código: necesita Google o un correo verificado) | Victor ya vio que el asistente de crear liga se contradice: por ejemplo, si eliges que el equipo no cobra cuota, después igual te pregunta cuánto cobra. Revisa cada paso contra las respuestas anteriores, en el modo Rápido y en Paso a paso. Una cuenta de Google que ya tiene liga no debería poder crear otra con el mismo usuario. El botón de Google no debe parpadear y todos los botones deben tener el mismo ancho. |
 | 2 | Calendario: línea de tiempo, detalle de evento, Asistiré y No asistiré, suscripción a clase y a mes, comprobante, cancelar con motivo, asistencia anticipada, temporada de descanso | Cobros según el equipo (por mes o por clase), clase de gracia y saldo a favor. Mira también que el precio mostrado coincida con el cobrado. |
 | 3 | Actividad: Novedades, Tareas, Cursos, Pagos y suscripciones | Tareas con cada rol: tomar, soltar, rescatar y archivar. |
 | 4 | Fiestas y eventos sociales | +1, Qué llevar, amigo secreto, playlist, preguntas e invitación. |
@@ -50,11 +64,13 @@ Haz una pasada por bloque y reporta al terminar cada bloque, sin esperar al fina
 | 6 | Liga: equipos, fichas de personas, Equipo técnico, Personal de liga, Pivots, Comunidad, Inventario, Reglas | Que cada rol vea solo lo que le corresponde. La información de emergencia solo la ven Pivots. |
 | 7 | Finanzas (QA Pivot y QA Finanzas) | Registrar pago, anular con motivo, cuotas del mes, pago al equipo técnico, Tesorería, revisar cuentas. Nada se borra: todo se anula. |
 | 8 | Mi perfil y Ajustes de la liga | Cada fila abre lo que dice, buscador, notificaciones, equipamiento, cambios sin guardar. |
-| 9 | Notificaciones (Android) | Que cada aviso llegue a quien corresponde y, al tocarlo, abra su pantalla. |
-| 10 | Sin conexión (Android, modo avión) | Se ve lo guardado, lo que anotes queda pendiente y se sube al volver la conexión. |
-| 11 | Partidos, marcador y modo partido (solo roller derby) | Con 2 teléfonos o un teléfono y la web. |
+| 9 | Notificaciones | En el código: qué aviso se manda en cada caso, a quién y qué pantalla abre (`push/`). Sin mandar avisos de verdad. |
+| 10 | Sin conexión | En el código: qué se guarda para ver sin internet y qué queda en cola (`core/cola_offline.dart`). |
+| 11 | Partidos, marcador y modo partido (solo roller derby) | Postulación, roster y faltas por la API; el marcador en vivo lo prueba Victor. |
 
-**Pantallas en obra:** Claude está cambiando la barra superior de todas las secciones, la barra inferior, los buscadores, los pills y las pestañas, la barra del Calendario, Tareas, Liga y Reglas, y Qué llevar. En esas pantallas, prueba solo que funcionen y no reportes cómo se ven, porque van a cambiar. Cuando Claude avise que terminó, se hace una pasada visual aparte.
+**Pantallas en obra:** Claude está cambiando la barra superior de todas las secciones, la barra inferior, los buscadores, los pills y las pestañas, la barra del Calendario, Tareas, Liga y Reglas, y Qué llevar. En esas pantallas, revisa la lógica y el servidor pero no el diseño, porque van a cambiar.
+
+**Ya encontrado al crear la liga (QA-001, lo arregla Claude):** pasar a alguien a Personal de liga guarda `tier_modo = 'fijo'`, que la base no acepta (solo `auto`, `quinde` o `mirlxs`). Registrarse con el enlace de Personal de liga o cambiar a alguien a Personal de liga falla.
 
 ## 5. Qué revisar en cada pantalla
 

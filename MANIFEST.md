@@ -4,6 +4,13 @@
 
 Referencia del estado actual de la arquitectura. El historial de cambios vive en `CHANGELOG.md` — este archivo describe solo cómo es el proyecto hoy.
 
+
+## Liga de prueba QA (2026-12-11)
+
+- Liga `0a000000-0000-4000-8000-0000000000aa` (slug `liga-prueba-qa`, `visible=false`), creada por SQL imitando `crearLiga`: equipos `Equipo Mes` (mes, $20, 1 clase de gracia) y `Equipo Clase` (clase, $5, equipo inicial), venue «Cancha de prueba» (lun, mié, sáb 19–21), `formas_pago` de prueba y `pago_coaches` al 25 %. Cuentas QA Pivot, QA Finanzas, QA Coach, QA Mes, QA Clase y QA Personal (correos `@example.com`, entran con usuario y contraseña; la contraseña y los códigos están en el doc de QA, pestaña «Liga de prueba QA»).
+- Para borrarla al terminar el QA: las tablas de `_borrarLigaAMedias` (index.ts) con ese `liga_id`, más todo lo que DeepSeek haya creado (`liga_id` en cada tabla) y las filas de `cuentas` con esos correos. Pedir el OK de Victor antes.
+- Ojo: las columnas `liga_id` tienen por defecto la liga de Quindes cuando no hay `liga_actual()` (por ejemplo, desde el editor SQL): toda fila insertada a mano debe llevar `liga_id` explícito.
+
 ## Descripción general
 
 **Rebrand** (pedido explícito, ver CHANGELOG.md) — el producto se llamaba "Mirlxs — Reservas"/"Mirlxs RD" de cara al usuario (`<title>`, metadata, `manifest.json`, banner de instalación); ahora es **Pivot** en todo texto/metadata visible como marca del producto. Sin relación con "Mirlxs" como nombre del equipo de patinaje/derby real que usa la app (sigue igual, ver abajo) ni con la categoría/tier de integrantes "Mirlxs" (variables, lógica, clases CSS, keys de storage, nombres de función — todo eso NO se tocó, es un concepto de dominio distinto que coincide de nombre por casualidad).
