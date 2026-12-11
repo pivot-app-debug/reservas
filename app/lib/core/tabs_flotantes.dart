@@ -6,7 +6,10 @@ import 'tema.dart';
 
 /// Una pestaña de [TabsFlotantes].
 class TabFlotante {
-  const TabFlotante({required this.icono, required this.texto, this.iconoActivo, this.etiqueta, this.insignia, this.clave});
+  const TabFlotante({required this.icono, required this.texto, this.iconoActivo, this.etiqueta, this.insignia, this.clave, this.iconoWidget});
+
+  /// Ícono propio (por ejemplo el logo de un equipo).
+  final Widget? iconoWidget;
   final IconData icono;
 
   /// Ícono de la elegida (por defecto el mismo, lleno).
@@ -50,6 +53,7 @@ class TabsFlotantes extends StatelessWidget {
             key: t.clave,
             icono: t.icono,
             iconoActivo: t.iconoActivo,
+            iconoWidget: t.iconoWidget,
             texto: t.texto,
             etiqueta: t.etiqueta,
             insignia: t.insignia,
@@ -77,7 +81,13 @@ class ItemPill extends StatelessWidget {
     this.insignia,
     this.alto = 48,
     this.iconoWidget,
+    this.fondoActivo,
+    this.colorActivo,
+    this.colorInactivo,
   });
+
+  /// Colores propios (la barra de abajo, que es roja).
+  final Color? fondoActivo, colorActivo, colorInactivo;
   final IconData icono;
   final IconData? iconoActivo;
 
@@ -93,7 +103,8 @@ class ItemPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
-    final color = activo ? PivotExpresivo.sobreActivo(p) : p.textoSecundario;
+    final color = activo ? (colorActivo ?? PivotExpresivo.sobreActivo(p)) : (colorInactivo ?? p.textoSecundario);
+    final fondo = fondoActivo ?? PivotExpresivo.activo(p);
     Widget ic = IconTheme.merge(
       data: IconThemeData(color: color, fill: activo ? 1 : 0, size: 24),
       child: iconoWidget ?? Icon(activo ? (iconoActivo ?? icono) : icono),
@@ -104,10 +115,7 @@ class ItemPill extends StatelessWidget {
       curve: Movimiento.curva,
       height: alto,
       padding: EdgeInsets.symmetric(horizontal: activo ? 14 : 10),
-      decoration: BoxDecoration(
-        color: activo ? PivotExpresivo.activo(p) : PivotExpresivo.activo(p).withValues(alpha: 0),
-        borderRadius: BorderRadius.circular(alto / 2),
-      ),
+      decoration: BoxDecoration(color: activo ? fondo : fondo.withValues(alpha: 0), borderRadius: BorderRadius.circular(alto / 2)),
       child: AnimatedSize(
         duration: Movimiento.medio,
         curve: Movimiento.curva,

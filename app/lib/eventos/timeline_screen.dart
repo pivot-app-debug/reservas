@@ -249,8 +249,12 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     _tareas.addListener(_alCambiarTareas);
     _tareas.cargar(forzar: _tareas.cargado);
     _bandeja.addListener(_alPasarMinuto);
-    _bandeja.cargar(forzar: true);
-    _bandeja.cargarMia();
+    // Después del primer cuadro: cargar avisa a otros widgets ya montados.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _bandeja.cargar(forzar: true);
+      _bandeja.cargarMia();
+    });
     _cargarCursos();
     // Notificación que abre Actividad en una pestaña (Victor, 2026-11-22).
     Navegacion.actividad.addListener(_abrirDesdeAviso);

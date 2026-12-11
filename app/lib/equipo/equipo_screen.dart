@@ -15,7 +15,7 @@ import 'package:flutter/material.dart';
 import '../core/sincroniza.dart';
 
 import '../core/fechas.dart';
-import '../core/banner_ayuda.dart';
+import '../core/tabs_flotantes.dart';
 import '../core/tema.dart';
 import '../core/tour.dart';
 import '../core/vidrio.dart';
@@ -306,10 +306,26 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           ),
         ),
         // Crear un equipo (Victor, 2026-12-11: FAB sólido, solo Pivots).
-        floatingActionButton: _pivot && !_buscando && _busqueda.text.trim().isEmpty
+        floatingActionButton: _pivot && _pestanaLiga == 0 && !_buscando && _busqueda.text.trim().isEmpty
             ? FloatingActionButton.extended(onPressed: _crearEquipo, icon: const Icon(Symbols.group_add_rounded), label: const Text('Crear un equipo'))
             : null,
-        body: _comunidad(context, p),
+        body: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragStart: (_) => _arrastreLado = 0,
+          onHorizontalDragUpdate: (d) => _arrastreLado += d.delta.dx,
+          onHorizontalDragEnd: (d) {
+            if (_buscando || _busqueda.text.trim().isNotEmpty) return;
+            final v = d.primaryVelocity ?? 0;
+            if (_arrastreLado.abs() < 70 && v.abs() < 450) return;
+            _irAPestanaLiga(_arrastreLado + v / 10 < 0 ? 1 : 0);
+          },
+          child: Stack(
+            children: [
+              Positioned.fill(child: _capaLiga(0, _comunidad(context, p))),
+              Positioned.fill(child: _capaLiga(1, _masSobreLaLiga(context))),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -388,7 +404,11 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   };
 
   void _abrirBusqueda() {
-    setState(() => _buscando = true);
+    // Los resultados van en la primera pestaña.
+    setState(() {
+      _buscando = true;
+      _pestanaLiga = 0;
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _focoBusqueda.requestFocus();
     });
@@ -417,74 +437,77 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         focusNode: _focoBusqueda,
         hint: 'Buscar en la liga',
         onChanged: (_) => setState(() {}),
-        accion: personas == null ? null : IconButton(tooltip: 'Cerrar la búsqueda', onPressed: _cerrarBusqueda, icon: const Icon(Symbols.close_rounded)),
+        // Una sola ×: borra el texto y, sin texto, cierra la búsqueda.
+        onCerrar: personas == null ? null : _cerrarBusqueda,
       );
     } else {
       final opciones = _opcionesVista(personas);
       final vista = _claveVista(personas, opciones);
       final elegida = opciones.firstWhere((o) => o.clave == vista);
       final n = _personasDeVista(vista, personas).length;
-      // Como el mockup (Victor, 2026-12-10): el equipo en un pill de vidrio
-      // con su logo, la cantidad en un pill y la flecha; al lado, la lupa y
-      // Ajustes de la liga (estadio) en botones redondos.
+      // Dos pestañas (Victor, 2026-12-11 noche): lo que estás viendo (el
+      // equipo, con su hoja para cambiar) y Más sobre la liga. Los filtros
+      // solo en la primera; la lupa queda en las dos.
+      final enMas = _pestanaLiga == 1;
       hijo = Row(
         key: const ValueKey('vista'),
         children: [
           Expanded(
-            child: PillFlotante(
-              alto: CampoBusqueda.alto,
-              child: Material(
-                type: MaterialType.transparency,
-                child: InkWell(
-                  customBorder: const StadiumBorder(),
-                  onTap: () => _hojaVista(personas),
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 8, right: 2),
-                    child: Row(
-                      children: [
-                        _logoOIcono(p, elegida, 32),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  elegida.titulo,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.texto),
-                                ),
-                              ),
-                              if (n > 0 && vista != _vAjustes) ...[
-                                const SizedBox(width: 8),
-                                Container(
-                                  height: 26,
-                                  padding: const EdgeInsets.symmetric(horizontal: 9),
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(color: PivotExpresivo.activo(p), borderRadius: BorderRadius.circular(PivotRadios.chip)),
-                                  child: Text(
-                                    '$n',
-                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: PivotExpresivo.sobreActivo(p)),
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(width: 2),
-                              Icon(Symbols.keyboard_arrow_down_rounded, size: 20, color: p.texto),
-                            ],
+            child: TabsFlotantes(
+              ancho: true,
+              indice: _pestanaLiga,
+              alElegir: _irAPestanaLiga,
+              alTocarElegida: enMas ? null : () => _hojaVista(personas),
+              tabs: [
+                TabFlotante(
+                  icono: Symbols.groups_rounded,
+                  iconoWidget: _logoOIcono(p, elegida, 28),
+                  texto: elegida.titulo,
+                  etiqueta: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 120),
+                        child: Text(elegida.titulo, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ),
+                      if (n > 0) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          height: 24,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                          child: Text(
+                            '$n',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: PivotExpresivo.sobreActivo(p)),
                           ),
                         ),
-                        if (_tieneFiltros(vista))
-                          IconoFlotante(
-                            tooltip: 'Filtros',
-                            alTocar: _abrirFiltros,
-                            icono: Badge(isLabelVisible: _hayFiltrosVista(vista), smallSize: 8, child: const Icon(Symbols.tune_rounded)),
-                          ),
                       ],
-                    ),
+                      Icon(Symbols.keyboard_arrow_down_rounded, size: 20, color: PivotExpresivo.sobreActivo(p)),
+                    ],
                   ),
                 ),
-              ),
+                const TabFlotante(icono: Symbols.stadium_rounded, texto: 'Más sobre la liga'),
+              ],
             ),
+          ),
+          AnimatedSize(
+            duration: Movimiento.medio,
+            curve: Movimiento.curva,
+            child: !enMas && _tieneFiltros(vista)
+                ? Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: PillFlotante(
+                      alto: CampoBusqueda.alto,
+                      circulo: true,
+                      child: IconoFlotante(
+                        tooltip: 'Filtros',
+                        alTocar: _abrirFiltros,
+                        icono: Badge(isLabelVisible: _hayFiltrosVista(vista), smallSize: 8, child: const Icon(Symbols.tune_rounded)),
+                      ),
+                    ),
+                  )
+                : const SizedBox.shrink(),
           ),
           const SizedBox(width: 8),
           PillFlotante(
@@ -492,14 +515,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
             circulo: true,
             child: IconoFlotante(tooltip: 'Buscar en la liga', alTocar: _abrirBusqueda, icono: const Icon(Symbols.search_rounded)),
           ),
-          if (vista != _vAjustes) ...[
-            const SizedBox(width: 8),
-            PillFlotante(
-              alto: CampoBusqueda.alto,
-              circulo: true,
-              child: IconoFlotante(tooltip: 'Ajustes de la liga', alTocar: () => _elegirVista(_vAjustes), icono: const Icon(Symbols.stadium_rounded)),
-            ),
-          ],
         ],
       );
     }
@@ -529,7 +544,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       for (final o in opciones)
         if (!o.equipo && o.clave != _vAjustes) o,
     ];
-    final ajustes = opciones.firstWhere((o) => o.clave == _vAjustes);
     Widget opcion(BuildContext h, _OpcionVista o) {
       final accion = _accionVista(o.clave);
       return Row(
@@ -572,10 +586,10 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
               // Sin título (mockup «Hoja de abajo», 2026-12-11).
               for (final o in equipos) opcion(h, o),
               // Crear un equipo pasó al botón flotante de Liga (Victor, 2026-12-11).
-              if (equipos.isNotEmpty && grupos.isNotEmpty) _divisorSelector(context),
+              // Sin líneas divisorias ni Ajustes de la liga, que es la segunda
+              // pestaña (Victor, 2026-12-11 noche).
+              if (equipos.isNotEmpty && grupos.isNotEmpty) const SizedBox(height: 8),
               for (final o in grupos) opcion(h, o),
-              _divisorSelector(context),
-              opcion(h, ajustes),
             ],
           ),
         ),
@@ -645,27 +659,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverToBoxAdapter(child: SizedBox(height: MediaQuery.paddingOf(context).top)),
-          // El tour de Liga pasó a una tarjeta informativa (Victor, notas del
-          // doc: los tours solo en el Calendario).
-          if (!hayFiltros)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                child: BannerAyuda(
-                  clave: 'ayuda.liga',
-                  titulo: '¿Qué hay en Liga?',
-                  texto: 'Los equipos y la gente de la liga.',
-                  pasos: [
-                    (Symbols.unfold_more_rounded, 'Toca el nombre de arriba para ver otro equipo, Sin actividad, Equipo técnico, Pivots o Personal de liga.'),
-                    (
-                      Symbols.search_rounded,
-                      'La lupa busca por nombre, rol, equipo o pronombres, un mes como abril, cumpleaños, whatsapp o una sección como inventario.',
-                    ),
-                    (Symbols.stadium_rounded, 'El estadio abre Ajustes de la liga: Comunidad, Inventario${_conFinanzas ? ', Finanzas' : ''} y Reglas.'),
-                  ],
-                ),
-              ),
-            ),
+          // Sin tarjeta informativa en la portada de Liga (Victor, 2026-12-11 noche).
           // Tu equipamiento pasó a Mi perfil, arriba de todo (Victor, 2026-12-06).
           if (hayFiltros) SliverToBoxAdapter(child: _filtrosActivos(p, vista)),
           // Cosas para llevar hoy o mañana, para Pivots (Victor, 2026-11-22).
@@ -1105,7 +1099,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     _vPersonal => 'Personal de liga',
     // Para quien no puede ajustar nada, «Ajustes de la liga» no dice nada
     // (Victor, 2026-12-09): es la puerta a Comunidad, Inventario y Reglas.
-    _vAjustes => _pivot ? 'Ajustes de la liga' : 'Más de la liga',
+    // Un solo nombre para todxs (Victor, 2026-12-11 noche).
+    _vAjustes => 'Más sobre la liga',
     _ => vista,
   };
 
@@ -1124,13 +1119,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     if (o.logo.isNotEmpty) return LogoEquipo(nombre: o.titulo, url: o.logo, tamano: tamano);
     return Icon(o.icono, size: tamano, color: p.sobreSuave);
   }
-
-  /// Línea divisoria del selector, con aire arriba y abajo y en el tono de
-  /// borde en vez del gris de Material (Victor, 2026-12-09).
-  Widget _divisorSelector(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 10),
-    child: Divider(height: 1, thickness: 1, color: context.pivot.bordeSuave),
-  );
 
   /// Una opción del selector, con su logo (o ícono), cuántas personas tiene y
   /// un check si es la que se está viendo (Victor, 2026-12-09).
@@ -1173,29 +1161,48 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     // Ajustes de la liga es una subsección de verdad (Victor, 2026-12-11:
     // como vista no tenía atrás y el gesto cerraba la app).
     if (clave == _vAjustes) {
-      _abrirAjustesLiga();
+      _irAPestanaLiga(1);
       return;
     }
     setState(() => _vista = clave);
     if (_scroll.hasClients) _scroll.animateTo(0, duration: Movimiento.medio, curve: Movimiento.curva);
   }
 
-  /// Ajustes de la liga (el estadio): subsección con atrás flotante; el
-  /// gesto de atrás vuelve a Liga.
-  Future<void> _abrirAjustesLiga() => SubAjustes.abrir<void>(
-    context,
-    Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: BarraPivot(title: Text(_tituloVista(_vAjustes))),
-      body: Builder(
-        builder: (c) => ListenableBuilder(
-          listenable: Listenable.merge([repo, _avisos, ComunidadRepo.de(repo.sesion)]),
-          builder: (c, _) => ListView(
-            padding: EdgeInsets.only(top: altoBarra(c), bottom: 24 + MediaQuery.paddingOf(c).bottom),
-            children: [_ajustesLigaVista()],
-          ),
+  /// Pestaña de Liga: 0 lo que estás viendo, 1 Más sobre la liga (Victor,
+  /// 2026-12-11 noche). Se cambia tocando o deslizando a los lados.
+  int _pestanaLiga = 0;
+  double _arrastreLado = 0;
+
+  void _irAPestanaLiga(int i) {
+    if (i == _pestanaLiga) return;
+    setState(() => _pestanaLiga = i);
+  }
+
+  /// Una pestaña de Liga: la elegida entra con fundido y un leve
+  /// deslizamiento después de que la otra se fue.
+  Widget _capaLiga(int i, Widget hijo) {
+    final activa = _pestanaLiga == i;
+    return IgnorePointer(
+      ignoring: !activa,
+      child: AnimatedOpacity(
+        opacity: activa ? 1 : 0,
+        duration: Movimiento.largo,
+        curve: activa ? const Interval(0.35, 1, curve: Curves.easeOut) : const Interval(0, 0.35, curve: Curves.easeIn),
+        child: AnimatedSlide(
+          offset: activa ? Offset.zero : Offset(i == 0 ? -0.04 : 0.04, 0),
+          duration: Movimiento.largo,
+          curve: Movimiento.curva,
+          child: TickerMode(enabled: activa, child: hijo),
         ),
       ),
+    );
+  }
+
+  Widget _masSobreLaLiga(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([repo, _avisos, ComunidadRepo.de(repo.sesion)]),
+    builder: (c, _) => ListView(
+      padding: EdgeInsets.only(top: altoBarra(c), bottom: 24 + MediaQuery.paddingOf(c).bottom),
+      children: [_ajustesLigaVista()],
     ),
   );
 

@@ -1585,6 +1585,8 @@ class _EncabezadoGrupo extends SliverPersistentHeaderDelegate {
   // pasa por detrás se ve desenfocado a través de ella.
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => MascaraFija(
     activo: overlapsContent || shrinkOffset > 0,
+    // Va pegado a su grupo: sin fundido que sombree los subgrupos.
+    fundido: 0,
     child: Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, abajo),
       child: SizedBox(height: alto, child: hijo),

@@ -296,7 +296,7 @@ class _BuscadorLigaScreenState extends State<BuscadorLigaScreen> {
 
 /// Lupa de una sección grande (Victor, 2026-11-16): busca solo en ella y
 /// hace parpadear la fila elegida.
-class LupaSeccion extends StatelessWidget {
+class LupaSeccion extends StatelessWidget implements AccionRedonda {
   const LupaSeccion({super.key, required this.seccion, required this.donde, required this.resaltado});
   final String seccion, donde;
   final ValueNotifier<String?> resaltado;

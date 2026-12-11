@@ -257,7 +257,7 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
                     child: Container(
                       width: 9,
                       height: 9,
-                      decoration: BoxDecoration(color: context.pivot.marca, shape: BoxShape.circle),
+                      decoration: BoxDecoration(color: PivotPaleta.marcadorAlerta, shape: BoxShape.circle),
                     ),
                   ),
                 ),
@@ -298,12 +298,12 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
           icon: ValueListenableBuilder<bool>(
             valueListenable: Navegacion.puntoEntrenamiento,
             builder: (context, v, _) =>
-                Badge(isLabelVisible: v, smallSize: 9, backgroundColor: context.pivot.marca, child: const Icon(Symbols.trending_up_rounded)),
+                Badge(isLabelVisible: v, smallSize: 9, backgroundColor: PivotPaleta.marcadorAlerta, child: const Icon(Symbols.trending_up_rounded)),
           ),
           selectedIcon: ValueListenableBuilder<bool>(
             valueListenable: Navegacion.puntoEntrenamiento,
             builder: (context, v, _) =>
-                Badge(isLabelVisible: v, smallSize: 9, backgroundColor: context.pivot.marca, child: const Icon(Symbols.trending_up_rounded)),
+                Badge(isLabelVisible: v, smallSize: 9, backgroundColor: PivotPaleta.marcadorAlerta, child: const Icon(Symbols.trending_up_rounded)),
           ),
           label: 'Progreso',
         ),
@@ -314,11 +314,13 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
         NavigationDestination(
           icon: ValueListenableBuilder<bool>(
             valueListenable: Navegacion.puntoLiga,
-            builder: (context, v, _) => Badge(isLabelVisible: v, smallSize: 9, backgroundColor: context.pivot.marca, child: const Icon(Symbols.group_rounded)),
+            builder: (context, v, _) =>
+                Badge(isLabelVisible: v, smallSize: 9, backgroundColor: PivotPaleta.marcadorAlerta, child: const Icon(Symbols.group_rounded)),
           ),
           selectedIcon: ValueListenableBuilder<bool>(
             valueListenable: Navegacion.puntoLiga,
-            builder: (context, v, _) => Badge(isLabelVisible: v, smallSize: 9, backgroundColor: context.pivot.marca, child: const Icon(Symbols.group_rounded)),
+            builder: (context, v, _) =>
+                Badge(isLabelVisible: v, smallSize: 9, backgroundColor: PivotPaleta.marcadorAlerta, child: const Icon(Symbols.group_rounded)),
           ),
           label: 'Liga',
         ),
@@ -431,7 +433,10 @@ class _IconoHoy extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = IconTheme.of(context);
     final p = context.pivot;
-    final color = relleno ? p.sobreMarca : (tema.color ?? p.texto);
+    // Lleno con el color del ícono (sobre la barra roja: blanco con el
+    // número rojo; en la pill activa: rojo con el número blanco).
+    final trazo = tema.color ?? p.texto;
+    final color = relleno ? (trazo == p.marca ? p.sobreMarca : p.marca) : trazo;
     return SizedBox(
       width: 24,
       height: 24,
@@ -444,8 +449,8 @@ class _IconoHoy extends StatelessWidget {
             width: 24,
             height: 24,
             decoration: BoxDecoration(
-              color: relleno ? p.marca : null,
-              border: Border.all(color: relleno ? p.marca : color, width: 2),
+              color: relleno ? trazo : null,
+              border: Border.all(color: trazo, width: 2),
               borderRadius: BorderRadius.circular(PivotRadios.iconoDia),
             ),
           ),

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import 'tema.dart';
@@ -27,15 +26,16 @@ class BarraFlotante extends StatelessWidget {
       minimum: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-        // Sólida, sin sombra ni transparencia (Victor, 2026-12-11 tarde).
+        // Roja de Pivot, plana: sin degradados ni transparencia (Victor,
+        // 2026-12-11 noche).
         child: ClipRRect(
           borderRadius: BorderRadius.circular(alto / 2),
           child: ColoredBox(
-            color: PivotExpresivo.vidrio(p),
+            color: p.marca,
             child: DecoratedBox(
-              decoration: BoxDecoration(gradient: PivotExpresivo.tinte(p)),
+              decoration: const BoxDecoration(),
               child: DecoratedBox(
-                decoration: BoxDecoration(gradient: PivotExpresivo.gloss(p)),
+                decoration: const BoxDecoration(),
                 child: SizedBox(
                   height: alto,
                   child: Padding(
@@ -77,5 +77,10 @@ class _Item extends StatelessWidget {
     activo: activo,
     alTocar: alTocar,
     alto: 52,
+    // Sobre la barra roja: la activa en blanco con el ícono rojo, las demás
+    // en blanco translúcido.
+    fondoActivo: context.pivot.sobreMarca,
+    colorActivo: context.pivot.marca,
+    colorInactivo: context.pivot.sobreMarca.withValues(alpha: 0.78),
   );
 }

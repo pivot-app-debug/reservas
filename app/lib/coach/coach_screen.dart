@@ -106,7 +106,7 @@ const infoPlanes = (
 
 /// Alto de la fila de pills de Progreso (Victor, 2026-12-10): 46, como las
 /// pills grandes de la app.
-const altoPillsProgreso = 52.0;
+const altoPillsProgreso = 58.0;
 
 /// Aire entre la barra de pills y el comienzo del contenido de cada pestaña
 /// (Victor, 2026-12-10): así nada se ve por detrás de las pills.
@@ -212,6 +212,8 @@ class _EncabezadoFijo extends SliverPersistentHeaderDelegate {
         // pasa por detrás no asoma entre las tarjetas ni se corta de golpe.
         MascaraFija(
           activo: overlapsContent || shrinkOffset > 0,
+          // Fundido corto: no sombrea la primera línea de lo que sigue.
+          fundido: abierta ? 4 : 10,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: SizedBox(
@@ -249,7 +251,7 @@ class _EspacioPills extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>
-      MascaraFija(activo: overlapsContent, fundido: 18, child: const SizedBox.expand());
+      MascaraFija(activo: overlapsContent, fundido: 28, child: const SizedBox.expand());
 
   @override
   bool shouldRebuild(_EspacioPills old) => old.alto != alto;
@@ -566,10 +568,12 @@ class _CoachScreenState extends State<CoachScreen> {
               ),
               // Los de abajo, fijos encima de la barra inferior (Victor,
               // 2026-12-10).
+              // Hasta el borde de abajo: el desvanecido sigue detrás de la barra
+              // de abajo (Victor, 2026-12-11: se cortaba y se veía el contenido).
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: finPantalla,
+                bottom: 0,
                 child: AnimatedSize(
                   duration: Movimiento.medio,
                   curve: Movimiento.curva,
@@ -590,7 +594,7 @@ class _CoachScreenState extends State<CoachScreen> {
                         stops: const [0, 0.3, 1],
                       ),
                     ),
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    padding: EdgeInsets.fromLTRB(16, 8, 16, finPantalla),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,

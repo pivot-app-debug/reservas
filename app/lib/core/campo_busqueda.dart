@@ -24,10 +24,15 @@ class CampoBusqueda extends StatefulWidget {
     this.maxLength,
     this.textCapitalization = TextCapitalization.none,
     this.accion,
+    this.onCerrar,
   });
 
+  /// Con esto, la × también cierra el buscador: un toque borra el texto y,
+  /// sin texto, otro toque lo cierra (Victor, 2026-12-11: había dos ×).
+  final VoidCallback? onCerrar;
+
   /// Alto único de todos los buscadores (Victor, 2026-12-09).
-  static const alto = 52.0;
+  static const alto = 58.0;
 
   final TextEditingController controller;
   final FocusNode? focusNode;
@@ -78,8 +83,10 @@ class CampoBusquedaBarra extends StatelessWidget {
     this.maxLength,
     this.textCapitalization = TextCapitalization.none,
     this.accion,
+    this.onCerrar,
   });
 
+  final VoidCallback? onCerrar;
   final TextEditingController controller;
   final FocusNode? focusNode;
   final String hint;
@@ -107,6 +114,7 @@ class CampoBusquedaBarra extends StatelessWidget {
     maxLength: maxLength,
     textCapitalization: textCapitalization,
     accion: accion,
+    onCerrar: onCerrar,
   );
 }
 
@@ -138,6 +146,10 @@ class _CampoBusquedaState extends State<CampoBusqueda> {
   }
 
   void _limpiar() {
+    if (widget.controller.text.isEmpty) {
+      widget.onCerrar?.call();
+      return;
+    }
     widget.controller.clear();
     widget.onChanged?.call('');
     widget.onLimpiar?.call();
@@ -163,17 +175,17 @@ class _CampoBusquedaState extends State<CampoBusqueda> {
         textInputAction: TextInputAction.search,
         textAlignVertical: TextAlignVertical.center,
         inputFormatters: [if (widget.maxLength != null) LengthLimitingTextInputFormatter(widget.maxLength)],
-        style: TextStyle(fontSize: 15, color: p.texto),
+        style: TextStyle(fontSize: 16.5, color: p.texto),
         decoration: InputDecoration(
           hintText: widget.hint,
-          hintStyle: TextStyle(fontSize: 15, color: p.sobreSuave.withValues(alpha: 0.7)),
+          hintStyle: TextStyle(fontSize: 16.5, color: p.sobreSuave.withValues(alpha: 0.7)),
           filled: true,
           fillColor: widget.suave ? PivotExpresivo.secundaria(p) : PivotExpresivo.buscador(p),
           isDense: true,
           contentPadding: EdgeInsets.zero,
-          prefixIcon: Icon(Symbols.search_rounded, size: 22, color: p.sobreSuave),
-          prefixIconConstraints: const BoxConstraints(minWidth: 50, minHeight: CampoBusqueda.alto),
-          suffixIcon: (widget.accion != null || widget.cargando || hayTexto)
+          prefixIcon: Icon(Symbols.search_rounded, size: 26, color: p.sobreSuave),
+          prefixIconConstraints: const BoxConstraints(minWidth: 54, minHeight: CampoBusqueda.alto),
+          suffixIcon: (widget.accion != null || widget.cargando || hayTexto || widget.onCerrar != null)
               ? Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -182,8 +194,13 @@ class _CampoBusquedaState extends State<CampoBusqueda> {
                         padding: EdgeInsets.only(right: 16),
                         child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
                       )
-                    else if (hayTexto)
-                      IconButton(tooltip: 'Borrar', icon: const Icon(Symbols.close_rounded, size: 20), color: p.textoSecundario, onPressed: _limpiar),
+                    else if (hayTexto || widget.onCerrar != null)
+                      IconButton(
+                        tooltip: hayTexto ? 'Borrar' : 'Cerrar la búsqueda',
+                        icon: const Icon(Symbols.close_rounded, size: 24),
+                        color: p.textoSecundario,
+                        onPressed: _limpiar,
+                      ),
                     if (widget.accion != null) widget.accion!,
                   ],
                 )

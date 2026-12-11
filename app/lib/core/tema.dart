@@ -526,6 +526,11 @@ ThemeData construirTema(Brightness brillo) {
         textStyle: fuente(14.5, FontWeight.w700),
       ),
     ),
+    // Botones de ícono siempre redondos (Victor, 2026-12-11: la lupa de
+    // Finanzas y el historial de Reglas se veían como óvalos).
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(shape: const CircleBorder(), minimumSize: const Size.square(44)),
+    ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(foregroundColor: p.marcaTexto, minimumSize: const Size(48, 44), textStyle: fuente(14.5, FontWeight.w700)),
     ),

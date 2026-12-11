@@ -30,7 +30,7 @@ class PillFlotante extends StatelessWidget {
   final Color? color;
 
   /// Alto de los controles flotantes de arriba.
-  static const altoBase = 52.0;
+  static const altoBase = 58.0;
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +62,7 @@ class PillFlotante extends StatelessWidget {
 
 /// Botón de ícono redondo para usar dentro de un [PillFlotante].
 class IconoFlotante extends StatelessWidget {
-  const IconoFlotante({super.key, required this.icono, required this.alTocar, this.tooltip, this.tam = 46});
+  const IconoFlotante({super.key, required this.icono, required this.alTocar, this.tooltip, this.tam = 52});
   final Widget icono;
   final VoidCallback? alTocar;
   final String? tooltip;
@@ -72,7 +72,7 @@ class IconoFlotante extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
     tooltip: tooltip,
     onPressed: alTocar,
-    icon: IconTheme.merge(data: const IconThemeData(size: 25), child: icono),
+    icon: IconTheme.merge(data: const IconThemeData(size: 27), child: icono),
     color: context.pivot.texto,
     constraints: BoxConstraints.tightFor(width: tam, height: tam),
     padding: EdgeInsets.zero,
@@ -118,7 +118,7 @@ class TituloFlotante extends StatelessWidget {
           child: DefaultTextStyle.merge(
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: context.pivot.texto),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: context.pivot.texto),
             child: child,
           ),
         ),
@@ -176,7 +176,14 @@ class BarraPivot extends StatelessWidget implements PreferredSizeWidget {
   final Widget? flexibleSpace;
 
   /// Alto de la barra: pills de 52 con 6 arriba y abajo.
-  static const alto = 64.0;
+  static const alto = 72.0;
+
+  /// Un solo botón de acción (sin contar espacios): va en un círculo.
+  bool get _unaAccion {
+    final reales = (actions ?? const <Widget>[]).where((w) => w is! SizedBox).toList();
+    // Solo si es un botón de ícono (un pill de texto no cabe en un círculo).
+    return reales.length == 1 && (reales.first is IconButton || reales.first is IconoFlotante || reales.first is AccionRedonda);
+  }
 
   /// Una línea de carga de 2 px no se dibuja: pasa a ser un indicador chico.
   bool get _abajoEsCarga => bottom != null && bottom!.preferredSize.height <= 4;
@@ -203,10 +210,20 @@ class BarraPivot extends StatelessWidget implements PreferredSizeWidget {
     final acciones = actions == null || actions!.isEmpty
         ? null
         : PillFlotante(
-            padding: const EdgeInsets.symmetric(horizontal: 3),
+            // Con un solo botón, un círculo (no un óvalo).
+            circulo: _unaAccion,
+            padding: _unaAccion ? EdgeInsets.zero : const EdgeInsets.symmetric(horizontal: 3),
             child: IconTheme.merge(
               data: IconThemeData(color: context.pivot.texto, size: 25),
-              child: Row(mainAxisSize: MainAxisSize.min, children: actions!),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: _unaAccion
+                    ? [
+                        for (final w in actions!)
+                          if (w is! SizedBox) w,
+                      ]
+                    : actions!,
+              ),
             ),
           );
     final fila = Row(
@@ -448,3 +465,7 @@ class MascaraFija extends StatelessWidget {
     );
   }
 }
+
+/// Marca un botón de la barra de arriba que es solo un ícono, para que vaya
+/// en un círculo (por ejemplo la lupa de una sección).
+abstract class AccionRedonda implements Widget {}

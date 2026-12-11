@@ -7,6 +7,15 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Pulir nuevo diseño, tanda 1 (2026-12-11, tarde)
+
+- **Nav inferior** (`core/barra_flotante.dart`): fondo sólido `p.marca` (rojo Pivot), sin gradiente ni transparencia; el ítem activo es un pill `sobreMarca` con ícono y texto en `marca` (`ItemPill` acepta `fondoActivo`, `colorActivo`, `colorInactivo`). Puntos e insignias de la nav en `PivotPaleta.marcadorAlerta`; `_IconoHoy` relleno del color del ícono.
+- **Tamaños:** `PillFlotante.altoBase` 58, `IconoFlotante` 52 (ícono 27), `BarraPivot` 72 de alto, `TituloFlotante` 18, `CampoBusqueda.alto` 58 (texto 16.5). `iconButtonTheme` con `CircleBorder` (nada de óvalos). `BarraPivot` deja la pill de acciones redonda cuando la única acción es `IconButton`, `IconoFlotante` o un widget que implementa `AccionRedonda` (por ejemplo `LupaSeccion`).
+- **Buscadores con una sola X** (`CampoBusqueda` y `CampoBusquedaBarra`, parámetro `onCerrar`): con texto, la X borra; vacío, la X cierra la búsqueda. Liga lo usa (`_cerrarBusqueda`).
+- **Liga en dos pestañas** (`equipo_screen.dart`): `_pestanaLiga` 0 = Estás viendo (equipos, con el desplegable de siempre) y 1 = «Más sobre la liga» (lo que antes era Ajustes de la liga, mismo nombre para Pivots y no Pivots). `TabsFlotantes` en `_buscador`, deslizar a los lados cambia de pestaña, el filtro y el FAB solo en la pestaña 0, la lupa en ambas. La hoja de Estás viendo ya no tiene divisores ni la opción de ajustes. Sin la tarjeta «¿Qué hay en Liga?».
+- **Contenidos:** máscaras de los encabezados fijos sin sombrear el encabezado abierto (`MascaraFija(fundido: 0)` en `_EncabezadoGrupo`), el degradado de abajo llega al borde de la pantalla detrás de la nav, «Añadir subgrupo» fijo abajo.
+- **Timeline:** `BandejaRepo.cargar` se llama después del primer cuadro (avisaba en medio de un build).
+
 ## Estilo expresivo, tanda 3: pedido del 11/12 de madrugada (2026-12-11)
 
 - **Base** (`core/tema.dart`): oscuro más luminoso (fondo `0xFF141111`, `tarjeta` `0xD6352220`, `textoSecundario` `0xFFD3C6C4`, `suave` `0xFF47221E`); vidrio de lo que flota más claro y opaco (`PivotExpresivo.vidrio`) con reflejo (`gloss`). Jerarquía de color en tres niveles: `activo` (opaco: navs, pestañas, FAB, elegidos), `informativa` (= `p.suave`, tarjetas informativas) y `p.tarjeta`; `buscador`, `reflejoTarjeta`, `veloDialogo`, `veloTransicion` nuevos. `chipTheme.selectedColor` y 20 selecciones sueltas (`? p.suave`) pasan a `activo`. FAB sólido con sombra. Documentado en DISENO.md 0.
