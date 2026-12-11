@@ -437,14 +437,23 @@ class _DetalleScreenState extends State<DetalleScreen> {
               if (ev.tipo != kTipoSocial && !ev.cancelado && !ev.finalizado) _BotonArmarPlanBarra(sesion: repo.sesion, evento: ev),
               // Fiesta (Victor, 2026-11-21): cuánto falta y Dudas y preguntas en la barra.
               if (ev.tipo == kTipoSocial && !ev.cancelado && !ev.yaEmpezo)
-                Etiqueta(
-                  // Con el ícono de la festividad (Victor, 2026-11-22).
-                  icono: ev.socialSorpresa != null ? Symbols.card_giftcard_rounded : iconoSocial(ev.socialIcono),
-                  texto: switch (DateUtils.dateOnly(ev.fecha).difference(Fechas.hoy()).inDays) {
-                    <= 0 => 'Es hoy',
-                    1 => 'Mañana',
-                    final n => 'Faltan $n días',
-                  },
+                // Ocupa todo el pill de la barra, sin otro pill adentro, para
+                // que la fecha de al lado se lea entera (Victor, 2026-12-11).
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Con el ícono de la festividad (Victor, 2026-11-22).
+                      Icon(ev.socialSorpresa != null ? Symbols.card_giftcard_rounded : iconoSocial(ev.socialIcono), size: 20, color: context.pivot.marcaTexto),
+                      const SizedBox(width: 6),
+                      Text(switch (DateUtils.dateOnly(ev.fecha).difference(Fechas.hoy()).inDays) {
+                        <= 0 => 'Es hoy',
+                        1 => 'Mañana',
+                        final n => 'En $n días',
+                      }, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: context.pivot.texto)),
+                    ],
+                  ),
                 ),
               // «Organizan» pasó a un desplegable al final del evento (Victor, 2026-12-05).
               if (ev.tipo == kTipoSocial && !ev.cancelado) const SizedBox(width: 8),

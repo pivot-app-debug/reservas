@@ -23,6 +23,12 @@ Lee primero `AGENTS.md` completo y la sección de arriba de `MANIFEST.md` («Pul
    - pills de `BarraPivot` con una sola acción que sea un widget propio. A ese widget agrégale `implements AccionRedonda`, como `LupaSeccion` en `pivots/buscador_liga.dart`.
 5. **Buscadores con dos X.** `CampoBusqueda` y `CampoBusquedaBarra` tienen `onCerrar`: con texto la X borra; vacío, la X cierra. Busca todos los buscadores que tengan además su propio botón de cerrar al lado (como tenía Liga). Quita ese botón y pasa su acción a `onCerrar`. Liga (`equipo_screen._cerrarBusqueda`) es el ejemplo.
 
+## Parte A2: Qué llevar (nota nueva de Victor, 11/12)
+
+6. En una fiesta, en **Qué llevar** (`eventos/social/`, `abrirSubseccionSocial(cabeceraEnBarra:)`, con las pestañas `TabsFlotantes` en la barra), justo a la derecha del botón «Falta» de la barra de arriba aparece una barrita que no hace nada: probablemente es la barra de desplazamiento (`Scrollbar` o la barra por defecto de un `ListView` o `SingleChildScrollView` horizontal) o un resto de pill vacío. Encuentra qué la dibuja y quítala, sin tocar las pestañas ni el botón «Falta». Si es una barra de desplazamiento, usa `ScrollConfiguration.of(context).copyWith(scrollbars: false)` solo en ese lugar. Prueba con el arnés o con una captura que ya no está.
+
+**No toques** estos archivos, que Claude está cambiando en paralelo: `core/flotante.dart`, `core/barra_flotante.dart`, `core/tabs_flotantes.dart`, `core/tema.dart`, `inicio_shell.dart`, `tareas/tareas_screen.dart`, `coach/coach_screen.dart`, `equipo/habilidades_screen.dart`. Si un punto tuyo los necesita, anótalo como «Falta» y sigue. Haz `git pull --rebase` antes de cada commit.
+
 ## Parte B: QA bloque 2 (seguir donde quedaste)
 
 Continúa el bloque 2 de `QA_V1.md` en la liga de prueba `liga-prueba-qa` (id `0a000000-0000-4000-8000-0000000000aa`). Nunca toques la liga real Quindes Volcánicos y todo insert manual va con `liga_id` explícito. Lo que falta:
