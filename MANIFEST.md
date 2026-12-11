@@ -23,6 +23,8 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 - **Contenidos** (`coach_screen._EncabezadoFijo`, los fijos de abajo y `habilidades_screen._EncabezadoGrupo`): sin franjas de `p.fondo`; solo las tarjetas, con `VidrioTarjeta` (desenfoque detrás, en `core/flotante.dart`).
 - **Reglas** (`reglas_liga_screen.dart`): sin Estás viendo ni filtros en la barra (se borraron `_controlEnBarra`, `_controlVista`, `_abrirVista`, `_HojaVistaReglas`); la barra es atrás + `CampoBusqueda` («Buscar regla») + Historial; debajo, `_filtrosDebajo` con pills de Toda la liga y cada equipo, y de tipos (Todas, Cobros, Asistencia, Equipos).
 - `BarraPivot(ocupado:)` en Roles, Comunidad e Inventario (antes una línea de carga de 3 px).
+- **Asistentes** (punto 26): `core/asistente.dart` arma su cabecera sin `AppBar` (atrás redondo y pill de pasos flotando, sin banda), `alSaltar` («Saltar: lo hago después») y `OpcionAsistente(iconoFinal:)`. Pasaron a `Asistente`: Armar plan (`armar_plan_screen.dart`, se borró `_Pasos`), Fecha límite de pago (`vencimiento_screen.dart`, ahora 2 pasos: Fecha límite y Recargo), Cierre anual (4 pasos) y Crear prueba (`coach_screen._AsistentePrueba`, 3 pasos: Qué se mide, Personas, Resultados; guarda los mismos campos). En los que ya lo usaban: títulos como sustantivos, sin bordes ni divisores en opciones, contadores sin contorno, botones de 56.
+- `BarraPivot` tampoco usa `AppBar` (recortaba la sombra de los pills y se veía una banda): `SafeArea` + fila + `VeloEstado`, con `AnnotatedRegion` para la barra del sistema.
 
 ## Cobros: arreglos a–j aprobados por Victor (2026-12-11)
 

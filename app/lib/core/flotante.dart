@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -230,27 +231,47 @@ class BarraPivot extends StatelessWidget implements PreferredSizeWidget {
       ],
     );
     final b = bottom;
-    return AppBar(
-      backgroundColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      foregroundColor: foregroundColor,
-      scrolledUnderElevation: 0,
-      elevation: 0,
-      automaticallyImplyLeading: false,
-      centerTitle: false,
-      toolbarHeight: toolbarHeight ?? alto,
-      titleSpacing: 16,
-      title: fila,
-      flexibleSpace: const VeloEstado(),
-      bottom: b == null || _abajoEsCarga
-          ? null
-          : PreferredSize(
-              preferredSize: Size.fromHeight(b.preferredSize.height + 8),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: b is TabBar ? PillFlotante(alto: b.preferredSize.height, padding: const EdgeInsets.all(4), child: b) : b,
-              ),
+    // Sin `AppBar` (2026-12-11): el AppBar recorta su contenido y cortaba la
+    // sombra de los pills en su borde de abajo, y eso se veía como una banda.
+    // Aquí los pills flotan sin recorte.
+    final barra = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: toolbarHeight ?? alto,
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: fila),
+        ),
+        if (b != null && !_abajoEsCarga)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: SizedBox(
+              height: b.preferredSize.height,
+              child: b is TabBar ? PillFlotante(alto: b.preferredSize.height, padding: const EdgeInsets.all(4), child: b) : b,
             ),
+          ),
+      ],
+    );
+    final tema = Theme.of(context);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: estiloBarraSistema(tema.brightness),
+      child: Semantics(
+        container: true,
+        child: IconTheme.merge(
+          data: IconThemeData(color: foregroundColor ?? context.pivot.texto),
+          child: DefaultTextStyle.merge(
+            style: tema.textTheme.titleLarge?.copyWith(color: foregroundColor ?? context.pivot.texto),
+            child: Stack(
+              clipBehavior: Clip.none,
+              fit: StackFit.passthrough,
+              children: [
+                const Positioned.fill(child: VeloEstado()),
+                SafeArea(bottom: false, child: barra),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
