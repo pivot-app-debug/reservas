@@ -1430,6 +1430,11 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     );
   }
 
+  /// Recompensa por pagar a tiempo sin la clase gratis si el equipo no cobra
+  /// por clase: no se podría usar (Victor, 2026-12-11, igual que el servidor).
+  static Map<String, dynamic> _sinClaseGratis(Map<String, dynamic> r, String modo) =>
+      modo == 'clase' || r['claseGratis'] != true ? r : {...r, 'claseGratis': false};
+
   List<Widget> _reglasDelEquipo(BuildContext context, {bool conLiga = true}) {
     final c = ConfigLiga.de(s);
     final modo = '${c.cobroEquipo(_nombre)['modo']}';
@@ -1446,7 +1451,9 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     // Desplegable de cómo se paga en este equipo, con sus valores (Victor, QA 2026-11-26).
     final dia = porMes ? ConfigEquipo(c, _nombre).diaFechaLimite : 0;
     // Desplegables que explican cada regla en su sección (Victor, 2026-11-27).
-    final recompensa = porMes ? ConfigEquipo(c, _nombre).recompensaPago : const <String, dynamic>{};
+    // La clase gratis solo sirve en un equipo que cobra por clase: a quien paga
+    // por mes no se le da ni se le muestra (Victor, 2026-12-11).
+    final recompensa = porMes ? _sinClaseGratis(ConfigEquipo(c, _nombre).recompensaPago, modo) : const <String, dynamic>{};
     final textoPremioPago = textoRecompensa(recompensa);
     final pe = (_rl?['puntosEquipos'] as Map?)?[_nombre] as Map?;
     // En Reglas › Equipos cada fila es una pregunta con su respuesta de sí o no
@@ -1562,7 +1569,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
             clave: 'Recompensa por pagar a tiempo',
             titulo: q ? '¿Hay premio por pagar a tiempo?' : 'Recompensa por pagar a tiempo',
             texto: () {
-              final pr = ConfigEquipo.propias(c, _nombre), r = ConfigEquipo(c, _nombre).recompensaPago, t = textoRecompensa(r);
+              final pr = ConfigEquipo.propias(c, _nombre), r = _sinClaseGratis(ConfigEquipo(c, _nombre).recompensaPago, modo), t = textoRecompensa(r);
               if (q) {
                 final hay = r['activa'] != false && t.isNotEmpty;
                 final donde = pr.containsKey('recompensaPago') ? 'solo en este equipo' : 'igual que en la liga';

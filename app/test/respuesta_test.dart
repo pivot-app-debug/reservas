@@ -93,6 +93,30 @@ void main() {
     expect(c.cubre(_ev(DateTime(futuro.year, futuro.month + 2, 5))), isFalse);
     expect(Cuota(datos: const {'exenta_cuota': true}, esAdmin: false, nombre: 'X', excepciones: const [], reservas: const []).asistireHabilitado, isTrue);
   });
+  test('Un pago registrado por un Pivot (efectivo) cuenta como mes pagado (Victor, 2026-12-11)', () {
+    final hoy = Fechas.hoy();
+    String clave(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}';
+    final sinPago = Cuota(datos: const {'categoria': 'Mirlxs'}, esAdmin: false, nombre: 'X', excepciones: const [], reservas: const []);
+    expect(sinPago.cubreMes(futuro.month, futuro.year), isFalse);
+    final manual = Cuota(
+      datos: const {'categoria': 'Mirlxs'},
+      esAdmin: false,
+      nombre: 'X',
+      excepciones: const [],
+      reservas: const [],
+      pagosManuales: {clave(hoy), clave(futuro)},
+    );
+    expect(manual.pagaCuotaMensual, isTrue);
+    expect(manual.alDia, isTrue);
+    expect(manual.asistireHabilitado, isTrue);
+    expect(manual.cubreMes(futuro.month, futuro.year), isTrue);
+    // El servidor dice que el mes está al día (por ejemplo, un descanso sin cuota).
+    final servidor = Cuota(datos: const {}, esAdmin: false, nombre: 'X', excepciones: const [], reservas: const [], mesesServidor: {clave(hoy): 'al_dia'});
+    expect(servidor.alDia, isTrue);
+    expect(servidor.cubreMes(hoy.month, hoy.year), isTrue);
+    final r = EventosRepo(Sesion(Api())..datos = {'categoria': 'Mirlxs'})..cuotaParaPruebas = manual;
+    expect(r.motivoSinRespuesta(_ev(futuro)), isNull);
+  });
   test('Meses de asistencia anticipada con año (aaaamm) y reglas viejas', () {
     final hoy = Fechas.hoy();
     final prox = DateTime(hoy.year, hoy.month + 11);

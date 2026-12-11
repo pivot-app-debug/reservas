@@ -1306,6 +1306,10 @@ const REGLAS_LIGA_BASE: Record<string, any> = {
   // seguros privados dependen del país; cada liga los edita en Mi Liga.
   atencionMedica: ['MSP (Ministerio de Salud Pública)', 'IESS', 'Seguro Privado'],
   segurosPrivados: ['Saludsa', 'Ecuasanitas', 'Humana', 'BMI del Ecuador', 'Confiamed', 'BUPA Ecuador', 'Pan American Life', 'CruzBlanca'],
+  // Personal de liga y premios de racha y del mes (Victor, 2026-12-11):
+  // periodos {desde, hasta} como `personalPuntos`. Hasta hoy los recibía; por
+  // defecto deja de recibirlos desde el 2026-12-11. Lo ya dado no cambia.
+  personalPremios: [{ desde: '2000-01-01', hasta: '2026-12-11' }],
 };
 /** Cómo paga un equipo. Sin configurar: Quindes (o un equipo con clases de
  *  gracia) paga por mes; el resto, según su equipamiento (como siempre). */
@@ -1315,6 +1319,25 @@ function _cobroEquipo(reglas: Record<string, any>, equipo: string | null | undef
   if (c?.modo) return { modo: c.modo, precioMensual: c.precioMensual ?? null, precioClase: c.precioClase ?? null };
   const mes = e === 'Quindes' || (reglas.graciaClases ?? {})[e] !== undefined;
   return { modo: mes ? 'mes' : 'segun_equipamiento', precioMensual: null, precioClase: null };
+}
+
+/** Usa equipamiento de la liga (patines, protecciones u otra lista): mismo
+ *  criterio que `tieneEquipoPropio` de la app, al revés. */
+function _usaEquipoLiga(p: Record<string, any> | null | undefined): boolean {
+  const eq = p?.equipo_liga;
+  if (eq && typeof eq === 'object' && !Array.isArray(eq)) return Object.keys(eq).length > 0;
+  const pro = String(p?.necesita_protecciones ?? '').trim();
+  return String(p?.necesita_patines ?? '').trim() === 'Sí' || (pro !== '' && pro !== 'No');
+}
+const _CAMPOS_COBRO_PERSONA = 'categoria, equipo_liga, necesita_patines, necesita_protecciones';
+
+/** Si la persona puede pagar cuota mensual según cómo cobra su equipo (Victor,
+ *  2026-12-11; reemplaza la marca vieja `paga_cuota`): 'mes' y 'elige' sí;
+ *  'segun_equipamiento' solo con equipamiento propio; 'clase' y 'sin_cobro' no.
+ *  Quien DEBE la cuota cada mes es solo el modo 'mes' (`_debeCuotaMes`). */
+function _puedePagarMes(reglas: Record<string, any>, p: Record<string, any> | null | undefined): boolean {
+  const modo = _cobroEquipo(reglas, p?.categoria).modo;
+  return modo === 'mes' || modo === 'elige' || (modo === 'segun_equipamiento' && !_usaEquipoLiga(p));
 }
 
 /// Reglas que valen para un equipo: las de la liga con lo que ese equipo
@@ -1455,6 +1478,10 @@ async function adminReglasLiga(params: Record<string, any>): Promise<Record<stri
     }
     if (reglasNuevas.personalFondosActivo !== undefined) {
       r.personalFondos = _alternarPeriodo(antes.personalFondos, reglasNuevas.personalFondosActivo === true || reglasNuevas.personalFondosActivo === 'true', hoy);
+    }
+    // Premios de racha y del mes para el personal de liga (Victor, 2026-12-11).
+    if (reglasNuevas.personalPremiosActivo !== undefined) {
+      r.personalPremios = _alternarPeriodo(antes.personalPremios, reglasNuevas.personalPremiosActivo === true || reglasNuevas.personalPremiosActivo === 'true', hoy);
     }
     // Personal de liga sin rol de jugador: por defecto no paga cuota; la liga
     // puede activarlo (Victor, 2026-12-04). Se aplica a quienes ya lo son.
@@ -2015,7 +2042,8 @@ async function getCuponDisponible(params: Record<string, any>): Promise<Record<s
   if (!data?.cupon_disponible) return { cuponDisponible: false };
   // La clase gratis es para quien paga por clase: en los equipos que cobran
   // por mes (o que no cobran) no aplica (Victor, 2026-12-09).
-  if (reglas.cuponBienvenida === false) return { cuponDisponible: false };
+  // Apagar la clase de bienvenida solo deja de darla a quien se inscribe; las
+  // ya dadas y las de recompensas se conservan (Victor, 2026-12-11).
   const modo = _cobroEquipo(reglas, (data as any).categoria).modo;
   if (['mes', 'elige', 'segun_equipamiento', 'sin_cobro'].includes(modo)) return { cuponDisponible: false };
   return { cuponDisponible: true };
@@ -2761,6 +2789,8 @@ async function getPreciosClases(params: Record<string, any> = {}, equipo?: strin
     }
   }
   const cobro = _cobroEquipo(r, eq);
+  // Fecha límite y recargo del equipo, como los cobra `guardarReserva` (Victor, 2026-12-11).
+  const rc = eq ? await _reglasDeEquipo(eq) : r;
   return {
     precioPorClase: cobro.precioClase ?? map['precio_por_clase'] ?? null, precioMensual: cobro.precioMensual ?? map['precio_mensual'] ?? null,
         modoCobro: cobro.modo,
@@ -2768,7 +2798,7 @@ async function getPreciosClases(params: Record<string, any> = {}, equipo?: strin
     // Meses y periodos sin cobro que le tocan (Victor, 2026-11-20): la app avisa y calcula.
     equipoCobro: eq ?? null,
     periodosSinCobro: _periodosSinCobro(r, eq),
-    cuota: { venceDia: Number(r.cuotaVenceDia) || 0, graciaDias: Number(r.cuotaGraciaDias) || 0, recargo: Number(r.cuotaRecargo) || 0, recargoTipo: r.cuotaRecargoTipo === 'porcentaje' ? 'porcentaje' : 'fijo', recargoModo: r.cuotaRecargoModo === 'mensual' ? 'mensual' : 'unico' },
+    cuota: { venceDia: Number(rc.cuotaVenceDia) || 0, graciaDias: Number(rc.cuotaGraciaDias) || 0, recargo: Number(rc.cuotaRecargo) || 0, recargoTipo: rc.cuotaRecargoTipo === 'porcentaje' ? 'porcentaje' : 'fijo', recargoModo: rc.cuotaRecargoModo === 'mensual' ? 'mensual' : 'unico' },
   };
 }
 
@@ -5222,7 +5252,7 @@ async function marcarAsistenciaUsuario(params: Record<string, any>): Promise<Rec
       const { data: fila } = await supabase.from('equipo').select(SELECT_ESTADO_MIEMBRO).eq('username', nombre).maybeSingle();
       if (fila && (fila.estado_miembro === 'Ausente' || fila.estado_miembro === 'Lesionadx')) {
         const r = await _reactivarMiembro(nombre, fila, { cerrarReglas: false });
-        if (r.exito) reactivacion = { reactivado: true, categoria: r.categoria, exentaCuota: fila.estado_miembro === 'Lesionadx' ? false : null };
+        if (r.exito) reactivacion = { reactivado: true, categoria: r.categoria, exentaCuota: fila.estado_miembro === 'Lesionadx' ? _exentaSinEstado(fila) : null };
       }
     }
   }
@@ -5438,8 +5468,8 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
   const MESES = _MESES_ES;
   const hoy = _hoyEcuadorISO();
   const [y, mo, d] = hoy.split('-').map(Number);
-  const { data: yoFila } = await supabase.from('equipo').select('username, categoria, paga_cuota, exenta_cuota, personal_liga, estado_miembro, tier_riesgo_hasta, meses_consecutivos_cumplidos').eq('username', yo).maybeSingle();
-  const { data: gente } = await supabase.from('equipo').select('username, categoria, paga_cuota, exenta_cuota, personal_liga, estado_miembro, tier_riesgo_desde').is('eliminado_en', null);
+  const { data: yoFila } = await supabase.from('equipo').select(`username, ${_CAMPOS_COBRO_PERSONA}, exenta_cuota, personal_liga, estado_miembro, tier_riesgo_hasta, meses_consecutivos_cumplidos`).eq('username', yo).maybeSingle();
+  const { data: gente } = await supabase.from('equipo').select('username, categoria, exenta_cuota, personal_liga, estado_miembro, tier_riesgo_desde').is('eliminado_en', null);
   const activos = (gente ?? []).filter((p: any) => p.estado_miembro !== 'Archivadx');
   const { data: tiers } = await supabase.from('config_tiers').select('nombre, orden, es_default, min_clases, min_puntos, logica, meses_gracia_demotion, meses_consecutivos_ascenso, puntos_fuente').order('orden');
   const tarjetas: any[] = [];
@@ -5454,7 +5484,18 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
   const precioDe = (eq: string | null) => { const c = _cobroEquipo(r, eq); return { modo: c.modo, mensual: c.precioMensual, clase: c.precioClase }; };
   const base = await getPreciosClases({}, null);
   const mensualLiga = Number(base.precioMensual) || 0, claseLiga = Number(base.precioPorClase) || 0;
-  const pagan = activos.filter((p: any) => /^s[ií]$/i.test(String(p.paga_cuota ?? '').trim()) && p.exenta_cuota !== true);
+  // Quién paga cuota sale de cómo cobra su equipo, no de la marca vieja
+  // `paga_cuota` (Victor, 2026-12-11).
+  const pagan = activos.filter((p: any) => _cobroEquipo(r, p.categoria).modo === 'mes' && p.exenta_cuota !== true);
+  // Tu caso con la fecha límite y el recargo de tu equipo (con los de la liga
+  // si el equipo no tiene propios) y con su modo de cobro (Victor, 2026-12-11).
+  const rMio = await _reglasDeEquipo(yoFila?.categoria ?? null);
+  const modoMio = _cobroEquipo(r, yoFila?.categoria).modo;
+  const puedeMesMio = !!yoFila && _puedePagarMes(r, yoFila);
+  const venceMio = Number(rMio.cuotaVenceDia) || 0;
+  const recargoMio = Number(rMio.cuotaRecargo) || 0;
+  const vMesMio = venceMio && d > venceMio ? (mo === 12 ? 1 : mo + 1) : mo;
+  const mesVMio = MESES[vMesMio - 1];
   const cuota: any = { id: 'cuota', titulo: 'Cuota y pagos', icono: 'payments' };
   if (!mensualLiga && !pagan.length) {
     cuota.regla = ['La liga no cobra cuota mensual.'];
@@ -5488,16 +5529,19 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
       if (g > 0 && _cobroEquipo(r, e).modo === 'mes') cuota.equipos.push(`En ${e} tienes ${textoGracia(g)}.`);
     }
     if (yoFila) {
-      const paga = /^s[ií]$/i.test(String(yoFila.paga_cuota ?? '').trim());
       if (yoFila.personal_liga && yoFila.exenta_cuota) cuota.noAplica = 'No te aplica: el personal de liga no paga cuota.';
       else if (yoFila.exenta_cuota) cuota.noAplica = 'No te aplica: por ahora tienes una exención de cuota.';
-      else if (!paga) cuota.noAplica = 'No te aplica: no pagas cuota mensual.';
+      else if (modoMio === 'sin_cobro') cuota.noAplica = 'No te aplica: en tu equipo no se paga cuota.';
+      else if (!puedeMesMio) cuota.noAplica = modoMio === 'segun_equipamiento'
+        ? 'No te aplica: como usas equipamiento de la liga, en tu equipo pagas por clase.'
+        : 'No te aplica: en tu equipo se paga por clase, sin cuota mensual.';
       else {
         const mio = Number(precioDe(yoFila.categoria).mensual ?? mensualLiga) || mensualLiga;
-        const extra = r.cuotaRecargoTipo === 'porcentaje' ? Math.round(mio * recargo) / 100 : recargo;
-        cuota.tuyo = [vence
-          ? `Tu cuota de ${mesV} es de ${plata(mio)}. Si la pagas hasta el ${vence} de ${mesV}, pagas ${plata(mio)}.${recargo ? ` Desde el ${vence + 1} de ${mesV}, pagas ${plata(mio + extra)}.` : ''}`
+        const extra = rMio.cuotaRecargoTipo === 'porcentaje' ? Math.round(mio * recargoMio) / 100 : recargoMio;
+        cuota.tuyo = [venceMio
+          ? `Tu cuota de ${mesVMio} es de ${plata(mio)}. Si la pagas hasta el ${venceMio} de ${mesVMio}, pagas ${plata(mio)}.${recargoMio ? ` Desde el ${venceMio + 1} de ${mesVMio}, pagas ${plata(mio + extra)}.` : ''}`
           : `Tu cuota es de ${plata(mio)} al mes.`];
+        if (modoMio !== 'mes') cuota.tuyo.push('En tu equipo puedes elegir pagar por clase en vez de la cuota mensual.');
         const gMia = Number((r.graciaClases ?? {})[String(yoFila.categoria ?? '')]) || 0;
         if (gMia > 0 && _cobroEquipo(r, yoFila.categoria).modo === 'mes') cuota.tuyo.push(`Tienes ${textoGracia(gMia)}.`);
       }
@@ -5513,14 +5557,22 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
       const n = Math.ceil(mensualLiga / claseLiga);
       clase.tuyo = [`Si vienes a 3 clases en el mes, pagas ${plata(claseLiga * 3)}. Si vas a venir a ${n} clases o más, te conviene la cuota mensual de ${plata(mensualLiga)}.`];
     }
-    if (yoFila && /^s[ií]$/i.test(String(yoFila.paga_cuota ?? '').trim()) && !yoFila.exenta_cuota) {
-      // Si su equipo deja elegir, la misma cuenta le sirve: si viene poco, paga menos (Victor, 2026-12-06).
-      if (_cobroEquipo(r, yoFila.categoria).modo === 'elige' && mensualLiga > 0) {
-        const n = Math.ceil(mensualLiga / claseLiga);
-        clase.tuyo = [`Pagas cuota mensual, pero en tu equipo puedes elegir pagar por clase. Si en un mes vas a venir a menos de ${n} clases, te conviene pagar cada clase a ${plata(claseLiga)}.`];
-      } else {
+    // Tu caso según cómo cobra tu equipo, no la marca vieja `paga_cuota` (Victor, 2026-12-11).
+    if (yoFila && !yoFila.exenta_cuota) {
+      const mensualMio = Number(precioDe(yoFila.categoria).mensual ?? mensualLiga) || mensualLiga;
+      const claseMio = Number(precioDe(yoFila.categoria).clase ?? claseLiga) || claseLiga;
+      if (modoMio === 'sin_cobro') {
+        delete clase.tuyo;
+        clase.noAplica = 'No te aplica: en tu equipo no se paga.';
+      } else if (modoMio === 'mes') {
         delete clase.tuyo;
         clase.noAplica = 'No te aplica: pagas cuota mensual y tus clases ya están incluidas.';
+      } else if (puedeMesMio && mensualMio > 0 && claseMio > 0) {
+        // Si su equipo deja elegir, la misma cuenta le sirve: si viene poco, paga menos (Victor, 2026-12-06).
+        const n = Math.ceil(mensualMio / claseMio);
+        clase.tuyo = [`En tu equipo puedes elegir entre la cuota mensual de ${plata(mensualMio)} y pagar por clase. Si en un mes vas a venir a menos de ${n} clases, te conviene pagar cada clase a ${plata(claseMio)}.`];
+      } else if (claseMio > 0) {
+        clase.tuyo = [`En tu equipo pagas por clase: cada una cuesta ${plata(claseMio)}.`];
       }
     }
   } else {
@@ -5598,13 +5650,21 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
   prem.regla = lineas.length ? lineas : ['La liga no tiene premios por ahora.'];
   // Tu caso en Premios (Victor, 2026-12-06): quien no paga cuota no recibe el premio por pagar a tiempo.
   if (yoFila && lineas.length) {
-    const pagaYo = /^s[ií]$/i.test(String(yoFila.paga_cuota ?? '').trim()) && !yoFila.exenta_cuota;
+    // Con el modo, la fecha límite y la recompensa de tu equipo (Victor,
+    // 2026-12-11); la clase gratis no aparece si no la puedes usar.
+    const pagaYo = puedeMesMio && !yoFila.exenta_cuota;
+    const rpMio = await _recompensaPago(yoFila.categoria);
     const otros = (reglasRec ?? []).filter((x: any) => !x.equipo || x.equipo === yoFila.categoria).length;
-    if (rp.activa && vence && !pagaYo) {
+    if (rpMio.activa && venceMio && !pagaYo) {
       if (otros) prem.tuyo = ['El premio por pagar a tiempo no te aplica porque no pagas cuota mensual. Los demás premios sí.'];
       else prem.noAplica = 'No te aplica: el premio es por pagar la cuota a tiempo y tú no pagas cuota mensual.';
-    } else if (rp.activa && vence && pagaYo) {
-      prem.tuyo = [`Si pagas tu cuota hasta el día ${vence}, recibes ${_textoRecompensa(rp)}.`];
+    } else if (rpMio.activa && venceMio && pagaYo) {
+      prem.tuyo = [`Si pagas tu cuota hasta el día ${venceMio}, recibes ${_textoRecompensa(rpMio)}.`];
+    }
+    // Personal de liga sin premios de racha y del mes (Victor, 2026-12-11).
+    if (yoFila.personal_liga && !_enPeriodos(r.personalPremios, hoy)) {
+      if (pagaYo) prem.tuyo = [...(prem.tuyo ?? []), 'Como eres personal de liga, no recibes los premios de racha ni los del mes.'];
+      else { delete prem.tuyo; prem.noAplica = 'No te aplica: el personal de liga no recibe premios por pagar a tiempo, de racha ni del mes.'; }
     }
   }
   if (gestiona && lineas.length) {
@@ -7232,7 +7292,15 @@ async function adminPersonalLiga(params: Record<string, any>): Promise<Record<st
   if (accion === 'cambiar') {
     const nombre = String(params.nombre ?? '');
     const si = params.personal === true || params.personal === 'true';
-    const { error } = await supabase.from('equipo').update(_camposPersonalLiga(si, (await _reglasLiga()).personalPagaCuota === true)).eq('username', nombre);
+    const campos = _camposPersonalLiga(si, (await _reglasLiga()).personalPagaCuota === true);
+    // Al dejar de ser personal conserva la exención que haya puesto un Pivot o
+    // la de su estado (Victor, 2026-12-11).
+    if (!si) {
+      const { data: f } = await supabase.from('equipo').select('estado_miembro, exenta_cuota_pivot').eq('username', nombre).maybeSingle();
+      const est = String(f?.estado_miembro ?? '');
+      campos.exenta_cuota = f?.exenta_cuota_pivot === true || est === 'Lesionadx' || (ESTADOS_NUEVOS.includes(est) && _cfgEstado(await _reglasLiga(), est).exentaCuota);
+    }
+    const { error } = await supabase.from('equipo').update(campos).eq('username', nombre);
     if (error) return { exito: false, error: 'No se pudo guardar.' };
     await _registrarAjuste('personal_liga', !si, { nombre, personal: si }, email);
     return { exito: true };
@@ -9248,7 +9316,31 @@ async function guardarReserva(params: Record<string, any>): Promise<Record<strin
   }
 
     // Precio server-side (con el precio propio de su equipo, si tiene)
-    const equipoReserva = (await supabase.from('equipo').select('categoria').eq('username', nombre).maybeSingle()).data?.categoria ?? null;
+    const { data: personaCobro } = await supabase.from('equipo').select(_CAMPOS_COBRO_PERSONA).eq('username', nombre).maybeSingle();
+  const equipoReserva = personaCobro?.categoria ?? null;
+  // Cómo cobra su equipo (Victor, 2026-12-11): antes no se validaba y se podía
+  // pagar una mensualidad en un equipo que cobra por clase.
+  {
+    const reglasC = await _reglasLiga();
+    const modo = _cobroEquipo(reglasC, equipoReserva).modo;
+    if (modo === 'sin_cobro') return { exito: false, mensaje: 'En tu equipo no se paga: solo marca Asistiré.' };
+    if (!esMensual && modo === 'mes') return { exito: false, mensaje: 'En tu equipo se paga la cuota mensual: no hay clases sueltas para reservar.' };
+    if (esMensual) {
+      // Con equipamiento de la liga se mira el de esta reserva (talla y
+      // protecciones que manda la app); si no viene, el del perfil.
+      const conTalla = params.talla !== undefined || params.protecciones !== undefined;
+      const usa = (v: unknown) => { const t = String(v ?? '').trim(); return t !== '' && t !== 'No' && t !== 'null'; };
+      let otras = false;
+      try { const j = typeof params.equipo === 'object' ? params.equipo : JSON.parse(String(params.equipo ?? '{}')); otras = !!j && typeof j === 'object' && Object.keys(j).length > 0; } catch { otras = false; }
+      const usaLiga = conTalla ? usa(talla) || usa(protecciones) || otras : _usaEquipoLiga(personaCobro);
+      const puedeMes = modo === 'mes' || modo === 'elige' || (modo === 'segun_equipamiento' && !usaLiga);
+      if (!puedeMes) {
+        return { exito: false, mensaje: modo === 'segun_equipamiento'
+          ? 'Como usas equipamiento de la liga, en tu equipo se paga por clase: no hay cuota mensual para ti.'
+          : 'En tu equipo se paga por clase: no hay cuota mensual.' };
+      }
+    }
+  }
   const precios = await getPreciosClases({}, equipoReserva);
     let montoFinal = esMensual ? Number(precios.precioMensual ?? 0) : Number(precios.precioPorClase ?? 0);
   // Clase dentro de un mes o periodo sin cobro (Victor, 2026-11-20): gratis o con su %.
@@ -9326,7 +9418,9 @@ async function guardarReserva(params: Record<string, any>): Promise<Record<strin
   // (manda monto 0, web y app, 2026-11-07); antes se aplicaba siempre, aunque
   // la persona no hubiera elegido el cupón o fuera una cuota mensual.
   // Una clase que no se cobra no gasta la clase a favor, el plan ni el cupón.
-  const pideGratis = (params.monto === undefined || Number(params.monto) === 0) && pctClase > 0;
+  // Una mensualidad nunca es gratis por esto (Victor, 2026-12-11): con monto 0
+  // gastaba la clase gratis y dejaba el mes sin pagar.
+  const pideGratis = !esMensual && (params.monto === undefined || Number(params.monto) === 0) && pctClase > 0;
     const credito = pideGratis ? await _consumirCreditoReal(nombre) : false;
   let usoCupon = false;
   // Clase de un plan de clases (antes que el cupón de bienvenida).
@@ -10005,6 +10099,30 @@ async function getMiSaldo(params: Record<string, any>): Promise<Record<string, a
 }
 
 /**
+ * Meses de cuota al día de quien pregunta (Victor, 2026-12-11), con la misma
+ * fuente que usa el servidor (`_estadosCuotaMes`): cuenta también los pagos
+ * que registra un Pivot a mano (efectivo) y los descansos sin cuota, que la
+ * app no ve en sus reservas. Desde el mes pasado hasta 5 meses adelante.
+ */
+async function getMiCuotaMeses(params: Record<string, any>): Promise<Record<string, any>> {
+  const yo = await _validarToken(String(params.token ?? ''));
+  if (!yo) return { exito: false, error: 'Sesión inválida.' };
+  const h = _hoyEcuadorISO();
+  const y = Number(h.slice(0, 4)), m = Number(h.slice(5, 7));
+  const meses = Array.from({ length: 7 }, (_, i) => _mesClave(y, m - 1 + i));
+  const estados = await Promise.all(meses.map((mes) => _estadosCuotaMes([yo], mes)));
+  // Meses con un pago registrado a mano (cuentan como cuota mensual pagada).
+  const { data: pag } = await supabase.from('pagos').select('mes, anio, monto, exoneradx').eq('nombre_usuario', yo).eq('anulado', false).gte('anio', y - 1);
+  const manuales = [...new Set((pag ?? []).filter((r: any) => r.exoneradx || Number(r.monto) > 0)
+    .map((r: any) => `${r.anio}-${String(r.mes).padStart(2, '0')}`).filter((k: string) => /^\d{4}-\d{2}$/.test(k)))].sort();
+  return {
+    exito: true,
+    meses: Object.fromEntries(meses.map((mes, i) => [mes, estados[i][yo] ?? 'debe'])),
+    pagosManuales: manuales,
+  };
+}
+
+/**
  * Pasar a deuda (Victor, 2026-11-14): alguien vino y su reserva nunca se
  * confirmó (sin comprobante o el pago no apareció). La reserva se cierra y
  * queda una deuda que se cobra junto con su próxima reserva pagada.
@@ -10091,7 +10209,7 @@ async function _deudaSiVinoSinPago(nombre: string, idEvento: string): Promise<vo
 // Vino sin reserva (Victor, 2026-11-15): quien debía pagar esa clase y vino
 // sin reservar queda debiendo el valor por clase. "Debía pagar" = su equipo
 // no tiene clases de gracia (esos pagan por mes), no está exentx ni es
-// Técnico, no tiene pagado el mes del evento y el evento es un
+// Técnico ni coach aprobado (2026-12-11), no tiene pagado el mes del evento y el evento es un
 // Entrenamiento. Estar Lesionadx o De viaje no exime. Solo eventos desde el
 // 2026-11-16: corregir listas viejas no crea deudas hacia atrás. Queda una
 // reserva cancelada con `VINO_SIN_RESERVA` que guarda el cargo para poder
@@ -10105,6 +10223,10 @@ async function _deudaVinoSinReserva(nombre: string, idEvento: string): Promise<v
   if (!e?.fecha || e.tipo_evento !== 'Entrenamiento' || String(e.fecha) < DEUDA_SIN_RESERVA_DESDE) return;
     const { data: p } = await supabase.from('equipo').select('categoria, exenta_cuota, estado_miembro').eq('username', nombre).maybeSingle();
   if (!p || p.exenta_cuota === true || p.estado_miembro === 'Técnico') return;
+  // Coach aprobado (equipo técnico) tampoco paga por venir sin reserva, igual
+  // que quien está como Técnico (Victor, 2026-12-11).
+  const { data: coach } = await supabase.from('coaches').select('estado').eq('username', nombre).maybeSingle();
+  if (coach?.estado === 'aprobado') return;
   const cobro = _cobroEquipo(await _reglasLiga(), p.categoria);
   if (cobro.modo === 'mes' || cobro.modo === 'sin_cobro') return; // paga por mes (clases de gracia) o no paga
   const mes = String(e.fecha).slice(0, 7);
@@ -10434,7 +10556,7 @@ async function adminTesoreria(params: Record<string, any>): Promise<Record<strin
     const [y, m] = mes.split('-').map(Number);
     const desde = `${mes}-01`, hasta = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
     const [{ data: gente }, { data: res }, { data: pag }, { data: exc }] = await Promise.all([
-      supabase.from('equipo').select('username, nombre_derby, foto_perfil, categoria, paga_cuota, exenta_cuota, estado_miembro').is('eliminado_en', null),
+      supabase.from('equipo').select('username, nombre_derby, foto_perfil, categoria, exenta_cuota, estado_miembro').is('eliminado_en', null),
       supabase.from('reservas').select('id, nombre_usuario, estado, monto, fecha_pago, medio_nombre, medio_pago, comprobante_path, saldo_aplicado').eq('tipo', 'mensual').in('estado', ['Confirmada', 'Pendiente']).gte('validez_hasta', desde).lt('validez_hasta', hasta),
       supabase.from('pagos').select('nombre_usuario, monto, fecha, forma_pago, exoneradx').eq('mes', m).eq('anio', y).eq('anulado', false),
       supabase.from('cuota_excepcion').select('id_miembro, tipo, notas').eq('mes', mes),
@@ -10447,8 +10569,10 @@ async function adminTesoreria(params: Record<string, any>): Promise<Record<strin
     // Quién debe (Victor, 2026-11-19, desde noviembre 2026 y hacia atrás hasta
     // ese mes porque la regla vieja era un bug): ver `_debeCuotaMes`.
     const debe = mes >= CUOTA_POR_ASISTENCIA_DESDE ? await _debeCuotaMes(gente ?? [], mes) : null;
+    // Quién paga por mes sale de cómo cobra su equipo, no de `paga_cuota` (Victor, 2026-12-11).
+    const reglasCm = await _reglasLiga();
     for (const p of gente ?? []) {
-      const paga = /^s[ií]$/i.test(String(p.paga_cuota ?? '').trim());
+      const paga = _cobroEquipo(reglasCm, p.categoria).modo === 'mes';
       if (!paga || p.estado_miembro !== 'Activx') continue;
       if (p.exenta_cuota) { base(p.username).estado = 'exenta'; continue; }
       if (!debe) { base(p.username).estado = 'debe'; continue; }
@@ -11046,7 +11170,7 @@ function _cfgEstado(reglas: Record<string, any>, estado: string): { activo: bool
 async function _camposEntradaEstado(fila: Record<string, any> | null, estado: string): Promise<Record<string, any>> {
   if (estado === 'Lesionadx') return { ..._camposSalidaEstado(fila, estado), ..._camposEntradaLesion(fila), solicitud_estado: null };
   const cfg = _cfgEstado(await _reglasLiga(), estado);
-  return { ..._camposSalidaEstado(fila, estado), estado_miembro: estado, exenta_cuota: cfg.exentaCuota, solicitud_estado: null };
+  return { ..._camposSalidaEstado(fila, estado), estado_miembro: estado, exenta_cuota: cfg.exentaCuota || _exentaSinEstado(fila), solicitud_estado: null };
 }
 
 // ─── Transiciones de estado_miembro (helpers compartidos) ────────────────────
@@ -11056,7 +11180,15 @@ async function _camposEntradaEstado(fila: Record<string, any> | null, estado: st
 // arma los campos de entrada/salida de cada estado -- los usan
 // adminSetEstadoMiembro(), autodeclararEstado(), recuperarseLesion(),
 // terminarMiViaje(), adminAprobarLesion() y la reactivación por asistencia.
-const SELECT_ESTADO_MIEMBRO = 'estado_miembro, categoria, categoria_pre_lesion';
+const SELECT_ESTADO_MIEMBRO = 'estado_miembro, categoria, categoria_pre_lesion, personal_liga, exenta_cuota_pivot';
+
+// Exención de cuota que no depende del estado (Victor, 2026-12-11): la que
+// puso un Pivot (`exenta_cuota_pivot`) y la del personal de liga. Al salir de
+// un estado que exime, la persona vuelve a esto (no siempre a pagar), y entrar
+// a un estado que no exime tampoco se la quita.
+function _exentaSinEstado(fila: Record<string, any> | null | undefined): boolean {
+  return fila?.exenta_cuota_pivot === true || fila?.personal_liga === true;
+}
 // Estados de los que una marca real de presente saca a la persona.
 const ESTADOS_REACTIVABLES = ['Ausente', 'Lesionadx', 'De viaje', ...ESTADOS_NUEVOS];
 
@@ -11065,8 +11197,9 @@ const ESTADOS_REACTIVABLES = ['Ausente', 'Lesionadx', 'De viaje', ...ESTADOS_NUE
 //  · De viaje → limpia viaje_desde/viaje_hasta.
 //  · Lesionadx → restaura `categoria` desde `categoria_pre_lesion` (tier en
 //    pausa durante la lesión, `recalcular-categorias` la saltea), limpia
-//    `categoria_pre_lesion`, `exenta_cuota=false` (la exención estaba atada a
-//    la lesión, Cambio 55) y `solicitud_lesion_pendiente=false`.
+//    `categoria_pre_lesion`, la exención de la lesión (queda la de un Pivot o
+//    la del personal de liga, `_exentaSinEstado`, 2026-12-11) y
+//    `solicitud_lesion_pendiente=false`.
 function _camposSalidaEstado(fila: Record<string, any> | null, estadoNuevo: string): Record<string, any> {
   const previo = fila?.estado_miembro ?? null;
   const u: Record<string, any> = {};
@@ -11074,11 +11207,11 @@ function _camposSalidaEstado(fila: Record<string, any> | null, estadoNuevo: stri
   // Al volver a Activx desde un estado que congela, se anota la vuelta (2026-11-27).
   if (estadoNuevo === 'Activx' && (previo === 'De viaje' || previo === 'Lesionadx' || ESTADOS_NUEVOS.includes(previo))) u.vuelta_en = _hoyEcuadorISO();
     if (previo === 'De viaje') { u.viaje_desde = null; u.viaje_hasta = null; }
-  if (ESTADOS_NUEVOS.includes(previo)) u.exenta_cuota = false;
+  if (ESTADOS_NUEVOS.includes(previo)) u.exenta_cuota = _exentaSinEstado(fila);
   if (previo === 'Lesionadx') {
     if (fila?.categoria_pre_lesion) u.categoria = fila.categoria_pre_lesion;
     u.categoria_pre_lesion = null;
-    u.exenta_cuota = false;
+    u.exenta_cuota = _exentaSinEstado(fila);
     u.solicitud_lesion_pendiente = false;
   }
   return u;
@@ -11231,9 +11364,11 @@ async function adminSetEstadoMiembro(params: Record<string, any>): Promise<Recor
   // ESTADOS_MIEMBRO); cualquier otro estado elegido acá cierra el viaje
   // (`_camposSalidaEstado()`).
   if (estadoMiembro === 'Activx') {
-    return await _reactivarMiembro(nombre, actual, { extra: { exenta_cuota: false } });
+    // Vuelve a Activx: sin la exención del estado, pero con la que puso un
+    // Pivot o la del personal de liga (Victor, 2026-12-11).
+    return await _reactivarMiembro(nombre, actual, { extra: { exenta_cuota: _exentaSinEstado(actual) } });
   }
-    const exentaNuevo = ESTADOS_NUEVOS.includes(estadoMiembro) && _cfgEstado(await _reglasLiga(), estadoMiembro).exentaCuota;
+    const exentaNuevo = (ESTADOS_NUEVOS.includes(estadoMiembro) && _cfgEstado(await _reglasLiga(), estadoMiembro).exentaCuota) || _exentaSinEstado(actual);
   const update: Record<string, any> = estadoMiembro === 'Lesionadx'
     ? { ..._camposSalidaEstado(actual, 'Lesionadx'), ..._camposEntradaLesion(actual) }
     : { ..._camposSalidaEstado(actual, estadoMiembro), estado_miembro: estadoMiembro, exenta_cuota: exentaNuevo };
@@ -11306,7 +11441,7 @@ async function autodeclararEstado(params: Record<string, any>): Promise<Record<s
   else if (ESTADOS_NUEVOS.includes(estado)) {
     const cfg = _cfgEstado(await _reglasLiga(), estado);
     if (!cfg.activo) return { exito: false, error: 'Ese estado no está disponible.' };
-    update = { ..._camposSalidaEstado(fila, estado), estado_miembro: estado, exenta_cuota: cfg.exentaCuota };
+    update = { ..._camposSalidaEstado(fila, estado), estado_miembro: estado, exenta_cuota: cfg.exentaCuota || _exentaSinEstado(fila) };
   } else update = { ..._camposSalidaEstado(fila, estado), estado_miembro: 'Ausente' };
   const { error } = await supabase.from('equipo').update(update).eq('username', username);
   if (error) return { exito: false, error: error.message };
@@ -11365,11 +11500,12 @@ async function adminActualizarEstadoViaje(params: Record<string, any>): Promise<
   if (desde === false || hasta === false) return { exito: false, error: 'Fecha inválida.' };
   if (desde && hasta && hasta < desde) return { exito: false, error: 'La fecha de regreso no puede ser anterior a la de salida.' };
 
-  const { data: persona } = await supabase.from('equipo').select('username, estado_miembro').eq('username', idJugadora).maybeSingle();
+  const { data: persona } = await supabase.from('equipo').select('username, estado_miembro, personal_liga, exenta_cuota_pivot').eq('username', idJugadora).maybeSingle();
   if (!persona) return { exito: false, error: 'No existe esa persona.' };
 
+  // De viaje no exime, pero conserva la exención de un Pivot o del personal de liga (2026-12-11).
   const { error } = await supabase.from('equipo')
-    .update({ estado_miembro: 'De viaje', exenta_cuota: false, viaje_desde: desde, viaje_hasta: hasta })
+    .update({ estado_miembro: 'De viaje', exenta_cuota: _exentaSinEstado(persona), viaje_desde: desde, viaje_hasta: hasta })
     .eq('username', persona.username);
   if (error) return { exito: false, error: error.message };
   await _notificarCambioEstadoMiembro(persona.username, persona.estado_miembro, 'De viaje', { desde, hasta });
@@ -11453,7 +11589,9 @@ async function adminSetExentaCuota(params: Record<string, any>): Promise<Record<
   if (!nombre) return { exito: false, error: 'Parámetros inválidos.' };
     // Booleano robusto: la app manda form-urlencoded ('true'/'false' como texto).
   const valor = params.valor === true || params.valor === 'true';
-  const { error } = await supabase.from('equipo').update({ exenta_cuota: valor }).eq('username', nombre);
+  // `exenta_cuota_pivot` (Victor, 2026-12-11): la decisión del Pivot se guarda
+  // aparte, así volver de un estado (lesión, viaje...) no la borra.
+  const { error } = await supabase.from('equipo').update({ exenta_cuota: valor, exenta_cuota_pivot: valor }).eq('username', nombre);
   if (error) return { exito: false, error: error.message };
   return { exito: true };
 }
@@ -15930,7 +16068,7 @@ async function cronDiario(): Promise<Record<string, any>> {
   // 4) Recordatorios de cuota (Victor, octubre y 2026-11-13: "tienen que
   // andar ya"). Día 1, día 14 (último día para el punto extra), día 16 y el
   // día después de la primera asistencia confirmada del mes (clase de
-  // gracia usada). Solo a quien paga cuota (`paga_cuota` 'Sí'), Activx, sin
+  // gracia usada). Solo a quien paga cuota (su equipo cobra por mes), Activx, sin
   // `exenta_cuota`, y solo si el mes está en 'debe' según `_estadoCuotaMes`
   // (nunca a quien ya pagó o tiene el pago en revisión).
     try { await _recordatoriosCuota(hoyIso); } catch (e) { console.error('[cuota] recordatorios:', e); }
@@ -16180,8 +16318,13 @@ async function _estadosCuotaMes(usernames: string[], mes: string): Promise<Recor
  *  límite de la liga (`cuotaVenceDia`); sin fecha límite, el 15 (Victor,
  *  2026-11-15: el punto extra va hasta el vencimiento). */
 async function _recompensaPago(equipo?: string | null): Promise<{ activa: boolean; puntos: number; claseGratis: boolean; saldo: number }> {
-  const x = (await _reglasDeEquipo(equipo)).recompensaPago ?? {};
-  const puntos = Math.max(0, Number(x.puntos) || 0), saldo = Math.max(0, Number(x.saldo) || 0), claseGratis = x.claseGratis === true;
+  const rr = await _reglasDeEquipo(equipo);
+  const x = rr.recompensaPago ?? {};
+  // La clase gratis solo se puede usar en un equipo que cobra por clase
+  // (`getCuponDisponible`): a quien paga por mes no se le da ni se le
+  // menciona (Victor, 2026-12-11).
+  const sirveClase = _cobroEquipo(rr, equipo).modo === 'clase';
+  const puntos = Math.max(0, Number(x.puntos) || 0), saldo = Math.max(0, Number(x.saldo) || 0), claseGratis = x.claseGratis === true && sirveClase;
   return { activa: x.activa !== false && (puntos > 0 || claseGratis || saldo > 0), puntos, claseGratis, saldo };
 }
 
@@ -16327,8 +16470,10 @@ async function _reglasRecompensaActivas(tipos: string[]): Promise<any[]> {
 async function _recompensasRacha(u: string, racha: number, idEvento: string, fechaEvento: string): Promise<void> {
   const reglas = await _reglasRecompensaActivas(['racha']);
   if (!reglas.length || racha < 1) return;
-  const { data: p } = await supabase.from('equipo').select('categoria, estado_miembro').eq('username', u).maybeSingle();
+  const { data: p } = await supabase.from('equipo').select('categoria, estado_miembro, personal_liga').eq('username', u).maybeSingle();
   if (!p || p.estado_miembro === 'Técnico') return;
+  // Personal de liga: solo si la liga lo activó en esa fecha (Victor, 2026-12-11).
+  if (p.personal_liga && !_enPeriodos((await _reglasLiga()).personalPremios, String(fechaEvento).slice(0, 10))) return;
   for (const r of reglas) {
     const n = Number(r.condicion?.valor) || 0;
     if (n < 1 || racha % n !== 0 || String(fechaEvento) < String(r.desde)) continue;
@@ -16344,6 +16489,9 @@ async function _recompensasMes(mes: string): Promise<void> {
   if (!todas.length) return;
   const [y, m] = mes.split('-').map(Number);
   const hasta = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+  // Personal de liga: recibe premios del mes solo si la liga lo tenía activo
+  // al cerrar ese mes (Victor, 2026-12-11).
+  const personalRecibe = _enPeriodos((await _reglasLiga()).personalPremios, hasta);
   // Tareas aprobadas en el mes (2026-12-04).
   const deTareas = todas.filter((r: any) => r.condicion?.tipo === 'tareas_mes');
   if (deTareas.length) {
@@ -16351,11 +16499,12 @@ async function _recompensasMes(mes: string): Promise<void> {
       .eq('estado', 'aprobada').gte('fecha_revision', `${mes}-01`).lte('fecha_revision', `${hasta}T23:59:59`);
     const cuantas: Record<string, number> = {};
     for (const h of hechas ?? []) { const k = String(h.nombre_usuario ?? '').toUpperCase(); cuantas[k] = (cuantas[k] ?? 0) + 1; }
-    const { data: gente } = await supabase.from('equipo').select('username, categoria').is('eliminado_en', null);
+    const { data: gente } = await supabase.from('equipo').select('username, categoria, personal_liga').is('eliminado_en', null);
     for (const r of deTareas) {
       const n = Number(r.condicion?.valor) || 0;
       for (const p of gente ?? []) {
         if (r.equipo && r.equipo !== p.categoria) continue;
+        if (p.personal_liga && !personalRecibe) continue;
         if ((cuantas[String(p.username).toUpperCase()] ?? 0) >= n && n > 0) await _otorgarRecompensa(r, p.username, mes, mes);
       }
     }
@@ -16370,11 +16519,12 @@ async function _recompensasMes(mes: string): Promise<void> {
   const veces: Record<string, number> = {};
   const nombres = (v: unknown) => String(v ?? '').split(',').map((n) => n.trim().toUpperCase()).filter(Boolean);
   for (const e of evs ?? []) for (const n of new Set([...nombres(e.a_horario), ...nombres(e.tarde)])) veces[n] = (veces[n] ?? 0) + 1;
-  const { data: gente } = await supabase.from('equipo').select('username, categoria, estado_miembro').is('eliminado_en', null);
+  const { data: gente } = await supabase.from('equipo').select('username, categoria, estado_miembro, personal_liga').is('eliminado_en', null);
   for (const r of reglas) {
     const n = Number(r.condicion?.valor) || 0;
     for (const p of gente ?? []) {
       if (p.estado_miembro === 'Técnico' || (r.equipo && r.equipo !== p.categoria)) continue;
+      if (p.personal_liga && !personalRecibe) continue;
       const v = veces[String(p.username).toUpperCase()] ?? 0;
       const cumple = r.condicion?.tipo === 'asistencias_mes' ? v >= n : (v * 100) / total >= n;
       if (cumple && v > 0) await _otorgarRecompensa(r, p.username, mes, mes);
@@ -16403,9 +16553,12 @@ async function _recordatoriosCuota(hoyIso: string): Promise<void> {
   const dia = Number(hoyIso.slice(8, 10));
   const mes = hoyIso.slice(0, 7);
   const nombreMes = _MESES_ES[Number(hoyIso.slice(5, 7)) - 1];
-  const { data: gente } = await supabase.from('equipo').select('username, categoria, paga_cuota, exenta_cuota, estado_miembro')
+  const { data: gente } = await supabase.from('equipo').select('username, categoria, exenta_cuota, estado_miembro')
     .is('eliminado_en', null).eq('estado_miembro', 'Activx');
-  const pagan = (gente ?? []).filter((p: any) => /^s[ií]$/i.test(String(p.paga_cuota ?? '').trim()) && p.exenta_cuota !== true).map((p: any) => p.username);
+  // Por cómo cobra su equipo, no por la marca vieja `paga_cuota` (Victor,
+  // 2026-12-11): solo quien debe la cuota cada mes (modo 'mes').
+  const reglasRec = await _reglasLiga();
+  const pagan = (gente ?? []).filter((p: any) => _cobroEquipo(reglasRec, p.categoria).modo === 'mes' && p.exenta_cuota !== true).map((p: any) => p.username);
   if (!pagan.length) return;
   const estados = await _estadosCuotaMes(pagan, mes);
   const deben = pagan.filter((u) => estados[u] === 'debe');
@@ -16843,6 +16996,7 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
       case 'getMiDeuda':                      return json(await getMiDeuda(params));
             case 'getOpcionesLogin':                return json(await getOpcionesLogin());
                                                                         case 'getMiSaldo':                      return json(await getMiSaldo(params));
+      case 'getMiCuotaMeses':                 return json(await getMiCuotaMeses(params));
       case 'reservaEnCurso':                  return json(await reservaEnCurso(params));
                                                 case 'cancelarMiSolicitud':             return json(await cancelarMiSolicitud(params));
       case 'editarMiSolicitud':               return json(await editarMiSolicitud(params));

@@ -25,6 +25,7 @@ import '../core/vidrio.dart';
 import '../core/hoja_vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Ficha de una persona del equipo (web: `_eqRenderPerfil()`): encabezado,
@@ -897,7 +898,8 @@ class _AdministracionState extends State<_Administracion> {
                 ),
                 // Clase gratis de bienvenida (web "Cupones", Victor 2026-11-14).
                 // Ni personal de liga, ni exentx, ni con el cupón apagado en la liga (Victor, 2026-12-10).
-                if (!pagaPorMes && !p.personalLiga && !p.exentaCuota && cfg.cuponBienvenida)
+                // Con el cupón apagado se ve si ya tiene una: las ya dadas se conservan (Victor, 2026-12-11).
+                if (!pagaPorMes && !p.personalLiga && !p.exentaCuota && (cfg.cuponBienvenida || p.cuponDisponible))
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     secondary: Icon(Symbols.local_activity_rounded, color: pal.marcaTexto),

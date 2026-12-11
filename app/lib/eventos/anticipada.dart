@@ -6,6 +6,7 @@ import '../core/fechas.dart';
 import '../core/periodos_sin_cobro.dart';
 import '../sesion/sesion.dart';
 import 'modelos.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Asistencia anticipada: reglas que marcan solas tus entrenamientos futuros.
@@ -46,7 +47,12 @@ class MotivoAusencia {
     MotivoAusencia('Otro', 'Otro', Symbols.more_horiz_rounded, 'El equipo no ve el motivo.'),
     // Solo ciertos días u horarios (Victor, 2026-11-17): el único motivo que
     // pregunta a qué entrenamientos aplica; no cambia tu estado.
-    MotivoAusencia('Tengo algo en ese horario', '', Symbols.schedule_rounded, 'Trabajo, estudios u otra actividad en ciertos días u horas. Tu estado no cambia.'),
+    MotivoAusencia(
+      'Tengo algo en ese horario',
+      '',
+      Symbols.schedule_rounded,
+      'Trabajo, estudios u otra actividad en ciertos días u horas. Tu estado no cambia.',
+    ),
   ];
 
   /// Los motivos de ausencia (viaje, lesión…) aplican a todo; solo el de
@@ -267,7 +273,16 @@ class ReglaAnticipada {
 /// literal de la web (`_evAntPagaCuotaMensual()`, `_evMesPagado()`,
 /// `_evVencimientoCuota()`, `_evTieneCuotaAlDia()`, `_evAntLimiteCuota()`).
 class Cuota {
-  Cuota({required this.datos, required this.esAdmin, required this.nombre, required this.reservas, required this.excepciones, this.periodos});
+  Cuota({
+    required this.datos,
+    required this.esAdmin,
+    required this.nombre,
+    required this.reservas,
+    required this.excepciones,
+    this.periodos,
+    this.mesesServidor = const {},
+    this.pagosManuales = const {},
+  });
 
   final Map<String, dynamic> datos;
   final bool esAdmin;
@@ -279,12 +294,42 @@ class Cuota {
   /// preguntar, porque las reglas de la liga pueden llegar después.
   final List<PeriodoSinCobro> Function()? periodos;
 
+  /// Lo que dice el servidor de cada mes ('aaaa-mm': 'al_dia', 'en_revision'
+  /// o 'debe'; `getMiCuotaMeses`, Victor 2026-12-11): cuenta los pagos que
+  /// registra un Pivot a mano (efectivo), que no están en las reservas.
+  final Map<String, String> mesesServidor;
+
+  /// Meses con un pago registrado a mano por un Pivot ('aaaa-mm').
+  final Set<String> pagosManuales;
+
+  static String _clave(int mes, int anio) => '$anio-${mes.toString().padLeft(2, '0')}';
+
+  /// El servidor dice que ese mes está al día, o hay un pago a mano de ese mes.
+  bool _alDiaServidor(int mes, int anio) => mesesServidor[_clave(mes, anio)] == 'al_dia' || pagosManuales.contains(_clave(mes, anio));
+
+  /// Meses al día según el servidor, del actual en adelante (último día de cada uno).
+  Iterable<DateTime> get _finesServidor sync* {
+    final hoy = Fechas.hoy();
+    final claves = {
+      ...pagosManuales,
+      for (final e in mesesServidor.entries)
+        if (e.value == 'al_dia') e.key,
+    };
+    for (final k in claves) {
+      final m = RegExp(r'^(\d{4})-(\d{2})$').firstMatch(k);
+      if (m == null) continue;
+      final fin = DateTime(int.parse(m[1]!), int.parse(m[2]!) + 1, 0);
+      if (!hoy.isAfter(fin)) yield fin;
+    }
+  }
+
   /// Ese mes no se cobra para su equipo (Victor, 2026-12-10): cuenta como pagado.
   bool mesSinCobro(int mes, int anio) =>
       periodos != null && PeriodoSinCobro.mesSinCobro(periodos!(), DateTime(anio, mes), equipo: '${datos['categoria'] ?? ''}');
 
   /// Mes cubierto (Victor, 2026-12-10): pagado, con excepción aprobada o sin cobro.
-  bool cubreMes(int mes, int anio) => mesPagado(mes, anio) || _excepcion(mes, anio) || mesSinCobro(mes, anio);
+  /// También lo que dice el servidor, con los pagos a mano (Victor, 2026-12-11).
+  bool cubreMes(int mes, int anio) => mesPagado(mes, anio) || _alDiaServidor(mes, anio) || _excepcion(mes, anio) || mesSinCobro(mes, anio);
 
   static const _meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
@@ -311,8 +356,10 @@ class Cuota {
 
   bool get pagaCuotaMensual {
     if (_especial) return false;
-    if (_categoria == 'quindes' && !esAdmin && _mensuales.isEmpty) return false;
-    return _mensuales.isNotEmpty;
+    // Un pago a mano de un Pivot también es cuota mensual (Victor, 2026-12-11).
+    final pago = _mensuales.isNotEmpty || pagosManuales.isNotEmpty;
+    if (_categoria == 'quindes' && !esAdmin && !pago) return false;
+    return pago;
   }
 
   bool _excepcion(int mes, int anio) {
@@ -324,17 +371,20 @@ class Cuota {
   bool tieneReserva(String idEvento) => reservas.any((r) => r['fecha'] == idEvento && r['estado'] != 'Cancelada');
 
   /// Mes pagado de ese año (`_evMesPagado()` de la web).
-  bool mesPagado(int mes, int anio) => _mensuales.any((r) {
-    if (_mesDe(r) != mes) return false;
-    final v = _vence(r);
-    return v == null || v.year == anio;
-  });
+  bool mesPagado(int mes, int anio) =>
+      pagosManuales.contains(_clave(mes, anio)) ||
+      _mensuales.any((r) {
+        if (_mesDe(r) != mes) return false;
+        final v = _vence(r);
+        return v == null || v.year == anio;
+      });
 
   /// Al día = alguna cuota sin vencer (vence el fin del mes pagado).
   bool get alDia {
     final hoy = Fechas.hoy();
     // Un mes sin cobro también cuenta como al día (Victor, 2026-12-10).
     if (_excepcion(hoy.month, hoy.year) || _especial || mesSinCobro(hoy.month, hoy.year)) return true;
+    if (_alDiaServidor(hoy.month, hoy.year)) return true;
     return _mensuales.any((r) {
       final v = _vence(r);
       return v != null && !hoy.isAfter(v);
@@ -348,6 +398,9 @@ class Cuota {
     for (final r in _mensuales) {
       final v = _vence(r);
       if (v != null && !hoy.isAfter(v) && (res == null || v.isAfter(res))) res = v;
+    }
+    for (final v in _finesServidor) {
+      if (res == null || v.isAfter(res)) res = v;
     }
     return res;
   }
@@ -364,6 +417,7 @@ class Cuota {
   bool get asistireHabilitado {
     final hoy = Fechas.hoy();
     if (_especial || _excepcion(hoy.month, hoy.year) || mesSinCobro(hoy.month, hoy.year)) return true;
+    if (_finesServidor.isNotEmpty) return true;
     return reservas.any((r) {
       if (r['estado'] == 'Cancelada' || r['estado'] == 'Crédito usado') return false;
       if (r['tipo'] == 'mensual') {
@@ -427,10 +481,15 @@ class AnticipadaRepo {
   }
 
   Future<Cuota> cuota() async {
+    // Meses al día según el servidor, con los pagos que registra un Pivot (Victor, 2026-12-11).
+    final delServidor = _api.get('getMiCuotaMeses').catchError((_) => <String, dynamic>{});
     final res = await Future.wait([
       _api.getLista('getReservasPersona', {'nombre': sesion.nombre}).catchError((_) => <dynamic>[]),
       _api.get('listarExcepcionesCuota').then((r) => (r['excepciones'] as List?) ?? const []).catchError((_) => <dynamic>[]),
     ]);
+    final r = await delServidor;
+    final meses = r['meses'] is Map ? {for (final e in (r['meses'] as Map).entries) '${e.key}': '${e.value}'} : const <String, String>{};
+    final manuales = r['pagosManuales'] is List ? {for (final x in r['pagosManuales'] as List) '$x'} : const <String>{};
     return Cuota(
       datos: sesion.datos,
       esAdmin: sesion.esAdmin,
@@ -438,6 +497,8 @@ class AnticipadaRepo {
       reservas: res[0].whereType<Map<String, dynamic>>().toList(),
       excepciones: res[1].whereType<Map<String, dynamic>>().toList(),
       periodos: () => ConfigLiga.de(sesion).periodosSinCobro,
+      mesesServidor: meses,
+      pagosManuales: manuales,
     );
   }
 

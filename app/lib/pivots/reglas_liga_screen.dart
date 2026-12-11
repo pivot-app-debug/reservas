@@ -24,6 +24,7 @@ import '../core/config_liga.dart';
 import 'recompensas_screen.dart' show textoRecompensa, RecompensasPagoScreen;
 import '../equipo/equipo_repo.dart';
 import '../liga/perfil_liga.dart' show PerfilLigaScreen;
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Reglas de la liga en tarjetas (Victor, 2026-12-04; claude/reglas-en-tarjetas.md):
@@ -312,8 +313,12 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
             periodoActivo(r['personalFondos'])
                 ? 'El personal de liga recibe fondos de viaje, aunque su equipo no los reciba.'
                 : 'El personal de liga recibe fondos de viaje solo si su equipo los recibe.',
+            // Premios de racha y del mes (Victor, 2026-12-11).
+            periodoActivo(r['personalPremios'])
+                ? 'El personal de liga recibe premios de racha y del mes.'
+                : 'El personal de liga no recibe premios de racha ni del mes.',
           ],
-          'liga': ['Un cambio rige desde el día en que lo guardas: no cambia puntos ya ganados ni fondos ya armados.'],
+          'liga': ['Un cambio rige desde el día en que lo guardas: no cambia puntos ya ganados, fondos ya armados ni premios ya dados.'],
           'cambiar': () => _editarPersonal(c),
         },
       if (_gestiona)
@@ -361,7 +366,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   /// Personal de liga: puntos y fondos de viaje (Victor, 2026-12-10).
   Future<void> _editarPersonal(ConfigLiga c) async {
     final puntos0 = periodoActivo(c.reglas['personalPuntos']), fondos0 = periodoActivo(c.reglas['personalFondos']);
-    var puntos = puntos0, fondos = fondos0;
+    final premios0 = periodoActivo(c.reglas['personalPremios']);
+    var puntos = puntos0, fondos = fondos0, premios = premios0;
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => StatefulBuilder(
@@ -383,8 +389,18 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                 value: fondos,
                 onChanged: (v) => set(() => fondos = v),
               ),
+              // Premios de racha y del mes (Victor, 2026-12-11).
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Recibe premios de racha y del mes'),
+                value: premios,
+                onChanged: (v) => set(() => premios = v),
+              ),
               const SizedBox(height: 8),
-              Text('Rige desde hoy: los puntos ya ganados y los fondos ya armados no cambian.', style: TextStyle(color: d.pivot.textoSecundario)),
+              Text(
+                'Rige desde hoy: los puntos ya ganados, los fondos ya armados y los premios ya dados no cambian.',
+                style: TextStyle(color: d.pivot.textoSecundario),
+              ),
             ],
           ),
           actions: [
@@ -394,8 +410,12 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         ),
       ),
     );
-    if (ok != true || (puntos == puntos0 && fondos == fondos0) || !mounted) return;
-    await guardarReglaLiga(context, c, {if (puntos != puntos0) 'personalPuntosActivo': puntos, if (fondos != fondos0) 'personalFondosActivo': fondos});
+    if (ok != true || (puntos == puntos0 && fondos == fondos0 && premios == premios0) || !mounted) return;
+    await guardarReglaLiga(context, c, {
+      if (puntos != puntos0) 'personalPuntosActivo': puntos,
+      if (fondos != fondos0) 'personalFondosActivo': fondos,
+      if (premios != premios0) 'personalPremiosActivo': premios,
+    });
   }
 
   Future<void> _elegirPrivacidad(ConfigLiga c) async {
@@ -729,7 +749,11 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
               subtitle: const Text('Puntos, clases o descuentos por asistir'),
               onTap: () => Navigator.pop(h, 'recompensaNueva'),
             ),
-            ListTile(leading: const Icon(Symbols.money_off_rounded), title: const Text('Meses o periodos sin cobro'), onTap: () => Navigator.pop(h, 'sinCobro')),
+            ListTile(
+              leading: const Icon(Symbols.money_off_rounded),
+              title: const Text('Meses o periodos sin cobro'),
+              onTap: () => Navigator.pop(h, 'sinCobro'),
+            ),
             ListTile(leading: const Icon(Symbols.groups_rounded), title: const Text('Requisitos de un equipo'), onTap: () => Navigator.pop(h, 'equipos')),
           ],
         ),
@@ -1576,7 +1600,11 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(activa ? Symbols.radio_button_checked_rounded : Symbols.radio_button_unchecked_rounded, size: 20, color: activa ? p.marcaTexto : p.textoSecundario),
+            Icon(
+              activa ? Symbols.radio_button_checked_rounded : Symbols.radio_button_unchecked_rounded,
+              size: 20,
+              color: activa ? p.marcaTexto : p.textoSecundario,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
