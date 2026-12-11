@@ -10,6 +10,7 @@ import '../core/esqueleto.dart';
 import '../core/fechas.dart';
 import '../core/movimiento.dart';
 import '../core/sincroniza.dart';
+import '../core/desplegable.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
 import '../equipo/equipo_repo.dart';
@@ -57,7 +58,6 @@ class TareasScreenState extends State<TareasScreen> {
   Future<void> abrirFiltros() => _abrirFiltros();
   void buscar(String v) {
     setState(() => _q = v);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _alScrollear());
   }
 
   TareasRepo get repo => widget.repo;
@@ -66,16 +66,11 @@ class TareasScreenState extends State<TareasScreen> {
   String? _tomando;
 
   /// Vista elegida en el selector «Estás viendo» (Victor, 2026-12-09).
-  _VistaTareas _vista = _VistaTareas.disponibles;
 
   /// Tarjeta «Estás viendo», para saber cuándo pasó debajo de la barra y para
   /// volver a ella desde el selector chico (Victor, 2026-12-09: mismo patrón
   /// que Liga y Reglas).
-  final _kSelector = GlobalKey();
   final _scroll = ScrollController();
-  bool _selectorFijo = false;
-  bool _selectorAbierto = false;
-  bool _revisionSelectorPendiente = false;
 
   // Buscador y filtros de la barra superior (Victor, 2026-12-09).
   final _buscar = TextEditingController();
@@ -106,12 +101,10 @@ class TareasScreenState extends State<TareasScreen> {
       EquipoRepo.de(repo.sesion).cargar(); // clases del mes para la meta
     });
     _cargarExtras();
-    _scroll.addListener(_alScrollear);
   }
 
   @override
   void dispose() {
-    _scroll.removeListener(_alScrollear);
     _scroll.dispose();
     _buscar.dispose();
     _focoBusqueda.dispose();
@@ -267,7 +260,6 @@ class TareasScreenState extends State<TareasScreen> {
     autofocus: true,
     onChanged: (v) {
       setState(() => _q = v);
-      WidgetsBinding.instance.addPostFrameCallback((_) => _alScrollear());
     },
     onLimpiar: () => setState(() => _q = ''),
   );
@@ -292,75 +284,137 @@ class TareasScreenState extends State<TareasScreen> {
     setState(() => _buscando = false);
   }
 
-  /// La pantalla con el selector y la vista elegida (Victor, 2026-12-09): el
-  /// selector grande va en la lista y, al scrollear, queda el chico con
-  /// «Cambiar», como en Liga.
-  Widget _listo(BuildContext context) {
-    final opciones = _opcionesVista();
-    final vista = _vistaActual(opciones);
-    final elegida = opciones.firstWhere((o) => o.clave == vista);
-    return KeyedSubtree(
-      key: const ValueKey('lista'),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Sincroniza(onRefresh: _refrescar, child: _lista(context, opciones, vista)),
-          // Selector chico pegado arriba al scrollear, con «Cambiar»
-          // (Victor, 2026-12-09: mismo patrón que Liga). Se esconde mientras
-          // la lista está abierta, para no taparla.
-          Positioned(
-            top: altoBarra(context) + 8,
-            left: 16,
-            right: 16,
-            child: IgnorePointer(
-              ignoring: !_selectorFijo || _selectorAbierto,
-              child: AnimatedSlide(
-                offset: _selectorFijo && !_selectorAbierto ? Offset.zero : const Offset(0, -0.35),
-                duration: Movimiento.corto,
-                curve: Movimiento.curva,
-                child: AnimatedOpacity(
-                  opacity: _selectorFijo && !_selectorAbierto ? 1 : 0,
-                  duration: Movimiento.corto,
-                  child: _selectorChico(context.pivot, elegida),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+  /// Tablero de tareas en una sola vista (Victor, 2026-12-11, opción A): sin
+  /// «Estás viendo». Arriba tres números que llevan a su sección y debajo,
+  /// en orden: Para tomar, Tus tareas, Sugeridas, En curso de otras
+  /// personas, Terminadas hace poco y, plegadas, Baúl y Recurrentes. La lupa
+  /// y los filtros (flotantes arriba) filtran todo lo que se ve.
+  Widget _listo(BuildContext context) => KeyedSubtree(
+    key: const ValueKey('lista'),
+    child: Sincroniza(onRefresh: _refrescar, child: _lista(context)),
+  );
+
+  final _kSecciones = <_VistaTareas, GlobalKey>{};
+  GlobalKey _kSeccion(_VistaTareas v) => _kSecciones.putIfAbsent(v, () => GlobalKey(debugLabel: 'tareas-${v.name}'));
+
+  void _irASeccion(_VistaTareas v) {
+    final c = _kSecciones[v]?.currentContext;
+    if (c != null)
+      Scrollable.ensureVisible(
+        c,
+        duration: Movimiento.largo,
+        curve: Movimiento.curva,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.explicit,
+        alignment: 0.08,
+      );
   }
 
-  Widget _lista(BuildContext context, List<_OpcionVistaTarea> opciones, _VistaTareas vista) {
-    // El selector chico aparece cuando la tarjeta «Estás viendo» pasa debajo
-    // de la barra (Victor, 2026-12-09).
-    WidgetsBinding.instance.addPostFrameCallback((_) => _alScrollear());
+  /// Un número del tablero: toca y baja a su sección.
+  Widget _numero(PivotPaleta p, String titulo, int n, _VistaTareas destino, {bool destacado = false}) => Expanded(
+    child: Material(
+      color: destacado && n > 0 ? PivotExpresivo.activo(p) : p.tarjeta,
+      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        onTap: n == 0 ? null : () => _irASeccion(destino),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AnimatedSwitcher(
+                duration: Movimiento.corto,
+                transitionBuilder: Movimiento.fundido,
+                child: Text(
+                  _textoCuenta(n, tope: true),
+                  key: ValueKey(n),
+                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: destacado && n > 0 ? PivotExpresivo.sobreActivo(p) : p.texto),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                titulo,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12.5, color: destacado && n > 0 ? PivotExpresivo.sobreActivo(p) : p.textoSecundario),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  /// Una sección del tablero con su título y su cantidad; vacía no se
+  /// muestra (salvo Para tomar, que invita a crear o proponer).
+  List<Widget> _seccionTablero(_VistaTareas v, String titulo, int n, {bool siempre = false}) {
+    if (n == 0 && !siempre && !_hayBusquedaOFiltros) return const [];
+    if (n == 0 && !siempre) return const [];
+    return [
+      Padding(
+        key: _kSeccion(v),
+        padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+        child: TituloSeccion(titulo: titulo, cantidad: n),
+      ),
+      ..._contenidoVista(v),
+    ];
+  }
+
+  Widget _lista(BuildContext context) {
+    final p = context.pivot;
+    final paraTomar = repo.disponibles.where(_pasaTarea).length;
+    final mias = repo.mias.where((m) => _pasaTarea(m.tarea, fecha: m.vence)).length;
+    final enCurso = repo.completas.where(_pasaTarea).length;
+    final sugeridas = repo.sugeridas.where(_pasaTarea).length;
+    final baul = _baulReciente.where(_pasaTarea).length;
     return ListView(
       controller: _scroll,
-      // Sin botón flotante, abajo solo queda el aire de la barra (Victor,
-      // 2026-12-09: antes eran 96 px para el FAB).
       // Aire abajo para el botón flotante.
       padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 2, bottom: 8),
-          child: KeyedSubtree(key: _kSelector, child: _selectorVista(context, opciones, vista)),
+        Row(
+          children: [
+            _numero(p, 'Para tomar', paraTomar, _VistaTareas.disponibles, destacado: true),
+            const SizedBox(width: 8),
+            _numero(p, 'Tuyas', mias, _VistaTareas.mias),
+            const SizedBox(width: 8),
+            _numero(p, 'En curso', enCurso, _VistaTareas.sinCupos),
+          ],
         ),
-        // Sin barra propia (dentro de una pestaña) el buscador va en la lista
-        // (Victor, 2026-12-09).
-        // Dentro del Calendario, buscar y filtrar van en su barra flotante.
-        // Cómo funcionan las tareas: la misma tarjeta informativa en todas
-        // las vistas (Victor, 2026-12-09).
+        const SizedBox(height: 12),
         _ayudaTareas(),
-        // Las tarjetas de la vista cambian con un fundido, sin acordeón
-        // (Victor, 2026-12-09).
-        AnimatedSwitcher(
-          duration: Movimiento.corto,
-          transitionBuilder: Movimiento.fundido,
-          layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
-          child: KeyedSubtree(
-            key: ValueKey('vista-${vista.name}'),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _contenidoVista(vista)),
+        if (_hayBusquedaOFiltros) _resumen(paraTomar + mias + enCurso + sugeridas),
+        AnimatedSize(
+          duration: Movimiento.medio,
+          curve: Movimiento.curva,
+          alignment: Alignment.topCenter,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ..._seccionTablero(_VistaTareas.disponibles, 'Para tomar', paraTomar, siempre: true),
+              ..._seccionTablero(_VistaTareas.mias, 'Tus tareas', mias),
+              ..._seccionTablero(_VistaTareas.sugeridas, 'Sugeridas para ti', sugeridas),
+              ..._seccionTablero(_VistaTareas.sinCupos, 'En curso con otras personas', enCurso),
+              if (repo.esAdmin) ..._seccionTablero(_VistaTareas.archivadas, 'Terminadas hace poco', _archivadasRecientes.length),
+              const SizedBox(height: 14),
+              // Baúl y Recurrentes plegadas al final (Victor, 2026-12-11).
+              SeccionDesplegable(
+                titulo: 'Baúl',
+                cantidad: baul,
+                info: (
+                  '¿Qué es el baúl?',
+                  'Las tareas que vencieron sin terminarse en los últimos 3 meses. Al rescatar una tienes el mismo plazo que tenía, contado desde hoy.',
+                ),
+                hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _contenidoVista(_VistaTareas.baul)),
+              ),
+              if (repo.esAdmin)
+                SeccionDesplegable(
+                  titulo: 'Recurrentes',
+                  cantidad: _recurrentes.length,
+                  info: ('¿Qué son las recurrentes?', 'Tareas que se repiten solas todos los meses. Tócalas para editarlas, pausarlas o borrarlas.'),
+                  hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _contenidoVista(_VistaTareas.recurrentes)),
+                ),
+            ],
           ),
         ),
       ],
@@ -420,21 +474,6 @@ class TareasScreenState extends State<TareasScreen> {
 
   /// «+1000» cuando pasa de mil (Victor, 2026-12-09).
   String _textoCuenta(int n, {bool tope = false}) => tope && n > 1000 ? '+1000' : '$n';
-
-  List<_OpcionVistaTarea> _opcionesVista() => [
-    (clave: _VistaTareas.disponibles, titulo: 'Disponibles', icono: Symbols.front_hand_rounded, cuenta: _textoCuenta(repo.disponibles.length)),
-    (clave: _VistaTareas.mias, titulo: 'Mis tareas', icono: Symbols.assignment_ind_rounded, cuenta: _textoCuenta(repo.mias.length)),
-    (clave: _VistaTareas.sugeridas, titulo: 'Sugeridas', icono: Symbols.auto_awesome_rounded, cuenta: _textoCuenta(repo.sugeridas.length)),
-    (clave: _VistaTareas.sinCupos, titulo: 'Sin cupos', icono: Symbols.group_off_rounded, cuenta: _textoCuenta(repo.completas.length)),
-    (clave: _VistaTareas.baul, titulo: 'Baúl', icono: Symbols.inventory_2_rounded, cuenta: _textoCuenta(_baulReciente.length, tope: true)),
-    // Recurrentes y Archivadas solo para Pivots, como hasta ahora (Victor,
-    // 2026-12-09).
-    if (repo.esAdmin) (clave: _VistaTareas.recurrentes, titulo: 'Recurrentes', icono: Symbols.repeat_rounded, cuenta: _textoCuenta(_recurrentes.length)),
-    if (repo.esAdmin)
-      (clave: _VistaTareas.archivadas, titulo: 'Archivadas', icono: Symbols.archive_rounded, cuenta: _textoCuenta(_archivadasRecientes.length, tope: true)),
-  ];
-
-  _VistaTareas _vistaActual(List<_OpcionVistaTarea> opciones) => opciones.any((o) => o.clave == _vista) ? _vista : _VistaTareas.disponibles;
 
   bool get _hayFiltros => _areasFiltro.isNotEmpty || _personasFiltro.isNotEmpty || _mes != null || _rango != null;
   bool get _hayBusquedaOFiltros => _hayFiltros || _q.trim().isNotEmpty;
@@ -539,8 +578,17 @@ class TareasScreenState extends State<TareasScreen> {
   /// persona. Se aplican al instante sobre la vista que se está viendo.
   Future<void> _abrirFiltros() async {
     FocusScope.of(context).unfocus();
-    final vista = _vistaActual(_opcionesVista());
-    final op = _opcionesFiltro(vista);
+    // Filtros sobre todo el tablero: áreas y personas de todas las secciones.
+    final op = (() {
+      final areas = <String>{};
+      final personas = <String, String>{};
+      for (final v in _VistaTareas.values) {
+        final o = _opcionesFiltro(v);
+        areas.addAll(o.areas);
+        personas.addAll(o.personas);
+      }
+      return (areas: (areas.toList()..sort()), personas: personas);
+    })();
     await abrirHoja<void>(
       context,
       builder: (hoja) => StatefulBuilder(
@@ -592,37 +640,34 @@ class TareasScreenState extends State<TareasScreen> {
                     ],
                   ),
                 titulo('Fechas', Symbols.date_range_rounded),
-                if (vista == _VistaTareas.recurrentes)
-                  Text('Las recurrentes no tienen fecha.', style: TextStyle(color: p.textoSecundario))
-                else
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      FilterChip(
-                        avatar: const Icon(Symbols.calendar_month_rounded, size: 18),
-                        label: Text(_mes == null ? 'Mes y año' : Fechas.mesAnio(_mes!)),
-                        selected: _mes != null,
-                        showCheckmark: false,
-                        onSelected: (_) async {
-                          await _elegirMes();
-                          refrescar(() {});
-                        },
-                        onDeleted: _mes == null ? null : () => cambiar(() => _mes = null),
-                      ),
-                      FilterChip(
-                        avatar: const Icon(Symbols.date_range_rounded, size: 18),
-                        label: Text(_textoRango),
-                        selected: _rango != null,
-                        showCheckmark: false,
-                        onSelected: (_) async {
-                          await _elegirRango();
-                          refrescar(() {});
-                        },
-                        onDeleted: _rango == null ? null : () => cambiar(() => _rango = null),
-                      ),
-                    ],
-                  ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilterChip(
+                      avatar: const Icon(Symbols.calendar_month_rounded, size: 18),
+                      label: Text(_mes == null ? 'Mes y año' : Fechas.mesAnio(_mes!)),
+                      selected: _mes != null,
+                      showCheckmark: false,
+                      onSelected: (_) async {
+                        await _elegirMes();
+                        refrescar(() {});
+                      },
+                      onDeleted: _mes == null ? null : () => cambiar(() => _mes = null),
+                    ),
+                    FilterChip(
+                      avatar: const Icon(Symbols.date_range_rounded, size: 18),
+                      label: Text(_textoRango),
+                      selected: _rango != null,
+                      showCheckmark: false,
+                      onSelected: (_) async {
+                        await _elegirRango();
+                        refrescar(() {});
+                      },
+                      onDeleted: _rango == null ? null : () => cambiar(() => _rango = null),
+                    ),
+                  ],
+                ),
                 titulo('Persona', Symbols.person_outline_rounded),
                 if (op.personas.isEmpty)
                   Text('Nadie tiene tareas en esta vista.', style: TextStyle(color: p.textoSecundario))
@@ -1181,218 +1226,11 @@ class TareasScreenState extends State<TareasScreen> {
     if (ok != true || !mounted) return;
     await _hacerRecurrente(() => repo.fijarPersonas(r, elegidas.toList()), elegidas.isEmpty ? 'Ya no hay personas fijas' : 'Personas fijas guardadas');
   }
-
-  // ─── Selector «Estás viendo» ───────────────────────────────────────────
-
-  /// La tarjeta «Estás viendo» con la lista de vistas y «Crear tarea» al
-  /// final (Victor, 2026-12-09: reemplaza las pestañas y el FAB).
-  Widget _selectorVista(BuildContext context, List<_OpcionVistaTarea> opciones, _VistaTareas vista) {
-    final p = context.pivot;
-    final elegida = opciones.firstWhere((o) => o.clave == vista);
-    return Material(
-      color: p.suave,
-      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InkWell(
-            onTap: () => setState(() => _selectorAbierto = !_selectorAbierto),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-              child: Row(
-                children: [
-                  Icon(elegida.icono, size: 30, color: p.sobreSuave),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'ESTÁS VIENDO',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: p.sobreSuave.withValues(alpha: 0.78)),
-                        ),
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                elegida.titulo,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.sobreSuave),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            _pildoraCuenta(elegida.cuenta, p),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  AnimatedRotation(
-                    turns: _selectorAbierto ? 0.5 : 0,
-                    duration: Movimiento.medio,
-                    child: Icon(Symbols.expand_more_rounded, color: p.sobreSuave),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Plegable(
-            abierto: _selectorAbierto,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // «Crear tarea» volvió a ser botón flotante (Victor, notas
-                  // del doc, 2026-12-10; como Crear un equipo en Liga).
-                  for (final o in opciones) _opcionVista(o, elegido: o.clave == vista),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Una opción del selector, con su ícono, cuántos hay y un check si es la
-  /// que se está viendo (Victor, 2026-12-09).
-  Widget _opcionVista(_OpcionVistaTarea o, {required bool elegido}) {
-    final p = context.pivot;
-    // Como Estás viendo en Liga (estilo expresivo, 2026-12-11): sin check,
-    // la vista elegida es una pill en rojo sutil.
-    final color = elegido ? PivotExpresivo.sobreActivo(p) : p.texto;
-    return InkWell(
-      borderRadius: BorderRadius.circular(PivotRadios.chip),
-      onTap: () => _elegirVista(o.clave),
-      child: AnimatedContainer(
-        duration: Movimiento.corto,
-        height: 52,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(color: elegido ? PivotExpresivo.activo(p) : Colors.transparent, borderRadius: BorderRadius.circular(PivotRadios.chip)),
-        child: Row(
-          children: [
-            Icon(o.icono, size: 22, color: color, fill: elegido ? 1 : 0),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                o.titulo,
-                style: TextStyle(fontSize: 15, fontWeight: elegido ? FontWeight.w700 : FontWeight.w600, color: color),
-              ),
-            ),
-            const SizedBox(width: 8),
-            _pildoraCuenta(o.cuenta, p),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Pastilla con cuántos hay en la vista (Victor, 2026-12-09).
-  Widget _pildoraCuenta(String cuenta, PivotPaleta p) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-    decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.chip)),
-    child: Text(
-      cuenta,
-      maxLines: 1,
-      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.sobreSuave),
-    ),
-  );
-
-  /// Selector chico y fijo mientras se scrollea, con «Cambiar» para volver
-  /// arriba y abrir la lista (Victor, 2026-12-09: mismo patrón que Liga).
-  Widget _selectorChico(PivotPaleta p, _OpcionVistaTarea elegida) => Material(
-    color: p.suave,
-    elevation: 2,
-    borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: _abrirSelectorArriba,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-        child: Row(
-          children: [
-            Icon(elegida.icono, size: 22, color: p.sobreSuave),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                elegida.titulo,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: p.sobreSuave),
-              ),
-            ),
-            _pildoraCuenta(elegida.cuenta, p),
-            const SizedBox(width: 10),
-            Text(
-              'Cambiar',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.marcaTexto),
-            ),
-            const SizedBox(width: 2),
-            Icon(Symbols.keyboard_arrow_up_rounded, size: 18, color: p.marcaTexto),
-          ],
-        ),
-      ),
-    ),
-  );
-
-  /// Elige una vista y cierra la lista (Victor, 2026-12-09).
-  void _elegirVista(_VistaTareas clave) {
-    setState(() {
-      _vista = clave;
-      _selectorAbierto = false;
-      _selectorFijo = false;
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) => _alScrollear());
-  }
-
-  /// Muestra el selector chico cuando la tarjeta «Estás viendo» termina de
-  /// pasar debajo de la barra (Victor, 2026-12-09). Se revisa después del
-  /// frame: durante el scroll la posición todavía es la del frame anterior.
-  void _alScrollear() {
-    if (!mounted || _revisionSelectorPendiente) return;
-    _revisionSelectorPendiente = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _revisionSelectorPendiente = false;
-      if (mounted) _revisarSelectorFijo();
-    });
-  }
-
-  void _revisarSelectorFijo() {
-    var fijo = false;
-    final c = _kSelector.currentContext;
-    if (c != null && c.mounted) {
-      final b = c.findRenderObject();
-      if (b is RenderBox && b.attached) {
-        final arriba = altoBarra(context) - 4;
-        fijo = b.localToGlobal(Offset.zero).dy + b.size.height < arriba;
-      }
-    }
-    if (fijo != _selectorFijo) setState(() => _selectorFijo = fijo);
-  }
-
-  /// Vuelve a la tarjeta grande y abre la lista (Victor, 2026-12-09).
-  Future<void> _abrirSelectorArriba() async {
-    setState(() => _selectorAbierto = true);
-    final c = _kSelector.currentContext;
-    if (c == null || !c.mounted || !_scroll.hasClients) return;
-    final b = c.findRenderObject();
-    if (b is! RenderBox || !b.attached) return;
-    final pos = _scroll.position;
-    final destino = (pos.pixels + b.localToGlobal(Offset.zero).dy - altoBarra(context) - 8).clamp(0.0, pos.maxScrollExtent).toDouble();
-    await _scroll.animateTo(destino, duration: Movimiento.medio, curve: Movimiento.curva);
-  }
 }
 
-/// Vistas del selector «Estás viendo» (Victor, 2026-12-09): una lista por
-/// vista, sin pestañas y sin «Todas».
+/// Secciones del tablero de tareas (Victor, 2026-12-11; antes eran las vistas
+/// del selector «Estás viendo»).
 enum _VistaTareas { disponibles, mias, sugeridas, sinCupos, baul, recurrentes, archivadas }
-
-/// Una opción del selector: la vista, su nombre, su ícono y cuántos hay, ya
-/// formateado («+1000» cuando pasa de mil) (Victor, 2026-12-09).
-typedef _OpcionVistaTarea = ({_VistaTareas clave, String titulo, IconData icono, String cuenta});
 
 /// Vista sin contenido (Victor, 2026-12-09): tarjeta con el ícono en recuadro,
 /// como los vacíos del resto de la app. [accion] aparece cuando el vacío es
