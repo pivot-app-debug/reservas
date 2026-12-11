@@ -193,7 +193,7 @@ class SubAjustes extends StatelessWidget {
       ),
       // Aire de abajo para que el contenido pase por detrás de la barra
       // inferior de la app (Victor, 2026-12-11).
-      body: ListView(padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)), children: hijos),
+      body: ListView(padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom), children: hijos),
     );
   }
 }
@@ -475,44 +475,19 @@ class HojaBase extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
-<<<<<<< Updated upstream
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.of(context).viewInsets.bottom),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Como los asistentes (Victor, 2026-12-11): título grande y
-              // botón principal redondo de 56.
-              // En un formulario de pantalla completa el título va en su pill,
-              // al lado de la × (Victor, 2026-12-11 noche: quedaba pegado
-              // debajo de la ×). En una hoja, grande como siempre.
-              if (!_TituloEnBarra.publicar(context, titulo)) Text(titulo, style: tituloFormulario(context)),
-              if (ayuda != null) ...[
-                if (!_TituloEnBarra.hay(context)) const SizedBox(height: 8),
-                Text(ayuda!, style: TextStyle(fontSize: 14.5, height: 1.4, color: p.textoSecundario)),
-              ],
-              const SizedBox(height: 18),
-              child,
-              if (accion != null) ...[
-                const SizedBox(height: 16),
-                FilledButton(
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
-                  onPressed: accion!.$2,
-                  child: Text(accion!.$1),
-                ),
-=======
     // Como los asistentes (Victor, 2026-12-11): título grande y botón
     // principal redondo de 56.
     final contenido = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(titulo, style: tituloFormulario(context)),
-        if (ayuda != null) ...[const SizedBox(height: 8), Text(ayuda!, style: TextStyle(fontSize: 14.5, height: 1.4, color: p.textoSecundario))],
+        // En un formulario de pantalla completa el título va en su pill, al
+        // lado de la × (Victor, 2026-12-11 noche).
+        if (!_TituloEnBarra.publicar(context, titulo)) Text(titulo, style: tituloFormulario(context)),
+        if (ayuda != null) ...[
+          if (!_TituloEnBarra.hay(context)) const SizedBox(height: 8),
+          Text(ayuda!, style: TextStyle(fontSize: 14.5, height: 1.4, color: p.textoSecundario)),
+        ],
         const SizedBox(height: 18),
         child,
       ],
@@ -539,7 +514,6 @@ class HojaBase extends StatelessWidget {
               children: [
                 contenido,
                 if (botones.isNotEmpty) ...[const SizedBox(height: 16), ...botones],
->>>>>>> Stashed changes
               ],
             ),
           ),
@@ -605,23 +579,31 @@ class AvisoPrivado extends StatelessWidget {
 /// lo escrito. Abre el mismo contenido como subsección de pantalla completa,
 /// con la transición común; se sale solo con atrás o con su botón. El
 /// contenido sigue cerrando con `Navigator.of(c).pop(valor)`.
-<<<<<<< Updated upstream
-Future<T?> abrirFormulario<T>(BuildContext context, {required WidgetBuilder builder}) {
-  return Navigator.of(context, rootNavigator: true).push<T>(RutaPivot<T>(fullscreenDialog: true, builder: (_) => _Formulario(builder: builder)));
+///
+/// Con `pieFijo: true` el formulario lleva el botón Guardar fijo abajo, encima
+/// del teclado, y pregunta antes de salir con cambios (Victor, 2026-12-11).
+Future<T?> abrirFormulario<T>(BuildContext context, {required WidgetBuilder builder, bool pieFijo = false}) {
+  return Navigator.of(context, rootNavigator: true).push<T>(
+    RutaPivot<T>(
+      fullscreenDialog: true,
+      builder: (_) => _Formulario(builder: builder, pieFijo: pieFijo),
+    ),
+  );
 }
 
 /// El título de un [HojaBase] abierto con [abrirFormulario]: lo muestra la
-/// barra de arriba, en su pill al lado de la × (como `BarraPivot` con
-/// `TituloFlotante`).
+/// barra de arriba, en su pill al lado de la × (Victor, 2026-12-11).
 class _TituloEnBarra extends InheritedWidget {
   const _TituloEnBarra({required this.titulo, required super.child});
   final ValueNotifier<String?> titulo;
 
-  static bool hay(BuildContext context) => context.getInheritedWidgetOfExactType<_TituloEnBarra>() != null;
+  static _TituloEnBarra? _de(BuildContext context) => context.getInheritedWidgetOfExactType<_TituloEnBarra>();
+
+  static bool hay(BuildContext context) => _de(context) != null;
 
   /// Pasa [t] a la barra. Devuelve false si no hay barra que lo muestre.
   static bool publicar(BuildContext context, String t) {
-    final w = context.getInheritedWidgetOfExactType<_TituloEnBarra>();
+    final w = _de(context);
     if (w == null) return false;
     if (w.titulo.value != t) WidgetsBinding.instance.addPostFrameCallback((_) => w.titulo.value = t);
     return true;
@@ -632,8 +614,9 @@ class _TituloEnBarra extends InheritedWidget {
 }
 
 class _Formulario extends StatefulWidget {
-  const _Formulario({required this.builder});
+  const _Formulario({required this.builder, this.pieFijo = false});
   final WidgetBuilder builder;
+  final bool pieFijo;
 
   @override
   State<_Formulario> createState() => _FormularioState();
@@ -648,60 +631,26 @@ class _FormularioState extends State<_Formulario> {
     super.dispose();
   }
 
-  WidgetBuilder get builder => widget.builder;
-
   @override
   Widget build(BuildContext context) => _TituloEnBarra(titulo: _titulo, child: _cuerpo(context));
 
-  Widget _cuerpo(BuildContext context) => Scaffold(
-    appBar: PreferredSize(
-      preferredSize: const Size.fromHeight(BarraPivot.alto),
-      child: ValueListenableBuilder<String?>(
-        valueListenable: _titulo,
-        builder: (context, t, _) => BarraPivot(title: t == null ? null : Text(t)),
-      ),
-    ),
-    // El contenido (HojaBase) ya sube con el teclado; si el Scaffold también
-    // lo hace, se suma dos veces el espacio.
-    resizeToAvoidBottomInset: false,
-    extendBodyBehindAppBar: true,
-    body: SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        padding: EdgeInsets.only(top: aireArriba(context)),
-        child: Builder(builder: builder),
-      ),
-=======
-///
-/// Con `pieFijo: true` el formulario lleva el botón Guardar fijo abajo, encima
-/// del teclado, y pregunta antes de salir con cambios (Victor, 2026-12-11).
-Future<T?> abrirFormulario<T>(BuildContext context, {required WidgetBuilder builder, bool pieFijo = false}) {
-  return Navigator.of(context, rootNavigator: true).push<T>(
-    RutaPivot<T>(
-      fullscreenDialog: true,
-      builder: (_) => _Formulario(builder: builder, pieFijo: pieFijo),
->>>>>>> Stashed changes
-    ),
-  );
-}
-
-class _Formulario extends StatelessWidget {
-  const _Formulario({required this.builder, this.pieFijo = false});
-  final WidgetBuilder builder;
-  final bool pieFijo;
-
-  @override
-  Widget build(BuildContext context) {
-    final cuerpo = Builder(builder: builder);
+  Widget _cuerpo(BuildContext context) {
+    final cuerpo = Builder(builder: widget.builder);
     return Scaffold(
-      appBar: const BarraPivot(),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(BarraPivot.alto),
+        child: ValueListenableBuilder<String?>(
+          valueListenable: _titulo,
+          builder: (context, t, _) => BarraPivot(title: t == null ? null : Text(t)),
+        ),
+      ),
       // Con el pie fijo, el Scaffold se achica con el teclado y el botón sube.
       // Sin pie, el contenido (HojaBase) ya sube con `viewInsets`.
-      resizeToAvoidBottomInset: pieFijo,
+      resizeToAvoidBottomInset: widget.pieFijo,
       extendBodyBehindAppBar: true,
       body: SafeArea(
         top: false,
-        child: pieFijo
+        child: widget.pieFijo
             ? FormularioFijo(
                 child: Padding(
                   padding: EdgeInsets.only(top: altoBarra(context) + 8),

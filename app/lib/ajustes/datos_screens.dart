@@ -26,11 +26,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
-<<<<<<< Updated upstream
-import '../core/espacio_barra.dart';
-=======
 import '../core/cambios_sin_guardar.dart';
->>>>>>> Stashed changes
 
 // ─── Mis datos ───────────────────────────────────────────────────────────
 
@@ -324,28 +320,6 @@ class _EquipamientoScreenState extends State<EquipamientoScreen> {
     );
     const dur = Duration(milliseconds: 260);
     final listas = _listas;
-<<<<<<< Updated upstream
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: BarraPivot(
-        title: const Text('Mi equipamiento', style: TextStyle(fontWeight: FontWeight.w700)),
-      ),
-      body: AnimatedSwitcher(
-        duration: dur,
-        child: listas == null
-            ? (_error == null ? const Esqueleto(key: ValueKey('c')) : Center(key: const ValueKey('e'), child: Text(_error!)))
-            : ListView(
-                key: const ValueKey('l'),
-                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
-                children: [
-                  if (listas.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 40),
-                      child: Text(
-                        'Tu liga todavía no presta equipamiento para entrenar.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: p.textoSecundario),
-=======
     // Al volver atrás con tallas o piezas cambiadas, se pregunta antes de
     // salir (Victor, 2026-12-11).
     return ProtegerCambios(
@@ -371,7 +345,6 @@ class _EquipamientoScreenState extends State<EquipamientoScreen> {
                           textAlign: TextAlign.center,
                           style: TextStyle(color: p.textoSecundario),
                         ),
->>>>>>> Stashed changes
                       ),
                     for (final l in listas) ...[
                       titulo('${l['nombre']}'.toUpperCase()),
@@ -417,16 +390,6 @@ class _EquipamientoScreenState extends State<EquipamientoScreen> {
                       ),
                     ],
                   ],
-<<<<<<< Updated upstream
-                ],
-              ),
-      ),
-      bottomNavigationBar: BarraAbajo(
-        child: FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-          onPressed: _cambio && !_guardando ? _guardar : null,
-          child: Text(_guardando ? 'Guardando…' : 'Guardar'),
-=======
                 ),
         ),
         bottomNavigationBar: SafeArea(
@@ -438,7 +401,6 @@ class _EquipamientoScreenState extends State<EquipamientoScreen> {
               child: Text(_guardando ? 'Guardando…' : 'Guardar'),
             ),
           ),
->>>>>>> Stashed changes
         ),
       ),
     );

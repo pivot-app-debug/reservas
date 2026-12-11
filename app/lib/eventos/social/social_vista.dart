@@ -15,7 +15,6 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/flotante.dart';
 import '../../core/vidrio.dart';
-import '../../core/espacio_barra.dart';
 
 // ─── Vista de una fiesta (Victor, 2026-11-21) ──────────────────────────────
 // Cards con lo importante para ti; el detalle completo de cada cosa se abre en
@@ -108,39 +107,6 @@ Future<void> abrirSubseccionSocial(
         // scroll se trababa con la cabecera fija).
         body: SafeArea(
           top: false,
-<<<<<<< Updated upstream
-          child: Column(
-            children: [
-              ValueListenableBuilder<Widget Function(bool)?>(
-                valueListenable: cabecera,
-                builder: (_, c, _) => c == null || cabeceraEnBarra
-                    ? const SizedBox.shrink()
-                    : ValueListenableBuilder<bool>(
-                        valueListenable: compacta,
-                        builder: (_, k, _) => AnimatedSize(duration: Movimiento.medio, curve: Movimiento.curva, child: c(k)),
-                      ),
-              ),
-              Expanded(
-                child: NotificationListener<ScrollNotification>(
-                  onNotification: (n) {
-                    if (n.metrics.axis == Axis.vertical) compacta.value = n.metrics.pixels > 24;
-                    return false;
-                  },
-                  child: ValueListenableBuilder<int>(
-                    valueListenable: versionSocial,
-                    builder: (context, _, _) {
-                      final e = estadosSociales[idEvento];
-                      if (e == null) return const Center(child: CircularProgressIndicator());
-                      return ListView(
-                        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
-                        children: [SinMarcoSocial(accion: accion, fab: fab, cabecera: cabecera, child: contenido(e))],
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ],
-=======
           child: ValueListenableBuilder<int>(
             valueListenable: versionSocial,
             builder: (context, _, _) {
@@ -159,7 +125,6 @@ Future<void> abrirSubseccionSocial(
                 ],
               );
             },
->>>>>>> Stashed changes
           ),
         ),
       ),
