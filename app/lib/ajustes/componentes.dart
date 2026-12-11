@@ -7,6 +7,7 @@ import '../core/tema.dart';
 import '../core/vidrio.dart';
 import '../core/hoja_vidrio.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Piezas comunes de Ajustes: grupos en tarjeta, filas con valor y hojas
@@ -39,16 +40,29 @@ class GrupoAjustes extends StatelessWidget {
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: p.textoSecundario),
               ),
             ),
-          Material(
-            color: p.tarjeta,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                ?cabecera,
-                for (final (i, f) in filas.indexed) ...[if (i > 0) Divider(height: 1, indent: 56, color: p.fondo), f],
-              ],
-            ),
+          // Grupo conectado (estilo expresivo, 2026-12-11): cada fila es su
+          // propia pieza, separadas por un hilo de aire y con las esquinas de
+          // adentro apenas redondeadas, en vez de líneas divisorias.
+          Builder(
+            builder: (context) {
+              final piezas = [?cabecera, ...filas];
+              const fuera = Radius.circular(PivotRadios.tarjeta), dentro = Radius.circular(PivotRadios.interior);
+              return Column(
+                children: [
+                  for (final (i, f) in piezas.indexed) ...[
+                    if (i > 0) const SizedBox(height: 3),
+                    Material(
+                      color: p.tarjeta,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.vertical(top: i == 0 ? fuera : dentro, bottom: i == piezas.length - 1 ? fuera : dentro),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: f,
+                    ),
+                  ],
+                ],
+              );
+            },
           ),
           if (pie != null)
             Padding(
@@ -307,7 +321,16 @@ Future<String?> elegirOpciones(
   (String, VoidCallback)? secundaria,
   String Function(String)? etiqueta,
 }) {
-  final hoja = _HojaOpciones(titulo: titulo, opciones: opciones, valor: valor, multi: multi, otro: otro, ayuda: ayuda, secundaria: secundaria, etiqueta: etiqueta);
+  final hoja = _HojaOpciones(
+    titulo: titulo,
+    opciones: opciones,
+    valor: valor,
+    multi: multi,
+    otro: otro,
+    ayuda: ayuda,
+    secundaria: secundaria,
+    etiqueta: etiqueta,
+  );
   if (otro) return abrirFormulario<String>(context, builder: (_) => hoja);
   // Hoja de vidrio (Victor, 2026-12-09): el fondo se desenfoca de verdad.
   return abrirHoja<String>(context, builder: (_) => hoja);

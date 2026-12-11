@@ -7,6 +7,11 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Estilo expresivo, tanda 2c: grupos conectados (2026-12-11)
+
+- `GrupoAjustes` (`ajustes/componentes.dart`): cada fila (y la `cabecera`) es su propia pieza `Material` con `p.tarjeta`, separadas 3 px, esquinas de afuera `PivotRadios.tarjeta` y de adentro `PivotRadios.interior` (8). Ya no hay `Divider` entre filas. Cambia Mi perfil, Ajustes de la liga y todo lo que usa `GrupoAjustes`.
+- Tareas (`tareas_screen._opcionVista`): mismo selector que Estás viendo en Liga (pill en rojo sutil, sin check, ícono lleno en la elegida); la cuenta en `PivotExpresivo.secundaria`.
+
 ## Estilo expresivo, tanda 2b: Progreso, hojas y asistentes (2026-12-11)
 
 - Progreso, Resumen (`coach_screen`, `mi_progreso_piezas.dart`): `EnLoQueTrabajas` va primero y es la tarjeta destacada (`PivotExpresivo.tarjetaDestacada`, radio `grande`) con «Estás trabajando», el grupo grande y `OndaAvance` (nuevo, `core/onda_avance.dart`: onda en la parte hecha, línea en lo que falta). `EstadisticasBloque`: Yo / La liga suelto arriba; en Yo, cada número en su propia tarjeta; La liga sigue en una tarjeta. `TarjetaUltimo`: radio `grande`, ícono de 56 en una forma suave (`PivotRadios.forma`).

@@ -21,6 +21,7 @@ import 'tareas_archivadas_screen.dart';
 import 'tareas_modelos.dart';
 import 'tareas_repo.dart';
 import 'tareas_widgets.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 export 'tareas_widgets.dart' show HeroOpcional, PillPuntos, PilaAvatares, IconosAreas;
@@ -1250,29 +1251,29 @@ class _TareasScreenState extends State<TareasScreen> {
   /// que se está viendo (Victor, 2026-12-09).
   Widget _opcionVista(_OpcionVistaTarea o, {required bool elegido}) {
     final p = context.pivot;
+    // Como Estás viendo en Liga (estilo expresivo, 2026-12-11): sin check,
+    // la vista elegida es una pill en rojo sutil.
+    final color = elegido ? PivotExpresivo.sobreActivo(p) : p.texto;
     return InkWell(
-      borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 2),
+      borderRadius: BorderRadius.circular(PivotRadios.chip),
       onTap: () => _elegirVista(o.clave),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: elegido ? p.tarjeta.withValues(alpha: 0.7) : Colors.transparent,
-          borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 2),
-        ),
+      child: AnimatedContainer(
+        duration: Movimiento.corto,
+        height: 52,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(color: elegido ? PivotExpresivo.activo(p) : Colors.transparent, borderRadius: BorderRadius.circular(PivotRadios.chip)),
         child: Row(
           children: [
-            Icon(o.icono, size: 22, color: p.sobreSuave),
+            Icon(o.icono, size: 22, color: color, fill: elegido ? 1 : 0),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 o.titulo,
-                style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave),
+                style: TextStyle(fontSize: 15, fontWeight: elegido ? FontWeight.w700 : FontWeight.w600, color: color),
               ),
             ),
             const SizedBox(width: 8),
             _pildoraCuenta(o.cuenta, p),
-            const SizedBox(width: 6),
-            if (elegido) Icon(Symbols.check_rounded, size: 20, color: p.marcaTexto) else const SizedBox(width: 20),
           ],
         ),
       ),
@@ -1282,7 +1283,7 @@ class _TareasScreenState extends State<TareasScreen> {
   /// Pastilla con cuántos hay en la vista (Victor, 2026-12-09).
   Widget _pildoraCuenta(String cuenta, PivotPaleta p) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-    decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.chip)),
+    decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.chip)),
     child: Text(
       cuenta,
       maxLines: 1,

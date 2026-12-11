@@ -384,6 +384,9 @@ class PivotRadios {
   // que es pill (chips, etiquetas, cuadritos de ícono) totalmente redondo.
   static const tarjeta = 24.0;
 
+  /// Esquinas de adentro de un grupo conectado (filas de Mi perfil, etc.).
+  static const interior = 8.0;
+
   /// Forma suave y asimétrica para íconos destacados (mockup: Último logro).
   static const forma = BorderRadius.only(
     topLeft: Radius.elliptical(17, 17),
