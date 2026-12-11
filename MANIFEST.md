@@ -1,5 +1,7 @@
 # MANIFEST — Pivot
 
+> **Agentes de código: antes de seguir, lee `AGENTS.md` (raíz del repo) completo.** Tiene cómo leer las notas de Victor, el glosario de sus palabras, qué revisar antes de decir que algo está hecho y los errores que ya pasaron. Si no lo leíste en esta sesión, léelo ahora.
+
 Referencia del estado actual de la arquitectura. El historial de cambios vive en `CHANGELOG.md` — este archivo describe solo cómo es el proyecto hoy.
 
 ## Descripción general
