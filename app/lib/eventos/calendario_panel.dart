@@ -113,7 +113,7 @@ class PanelCalendarioState extends State<PanelCalendario> {
       onVerticalDragUpdate: (d) => widget.alArrastrar(d.delta.dy),
       onVerticalDragEnd: (d) => widget.alSoltar(d.primaryVelocity ?? 0),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 18),
+        padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -195,17 +195,21 @@ class PanelCalendarioState extends State<PanelCalendario> {
           key: _clavesPills.putIfAbsent(i, GlobalKey.new),
           padding: const EdgeInsets.symmetric(horizontal: 3),
           child: Material(
-            color: activo ? p.marca : p.tarjeta,
-            borderRadius: BorderRadius.circular(PivotRadios.boton),
+            color: activo ? PivotExpresivo.activo(p) : PivotExpresivo.secundaria(p),
+            borderRadius: BorderRadius.circular(PivotRadios.chip),
             child: InkWell(
-              borderRadius: BorderRadius.circular(PivotRadios.boton),
+              borderRadius: BorderRadius.circular(PivotRadios.chip),
               onTap: () => _elegirPill(i),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 child: Center(
                   child: Text(
                     Fechas.mes(m).substring(0, 3),
-                    style: TextStyle(fontSize: 14, fontWeight: activo ? FontWeight.w700 : FontWeight.w500, color: activo ? p.sobreMarca : p.texto),
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: activo ? FontWeight.w700 : FontWeight.w500,
+                      color: activo ? PivotExpresivo.sobreActivo(p) : p.texto,
+                    ),
                   ),
                 ),
               ),
@@ -217,9 +221,14 @@ class PanelCalendarioState extends State<PanelCalendario> {
     return SizedBox(
       height: 36,
       // Se desvanece en los bordes en vez de cortarse (Victor, 2026-12-09).
+      // Llega al borde de la tarjeta y se difumina ahí (Victor, 2026-12-11:
+      // se veía cortada a los lados).
       child: BordesDifuminados(
+        ancho: 0.1,
+        sangria: 12,
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(children: hijos),
         ),
       ),

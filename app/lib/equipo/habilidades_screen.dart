@@ -17,7 +17,11 @@ import '../core/vidrio.dart';
 import '../sesion/sesion.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Habilidades en Equipo (Victor, 2026-11-19): salieron de Coach. Una sola
 /// sección con dos vistas: "Personas" (buscador con filtros por nivel, equipo
@@ -479,7 +483,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
 
   Future<String?> _pedirNombre(String titulo, String actual) async {
     final c = TextEditingController(text: actual);
-    final r = await showDialog<String>(
+    final r = await mostrarDialogo<String>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text(titulo),
@@ -510,7 +514,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   }
 
   Future<bool> _confirmar(String titulo, String texto, String boton) async =>
-      await showDialog<bool>(
+      await mostrarDialogo<bool>(
         context: context,
         builder: (d) => AlertDialog(
           title: Text(titulo),
@@ -1179,11 +1183,7 @@ class _EditarHabilidadScreenState extends State<EditarHabilidadScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text(widget.habilidad == null ? 'Nueva habilidad' : 'Editar habilidad', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
       ),
       body: SafeArea(
@@ -1444,7 +1444,11 @@ class _NivelesScreenState extends State<NivelesScreen> {
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        IconButton(tooltip: 'Subir', onPressed: _ocupado || i == 0 ? null : () => _mover(i, -1), icon: const Icon(Symbols.arrow_upward_rounded)),
+                        IconButton(
+                          tooltip: 'Subir',
+                          onPressed: _ocupado || i == 0 ? null : () => _mover(i, -1),
+                          icon: const Icon(Symbols.arrow_upward_rounded),
+                        ),
                         IconButton(
                           tooltip: 'Bajar',
                           onPressed: _ocupado || i == l.length - 1 ? null : () => _mover(i, 1),

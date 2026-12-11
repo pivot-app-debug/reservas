@@ -40,6 +40,8 @@ import '../sesion/sesion.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
 import '../core/grupo_conectado.dart';
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Coach (Victor, 2026-11-16; rediseño 2026-11-19): portada con atajos
 /// (en Ajustes → Herramientas de la liga), ficha deportiva, plan y evaluación
@@ -47,11 +49,7 @@ import '../core/grupo_conectado.dart';
 /// `equipo/habilidades_screen.dart`. Sin datos de salud: solo el estado que
 /// ve el equipo.
 
-AppBar barraCoach(String titulo, {List<Widget>? acciones, PreferredSizeWidget? abajo}) => AppBar(
-  backgroundColor: Colors.transparent,
-  surfaceTintColor: Colors.transparent,
-  scrolledUnderElevation: 0,
-  flexibleSpace: const Vidrio(child: SizedBox.expand()),
+BarraPivot barraCoach(String titulo, {List<Widget>? acciones, PreferredSizeWidget? abajo}) => BarraPivot(
   title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
   actions: acciones,
   bottom: abajo,
@@ -2696,11 +2694,7 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
     }
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text('Habilidades de ${widget.nombre}', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: SafeArea(
@@ -2859,7 +2853,7 @@ class FilaSerCoach extends StatelessWidget {
   }
 
   Future<void> _dejar(BuildContext context) async {
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('¿Dejar el equipo técnico?'),
@@ -3038,13 +3032,7 @@ class _TuFeedbackState extends State<_TuFeedback> {
                       onPressed: () => SubAjustes.abrir<void>(
                         context,
                         Scaffold(
-                          appBar: AppBar(
-                            backgroundColor: Colors.transparent,
-                            surfaceTintColor: Colors.transparent,
-                            scrolledUnderElevation: 0,
-                            flexibleSpace: const Vidrio(child: SizedBox.expand()),
-                            title: const Text('Historial de feedback'),
-                          ),
+                          appBar: BarraPivot(title: const Text('Historial de feedback')),
                           body: ListView(
                             padding: const EdgeInsets.all(16),
                             children: [for (final t in widget.feedback) _TarjetaTema(t: t)],
@@ -3346,7 +3334,7 @@ class _PruebasCoachState extends State<_PruebasCoach> {
   }
 
   Future<void> _borrar(Map<String, dynamic> x) async {
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text('¿Borrar ${x['nombre']}?'),
@@ -3725,11 +3713,7 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
     final p = context.pivot;
     return Scaffold(
       // Solo el título arriba (Victor, 2026-11-20: se cortaba con "quién lo ve" al lado).
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text('Evaluar · ${widget.titulo}', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: AnimatedSwitcher(
@@ -3888,7 +3872,7 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
               label: const Text('+ Agregar'),
               onPressed: () async {
                 final ctl = TextEditingController();
-                final t = await showDialog<String>(
+                final t = await mostrarDialogo<String>(
                   context: context,
                   builder: (d) => AlertDialog(
                     scrollable: true,
@@ -4062,11 +4046,7 @@ class _BloqueCoachScreenState extends State<BloqueCoachScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text(widget.bloque == null ? 'Nuevo bloque' : 'Editar bloque', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: SafeArea(
@@ -4159,11 +4139,7 @@ class _NuevaMarcaScreenState extends State<NuevaMarcaScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text('${widget.pr['nombre']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
       ),
       body: SafeArea(
@@ -4242,11 +4218,7 @@ class _NombrarCoachScreenState extends State<NombrarCoachScreen> {
 
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Sumar al equipo técnico', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: SafeArea(
@@ -4328,13 +4300,7 @@ class _HistorialNotas extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
-        title: const Text('Notas'),
-      ),
+      appBar: BarraPivot(title: const Text('Notas')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -4524,13 +4490,7 @@ class _PorRol extends StatelessWidget {
                         onPressed: () => SubAjustes.abrir<void>(
                           context,
                           Scaffold(
-                            appBar: AppBar(
-                              backgroundColor: Colors.transparent,
-                              surfaceTintColor: Colors.transparent,
-                              scrolledUnderElevation: 0,
-                              flexibleSpace: const Vidrio(child: SizedBox.expand()),
-                              title: const Text('Historial por rol'),
-                            ),
+                            appBar: BarraPivot(title: const Text('Historial por rol')),
                             body: ListView(
                               padding: const EdgeInsets.all(16),
                               children: [

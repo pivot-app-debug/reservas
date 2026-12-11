@@ -8,12 +8,15 @@ import '../core/cambios_sin_guardar.dart';
 import '../core/config_liga.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import '../core/dialogo.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import '../ajustes/componentes.dart' show SubAjustes;
 import 'crear_liga_widgets.dart';
-import '../core/vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
 
 /// Perfil de la liga (Victor, 2026-12-04, Bloque 4 de la hoja de ruta del
 /// asistente): preguntas que prenden o apagan partes de Pivot. Se responden
@@ -405,13 +408,7 @@ class _PerfilLigaScreenState extends State<PerfilLigaScreen> {
     return ProtegerCambios(
       hayCambios: _hayCambios,
       child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          scrolledUnderElevation: 0,
-          flexibleSpace: const Vidrio(child: SizedBox.expand()),
-          title: const Text('Perfil de la liga'),
-        ),
+        appBar: BarraPivot(title: const Text('Perfil de la liga')),
         bottomNavigationBar: BotonGuardarCambios(hayCambios: _hayCambios, guardando: _guardando, alGuardar: _guardar),
         body: SafeArea(
           child: AnimatedSwitcher(
@@ -485,14 +482,16 @@ Future<void> recordarPerfilLiga(BuildContext context, Sesion s) async {
         child: hijo,
       ),
     ),
-    pageBuilder: (d, _, _) => AlertDialog(
-      icon: const Icon(Symbols.quiz_rounded),
-      title: const Text('Personaliza tu liga'),
-      content: const Text('Responde dos preguntas simples y Pivot muestra solo lo que tu liga usa. Toma un minuto.'),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Más tarde')),
-        FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Responder ahora')),
-      ],
+    pageBuilder: (d, _, _) => DialogoVidrio(
+      child: AlertDialog(
+        icon: const Icon(Symbols.quiz_rounded),
+        title: const Text('Personaliza tu liga'),
+        content: const Text('Responde dos preguntas simples y Pivot muestra solo lo que tu liga usa. Toma un minuto.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Más tarde')),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Responder ahora')),
+        ],
+      ),
     ),
   );
   if (responder == true && context.mounted) await SubAjustes.abrir(context, PerfilLigaScreen(sesion: s));

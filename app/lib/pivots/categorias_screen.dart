@@ -50,6 +50,9 @@ import '../reservas/reservas_repo.dart' show ReservasRepo, TipoReserva;
 
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
+
 /// Persona con clases y puntos por mes calendario (`adminDatosCategorias`):
 /// índice 0 = mes en curso, 1 = último mes cerrado… hasta 12.
 class _Persona {
@@ -350,11 +353,7 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
     final l = _tiers;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Equipos y puntos', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: AnimatedSwitcher(
@@ -924,11 +923,7 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
           ];
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Historial de cambios', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: Column(
@@ -1901,7 +1896,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
 
   Future<void> _renombrar() async {
     final c = TextEditingController(text: _nombre);
-    final n = await showDialog<String>(
+    final n = await mostrarDialogo<String>(
       context: context,
       builder: (d) => AlertDialog(
         scrollable: true,
@@ -1956,7 +1951,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
 
   Future<void> _borrar() async {
     final n = widget.gente.where((x) => x.categoria == _nombre).length;
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text('¿Borrar $_nombre?'),
@@ -2121,11 +2116,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     }
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         // Buscador dentro del equipo (Victor, 2026-11-16), como el de Mi Liga.
         title: AnimatedSwitcher(
           duration: Movimiento.corto,
@@ -2929,13 +2920,7 @@ class _AjustesEquipoScreenState extends State<AjustesEquipoScreen> {
     final i = l?.indexWhere((t) => '${t['nombre']}' == widget.nombre) ?? -1;
     if (l == null || i < 0) {
       return Scaffold(
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          scrolledUnderElevation: 0,
-          flexibleSpace: const Vidrio(child: SizedBox.expand()),
-          title: Text(widget.nombre),
-        ),
+        appBar: BarraPivot(title: Text(widget.nombre)),
         body: Center(
           child: _error != null ? Text(_error!) : (l == null ? const Esqueleto(forma: FormaEsqueleto.ajustes) : const Text('Ese equipo ya no existe.')),
         ),
@@ -3137,13 +3122,7 @@ class _VerEquipoScreenState extends State<VerEquipoScreen> {
     final i = l?.indexWhere((t) => '${t['nombre']}' == widget.nombre) ?? -1;
     if (l == null || i < 0) {
       return Scaffold(
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          scrolledUnderElevation: 0,
-          flexibleSpace: const Vidrio(child: SizedBox.expand()),
-          title: Text(widget.nombre),
-        ),
+        appBar: BarraPivot(title: Text(widget.nombre)),
         body: Center(
           child: _error != null ? Text(_error!) : (l == null ? const Esqueleto(forma: FormaEsqueleto.ajustes) : const Text('Ese equipo ya no existe.')),
         ),
@@ -3197,13 +3176,7 @@ class _NuevoEquipoScreenState extends State<NuevoEquipoScreen> {
     final i = _inicial;
     if (i == null) {
       return Scaffold(
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          scrolledUnderElevation: 0,
-          flexibleSpace: const Vidrio(child: SizedBox.expand()),
-          title: const Text('Nuevo equipo'),
-        ),
+        appBar: BarraPivot(title: const Text('Nuevo equipo')),
         body: _error != null ? Center(child: Text(_error!)) : const Esqueleto(forma: FormaEsqueleto.ajustes),
       );
     }
@@ -3751,7 +3724,7 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
   String get _enlace => '${ApiConfig.webAppUrl}/inscripcion/?personal=$_codigo';
 
   Future<void> _nuevo() async {
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('¿Crear un enlace nuevo?'),
@@ -3778,13 +3751,7 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
       );
     }
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
-        title: const Text('Personal de liga'),
-      ),
+      appBar: BarraPivot(title: const Text('Personal de liga')),
       body: AnimatedSwitcher(
         duration: Movimiento.medio,
         child: _codigo == null
@@ -3985,13 +3952,7 @@ class _InvitarPersonalScreenState extends State<_InvitarPersonalScreen> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
-        title: const Text('Invitar a alguien de la liga'),
-      ),
+      appBar: BarraPivot(title: const Text('Invitar a alguien de la liga')),
       body: ListenableBuilder(
         listenable: _repo,
         builder: (context, _) {

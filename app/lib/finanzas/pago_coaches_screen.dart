@@ -10,8 +10,11 @@ import '../core/tema.dart';
 import '../core/vidrio.dart';
 import '../sesion/sesion.dart';
 import 'tesoreria_repo.dart' show plata;
+
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../core/grupo_conectado.dart';
+import '../core/flotante.dart';
 
 /// Pago a coaches (Victor, 2026-11-26): regla editable de la liga y por
 /// equipo, y el cálculo del año mes por mes. Todo lo calcula el servidor
@@ -304,11 +307,7 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
     }
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Pago al equipo técnico', style: TextStyle(fontWeight: FontWeight.w700)),
         bottom: _ocupado ? const PreferredSize(preferredSize: Size.fromHeight(2), child: LinearProgressIndicator(minHeight: 2)) : null,
       ),
@@ -539,11 +538,7 @@ class _EstadisticasPago extends StatelessWidget {
     const nombres = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Estadísticas', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(

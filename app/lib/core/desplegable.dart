@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import 'movimiento.dart';
+import 'dialogo.dart';
 import 'tema.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Sección desplegable (Victor, 2026-12-05): la de Liga (Mirlxs, Quindes,
@@ -191,10 +193,14 @@ Future<void> mostrarInfo(BuildContext context, String titulo, String texto) => s
       child: hijo,
     ),
   ),
-  pageBuilder: (d, _, _) => AlertDialog(
-    icon: const Icon(Symbols.info_rounded),
-    title: Text(titulo),
-    content: SingleChildScrollView(child: Text(texto, style: const TextStyle(height: 1.45))),
-    actions: [FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Entendido'))],
+  barrierColor: PivotExpresivo.veloDialogo(context.pivot),
+  // Vidrio con desenfoque detrás, como las hojas (Victor, 2026-12-11).
+  pageBuilder: (d, _, _) => DialogoVidrio(
+    child: AlertDialog(
+      icon: const Icon(Symbols.info_rounded),
+      title: Text(titulo),
+      content: SingleChildScrollView(child: Text(texto, style: const TextStyle(height: 1.45))),
+      actions: [FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Entendido'))],
+    ),
   ),
 );

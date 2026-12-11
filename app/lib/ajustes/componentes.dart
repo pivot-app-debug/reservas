@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import '../core/espacio_barra.dart';
 
 import '../core/api.dart';
+import '../core/tarjeta_viva.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
 import '../core/hoja_vidrio.dart';
-import '../core/movimiento.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
 
 /// Piezas comunes de Ajustes: grupos en tarjeta, filas con valor y hojas
 /// de edición (texto, opciones). Mismo lenguaje visual que Equipo.
@@ -51,13 +53,16 @@ class GrupoAjustes extends StatelessWidget {
                 children: [
                   for (final (i, f) in piezas.indexed) ...[
                     if (i > 0) const SizedBox(height: 3),
-                    Material(
-                      color: p.tarjeta,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.vertical(top: i == 0 ? fuera : dentro, bottom: i == piezas.length - 1 ? fuera : dentro),
+                    TarjetaViva(
+                      radio: BorderRadius.vertical(top: i == 0 ? fuera : dentro, bottom: i == piezas.length - 1 ? fuera : dentro),
+                      child: Material(
+                        color: p.tarjeta,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.vertical(top: i == 0 ? fuera : dentro, bottom: i == piezas.length - 1 ? fuera : dentro),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: f,
                       ),
-                      clipBehavior: Clip.antiAlias,
-                      child: f,
                     ),
                   ],
                 ],
@@ -172,35 +177,17 @@ class SubAjustes extends StatelessWidget {
   final String titulo;
   final List<Widget> hijos;
 
+  /// Abre una subsección con la transición de toda la app (`RutaPivot`):
+  /// entra opaca y tapa a la anterior, sin fundir dos pantallas.
   static Future<T?> abrir<T>(BuildContext context, Widget pantalla) {
-    return Navigator.of(context).push<T>(
-      PageRouteBuilder(
-        transitionDuration: Movimiento.largo,
-        reverseTransitionDuration: Movimiento.medio,
-        pageBuilder: (_, _, _) => EspacioBarraAbajo(child: pantalla),
-        transitionsBuilder: (_, a, _, child) {
-          final c = CurvedAnimation(parent: a, curve: Movimiento.curva);
-          return FadeTransition(
-            opacity: c,
-            child: SlideTransition(
-              position: Tween(begin: const Offset(0.06, 0), end: Offset.zero).animate(c),
-              child: child,
-            ),
-          );
-        },
-      ),
-    );
+    return Navigator.of(context).push<T>(RutaPivot<T>(builder: (_) => pantalla));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 40 + MediaQuery.paddingOf(context).bottom), children: hijos),
@@ -520,23 +507,7 @@ class AvisoPrivado extends StatelessWidget {
 /// con la transición común; se sale solo con atrás o con su botón. El
 /// contenido sigue cerrando con `Navigator.of(c).pop(valor)`.
 Future<T?> abrirFormulario<T>(BuildContext context, {required WidgetBuilder builder}) {
-  return Navigator.of(context, rootNavigator: true).push<T>(
-    PageRouteBuilder<T>(
-      transitionDuration: Movimiento.largo,
-      reverseTransitionDuration: Movimiento.medio,
-      pageBuilder: (_, _, _) => _Formulario(builder: builder),
-      transitionsBuilder: (_, a, _, child) {
-        final c = CurvedAnimation(parent: a, curve: Movimiento.curva);
-        return FadeTransition(
-          opacity: c,
-          child: SlideTransition(
-            position: Tween(begin: const Offset(0, 0.04), end: Offset.zero).animate(c),
-            child: child,
-          ),
-        );
-      },
-    ),
-  );
+  return Navigator.of(context, rootNavigator: true).push<T>(RutaPivot<T>(fullscreenDialog: true, builder: (_) => _Formulario(builder: builder)));
 }
 
 class _Formulario extends StatelessWidget {
@@ -545,13 +516,7 @@ class _Formulario extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      backgroundColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      scrolledUnderElevation: 0,
-      flexibleSpace: const Vidrio(child: SizedBox.expand()),
-      leading: const CloseButton(),
-    ),
+    appBar: const BarraPivot(),
     // El contenido (HojaBase) ya sube con el teclado; si el Scaffold también
     // lo hace, se suma dos veces el espacio.
     resizeToAvoidBottomInset: false,

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'dialogo.dart';
 import 'tema.dart';
 import 'movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Una opción del menú del "+".
@@ -32,7 +34,9 @@ class MenuAcciones extends StatefulWidget {
       barrierLabel: 'Cerrar',
       barrierColor: context.pivot.velo,
       transitionDuration: Movimiento.largo,
-      pageBuilder: (c, _, _) => MenuAcciones(acciones: acciones, abajo: abajo),
+      pageBuilder: (c, _, _) => DialogoVidrio(
+        child: MenuAcciones(acciones: acciones, abajo: abajo),
+      ),
       transitionBuilder: (c, a, _, hijo) => FadeTransition(
         opacity: CurvedAnimation(parent: a, curve: Curves.easeOut),
         child: hijo,

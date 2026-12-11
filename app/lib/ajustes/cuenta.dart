@@ -4,13 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/banner_ayuda.dart';
 import '../core/tema.dart';
 import '../equipo/equipo_repo.dart';
 import '../sesion/sesion.dart';
 import 'mis_ligas.dart';
 import 'componentes.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/dialogo.dart';
 
 /// Cuenta y acceso (Victor, 2026-11-07): con qué entras (usuario y correo o
 /// Google, que no se cambian), la contraseña (crear o cambiar; reemplaza al
@@ -18,10 +22,6 @@ import 'package:material_symbols_icons/symbols.dart';
 class CuentaScreen extends StatelessWidget {
   const CuentaScreen({super.key, required this.sesion});
   final Sesion sesion;
-
-  /// Clave compartida con BannerAyuda para recordar qué tarjetas informativas
-  /// se ocultaron (se usa también en banner_ayuda.dart).
-  static const _claveOcultas = 'banners_ocultos';
 
   @override
   Widget build(BuildContext context) {
@@ -119,8 +119,7 @@ class CuentaScreen extends StatelessWidget {
                   titulo: 'Restablecer tarjetas informativas',
                   valor: 'Vuelve a mostrar las que ocultaste',
                   alTocar: () async {
-                    final prefs = await SharedPreferences.getInstance();
-                    await prefs.remove(_claveOcultas);
+                    await TarjetasOcultas.instancia.restablecer();
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tarjetas informativas restablecidas')));
                     }
@@ -170,7 +169,7 @@ class CuentaScreen extends StatelessWidget {
   }
 
   Future<void> _cerrarSesion(BuildContext context) async {
-    final si = await showDialog<bool>(
+    final si = await mostrarDialogo<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('¿Cerrar sesión?'),

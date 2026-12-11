@@ -39,8 +39,13 @@ import '../eventos/eventos_repo.dart' show EventosRepo;
 import 'importar_clases.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../core/grupo_conectado.dart';
+import '../core/flotante.dart';
+import '../core/espacio_barra.dart';
+import '../core/dialogo.dart';
 
 part 'asistente_curso.dart';
 
@@ -206,11 +211,7 @@ class _Fechas extends StatelessWidget {
   }
 }
 
-AppBar _barra(String titulo) => AppBar(
-  backgroundColor: Colors.transparent,
-  surfaceTintColor: Colors.transparent,
-  scrolledUnderElevation: 0,
-  flexibleSpace: const Vidrio(child: SizedBox.expand()),
+BarraPivot _barra(String titulo) => BarraPivot(
   title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
 );
 
@@ -313,7 +314,9 @@ class _CursosAbiertosScreenState extends State<CursosAbiertosScreen> {
     MedioPago? medio;
     if (c.precio > 0) {
       final medios = ConfigLiga.de(s).mediosActivos;
-      medio = await abrirHoja<MedioPago>(context, builder: (h) => SafeArea(
+      medio = await abrirHoja<MedioPago>(
+        context,
+        builder: (h) => SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -350,15 +353,13 @@ class _CursosAbiertosScreenState extends State<CursosAbiertosScreen> {
       if (medio != null && medio.enlace.isNotEmpty) await launchUrl(Uri.parse(medio.enlace), mode: LaunchMode.inAppBrowserView);
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        PageRouteBuilder(
-          transitionDuration: Movimiento.largo,
-          pageBuilder: (_, _, _) => ReservaExitoScreen(
+        RutaPivot(
+          builder: (_) => ReservaExitoScreen(
             resultado: ResultadoReserva(guardados: ['Curso ${c.nombre}'], fallidos: const [], mensajeWhatsapp: '', ids: ['${r['id']}']),
             total: Total(cantidad: 1, aFavor: 0, cupon: 0, cobradas: 1, monto: c.precio, precio: c.precio),
             esClase: false,
             repo: ReservasRepo(s),
           ),
-          transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
         ),
       );
     } catch (e) {
@@ -579,7 +580,7 @@ class _CursosScreenState extends State<CursosScreen> {
   Future<void> _editar([Curso? c, Map<String, dynamic>? borrador]) async {
     // Nuevo curso con uno a medio armar: ¿seguir ese o empezar otro? (Victor, 2026-11-27).
     if (c == null && borrador == null && _borrador != null) {
-      final r = await showDialog<String>(
+      final r = await mostrarDialogo<String>(
         context: context,
         builder: (d) => AlertDialog(
           title: const Text('Tienes un curso a medio armar'),
@@ -799,7 +800,9 @@ class _DetalleCursoState extends State<_DetalleCurso> {
   Future<void> _evaluar(Curso curso, Map<String, dynamic> x) async {
     final temas = curso.temasEvaluacion;
     final notas = <String, int?>{for (final t in temas) '${t['nombre']}': ((x['notas'] as Map?)?['${t['nombre']}'] as num?)?.toInt()};
-    final ok = await abrirHoja<bool>(context, builder: (h) => StatefulBuilder(
+    final ok = await abrirHoja<bool>(
+      context,
+      builder: (h) => StatefulBuilder(
         builder: (h, set) {
           final p = h.pivot;
           final aprueba = temas.every((t) => (notas['${t['nombre']}'] ?? 0) >= (t['minimo'] as int));
@@ -881,7 +884,9 @@ class _DetalleCursoState extends State<_DetalleCurso> {
     final curso = c;
     if (curso == null) return;
     var equipo = x['equipo'] as String? ?? curso.equipoDestino ?? (widget.equipos.isEmpty ? null : widget.equipos.first);
-    final r = await abrirHoja<String>(context, builder: (h) => StatefulBuilder(
+    final r = await abrirHoja<String>(
+      context,
+      builder: (h) => StatefulBuilder(
         builder: (h, set) => SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
@@ -932,11 +937,7 @@ class _DetalleCursoState extends State<_DetalleCurso> {
     final yaFueTryOut = tryOut != null && !tryOut.isAfter(Fechas.hoy());
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text(curso.nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
         actions: [
           IconButton(

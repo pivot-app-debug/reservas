@@ -198,8 +198,8 @@ class PivotPaleta extends ThemeExtension<PivotPaleta> {
     textoSecundario: Color(0xFF534341),
     borde: Color(0xFF857371),
     bordeSuave: Color(0xFFD8C2BF),
-    esqueleto: Color(0xFFF3E3E0),
-    esqueletoBrillo: Color(0xFFFFF8F7),
+    esqueleto: Color(0x1F8A2A22),
+    esqueletoBrillo: Color(0x66FFFFFF),
     lineaTimeline: Color(0xFFEAD5D1),
     apagado: Color(0xFF6E5A58),
     apagadoFondo: Color(0xFFF5EDEC),
@@ -217,20 +217,23 @@ class PivotPaleta extends ThemeExtension<PivotPaleta> {
   /// tarjetas grafito, rojo de marca para lo importante).
   static const oscuro = PivotPaleta(
     marca: Color(0xFFFF2020),
-    marcaTexto: Color(0xFFFF6B5E),
-    fondo: Color(0xFF0E0E0E),
+    marcaTexto: Color(0xFFFF7A6E),
+    // Más luminoso (Victor, 2026-12-11: en oscuro tenía que subir mucho el
+    // brillo del teléfono para ver tarjetas, navs y textos secundarios).
+    fondo: Color(0xFF141111),
     // Translúcida para que el brillo del fondo se note detrás (estilo expresivo).
-    tarjeta: Color(0xB02A1716),
-    tarjetaBorde: Color(0xFF2E2E2E),
-    suave: Color(0xFF3A1412),
-    sobreSuave: Color(0xFFFFDAD5),
-    navegacion: Color(0xFF1C1312),
-    texto: Color(0xFFF2ECEB),
-    textoSecundario: Color(0xFFBBAEAC),
-    borde: Color(0xFF6B6260),
-    bordeSuave: Color(0xFF3A3534),
-    esqueleto: Color(0xFF222020),
-    esqueletoBrillo: Color(0xFF332F2E),
+    tarjeta: Color(0xD6352220),
+    tarjetaBorde: Color(0xFF3A3130),
+    // Tono único de las tarjetas informativas (jerarquía, DISENO.md 0).
+    suave: Color(0xFF47221E),
+    sobreSuave: Color(0xFFFFE1DC),
+    navegacion: Color(0xFF261A19),
+    texto: Color(0xFFF7F1F0),
+    textoSecundario: Color(0xFFD3C6C4),
+    borde: Color(0xFF857A78),
+    bordeSuave: Color(0xFF4A4140),
+    esqueleto: Color(0x33FFE1DC),
+    esqueletoBrillo: Color(0x66FFE9E6),
     lineaTimeline: Color(0xFF3A3534),
     apagado: Color(0xFF8E8381),
     apagadoFondo: Color(0xFF151313),
@@ -319,29 +322,55 @@ class PivotVidrio {
 class PivotExpresivo {
   static bool _osc(PivotPaleta p) => identical(p, PivotPaleta.oscuro);
 
+  // ── Jerarquía de color (Victor, 2026-12-11: había demasiados rojos
+  // sutiles distintos). Solo tres niveles en toda la app, ver DISENO.md 0:
+  //  1. activo: navs, pestañas, FAB, lo elegido. Opaco: se ve igual sobre
+  //     vidrio, sobre una tarjeta o sobre el fondo.
+  //  2. informativa (`p.suave`): tarjetas informativas y avisos.
+  //  3. tarjeta (`p.tarjeta`): todo lo demás; secundaria para botones no
+  //     elegidos y filas dentro de una tarjeta.
+
   /// Lo que flota (barras de arriba y abajo, pills de la barra, botones
-  /// flotantes): vidrio oscuro translúcido con un tinte cálido muy suave.
+  /// flotantes): vidrio translúcido con desenfoque y un tinte cálido.
   /// Sin línea de luz en el borde (Victor: no le gustó el brillo del borde).
-  static Color vidrio(PivotPaleta p) => _osc(p) ? const Color(0x942C1615) : const Color(0xB8FFF3F1);
+  /// Más claro y opaco en oscuro (2026-12-11: las navs casi no se veían).
+  static Color vidrio(PivotPaleta p) => _osc(p) ? const Color(0xC9452826) : const Color(0xD1FFF3F1);
   static RadialGradient tinte(PivotPaleta p) => RadialGradient(
     center: const Alignment(-0.4, -1.2),
     radius: 1.3,
-    colors: _osc(p) ? const [Color(0x17FF6B5E), Color(0x00FF6B5E)] : const [Color(0x1FFF6B5E), Color(0x00FF6B5E)],
+    colors: _osc(p) ? const [Color(0x2EFF8A7E), Color(0x00FF6B5E)] : const [Color(0x24FF6B5E), Color(0x00FF6B5E)],
   );
-  static Color sombra(PivotPaleta p) => _osc(p) ? const Color(0x73000000) : const Color(0x123A0D10);
 
-  /// Elemento activo (sección de la barra, pestaña elegida): rojo sutil.
-  static Color activo(PivotPaleta p) => _osc(p) ? const Color(0xC7782420) : const Color(0xFFFFDAD5);
-  static Color sobreActivo(PivotPaleta p) => p.sobreSuave;
+  /// Reflejo del vidrio (gloss): blanco muy suave arriba que se apaga hacia
+  /// la mitad. No es una línea de borde.
+  static LinearGradient gloss(PivotPaleta p) => LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: _osc(p) ? const [Color(0x24FFFFFF), Color(0x05FFFFFF), Color(0x00FFFFFF)] : const [Color(0x8CFFFFFF), Color(0x1FFFFFFF), Color(0x00FFFFFF)],
+    stops: const [0, 0.5, 1],
+  );
+  static Color sombra(PivotPaleta p) => _osc(p) ? const Color(0x8C000000) : const Color(0x263A0D10);
+
+  /// Nivel 1. Elemento activo (sección de la barra, pestaña elegida, FAB,
+  /// opción elegida): rojo sutil opaco.
+  static Color activo(PivotPaleta p) => _osc(p) ? const Color(0xFF7A2A25) : const Color(0xFFFFD3CC);
+  static Color sobreActivo(PivotPaleta p) => _osc(p) ? const Color(0xFFFFE6E2) : p.sobreSuave;
+
+  /// Buscadores: rojo sutil casi opaco sobre vidrio desenfocado, así lo de
+  /// atrás nunca se lee a través del texto.
+  static Color buscador(PivotPaleta p) => _osc(p) ? const Color(0xF0532A26) : const Color(0xF5FFE3DE);
+
+  /// Nivel 2. Tarjetas informativas (BannerAyuda, avisos): un solo tono.
+  static Color informativa(PivotPaleta p) => p.suave;
 
   /// Superficie secundaria translúcida (botones no elegidos, filas), en vez de gris.
-  static Color secundaria(PivotPaleta p) => _osc(p) ? const Color(0x6B48221F) : const Color(0xFFFBE4E0);
+  static Color secundaria(PivotPaleta p) => _osc(p) ? const Color(0x8C55302C) : const Color(0xFFFBE4E0);
 
   /// Tarjeta destacada (como «Estás trabajando» en Progreso): de rojo sutil a grafito.
   static LinearGradient tarjetaDestacada(PivotPaleta p) => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: _osc(p) ? const [Color(0xFF3A1412), Color(0xFF1B1514)] : const [Color(0xFFFFDAD5), Color(0xFFFFF1EF)],
+    colors: _osc(p) ? const [Color(0xFF4E1C19), Color(0xFF2A2120)] : const [Color(0xFFFFDAD5), Color(0xFFFFF1EF)],
     stops: const [0, 0.75],
   );
 
@@ -349,19 +378,29 @@ class PivotExpresivo {
   static LinearGradient tarjetaVidrio(PivotPaleta p) => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: _osc(p) ? const [Color(0xE62A1414), Color(0xE61A1414)] : const [Color(0xF2FFE9E6), Color(0xF2FFF6F4)],
+    colors: _osc(p) ? const [Color(0xF0402422), Color(0xF02A2020)] : const [Color(0xF5FFE9E6), Color(0xF5FFF6F4)],
   );
 
-  /// Hoja de abajo (solo para elegir): vidrio cálido translúcido.
+  /// Reflejo que se corre con el scroll sobre las tarjetas de color
+  /// (`TarjetaViva`): una banda clara muy suave.
+  static Color reflejoTarjeta(PivotPaleta p) => _osc(p) ? const Color(0x14FFFFFF) : const Color(0x33FFFFFF);
+
+  /// Hoja de abajo y ventanas: vidrio cálido translúcido.
   static LinearGradient hoja(PivotPaleta p) => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: _osc(p) ? const [Color(0xD9401C1A), Color(0xE61A1110)] : const [Color(0xEBFFE9E6), Color(0xF2FFF8F7)],
+    colors: _osc(p) ? const [Color(0xE84E2522), Color(0xF0251A19)] : const [Color(0xF0FFE9E6), Color(0xF5FFF8F7)],
   );
 
+  /// Velo detrás de una ventana o una hoja (con desenfoque).
+  static Color veloDialogo(PivotPaleta p) => _osc(p) ? const Color(0x73000000) : const Color(0x403A0D10);
+
+  /// Sombra que oscurece la pantalla de atrás mientras entra otra.
+  static Color veloTransicion(PivotPaleta p) => _osc(p) ? const Color(0x99000000) : const Color(0x403A0D10);
+
   /// Brillo del fondo: dos manchas difusas que se mueven despacio.
-  static Color brilloFondo(PivotPaleta p) => _osc(p) ? const Color(0x24FF2020) : const Color(0x1AFF2020);
-  static Color brilloFondo2(PivotPaleta p) => _osc(p) ? const Color(0x2B7A1A20) : const Color(0x14C8000F);
+  static Color brilloFondo(PivotPaleta p) => _osc(p) ? const Color(0x2EFF2020) : const Color(0x1AFF2020);
+  static Color brilloFondo2(PivotPaleta p) => _osc(p) ? const Color(0x387A1A20) : const Color(0x14C8000F);
 }
 
 /// Colores de énfasis que un Pivot elige para cada medio de pago.
@@ -518,7 +557,8 @@ ThemeData construirTema(Brightness brillo) {
     ),
     chipTheme: ChipThemeData(
       backgroundColor: PivotExpresivo.secundaria(p),
-      selectedColor: p.suave,
+      // Lo elegido con el tono activo (jerarquía, DISENO.md 0).
+      selectedColor: PivotExpresivo.activo(p),
       side: BorderSide.none,
       labelStyle: fuente(14, FontWeight.w600, p.texto),
       shape: const StadiumBorder(),
@@ -532,25 +572,30 @@ ThemeData construirTema(Brightness brillo) {
       // Rojo sutil para que no distraiga (Victor, 2026-12-10), esquinas de 20.
       backgroundColor: PivotExpresivo.activo(p),
       foregroundColor: PivotExpresivo.sobreActivo(p),
-      elevation: 3,
-      focusElevation: 3,
-      hoverElevation: 3,
-      highlightElevation: 4,
+      // Sólido (Victor, 2026-12-11: se veía el texto de las tarjetas a través).
+      elevation: 6,
+      focusElevation: 6,
+      hoverElevation: 6,
+      highlightElevation: 8,
       extendedTextStyle: fuente(15, FontWeight.w700),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: p.navegacion.withValues(alpha: 0.96),
+      backgroundColor: PivotExpresivo.hoja(p).colors.last,
       surfaceTintColor: Colors.transparent,
-      modalBackgroundColor: p.navegacion.withValues(alpha: 0.96),
+      modalBackgroundColor: PivotExpresivo.hoja(p).colors.last,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(PivotRadios.grande))),
     ),
+    // Ventanas como las hojas de abajo (Victor, 2026-12-11): vidrio cálido
+    // con desenfoque detrás (`mostrarDialogo` en core/dialogo.dart pone el
+    // desenfoque y el reflejo) y radio grande.
     dialogTheme: DialogThemeData(
-      backgroundColor: p.navegacion.withValues(alpha: 0.97),
+      backgroundColor: PivotExpresivo.hoja(p).colors.first,
       surfaceTintColor: Colors.transparent,
-      elevation: 2,
-      shadowColor: p.velo,
+      elevation: 8,
+      shadowColor: PivotExpresivo.sombra(p),
+      barrierColor: PivotExpresivo.veloDialogo(p),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.grande)),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -562,12 +607,15 @@ ThemeData construirTema(Brightness brillo) {
     // Con espacio para la barra de abajo en las subsecciones (Victor, 2026-11-22).
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
-        TargetPlatform.android: TransicionConBarra(PredictiveBackPageTransitionsBuilder()),
+        // Deslizamiento limpio: la página nueva entra opaca y tapa a la
+        // anterior, que se corre y se oscurece (Victor, 2026-12-11: con el
+        // fundido de Android se veían dos pantallas a la vez).
+        TargetPlatform.android: TransicionConBarra(TransicionPivot()),
         TargetPlatform.iOS: TransicionConBarra(CupertinoPageTransitionsBuilder()),
         TargetPlatform.macOS: TransicionConBarra(CupertinoPageTransitionsBuilder()),
-        TargetPlatform.windows: TransicionConBarra(FadeForwardsPageTransitionsBuilder()),
-        TargetPlatform.linux: TransicionConBarra(FadeForwardsPageTransitionsBuilder()),
-        TargetPlatform.fuchsia: TransicionConBarra(FadeForwardsPageTransitionsBuilder()),
+        TargetPlatform.windows: TransicionConBarra(TransicionPivot()),
+        TargetPlatform.linux: TransicionConBarra(TransicionPivot()),
+        TargetPlatform.fuchsia: TransicionConBarra(TransicionPivot()),
       },
     ),
   );

@@ -11,17 +11,16 @@ import '../core/vidrio.dart';
 import '../sesion/sesion.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
 
 /// "Ligas en Pivot" (Victor, 2026-11-17): directorio para Pivots con la
 /// información básica de cada liga y lo que cada una decide mostrar
 /// (contacto, comunidad). Desde aquí se invitará a partidos y torneos.
 
-AppBar _barra(String t) => AppBar(
-  backgroundColor: Colors.transparent,
-  surfaceTintColor: Colors.transparent,
-  scrolledUnderElevation: 0,
-  flexibleSpace: const Vidrio(child: SizedBox.expand()),
+BarraPivot _barra(String t) => BarraPivot(
   title: Text(t, style: const TextStyle(fontWeight: FontWeight.w700)),
 );
 
@@ -65,7 +64,9 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
   void _ver(Map<String, dynamic> l) {
     final contacto = Map<String, dynamic>.from(l['contacto'] as Map? ?? const {});
     final comunidad = [for (final c in (l['comunidad'] as List? ?? const [])) Map<String, dynamic>.from(c as Map)];
-    abrirHoja<void>(context, builder: (c) => SafeArea(
+    abrirHoja<void>(
+      context,
+      builder: (c) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Column(
@@ -172,11 +173,7 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
                       ),
                     ),
                   const SizedBox(height: 12),
-                  CampoBusqueda(
-                    controller: _buscar,
-                    hint: 'Buscar liga o ciudad',
-                    onChanged: (v) => setState(() => _q = v),
-                  ),
+                  CampoBusqueda(controller: _buscar, hint: 'Buscar liga o ciudad', onChanged: (v) => setState(() => _q = v)),
                   const SizedBox(height: 8),
                   for (final x in l)
                     ListTile(
@@ -435,7 +432,9 @@ class SugerenciaReglas {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool(_clave) != true) return;
     if (DateTime.now().millisecondsSinceEpoch < (prefs.getInt(_hasta) ?? 0) || !context.mounted) return;
-    final r = await abrirHoja<String>(context, builder: (c) => SafeArea(
+    final r = await abrirHoja<String>(
+      context,
+      builder: (c) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
           child: Column(

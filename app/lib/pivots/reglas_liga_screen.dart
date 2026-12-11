@@ -7,7 +7,6 @@ import '../core/banner_ayuda.dart';
 import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../core/campo_busqueda.dart';
-import '../core/vidrio.dart';
 import '../core/hoja_vidrio.dart';
 import '../sesion/sesion.dart';
 import 'cobro_equipo_screen.dart' show ReservasReglasScreen, ClaseBienvenidaScreen, EstadosScreen;
@@ -26,6 +25,9 @@ import '../equipo/equipo_repo.dart';
 import '../liga/perfil_liga.dart' show PerfilLigaScreen;
 
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Reglas de la liga en tarjetas (Victor, 2026-12-04; claude/reglas-en-tarjetas.md):
 /// seis temas en frases completas. El servidor (`reglasLiga`) arma los textos:
@@ -368,7 +370,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     final puntos0 = periodoActivo(c.reglas['personalPuntos']), fondos0 = periodoActivo(c.reglas['personalFondos']);
     final premios0 = periodoActivo(c.reglas['personalPremios']);
     var puntos = puntos0, fondos = fondos0, premios = premios0;
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => StatefulBuilder(
         builder: (d, set) => AlertDialog(
@@ -453,7 +455,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   /// Racha: cada cuántas asistencias y cuántos puntos (0 = apagada). Sin teclado.
   Future<void> _editarRacha(ConfigLiga c, int cada0, int pts0) async {
     var cada = cada0, pts = pts0;
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => StatefulBuilder(
         builder: (d, set) {
@@ -811,7 +813,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     if (op == null || !mounted) return;
     if (op == -1) return _irAjuste(_ajustePorTarjeta[id] ?? '');
     final q = quitar[op];
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text('¿${q.$1}?'),
@@ -1203,12 +1205,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         floatingActionButton: _gestiona && _t != null && !buscandoActivo
             ? FloatingActionButton.extended(onPressed: _crearRegla, icon: const Icon(Symbols.add_rounded), label: const Text('Crear regla'))
             : null,
-        appBar: AppBar(
+        appBar: BarraPivot(
           // Vidrio como el resto de las barras (Victor, 2026-12-09).
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          scrolledUnderElevation: 0,
-          flexibleSpace: const Vidrio(child: SizedBox.expand()),
           toolbarHeight: 64,
           titleSpacing: _buscando ? null : 12,
           leading: _buscando ? IconButton(tooltip: 'Cerrar búsqueda', icon: const Icon(Symbols.arrow_back_rounded), onPressed: _cerrarBusqueda) : null,
@@ -1593,7 +1591,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         margin: const EdgeInsets.only(top: 8),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: activa ? p.suave : p.fondo,
+          color: activa ? PivotExpresivo.activo(p) : p.fondo,
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
           border: activa ? Border.all(color: p.marca.withValues(alpha: 0.4)) : null,
         ),
@@ -1808,7 +1806,7 @@ class _HojaVistaReglasState extends State<_HojaVistaReglas> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Material(
-        color: elegido ? p.suave : Colors.transparent,
+        color: elegido ? PivotExpresivo.activo(p) : Colors.transparent,
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 2),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

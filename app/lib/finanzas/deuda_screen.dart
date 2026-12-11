@@ -7,8 +7,10 @@ import '../core/tema.dart';
 import '../eventos/eventos_repo.dart';
 import '../reservas/reserva_screen.dart';
 import '../reservas/reservas_repo.dart';
-import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/espacio_barra.dart';
 
 /// Pantalla de pago cuando alguien le debe al equipo (Victor, 2026-11-26).
 /// Solo si la liga eligió "Pantalla de pago al abrir la app" (reglas →
@@ -26,13 +28,8 @@ class PantallaDeuda extends StatefulWidget {
       final r = await repo.sesion.api.get('getMiDeuda');
       if (r['bloquea'] != true || !context.mounted) return;
       await Navigator.of(context, rootNavigator: true).push(
-        PageRouteBuilder<void>(
-          transitionDuration: Movimiento.largo,
-          pageBuilder: (_, _, _) => PantallaDeuda(repo: repo, inicial: r),
-          transitionsBuilder: (_, a, _, child) => FadeTransition(
-            opacity: CurvedAnimation(parent: a, curve: Movimiento.curva),
-            child: child,
-          ),
+        RutaPivot<void>(
+          builder: (_) => PantallaDeuda(repo: repo, inicial: r),
         ),
       );
     } catch (_) {

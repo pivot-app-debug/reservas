@@ -17,9 +17,8 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/encabezado_seccion.dart';
 import '../core/fechas.dart';
-import '../core/tour.dart';
+import '../core/banner_ayuda.dart';
 import '../core/tema.dart';
-import '../core/vidrio.dart';
 import '../ajustes/pagos_screen.dart';
 import '../cursos/cursos_screen.dart';
 import '../eventos/tarjeta_cumple.dart';
@@ -31,6 +30,7 @@ import '../pivots/bandeja_repo.dart';
 import '../pivots/bandeja_screen.dart';
 import '../tareas/tareas_repo.dart';
 import '../tareas/tareas_screen.dart' show TareasScreen;
+import '../core/flotante.dart';
 
 /// Pestañas de Actividad.
 enum PestanaActividad { notificaciones, tareas, clases, entrenamiento, pagos }
@@ -52,7 +52,16 @@ class ActividadScreen extends StatefulWidget {
     this.alCrearSocial,
     this.alCrearEvento,
     this.alVerCursos,
+    this.alVerTareas,
+    this.embebida = false,
   });
+
+  /// Dentro del Calendario, como pestaña (Victor, 2026-12-11): sin barra
+  /// propia; Pagos va arriba de la lista.
+  final bool embebida;
+
+  /// «Ver todas las tareas» cambia a la pestaña Tareas del Calendario.
+  final VoidCallback? alVerTareas;
 
   final EventosRepo eventos;
   final BandejaRepo bandeja;
@@ -111,30 +120,12 @@ class _ActividadScreenState extends State<ActividadScreen> {
           break;
       }
     });
-    Future.delayed(const Duration(milliseconds: 900), _tour);
   }
 
-  Future<void> _tour() async {
-    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
-    final crea = s.esAdmin || s.puedeCrearSocial;
-    await Tour.mostrarSiCorresponde(
-      context,
-      preferencia: 'tour.novedades.v1',
-      pasos: [
-        PasoTour(clave: _kPills, titulo: 'Pagos', texto: 'Aquí entras a tus pagos y suscripciones.'),
-        PasoTour(
-          clave: _kCuerpo,
-          ajuste: (r) => Rect.fromLTWH(r.left + 8, r.top + altoBarra(context) + 4, r.width - 16, r.height * 0.35),
-          titulo: 'Novedades',
-          texto: crea
-              ? 'Los eventos de los próximos días, tus tareas, los cursos nuevos y tus notificaciones. Aquí también creas eventos.'
-              : 'Los eventos de los próximos días, tus tareas, los cursos nuevos y tus notificaciones.',
-        ),
-      ],
-    );
-  }
+  // El tour de Novedades pasó a la tarjeta informativa «¿Qué hay en
+  // Novedades?» (Victor, notas del doc: los tours solo en el Calendario).
 
-  void _abrirTareas() => SubAjustes.abrir<void>(context, TareasScreen(repo: widget.tareas));
+  void _abrirTareas() => widget.alVerTareas != null ? widget.alVerTareas!() : SubAjustes.abrir<void>(context, TareasScreen(repo: widget.tareas));
   void _abrirPagos() => SubAjustes.abrir<void>(context, PagosScreen(repo: widget.eventos));
 
   /// Ir a Entrenamiento en la barra de abajo.
@@ -152,7 +143,7 @@ class _ActividadScreenState extends State<ActividadScreen> {
   Widget _pill(PivotPaleta p, IconData icono, String texto, VoidCallback alTocar, {int? numero}) => Padding(
     padding: const EdgeInsets.only(right: 8),
     child: Material(
-      color: p.marca,
+      color: PivotExpresivo.activo(p),
       borderRadius: BorderRadius.circular(PivotRadios.chip),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -162,11 +153,11 @@ class _ActividadScreenState extends State<ActividadScreen> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icono, size: 18, color: p.sobreMarca),
+              Icon(icono, size: 18, color: PivotExpresivo.sobreActivo(p)),
               const SizedBox(width: 6),
               Text(
                 texto,
-                style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreMarca),
+                style: TextStyle(fontWeight: FontWeight.w700, color: PivotExpresivo.sobreActivo(p)),
               ),
               if (numero != null && numero > 0) ...[
                 const SizedBox(width: 6),
@@ -199,15 +190,12 @@ class _ActividadScreenState extends State<ActividadScreen> {
     final p = context.pivot;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
-        toolbarHeight: 64,
-        title: const Text('Novedades', style: TextStyle(fontWeight: FontWeight.w800)),
-        actions: [_pills(p), const SizedBox(width: 4)],
-      ),
+      appBar: widget.embebida
+          ? null
+          : BarraPivot(
+              title: const Text('Novedades', style: TextStyle(fontWeight: FontWeight.w800)),
+              actions: [_pills(p), const SizedBox(width: 4)],
+            ),
       body: KeyedSubtree(
         key: _kCuerpo,
         child: BandejaPivotsScreen(
@@ -216,6 +204,21 @@ class _ActividadScreenState extends State<ActividadScreen> {
           encabezado: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (widget.embebida && widget.verPagos)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(padding: const EdgeInsets.only(bottom: 12), child: _pills(p)),
+                ),
+              const BannerAyuda(
+                clave: 'ayuda.novedades',
+                titulo: '¿Qué hay en Novedades?',
+                texto: 'Lo que viene en los próximos días (eventos, cumpleaños y fiestas), tus tareas, los cursos nuevos y tus notificaciones.',
+                pasos: [
+                  (Symbols.event_rounded, 'Toca un evento para ver quiénes van y responder si vas.'),
+                  (Symbols.checklist_rounded, 'Tus tareas y las que hay para tomar están también en la pestaña Tareas.'),
+                  (Symbols.payments_rounded, 'En Pagos ves tus pagos y suscripciones.'),
+                ],
+              ),
               _SeccionEventos(eventos: widget.eventos, alCrearSocial: widget.alCrearSocial, alCrearEvento: widget.alCrearEvento),
               // Lo que toca devolver a la liga (Victor, 2026-12-07).
               LoQueTienesDeLaLiga(sesion: s, soloAvisos: true),

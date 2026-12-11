@@ -9,7 +9,11 @@ import '../equipo/equipo_repo.dart';
 import '../eventos/widgets_comunes.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Personas archivadas por un Pivot (web "Usuarios"): se pueden restaurar.
 /// Quien borró su propia cuenta no aparece como restaurable.
@@ -42,7 +46,7 @@ class _ArchivadasScreenState extends State<ArchivadasScreen> {
 
   Future<void> _restaurar(Map<String, dynamic> x) async {
     final m = ScaffoldMessenger.of(context);
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text('¿Restaurar a ${x['nombreDerby']}?'),
@@ -67,7 +71,7 @@ class _ArchivadasScreenState extends State<ArchivadasScreen> {
   /// pueden archivar desde aquí mismo.
   Future<void> _archivar(Integrante x) async {
     final m = ScaffoldMessenger.of(context);
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text('¿Archivar a ${x.nombreMostrar}?'),
@@ -95,7 +99,7 @@ class _ArchivadasScreenState extends State<ArchivadasScreen> {
   Future<void> _borrar(Map<String, dynamic> x) async {
     final m = ScaffoldMessenger.of(context);
     final ctl = TextEditingController();
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => StatefulBuilder(
         builder: (d, set) => AlertDialog(
@@ -147,11 +151,7 @@ class _ArchivadasScreenState extends State<ArchivadasScreen> {
     final l = _l;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Personas archivadas', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: AnimatedSwitcher(

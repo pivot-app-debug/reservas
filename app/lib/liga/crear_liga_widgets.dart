@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/tema.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Piezas del asistente de crear liga (Victor, 2026-12-03).
@@ -96,7 +97,7 @@ class OpcionGrande extends StatelessWidget {
         duration: duracionAsistente,
         curve: curvaAsistente,
         decoration: BoxDecoration(
-          color: elegida ? p.suave : p.tarjeta,
+          color: elegida ? PivotExpresivo.activo(p) : p.tarjeta,
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
           border: Border.all(color: elegida ? p.marca : p.tarjetaBorde, width: elegida ? 2 : 1),
         ),

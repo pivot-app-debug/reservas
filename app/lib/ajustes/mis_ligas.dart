@@ -8,8 +8,10 @@ import '../liga/directorio_screen.dart' show DirectorioLigasScreen;
 import '../sesion/sesion.dart';
 import 'componentes.dart' show SubAjustes;
 import '../core/movimiento.dart';
-import '../core/vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
 
 /// Mis ligas (varias ligas por cuenta, Victor 2026-12-04): tus ligas, la
 /// actual marcada; tocar otra entra a esa liga sin cerrar sesión. Cada liga
@@ -63,13 +65,7 @@ class _MisLigasScreenState extends State<MisLigasScreen> {
     final p = context.pivot;
     final l = _ligas;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
-        title: const Text('Mis ligas'),
-      ),
+      appBar: BarraPivot(title: const Text('Mis ligas')),
       body: SafeArea(
         child: AnimatedSwitcher(
           duration: Movimiento.medio,
@@ -82,7 +78,8 @@ class _MisLigasScreenState extends State<MisLigasScreen> {
                   key: const ValueKey('l'),
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                   children: [
-                    const BannerAyuda(clave: 'ayuda_mis_ligas', 
+                    const BannerAyuda(
+                      clave: 'ayuda_mis_ligas',
                       titulo: '¿Cómo funcionan varias ligas?',
                       texto:
                           'Con una misma cuenta puedes estar en hasta 3 ligas. En cada una tienes tu propia ficha: equipo, cuota, roles, puntos y asistencia.',
@@ -96,7 +93,7 @@ class _MisLigasScreenState extends State<MisLigasScreen> {
                       Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: Material(
-                          color: x['actual'] == true ? p.suave : p.tarjeta,
+                          color: x['actual'] == true ? PivotExpresivo.activo(p) : p.tarjeta,
                           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                           clipBehavior: Clip.antiAlias,
                           child: ListTile(

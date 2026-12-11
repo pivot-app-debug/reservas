@@ -10,7 +10,10 @@ import '../pivots/formas_pago_screen.dart';
 import '../pivots/vencimiento_screen.dart';
 import '../sesion/sesion.dart';
 import 'planes_screen.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
 
 /// Tesorería → Cobros (Victor, 2026-11-14): todo lo que se cobra en un solo
 /// lugar. Cada modalidad dice a quién aplica (hoy fijo, como en la web; se
@@ -94,11 +97,7 @@ class _CobrosScreenState extends State<CobrosScreen> {
     final c = ConfigLiga.de(widget.sesion);
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Cobros', style: TextStyle(fontWeight: FontWeight.w700)),
         actions: [LupaSeccion(seccion: 'cobros', donde: 'Cobros', resaltado: _resaltado)],
       ),

@@ -20,6 +20,15 @@ abstract final class Movimiento {
   static const derivaFondo = Duration(seconds: 18);
   static const cambioFondo = Duration(milliseconds: 900);
 
+  /// Entrar o salir de una pantalla (`TransicionPivot`).
+  static const pantalla = Duration(milliseconds: 340);
+
+  /// Brillo que recorre los esqueletos de carga.
+  static const brilloEsqueleto = Duration(milliseconds: 1600);
+
+  /// Una vuelta de la onda de avance (`OndaAvance`).
+  static const onda = Duration(milliseconds: 1500);
+
   static const curva = Curves.easeOutCubic;
 
   /// Curva de salida (lo que se va).

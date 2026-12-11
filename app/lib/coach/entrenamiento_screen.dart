@@ -25,7 +25,9 @@ import 'niveles_coach.dart';
 import '../core/desplegable.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import '../core/tabs_flotantes.dart';
 import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Entreno en la barra de abajo (Victor, 2026-11-26; rediseño del
 /// 2026-11-27, mockups A y B): Mi progreso manda, arriba y grande; después
@@ -178,7 +180,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
     );
     if (!mounted || op == null) return;
     if (op == 'editar') return _directo('editar:${c['id']}');
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text('¿Terminar ${c['nombre'] ?? 'el curso'}?'),
@@ -641,10 +643,7 @@ class _BarraPills extends StatelessWidget {
   Widget build(BuildContext context) => VeloArriba(
     child: Padding(
       padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 8, 16, 12),
-      child: PillFlotante(
-        alto: altoPillsProgreso,
-        child: _PillsProgreso(controller: controller),
-      ),
+      child: _PillsProgreso(controller: controller),
     ),
   );
 }
@@ -658,75 +657,25 @@ class _PillsProgreso extends StatelessWidget {
   const _PillsProgreso({required this.controller});
   final TabController controller;
 
-  static const _etiquetas = ['Resumen', 'Evaluar', 'Contenidos'];
-  static const _margen = 4.0;
+  // Misma transición que la barra de abajo (Victor, 2026-12-11): la elegida
+  // con ícono lleno y nombre, las otras solo el ícono.
+  static const _tabs = [
+    TabFlotante(icono: Symbols.space_dashboard_rounded, texto: 'Resumen'),
+    TabFlotante(icono: Symbols.rate_review_rounded, texto: 'Evaluar'),
+    TabFlotante(icono: Symbols.library_books_rounded, texto: 'Contenidos'),
+  ];
 
   @override
-  Widget build(BuildContext context) {
-    final p = context.pivot;
-    final radioRiel = BorderRadius.circular(altoPillsProgreso / 2);
-    final radioPastilla = BorderRadius.circular((altoPillsProgreso - _margen * 2) / 2);
-    return SizedBox(
-      height: altoPillsProgreso,
-      child: AnimatedBuilder(
-        animation: controller.animation!,
-        builder: (context, _) {
-          // Acompaña el dedo: 0, 1, 2 y los valores intermedios (Victor,
-          // 2026-12-10).
-          final v = controller.animation!.value.clamp(0.0, (_etiquetas.length - 1).toDouble());
-          final marcada = v.round().clamp(0, _etiquetas.length - 1);
-          return LayoutBuilder(
-            builder: (context, c) {
-              final ancho = (c.maxWidth - _margen * 2) / _etiquetas.length;
-              return DecoratedBox(
-                decoration: BoxDecoration(borderRadius: radioRiel),
-                child: Stack(
-                  children: [
-                    Positioned(
-                      left: _margen + ancho * v,
-                      top: _margen,
-                      bottom: _margen,
-                      width: ancho,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(color: PivotExpresivo.activo(p), borderRadius: radioPastilla),
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        for (final (i, etiqueta) in _etiquetas.indexed)
-                          Expanded(
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: i == controller.index ? null : () => controller.animateTo(i, duration: Movimiento.medio, curve: Movimiento.curva),
-                              child: Center(
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                                  child: Text(
-                                    etiqueta,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: PivotEstilos.tituloSeccion(p).copyWith(
-                                      fontSize: 14,
-                                      fontWeight: i == marcada ? FontWeight.w700 : FontWeight.w600,
-                                      letterSpacing: 0,
-                                      color: i == marcada ? PivotExpresivo.sobreActivo(p) : p.textoSecundario,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            },
-          );
-        },
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: controller.animation!,
+    // Acompaña el dedo: cambia cuando el deslizamiento pasa la mitad.
+    builder: (context, _) => TabsFlotantes(
+      ancho: true,
+      tabs: _tabs,
+      indice: controller.animation!.value.round().clamp(0, _tabs.length - 1),
+      alElegir: (i) => controller.animateTo(i, duration: Movimiento.medio, curve: Movimiento.curva),
+    ),
+  );
 }
 
 extension on String {

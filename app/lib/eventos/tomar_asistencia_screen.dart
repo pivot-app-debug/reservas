@@ -10,8 +10,11 @@ import 'widgets_comunes.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../core/grupo_conectado.dart';
+import '../core/flotante.dart';
 
 /// "Tomar asistencia" (solo admins, desde que el evento empieza). Mismo
 /// comportamiento que la subpantalla de la web (`_evAbrirMarcarAsistencia()`):
@@ -92,23 +95,14 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
         final ev = widget.repo.porId(widget.eventoId);
         if (ev == null) {
           return Scaffold(
-            appBar: AppBar(
-              backgroundColor: Colors.transparent,
-              surfaceTintColor: Colors.transparent,
-              scrolledUnderElevation: 0,
-              flexibleSpace: const Vidrio(child: SizedBox.expand()),
-            ),
+            appBar: BarraPivot(),
             body: const Center(child: Text('No encontramos este evento.')),
           );
         }
         final marcados = {for (final a in ev.asistentes) a.persona.username.trim().toUpperCase(): a.estado};
         return Scaffold(
           extendBodyBehindAppBar: true,
-          appBar: AppBar(
-            backgroundColor: Colors.transparent,
-            surfaceTintColor: Colors.transparent,
-            scrolledUnderElevation: 0,
-            flexibleSpace: const Vidrio(child: SizedBox.expand()),
+          appBar: BarraPivot(
             titleSpacing: 0,
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,11 +126,7 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
             children: [
               Padding(
                 padding: EdgeInsets.fromLTRB(16, 4 + altoBarra(context), 16, 8),
-                child: CampoBusqueda(
-                  controller: _buscar,
-                  hint: 'Buscar persona',
-                  onChanged: (v) => setState(() => _busqueda = v),
-                ),
+                child: CampoBusqueda(controller: _buscar, hint: 'Buscar persona', onChanged: (v) => setState(() => _busqueda = v)),
               ),
               _AvisoTolerancia(ev: ev, minutos: ConfigLiga.de(widget.repo.sesion).toleranciaMin),
               Expanded(child: _lista(context, ev, marcados)),

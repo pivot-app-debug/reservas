@@ -11,7 +11,11 @@ import 'categorias_screen.dart' show elegirYSubirLogo;
 import '../core/vidrio.dart';
 import '../equipo/equipo_modelos.dart' show Integrante;
 import '../equipo/equipo_repo.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Logo de un medio de pago (o su ícono sobre su color de énfasis).
 class LogoMedio extends StatelessWidget {
@@ -75,7 +79,7 @@ class _FormasPagoScreenState extends State<FormasPagoScreen> {
     final gente = _conTelefono;
     final manual = TextEditingController(text: _whatsapp.text.trim());
     var aMano = gente.isEmpty;
-    final elegido = await showDialog<String>(
+    final elegido = await mostrarDialogo<String>(
       context: context,
       builder: (d) => StatefulBuilder(
         builder: (d, set) => AlertDialog(
@@ -168,11 +172,7 @@ class _FormasPagoScreenState extends State<FormasPagoScreen> {
     final p = context.pivot;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Formas de pago', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: AbsorbPointer(
@@ -274,7 +274,11 @@ class _FormasPagoScreenState extends State<FormasPagoScreen> {
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(tooltip: 'Agregar medio de pago', onPressed: _ocupado ? null : _editar, child: const Icon(Symbols.add_rounded)),
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'Agregar medio de pago',
+        onPressed: _ocupado ? null : _editar,
+        child: const Icon(Symbols.add_rounded),
+      ),
     );
   }
 }
@@ -376,7 +380,7 @@ class _MedioScreenState extends State<_MedioScreen> {
   }
 
   Future<void> _borrar() async {
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text('¿Quitar ${_nombre.text.trim().isEmpty ? 'este medio' : _nombre.text.trim()}?'),
@@ -404,11 +408,7 @@ class _MedioScreenState extends State<_MedioScreen> {
     final medio = MedioPago(_resultado);
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text(widget.medio == null ? 'Nuevo medio de pago' : 'Editar medio', style: const TextStyle(fontWeight: FontWeight.w700)),
         actions: [if (widget.medio != null) IconButton(tooltip: 'Quitar', onPressed: _borrar, icon: const Icon(Symbols.delete_outline_rounded))],
       ),

@@ -13,8 +13,12 @@ import '../core/vidrio.dart';
 import '../sesion/sesion.dart';
 import '../core/movimiento.dart';
 import 'tesoreria_repo.dart' show plata;
+
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../core/grupo_conectado.dart';
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Planes de pago (Victor, 2026-11-16): N meses o N clases con precio
 /// propio, para todos, algunos equipos o algunas personas. Quitar un plan lo
@@ -176,7 +180,7 @@ class _PlanesScreenState extends State<PlanesScreen> {
   }
 
   Future<void> _quitar(Map<String, dynamic> x) async {
-    final si = await showDialog<bool>(
+    final si = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text('¿Quitar "${x['nombre']}"?'),
@@ -209,11 +213,7 @@ class _PlanesScreenState extends State<PlanesScreen> {
     final l = _planes;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Planes de pago', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       // El FAB solo cuando ya hay planes; sin planes, la tarjeta de crear (Victor, 2026-12-05).
@@ -228,7 +228,8 @@ class _PlanesScreenState extends State<PlanesScreen> {
                 key: const ValueKey('l'),
                 padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
                 children: [
-                  const BannerAyuda(clave: 'ayuda_planes_pago', 
+                  const BannerAyuda(
+                    clave: 'ayuda_planes_pago',
                     titulo: '¿Qué es un plan de pago?',
                     texto: 'Un paquete con precio propio para pagar un periodo más largo, normalmente con descuento. Las personas lo ven como una opción más al reservar o al pagar su cuota.',
                     pasos: [
@@ -335,11 +336,7 @@ class _EditorPlanState extends State<_EditorPlan> {
     final valido = _nombre.text.trim().isNotEmpty && _monto != null;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text(widget.plan == null ? 'Nuevo plan' : 'Editar plan', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
@@ -491,11 +488,7 @@ class _ElegirPersonasScreenState extends State<ElegirPersonasScreen> {
       ..sort((a, b) => a.value.toLowerCase().compareTo(b.value.toLowerCase()));
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Elegir personas', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: SafeArea(
@@ -503,11 +496,7 @@ class _ElegirPersonasScreenState extends State<ElegirPersonasScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-              child: CampoBusqueda(
-                controller: _buscar,
-                hint: 'Buscar persona',
-                onChanged: (v) => setState(() => q = v),
-              ),
+              child: CampoBusqueda(controller: _buscar, hint: 'Buscar persona', onChanged: (v) => setState(() => q = v)),
             ),
             Expanded(
               child: ListView(

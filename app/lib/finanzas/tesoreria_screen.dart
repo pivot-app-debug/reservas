@@ -32,7 +32,11 @@ import '../core/moneda.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 IconData _iconoCuenta(String t) => switch (t) {
   'efectivo' => Symbols.payments_rounded,
@@ -73,12 +77,7 @@ Future<Integrante?> elegirPersona(BuildContext context, Sesion s, {String titulo
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: CampoBusqueda(
-                      controller: buscar,
-                      hint: 'Buscar por nombre',
-                      autofocus: true,
-                      onChanged: (v) => set(() => q = v.trim()),
-                    ),
+                    child: CampoBusqueda(controller: buscar, hint: 'Buscar por nombre', autofocus: true, onChanged: (v) => set(() => q = v.trim())),
                   ),
                   Expanded(
                     child: equipo.personas == null
@@ -205,7 +204,9 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
   }
 
   Future<void> _opcionesCuenta(Map<String, dynamic> c) async {
-    final a = await abrirHoja<String>(context, builder: (h) => SafeArea(
+    final a = await abrirHoja<String>(
+      context,
+      builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -244,7 +245,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
   /// Borrar una cuenta creada por error; con movimientos se archiva (Victor, 2026-11-13).
   Future<void> _borrarCuenta(Map<String, dynamic> c) async {
     final saldo = (c['saldo'] as num?) ?? 0;
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text('¿Borrar ${c['nombre']}?'),
@@ -273,7 +274,9 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
 
   Future<void> _archivadas() async {
     final l = _todas.where((c) => c['archivada'] == true).toList();
-    final r = await abrirHoja<String>(context, builder: (h) => SafeArea(
+    final r = await abrirHoja<String>(
+      context,
+      builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -469,11 +472,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
       extendBodyBehindAppBar: true,
       appBar: widget.embebida
           ? null
-          : AppBar(
-              backgroundColor: Colors.transparent,
-              surfaceTintColor: Colors.transparent,
-              scrolledUnderElevation: 0,
-              flexibleSpace: const Vidrio(child: SizedBox.expand()),
+          : BarraPivot(
               title: const Text('Finanzas', style: TextStyle(fontWeight: FontWeight.w700)),
               actions: [LupaSeccion(seccion: 'tesoreria', donde: 'Finanzas', resaltado: _resaltado)],
             ),
@@ -646,7 +645,9 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
                         Text(
                           conc == null
                               ? ('${c['responsable'] ?? ''}'.isNotEmpty ? 'La tiene ${c['responsable']}' : 'Sin conciliar')
-                              : ((conc['diferencia'] as num) == 0 ? 'Cuadró el ${_corta('${conc['fecha']}')}' : 'Diferencia ${plata(conc['diferencia'] as num)}'),
+                              : ((conc['diferencia'] as num) == 0
+                                    ? 'Cuadró el ${_corta('${conc['fecha']}')}'
+                                    : 'Diferencia ${plata(conc['diferencia'] as num)}'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 12, color: p.textoSecundario),
@@ -883,7 +884,9 @@ Future<void> detalleMovimiento(
     _aviso(context, 'Este movimiento está anulado: se conserva en el historial.');
     return;
   }
-  final a = await abrirHoja<String>(context, builder: (h) => SafeArea(
+  final a = await abrirHoja<String>(
+    context,
+    builder: (h) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -919,7 +922,7 @@ Future<void> detalleMovimiento(
   if (a == 'c') alCorregir();
   if (a == 'a') {
     final ctl = TextEditingController();
-    final motivo = await showDialog<String>(
+    final motivo = await mostrarDialogo<String>(
       barrierDismissible: false,
       context: context,
       builder: (d) => AlertDialog(
@@ -1047,11 +1050,7 @@ class _MovimientoScreenState extends State<MovimientoScreen> {
     );
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text(_titulo, style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: SafeArea(
@@ -1317,7 +1316,9 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
       'Mes pasado': DateTimeRange(start: DateTime(h.year, h.month - 1, 1), end: DateTime(h.year, h.month, 0)),
       'Este año': DateTimeRange(start: DateTime(h.year, 1, 1), end: h),
     };
-    final v = await abrirHoja<Object>(context, builder: (s) => SafeArea(
+    final v = await abrirHoja<Object>(
+      context,
+      builder: (s) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1343,7 +1344,9 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
   }
 
   Future<void> _elegir(String titulo, Map<String?, String> opciones, void Function(String?) alElegir) async {
-    final v = await abrirHoja<(String?,)>(context, builder: (s) => SafeArea(
+    final v = await abrirHoja<(String?,)>(
+      context,
+      builder: (s) => SafeArea(
         child: ListView(
           shrinkWrap: true,
           children: [
@@ -1368,11 +1371,7 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
     final nombreCuenta = widget.cuentas.where((c) => c['id'] == _cuenta).map((c) => '${c['nombre']}').firstOrNull;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Movimientos', style: TextStyle(fontWeight: FontWeight.w700)),
         actions: [IconButton(tooltip: 'Exportar a Excel', onPressed: _exportar, icon: const Icon(Symbols.file_download_rounded))],
       ),
@@ -1393,7 +1392,8 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
                   ActionChip(
                     avatar: const Icon(Symbols.account_balance_wallet_rounded, size: 18),
                     label: Text(nombreCuenta ?? 'Todas las cuentas'),
-                    onPressed: () => _elegir('Cuenta', {null: 'Todas', for (final c in widget.cuentas) c['id'] as String: '${c['nombre']}'}, (v) => _cuenta = v),
+                    onPressed: () =>
+                        _elegir('Cuenta', {null: 'Todas', for (final c in widget.cuentas) c['id'] as String: '${c['nombre']}'}, (v) => _cuenta = v),
                   ),
                   const SizedBox(width: 8),
                   InputChip(
@@ -1574,11 +1574,7 @@ class _SaldosScreenState extends State<SaldosScreen> {
     final l = _personas;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Saldos de personas', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: l == null
@@ -1676,11 +1672,7 @@ class _SaldoPersonaScreenState extends State<SaldoPersonaScreen> {
     final movs = [for (final m in (r?['movimientos'] as List? ?? const [])) m as Map<String, dynamic>];
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text(widget.nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: r == null
@@ -1715,7 +1707,7 @@ class _SaldoPersonaScreenState extends State<SaldoPersonaScreen> {
                     onLongPress: m['anulado'] == true
                         ? null
                         : () async {
-                            final ok = await showDialog<bool>(
+                            final ok = await mostrarDialogo<bool>(
                               context: context,
                               builder: (d) => AlertDialog(
                                 title: const Text('¿Anular este movimiento?'),
@@ -1798,7 +1790,7 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
 
   Future<void> _elegirMes() async {
     var anio = _mes.year;
-    final elegido = await showDialog<DateTime>(
+    final elegido = await mostrarDialogo<DateTime>(
       context: context,
       builder: (d) => StatefulBuilder(
         builder: (d, set) => AlertDialog(
@@ -1867,13 +1859,7 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
     ];
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
-        title: const Text('Registro de pago de cuotas'),
-      ),
+      appBar: BarraPivot(title: const Text('Registro de pago de cuotas')),
       body: Column(
         children: [
           Padding(
@@ -1907,11 +1893,7 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: CampoBusqueda(
-              controller: _buscar,
-              hint: 'Buscar persona',
-              onChanged: (v) => setState(() => _q = v.trim()),
-            ),
+            child: CampoBusqueda(controller: _buscar, hint: 'Buscar persona', onChanged: (v) => setState(() => _q = v.trim())),
           ),
           Expanded(
             child: AnimatedSwitcher(
@@ -2233,11 +2215,7 @@ class _FondosViajeScreenState extends State<FondosViajeScreen> {
     final l = _fondos;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Fondos de viaje', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: l == null
@@ -2383,11 +2361,7 @@ class _FondoScreenState extends State<_FondoScreen> {
     final personas = [for (final x in (v?['personas'] as List? ?? const [])) x as Map<String, dynamic>];
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text(widget.fondo == null ? 'Nuevo viaje' : 'Viaje', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
@@ -2606,11 +2580,7 @@ class _RepartoViajeScreenState extends State<RepartoViajeScreen> {
     final suma = _tramos.fold<num>(0, (s, t) => s + (t['pct'] ?? 0));
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Reparto por defecto', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
@@ -2686,11 +2656,7 @@ class _CuentaEdicionScreenState extends State<CuentaEdicionScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text(widget.cuenta == null ? 'Nueva cuenta' : 'Editar cuenta', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: SafeArea(
@@ -2865,11 +2831,7 @@ class _PlataDelEquipoScreenState extends State<PlataDelEquipoScreen> {
     final total = double.tryParse(monto.text.replaceAll(',', '.')) ?? 0;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text(widget.devolver ? 'Devolví plata al equipo' : 'Usé plata del equipo', style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: SafeArea(
@@ -3071,11 +3033,7 @@ class _RegistrarSaldoScreenState extends State<RegistrarSaldoScreen> {
     final activas = widget.cuentas.where((c) => c['archivada'] != true).toList();
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text('Registro para ${widget.nombre}', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: SafeArea(
@@ -3197,7 +3155,7 @@ class _ConciliarCuentaScreenState extends State<ConciliarCuentaScreen> {
       final r = await widget.repo.accion('conciliar', {'cuentaId': widget.cuenta['id'], 'saldoReal': n});
       final dif = (r['diferencia'] as num?) ?? 0;
       if (!mounted) return;
-      await showDialog<void>(
+      await mostrarDialogo<void>(
         context: context,
         builder: (d) => AlertDialog(
           title: Text(dif == 0 ? 'Cuadra' : 'Hay una diferencia'),
@@ -3225,11 +3183,7 @@ class _ConciliarCuentaScreenState extends State<ConciliarCuentaScreen> {
     final p = context.pivot;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Conciliar cuenta', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: SafeArea(

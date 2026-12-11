@@ -6,7 +6,10 @@ import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
 import 'tesoreria_repo.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
 
 /// Revisar cuentas (auditoría de Finanzas, 2026-11-26): lo que no cuadra en
 /// Tesorería. Solo lee (`adminTesoreria` acción 'salud'); cada caso explica
@@ -93,11 +96,7 @@ class _RevisionTesoreriaScreenState extends State<RevisionTesoreriaScreen> {
     final r = _r;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Revisar cuentas', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: r == null
@@ -108,7 +107,8 @@ class _RevisionTesoreriaScreenState extends State<RevisionTesoreriaScreen> {
                 padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   // Qué es y cuándo usarlo, y un estado vacío con forma (Victor, 2026-12-05).
-                  const BannerAyuda(clave: 'ayuda_revision_cuentas', 
+                  const BannerAyuda(
+                    clave: 'ayuda_revision_cuentas',
                     titulo: '¿Para qué sirve?',
                     texto: 'Pivot revisa las cuentas por su cuenta y te muestra aquí lo que no cuadra: pagos aprobados que nunca entraron a una cuenta, cuotas pagadas dos veces o movimientos anulados que siguen contando. Úsalo antes de cerrar el mes o cuando un saldo no coincide con el banco.',
                   ),

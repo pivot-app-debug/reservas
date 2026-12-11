@@ -12,7 +12,11 @@ import '../equipo/equipo_modelos.dart';
 import '../equipo/equipo_repo.dart';
 import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Cómo paga cada equipo (Victor, 2026-11-15): por mes, por clase, elige,
 /// según su equipamiento o sin cobro, y precio propio opcional.
@@ -55,7 +59,7 @@ class _CobroEquipoScreenState extends State<CobroEquipoScreen> {
 
   /// Pasa a pagar cuota a alguien de la lista de quienes no pagan.
   Future<void> _cobrarA(Integrante x) async {
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text('¿${x.nombreMostrar} paga cuota?'),
@@ -156,11 +160,7 @@ class _CobroEquipoScreenState extends State<CobroEquipoScreen> {
     final valido = (!_propioMes || _n(_mes) != null) && (!_propioClase || _n(_clase) != null);
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Cobros', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
@@ -172,7 +172,7 @@ class _CobroEquipoScreenState extends State<CobroEquipoScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Material(
-                color: _modo == e.key ? p.suave : p.tarjeta,
+                color: _modo == e.key ? PivotExpresivo.activo(p) : p.tarjeta,
                 borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
@@ -368,11 +368,7 @@ class _ReservasReglasScreenState extends State<ReservasReglasScreen> {
     final eq = _equipos;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Reservas por clase', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
@@ -517,11 +513,7 @@ class _ClaseBienvenidaScreenState extends State<ClaseBienvenidaScreen> {
     final p = context.pivot;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Clase gratis de bienvenida', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
@@ -696,11 +688,7 @@ class _EstadosScreenState extends State<EstadosScreen> {
     final p = context.pivot;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Estados', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListenableBuilder(
@@ -851,11 +839,7 @@ class _TiposEventoScreenState extends State<TiposEventoScreen> {
     final cambio = _extra.join('|') != widget.config.tiposEventoExtra.join('|');
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Tipos de evento', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(

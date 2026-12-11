@@ -13,7 +13,11 @@ import 'selector_fechas.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Asistencia anticipada: lista de reglas. Crear o editar abre el asistente
 /// por pasos (mismo marco que el resto de la app, pedido 2026-11-06).
@@ -72,7 +76,7 @@ class _AnticipadaScreenState extends State<AnticipadaScreen> {
   }
 
   Future<void> _eliminar(ReglaAnticipada r) async {
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Eliminar asistencia anticipada'),
@@ -177,13 +181,7 @@ class _AnticipadaScreenState extends State<AnticipadaScreen> {
     }
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
-        title: const Text('Asistencia anticipada'),
-      ),
+      appBar: BarraPivot(title: const Text('Asistencia anticipada')),
       body: AnimatedSwitcher(duration: Movimiento.medio, child: cuerpo),
       floatingActionButton: (visibles?.isNotEmpty ?? false)
           ? FloatingActionButton.extended(onPressed: () => _abrirAsistente(null), icon: const Icon(Symbols.add_rounded), label: const Text('Nueva'))
@@ -407,7 +405,7 @@ class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
     final cruces = widget.reglas.where((r) => r.id != widget.editando?.id && nueva.seCruzaCon(r)).toList();
     if (cruces.isNotEmpty) {
       final gana = cruces.every((r) => _ganaNueva(nueva, r));
-      final ok = await showDialog<bool>(
+      final ok = await mostrarDialogo<bool>(
         context: context,
         builder: (d) => AlertDialog(
           title: const Text('Esta asistencia anticipada se cruza con otra'),
@@ -537,7 +535,7 @@ class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
     Widget opcion(IconData icono, String titulo, String texto, bool activa, VoidCallback cambiar) => Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: activa ? p.suave : p.tarjeta,
+        color: activa ? PivotExpresivo.activo(p) : p.tarjeta,
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
         child: InkWell(
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),

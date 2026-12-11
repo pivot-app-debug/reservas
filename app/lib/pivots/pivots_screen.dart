@@ -20,7 +20,11 @@ import '../core/vidrio.dart';
 import 'editores_liga.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Áreas que puede tener un Pivot (Victor, 2026-11-13). El servidor bloquea
 /// cada acción según su área (`AREA_DE_ACCION`) y filtra la Bandeja y los avisos.
@@ -203,7 +207,7 @@ class _PivotsScreenState extends State<PivotsScreen> {
           _aviso('La liga no puede quedarse sin Pivots.');
           return;
         }
-        final ok = await showDialog<bool>(
+        final ok = await mostrarDialogo<bool>(
           context: context,
           builder: (d) => AlertDialog(
             title: Text('¿Quitar a ${x.nombre} como Pivot?'),
@@ -230,11 +234,7 @@ class _PivotsScreenState extends State<PivotsScreen> {
     final l = _pivots;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text(widget.sesion.esAdmin ? 'Pivots y permisos' : 'Pivots', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: widget.persona != null && _error == null
@@ -292,7 +292,7 @@ class _PivotsScreenState extends State<PivotsScreen> {
                                           IconButton(
                                             tooltip: 'Qué significa',
                                             icon: const Icon(Symbols.info_rounded),
-                                            onPressed: () => showDialog<void>(
+                                            onPressed: () => mostrarDialogo<void>(
                                               context: context,
                                               builder: (d) => AlertDialog(
                                                 title: const Text('Pedidos de Pivots'),
@@ -439,11 +439,7 @@ class _NombrarPivotAsistenteState extends State<NombrarPivotAsistente> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           // Buscador compartido (Victor, 2026-12-09).
-          child: CampoBusqueda(
-            controller: _buscar,
-            hint: 'Buscar por nombre',
-            onChanged: (_) => setState(() {}),
-          ),
+          child: CampoBusqueda(controller: _buscar, hint: 'Buscar por nombre', onChanged: (_) => setState(() {})),
         ),
         Expanded(
           child: equipo.personas == null
@@ -547,11 +543,7 @@ class _PivotDetalleScreenState extends State<_PivotDetalleScreen> {
     final x = widget.x, sel = widget.sel, soloVer = widget.soloVer;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text(x.nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(

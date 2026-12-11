@@ -11,7 +11,10 @@ import 'equipo_repo.dart';
 import 'inventario_modelos.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/dialogo.dart';
 
 String _enLista(List<String> l) => l.length <= 1 ? l.join() : '${l.sublist(0, l.length - 1).join(', ')} y ${l.last}';
 
@@ -388,7 +391,7 @@ class _NuevaListaAsistenteState extends State<NuevaListaAsistente> {
 
   Future<void> _agregarTalla() async {
     final c = TextEditingController();
-    final t = await showDialog<String>(
+    final t = await mostrarDialogo<String>(
       context: context,
       builder: (d) => AlertDialog(
         scrollable: true,
@@ -493,7 +496,9 @@ Future<Map<String, Object?>?> elegirPlazoPrestamo(
   var cada = recordarCada;
   var en = entrega;
   String iso(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-  return abrirHoja<Map<String, Object?>>(context, builder: (hoja) => StatefulBuilder(
+  return abrirHoja<Map<String, Object?>>(
+    context,
+    builder: (hoja) => StatefulBuilder(
       builder: (hoja, refrescar) {
         final p = hoja.pivot;
         return SafeArea(
@@ -773,11 +778,7 @@ class _PrestamoAsistenteState extends State<PrestamoAsistente> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: CampoBusqueda(
-            controller: _buscar,
-            hint: 'Buscar por nombre',
-            onChanged: (_) => setState(() {}),
-          ),
+          child: CampoBusqueda(controller: _buscar, hint: 'Buscar por nombre', onChanged: (_) => setState(() {})),
         ),
         Expanded(
           child: widget.equipo.personas == null
@@ -790,7 +791,7 @@ class _PrestamoAsistenteState extends State<PrestamoAsistente> {
                     final sel = _persona?.username == x.username;
                     return ListTile(
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-                      tileColor: sel ? p.suave : null,
+                      tileColor: sel ? PivotExpresivo.activo(p) : null,
                       leading: AvatarPersona(nombre: x.nombreMostrar, foto: x.foto, tamano: 40),
                       title: Text(
                         x.nombreMostrar,

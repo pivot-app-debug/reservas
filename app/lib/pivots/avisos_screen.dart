@@ -18,7 +18,11 @@ import '../finanzas/tesoreria_screen.dart' show elegirPersona;
 import '../sesion/sesion.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Avisos de los Pivots al equipo (Victor, 2026-11-14; antes en Mi Liga web):
 /// ahora o programados, a todo el equipo o a algunas personas. Llegan por la
@@ -220,7 +224,7 @@ class _AvisosScreenState extends State<AvisosScreen> {
   }
 
   Future<void> _cancelar(Map<String, dynamic> a) async {
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('¿Cancelar este aviso?'),
@@ -296,11 +300,7 @@ class _AvisosScreenState extends State<AvisosScreen> {
     final prog = _programados, env = _enviados;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Avisos al equipo', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: AnimatedSwitcher(
@@ -392,11 +392,7 @@ class _EstadoAvisosScreenState extends State<EstadoAvisosScreen> {
     final llegan = l?.where((x) => _estado(x).$1).length ?? 0;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Quién recibe avisos', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: AnimatedSwitcher(

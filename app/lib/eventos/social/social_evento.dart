@@ -25,7 +25,10 @@ import 'pistas_screen.dart';
 import 'social_vista.dart';
 import '../../core/movimiento.dart';
 import '../../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../../core/dialogo.dart';
 
 /// Secciones del "Social o fiesta" en su detalle (NAVIQUINDE.md): encabezado
 /// (nombre, sorpresa, aprobación), +1, amigo secreto, regalo robado, comida,
@@ -144,7 +147,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
   }
 
   Future<void> _liberar() async {
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('¿Liberar los mensajes?'),
@@ -170,7 +173,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
     final e = _estado!;
     final rehacer = e.sorteado;
     final n = e.admin?['participantes'] ?? 0;
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text(rehacer ? '¿Rehacer el sorteo?' : '¿Cerrar la inscripción y sortear?'),
@@ -199,7 +202,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
       await _cargar();
     } catch (e) {
       if (!mounted) return;
-      await showDialog<void>(
+      await mostrarDialogo<void>(
         context: context,
         builder: (d) => AlertDialog(
           title: const Text('No se pudo sortear'),
@@ -256,7 +259,9 @@ class SocialEnEventoState extends State<SocialEnEvento> {
     final tel = contacto.contains('@') ? '' : telefonoInternacional(contacto);
     final texto = _mensaje(inv);
     final canales = canalesPara(tel, _redes, texto: texto);
-    await abrirHoja<void>(context, builder: (h) => SafeArea(
+    await abrirHoja<void>(
+      context,
+      builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -312,7 +317,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
   }
 
   Future<void> _quitarInvitado(Map<String, dynamic> inv) async {
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text('¿Quitar a ${inv['nombre']}?'),
@@ -542,7 +547,9 @@ class SocialEnEventoState extends State<SocialEnEvento> {
     };
     final mio = {...permisos[usuario] ?? const <String>{}};
     final nombre = '${e.aCargo.where((x) => x['username'] == usuario).firstOrNull?['nombre'] ?? usuario}';
-    final r = await abrirHoja<String>(context, builder: (h) => StatefulBuilder(
+    final r = await abrirHoja<String>(
+      context,
+      builder: (h) => StatefulBuilder(
         builder: (h, set) => SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -835,7 +842,7 @@ Future<bool?> editarSocial(BuildContext context, EventosRepo repo, Evento ev) as
     if (estado == null) {
       // Sin datos todavía: se muestra que está cargando en vez de quedarse trabado.
       unawaited(
-        showDialog<void>(
+        mostrarDialogo<void>(
           context: context,
           barrierDismissible: false,
           builder: (_) => const Center(child: CircularProgressIndicator()),

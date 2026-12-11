@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 import '../core/api.dart';
 import '../core/moneda.dart';
 import '../core/tema.dart';
-import '../core/vidrio.dart';
 import '../sesion/sesion.dart';
+import '../core/flotante.dart';
 
 /// Pedir un plan de pago (Victor, 2026-12-06): desde Asistiré, quien debe
 /// pagar dice cuánto puede pagar por mes y por cuántos meses. Pivots reciben
@@ -53,11 +53,7 @@ class _PedirPlanScreenState extends State<PedirPlanScreen> {
     final p = context.pivot;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Pedir un plan de pago', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: SafeArea(

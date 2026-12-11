@@ -11,8 +11,11 @@ import 'coach_screen.dart' show NombrarCoachScreen, elegirEquiposCoach, errorCoa
 import 'estadisticas_coach.dart';
 import 'mi_estimado.dart';
 import '../core/movimiento.dart';
-import '../core/vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Equipo técnico en Entreno (Victor, 2026-11-27): antes era un botón de la
 /// barra. Un carrusel con cada persona del equipo técnico y los equipos que
@@ -73,7 +76,7 @@ class _EquipoTecnicoSeccionState extends State<EquipoTecnicoSeccion> {
   }
 
   Future<void> _dejar() async {
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('¿Dejar el equipo técnico?'),
@@ -278,13 +281,7 @@ class _PersonaTecnicaScreenState extends State<_PersonaTecnicaScreen> {
       subtitle: Text(sub, style: TextStyle(color: p.textoSecundario)),
     );
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
-        title: const Text('Equipo técnico'),
-      ),
+      appBar: BarraPivot(title: const Text('Equipo técnico')),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
         children: [
@@ -351,13 +348,7 @@ class EquipoTecnicoScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      backgroundColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      scrolledUnderElevation: 0,
-      flexibleSpace: const Vidrio(child: SizedBox.expand()),
-      title: const Text('Equipo técnico'),
-    ),
+    appBar: BarraPivot(title: const Text('Equipo técnico')),
     body: ListView(
       padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
       children: [EquipoTecnicoSeccion(sesion: sesion, abrirUsuario: abrirUsuario)],

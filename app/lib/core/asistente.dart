@@ -71,7 +71,7 @@ class Asistente extends StatelessWidget {
           automaticallyImplyLeading: false,
           toolbarHeight: 68,
           titleSpacing: 16,
-          flexibleSpace: const VeloArriba(child: SizedBox.expand()),
+          flexibleSpace: const VeloEstado(),
           title: Row(
             children: [
               PillFlotante(

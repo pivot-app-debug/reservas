@@ -1,8 +1,14 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'api.dart';
+import 'dialogo.dart';
 import 'tema.dart';
 import 'movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Banner de explicación arriba de cada sección (Victor, 2026-11-20): qué es,
@@ -28,34 +34,13 @@ class BannerAyuda extends StatefulWidget {
 class _BannerAyudaState extends State<BannerAyuda> {
   // Siempre empieza cerrado (Victor, 2026-11-20), aunque antes lo hayas abierto.
   bool _abierto = false;
-  bool _oculto = false;
-
-  static const _claveOcultas = 'banners_ocultos';
-  final Set<String> _ocultas = {};
 
   void _alternar() => setState(() => _abierto = !_abierto);
-
-  Future<void> _leerOcultas() async {
-    if (widget.clave == null) return;
-    try {
-      final pr = await SharedPreferences.getInstance();
-      final lista = pr.getStringList(_claveOcultas) ?? const <String>[];
-      if (mounted) setState(() => _ocultas.addAll(lista));
-    } catch (_) {}
-  }
-
-  Future<void> _guardarOcultas() async {
-    if (widget.clave == null) return;
-    try {
-      final pr = await SharedPreferences.getInstance();
-      await pr.setStringList(_claveOcultas, _ocultas.toList());
-    } catch (_) {}
-  }
 
   /// Oculta la tarjeta sin salir de la pantalla, avisando antes dónde se
   /// vuelve a mostrar (Victor, 2026-12-09).
   Future<void> _ocultar() async {
-    final si = await showDialog<bool>(
+    final si = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('¿Ocultar esta tarjeta?'),
@@ -67,24 +52,40 @@ class _BannerAyudaState extends State<BannerAyuda> {
       ),
     );
     if (si != true || !mounted) return;
-    setState(() => _oculto = true);
-    _ocultas.add(widget.clave!);
-    _guardarOcultas();
+    TarjetasOcultas.instancia.ocultar(widget.clave!);
   }
 
   @override
   void initState() {
     super.initState();
-    _leerOcultas();
+    TarjetasOcultas.instancia.cargar();
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (_oculto) return const SizedBox(width: double.infinity);
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: TarjetasOcultas.instancia,
+    builder: (context, _) {
+      final oculta = widget.clave != null && TarjetasOcultas.instancia.oculta(widget.clave!);
+      // Se va plegándose, sin corte (y no aparece un instante antes de saber
+      // si estaba oculta: `oculta` es true hasta cargar).
+      return AnimatedSize(
+        duration: Movimiento.medio,
+        curve: Movimiento.curva,
+        alignment: Alignment.topCenter,
+        child: AnimatedSwitcher(
+          duration: Movimiento.medio,
+          transitionBuilder: Movimiento.plegable,
+          child: oculta ? const SizedBox(key: ValueKey('oculta'), width: double.infinity) : KeyedSubtree(key: const ValueKey('ve'), child: _tarjeta(context)),
+        ),
+      );
+    },
+  );
+
+  Widget _tarjeta(BuildContext context) {
     final p = context.pivot;
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
-      decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+      decoration: BoxDecoration(color: PivotExpresivo.informativa(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -164,5 +165,102 @@ class _BannerAyudaState extends State<BannerAyuda> {
         ],
       ),
     );
+  }
+}
+
+/// Tarjetas informativas ocultas (Victor, 2026-12-11: volvían a aparecer).
+/// Antes se guardaban pero nunca se leían al abrir la pantalla. Ahora se
+/// leen al empezar (hasta entonces no se muestra ninguna con clave), se
+/// guardan en el teléfono y en la cuenta (acción `tarjetasOcultas`), así
+/// duran aunque cambies de teléfono.
+class TarjetasOcultas extends ChangeNotifier {
+  TarjetasOcultas._();
+  static final instancia = TarjetasOcultas._();
+
+  static const clavePrefs = 'banners_ocultos';
+
+  /// La pone `main.dart` (la misma de la sesión).
+  Api? api;
+
+  final Set<String> _claves = {};
+  bool _listo = false;
+  Future<void>? _cargando;
+  String? _sincronizadoCon;
+
+  bool oculta(String clave) => !_listo || _claves.contains(clave);
+
+  /// Como recién abierta la app (para los tests).
+  @visibleForTesting
+  void reiniciar() {
+    _claves.clear();
+    _listo = false;
+    _cargando = null;
+    _sincronizadoCon = null;
+  }
+
+  Future<void> cargar() {
+    final c = _cargando ??= () async {
+      try {
+        final pr = await SharedPreferences.getInstance();
+        _claves.addAll(pr.getStringList(clavePrefs) ?? const <String>[]);
+      } catch (_) {}
+      _listo = true;
+      notifyListeners();
+    }();
+    _sincronizar();
+    return c;
+  }
+
+  /// Una vez por sesión: trae las del servidor; si el servidor no tiene
+  /// ninguna y el teléfono sí (las de antes de este cambio), las sube.
+  Future<void> _sincronizar() async {
+    final a = api, t = a?.token;
+    if (a == null || t == null || _sincronizadoCon == t) return;
+    _sincronizadoCon = t;
+    try {
+      await _cargando;
+      final r = await a.post('tarjetasOcultas');
+      final lista = (r['lista'] as List? ?? const []).map((e) => '$e').toSet();
+      if (lista.isEmpty && _claves.isNotEmpty) {
+        await a.post('tarjetasOcultas', {'lista': jsonEncode(_claves.toList())});
+      } else if (!setEquals(lista, _claves)) {
+        _claves
+          ..clear()
+          ..addAll(lista);
+        await _guardarLocal();
+        notifyListeners();
+      }
+    } catch (_) {
+      _sincronizadoCon = null;
+    }
+  }
+
+  Future<void> _guardarLocal() async {
+    try {
+      final pr = await SharedPreferences.getInstance();
+      await pr.setStringList(clavePrefs, _claves.toList());
+    } catch (_) {}
+  }
+
+  Future<void> _subir() async {
+    try {
+      await api?.post('tarjetasOcultas', {'lista': jsonEncode(_claves.toList())});
+    } catch (_) {}
+  }
+
+  Future<void> ocultar(String clave) async {
+    _claves.add(clave);
+    _listo = true;
+    notifyListeners();
+    await _guardarLocal();
+    await _subir();
+  }
+
+  /// Mi perfil, Cuenta y acceso: Restablecer tarjetas informativas.
+  Future<void> restablecer() async {
+    _claves.clear();
+    notifyListeners();
+    await _guardarLocal();
+    await _subir();
   }
 }

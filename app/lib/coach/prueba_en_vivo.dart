@@ -12,7 +12,10 @@ import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import '../sesion/sesion.dart';
 import 'coach_screen.dart' show barraCoach, errorCoach;
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/dialogo.dart';
 
 /// Prueba en vivo (Victor, 2026-11-26, etapa 3 de Entrenamiento): con
 /// temporizador. Si más es mejor (ej. vueltas en 5 minutos), cuenta hacia
@@ -47,7 +50,7 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
       ..sort((a, b) => '${a['nombre']}'.toLowerCase().compareTo('${b['nombre']}'.toLowerCase()));
     final elegidas = <String>{};
     final busca = TextEditingController();
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => StatefulBuilder(
         builder: (d, set) {
@@ -60,11 +63,7 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
               height: 380,
               child: Column(
                 children: [
-                  CampoBusqueda(
-                    controller: busca,
-                    hint: 'Buscar',
-                    onChanged: (_) => set(() {}),
-                  ),
+                  CampoBusqueda(controller: busca, hint: 'Buscar', onChanged: (_) => set(() {})),
                   const SizedBox(height: 8),
                   Expanded(
                     child: ListView(
@@ -206,7 +205,7 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
       canPop: _fase != _Fase.corriendo && (_fase != _Fase.terminada || _valores.isEmpty),
       onPopInvokedWithResult: (hizo, _) async {
         if (hizo) return;
-        final salir = await showDialog<bool>(
+        final salir = await mostrarDialogo<bool>(
           context: context,
           builder: (d) => AlertDialog(
             title: const Text('¿Salir sin guardar?'),
@@ -371,7 +370,7 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: v != null && !_mas ? p.suave : p.tarjeta,
+        color: v != null && !_mas ? PivotExpresivo.activo(p) : p.tarjeta,
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

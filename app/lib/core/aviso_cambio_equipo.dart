@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../sesion/sesion.dart';
 import 'tema.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import 'dialogo.dart';
 
 /// Ventana al abrir la app después de un cambio de equipo (Victor,
 /// 2026-11-16): a qué equipo pasa y por qué, con sus números. Si sube, en
@@ -29,7 +32,7 @@ Future<void> mostrarAvisoCambioEquipo(BuildContext context, Sesion s) async {
   } catch (_) {}
   if (!context.mounted) return;
   final p = context.pivot;
-  final eleccion = await showDialog<String>(
+  final eleccion = await mostrarDialogo<String>(
     context: context,
     barrierDismissible: false,
     builder: (d) => AlertDialog(
@@ -52,7 +55,7 @@ Future<void> mostrarAvisoCambioEquipo(BuildContext context, Sesion s) async {
   var mensaje = '';
   if (eleccion == 'revision') {
     final c = TextEditingController();
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         scrollable: true,

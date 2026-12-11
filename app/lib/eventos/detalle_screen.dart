@@ -46,8 +46,12 @@ import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../core/grupo_conectado.dart';
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Grupos de asistencia del detalle (mismo orden que la web).
 enum _Grupo { asisten, noAsisten, noJugador, sinRespuesta }
@@ -203,7 +207,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
   }
 
   Future<bool> _confirmar({required String titulo, required String texto, required String si}) async {
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(titulo),
@@ -249,7 +253,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
   /// no se escribe nada.
   Future<String?> _elegirMotivoCancelar(Evento ev) async {
     final p = context.pivot;
-    return showDialog<String>(
+    return mostrarDialogo<String>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text('¿Por qué se cancela el ${ev.tipo.toLowerCase()}?'),
@@ -375,12 +379,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
         final ev = repo.porId(widget.eventoId);
         if (ev == null) {
           return Scaffold(
-            appBar: AppBar(
-              backgroundColor: Colors.transparent,
-              surfaceTintColor: Colors.transparent,
-              scrolledUnderElevation: 0,
-              flexibleSpace: const Vidrio(child: SizedBox.expand()),
-            ),
+            appBar: BarraPivot(),
             body: Center(
               child: repo.cargando
                   ? const Esqueleto(forma: FormaEsqueleto.tarjetas)
@@ -424,11 +423,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
         _tour(ev);
         return Scaffold(
           extendBodyBehindAppBar: true,
-          appBar: AppBar(
-            backgroundColor: Colors.transparent,
-            surfaceTintColor: Colors.transparent,
-            scrolledUnderElevation: 0,
-            flexibleSpace: const Vidrio(child: SizedBox.expand()),
+          appBar: BarraPivot(
             toolbarHeight: 68,
             titleSpacing: 0,
             title: _titulo(context, ev),
@@ -704,7 +699,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
     bool? amigo;
     if (pausados.isNotEmpty) {
       final lista = pausados.map((a) => '${a['texto']}').where((t) => t.isNotEmpty).join(', ');
-      final sigue = await showDialog<bool>(
+      final sigue = await mostrarDialogo<bool>(
         context: context,
         builder: (d) => AlertDialog(
           title: const Text('¿Sigues llevando lo mismo?'),
@@ -719,7 +714,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
       if (!sigue) quitar = [for (final a in pausados) '${a['id']}'];
     }
     if (preguntaAmigo && mounted) {
-      amigo = await showDialog<bool>(
+      amigo = await mostrarDialogo<bool>(
         context: context,
         builder: (d) => AlertDialog(
           title: const Text('¿Sigues en el amigo secreto?'),
@@ -743,7 +738,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
     if (!enSorteo && !lleva) return null;
     String? amigo, comida;
     if (enSorteo) {
-      amigo = await showDialog<String>(
+      amigo = await mostrarDialogo<String>(
         context: context,
         builder: (d) => AlertDialog(
           title: const Text('¿Sigues en el amigo secreto?'),
@@ -757,7 +752,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
       if (amigo == null) return (cancelar: true, amigo: null, comida: null);
     }
     if (lleva && mounted) {
-      comida = await showDialog<String>(
+      comida = await mostrarDialogo<String>(
         context: context,
         builder: (d) => AlertDialog(
           title: const Text('Lo que ibas a llevar'),
@@ -870,7 +865,10 @@ class _DetalleScreenState extends State<DetalleScreen> {
     // Quien ya está adentro no ve aviso: lo que le falta es girar su ruleta (Victor, 2026-12-06).
     return ev.miEstado == EstadoRsvp.asistire
         ? null
-        : (Symbols.event_busy_rounded, 'El sorteo del amigo secreto ya se hizo. Si marcas Asistiré, vienes a la fiesta pero no participas en el amigo secreto.');
+        : (
+            Symbols.event_busy_rounded,
+            'El sorteo del amigo secreto ya se hizo. Si marcas Asistiré, vienes a la fiesta pero no participas en el amigo secreto.',
+          );
   }
 
   Widget _tuAsistencia(BuildContext context, Evento ev) {
@@ -1606,7 +1604,7 @@ class _Contador extends StatelessWidget {
     final p = context.pivot;
     final color = elegido ? p.sobreSuave : p.texto;
     return Material(
-      color: elegido ? p.suave : p.apagadoFondo,
+      color: elegido ? PivotExpresivo.activo(p) : p.apagadoFondo,
       borderRadius: BorderRadius.circular(PivotRadios.contador),
       child: InkWell(
         borderRadius: BorderRadius.circular(PivotRadios.contador),

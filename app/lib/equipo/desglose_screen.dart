@@ -7,7 +7,10 @@ import 'equipo_repo.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
 
 /// Desglose de puntos de un mes (Victor, 2026-11-12: antes era una hoja
 /// plana). Pantalla completa con: tarjeta en degradado con el total, cifras
@@ -60,11 +63,7 @@ class _DesgloseScreenState extends State<DesgloseScreen> {
     final p = context.pivot;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text(widget.titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: FutureBuilder<List<Map<String, dynamic>>>(

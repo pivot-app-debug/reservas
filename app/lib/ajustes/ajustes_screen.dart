@@ -11,7 +11,6 @@ import '../core/datos_pendientes.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../core/navegacion.dart';
-import '../core/vidrio.dart';
 import '../equipo/equipo_repo.dart';
 import '../equipo/persona_screen.dart';
 import '../eventos/anticipada_screen.dart';
@@ -34,7 +33,10 @@ import '../reservas/reservas_repo.dart' show ReservasRepo, TipoReserva;
 import '../pivots/buscador_liga.dart' show BuscadorLigaScreen, EntradaAjuste, entradasPerfil;
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
 
 /// Pestaña Ajustes (rediseño de Victor, 2026-11-07/08): como en la web, solo
 /// ajustes de la app, de seguridad y de emergencia; lo que ve el resto del
@@ -144,11 +146,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
     return Scaffold(
       // Barra de vidrio: el contenido pasa por detrás (Victor, 2026-11-13).
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         // Buscador a todo el ancho de la barra (Victor, 2026-11-27).
         toolbarHeight: 64,
         // Mismo margen que el resto de las barras (Victor, 2026-12-10): antes

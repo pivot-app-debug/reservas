@@ -16,9 +16,10 @@ import 'equipo_repo.dart';
 import '../eventos/widgets_comunes.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
-import '../core/vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
-import '../core/fondo_pivot.dart';
+
+import '../core/flotante.dart';
 
 /// Ficha de emergencia (solo admins, Victor 2026-11-07): de acceso rápido
 /// desde la fila de Equipo o la ficha de la persona. Arriba, a quién llamar
@@ -37,19 +38,8 @@ class EmergenciaScreen extends StatefulWidget {
       return;
     }
     await Navigator.of(context).push(
-      PageRouteBuilder(
-        transitionDuration: Movimiento.medio,
-        reverseTransitionDuration: Movimiento.corto,
-        pageBuilder: (_, _, _) => FondoPivot(child: EspacioBarraAbajo(
-          child: EmergenciaScreen(repo: repo, persona: p),
-        )),
-        transitionsBuilder: (_, a, _, child) => FadeTransition(
-          opacity: a,
-          child: SlideTransition(
-            position: Tween(begin: const Offset(0, 0.04), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Movimiento.curva)),
-            child: child,
-          ),
-        ),
+      RutaPivot(
+        builder: (_) => EmergenciaScreen(repo: repo, persona: p),
       ),
     );
   }
@@ -111,11 +101,7 @@ class _EmergenciaScreenState extends State<EmergenciaScreen> {
     final (paisNombre, numeroPublico) = Emergencias.de(_pais);
     return Scaffold(
       backgroundColor: p.fondo,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Emergencia', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: AnimatedSwitcher(

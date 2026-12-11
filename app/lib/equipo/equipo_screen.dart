@@ -55,6 +55,7 @@ import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
 import '../sesion/sesion.dart';
+import '../core/dialogo.dart';
 
 /// Pestaña Equipo (Victor, 2026-11-07; plan en el Claude Doc "Pivot app —
 /// Equipo, Tareas, Ajustes y Mi Liga"): favoritos en una fila de avatares y,
@@ -297,7 +298,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           surfaceTintColor: Colors.transparent,
           scrolledUnderElevation: 0,
           // Estilo expresivo (2026-12-10): sin franja, los controles flotan.
-          flexibleSpace: const VeloArriba(child: SizedBox.expand()),
+          flexibleSpace: const VeloEstado(),
           // Liga, opción B del mockup (Victor, 2026-11-27): el buscador con
           // filtros va en la barra y los atajos en tarjetas debajo.
           toolbarHeight: 68,
@@ -1041,7 +1042,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     }
   }
 
-  // â”€â”€â”€ Selector de equipo y grupos (Victor, 2026-12-09) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─── Selector de equipo y grupos (Victor, 2026-12-09) ─────────────────
   //
   // Un solo desplegable reemplaza las secciones Quindes/Mirlxs del acordeón:
   // la tarjeta dice qué equipo se está viendo y, al abrirla, deja elegir
@@ -1330,7 +1331,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   /// activas o cuotas pendientes y explica por qué).
   Future<void> _archivar(Integrante x) async {
     final m = ScaffoldMessenger.of(context);
-    final si = await showDialog<bool>(
+    final si = await mostrarDialogo<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text('¿Archivar a ${x.nombreMostrar}?'),

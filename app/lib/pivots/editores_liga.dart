@@ -14,10 +14,13 @@ import '../sesion/sesion.dart';
 import '../core/moneda.dart';
 import '../core/monedas_mundo.dart';
 import '../core/movimiento.dart';
-import '../core/vidrio.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
-import '../core/fondo_pivot.dart';
+
+import '../core/flotante.dart';
+import '../core/espacio_barra.dart';
+import '../core/dialogo.dart';
 
 /// Editores de los ajustes de la liga, compartidos por Mi Liga, Reglas,
 /// Cobros y los ajustes de cada equipo (Victor, 2026-11-14).
@@ -120,7 +123,7 @@ Future<void> elegirLiga(BuildContext context, ConfigLiga c, String titulo, Map<S
 
 Future<void> precioLiga(BuildContext context, ConfigLiga c, String titulo, num? actual, String clave) async {
   final ctl = TextEditingController(text: actual == null ? '' : '$actual');
-  final v = await showDialog<String>(
+  final v = await mostrarDialogo<String>(
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
@@ -493,16 +496,10 @@ Future<bool?> abrirSubseccion(
   String boton = 'Guardar',
 }) {
   return Navigator.of(context).push<bool>(
-    PageRouteBuilder(
-      transitionDuration: Movimiento.largo,
-      reverseTransitionDuration: Movimiento.medio,
-      pageBuilder: (_, _, _) => FondoPivot(child: StatefulBuilder(
+    RutaPivot(
+      builder: (_) => StatefulBuilder(
         builder: (h, set) => Scaffold(
-          appBar: AppBar(
-            backgroundColor: Colors.transparent,
-            surfaceTintColor: Colors.transparent,
-            scrolledUnderElevation: 0,
-            flexibleSpace: const Vidrio(child: SizedBox.expand()),
+          appBar: BarraPivot(
             title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
           body: SafeArea(
@@ -521,17 +518,7 @@ Future<bool?> abrirSubseccion(
             ),
           ),
         ),
-      )),
-      transitionsBuilder: (_, a, _, child) {
-        final c = CurvedAnimation(parent: a, curve: Movimiento.curva);
-        return FadeTransition(
-          opacity: c,
-          child: SlideTransition(
-            position: Tween(begin: const Offset(0.06, 0), end: Offset.zero).animate(c),
-            child: child,
-          ),
-        );
-      },
+      ),
     ),
   );
 }

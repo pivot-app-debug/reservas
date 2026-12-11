@@ -9,7 +9,10 @@ import '../widgets_comunes.dart';
 import 'social_repo.dart';
 import 'social_widgets.dart';
 import '../../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../../core/dialogo.dart';
 
 /// Piezas nuevas del "Social o fiesta" (Victor, 2026-11-20): encabezado,
 /// playlist, dress code, qué traer, homenaje (mensajes y regalo entre todxs),
@@ -371,7 +374,7 @@ class TraerTarjeta extends StatelessWidget {
 
   Future<void> _anotar(BuildContext context, Map<String, dynamic> it) async {
     final detalle = TextEditingController();
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         scrollable: true,
@@ -512,7 +515,7 @@ class HomenajeTarjeta extends StatelessWidget {
 
   Future<void> _escribir(BuildContext context, Map<String, dynamic> persona, String actual) async {
     final c = TextEditingController(text: actual);
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         scrollable: true,
@@ -546,7 +549,7 @@ class HomenajeTarjeta extends StatelessWidget {
 
   Future<void> _aportar(BuildContext context, num? actual, num? falta) async {
     final c = TextEditingController(text: actual == null ? '' : cantidadSocial(actual));
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         scrollable: true,

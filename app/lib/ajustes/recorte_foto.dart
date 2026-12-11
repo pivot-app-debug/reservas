@@ -7,8 +7,8 @@ import 'package:image/image.dart' as img;
 
 import '../core/tema.dart';
 import '../core/cargando.dart';
-import '../core/movimiento.dart';
-import '../core/vidrio.dart';
+import '../core/flotante.dart';
+import '../core/espacio_barra.dart';
 
 /// Encuadre de la foto de perfil (como el lienzo de la web): se arrastra y
 /// se pellizca la imagen dentro del círculo; "Guardar" devuelve un JPEG
@@ -19,14 +19,7 @@ class RecorteFotoScreen extends StatefulWidget {
   final int tamanoSalida;
 
   static Future<Uint8List?> abrir(BuildContext context, Uint8List bytes) {
-    return Navigator.of(context).push<Uint8List>(
-      PageRouteBuilder(
-        transitionDuration: Movimiento.medio,
-        reverseTransitionDuration: Movimiento.corto,
-        pageBuilder: (_, _, _) => RecorteFotoScreen(bytes: bytes),
-        transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
-      ),
-    );
+    return Navigator.of(context).push<Uint8List>(RutaPivot(builder: (_) => RecorteFotoScreen(bytes: bytes)));
   }
 
   @override
@@ -98,11 +91,7 @@ class _RecorteFotoScreenState extends State<RecorteFotoScreen> {
     final p = context.pivot;
     return Scaffold(
       backgroundColor: p.fondo,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Encuadra tu foto', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: SafeArea(

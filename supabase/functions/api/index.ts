@@ -14442,6 +14442,24 @@ async function getPreferenciasPush(params: Record<string, any>): Promise<Record<
 // (`clave`+`valor`) -- ambos opcionales, se puede mandar cualquiera de los
 // 2 o los 2 juntos en la misma llamada (el interruptor general del frontend
 // solo manda `activas`, cada toggle individual solo manda `clave`+`valor`).
+// Tarjetas informativas que la persona ocultó (Victor, 2026-12-11): se
+// guardan en su ficha para que no vuelvan a aparecer al cambiar de teléfono.
+// Sin `lista` devuelve las guardadas; con `lista` (JSON) las reemplaza.
+async function tarjetasOcultas(params: Record<string, any>): Promise<Record<string, any>> {
+  const username = await _validarToken(params.token);
+  if (!username) return { exito: false, error: 'Sesión inválida.' };
+  if (params.lista !== undefined) {
+    let lista: unknown;
+    try { lista = JSON.parse(String(params.lista)); } catch { return { exito: false, error: 'Lista inválida.' }; }
+    if (!Array.isArray(lista)) return { exito: false, error: 'Lista inválida.' };
+    const limpia = [...new Set(lista.map((x) => String(x).slice(0, 80)))].slice(0, 300);
+    const { error } = await supabase.from('equipo').update({ tarjetas_ocultas: limpia }).eq('username', username);
+    return error ? { exito: false, error: error.message } : { exito: true, lista: limpia };
+  }
+  const { data } = await supabase.from('equipo').select('tarjetas_ocultas').eq('username', username).maybeSingle();
+  return { exito: true, lista: (data?.tarjetas_ocultas as string[] | null) ?? [] };
+}
+
 async function guardarPreferenciasPush(params: Record<string, any>): Promise<Record<string, any>> {
   const username = await _validarToken(params.token);
   if (!username) return { exito: false, error: 'Sesión inválida.' };
@@ -17270,6 +17288,7 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
       case 'getCatalogoNotificaciones':      return json(await getCatalogoNotificaciones());
       case 'getPreferenciasPush':           return json(await getPreferenciasPush(params));
       case 'guardarPreferenciasPush':       return json(await guardarPreferenciasPush(params));
+      case 'tarjetasOcultas':               return json(await tarjetasOcultas(params));
       // Reservas admin / sesión admin
       case 'adminGetReservas':              return json(await adminGetReservas(params));
             case 'adminSetEstadoReserva':         return json(await adminSetEstadoReserva(params));

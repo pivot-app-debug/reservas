@@ -11,7 +11,11 @@ import 'tareas_repo.dart';
 import 'tareas_widgets.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Tareas archivadas (Pivots): quién las hizo y cómo quedó. Se pueden
 /// borrar como último recurso; eso quita los puntos que dieron. Buscador y
@@ -118,7 +122,7 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
   Future<void> _eliminar(Map<String, dynamic> t) async {
     final p = context.pivot;
     final aprobadas = (t['personas'] as List? ?? const []).where((x) => x is Map && x['estado'] == 'aprobada').length;
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('¿Borrar esta tarea?'),
@@ -157,11 +161,7 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
     final l = _l;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Tareas archivadas', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: AnimatedSwitcher(
@@ -191,11 +191,7 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
             child: Text('No hay tareas archivadas.', style: TextStyle(color: p.textoSecundario)),
           )
         else ...[
-          CampoBusqueda(
-            controller: _buscar,
-            hint: 'Buscar por título, área o persona',
-            onChanged: (v) => setState(() => _q = v),
-          ),
+          CampoBusqueda(controller: _buscar, hint: 'Buscar por título, área o persona', onChanged: (v) => setState(() => _q = v)),
           const SizedBox(height: 10),
           SizedBox(
             height: 40,

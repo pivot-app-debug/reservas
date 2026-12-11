@@ -9,7 +9,10 @@ import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
 
 /// Ajustes → Notificaciones: interruptor general y uno por tipo, generados
 /// desde el catálogo del servidor (`getCatalogoNotificaciones`). Guardado
@@ -150,7 +153,9 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
           subtitle: Text('Quiénes vienen y qué equipamiento llevar · ${_horasTexto[_horas] ?? '1 hora antes'}'),
           trailing: const Icon(Symbols.unfold_more_rounded),
           onTap: () async {
-            final v = await abrirHoja<int>(context, builder: (h) => SafeArea(
+            final v = await abrirHoja<int>(
+              context,
+              builder: (h) => SafeArea(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -218,11 +223,7 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
     }
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Notificaciones', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: AnimatedSwitcher(

@@ -13,7 +13,7 @@ import '../core/movimiento.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
-import '../core/fondo_pivot.dart';
+import '../core/espacio_barra.dart';
 
 /// Notificaciones sugeridas (Victor, 2026-11-18; desde el 2026-11-28 ya no
 /// obligatorias): al abrir Pivot con los avisos apagados se sugiere activarlos
@@ -198,21 +198,7 @@ class PantallaAvisos extends StatefulWidget {
     await pr.setString(_clave, DateTime.now().toIso8601String());
     if (!context.mounted) return;
     _abierta = true;
-    await Navigator.of(context, rootNavigator: true).push(
-      PageRouteBuilder<void>(
-        fullscreenDialog: true,
-        transitionDuration: Movimiento.largo,
-        reverseTransitionDuration: Movimiento.medio,
-        pageBuilder: (_, _, _) => FondoPivot(child: PantallaAvisos(api: api)),
-        transitionsBuilder: (_, a, _, hijo) => FadeTransition(
-          opacity: a,
-          child: SlideTransition(
-            position: Tween(begin: const Offset(0, 0.06), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Movimiento.curva)),
-            child: hijo,
-          ),
-        ),
-      ),
-    );
+    await Navigator.of(context, rootNavigator: true).push(RutaPivot<void>(fullscreenDialog: true, builder: (_) => PantallaAvisos(api: api)));
     _abierta = false;
   }
 

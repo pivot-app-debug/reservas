@@ -16,10 +16,13 @@ import '../marcador/marcador_screen.dart' show MarcadorScreen;
 import 'modelos.dart' show Evento;
 import 'widgets_comunes.dart' show Etiqueta;
 import '../core/movimiento.dart';
-import '../core/vidrio.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../core/grupo_conectado.dart';
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Encuentros, parte 3 (Victor, 2026-11-28; solo roller derby): lo que
 /// organiza la liga en un evento «Partido» o «Torneo». Lo gestionan los
@@ -367,11 +370,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text(d?.nombre ?? 'Encuentro', style: const TextStyle(fontWeight: FontWeight.w800)),
         bottom: _tabs == null || d == null
             ? null
@@ -587,7 +586,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
   Future<void> _terminar(DatosEncuentro d, Map<String, dynamic> x) async {
     final a = TextEditingController(text: '${x['puntos_a'] ?? ''}');
     final b = TextEditingController(text: '${x['puntos_b'] ?? ''}');
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Resultado'),
@@ -961,7 +960,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
     );
     if (elegida == null || !mounted) return;
     final mensaje = TextEditingController();
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text('Invitar a ${elegida['nombre']}'),
@@ -1229,7 +1228,11 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
             title: Text('${x['cantidad'] != 1 ? '${x['cantidad']} × ' : ''}${x['nombre']}'),
             subtitle: '${x['responsable'] ?? ''}'.isEmpty ? null : Text('Lo lleva: ${x['responsable']}'),
             secondary: d.puedeGestionar
-                ? IconButton(tooltip: 'Quitar', icon: const Icon(Symbols.close_rounded), onPressed: () => _hacer('equipamiento', {'id': x['id'], 'quitar': true}))
+                ? IconButton(
+                    tooltip: 'Quitar',
+                    icon: const Icon(Symbols.close_rounded),
+                    onPressed: () => _hacer('equipamiento', {'id': x['id'], 'quitar': true}),
+                  )
                 : null,
           ),
         if (d.equipamiento.isEmpty)
@@ -1506,7 +1509,7 @@ class CajaEncuentro extends StatelessWidget {
   }
 
   Future<void> _anular(BuildContext context, Map<String, dynamic> v) async {
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('¿Anular esta venta?'),
@@ -1529,7 +1532,7 @@ class CajaEncuentro extends StatelessWidget {
 
   Future<void> _cerrar(BuildContext context, List<Map<String, dynamic>> cuentas, Map porCuenta) async {
     String cuenta(Object? id) => '${cuentas.firstWhere((c) => c['id'] == id, orElse: () => const {'nombre': 'Cuenta'})['nombre']}';
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('¿Cerrar la caja?'),
@@ -1669,7 +1672,7 @@ class _InvitacionesTorneoScreenState extends State<InvitacionesTorneoScreen> {
       );
       if (ok != true) return;
     } else {
-      final ok = await showDialog<bool>(
+      final ok = await mostrarDialogo<bool>(
         context: context,
         builder: (c) => AlertDialog(
           title: const Text('¿Rechazar la invitación?'),
@@ -1704,11 +1707,7 @@ class _InvitacionesTorneoScreenState extends State<InvitacionesTorneoScreen> {
     final p = context.pivot;
     final l = _l;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Torneos de otras ligas', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: l == null

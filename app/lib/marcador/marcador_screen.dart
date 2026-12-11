@@ -16,10 +16,13 @@ import 'motor.dart';
 import 'red_local.dart';
 import 'statsbook.dart';
 import 'sync.dart';
-import '../core/vidrio.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../core/grupo_conectado.dart';
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Marcador oficial (parte 5, Victor 2026-11-28; solo roller derby): pantalla
 /// grande, mesa de control (relojes, tiempos muertos, puntos, lead), faltas y
@@ -59,11 +62,7 @@ class _MarcadorScreenState extends State<MarcadorScreen> {
     return ListenableBuilder(
       listenable: _s,
       builder: (context, _) => Scaffold(
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          scrolledUnderElevation: 0,
-          flexibleSpace: const Vidrio(child: SizedBox.expand()),
+        appBar: BarraPivot(
           title: Text(_s.partido['nombre']?.toString() ?? 'Marcador', style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
         body: _s.partido.isEmpty
@@ -431,11 +430,7 @@ class _MesaMarcadorState extends State<MesaMarcador> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Mesa', style: TextStyle(fontWeight: FontWeight.w800)),
         actions: [
           ListenableBuilder(
@@ -632,7 +627,7 @@ class _MesaMarcadorState extends State<MesaMarcador> {
   }
 
   Future<void> _confirmar(String t, VoidCallback f) async {
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(t),
@@ -648,7 +643,7 @@ class _MesaMarcadorState extends State<MesaMarcador> {
   Future<void> _ajustarPeriodo(EstadoMarcador e) async {
     final r = e.periodoRestante(s.ahora);
     final m = TextEditingController(text: '${r.inMinutes}'), sg = TextEditingController(text: '${r.inSeconds % 60}');
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Reloj del periodo'),
@@ -738,7 +733,9 @@ class _FaltasMarcadorState extends State<FaltasMarcador> {
 
   Future<void> _falta(String numero) async {
     final p = context.pivot;
-    final codigo = await abrirHoja<String>(context, builder: (c) => SafeArea(
+    final codigo = await abrirHoja<String>(
+      context,
+      builder: (c) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(
@@ -789,11 +786,7 @@ class _FaltasMarcadorState extends State<FaltasMarcador> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Faltas', style: TextStyle(fontWeight: FontWeight.w800)),
         actions: [
           ListenableBuilder(
@@ -872,11 +865,7 @@ class _CajaMarcadorState extends State<CajaMarcador> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Caja', style: TextStyle(fontWeight: FontWeight.w800)),
         actions: [
           ListenableBuilder(
@@ -1012,11 +1001,7 @@ class _RostersMarcadorState extends State<RostersMarcador> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Equipos y rosters', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -1113,11 +1098,7 @@ class _LineupsMarcadorState extends State<LineupsMarcador> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Line-ups', style: TextStyle(fontWeight: FontWeight.w800)),
         actions: [
           ListenableBuilder(
@@ -1428,11 +1409,7 @@ class _StatsbookMarcadorState extends State<StatsbookMarcador> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Statsbook', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: _cargando

@@ -28,6 +28,8 @@ import '../core/movimiento.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/grupo_conectado.dart';
+import '../core/espacio_barra.dart';
+import '../core/dialogo.dart';
 
 /// Asistente para crear una liga (Victor, 2026-11-17; rehecho 2026-12-03):
 /// cuenta (Google o correo con código), lo básico, Rápido o Paso a paso,
@@ -418,7 +420,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
 
   Future<bool> _confirmarSinMedios() async {
     if (_medios.isNotEmpty || (_cobra != true && _vendeClase != true)) return true;
-    final seguir = await showDialog<bool>(
+    final seguir = await mostrarDialogo<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('¿Seguir sin formas de pago?'),
@@ -444,7 +446,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         final x = l.first as Map;
         final pais = '${x['pais'] ?? ''}';
         final donde = [x['ciudad'], pais.length == 2 ? Paises.porCodigo(pais).nombre : pais].where((v) => '${v ?? ''}'.isNotEmpty).join(', ');
-        final seguir = await showDialog<bool>(
+        final seguir = await mostrarDialogo<bool>(
           context: context,
           builder: (c) => AlertDialog(
             title: const Text('¿Es la misma liga?'),
@@ -744,10 +746,8 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       if (_validar(_Paso.herramientas) != null) await marcarPerfilLigaPendiente(true);
       if (!mounted) return;
       await Navigator.of(context).pushReplacement(
-        PageRouteBuilder(
-          transitionDuration: duracionAsistente,
-          pageBuilder: (_, _, _) => _BienvenidaPivot(liga: _nombre.text.trim(), rapido: !_avanzado),
-          transitionsBuilder: (_, a, _, h) => FadeTransition(opacity: a, child: h),
+        RutaPivot(
+          builder: (_) => _BienvenidaPivot(liga: _nombre.text.trim(), rapido: !_avanzado),
         ),
       );
     } on LoginFallido catch (x) {

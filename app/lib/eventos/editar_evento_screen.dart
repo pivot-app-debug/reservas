@@ -12,6 +12,7 @@ import 'nuevo_lugar_screen.dart';
 import 'selector_fechas.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 enum _Paso { cambios, alcance }
@@ -94,7 +95,9 @@ class _EditarEventoScreenState extends State<EditarEventoScreen> {
 
   /// Hoja con buscador para cambiar de lugar (en vez del desplegable).
   Future<void> _elegirLugar() async {
-    final elegido = await abrirHoja<String>(context, builder: (_) => _HojaLugares(lugares: _lugares, actual: _lugar, alAgregar: _agregarLugar, alEditar: _editarLugar),
+    final elegido = await abrirHoja<String>(
+      context,
+      builder: (_) => _HojaLugares(lugares: _lugares, actual: _lugar, alAgregar: _agregarLugar, alEditar: _editarLugar),
     );
     if (elegido != null && mounted) setState(() => _lugar = elegido);
   }
@@ -383,11 +386,7 @@ class _HojaLugaresState extends State<_HojaLugares> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: CampoBusqueda(
-              controller: _buscar,
-              hint: 'Buscar lugar',
-              onChanged: (v) => setState(() => _q = v.trim()),
-            ),
+            child: CampoBusqueda(controller: _buscar, hint: 'Buscar lugar', onChanged: (v) => setState(() => _q = v.trim())),
           ),
           Expanded(
             child: ListView(
@@ -398,7 +397,7 @@ class _HojaLugaresState extends State<_HojaLugares> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Material(
-                      color: n == widget.actual ? p.suave : p.tarjeta,
+                      color: n == widget.actual ? PivotExpresivo.activo(p) : p.tarjeta,
                       borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),

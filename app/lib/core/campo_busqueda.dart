@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 
@@ -149,7 +151,9 @@ class _CampoBusquedaState extends State<CampoBusqueda> {
     // Buscadores redondos y en rojo sutil (estilo expresivo, 2026-12-10).
     final borde = OutlineInputBorder(borderRadius: BorderRadius.circular(PivotRadios.chip), borderSide: BorderSide.none);
     final hayTexto = widget.controller.text.isNotEmpty;
-    return SizedBox(
+    // Vidrio con desenfoque real y casi opaco (Victor, 2026-12-11): en modo
+    // búsqueda el contenido de atrás se leía a través del texto.
+    final campo = SizedBox(
       height: CampoBusqueda.alto,
       child: TextField(
         controller: widget.controller,
@@ -166,7 +170,7 @@ class _CampoBusquedaState extends State<CampoBusqueda> {
           hintText: widget.hint,
           hintStyle: TextStyle(fontSize: 15, color: p.sobreSuave.withValues(alpha: 0.7)),
           filled: true,
-          fillColor: widget.suave ? PivotExpresivo.secundaria(p) : PivotExpresivo.activo(p).withValues(alpha: 0.55),
+          fillColor: widget.suave ? PivotExpresivo.secundaria(p) : PivotExpresivo.buscador(p),
           isDense: true,
           contentPadding: EdgeInsets.zero,
           prefixIcon: Icon(Symbols.search_rounded, size: 22, color: p.sobreSuave),
@@ -191,6 +195,20 @@ class _CampoBusquedaState extends State<CampoBusqueda> {
           enabledBorder: borde,
           focusedBorder: borde,
           disabledBorder: borde,
+        ),
+      ),
+    );
+    if (widget.suave) return campo;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(PivotRadios.chip),
+        boxShadow: [BoxShadow(color: PivotExpresivo.sombra(p), blurRadius: 20, offset: const Offset(0, 6))],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(PivotRadios.chip),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: PivotVidrio.desenfoque, sigmaY: PivotVidrio.desenfoque),
+          child: campo,
         ),
       ),
     );

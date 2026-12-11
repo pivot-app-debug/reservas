@@ -12,7 +12,10 @@ import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import '../core/moneda.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/dialogo.dart';
 
 /// Recompensas automáticas (Victor, 2026-11-15): reglas que un Pivot arma
 /// para premiar la asistencia. Se otorgan solas y avisan a la persona.
@@ -239,7 +242,7 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
   }
 
   Future<void> _borrar() async {
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text('¿Borrar "${widget.regla!.nombre}"?'),
@@ -266,7 +269,7 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: sel ? p.suave : p.tarjeta,
+        color: sel ? PivotExpresivo.activo(p) : p.tarjeta,
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
         child: InkWell(
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),

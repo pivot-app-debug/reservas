@@ -14,8 +14,11 @@ import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../core/grupo_conectado.dart';
+import '../core/flotante.dart';
 
 /// Un evento con asistencia tomada y cómo le fue a la persona.
 class _Ev {
@@ -589,11 +592,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
     }
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

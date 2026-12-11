@@ -14,9 +14,12 @@ import 'modelos.dart' show Evento;
 import 'partido_juego.dart' show PartidoCoachingScreen;
 import 'widgets_comunes.dart' show AvatarPersona, Etiqueta;
 import '../core/movimiento.dart';
-import '../core/vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../core/grupo_conectado.dart';
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Partidos del equipo, parte 1 (Victor, 2026-11-28; solo roller derby): en un
 /// evento «Partido» cada persona se postula hasta la fecha límite y el equipo
@@ -175,7 +178,7 @@ class _PartidoEnEventoState extends State<PartidoEnEvento> {
 
   Future<void> _anunciar() async {
     final d = _d!;
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(d.anunciado ? '¿Anunciar los cambios?' : '¿Anunciar el roster?'),
@@ -513,11 +516,7 @@ class _ConfigPartidoScreenState extends State<ConfigPartidoScreen> {
     final p = context.pivot;
     final nuevo = widget.datos?.configurado != true;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text(nuevo ? 'Abrir la postulación' : 'Datos del partido', style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: ListView(
@@ -642,11 +641,7 @@ class _RosterPartidoScreenState extends State<RosterPartidoScreen> {
         if (await _guardar()) nav.pop();
       },
       child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          scrolledUnderElevation: 0,
-          flexibleSpace: const Vidrio(child: SizedBox.expand()),
+        appBar: BarraPivot(
           title: const Text('Armar roster', style: TextStyle(fontWeight: FontWeight.w800)),
           actions: [
             if (d != null)

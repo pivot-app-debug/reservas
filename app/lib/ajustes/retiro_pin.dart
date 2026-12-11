@@ -6,9 +6,11 @@ import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'componentes.dart' show guardarConAviso, abrirFormulario;
 import 'cuenta.dart' show HojaContrasena, fechaRetiroPin;
-import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/espacio_barra.dart';
 
 /// Retiro del PIN (Victor, 2026-12-04): quien entra con PIN y no tiene
 /// contraseña ve un aviso una vez por día durante 30 días; desde la fecha de
@@ -21,13 +23,7 @@ class RetiroPin {
     final vence = DateTime.tryParse('${s.datos['pinVence'] ?? ''}');
     if (vence == null || s.datos['tienePassword'] == true) return;
     if (!Fechas.hoy().isBefore(vence)) {
-      await Navigator.of(context, rootNavigator: true).push<void>(
-        PageRouteBuilder(
-          transitionDuration: Movimiento.largo,
-          pageBuilder: (_, _, _) => _PantallaRetiroPin(sesion: s),
-          transitionsBuilder: (_, a, _, h) => FadeTransition(opacity: a, child: h),
-        ),
-      );
+      await Navigator.of(context, rootNavigator: true).push<void>(RutaPivot(builder: (_) => _PantallaRetiroPin(sesion: s)));
       return;
     }
     final prefs = await SharedPreferences.getInstance();
@@ -35,7 +31,9 @@ class RetiroPin {
     if (!context.mounted || prefs.getString('pin.aviso_dia') == hoy) return;
     await prefs.setString('pin.aviso_dia', hoy);
     if (!context.mounted) return;
-    final crear = await abrirHoja<bool>(context, builder: (h) => SafeArea(
+    final crear = await abrirHoja<bool>(
+      context,
+      builder: (h) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Column(

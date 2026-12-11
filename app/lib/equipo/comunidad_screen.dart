@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/encabezado_seccion.dart' show TarjetaCrear;
 import '../liga/directorio_screen.dart' show FilasDirectorio;
 
-import '../core/vidrio.dart' show Vidrio, altoBarra;
+import '../core/vidrio.dart' show altoBarra;
 
 import '../core/config_liga.dart';
 import '../pivots/editores_liga.dart';
@@ -21,7 +21,11 @@ import '../sesion/sesion.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Un enlace de la comunidad (grupo de WhatsApp, Instagram…).
 class EnlaceComunidad {
@@ -207,7 +211,9 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
 
   Future<void> _opciones(int i) async {
     final e = repo.enlaces[i];
-    final r = await abrirHoja<String>(context, builder: (hoja) => SafeArea(
+    final r = await abrirHoja<String>(
+      context,
+      builder: (hoja) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -239,7 +245,7 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
 
   Future<void> _quitar(int i) async {
     final e = repo.enlaces[i];
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text('¿Eliminar "${e.nombre}"?'),
@@ -259,11 +265,7 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
     return Scaffold(
       appBar: widget.embebida
           ? null
-          : AppBar(
-              backgroundColor: Colors.transparent,
-              surfaceTintColor: Colors.transparent,
-              scrolledUnderElevation: 0,
-              flexibleSpace: const Vidrio(child: SizedBox.expand()),
+          : BarraPivot(
               title: const Text('Comunidad', style: TextStyle(fontWeight: FontWeight.w700)),
 
               bottom: PreferredSize(

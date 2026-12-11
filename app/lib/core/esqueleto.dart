@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'movimiento.dart';
 import 'tema.dart';
 
 /// Esqueletos de carga (Victor, 2026-11-16): en vez del loader en bucle, la
@@ -72,7 +73,7 @@ class Brillo extends StatefulWidget {
 }
 
 class _BrilloState extends State<Brillo> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+  late final AnimationController _c = AnimationController(vsync: this, duration: Movimiento.brilloEsqueleto);
 
   @override
   void didChangeDependencies() {
@@ -98,14 +99,16 @@ class _BrilloState extends State<Brillo> with SingleTickerProviderStateMixin {
       animation: _c,
       child: widget.child,
       builder: (context, hijo) {
-        final t = _c.value * 2.6 - 0.8;
+        // Vidrio (Victor, 2026-12-11): los bloques son translúcidos y un
+        // reflejo suave los recorre en diagonal, como luz sobre el vidrio.
+        final t = Curves.easeInOutSine.transform(_c.value) * 2.4 - 0.7;
         return ShaderMask(
           blendMode: BlendMode.srcATop,
           shaderCallback: (r) => LinearGradient(
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-            colors: [p.esqueleto, p.esqueletoBrillo, p.esqueleto],
-            stops: [(t - 0.3).clamp(0.0, 1.0), t.clamp(0.0, 1.0), (t + 0.3).clamp(0.0, 1.0)],
+            begin: const Alignment(-1, -0.35),
+            end: const Alignment(1, 0.35),
+            colors: [p.esqueleto.withValues(alpha: 0), p.esqueletoBrillo, p.esqueleto.withValues(alpha: 0)],
+            stops: [(t - 0.22).clamp(0.0, 1.0), t.clamp(0.0, 1.0), (t + 0.22).clamp(0.0, 1.0)],
           ).createShader(r),
           child: hijo,
         );
@@ -115,7 +118,7 @@ class _BrilloState extends State<Brillo> with SingleTickerProviderStateMixin {
 }
 
 class _Bloque extends StatelessWidget {
-  const _Bloque({this.ancho, required this.alto, this.radio = 6, this.circulo = false});
+  const _Bloque({this.ancho, required this.alto, this.radio = 999, this.circulo = false});
   final double? ancho;
   final double alto;
   final double radio;
@@ -179,8 +182,8 @@ class _Grupo extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
     decoration: BoxDecoration(
-      border: Border.all(color: context.pivot.esqueleto),
-      borderRadius: BorderRadius.circular(PivotRadios.grande),
+      color: context.pivot.esqueleto.withValues(alpha: context.pivot.esqueleto.a * 0.45),
+      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
     ),
     child: Column(
       children: [
@@ -189,7 +192,7 @@ class _Grupo extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Row(
               children: [
-                const _Bloque(ancho: 36, alto: 36, radio: 10),
+                const _Bloque(ancho: 36, alto: 36, circulo: true),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -216,8 +219,8 @@ class _Tarjeta extends StatelessWidget {
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      border: Border.all(color: context.pivot.esqueleto),
-      borderRadius: BorderRadius.circular(PivotRadios.grande),
+      color: context.pivot.esqueleto.withValues(alpha: context.pivot.esqueleto.a * 0.45),
+      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
     ),
     child: const Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -230,11 +233,11 @@ class _Tarjeta extends StatelessWidget {
         SizedBox(height: 14),
         Row(
           children: [
-            Expanded(child: _Bloque(alto: 44, radio: 12)),
+            Expanded(child: _Bloque(alto: 44, radio: PivotRadios.tarjeta)),
             SizedBox(width: 10),
-            Expanded(child: _Bloque(alto: 44, radio: 12)),
+            Expanded(child: _Bloque(alto: 44, radio: PivotRadios.tarjeta)),
             SizedBox(width: 10),
-            Expanded(child: _Bloque(alto: 44, radio: 12)),
+            Expanded(child: _Bloque(alto: 44, radio: PivotRadios.tarjeta)),
           ],
         ),
       ],

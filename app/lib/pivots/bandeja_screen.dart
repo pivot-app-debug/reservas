@@ -38,8 +38,12 @@ import '../core/moneda.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../core/grupo_conectado.dart';
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Bandeja de Pivots (etapa 3, Victor 2026-11-12): todo lo que espera una
 /// decisión, agrupado. Aprobar o rechazar quita la tarjeta con una
@@ -137,7 +141,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
 
   Future<void> _cancelarExcepcion(ExcepcionVigente e) async {
     final h = Fechas.hoy();
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text('¿Cancelar la excepción de ${e.nombreMostrar}?'),
@@ -161,7 +165,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
 
   Future<void> _pasarADeuda(Pedido x) async {
     final monto = (x.m['monto'] as num? ?? 0).toDouble();
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text('¿Pasar a deuda de ${x.nombreMostrar}?'),
@@ -207,7 +211,9 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
           return;
         }
         final p = context.pivot;
-        final elegida = await abrirHoja<String>(context, builder: (h) => SafeArea(
+        final elegida = await abrirHoja<String>(
+          context,
+          builder: (h) => SafeArea(
             child: ConstrainedBox(
               constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(h).height * 0.7),
               child: ListView(
@@ -254,7 +260,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
 
   /// Cancelar un pedido propio pendiente.
   Future<void> _cancelarMio(MiPedido x) async {
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('¿Cancelar esta solicitud?'),
@@ -388,7 +394,9 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
         (m?.cuentaId != null && cuentas.any((c) => c['id'] == m!.cuentaId) ? m!.cuentaId : null) ??
         cuentas.where((c) => c['tipo'] == tipoMedio).map((c) => c['id'] as String).firstOrNull ??
         cuentas.first['id'] as String;
-    final ok = await abrirHoja<bool>(context, builder: (h) => StatefulBuilder(
+    final ok = await abrirHoja<bool>(
+      context,
+      builder: (h) => StatefulBuilder(
         builder: (h, set) => SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -441,7 +449,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
 
   Future<String?> _pedirNota(Pedido p) {
     final c = TextEditingController();
-    return showDialog<String>(
+    return mostrarDialogo<String>(
       context: context,
       builder: (d) => AlertDialog(
         scrollable: true,
@@ -469,11 +477,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
       extendBodyBehindAppBar: true,
       appBar: widget.embebida
           ? null
-          : AppBar(
-              backgroundColor: Colors.transparent,
-              surfaceTintColor: Colors.transparent,
-              scrolledUnderElevation: 0,
-              flexibleSpace: const Vidrio(child: SizedBox.expand()),
+          : BarraPivot(
               title: const Text('Notificaciones', style: TextStyle(fontWeight: FontWeight.w700)),
             ),
       body: ListenableBuilder(
@@ -1003,7 +1007,9 @@ Future<Map<String, Object?>?> elegirDuracionExcepcion(BuildContext context, Pedi
   var efecto = 'media';
   final economica = p.m['tipo'] != 'ausencias';
   String clave(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}';
-  return abrirHoja<Map<String, Object?>>(context, builder: (hoja) => StatefulBuilder(
+  return abrirHoja<Map<String, Object?>>(
+    context,
+    builder: (hoja) => StatefulBuilder(
       builder: (hoja, refrescar) {
         final pal = hoja.pivot;
         Text titulo(String t) => Text(
@@ -1515,11 +1521,7 @@ class _MotivoRechazoScreenState extends State<MotivoRechazoScreen> {
     final pal = context.pivot;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('¿Por qué se rechaza?', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: SafeArea(

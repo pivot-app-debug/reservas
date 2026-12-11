@@ -108,6 +108,10 @@ class FranjaVidrio extends StatelessWidget {
 // Desde dentro del cuerpo se usa el alto real de la barra del Scaffold
 // (cuenta pestañas, barras de progreso y barras más altas).
 double altoBarra(BuildContext context) {
+  // Una sección metida bajo la cabecera de otra pantalla (Novedades y Tareas
+  // en el Calendario) usa el alto de esa cabecera.
+  final cab = context.dependOnInheritedWidgetOfExactType<AltoCabecera>();
+  if (cab != null) return cab.alto;
   // Una pantalla metida en una pestaña (sin barra propia) usa la barra de la
   // pantalla que la contiene.
   var s = Scaffold.maybeOf(context);
@@ -117,4 +121,14 @@ double altoBarra(BuildContext context) {
     s = Scaffold.maybeOf(s.context);
   }
   return MediaQueryData.fromView(View.of(context)).viewPadding.top + kToolbarHeight;
+}
+
+/// Alto de la cabecera flotante bajo la que va una sección embebida (ver
+/// [altoBarra]).
+class AltoCabecera extends InheritedWidget {
+  const AltoCabecera({super.key, required this.alto, required super.child});
+  final double alto;
+
+  @override
+  bool updateShouldNotify(AltoCabecera o) => o.alto != alto;
 }

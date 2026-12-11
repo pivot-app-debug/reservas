@@ -20,8 +20,10 @@ import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
-import '../core/fondo_pivot.dart';
+
+import '../core/flotante.dart';
 
 enum _Paso { elegir, pago }
 
@@ -234,7 +236,9 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
 
   /// Transferencia o billetera: sin la foto del pago no se crea la suscripción.
   Future<void> _pedirFoto(MedioPago m) async {
-    final si = await abrirHoja<bool>(context, builder: (h) => SafeArea(
+    final si = await abrirHoja<bool>(
+      context,
+      builder: (h) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Column(
@@ -369,7 +373,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
               child: AnimatedContainer(
                 duration: Movimiento.corto,
                 decoration: BoxDecoration(
-                  color: _plan?.id == x.id ? p.suave : p.tarjeta,
+                  color: _plan?.id == x.id ? PivotExpresivo.activo(p) : p.tarjeta,
                   borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                   border: Border.all(color: _plan?.id == x.id ? p.marca : p.tarjetaBorde, width: _plan?.id == x.id ? 1.6 : 1),
                 ),
@@ -449,7 +453,9 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
     }
     final usa = Map<String, String>.of(_r.equipoEsta ?? mio);
     var guardar = false;
-    final ok = await abrirHoja<bool>(context, builder: (h) => StatefulBuilder(
+    final ok = await abrirHoja<bool>(
+      context,
+      builder: (h) => StatefulBuilder(
         builder: (h, set) => SafeArea(
           child: ListView(
             shrinkWrap: true,
@@ -587,7 +593,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
         child: AnimatedContainer(
           duration: Movimiento.corto,
           decoration: BoxDecoration(
-            color: sel ? p.suave : p.tarjeta,
+            color: sel ? PivotExpresivo.activo(p) : p.tarjeta,
             borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
             border: Border.all(color: sel ? p.marca : p.tarjeta, width: 1.5),
           ),
@@ -658,7 +664,9 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
   /// Sin patines de tu talla esa fecha: elegir otra talla libre (web:
   /// `abrirSheetTallaNuevaReserva()`).
   Future<String?> _elegirTalla(FechaClase c) {
-    return abrirHoja<String>(context, builder: (context) => FutureBuilder<List<String>>(
+    return abrirHoja<String>(
+      context,
+      builder: (context) => FutureBuilder<List<String>>(
         future: _r.tallasLibres(c.id),
         builder: (context, s) {
           final p = context.pivot;
@@ -735,7 +743,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
       child: AnimatedContainer(
         duration: Movimiento.corto,
         decoration: BoxDecoration(
-          color: sel ? p.suave : p.tarjeta,
+          color: sel ? PivotExpresivo.activo(p) : p.tarjeta,
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
           border: Border.all(color: sel ? p.marca : p.tarjeta, width: 1.5),
         ),
@@ -1078,18 +1086,8 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
     widget.repo.cargar(forzar: true);
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
-      PageRouteBuilder(
-        transitionDuration: Movimiento.largo,
-        pageBuilder: (_, _, _) => FondoPivot(child: EspacioBarraAbajo(
-          child: ReservaExitoScreen(resultado: resultado, total: total, esClase: !_esMes, repo: _r, comprobanteSubido: subido),
-        )),
-        transitionsBuilder: (_, a, _, child) => FadeTransition(
-          opacity: a,
-          child: ScaleTransition(
-            scale: Tween(begin: 0.96, end: 1.0).animate(CurvedAnimation(parent: a, curve: Movimiento.curva)),
-            child: child,
-          ),
-        ),
+      RutaPivot(
+        builder: (_) => ReservaExitoScreen(resultado: resultado, total: total, esClase: !_esMes, repo: _r, comprobanteSubido: subido),
       ),
     );
   }
@@ -1177,7 +1175,9 @@ class _ReservaExitoScreenState extends State<ReservaExitoScreen> with WidgetsBin
 
   Future<void> _preguntarAlVolver() async {
     _preguntando = true;
-    final si = await abrirHoja<bool>(context, builder: (h) => SafeArea(
+    final si = await abrirHoja<bool>(
+      context,
+      builder: (h) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Column(
@@ -1215,13 +1215,7 @@ class _ReservaExitoScreenState extends State<ReservaExitoScreen> with WidgetsBin
     final gratis = total.monto == 0;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
-        automaticallyImplyLeading: false,
-      ),
+      appBar: BarraPivot(automaticallyImplyLeading: false),
       body: ListView(
         padding: EdgeInsets.fromLTRB(24, 8 + altoBarra(context), 24, 32 + MediaQuery.paddingOf(context).bottom),
         children: [

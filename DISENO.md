@@ -17,17 +17,21 @@ Decidido por Victor con los mockups del lienzo «Pivot — estilo nuevo (mockups
 | Letra | Be Vietnam Pro (se queda). | `tema.dart` |
 | Íconos | Material Symbols Rounded, última versión (`Symbols.<nombre>_rounded`), en contorno y peso 500. El relleno (`fill: 1`) solo para lo activo o elegido. Nunca `Icons.*`. | paquete `material_symbols_icons`, `iconTheme` |
 | Fondo | Color de la página con dos brillos rojos muy suaves que se mueven despacio, se corren al hacer scroll y se reacomodan al cambiar de sección. Lo pone `FondoPivot` en cada pantalla (desde `TransicionConBarra`): el `Scaffold` es transparente. Una ruta propia con `PageRouteBuilder` envuelve su página en `FondoPivot`. | `core/fondo_pivot.dart`, `PivotExpresivo.brilloFondo` |
-| Lo que flota | Barras de arriba y de abajo, pills de la barra y botones flotantes: vidrio oscuro translúcido con desenfoque y un tinte cálido muy suave. **Sin línea de luz en el borde.** | `PivotExpresivo.vidrio`, `tinte`, `sombra` |
-| Barra de abajo | `BarraFlotante`: pill de vidrio separado de los bordes; la sección activa muestra ícono lleno y nombre sobre rojo sutil, las otras solo el ícono. | `core/barra_flotante.dart` |
-| Barra de arriba | En reposo transparente (se ve el fondo); cuando el contenido pasa por detrás, vidrio. | `core/vidrio.dart` |
-| Jerarquía | Por tono: lo activo en rojo sutil (`PivotExpresivo.activo`). Sin bordes rojos ni reflejos blancos (Victor los descartó). | |
-| Superficies | Sin grises: lo secundario usa `PivotExpresivo.secundaria` (rojizo oscuro translúcido). La tarjeta destacada va con `PivotExpresivo.tarjetaDestacada` (como «Estás trabajando»). | |
+| Lo que flota | Barras de arriba y de abajo, pills de la barra y botones flotantes: vidrio translúcido con desenfoque, tinte cálido y un reflejo suave arriba (`PivotExpresivo.gloss`). **Sin línea de luz en el borde.** Más claro y opaco en oscuro desde el 11/12 (las navs no se distinguían). | `PivotExpresivo.vidrio`, `tinte`, `gloss`, `sombra` |
+| Barra de abajo | `BarraFlotante` (alto 72): pill de vidrio separado de los bordes; la sección activa muestra ícono lleno y nombre sobre el tono activo, las otras solo el ícono (`ItemPill`). | `core/barra_flotante.dart`, `core/tabs_flotantes.dart` |
+| Barra de arriba | `BarraPivot` (mismos parámetros que `AppBar`): **sin banda ni borde de fondo**. Atrás redondo flotante (`BotonAtrasFlotante`), el título en un pill al lado (`TituloFlotante`) y las acciones juntas en otro pill. Solo un desvanecido mínimo bajo la hora cuando el contenido pasa por detrás (`VeloEstado`). Una línea de carga de 2 px pasa a un indicador chico al lado del título. | `core/flotante.dart` |
+| Pestañas de una pantalla | `TabsFlotantes`: misma transición que la barra de abajo (la elegida con ícono lleno y nombre, las otras solo ícono). Calendario (Calendario, Novedades, Tareas) y Progreso (Resumen, Evaluar, Contenidos). | `core/tabs_flotantes.dart` |
+| Jerarquía de color | **Tres niveles en toda la app** (Victor, 2026-12-11): 1) `PivotExpresivo.activo` (opaco): navs, pestañas, FAB, lo elegido (chips, opciones, filas); 2) `PivotExpresivo.informativa` (= `p.suave`): tarjetas informativas (`BannerAyuda`) y avisos; 3) `p.tarjeta`: todas las demás tarjetas, con `PivotExpresivo.secundaria` para botones no elegidos y filas internas. El rojo de marca lleno solo para el botón principal, el día de hoy y lo elegido de un `GrupoConectado`. Sin bordes rojos ni reflejos blancos de borde. | `tema.dart` |
+| Superficies | Sin grises: lo secundario usa `PivotExpresivo.secundaria`. La tarjeta destacada va con `PivotExpresivo.tarjetaDestacada` (como «Estás trabajando»). Las tarjetas de color del Calendario y de los grupos de filas llevan un reflejo vivo que se corre con el scroll (`TarjetaViva`). | `core/tarjeta_viva.dart` |
 | Formas | Tarjetas con radio 24 (`PivotRadios.tarjeta`), hojas y diálogos 28, pills, chips, buscadores y cuadritos de ícono totalmente redondos (`PivotRadios.chip`). | |
-| Botón flotante | Rojo sutil (no rojo lleno), esquinas de 20. | `floatingActionButtonTheme` |
-| Pestañas | Pills: la elegida en rojo sutil. | `tabBarTheme` |
+| Botón flotante | **Sólido** en el tono activo (nada de lo de atrás se ve a través), esquinas de 20 y sombra. | `floatingActionButtonTheme` |
+| Ventanas | Como las hojas: vidrio cálido (`PivotExpresivo.hoja`) sobre lo de atrás desenfocado, radio 28. Se abren con `mostrarDialogo` (mismos parámetros que `showDialog`); las ventanas propias envuelven su contenido en `DialogoVidrio`. | `core/dialogo.dart`, `dialogTheme` |
 | Grupo conectado | `GrupoConectado` (misma forma de uso que `SegmentedButton`, que ya no se usa): botones juntos con 4 px entre sí, redondos por fuera y con esquinas de 16 (12 compacto) por dentro; lo elegido en rojo de marca con ✓, el resto en la superficie secundaria. | `core/grupo_conectado.dart` |
-| Controles de arriba | `PillFlotante` (pill de vidrio), `IconoFlotante` (ícono redondo adentro) y `VeloArriba` (desvanece el contenido arriba, en vez de una franja). Calendario: mes y grupo de íconos en pills, el calendario en una tarjeta de vidrio. Liga: equipo con logo, cantidad y flecha en un pill; lupa y estadio (Ajustes de la liga) redondos. Progreso: las pestañas en un pill. | `core/flotante.dart` |
-| Buscador | Redondo, rojo sutil, 52 de alto. | `CampoBusqueda` |
+| Controles de arriba | `PillFlotante` (pill de vidrio, alto 52), `IconoFlotante` (ícono redondo de 46 adentro). Calendario: pestañas y Filtros/Buscar en pills; el calendario en una tarjeta de vidrio que al cerrarse se achica como una pill. Liga: equipo con logo, cantidad y flecha en un pill; lupa y estadio redondos. | `core/flotante.dart` |
+| Buscador | Redondo, rojo sutil casi opaco (`PivotExpresivo.buscador`) sobre vidrio desenfocado, 52 de alto: lo de atrás nunca se lee a través del texto. | `CampoBusqueda` |
+| Carga | `Esqueleto`: bloques translúcidos y un reflejo que los recorre en diagonal (`Movimiento.brilloEsqueleto`). Nunca la línea roja de carga. | `core/esqueleto.dart` |
+| Avance | `OndaAvance`: la onda se desplaza mientras avanza; recta en 0 %, 100 % o con «reducir animaciones». | `core/onda_avance.dart` |
+| Transición entre pantallas | `TransicionPivot`: la nueva entra deslizándose, opaca, y tapa a la anterior (que se corre y se oscurece). Nunca dos pantallas fundidas a la vez. Rutas propias: `RutaPivot` (en vez de `PageRouteBuilder`). | `core/espacio_barra.dart` |
 
 ## 1. Fichas base (tokens)
 
@@ -52,15 +56,16 @@ Decidido por Victor con los mockups del lienzo «Pivot — estilo nuevo (mockups
 | Tarjeta resumen que abre algo | Número o título grande, detalle gris, etiquetas de texto y un enlace en rojo al final | Para los contenidos de Progreso (Habilidades, Pruebas). |
 | Vacío | `TarjetaCrear` | Cuando no hay nada: invita a crear el primero. |
 | Explicación plegable | `BannerAyuda` (con `clave` para recordar si se cerró) | Para explicar qué es algo («¿Qué es un curso?»). |
-| Subsección | `SubAjustes.abrir(context, pantalla)` | Para abrir cualquier pantalla interna, con la misma transición. |
+| Subsección | `SubAjustes.abrir(context, pantalla)` (usa `RutaPivot`) | Para abrir cualquier pantalla interna, con la misma transición. |
 | Formulario con teclado | `abrirFormulario` o una subsección | **Nunca** en una hoja de abajo (bottom sheet). |
-| Hoja de abajo | `showModalBottomSheet` | Solo para elegir opciones, sin escribir. |
+| Hoja de abajo | `abrirHoja` / `HojaVidrio` | Solo para elegir opciones, sin escribir. |
+| Ventana | `mostrarDialogo` | Confirmar o explicar algo corto. |
 
 ## 3. Navegación dentro de una pantalla
 
 | Pieza | Componente | Cuándo |
 |---|---|---|
-| Pestañas | `TabBar` (estilo en `tabBarTheme`: línea roja bajo la etiqueta, sin divisor) | Cambiar entre vistas del mismo nivel, como en Progreso (Resumen, Evaluar, Contenidos) o en Qué llevar. No se le ponen estilos propios. |
+| Pestañas | `TabsFlotantes` arriba de una pantalla (Calendario, Progreso); `TabBar` (pills, `tabBarTheme`) dentro de una pantalla, como en Qué llevar. | Cambiar entre vistas del mismo nivel. |
 | Selector | `SegmentedButton` (estilo en `segmentedButtonTheme`) | Elegir un valor dentro de un formulario (Días o Semanas, Porcentaje o Monto fijo). **No** para cambiar de vista. |
 | Filtros | `ChoiceChip` o `FilterChip` (estilo en `chipTheme`) | Filtrar una lista. |
 | Carrusel | Lista horizontal dentro de `BordesDifuminados(sangria: 16)` | Llega al borde de la pantalla y difumina solo donde hay más. |

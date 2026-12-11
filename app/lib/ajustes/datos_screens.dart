@@ -20,8 +20,12 @@ import '../pivots/buscador_liga.dart' show Resaltable;
 import 'componentes.dart';
 import '../core/vidrio.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../core/grupo_conectado.dart';
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 // ─── Mis datos ───────────────────────────────────────────────────────────
 
@@ -238,7 +242,7 @@ class _EquipamientoScreenState extends State<EquipamientoScreen> {
     }
     final chocan = _chocan.where((x) => !_orig.keys.any((k) => _listas!.any((l) => '${l['id']}' == k && '${l['nombre']}'.toLowerCase() == x))).toList();
     if (chocan.isNotEmpty && _equipo.isNotEmpty) {
-      final si = await showDialog<String>(
+      final si = await mostrarDialogo<String>(
         context: context,
         builder: (c) => AlertDialog(
           title: Text('Dejas $_equipo'),
@@ -305,11 +309,7 @@ class _EquipamientoScreenState extends State<EquipamientoScreen> {
     final listas = _listas;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Mi equipamiento', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: AnimatedSwitcher(

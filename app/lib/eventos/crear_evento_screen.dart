@@ -17,8 +17,11 @@ import 'tipos_evento.dart';
 import '../core/deporte.dart';
 import 'encuentro.dart' show AyudaEncuentro;
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../core/grupo_conectado.dart';
+import '../core/dialogo.dart';
 
 enum _Paso { tipo, lugar, detalles, frecuencia, fecha, hora, descanso }
 
@@ -205,7 +208,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
     }).toList();
     if (cruces.isEmpty) return true;
     final e = cruces.first;
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Ya hay un evento a esa hora'),
@@ -297,7 +300,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
           if (e['tipo'] == 'Entrenamiento' && e['conservado'] != true) '${e['id']}',
       };
       final p = context.pivot;
-      final ok = await showDialog<bool>(
+      final ok = await mostrarDialogo<bool>(
         context: context,
         builder: (d) => StatefulBuilder(
           builder: (d, set) => AlertDialog(

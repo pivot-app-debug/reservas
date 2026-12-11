@@ -8,8 +8,12 @@ import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
 import 'tesoreria_repo.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../core/grupo_conectado.dart';
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Cobros del banco (Victor, 2026-11-26): mantenimiento, notificaciones SMS y
 /// otras comisiones que el banco descuenta solo. Cada mes (o cada año) la app
@@ -165,7 +169,7 @@ class _CobrosProgramadosScreenState extends State<CobrosProgramadosScreen> {
   }
 
   Future<void> _quitar(Map<String, dynamic> c) async {
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text('¿Dejar de registrar "${c['nombre']}"?'),
@@ -191,11 +195,7 @@ class _CobrosProgramadosScreenState extends State<CobrosProgramadosScreen> {
     final l = _cobros;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Cobros del banco', style: TextStyle(fontWeight: FontWeight.w700)),
         bottom: _ocupado ? const PreferredSize(preferredSize: Size.fromHeight(2), child: LinearProgressIndicator(minHeight: 2)) : null,
       ),

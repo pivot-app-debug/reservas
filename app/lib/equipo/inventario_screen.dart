@@ -26,7 +26,11 @@ import '../pivots/categorias_screen.dart' show elegirYSubirLogo;
 import '../core/movimiento.dart';
 import '../core/encabezado_seccion.dart' show EncabezadoSeccion, IconoRecuadro;
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Inventario del equipo (Victor, 2026-11-13): listas personalizables
 /// (con tallas, sets de piezas, unidades o insumos), quién tiene qué
@@ -218,7 +222,9 @@ class _InventarioScreenState extends State<InventarioScreen> {
   }
 
   Future<void> _opcionesPrestamo(Prestamo pr) async {
-    final a = await abrirHoja<String>(context, builder: (h) => SafeArea(
+    final a = await abrirHoja<String>(
+      context,
+      builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -267,7 +273,7 @@ class _InventarioScreenState extends State<InventarioScreen> {
   /// Interruptor de la tarjeta: apagar pide confirmación; no se borra nada.
   Future<void> _activar(ListaInventario l, bool activa) async {
     if (!activa) {
-      final ok = await showDialog<bool>(
+      final ok = await mostrarDialogo<bool>(
         context: context,
         builder: (d) => AlertDialog(
           title: Text('¿Ocultar ${l.nombre}?'),
@@ -431,11 +437,7 @@ class _InventarioScreenState extends State<InventarioScreen> {
       extendBodyBehindAppBar: true,
       appBar: widget.embebida
           ? null
-          : AppBar(
-              backgroundColor: Colors.transparent,
-              surfaceTintColor: Colors.transparent,
-              scrolledUnderElevation: 0,
-              flexibleSpace: const Vidrio(child: SizedBox.expand()),
+          : BarraPivot(
               title: const Text('Inventario', style: TextStyle(fontWeight: FontWeight.w700)),
               bottom: PreferredSize(
                 preferredSize: const Size.fromHeight(3),
@@ -654,7 +656,7 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
 
   Future<void> _renombrar() async {
     final c = TextEditingController(text: l.nombre);
-    final n = await showDialog<String>(
+    final n = await mostrarDialogo<String>(
       context: context,
       builder: (d) => AlertDialog(
         scrollable: true,
@@ -685,7 +687,7 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
     if (url != null && mounted) Navigator.of(context).pop(true);
   }
 
-  void _verFoto(String url) => showDialog<void>(
+  void _verFoto(String url) => mostrarDialogo<void>(
     context: context,
     builder: (d) => Dialog(
       clipBehavior: Clip.antiAlias,
@@ -699,7 +701,7 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
   /// Etiqueta de una talla o pieza: número, caja o marca.
   Future<void> _etiqueta(String clave, String titulo) async {
     final c = TextEditingController(text: _etiquetas[clave] ?? l.fila(clave)?.etiqueta ?? '');
-    final t = await showDialog<String>(
+    final t = await mostrarDialogo<String>(
       context: context,
       builder: (d) => AlertDialog(
         scrollable: true,
@@ -724,7 +726,7 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
   }
 
   Future<void> _borrar() async {
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text('¿Borrar "${l.nombre}"?'),
@@ -746,7 +748,7 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
 
   Future<void> _nuevaTalla() async {
     final c = TextEditingController();
-    final t = await showDialog<String>(
+    final t = await mostrarDialogo<String>(
       context: context,
       builder: (d) => AlertDialog(
         scrollable: true,
@@ -773,7 +775,9 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
   /// "Se usó": descuenta del botiquín o de los insumos y avisa si falta.
   Future<void> _seUso(StockFila f) async {
     var n = 1;
-    final ok = await abrirHoja<bool>(context, builder: (h) => StatefulBuilder(
+    final ok = await abrirHoja<bool>(
+      context,
+      builder: (h) => StatefulBuilder(
         builder: (h, set) => SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -895,11 +899,7 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
     final variantes = l.esTallas ? (_stock.keys.toList()..sort((a, b) => (double.tryParse(a) ?? 0).compareTo(double.tryParse(b) ?? 0))) : <String>[];
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text(l.nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
         actions: [
           if (pivot)
@@ -1204,7 +1204,9 @@ class _ReglasPrestamoScreenState extends State<ReglasPrestamoScreen> {
     bool activa = r?.activa ?? true;
     final listas = repo.listas.where((l) => l.seccion == 'equipamiento').toList();
     String iso(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-    final res = await abrirHoja<String>(context, builder: (h) => StatefulBuilder(
+    final res = await abrirHoja<String>(
+      context,
+      builder: (h) => StatefulBuilder(
         builder: (h, set) {
           final p = h.pivot;
           Widget titulo(String t) => Padding(
@@ -1234,7 +1236,7 @@ class _ReglasPrestamoScreenState extends State<ReglasPrestamoScreen> {
                   for (final o in ReglaPrestamo.opciones.entries)
                     Card(
                       margin: const EdgeInsets.only(bottom: 8),
-                      color: presta == o.key ? p.suave : p.tarjeta,
+                      color: presta == o.key ? PivotExpresivo.activo(p) : p.tarjeta,
                       child: ListTile(
                         leading: Icon(o.value.$3, color: presta == o.key ? p.sobreSuave : p.textoSecundario),
                         title: Text(o.value.$1, style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -1291,7 +1293,7 @@ class _ReglasPrestamoScreenState extends State<ReglasPrestamoScreen> {
     if (!mounted || res == null) return;
     try {
       if (res == 'borrar') {
-        final ok = await showDialog<bool>(
+        final ok = await mostrarDialogo<bool>(
           context: context,
           builder: (d) => AlertDialog(
             title: const Text('¿Borrar la regla?'),
@@ -1319,7 +1321,7 @@ class _ReglasPrestamoScreenState extends State<ReglasPrestamoScreen> {
         if (choca.isNotEmpty) {
           final o = choca.first;
           final igual = o.presta == presta;
-          final ok = await showDialog<bool>(
+          final ok = await mostrarDialogo<bool>(
             context: context,
             builder: (d) => AlertDialog(
               title: Text(igual ? 'Ya hay una regla igual' : 'Esta regla choca con otra'),
@@ -1374,11 +1376,7 @@ class _ReglasPrestamoScreenState extends State<ReglasPrestamoScreen> {
       },
       child: Scaffold(
         extendBodyBehindAppBar: true,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          scrolledUnderElevation: 0,
-          flexibleSpace: const Vidrio(child: SizedBox.expand()),
+        appBar: BarraPivot(
           title: const Text('Reglas de préstamo', style: TextStyle(fontWeight: FontWeight.w700)),
         ),
         body: AnimatedSwitcher(
@@ -1585,13 +1583,7 @@ class _MiEquipamientoScreenState extends State<MiEquipamientoScreen> {
     final repo = _repo;
     final nada = repo != null && !repo.prestamos.any((x) => x.mio && x.activo);
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
-        title: const Text('Equipamiento'),
-      ),
+      appBar: BarraPivot(title: const Text('Equipamiento')),
       body: AnimatedSwitcher(
         duration: Movimiento.medio,
         child: repo == null

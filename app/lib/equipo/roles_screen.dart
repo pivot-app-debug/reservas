@@ -4,7 +4,11 @@ import '../core/tema.dart';
 import 'equipo_repo.dart';
 import '../core/vidrio.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Roles del equipo (Victor, 2026-11-12): catálogo de la liga con los del
 /// deporte precargados. Solo Pivots. Renombrar cambia el nombre en todas las
@@ -61,7 +65,7 @@ class _RolesScreenState extends State<RolesScreen> {
 
   Future<void> _borrar(String r) async {
     final n = repo.rolesEnUso[r] ?? 0;
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text('¿Borrar "$r"?'),
@@ -81,11 +85,7 @@ class _RolesScreenState extends State<RolesScreen> {
     final p = context.pivot;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Roles del equipo', style: TextStyle(fontWeight: FontWeight.w700)),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(3),
@@ -181,11 +181,7 @@ class _EditarRolScreenState extends State<EditarRolScreen> {
     final enUso = widget.actual != null ? (widget.repo.rolesEnUso[widget.actual!] ?? 0) : 0;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text(widget.actual == null ? 'Nuevo rol' : 'Renombrar rol', style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: SafeArea(

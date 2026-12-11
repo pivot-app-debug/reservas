@@ -15,6 +15,7 @@ import 'eventos/anticipada_screen.dart';
 
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'core/banner_ayuda.dart';
 import 'core/actualizacion.dart';
 import 'core/api.dart';
 import 'core/tema.dart';
@@ -40,6 +41,7 @@ final _navegador = GlobalKey<NavigatorState>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final sesion = Sesion(Api());
+  TarjetasOcultas.instancia.api = sesion.api;
   // Invitadx +1 de un evento social (?social=<token>): entra sin cuenta, sin
   // la puerta de instalar ni notificaciones (NAVIQUINDE.md, 2026-11-19).
   final invitado = kIsWeb ? (Uri.base.queryParameters['social'] ?? '') : '';

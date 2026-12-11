@@ -3,6 +3,7 @@ import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import 'dart:ui' show ImageFilter;
 
@@ -53,6 +54,11 @@ import '../push/avisos_obligatorios.dart';
 import 'tipos_evento.dart';
 import '../core/movimiento.dart';
 import '../core/grupo_conectado.dart';
+import '../core/dialogo.dart';
+import '../core/tabs_flotantes.dart';
+import '../core/tarjeta_viva.dart';
+import '../core/vidrio.dart' show AltoCabecera;
+import '../tareas/crear_tarea_screen.dart';
 
 /// Timeline de Eventos (maqueta aprobada + pedido 2026-11-06):
 /// - Barra: "Noviembre ⌄" despliega el calendario del mes hacia abajo (como
@@ -137,10 +143,29 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
   late final BandejaRepo _bandeja = BandejaRepo.de(repo.sesion);
   _Vista _vista = _Vista.todo;
   void _alCambiarTareas() {
-    if (mounted) setState(() => _claveFilas = null);
+    if (!mounted) return;
+    // La pestaña Tareas carga al abrirse (en pleno armado): se espera al
+    // cuadro siguiente para no redibujar en medio.
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _claveFilas = null);
+      });
+      return;
+    }
+    setState(() => _claveFilas = null);
   }
 
   bool _buscando = false;
+
+  /// Sección de la barra de arriba (Victor, 2026-12-11): 0 Calendario,
+  /// 1 Novedades, 2 Tareas. Son pestañas: cambian en el lugar.
+  int _seccion = 0;
+  final _visitadas = <int>{0};
+  bool _adelante = true;
+
+  /// Desde un aviso, Novedades abre lo que pidió (pagos, cursos…).
+  PestanaActividad _inicialActividad = PestanaActividad.notificaciones;
+  int _vezActividad = 0;
   String _consulta = '';
   // Varios a la vez (Victor, 2026-11-12); vacío = todos.
   Set<String> _filtroLugar = {};
@@ -167,7 +192,14 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
   Object? _firmaDatos;
   bool _desplazandoProgramado = false;
   void _alPasarMinuto() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+      return;
+    }
+    setState(() {});
   }
 
   List<_Fila> _filas = const [];
@@ -594,34 +626,73 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     // (Victor, 2026-12-10).
     // Estilo expresivo (2026-12-10): el calendario va en una tarjeta redondeada
     // de vidrio, separada de los bordes, como en el mockup.
+    return PanelCalendario(
+      key: _panel,
+      repo: repo,
+      mesInicial: _mesPanel,
+      alCambiarMes: (m) {
+        _mesPanel = m;
+        if (_calAbierto) _tituloMes.value = m;
+      },
+      alElegirDia: _elegirDia,
+      alMesElegido: _mesElegido,
+      alArrastrar: _arrastrar,
+      alSoltar: _soltar,
+      diaSeleccionado: _diaSel,
+    );
+  }
+
+  /// La tarjeta de vidrio del calendario, del alto que toque según cuánto
+  /// está abierto (Victor, 2026-12-11): al cerrarla con el dedo no se corta
+  /// desde arriba, se achica como una pill cada vez menos alta y lo de
+  /// adentro se desvanece, siguiendo al dedo.
+  Widget _tarjetaCalendario(BuildContext context, double v, Widget contenido) {
     final p = context.pivot;
+    final alto = _altoMedido ?? _altoPanelEstimado;
+    final sombra = PivotExpresivo.sombra(p);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(PivotRadios.grande),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: PivotVidrio.desenfoque, sigmaY: PivotVidrio.desenfoque, tileMode: TileMode.mirror),
-          child: DecoratedBox(
-            decoration: BoxDecoration(gradient: PivotExpresivo.tarjetaVidrio(p)),
-            child: PanelCalendario(
-              key: _panel,
-              repo: repo,
-              mesInicial: _mesPanel,
-              alCambiarMes: (m) {
-                _mesPanel = m;
-                if (_calAbierto) _tituloMes.value = m;
-              },
-              alElegirDia: _elegirDia,
-              alMesElegido: _mesElegido,
-              alArrastrar: _arrastrar,
-              alSoltar: _soltar,
-              diaSeleccionado: _diaSel,
+      padding: const EdgeInsets.fromLTRB(12, _margenPanelArriba, 12, 0),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(PivotRadios.grande),
+          boxShadow: [
+            BoxShadow(
+              color: sombra.withValues(alpha: sombra.a * v),
+              blurRadius: 24,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(PivotRadios.grande),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: PivotVidrio.desenfoque, sigmaY: PivotVidrio.desenfoque, tileMode: TileMode.mirror),
+            child: DecoratedBox(
+              decoration: BoxDecoration(gradient: PivotExpresivo.tarjetaVidrio(p)),
+              child: SizedBox(
+                height: (alto * v).clamp(0.0, alto),
+                width: double.infinity,
+                child: OverflowBox(
+                  alignment: Alignment.topCenter,
+                  minHeight: 0,
+                  maxHeight: double.infinity,
+                  child: Opacity(
+                    opacity: const Interval(0.3, 1, curve: Curves.easeOut).transform(v.clamp(0.0, 1.0)),
+                    child: Transform.scale(scaleY: 0.9 + 0.1 * v, alignment: Alignment.topCenter, child: contenido),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
       ),
     );
   }
+
+  static const _margenPanelArriba = 4.0;
+
+  /// Aire entre el calendario y la primera tarjeta de abajo.
+  static const _aireBajoPanel = 14.0;
 
   /// Alto real del panel: se mide después de dibujarlo (no se puede leer en
   /// medio de un build); hasta entonces se usa uno estimado.
@@ -633,7 +704,9 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     });
   }
 
-  double get _altoPanel => _altoMedido ?? _altoPanelEstimado;
+  /// Cuánto baja el timeline con el calendario abierto: la tarjeta, su margen
+  /// y el aire de abajo (antes no contaba el margen y lo tapaba).
+  double get _altoPanel => (_altoMedido ?? _altoPanelEstimado) + _margenPanelArriba + _aireBajoPanel;
 
   /// Arrastre vertical (sobre el panel o sobre el nombre del mes): el
   /// calendario sigue al dedo, como en Google Calendar.
@@ -765,17 +838,26 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
         return PopScope(
           // Atrás (botón o gesto) primero cierra el buscador o el calendario;
           // recién sin nada abierto sale de la app.
-          canPop: !_buscando && !_calMontado,
+          canPop: !_buscando && !_calMontado && _seccion == 0,
           onPopInvokedWithResult: (hecho, _) {
             if (hecho) return;
-            if (_buscando) {
+            if (_seccion != 0) {
+              _irASeccion(0);
+            } else if (_buscando) {
               _cerrarBusqueda();
             } else {
               _cerrarCalendario();
             }
           },
           child: Scaffold(
-            floatingActionButton: _acciones.isEmpty || _buscando
+            floatingActionButton: _seccion == 2
+                ? FloatingActionButton.extended(
+                    // Crear tarea con botón flotante (Victor, notas del doc).
+                    onPressed: () => CrearTareaScreen.abrir(context, repo: _tareas, modo: _tareas.esAdmin ? ModoTarea.crear : ModoTarea.proponer),
+                    icon: const Icon(Symbols.add_task_rounded),
+                    label: Text(_tareas.esAdmin ? 'Crear tarea' : 'Proponer tarea'),
+                  )
+                : _seccion != 0 || _acciones.isEmpty || _buscando
                 ? null
                 // Con una sola opción, el botón dice cuál es (Victor, 2026-11-17).
                 : _acciones.length == 1
@@ -817,12 +899,21 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                               duration: Movimiento.medio,
                               curve: Movimiento.curva,
                               alignment: Alignment.topCenter,
-                              child: _buscando ? const SizedBox(width: double.infinity) : _cabeceraTareas(context),
+                              child: _buscando || _seccion != 0 ? const SizedBox(width: double.infinity) : _cabeceraTareas(context),
                             ),
                           ],
                         ),
                       ),
                     ),
+                  ),
+                );
+                final secciones = AltoCabecera(
+                  alto: _altoCabecera,
+                  child: Stack(
+                    children: [
+                      if (_visitadas.contains(1)) Positioned.fill(child: _capa(1, _novedades())),
+                      if (_visitadas.contains(2)) Positioned.fill(child: _capa(2, TareasScreen(repo: _tareas, embebida: true))),
+                    ],
                   ),
                 );
                 return Stack(
@@ -833,69 +924,57 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                     // hacia abajo con transformaciones (solo se repinta, no se
                     // vuelve a medir cada fila en cada cuadro).
                     Positioned.fill(
-                      child: ClipRect(
-                        child: AnimatedBuilder(
-                          // El panel se arma una sola vez por build: en cada cuadro
-                          // solo cambian las transformaciones (instancia idéntica =
-                          // Flutter no lo reconstruye).
-                          animation: _calCtrl,
-                          builder: (context, hijo) {
-                            final alto = _altoPanel;
-                            final v = _calCtrl.value;
-                            return Stack(
-                              children: [
-                                Positioned.fill(
-                                  child: Transform.translate(
-                                    offset: Offset(0, alto * v),
-                                    // Con el calendario abierto, lo que estaba detrás de la
-                                    // barra no asoma debajo del calendario.
-                                    child: ClipRect(clipper: _RecorteArriba(v > 0 ? _altoCabecera : 0), child: hijo),
+                      child: _capa(
+                        0,
+                        ClipRect(
+                          child: AnimatedBuilder(
+                            // El panel se arma una sola vez por build: en cada cuadro
+                            // solo cambian las transformaciones (instancia idéntica =
+                            // Flutter no lo reconstruye).
+                            animation: _calCtrl,
+                            builder: (context, hijo) {
+                              final alto = _altoPanel;
+                              final v = _calCtrl.value;
+                              return Stack(
+                                children: [
+                                  Positioned.fill(
+                                    child: Transform.translate(
+                                      offset: Offset(0, alto * v),
+                                      // Con el calendario abierto, lo que estaba detrás de la
+                                      // barra no asoma debajo del calendario.
+                                      child: ClipRect(clipper: _RecorteArriba(v > 0 ? _altoCabecera : 0), child: hijo),
+                                    ),
                                   ),
-                                ),
-                                if (panel != null)
-                                  Positioned(
-                                    left: 0,
-                                    right: 0,
-                                    top: _altoCabecera,
-                                    bottom: 0,
-                                    child: ClipRect(
-                                      child: Align(
-                                        alignment: Alignment.topCenter,
-                                        child: Transform.translate(
-                                          offset: Offset(0, -alto * (1 - v)),
-                                          // Sin fundido (como Google Calendar): solo se desliza bajo la barra.
-                                          child: panel,
-                                        ),
-                                      ),
+                                  if (panel != null) Positioned(left: 0, right: 0, top: _altoCabecera, child: _tarjetaCalendario(context, v, panel)),
+                                ],
+                              );
+                            },
+                            // Con el calendario abierto, arrastrar el timeline mueve
+                            // todo junto (acordeón) en vez de desplazarlo por dentro.
+                            // Una capa transparente encima del timeline se queda con los
+                            // arrastres verticales (gana antes que la lista) y deja
+                            // pasar los toques a las tarjetas. Así la lista nunca
+                            // cambia de física (bug real 1.0.15: al cambiarla, después
+                            // no se podía volver hacia arriba y saltaba el "tirar para
+                            // actualizar").
+                            child: Stack(
+                              children: [
+                                RepaintBoundary(child: _cuerpo(context)),
+                                if (_calMontado)
+                                  Positioned.fill(
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.translucent,
+                                      onVerticalDragUpdate: (d) => _arrastrar(d.delta.dy),
+                                      onVerticalDragEnd: (d) => _soltar(d.primaryVelocity ?? 0),
                                     ),
                                   ),
                               ],
-                            );
-                          },
-                          // Con el calendario abierto, arrastrar el timeline mueve
-                          // todo junto (acordeón) en vez de desplazarlo por dentro.
-                          // Una capa transparente encima del timeline se queda con los
-                          // arrastres verticales (gana antes que la lista) y deja
-                          // pasar los toques a las tarjetas. Así la lista nunca
-                          // cambia de física (bug real 1.0.15: al cambiarla, después
-                          // no se podía volver hacia arriba y saltaba el "tirar para
-                          // actualizar").
-                          child: Stack(
-                            children: [
-                              RepaintBoundary(child: _cuerpo(context)),
-                              if (_calMontado)
-                                Positioned.fill(
-                                  child: GestureDetector(
-                                    behavior: HitTestBehavior.translucent,
-                                    onVerticalDragUpdate: (d) => _arrastrar(d.delta.dy),
-                                    onVerticalDragEnd: (d) => _soltar(d.primaryVelocity ?? 0),
-                                  ),
-                                ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
                     ),
+                    Positioned.fill(child: secciones),
                     Positioned(left: 0, right: 0, top: 0, child: cabecera),
                   ],
                 );
@@ -909,64 +988,21 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
 
   Widget _barraNormal(BuildContext context) {
     final p = context.pivot;
-    final t = Theme.of(context).textTheme;
-
     return Padding(
       key: const ValueKey('normal'),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          GestureDetector(
-            onVerticalDragUpdate: (d) => _arrastrar(d.delta.dy),
-            onVerticalDragEnd: (d) => _soltar(d.primaryVelocity ?? 0),
-            child: PillFlotante(
-              child: TextButton(
-                key: _kMes,
-                style: TextButton.styleFrom(
-                  foregroundColor: p.texto,
-                  minimumSize: const Size(0, 48),
-                  padding: const EdgeInsets.fromLTRB(20, 0, 14, 0),
-                  shape: const StadiumBorder(),
-                ),
-                onPressed: _alternarCalendario,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ValueListenableBuilder<DateTime>(
-                      valueListenable: _tituloMes,
-                      builder: (context, mesTitulo, _) => AnimatedSwitcher(
-                        duration: Movimiento.medio,
-                        transitionBuilder: (c, a) => FadeTransition(
-                          opacity: a,
-                          child: SlideTransition(
-                            position: Tween(begin: const Offset(0, 0.25), end: Offset.zero).animate(a),
-                            child: c,
-                          ),
-                        ),
-                        layoutBuilder: (actual, previos) => Stack(alignment: Alignment.centerLeft, children: [...previos, ?actual]),
-                        child: Text(
-                          mesTitulo.year == Fechas.hoy().year ? Fechas.mesNombre(mesTitulo) : Fechas.mesAnio(mesTitulo),
-                          key: ValueKey('${mesTitulo.year}-${mesTitulo.month}'),
-                          style: t.titleMedium?.copyWith(fontSize: 16.5, fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    // La flecha gira siguiendo al calendario (también con el dedo).
-                    RotationTransition(turns: Tween(begin: 0.0, end: 0.5).animate(_calCtrl), child: const Icon(Symbols.keyboard_arrow_down_rounded)),
-                  ],
-                ),
-              ),
-            ),
+          // Con un mes largo («Septiembre 2027») se achica en vez de cortarse.
+          Flexible(
+            child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _tabsSecciones(context)),
           ),
-          const Spacer(),
-          // Barra (Victor, 2026-11-20): la casita (Avisos, Tareas, Cursos y
-          // Fiestas), Filtros y Buscar. Punto rojo con novedades; a los Pivots,
-          // el número de pendientes.
+          const SizedBox(width: 8),
+          // El punto sigue hasta la barra de abajo (Victor, 2026-11-22).
+          // También si hay una ruleta del amigo secreto por girar (Victor, 2026-12-05).
           Builder(
             builder: (context) {
-              // El punto sigue hasta la barra de abajo (Victor, 2026-11-22).
-              // También si hay una ruleta del amigo secreto por girar (Victor, 2026-12-05).
               final hay = (_bandeja.esPivot && _bandeja.total > 0) || _cursos.nuevos || _tareas.disponibles.isNotEmpty || RuletasPendientes.hayAlgo;
               if (Navegacion.puntoCalendario.value != hay) {
                 WidgetsBinding.instance.addPostFrameCallback((_) => Navegacion.puntoCalendario.value = hay);
@@ -974,62 +1010,54 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
               return const SizedBox.shrink();
             },
           ),
-          PillFlotante(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  key: _kBandeja,
-                  tooltip: _bandeja.hayNovedades ? 'Novedades (hay algo nuevo)' : 'Novedades',
-                  icon: Badge(
-                    isLabelVisible: (_bandeja.esPivot && _bandeja.total > 0) || _bandeja.hayNovedades || _cursos.nuevos || RuletasPendientes.hayAlgo,
-                    smallSize: 9,
-                    backgroundColor: p.marca,
-                    label: _bandeja.esPivot && _bandeja.total > 0 ? Text('${_bandeja.total}') : null,
-                    // Bandeja en vez de la casita (Victor, 2026-11-22).
-                    child: const Icon(Symbols.inbox, weight: 600),
-                  ),
-                  onPressed: () => _abrirActividad(),
-                ),
-                // Tareas después de la bandeja, con cuántas hay para tomar (Victor, 2026-11-27).
-                IconButton(
-                  key: _kTareas,
-                  tooltip: _tareas.disponibles.isEmpty ? 'Tareas' : 'Tareas (${_tareas.disponibles.length} para tomar)',
-                  icon: Badge(
-                    isLabelVisible: _tareas.disponibles.isNotEmpty,
-                    backgroundColor: p.marca,
-                    label: Text('${_tareas.disponibles.length}'),
-                    child: const Icon(Symbols.checklist, weight: 600),
-                  ),
-                  onPressed: _abrirTablero,
-                ),
-                IconButton(
-                  key: _kFiltros,
-                  tooltip: _cantidadFiltros > 0 ? 'Filtros (${_cantidadFiltros == 1 ? '1 activo' : '$_cantidadFiltros activos'})' : 'Filtros',
-                  icon: Badge(
-                    isLabelVisible: _cantidadFiltros > 0,
-                    backgroundColor: p.marca,
-                    label: Text('$_cantidadFiltros'),
-                    child: const Icon(Symbols.tune_rounded),
-                  ),
-                  onPressed: () {
-                    _cerrarCalendario();
-                    _abrirFiltros();
-                  },
-                ),
-                IconButton(
-                  key: _kBuscar,
-                  tooltip: _consulta.trim().isEmpty ? 'Buscar' : 'Buscar ("${_consulta.trim()}")',
-                  icon: Badge(isLabelVisible: _consulta.trim().isNotEmpty, smallSize: 9, backgroundColor: p.marca, child: const Icon(Symbols.search_rounded)),
-                  onPressed: () {
-                    _cerrarCalendario();
-                    setState(() => _buscando = true);
-                    WidgetsBinding.instance.addPostFrameCallback((_) => _focoBusqueda.requestFocus());
-                  },
-                ),
-              ],
+          // Filtros y Buscar son del Calendario: en Novedades y Tareas se van
+          // (Tareas tiene los suyos en la lista).
+          AnimatedSwitcher(
+            duration: Movimiento.medio,
+            transitionBuilder: (c, a) => FadeTransition(
+              opacity: a,
+              child: ScaleTransition(scale: Tween(begin: 0.85, end: 1.0).animate(a), child: c),
             ),
+            child: _seccion != 0
+                ? const SizedBox(key: ValueKey('sin'), height: PillFlotante.altoBase)
+                : PillFlotante(
+                    key: const ValueKey('con'),
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconoFlotante(
+                          key: _kFiltros,
+                          tooltip: _cantidadFiltros > 0 ? 'Filtros (${_cantidadFiltros == 1 ? '1 activo' : '$_cantidadFiltros activos'})' : 'Filtros',
+                          icono: Badge(
+                            isLabelVisible: _cantidadFiltros > 0,
+                            backgroundColor: p.marca,
+                            label: Text('$_cantidadFiltros'),
+                            child: const Icon(Symbols.tune_rounded),
+                          ),
+                          alTocar: () {
+                            _cerrarCalendario();
+                            _abrirFiltros();
+                          },
+                        ),
+                        IconoFlotante(
+                          key: _kBuscar,
+                          tooltip: _consulta.trim().isEmpty ? 'Buscar' : 'Buscar ("${_consulta.trim()}")',
+                          icono: Badge(
+                            isLabelVisible: _consulta.trim().isNotEmpty,
+                            smallSize: 9,
+                            backgroundColor: p.marca,
+                            child: const Icon(Symbols.search_rounded),
+                          ),
+                          alTocar: () {
+                            _cerrarCalendario();
+                            setState(() => _buscando = true);
+                            WidgetsBinding.instance.addPostFrameCallback((_) => _focoBusqueda.requestFocus());
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
           ),
         ],
       ),
@@ -1049,13 +1077,14 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     final p = context.pivot;
     return Padding(
       key: const ValueKey('busqueda'),
-      padding: const EdgeInsets.fromLTRB(4, 8, 8, 4),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              IconButton(tooltip: 'Cerrar búsqueda', icon: const Icon(Symbols.arrow_back_rounded), onPressed: _cerrarBusqueda),
+              BotonAtrasFlotante(alTocar: _cerrarBusqueda),
+              const SizedBox(width: 8),
               Expanded(
                 child: CampoBusquedaBarra(
                   controller: _textoBusqueda,
@@ -1393,34 +1422,144 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
 
   void _abrirTarea(Tarea t, {MiTarea? mia}) => SubAjustes.abrir(context, TareaScreen(repo: _tareas, tarea: t, mia: mia));
 
-  void _abrirTablero() {
+  void _abrirTablero() => _irASeccion(2);
+
+  /// Cambia de pestaña (Calendario, Novedades o Tareas) en el lugar.
+  void _irASeccion(int i) {
+    if (i == _seccion) return;
     _cerrarCalendario();
-    SubAjustes.abrir<void>(context, TareasScreen(repo: _tareas));
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _adelante = i > _seccion;
+      _seccion = i;
+      _visitadas.add(i);
+      if (_buscando && i != 0) _buscando = false;
+    });
+    if (i == 1) unawaited(_cargarCursos());
   }
 
-  /// La campana abre Actividad: notificaciones, tareas, clases y fiestas.
+  /// La bandeja abre Novedades: notificaciones, tareas, clases y fiestas.
   Future<void> _abrirActividad([PestanaActividad inicial = PestanaActividad.notificaciones]) async {
-    _cerrarCalendario();
-    await SubAjustes.abrir(
-      context,
-      ActividadScreen(
-        eventos: repo,
-        bandeja: _bandeja,
-        tareas: _tareas,
-        verClases: _esAdmin || repo.sesion.esCoach || _cursos.hay,
-        // Pagos solo si paga cuota o tiene pagos con el equipo (Victor, 2026-11-20).
-        verPagos: PagosScreen.tieneAlgo(repo.cuota),
-        cursosNuevos: _cursos.nuevos,
-        inicial: inicial,
-        alCrearSocial: _alCrearSocial,
-        alCrearEvento: _alCrearEvento,
-        alVerCursos: () {
-          unawaited(marcarCursosVistos(_cursos.ids));
-          setState(() => _cursos = EstadoCursos(_cursos.ids, false));
-        },
+    if (inicial == PestanaActividad.tareas) return _irASeccion(2);
+    if (inicial != PestanaActividad.notificaciones) {
+      setState(() {
+        _inicialActividad = inicial;
+        _vezActividad++;
+      });
+    }
+    _irASeccion(1);
+  }
+
+  Widget _novedades() => KeyedSubtree(
+    key: ValueKey('novedades-$_vezActividad'),
+    child: ActividadScreen(
+      embebida: true,
+      eventos: repo,
+      bandeja: _bandeja,
+      tareas: _tareas,
+      verClases: _esAdmin || repo.sesion.esCoach || _cursos.hay,
+      // Pagos solo si paga cuota o tiene pagos con el equipo (Victor, 2026-11-20).
+      verPagos: PagosScreen.tieneAlgo(repo.cuota),
+      cursosNuevos: _cursos.nuevos,
+      inicial: _inicialActividad,
+      alCrearSocial: _alCrearSocial,
+      alCrearEvento: _alCrearEvento,
+      alVerTareas: () => _irASeccion(2),
+      alVerCursos: () {
+        unawaited(marcarCursosVistos(_cursos.ids));
+        setState(() => _cursos = EstadoCursos(_cursos.ids, false));
+      },
+    ),
+  );
+
+  /// Una capa de sección: la elegida entra con fundido y un leve
+  /// deslizamiento después de que la otra se fue (sin dos a la vez).
+  Widget _capa(int i, Widget hijo) {
+    final activa = _seccion == i;
+    return IgnorePointer(
+      ignoring: !activa,
+      child: AnimatedOpacity(
+        opacity: activa ? 1 : 0,
+        duration: Movimiento.largo,
+        curve: activa ? const Interval(0.35, 1, curve: Curves.easeOut) : const Interval(0, 0.35, curve: Curves.easeIn),
+        child: AnimatedSlide(
+          offset: activa ? Offset.zero : Offset(_adelante == (i < _seccion) ? -0.04 : 0.04, 0),
+          duration: Movimiento.largo,
+          curve: Movimiento.curva,
+          // Las animaciones de la sección oculta quedan quietas.
+          child: TickerMode(enabled: activa, child: hijo),
+        ),
       ),
     );
-    if (mounted) unawaited(_cargarCursos());
+  }
+
+  /// Pestañas Calendario, Novedades y Tareas (como la barra de abajo). En la
+  /// del Calendario se lee el mes; tocarla abre el calendario del mes.
+  Widget _tabsSecciones(BuildContext context) {
+    final p = context.pivot;
+    final t = Theme.of(context).textTheme;
+    final mes = ValueListenableBuilder<DateTime>(
+      valueListenable: _tituloMes,
+      builder: (context, mesTitulo, _) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedSwitcher(
+            duration: Movimiento.medio,
+            transitionBuilder: (c, a) => FadeTransition(
+              opacity: a,
+              child: SlideTransition(
+                position: Tween(begin: const Offset(0, 0.25), end: Offset.zero).animate(a),
+                child: c,
+              ),
+            ),
+            layoutBuilder: (actual, previos) => Stack(alignment: Alignment.centerLeft, children: [...previos, ?actual]),
+            child: Text(
+              mesTitulo.year == Fechas.hoy().year ? Fechas.mesNombre(mesTitulo) : Fechas.mesAnio(mesTitulo),
+              key: ValueKey('${mesTitulo.year}-${mesTitulo.month}'),
+              style: t.titleMedium?.copyWith(fontSize: 14.5, fontWeight: FontWeight.w700, color: PivotExpresivo.sobreActivo(p)),
+            ),
+          ),
+          const SizedBox(width: 2),
+          // La flecha gira siguiendo al calendario (también con el dedo).
+          RotationTransition(
+            turns: Tween(begin: 0.0, end: 0.5).animate(_calCtrl),
+            child: Icon(Symbols.keyboard_arrow_down_rounded, size: 20, color: PivotExpresivo.sobreActivo(p)),
+          ),
+        ],
+      ),
+    );
+    final hayNovedades = (_bandeja.esPivot && _bandeja.total > 0) || _bandeja.hayNovedades || _cursos.nuevos || RuletasPendientes.hayAlgo;
+    return GestureDetector(
+      onVerticalDragUpdate: _seccion == 0 ? (d) => _arrastrar(d.delta.dy) : null,
+      onVerticalDragEnd: _seccion == 0 ? (d) => _soltar(d.primaryVelocity ?? 0) : null,
+      child: TabsFlotantes(
+        indice: _seccion,
+        alElegir: _irASeccion,
+        alTocarElegida: _seccion == 0 ? _alternarCalendario : null,
+        tabs: [
+          TabFlotante(clave: _kMes, icono: Symbols.calendar_month_rounded, texto: 'Calendario', etiqueta: mes),
+          TabFlotante(
+            clave: _kBandeja,
+            icono: Symbols.inbox,
+            texto: 'Novedades',
+            insignia: (ic) => Badge(
+              isLabelVisible: hayNovedades,
+              smallSize: 9,
+              backgroundColor: p.marca,
+              label: _bandeja.esPivot && _bandeja.total > 0 ? Text('${_bandeja.total}') : null,
+              child: ic,
+            ),
+          ),
+          TabFlotante(
+            clave: _kTareas,
+            icono: Symbols.checklist,
+            texto: 'Tareas',
+            insignia: (ic) =>
+                Badge(isLabelVisible: _tareas.disponibles.isNotEmpty, backgroundColor: p.marca, label: Text('${_tareas.disponibles.length}'), child: ic),
+          ),
+        ],
+      ),
+    );
   }
 
   /// Bajo la barra: las tareas atrasadas (fijas, en rojo) y el acceso a las
@@ -1541,16 +1680,17 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
       // crean en la casita. Se muestra de nuevo a todxs una vez.
       // v4 (Victor, 2026-11-26): barra nueva con Entrenamiento y Liga; los
       // pasos dependen de las funciones activas de la liga y tus accesos.
-      preferencia: 'tour.calendario.v4',
+      // v5 (Victor, 2026-12-11): Calendario, Novedades y Tareas son pestañas.
+      preferencia: 'tour.calendario.v5',
       pasos: [
         PasoTour(
           clave: _kBandeja,
           titulo: 'Novedades',
           texto: crea
-              ? 'Aquí ves lo que viene (eventos, cumpleaños y fiestas), tus tareas, los cursos nuevos y tus notificaciones, y entras a tus Pagos. Aquí también creas eventos. Si tiene un punto rojo, hay novedades.'
-              : 'Aquí ves lo que viene (eventos, cumpleaños y fiestas), tus tareas, los cursos nuevos y tus notificaciones, y entras a tus Pagos. Si tiene un punto rojo, hay novedades.',
+              ? 'Una pestaña con lo que viene (eventos, cumpleaños y fiestas), tus tareas, los cursos nuevos y tus notificaciones, y entras a tus Pagos. Aquí también creas eventos. Si tiene un punto rojo, hay novedades.'
+              : 'Una pestaña con lo que viene (eventos, cumpleaños y fiestas), tus tareas, los cursos nuevos y tus notificaciones, y entras a tus Pagos. Si tiene un punto rojo, hay novedades.',
         ),
-        PasoTour(clave: _kTareas, titulo: 'Tareas', texto: 'Las tareas de la liga. El número dice cuántas hay para tomar.'),
+        PasoTour(clave: _kTareas, titulo: 'Tareas', texto: 'La pestaña de las tareas de la liga. El número dice cuántas hay para tomar.'),
         PasoTour(
           clave: _kFiltros,
           titulo: 'Filtra',
@@ -1559,7 +1699,11 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
         PasoTour(clave: _kBuscar, titulo: 'Busca', texto: 'Encuentra eventos, tareas, cumpleaños o lugares escribiendo una palabra.'),
         if (_acciones.isNotEmpty)
           PasoTour(clave: _kMas, titulo: 'Reserva o paga', texto: 'Toca aquí para $lista. Tus pagos y recibos están en Novedades, en Pagos.'),
-        PasoTour(clave: _kMes, titulo: 'Navega por mes', texto: 'Toca el mes o desliza hacia abajo para abrir el calendario y saltar a cualquier fecha.'),
+        PasoTour(
+          clave: _kMes,
+          titulo: 'Navega por mes',
+          texto: 'En la pestaña Calendario, toca el mes o desliza hacia abajo para abrir el calendario y saltar a cualquier fecha.',
+        ),
         PasoTour(clave: _kTarjeta, titulo: 'Detalle del evento', texto: 'Toca un evento para ver quiénes van, responder si vas y ver cómo llegar.'),
         PasoTour(
           clave: ClavesTour.navegacion,
@@ -1647,7 +1791,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
       barrierLabel: 'Cerrar',
       barrierColor: context.pivot.velo,
       transitionDuration: Movimiento.largo,
-      pageBuilder: (c, _, _) => _MenuAcciones(acciones: acciones),
+      pageBuilder: (c, _, _) => DialogoVidrio(child: _MenuAcciones(acciones: acciones)),
       transitionBuilder: (c, a, _, hijo) => FadeTransition(
         opacity: CurvedAnimation(parent: a, curve: Curves.easeOut),
         child: hijo,
@@ -1861,7 +2005,7 @@ class _TarjetaEvento extends StatelessWidget {
     // Fiesta por venir o en curso: tan llamativa como el offseason.
     final fuerte = festiva && !pasado;
     final (degFestivo, sobreF, sobreFSec, bordeF) = PivotPaleta.festivo(ev.socialIcono ?? '');
-    final tarjeta = Material(
+    final material = Material(
       color: apagado ? p.apagadoFondo : (festiva ? Colors.transparent : (pasado ? p.recuerdoFondo : p.tarjeta)),
       borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
       clipBehavior: festiva ? Clip.antiAlias : Clip.none,
@@ -2051,6 +2195,9 @@ class _TarjetaEvento extends StatelessWidget {
         ),
       ),
     );
+    // Reflejo vivo al hacer scroll (Victor, 2026-12-11), menos en fiestas y
+    // eventos apagados, que tienen su propio fondo.
+    final tarjeta = festiva || apagado ? material : TarjetaViva(radio: BorderRadius.circular(PivotRadios.tarjeta), child: material);
     // RepaintBoundary: el latido se repinta solo, sin arrastrar al resto de la lista.
     return ev.enCurso ? RepaintBoundary(child: _BrilloEnCurso(child: tarjeta)) : tarjeta;
   }
@@ -2171,7 +2318,7 @@ class _TarjetaDescanso extends StatelessWidget {
       );
       return;
     }
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('¿Eliminar la temporada?'),

@@ -24,6 +24,9 @@ import 'tareas_widgets.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
+
 export 'tareas_widgets.dart' show HeroOpcional, PillPuntos, PilaAvatares, IconosAreas;
 
 /// Pestaña Tareas (nativa, 2026-11-08). Mismo lenguaje que Ajustes: grupos
@@ -84,8 +87,13 @@ class _TareasScreenState extends State<TareasScreen> {
   @override
   void initState() {
     super.initState();
-    repo.cargar(forzar: repo.cargado);
-    EquipoRepo.de(repo.sesion).cargar(); // clases del mes para la meta
+    // Después del primer cuadro: la carga avisa a otras pantallas que miran
+    // el mismo repo (el Calendario), y no pueden redibujarse en pleno armado.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      repo.cargar(forzar: repo.cargado);
+      EquipoRepo.de(repo.sesion).cargar(); // clases del mes para la meta
+    });
     _cargarExtras();
     _scroll.addListener(_alScrollear);
   }
@@ -189,8 +197,15 @@ class _TareasScreenState extends State<TareasScreen> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: widget.embebida ? null : _barra(context),
-      // Sin botón flotante: «Crear tarea» vive al final del selector
-      // (Victor, 2026-12-09: mismo patrón que Liga).
+      // Botón flotante para crear (Victor, notas del doc). Dentro del
+      // Calendario lo pone la pantalla del Calendario.
+      floatingActionButton: widget.embebida
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: _nueva,
+              icon: const Icon(Symbols.add_task_rounded),
+              label: Text(repo.esAdmin ? 'Crear tarea' : 'Proponer tarea'),
+            ),
       body: ListenableBuilder(
         listenable: repo,
         builder: (context, _) {
@@ -214,11 +229,7 @@ class _TareasScreenState extends State<TareasScreen> {
   /// el buscador y los filtros. La lupa abre el campo, como en el Calendario.
   PreferredSizeWidget _barra(BuildContext context) {
     final p = context.pivot;
-    return AppBar(
-      backgroundColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      scrolledUnderElevation: 0,
-      flexibleSpace: const Vidrio(child: SizedBox.expand()),
+    return BarraPivot(
       leading: _buscando ? IconButton(tooltip: 'Cerrar búsqueda', icon: const Icon(Symbols.arrow_back_rounded), onPressed: _cerrarBusqueda) : null,
       titleSpacing: _buscando ? 0 : null,
       title: _buscando ? _campoBusqueda(context) : null,
@@ -317,7 +328,8 @@ class _TareasScreenState extends State<TareasScreen> {
       controller: _scroll,
       // Sin botón flotante, abajo solo queda el aire de la barra (Victor,
       // 2026-12-09: antes eran 96 px para el FAB).
-      padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 16 + MediaQuery.paddingOf(context).bottom),
+      // Aire abajo para el botón flotante.
+      padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
       children: [
         Padding(
           padding: const EdgeInsets.only(top: 2, bottom: 8),
@@ -372,7 +384,7 @@ class _TareasScreenState extends State<TareasScreen> {
     ],
   );
 
-  // â”€â”€â”€ Contadores y filtros (Victor, 2026-12-09) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─── Contadores y filtros (Victor, 2026-12-09) ──────────────────────────
 
   /// Primer día de hace 3 meses (Victor, 2026-12-09): Baúl y Archivadas se
   /// cuentan y se muestran solo con lo de ese período.
@@ -639,7 +651,7 @@ class _TareasScreenState extends State<TareasScreen> {
   /// Mes y año: el mismo selector de la tesorería (Victor, 2026-12-05).
   Future<void> _elegirMes() async {
     var anio = _mes?.year ?? Fechas.hoy().year;
-    final elegido = await showDialog<DateTime>(
+    final elegido = await mostrarDialogo<DateTime>(
       context: context,
       builder: (d) => StatefulBuilder(
         builder: (d, set) => AlertDialog(
@@ -724,7 +736,7 @@ class _TareasScreenState extends State<TareasScreen> {
     });
   }
 
-  // â”€â”€â”€ Cada vista: una lista de tarjetas iguales (Victor, 2026-12-09) â”€â”€â”€â”€â”€
+  // ─── Cada vista: una lista de tarjetas iguales (Victor, 2026-12-09) ─────
 
   String _detalleTarea(Tarea t) {
     if (t.enBaul) return 'Venció · se puede rescatar';
@@ -1016,7 +1028,7 @@ class _TareasScreenState extends State<TareasScreen> {
     accion: (_textoQuitar, _limpiarTodo),
   );
 
-  // â”€â”€â”€ Recurrentes: las mismas opciones que su carrusel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─── Recurrentes: las mismas opciones que su carrusel ──────────────────
   // La vista Recurrentes ahora es una lista de tarjetas (Victor,
   // 2026-12-09). Las opciones se repiten aquí porque su carrusel vive en
   // recurrentes_screen.dart, que no se toca en este rediseño.
@@ -1061,7 +1073,7 @@ class _TareasScreenState extends State<TareasScreen> {
     if (v == 'editar') return _editarRecurrente(r);
     if (v == 'fijas') return _fijasRecurrente(r);
     if (v == 'terminada') {
-      final ok = await showDialog<bool>(
+      final ok = await mostrarDialogo<bool>(
         context: context,
         builder: (c) => AlertDialog(
           title: const Text('¿Terminar la recurrente?'),
@@ -1170,7 +1182,7 @@ class _TareasScreenState extends State<TareasScreen> {
     await _hacerRecurrente(() => repo.fijarPersonas(r, elegidas.toList()), elegidas.isEmpty ? 'Ya no hay personas fijas' : 'Personas fijas guardadas');
   }
 
-  // â”€â”€â”€ Selector «Estás viendo» â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─── Selector «Estás viendo» ───────────────────────────────────────────
 
   /// La tarjeta «Estás viendo» con la lista de vistas y «Crear tarea» al
   /// final (Victor, 2026-12-09: reemplaza las pestañas y el FAB).
@@ -1233,11 +1245,9 @@ class _TareasScreenState extends State<TareasScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // «Crear tarea» volvió a ser botón flotante (Victor, notas
+                  // del doc, 2026-12-10; como Crear un equipo en Liga).
                   for (final o in opciones) _opcionVista(o, elegido: o.clave == vista),
-                  // «Crear tarea» al final del selector, como «Crear nuevo
-                  // equipo» en Liga (Victor, 2026-12-09: antes era un FAB).
-                  // Quien no es Pivot propone, igual que antes.
-                  BotonCrear(texto: repo.esAdmin ? 'Crear tarea' : 'Proponer tarea', alTocar: _nuevaDesdeSelector),
                 ],
               ),
             ),
@@ -1336,12 +1346,6 @@ class _TareasScreenState extends State<TareasScreen> {
       _selectorFijo = false;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _alScrollear());
-  }
-
-  /// «Crear tarea» desde el selector (Victor, 2026-12-09: reemplaza al FAB).
-  Future<void> _nuevaDesdeSelector() async {
-    setState(() => _selectorAbierto = false);
-    await _nueva();
   }
 
   /// Muestra el selector chico cuando la tarjeta «Estás viendo» termina de

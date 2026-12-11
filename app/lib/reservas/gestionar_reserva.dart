@@ -12,14 +12,20 @@ import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// "Cancelar o reagendar" una reserva (web: `abrirGestionar()` y su hoja
 /// `#sheet-gestionar`): primero las dos opciones; cancelar pide
 /// confirmación con los mismos avisos que la web; cambiar de fecha abre la
 /// lista de fechas o meses disponibles.
 Future<void> gestionarReserva(BuildContext context, EventosRepo repo, ReservaActiva r) async {
-  final accion = await abrirHoja<String>(context, builder: (_) => _HojaGestionar(reserva: r, repo: repo),
+  final accion = await abrirHoja<String>(
+    context,
+    builder: (_) => _HojaGestionar(reserva: r, repo: repo),
   );
   if (accion == 'reagendar' && context.mounted) {
     await Navigator.of(context).push(
@@ -68,7 +74,9 @@ class _HojaGestionarState extends State<_HojaGestionar> {
     final m = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);
     final usa = Map<String, String>.of(widget.reserva.equipo);
-    final ok = await abrirHoja<bool>(context, builder: (h) => StatefulBuilder(
+    final ok = await abrirHoja<bool>(
+      context,
+      builder: (h) => StatefulBuilder(
         builder: (h, set) => SafeArea(
           child: ListView(
             shrinkWrap: true,
@@ -389,7 +397,7 @@ class _ReagendarScreenState extends State<ReagendarScreen> {
   }
 
   Future<void> _confirmar() async {
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(_res.mensual ? '¿Cambiar de mes?' : '¿Cambiar de fecha?'),
@@ -490,13 +498,7 @@ class _ReagendarScreenState extends State<ReagendarScreen> {
     }
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
-        title: Text(_res.mensual ? 'Cambiar de mes' : 'Cambiar de fecha'),
-      ),
+      appBar: BarraPivot(title: Text(_res.mensual ? 'Cambiar de mes' : 'Cambiar de fecha')),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -531,7 +533,7 @@ class _ReagendarScreenState extends State<ReagendarScreen> {
       child: AnimatedContainer(
         duration: Movimiento.corto,
         decoration: BoxDecoration(
-          color: sel ? p.suave : p.tarjeta,
+          color: sel ? PivotExpresivo.activo(p) : p.tarjeta,
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
           border: Border.all(color: sel ? p.marca : p.tarjeta, width: 1.5),
         ),
@@ -583,13 +585,7 @@ class _MisReservasScreenState extends State<MisReservasScreen> {
     final p = context.pivot;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
-        title: const Text('Mis reservas'),
-      ),
+      appBar: BarraPivot(title: const Text('Mis reservas')),
       body: ListenableBuilder(
         listenable: widget.repo,
         builder: (context, _) {

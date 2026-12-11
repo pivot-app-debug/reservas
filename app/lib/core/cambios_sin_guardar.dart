@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'movimiento.dart';
 import 'tema.dart';
+import 'dialogo.dart';
 
 /// Cambios sin guardar (Victor, 2026-12-05). En una pantalla de ajustes que se
 /// guarda con un botón:
@@ -67,7 +68,7 @@ class ProtegerCambios extends StatelessWidget {
 }
 
 Future<bool> confirmarSalirSinGuardar(BuildContext context) async =>
-    await showDialog<bool>(
+    await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('Hay cambios sin guardar'),

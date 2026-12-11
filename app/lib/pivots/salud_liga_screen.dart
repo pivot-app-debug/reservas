@@ -6,7 +6,10 @@ import '../core/api.dart';
 import '../core/config_liga.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
 
 /// Salud y seguros de la liga (Victor, 2026-11-14): pantalla propia en vez
 /// de hoja inferior. Dos listas con nombre y teléfono de emergencias; el
@@ -168,11 +171,7 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
     final p = context.pivot;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Salud y seguros', style: TextStyle(fontWeight: FontWeight.w700)),
         bottom: _guardando ? const PreferredSize(preferredSize: Size.fromHeight(2), child: LinearProgressIndicator(minHeight: 2)) : null,
       ),

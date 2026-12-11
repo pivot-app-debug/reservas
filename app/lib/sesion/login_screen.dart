@@ -15,6 +15,8 @@ import '../core/movimiento.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../core/espacio_barra.dart';
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.sesion});
   final Sesion sesion;
@@ -211,25 +213,7 @@ class _LoginScreenState extends State<LoginScreen> {
         // Mismo tamaño y formato que «Iniciar sesión con correo…» (Victor, 2026-12-03).
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-          onPressed: _ocupado
-              ? null
-              : () => Navigator.of(context).push(
-                  PageRouteBuilder<void>(
-                    transitionDuration: Movimiento.largo,
-                    reverseTransitionDuration: Movimiento.medio,
-                    pageBuilder: (_, _, _) => CrearLigaScreen(sesion: widget.sesion),
-                    transitionsBuilder: (_, a, _, h) {
-                      final c = CurvedAnimation(parent: a, curve: Movimiento.curva);
-                      return FadeTransition(
-                        opacity: c,
-                        child: SlideTransition(
-                          position: Tween(begin: const Offset(0.08, 0), end: Offset.zero).animate(c),
-                          child: h,
-                        ),
-                      );
-                    },
-                  ),
-                ),
+          onPressed: _ocupado ? null : () => Navigator.of(context).push(RutaPivot<void>(builder: (_) => CrearLigaScreen(sesion: widget.sesion))),
           icon: const Icon(Symbols.add_circle_outline_rounded),
           label: const Text('Crea tu liga'),
         ),

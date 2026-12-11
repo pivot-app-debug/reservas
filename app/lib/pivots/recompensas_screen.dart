@@ -8,7 +8,10 @@ import '../core/vidrio.dart';
 import 'editores_liga.dart' show plataLiga;
 import '../core/moneda.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
 
 /// "a" y "b" / "a, b y c".
 String _unir(List<String> p) => p.length > 1 ? '${p.sublist(0, p.length - 1).join(', ')} y ${p.last}' : (p.isEmpty ? '' : p.first);
@@ -111,11 +114,7 @@ class _RecompensasPagoScreenState extends State<RecompensasPagoScreen> {
         : 'Quien envía el pago de su cuota hasta el día $dia recibe $t cuando un Pivot aprueba el pago. Si después se cancela, se quita.';
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Pagar a tiempo', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(

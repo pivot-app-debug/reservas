@@ -11,6 +11,7 @@ import '../sesion/sesion.dart';
 import 'componentes.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Excepción de cuota en pasos (`Asistente`, como Eventos). Textos y flujo de
@@ -349,10 +350,7 @@ class _ExcepcionScreenState extends State<ExcepcionScreen> {
   }
 
   Future<void> _crearTarea() async {
-    final t = await abrirFormulario<_TareaNueva>(
-      context,
-      builder: (_) => const _HojaTareaNueva(areas: _areas),
-    );
+    final t = await abrirFormulario<_TareaNueva>(context, builder: (_) => const _HojaTareaNueva(areas: _areas));
     if (t != null) setState(() => _nuevas.add(t));
   }
 
@@ -508,7 +506,7 @@ class _TarjetaTarea extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: AnimatedContainer(
         duration: Movimiento.medio,
-        decoration: BoxDecoration(color: elegida ? p.suave : p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+        decoration: BoxDecoration(color: elegida ? PivotExpresivo.activo(p) : p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
         child: InkWell(
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
           onTap: alTocar,

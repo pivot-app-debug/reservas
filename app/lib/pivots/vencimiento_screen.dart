@@ -12,6 +12,7 @@ import '../core/moneda.dart';
 import 'recompensas_screen.dart' show textoRecompensa;
 import '../core/movimiento.dart';
 import '../core/grupo_conectado.dart';
+import '../core/flotante.dart';
 
 /// Fecha límite de pago de la cuota (Victor, 2026-11-15): se elige el día
 /// en un calendario (sin + y -), y el mes de ejemplo se arma con ese día:
@@ -145,11 +146,7 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
         : 'Desde el día $inicio, al pagar se ve "Mensualidad + $_uno de recargo", una sola vez aunque pase más tiempo. Cuenta el día en que la persona envía el pago.';
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Fecha límite de pago', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(

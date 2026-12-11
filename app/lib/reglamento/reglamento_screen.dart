@@ -8,13 +8,15 @@ import '../core/campo_busqueda.dart';
 import '../core/fechas.dart';
 import '../core/movimiento.dart';
 import '../core/tema.dart';
-import '../core/vidrio.dart';
 import '../equipo/equipo_repo.dart';
 import '../sesion/sesion.dart';
 import 'reglamento_datos.dart';
 import 'reglamento_progreso.dart';
 import 'reglamento_texto.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
 
 /// Reglamento de roller derby en Progreso (Victor, 2026-11-28): buscador,
 /// accesos rápidos, las partes del documento, glosario, faltas con su señal,
@@ -230,11 +232,7 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         titleSpacing: 16,
         // El buscador reemplaza al título «Reglamento» (Victor, 2026-12-10).
         title: CampoBusquedaBarra(
@@ -922,11 +920,7 @@ class _AvanceReglamentoScreenState extends State<AvanceReglamentoScreen> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Tu avance', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: _ConAvance(
@@ -1085,11 +1079,7 @@ class ParteReglamentoScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text(_nombreParte(parte), style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: _ConDatos(
@@ -1204,11 +1194,7 @@ class _SeccionReglamentoScreenState extends State<SeccionReglamentoScreen> {
         final faltas = sec.parte == 'reglas' ? r.faltasDe(num) : const <Falta>[];
         final hijas = r.hijas(sec);
         return Scaffold(
-          appBar: AppBar(
-            backgroundColor: Colors.transparent,
-            surfaceTintColor: Colors.transparent,
-            scrolledUnderElevation: 0,
-            flexibleSpace: const Vidrio(child: SizedBox.expand()),
+          appBar: BarraPivot(
             title: Text(_nombreParte(parte), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
             actions: [
               ValueListenableBuilder<List<String>>(
@@ -1550,11 +1536,7 @@ class CasosIndiceScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Libro de casos', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: _ConDatos(
@@ -1612,11 +1594,7 @@ class CasosScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
       ),
       body: ListView(
@@ -1650,11 +1628,7 @@ class _GlosarioScreenState extends State<GlosarioScreen> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Glosario', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: _ConDatos(
@@ -1713,11 +1687,7 @@ class FaltasScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Faltas y señales', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: _ConDatos(
@@ -1926,11 +1896,7 @@ class _AprenderReglamentoScreenState extends State<AprenderReglamentoScreen> {
     final p = context.pivot;
     final titulo = widget.repaso ? 'Repaso de ${widget.rol!.nombre}' : (widget.rol == null ? 'Ponte a prueba' : 'Prueba de ${widget.rol!.nombre}');
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
         actions: [
           if (_total > 0)
@@ -2126,11 +2092,7 @@ class CambiosReglamentoScreen extends StatelessWidget {
       ('GLOSARIO', v.cambios.where((c) => !c.esRegla && !c.esCaso).toList()),
     ];
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Qué cambió', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: ListView(

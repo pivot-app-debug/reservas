@@ -9,7 +9,10 @@ import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'campos.dart';
 import 'componentes.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/dialogo.dart';
 
 /// Contacto de emergencia en pasos (Victor, 2026-11-08), con el marco de los
 /// asistentes de la app. Nuevo: nombre → relación → teléfono → revisar.
@@ -138,7 +141,7 @@ class _ContactoScreenState extends State<ContactoScreen> {
   }
 
   Future<void> _quitar() async {
-    final si = await showDialog<bool>(
+    final si = await mostrarDialogo<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('¿Quitar este contacto?'),

@@ -2,6 +2,9 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import 'package:material_symbols_icons/symbols.dart';
+
+import 'movimiento.dart';
 import 'tema.dart';
 
 /// Piezas flotantes del estilo expresivo (Victor, 2026-12-10; mockups en el
@@ -9,16 +12,24 @@ import 'tema.dart';
 /// franja: cada control flota en un pill de vidrio y el contenido pasa por
 /// detrás. Ver DISENO.md, sección 0.
 
-/// Pill de vidrio: fondo oscuro translúcido, desenfoque, tinte cálido muy
-/// suave y sombra. Sin línea de luz en el borde.
+/// Pill de vidrio: fondo translúcido con desenfoque, tinte cálido, un
+/// reflejo suave arriba (gloss) y sombra. Sin línea de luz en el borde.
+/// Más grande y con más contraste desde el 11/12 (Victor: las navs casi no
+/// se distinguían).
 class PillFlotante extends StatelessWidget {
-  const PillFlotante({super.key, required this.child, this.alto = 48, this.padding = EdgeInsets.zero, this.circulo = false});
+  const PillFlotante({super.key, required this.child, this.alto = PillFlotante.altoBase, this.padding = EdgeInsets.zero, this.circulo = false, this.color});
   final Widget child;
   final double alto;
   final EdgeInsetsGeometry padding;
 
   /// Botón redondo (ancho = alto).
   final bool circulo;
+
+  /// Color propio en vez del vidrio (por ejemplo el activo de un FAB).
+  final Color? color;
+
+  /// Alto de los controles flotantes de arriba.
+  static const altoBase = 52.0;
 
   @override
   Widget build(BuildContext context) {
@@ -27,20 +38,23 @@ class PillFlotante extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radio,
-        boxShadow: [BoxShadow(color: PivotExpresivo.sombra(p), blurRadius: 26, offset: const Offset(0, 8))],
+        boxShadow: [BoxShadow(color: PivotExpresivo.sombra(p), blurRadius: 24, offset: const Offset(0, 8))],
       ),
       child: ClipRRect(
         borderRadius: radio,
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: PivotVidrio.desenfoque, sigmaY: PivotVidrio.desenfoque),
           child: DecoratedBox(
-            decoration: BoxDecoration(color: PivotExpresivo.vidrio(p), gradient: PivotExpresivo.tinte(p)),
-            child: SizedBox(
-              height: alto,
-              width: circulo ? alto : null,
-              child: Padding(
-                padding: padding,
-                child: Center(widthFactor: circulo ? null : 1, child: child),
+            decoration: BoxDecoration(color: color ?? PivotExpresivo.vidrio(p), gradient: color == null ? PivotExpresivo.tinte(p) : null),
+            child: DecoratedBox(
+              decoration: BoxDecoration(gradient: PivotExpresivo.gloss(p)),
+              child: SizedBox(
+                height: alto,
+                width: circulo ? alto : null,
+                child: Padding(
+                  padding: padding,
+                  child: Center(widthFactor: circulo ? null : 1, child: child),
+                ),
               ),
             ),
           ),
@@ -52,25 +66,254 @@ class PillFlotante extends StatelessWidget {
 
 /// Botón de ícono redondo para usar dentro de un [PillFlotante].
 class IconoFlotante extends StatelessWidget {
-  const IconoFlotante({super.key, required this.icono, required this.alTocar, this.tooltip});
+  const IconoFlotante({super.key, required this.icono, required this.alTocar, this.tooltip, this.tam = 46});
   final Widget icono;
   final VoidCallback? alTocar;
   final String? tooltip;
+  final double tam;
 
   @override
   Widget build(BuildContext context) => IconButton(
     tooltip: tooltip,
     onPressed: alTocar,
-    icon: icono,
+    icon: IconTheme.merge(data: const IconThemeData(size: 25), child: icono),
     color: context.pivot.texto,
-    constraints: const BoxConstraints.tightFor(width: 42, height: 42),
+    constraints: BoxConstraints.tightFor(width: tam, height: tam),
     padding: EdgeInsets.zero,
     style: IconButton.styleFrom(shape: const CircleBorder()),
   );
 }
 
-/// Velo de arriba: el contenido se desvanece contra el borde superior
-/// para que los pills se lean sin una franja sólida.
+/// Atrás redondo flotante (subsecciones, asistentes, pantallas internas).
+class BotonAtrasFlotante extends StatelessWidget {
+  const BotonAtrasFlotante({super.key, this.alTocar, this.cerrar = false});
+  final VoidCallback? alTocar;
+
+  /// Con una × en vez de la flecha (pantallas que se abren como ventana).
+  final bool cerrar;
+
+  @override
+  Widget build(BuildContext context) => PillFlotante(
+    circulo: true,
+    child: IconoFlotante(
+      tooltip: cerrar ? 'Cerrar' : 'Volver',
+      icono: Icon(cerrar ? Symbols.close_rounded : Symbols.arrow_back_rounded),
+      alTocar: alTocar ?? () => Navigator.maybePop(context),
+    ),
+  );
+}
+
+/// Título de una pantalla interna en un pill flotante al lado del atrás.
+class TituloFlotante extends StatelessWidget {
+  const TituloFlotante({super.key, required this.child, this.ocupado = false});
+  final Widget child;
+
+  /// Muestra un indicador chico de carga al lado del título (en vez de la
+  /// línea roja de carga, Victor 2026-12-11).
+  final bool ocupado;
+
+  @override
+  Widget build(BuildContext context) => PillFlotante(
+    padding: const EdgeInsets.symmetric(horizontal: 20),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: DefaultTextStyle.merge(
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: context.pivot.texto),
+            child: child,
+          ),
+        ),
+        AnimatedSize(
+          duration: Movimiento.corto,
+          child: ocupado
+              ? const Padding(
+                  padding: EdgeInsets.only(left: 10),
+                  child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                )
+              : const SizedBox.shrink(),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Barra de arriba de Pivot (Victor, 2026-12-11): sin banda ni borde de
+/// fondo. El atrás es un botón redondo flotante, el título va en un pill a
+/// su lado y las acciones juntas en otro pill a la derecha. Recibe los
+/// mismos parámetros que `AppBar` (los de color se ignoran: todo es vidrio).
+class BarraPivot extends StatelessWidget implements PreferredSizeWidget {
+  const BarraPivot({
+    super.key,
+    this.title,
+    this.actions,
+    this.bottom,
+    this.leading,
+    this.toolbarHeight,
+    this.titleSpacing,
+    this.automaticallyImplyLeading = true,
+    this.foregroundColor,
+    this.backgroundColor,
+    this.surfaceTintColor,
+    this.scrolledUnderElevation,
+    this.flexibleSpace,
+  });
+
+  final Widget? title;
+  final List<Widget>? actions;
+  final PreferredSizeWidget? bottom;
+  final Widget? leading;
+  final double? toolbarHeight;
+  final double? titleSpacing;
+  final bool automaticallyImplyLeading;
+  final Color? foregroundColor;
+  // Se aceptan para no cambiar cada pantalla, pero no se usan.
+  final Color? backgroundColor;
+  final Color? surfaceTintColor;
+  final double? scrolledUnderElevation;
+  final Widget? flexibleSpace;
+
+  /// Alto de la barra: pills de 52 con 6 arriba y abajo.
+  static const alto = 64.0;
+
+  /// Una línea de carga de 2 px no se dibuja: pasa a ser un indicador chico.
+  bool get _abajoEsCarga => bottom != null && bottom!.preferredSize.height <= 4;
+
+  @override
+  Size get preferredSize => Size.fromHeight((toolbarHeight ?? alto) + (bottom == null || _abajoEsCarga ? 0 : bottom!.preferredSize.height + 8));
+
+  @override
+  Widget build(BuildContext context) {
+    final ruta = ModalRoute.of(context);
+    final puedeVolver = ruta?.impliesAppBarDismissal ?? false;
+    final cerrar = ruta is PageRoute && ruta.fullscreenDialog;
+    Widget? lead;
+    if (leading != null) {
+      final l = leading!;
+      lead = l is IconButton || l is BackButton || l is CloseButton ? PillFlotante(circulo: true, child: l) : l;
+    } else if (automaticallyImplyLeading && puedeVolver) {
+      lead = BotonAtrasFlotante(cerrar: cerrar);
+    }
+    final t = title;
+    final esTexto = t is Text;
+    final acciones = actions == null || actions!.isEmpty
+        ? null
+        : PillFlotante(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: IconTheme.merge(
+              data: IconThemeData(color: context.pivot.texto, size: 25),
+              child: Row(mainAxisSize: MainAxisSize.min, children: actions!),
+            ),
+          );
+    final fila = Row(
+      children: [
+        ?lead,
+        if (lead != null && t != null) const SizedBox(width: 8),
+        if (t != null)
+          esTexto
+              ? Flexible(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TituloFlotante(ocupado: _abajoEsCarga, child: t),
+                  ),
+                )
+              : Expanded(child: t)
+        else
+          const Spacer(),
+        if (acciones != null) ...[const SizedBox(width: 8), acciones],
+      ],
+    );
+    final b = bottom;
+    return AppBar(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      foregroundColor: foregroundColor,
+      scrolledUnderElevation: 0,
+      elevation: 0,
+      automaticallyImplyLeading: false,
+      centerTitle: false,
+      toolbarHeight: toolbarHeight ?? alto,
+      titleSpacing: 16,
+      title: fila,
+      flexibleSpace: const VeloEstado(),
+      bottom: b == null || _abajoEsCarga
+          ? null
+          : PreferredSize(
+              preferredSize: Size.fromHeight(b.preferredSize.height + 8),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: b is TabBar ? PillFlotante(alto: b.preferredSize.height, padding: const EdgeInsets.all(4), child: b) : b,
+              ),
+            ),
+    );
+  }
+}
+
+/// Desvanecido mínimo solo debajo de la barra de estado (la hora y la
+/// batería), y solo cuando el contenido pasa por detrás. No es una banda:
+/// los pills flotan solos.
+class VeloEstado extends StatefulWidget {
+  const VeloEstado({super.key});
+
+  @override
+  State<VeloEstado> createState() => _VeloEstadoState();
+}
+
+class _VeloEstadoState extends State<VeloEstado> {
+  ScrollNotificationObserverState? _obs;
+  bool _debajo = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final o = ScrollNotificationObserver.maybeOf(context);
+    if (o == _obs) return;
+    _obs?.removeListener(_alScroll);
+    _obs = o?..addListener(_alScroll);
+  }
+
+  void _alScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return;
+    final d = n.metrics.extentBefore > 0.5;
+    if (d != _debajo) setState(() => _debajo = d);
+  }
+
+  @override
+  void dispose() {
+    _obs?.removeListener(_alScroll);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final f = context.pivot.fondo;
+    final alto = MediaQuery.viewPaddingOf(context).top + 14;
+    return IgnorePointer(
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: AnimatedOpacity(
+          opacity: _debajo ? 1 : 0,
+          duration: Movimiento.corto,
+          child: SizedBox(
+            height: alto,
+            width: double.infinity,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [f.withValues(alpha: 0.85), f.withValues(alpha: 0)]),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Velo de arriba: solo un desvanecido mínimo bajo la barra de estado, para
+/// que la hora se lea; los pills (el `child`) flotan sin banda detrás
+/// (Victor, 2026-12-11).
 class VeloArriba extends StatelessWidget {
   const VeloArriba({super.key, required this.child});
   final Widget child;
@@ -78,16 +321,26 @@ class VeloArriba extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final f = context.pivot.fondo;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [f.withValues(alpha: 0.92), f.withValues(alpha: 0.6), f.withValues(alpha: 0)],
-          stops: const [0, 0.55, 1],
-        ),
-      ),
-      child: child,
+    final alto = MediaQuery.viewPaddingOf(context).top;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        if (alto > 0)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: alto + 10,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [f.withValues(alpha: 0.8), f.withValues(alpha: 0)]),
+                ),
+              ),
+            ),
+          ),
+        child,
+      ],
     );
   }
 }

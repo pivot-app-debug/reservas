@@ -11,7 +11,11 @@ import 'tareas_repo.dart';
 import 'tareas_screen.dart';
 import '../core/vidrio.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Detalle de una tarea: datos, quiénes la tienen y lo que se puede hacer
 /// (tomar, soltar, enviar a revisión, rescatar). Admins además editan,
@@ -64,7 +68,7 @@ class _TareaScreenState extends State<TareaScreen> {
 
   Future<bool> _confirmar(String titulo, String texto, String si, {bool peligro = false}) async {
     final p = context.pivot;
-    final r = await showDialog<bool>(
+    final r = await mostrarDialogo<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(titulo),
@@ -83,7 +87,9 @@ class _TareaScreenState extends State<TareaScreen> {
   }
 
   /// Recurrente: ¿solo la de este período o también las siguientes?
-  Future<bool?> _alcance() => abrirHoja<bool>(context, builder: (c) => HojaBase(
+  Future<bool?> _alcance() => abrirHoja<bool>(
+    context,
+    builder: (c) => HojaBase(
       titulo: 'Editar tarea recurrente',
       ayuda: 'Esta tarea se repite sola.',
       child: Column(
@@ -133,11 +139,7 @@ class _TareaScreenState extends State<TareaScreen> {
         final (:t, :mia) = _actual;
         return Scaffold(
           extendBodyBehindAppBar: true,
-          appBar: AppBar(
-            backgroundColor: Colors.transparent,
-            surfaceTintColor: Colors.transparent,
-            scrolledUnderElevation: 0,
-            flexibleSpace: const Vidrio(child: SizedBox.expand()),
+          appBar: BarraPivot(
             title: const Text('Tarea', style: TextStyle(fontWeight: FontWeight.w700)),
             actions: [if (repo.esAdmin) _menuAdmin(t)],
           ),
@@ -279,7 +281,7 @@ class _TareaScreenState extends State<TareaScreen> {
           if (t.personas.length == 1) {
             objetivo = t.personas.first;
           } else {
-            objetivo = await showDialog<PersonaTarea>(
+            objetivo = await mostrarDialogo<PersonaTarea>(
               context: context,
               builder: (c) => AlertDialog(
                 title: const Text('¿A quién finalizar?'),
@@ -308,14 +310,11 @@ class _TareaScreenState extends State<TareaScreen> {
           }
           final idAsig = objetivo.idAsignacion;
           if (idAsig.isEmpty) {
-            if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La asignación no tiene ID. Refresca la tarea e inténtalo de nuevo.')));
+            if (mounted)
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La asignación no tiene ID. Refresca la tarea e inténtalo de nuevo.')));
             return;
           }
-          final ok = await _confirmar(
-            '¿Finalizar tarea?',
-            'Se aprueba de una vez y suma los puntos a ${objetivo.nombreMostrar}.',
-            'Finalizar',
-          );
+          final ok = await _confirmar('¿Finalizar tarea?', 'Se aprueba de una vez y suma los puntos a ${objetivo.nombreMostrar}.', 'Finalizar');
           if (ok) {
             final r = await repo.finalizarDirecto(idAsig);
             if (r && mounted) {

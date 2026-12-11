@@ -232,7 +232,9 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
     if (h == null || !mounted) return null;
     var lugar = '${base?['lugar'] ?? _lugarHabitual}';
     if (widget.lugares.length > 1) {
-      final l = await abrirHoja<String>(context, builder: (c) => SafeArea(
+      final l = await abrirHoja<String>(
+        context,
+        builder: (c) => SafeArea(
           child: ListView(
             shrinkWrap: true,
             children: [
@@ -507,7 +509,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
       return;
     }
     final l = r.clases, saltadas = r.saltadas;
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text(l.length == 1 ? '1 clase encontrada' : '${l.length} clases encontradas'),
@@ -659,7 +661,11 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
         title: Text(x.$2),
         trailing: AnimatedSwitcher(
           duration: Movimiento.corto,
-          child: Icon(si ? Symbols.check_circle_rounded : Symbols.radio_button_unchecked_rounded, key: ValueKey(si), color: si ? p.marcaTexto : p.textoSecundario),
+          child: Icon(
+            si ? Symbols.check_circle_rounded : Symbols.radio_button_unchecked_rounded,
+            key: ValueKey(si),
+            color: si ? p.marcaTexto : p.textoSecundario,
+          ),
         ),
         onTap: () => setState(() => si ? _paraValores.remove(x.$1) : _paraValores.add(x.$1)),
       );
@@ -682,11 +688,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
                   ],
                 ),
         ),
-        CampoBusqueda(
-          controller: _buscaPersona,
-          hint: 'Buscar persona',
-          onChanged: (_) => setState(() {}),
-        ),
+        CampoBusqueda(controller: _buscaPersona, hint: 'Buscar persona', onChanged: (_) => setState(() {})),
         const SizedBox(height: 4),
         ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 320),
@@ -1235,7 +1237,7 @@ class _OpcionExpandible extends StatelessWidget {
         duration: Movimiento.corto,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: activa ? p.suave : p.tarjeta,
+          color: activa ? PivotExpresivo.activo(p) : p.tarjeta,
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
           border: Border.all(color: activa ? p.marca : p.tarjeta, width: 1.5),
         ),

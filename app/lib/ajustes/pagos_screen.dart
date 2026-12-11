@@ -16,7 +16,10 @@ import '../core/moneda.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
 
 /// "Mis pagos y reservas" (Victor, 2026-11-08): reemplaza a "Mis reservas".
 /// Solo aparece en Ajustes si la persona tiene algo que mostrar (reservas,
@@ -60,11 +63,7 @@ class _PagosScreenState extends State<PagosScreen> {
       extendBodyBehindAppBar: true,
       appBar: widget.embebida
           ? null
-          : AppBar(
-              backgroundColor: Colors.transparent,
-              surfaceTintColor: Colors.transparent,
-              scrolledUnderElevation: 0,
-              flexibleSpace: const Vidrio(child: SizedBox.expand()),
+          : BarraPivot(
               title: const Text('Mis pagos y reservas', style: TextStyle(fontWeight: FontWeight.w700)),
             ),
       body: ListenableBuilder(

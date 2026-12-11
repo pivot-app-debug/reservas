@@ -7,7 +7,11 @@ import '../../core/vidrio.dart';
 import 'social_repo.dart';
 import 'social_widgets.dart';
 import '../../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../../core/flotante.dart';
+import '../../core/dialogo.dart';
 
 /// Regalo robado en vivo (Victor, 2026-11-20). Todxs ven lo mismo: quién dejó
 /// su regalo, el orden sorteado, a quién le toca, quién robó a quién y qué
@@ -131,7 +135,7 @@ class _RegaloRobadoJuegoScreenState extends State<RegaloRobadoJuegoScreen> {
   }
 
   Future<void> _reiniciar() async {
-    final si = await showDialog<bool>(
+    final si = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('¿Reiniciar el juego?'),
@@ -167,11 +171,7 @@ class _RegaloRobadoJuegoScreenState extends State<RegaloRobadoJuegoScreen> {
     final j = _j;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Regalo robado', style: TextStyle(fontWeight: FontWeight.w700)),
         actions: [
           if (_dirige && j != null)
@@ -412,7 +412,10 @@ class _RegaloRobadoJuegoScreenState extends State<RegaloRobadoJuegoScreen> {
       for (final g in gs)
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: Icon(g['bloqueado'] == true ? Symbols.lock_rounded : Symbols.card_giftcard_rounded, color: g['mio'] == true ? p.marcaTexto : p.textoSecundario),
+          leading: Icon(
+            g['bloqueado'] == true ? Symbols.lock_rounded : Symbols.card_giftcard_rounded,
+            color: g['mio'] == true ? p.marcaTexto : p.textoSecundario,
+          ),
           title: Text(_nombreRegalo(g)),
           subtitle: Text('Lo tiene ${g['mio'] == true ? 'tú' : g['nombre']}${_textoRobos(g).isEmpty ? '' : ' · ${_textoRobos(g)}'}'),
         ),
@@ -433,7 +436,7 @@ class _RegaloRobadoJuegoScreenState extends State<RegaloRobadoJuegoScreen> {
               visualDensity: VisualDensity.compact,
               avatar: x['clave'] == actual ? Icon(Symbols.play_arrow_rounded, size: 16, color: p.marcaTexto) : null,
               label: Text('${i + 1}. ${x['yo'] == true ? 'Tú' : x['nombre']}'),
-              backgroundColor: x['clave'] == actual ? p.suave : null,
+              backgroundColor: x['clave'] == actual ? PivotExpresivo.activo(p) : null,
               labelStyle: TextStyle(
                 color: x['paso'] == true && x['clave'] != actual ? p.textoSecundario : p.texto,
                 fontWeight: x['clave'] == actual ? FontWeight.w700 : FontWeight.w400,

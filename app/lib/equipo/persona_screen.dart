@@ -28,6 +28,9 @@ import '../core/movimiento.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
+
 /// Ficha de una persona del equipo (web: `_eqRenderPerfil()`): encabezado,
 /// acciones (WhatsApp, llamar, favorito y, para admins, Emergencia), datos de
 /// la persona, las funciones de Pivot siempre a la vista (deshabilitadas si
@@ -56,12 +59,7 @@ class PersonaScreen extends StatelessWidget {
         final per = repo.persona(username);
         if (per == null) {
           return Scaffold(
-            appBar: AppBar(
-              backgroundColor: Colors.transparent,
-              surfaceTintColor: Colors.transparent,
-              scrolledUnderElevation: 0,
-              flexibleSpace: const Vidrio(child: SizedBox.expand()),
-            ),
+            appBar: BarraPivot(),
             body: repo.personas == null ? const Esqueleto(forma: FormaEsqueleto.ajustes) : const Center(child: Text('No se encontró a esta persona.')),
           );
         }
@@ -103,11 +101,7 @@ class _FichaState extends State<_Ficha> {
     final estado = datosRelevantes(p, Fechas.hoy()).where((d) => d.fijo).firstOrNull;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: AnimatedOpacity(
           opacity: _tituloEnBarra ? 1 : 0,
           duration: Movimiento.corto,
@@ -584,7 +578,7 @@ class _AdministracionState extends State<_Administracion> {
   }
 
   Future<bool> _confirmar(String titulo, String texto, String si) async {
-    final r = await showDialog<bool>(
+    final r = await mostrarDialogo<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(titulo),
@@ -992,7 +986,7 @@ class _ExternasScreenState extends State<_ExternasScreen> {
   }
 
   Future<void> _borrar(Map<String, dynamic> x) async {
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('¿Borrar esta asistencia externa?'),
@@ -1018,13 +1012,7 @@ class _ExternasScreenState extends State<_ExternasScreen> {
     final p = context.pivot;
     final l = _l;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
-        title: const Text('Asistencias externas'),
-      ),
+      appBar: BarraPivot(title: const Text('Asistencias externas')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -1139,13 +1127,7 @@ class _NoPagaMesScreen extends StatelessWidget {
     final pal = context.pivot;
     String clave(DateTime m) => '${m.year}-${m.month.toString().padLeft(2, '0')}';
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
-        title: const Text('No paga un mes'),
-      ),
+      appBar: BarraPivot(title: const Text('No paga un mes')),
       body: SafeArea(
         child: FutureBuilder<Map<String, String>>(
           future: repo.mesesCuota(p),

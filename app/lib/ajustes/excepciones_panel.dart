@@ -12,7 +12,10 @@ import '../core/vidrio.dart';
 import '../core/moneda.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/flotante.dart';
 
 /// Panel "Excepción de cuota" (Victor, 2026-11-08): antes de pedir una, se ve
 /// lo que ya hay. Arriba, cómo queda la cuota de este mes; después lo vigente
@@ -119,11 +122,7 @@ class _ExcepcionesPanelScreenState extends State<ExcepcionesPanelScreen> {
     final yaPidio = (_sols ?? const <_Solicitud>[]).any((s) => s.pendiente || s.vigente);
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Excepción de cuota', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       floatingActionButton: !listo || yaPidio
@@ -352,11 +351,7 @@ class _HistorialScreen extends StatelessWidget {
     final resueltas = solicitudes.where((s) => !s.pendiente).toList();
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Historial', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(

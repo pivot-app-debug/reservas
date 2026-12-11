@@ -9,8 +9,12 @@ import '../core/selector_plazo.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../core/grupo_conectado.dart';
+import '../core/flotante.dart';
+import '../core/dialogo.dart';
 
 /// Meses y periodos sin cobro (Victor, 2026-11-20), en Reglas de la liga → Pagos.
 /// Para toda la liga o algunos equipos. Se guarda la lista completa en
@@ -34,11 +38,7 @@ class PeriodosSinCobroScreen extends StatelessWidget {
     final p = context.pivot;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: const Text('Meses y periodos sin cobro', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListenableBuilder(
@@ -103,7 +103,9 @@ class PeriodosSinCobroScreen extends StatelessWidget {
                 GrupoAjustes(
                   titulo: 'YA TERMINARON',
                   pie: 'Quedan guardados como historial de cobros y no se pueden cambiar.',
-                  filas: [for (final x in pasados.reversed) FilaAjuste(icono: Symbols.history_rounded, titulo: x.titulo, valor: '${x.detalle} · ${_alcance(x)}')],
+                  filas: [
+                    for (final x in pasados.reversed) FilaAjuste(icono: Symbols.history_rounded, titulo: x.titulo, valor: '${x.detalle} · ${_alcance(x)}'),
+                  ],
                 ),
             ],
           );
@@ -221,7 +223,7 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
   }
 
   Future<void> _confirmarBorrar() async {
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('¿Eliminar?'),
@@ -240,11 +242,7 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
     final p = context.pivot;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        flexibleSpace: const Vidrio(child: SizedBox.expand()),
+      appBar: BarraPivot(
         title: Text(_orig == null ? 'Nuevo sin cobro' : 'Editar sin cobro', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(

@@ -5,8 +5,11 @@ import '../../core/desplegable.dart';
 import '../../core/tema.dart';
 import 'social_repo.dart';
 import '../../core/movimiento.dart';
-import '../../core/vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../../core/flotante.dart';
+import '../../core/dialogo.dart';
 
 /// Pistas sobre mí y wishlist (como Drawnames). Quedan guardadas para el año
 /// siguiente; se pueden actualizar cuando quieras.
@@ -87,7 +90,7 @@ class _PistasScreenState extends State<PistasScreen> {
     final texto = TextEditingController(text: item?.texto ?? '');
     final nota = TextEditingController(text: item?.nota ?? '');
     final link = TextEditingController(text: item?.link ?? '');
-    final ok = await showDialog<bool>(
+    final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         scrollable: true,
@@ -150,11 +153,7 @@ class _PistasScreenState extends State<PistasScreen> {
     return ProtegerCambios(
       hayCambios: _cambios,
       child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          scrolledUnderElevation: 0,
-          flexibleSpace: const Vidrio(child: SizedBox.expand()),
+        appBar: BarraPivot(
           title: const Text('Mis pistas'),
           actions: [
             IconButton(
@@ -314,7 +313,7 @@ class _ListaPistasState extends State<_ListaPistas> {
   /// Una pista propia, en una ventana (no en una hoja de abajo).
   Future<void> _otra() async {
     final c = TextEditingController();
-    final t = await showDialog<String>(
+    final t = await mostrarDialogo<String>(
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('Agregar una pista'),
