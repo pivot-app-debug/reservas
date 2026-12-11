@@ -100,7 +100,6 @@ class _EmergenciaScreenState extends State<EmergenciaScreen> {
     final p = context.pivot;
     final (paisNombre, numeroPublico) = Emergencias.de(_pais);
     return Scaffold(
-      backgroundColor: p.fondo,
       appBar: BarraPivot(
         title: const Text('Emergencia', style: TextStyle(fontWeight: FontWeight.w800)),
       ),

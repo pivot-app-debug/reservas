@@ -4,6 +4,7 @@ import '../ajustes/componentes.dart';
 import '../core/pronombres.dart';
 import '../core/api.dart';
 import '../core/fechas.dart';
+import '../core/onda_avance.dart';
 import '../core/tema.dart';
 import '../core/fondo_logo.dart';
 
@@ -869,7 +870,6 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
   /// Comparación de los meses elegidos: los mismos números y el gráfico
   /// comparativo en una sola tarjeta (Victor, 2026-12-09).
   Widget _comparacionMeses(_Anio d) {
-    final pal = context.pivot;
     final meses = _mesesElegidos.toList()..sort();
     final ev = [for (final m in meses) ...d.delMes(m)];
     final pct = _pct(ev);
@@ -900,7 +900,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
             const SizedBox(height: 14),
             _Barras(barras: barras, maximo: _maximo(barras.map((b) => b.valor)), sufijo: _sufijo),
             const SizedBox(height: 6),
-            for (final (i, m) in meses.indexed) ...[if (i > 0) Divider(height: 18, color: pal.fondo), _filaMes(d, m)],
+            for (final (i, m) in meses.indexed) ...[if (i > 0) const SizedBox(height: 18), _filaMes(d, m)],
             ..._listaCambios(d, anio: _anio, meses: meses.toSet(), periodo: 'los meses elegidos', mostrarVacio: false),
           ],
         ),
@@ -986,7 +986,6 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
   /// Comparación de los años elegidos: el gráfico y, debajo, los datos
   /// completos de cada año (asistencia, puntos y equipos) (Victor, 2026-12-09).
   Widget _comparacionAnios(_Anio d) {
-    final pal = context.pivot;
     final anios = _aniosElegidos.toList()..sort();
     final barras = [
       for (final a in anios) _Barra(etiqueta: '$a', valor: _valorAnio(a), destacada: true, alTocar: anios.length > 1 ? () => _alternarAnio(a) : null),
@@ -1002,7 +1001,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
           children: [
             _Barras(barras: barras, maximo: _maximo(barras.map((b) => b.valor)), sufijo: _sufijo),
             const SizedBox(height: 6),
-            for (final (i, a) in anios.indexed) ...[if (i > 0) Divider(height: 20, color: pal.fondo), _filaAnio(a)],
+            for (final (i, a) in anios.indexed) ...[if (i > 0) const SizedBox(height: 20), _filaAnio(a)],
             ..._listaCambios(d, anios: anios.toSet(), periodo: 'los años elegidos'),
           ],
         ),
@@ -1623,15 +1622,8 @@ class _Avance extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: v),
-            duration: Movimiento.largo,
-            curve: Movimiento.curva,
-            builder: (context, x, _) => ClipRRect(
-              borderRadius: BorderRadius.circular(PivotRadios.chip),
-              child: LinearProgressIndicator(value: x, minHeight: 8, backgroundColor: pal.fondo, color: pal.marca),
-            ),
-          ),
+          // Avance con la onda del estilo expresivo (DISENO.md 0).
+          OndaAvance(valor: v, color: pal.marca, fondo: PivotExpresivo.secundaria(pal)),
         ],
       ),
     );
@@ -1724,10 +1716,10 @@ class _Stat extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Material(
-      color: p.fondo,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 4)),
+      color: PivotExpresivo.secundaria(p),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.boton)),
       child: InkWell(
-        borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 4),
+        borderRadius: BorderRadius.circular(PivotRadios.boton),
         onTap: alTocar,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),

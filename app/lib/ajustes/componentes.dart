@@ -490,17 +490,15 @@ class AvisoPrivado extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 18),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-        border: Border.all(color: p.bordeSuave),
-      ),
+      // Tarjeta informativa, sin borde (DISENO.md 0).
+      decoration: BoxDecoration(color: PivotExpresivo.informativa(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Symbols.verified_user_rounded, size: 20, color: p.textoSecundario),
+          Icon(Symbols.verified_user_rounded, size: 20, color: p.sobreSuave),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(texto, style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario)),
+            child: Text(texto, style: TextStyle(fontSize: 13, height: 1.35, color: p.sobreSuave)),
           ),
         ],
       ),

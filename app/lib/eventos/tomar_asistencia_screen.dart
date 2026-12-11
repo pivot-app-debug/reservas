@@ -181,18 +181,10 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
         if (asistiran.isNotEmpty || suelen.isNotEmpty) _separador(p, 'Resto del equipo'),
         for (final m in activos) _fila(context, ev, m, marcados),
         if (inactivos.isNotEmpty) ...[
+          // Título chico sin líneas (estilo expresivo, 2026-12-11).
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Row(
-              children: [
-                Expanded(child: Divider(color: p.tarjetaBorde)),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Text('INACTIVXS', style: PivotEstilos.tituloSeccion(p)),
-                ),
-                Expanded(child: Divider(color: p.tarjetaBorde)),
-              ],
-            ),
+            padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+            child: Text('INACTIVXS', style: PivotEstilos.tituloSeccion(p)),
           ),
           for (final m in inactivos) _fila(context, ev, m, marcados),
         ],
@@ -200,21 +192,11 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
     );
   }
 
+  // Título chico en mayúsculas, sin líneas a los lados (estilo expresivo,
+  // 2026-12-11).
   Widget _separador(PivotPaleta p, String texto) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 10),
-    child: Row(
-      children: [
-        Expanded(child: Divider(color: p.tarjetaBorde)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Text(
-            texto,
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.textoSecundario),
-          ),
-        ),
-        Expanded(child: Divider(color: p.tarjetaBorde)),
-      ],
-    ),
+    padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+    child: Text(texto.toUpperCase(), style: PivotEstilos.tituloSeccion(p)),
   );
 
   Widget _fila(BuildContext context, Evento ev, MiembroRoster m, Map<String, EstadoReal> marcados) {
@@ -280,7 +262,7 @@ class _AvisoTolerancia extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Container(
         padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 4)),
+        decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
         child: Row(
           children: [
             Icon(Symbols.schedule_rounded, size: 18, color: p.sobreSuave),

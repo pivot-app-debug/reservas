@@ -504,7 +504,7 @@ class QueLlevaResumen extends StatelessWidget {
                           final c = paraAnotar[i];
                           final hace = c.falta || (c.meta > 0 && c.aportado < c.meta);
                           return Material(
-                            color: hace ? p.suave : p.fondo,
+                            color: hace ? PivotExpresivo.informativa(p) : PivotExpresivo.secundaria(p),
                             borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
@@ -587,20 +587,26 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
   Widget build(BuildContext context) {
     // Pestañas como las de Progreso (Victor, 2026-12-05), fijas arriba al bajar
     // (Victor, 2026-12-06), y que se lea completo El resto lleva.
-    final pestanas = TabBar(
-      controller: _tabs,
-      labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-      tabs: const [
-        Tab(text: 'Yo llevo'),
-        Tab(text: 'El resto lleva'),
-        Tab(text: 'Falta'),
-      ],
+    // Pestañas en un pill flotante, sin franja de fondo (estilo expresivo,
+    // Victor 2026-12-11).
+    final pestanas = PillFlotante(
+      padding: const EdgeInsets.all(4),
+      child: TabBar(
+        controller: _tabs,
+        labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+        tabs: const [
+          Tab(text: 'Yo llevo'),
+          Tab(text: 'El resto lleva'),
+          Tab(text: 'Falta'),
+        ],
+      ),
     );
     final marco = SinMarcoSocial.marco(context);
     final fijas = marco?.cabecera != null;
     if (fijas) {
-      final fondo = context.pivot.fondo;
-      WidgetsBinding.instance.addPostFrameCallback((_) => marco!.cabecera!.value = (_) => ColoredBox(color: fondo, child: pestanas));
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => marco!.cabecera!.value = (_) => Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 4), child: pestanas),
+      );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -859,7 +865,7 @@ class PendientesFiesta extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     for (final (i, (_, texto, boton, que)) in l.indexed) ...[
-                      if (i > 0) Divider(height: 24, color: p.sobreSuave.withValues(alpha: 0.2)),
+                      if (i > 0) const SizedBox(height: 20),
                       Text(
                         texto,
                         style: TextStyle(fontSize: 15, height: 1.35, fontWeight: FontWeight.w700, color: p.sobreSuave),

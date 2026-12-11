@@ -309,7 +309,7 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         title: const Text('Pago al equipo técnico', style: TextStyle(fontWeight: FontWeight.w700)),
-        bottom: _ocupado ? const PreferredSize(preferredSize: Size.fromHeight(2), child: LinearProgressIndicator(minHeight: 2)) : null,
+        ocupado: _ocupado,
       ),
       body: r == null
           ? const Esqueleto(forma: FormaEsqueleto.ajustes)
@@ -566,7 +566,10 @@ class _EstadisticasPago extends StatelessWidget {
                             curve: Curves.easeOutCubic,
                             builder: (_, v, _) => Container(
                               height: 100 * v + 2,
-                              decoration: BoxDecoration(color: m['cerrado'] == true ? p.marca : p.suave, borderRadius: BorderRadius.circular(4)),
+                              decoration: BoxDecoration(
+                                color: m['cerrado'] == true ? p.marca : p.suave,
+                                borderRadius: BorderRadius.circular(PivotRadios.interior),
+                              ),
                             ),
                           ),
                           const SizedBox(height: 4),

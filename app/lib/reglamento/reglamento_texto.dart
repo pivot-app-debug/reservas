@@ -137,10 +137,9 @@ class _TextoReglaState extends State<TextoRegla> {
     final columnas = filas.map((f) => f.length).reduce((a, b) => a > b ? a : b);
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        border: Border.all(color: p.bordeSuave),
-        borderRadius: BorderRadius.circular(12),
-      ),
+      // Sin borde: la tabla es un bloque en la superficie secundaria (estilo
+      // expresivo, 2026-12-11).
+      decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
@@ -238,7 +237,9 @@ class _TextoReglaState extends State<TextoRegla> {
 
 /// Definición de un término del glosario en una hoja abajo.
 Future<void> verTermino(BuildContext context, Termino g, void Function(String) alAbrir) {
-  return abrirHoja<void>(context, builder: (ctx) {
+  return abrirHoja<void>(
+    context,
+    builder: (ctx) {
       final p = ctx.pivot;
       return SafeArea(
         child: ConstrainedBox(

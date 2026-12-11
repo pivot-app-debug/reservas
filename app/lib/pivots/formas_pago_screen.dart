@@ -27,7 +27,7 @@ class LogoMedio extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = PivotMedios.de(medio.color);
     return ClipRRect(
-      borderRadius: BorderRadius.circular(tamano * 0.28),
+      borderRadius: BorderRadius.circular(PivotRadios.chip),
       child: SizedBox(
         width: tamano,
         height: tamano,
@@ -214,10 +214,8 @@ class _FormasPagoScreenState extends State<FormasPagoScreen> {
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
                         onTap: () => _editar(i),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            border: Border(left: BorderSide(color: PivotMedios.de(MedioPago(m).color), width: 5)),
-                          ),
+                        // Sin franja de color al borde: el logo ya lo muestra (DISENO.md 0).
+                        child: Padding(
                           padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
                           child: Row(
                             children: [
@@ -420,7 +418,7 @@ class _MedioScreenState extends State<_MedioScreen> {
               children: [
                 // Cámara en la esquina para subir el logo (Victor, 2026-12-05).
                 InkWell(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(PivotRadios.chip),
                   onTap: _subiendo ? null : _logo,
                   child: Stack(
                     clipBehavior: Clip.none,

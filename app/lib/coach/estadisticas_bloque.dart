@@ -228,7 +228,7 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
         ),
       );
       for (final (i, p) in l.indexed) {
-        if (i > 0) filas.add(Divider(height: 1, indent: 52, color: pal.fondo));
+        if (i > 0) filas.add(const SizedBox(height: 4));
         filas.add(_filaPersona(p));
       }
     }

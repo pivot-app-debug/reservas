@@ -90,7 +90,6 @@ class _RecorteFotoScreenState extends State<RecorteFotoScreen> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
-      backgroundColor: p.fondo,
       appBar: BarraPivot(
         title: const Text('Encuadra tu foto', style: TextStyle(fontWeight: FontWeight.w700)),
       ),

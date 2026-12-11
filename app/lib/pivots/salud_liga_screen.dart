@@ -173,7 +173,7 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         title: const Text('Salud y seguros', style: TextStyle(fontWeight: FontWeight.w700)),
-        bottom: _guardando ? const PreferredSize(preferredSize: Size.fromHeight(2), child: LinearProgressIndicator(minHeight: 2)) : null,
+        ocupado: _guardando,
       ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 24 + MediaQuery.paddingOf(context).bottom),

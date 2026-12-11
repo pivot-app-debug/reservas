@@ -16,6 +16,7 @@ import '../core/campo_busqueda.dart';
 import '../core/esqueleto.dart';
 import '../core/encabezado_seccion.dart' show TarjetaCrear, BotonCrear, EncabezadoSeccion;
 import '../core/fechas.dart';
+import '../core/onda_avance.dart';
 import '../core/tema.dart';
 import '../core/tour.dart';
 import '../core/vidrio.dart';
@@ -3507,7 +3508,7 @@ class _PruebasCoachState extends State<_PruebasCoach> {
               child: Column(
                 children: [
                   for (final (i, x) in l.reversed.indexed) ...[
-                    if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: p.suave),
+                    if (i > 0) const SizedBox(height: 2),
                     ListTile(
                       contentPadding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
                       title: Text(
@@ -3856,7 +3857,7 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
                               margin: const EdgeInsets.symmetric(horizontal: 1.5),
                               decoration: BoxDecoration(
                                 color: _hechos.contains(_personas[k]['username']) ? p.marca : (k == _i ? p.sobreSuave : p.suave),
-                                borderRadius: BorderRadius.circular(2),
+                                borderRadius: BorderRadius.circular(PivotRadios.chip),
                               ),
                             ),
                           ),
@@ -4670,10 +4671,7 @@ class _AvanceRol extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(PivotRadios.chip),
-            child: LinearProgressIndicator(value: logradas / total, minHeight: 8, backgroundColor: p.suave, color: p.marca),
-          ),
+          OndaAvance(valor: logradas / total, color: p.marca, fondo: PivotExpresivo.secundaria(p)),
         ],
       ),
     );

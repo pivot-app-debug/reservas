@@ -299,14 +299,8 @@ class TareasScreenState extends State<TareasScreen> {
 
   void _irASeccion(_VistaTareas v) {
     final c = _kSecciones[v]?.currentContext;
-    if (c != null)
-      Scrollable.ensureVisible(
-        c,
-        duration: Movimiento.largo,
-        curve: Movimiento.curva,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.explicit,
-        alignment: 0.08,
-      );
+    if (c == null) return;
+    Scrollable.ensureVisible(c, duration: Movimiento.largo, curve: Movimiento.curva, alignmentPolicy: ScrollPositionAlignmentPolicy.explicit, alignment: 0.08);
   }
 
   /// Un número del tablero: toca y baja a su sección.

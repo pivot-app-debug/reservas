@@ -252,7 +252,7 @@ class _PagosScreenState extends State<PagosScreen> {
           child: Column(
             children: [
               for (final (i, f) in filas.indexed) ...[
-                if (i > 0) Divider(height: 18, color: p.fondo),
+                if (i > 0) const SizedBox(height: 18),
                 Row(
                   children: [
                     Expanded(

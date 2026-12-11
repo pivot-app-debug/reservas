@@ -5,6 +5,7 @@ import '../core/movimiento.dart';
 import '../core/tema.dart';
 import '../finanzas/pago_coaches_screen.dart' show PagoCoachesScreen;
 import '../sesion/sesion.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Rendimiento de una persona del equipo técnico (Victor, 2026-12-06): en el
@@ -150,7 +151,7 @@ class _EstadisticasCoachState extends State<EstadisticasCoach> {
                 const SizedBox(height: 8),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(PivotRadios.chip),
-                  child: LinearProgressIndicator(value: porc / 100, minHeight: 8, backgroundColor: p.suave, color: p.marca),
+                  child: LinearProgressIndicator(value: porc / 100, minHeight: 8, backgroundColor: PivotExpresivo.secundaria(p), color: p.marca),
                 ),
               ],
               if (n(t, 'cancelados') > 0)

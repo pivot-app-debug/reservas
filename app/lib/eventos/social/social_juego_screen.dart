@@ -12,6 +12,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/flotante.dart';
 import '../../core/dialogo.dart';
+import '../../core/hoja_vidrio.dart';
 
 /// Regalo robado en vivo (Victor, 2026-11-20). Todxs ven lo mismo: quién dejó
 /// su regalo, el orden sorteado, a quién le toca, quién robó a quién y qué
@@ -104,11 +105,8 @@ class _RegaloRobadoJuegoScreenState extends State<RegaloRobadoJuegoScreen> {
         if (g['duenx'] != actual && g['bloqueado'] != true && g['vedado'] != true) g,
     ];
     if (opciones.isEmpty) return avisarSocial(context, 'No hay regalos que se puedan ${cambio ? 'cambiar' : 'robar'}.');
-    final id = await showModalBottomSheet<int>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      useSafeArea: true,
+    final id = await abrirHoja<int>(
+      context,
       builder: (h) => SafeArea(
         child: ListView(
           shrinkWrap: true,
@@ -296,7 +294,11 @@ class _RegaloRobadoJuegoScreenState extends State<RegaloRobadoJuegoScreen> {
           ),
           child: ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: CircleAvatar(backgroundColor: x['yo'] == true ? p.marca : p.suave, child: Text('${i + 1}')),
+            leading: CircleAvatar(
+              backgroundColor: x['yo'] == true ? PivotExpresivo.activo(p) : PivotExpresivo.secundaria(p),
+              foregroundColor: x['yo'] == true ? PivotExpresivo.sobreActivo(p) : p.texto,
+              child: Text('${i + 1}'),
+            ),
             title: Text('${x['nombre']}${x['yo'] == true ? ' (tú)' : ''}', style: TextStyle(fontWeight: x['yo'] == true ? FontWeight.w700 : FontWeight.w400)),
           ),
         ),

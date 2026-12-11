@@ -10,6 +10,7 @@ import '../core/zonas_horarias.dart';
 import '../core/paises.dart';
 import '../sesion/sesion.dart';
 import '../core/vidrio.dart';
+import '../core/flotante.dart';
 import 'buscador_liga.dart';
 import 'reglas_liga_screen.dart';
 import 'editores_liga.dart';
@@ -18,6 +19,7 @@ import 'salud_liga_screen.dart';
 import 'categorias_screen.dart';
 import 'pivots_screen.dart';
 import '../liga/perfil_liga.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Mi perfil → Ajustes de la liga (solo Pivots, Victor 2026-11-13): un solo
@@ -93,23 +95,28 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
   Widget build(BuildContext context) {
     final c = ConfigLiga.de(sesion);
     final pestana = widget.pestana;
-    final arriba = widget.embebida ? 8 + altoBarra(context) : (pestana ? MediaQuery.paddingOf(context).top + kToolbarHeight : 0.0);
+    final arriba = widget.embebida ? 8 + altoBarra(context) : MediaQuery.paddingOf(context).top + BarraPivot.alto;
     return Scaffold(
-      // En la pestaña, barra de vidrio como Equipo y Mi perfil.
-      extendBodyBehindAppBar: pestana,
+      // Estilo expresivo (2026-12-11): barra flotante, sin franja.
+      extendBodyBehindAppBar: true,
       appBar: widget.embebida
           ? null
-          : AppBar(
-              backgroundColor: pestana ? Colors.transparent : null,
-              surfaceTintColor: pestana ? Colors.transparent : null,
-              scrolledUnderElevation: pestana ? 0 : null,
-              flexibleSpace: pestana ? const Vidrio(child: SizedBox.expand()) : null,
-              title: Row(
-                children: [
-                  if (pestana && c.logo.isNotEmpty) ...[LogoEquipo(nombre: 'Liga', url: c.logo, tamano: 32), const SizedBox(width: 10)],
-                  const Text('Ajustes', style: TextStyle(fontWeight: FontWeight.w700)),
-                ],
-              ),
+          : BarraPivot(
+              title: pestana && c.logo.isNotEmpty
+                  ? Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TituloFlotante(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            LogoEquipo(nombre: 'Liga', url: c.logo, tamano: 32),
+                            const SizedBox(width: 10),
+                            const Text('Ajustes', style: TextStyle(fontWeight: FontWeight.w700)),
+                          ],
+                        ),
+                      ),
+                    )
+                  : const Text('Ajustes'),
             ),
       body: ListenableBuilder(
         listenable: c,
@@ -131,7 +138,12 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                       ('invitar', Symbols.qr_code_2_rounded, 'Invita a tu gente con el enlace de cada equipo', () => _abrir(CategoriasScreen(sesion: sesion))),
                     if (_pivot)
                       ('perfil', Symbols.quiz_rounded, 'Responde el perfil de la liga para ajustar Pivot', () => _abrir(PerfilLigaScreen(sesion: sesion))),
-                    ('reglas', Symbols.rule_rounded, 'Revisa las reglas de la liga: cuota, asistencia y estados', () => _abrir(ReglasLigaScreen(sesion: sesion))),
+                    (
+                      'reglas',
+                      Symbols.rule_rounded,
+                      'Revisa las reglas de la liga: cuota, asistencia y estados',
+                      () => _abrir(ReglasLigaScreen(sesion: sesion)),
+                    ),
                     ('pivots', Symbols.group_add_rounded, 'Suma otro Pivot y reparte las áreas', () => _abrir(PivotsScreen(sesion: sesion))),
                   ],
                 ),

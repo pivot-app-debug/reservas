@@ -477,12 +477,13 @@ class _Dato extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
-    final c = destacado ? p.marcaTexto : p.textoSecundario;
+    final c = destacado ? PivotExpresivo.sobreActivo(p) : p.textoSecundario;
+    // Pill redonda, sin borde: lo destacado en el tono activo (DISENO.md 0).
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(PivotRadios.boton),
-        border: Border.all(color: destacado ? p.marca : p.bordeSuave),
+        color: destacado ? PivotExpresivo.activo(p) : PivotExpresivo.secundaria(p),
+        borderRadius: BorderRadius.circular(PivotRadios.chip),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

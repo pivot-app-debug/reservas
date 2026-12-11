@@ -13,6 +13,7 @@ import 'campos.dart';
 import 'componentes.dart';
 import 'contacto_screen.dart';
 import '../eventos/widgets_comunes.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Salud y emergencia (antes "Contactos de emergencia" + "Ficha de salud",
@@ -201,10 +202,7 @@ class _FichaRapida extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(
-            'Lo que los Pivots ven si te pasa algo en un entrenamiento o un viaje.',
-            style: TextStyle(color: sobre.withValues(alpha: 0.85), fontSize: 12.5),
-          ),
+          Text('Lo que los Pivots ven si te pasa algo en un entrenamiento o un viaje.', style: TextStyle(color: sobre.withValues(alpha: 0.85), fontSize: 12.5)),
           const SizedBox(height: 14),
           for (var i = 0; i < datos.length; i += 2)
             Padding(
@@ -282,11 +280,9 @@ class _TarjetaContacto extends StatelessWidget {
     final completo = num.isEmpty ? '' : '${pref.isEmpty ? '593' : pref}${num.startsWith('0') ? num.substring(1) : num}';
     final vacio = nombre.isEmpty;
     return Material(
-      color: vacio ? p.fondo : p.tarjeta,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-        side: vacio ? BorderSide(color: p.bordeSuave, width: 1.5) : BorderSide.none,
-      ),
+      // Vacío: superficie secundaria, sin borde (DISENO.md 0).
+      color: vacio ? PivotExpresivo.secundaria(p) : p.tarjeta,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
       child: InkWell(
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
         onTap: alTocar,

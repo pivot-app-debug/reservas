@@ -28,6 +28,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../core/grupo_conectado.dart';
 import '../../core/flotante.dart';
 import '../../core/dialogo.dart';
+import '../../ajustes/componentes.dart' show abrirFormulario, HojaBase;
 
 /// Piezas del evento Social que comparten la cuenta del equipo (detalle del
 /// evento) y lx invitadx +1 sin cuenta (InvitadoSocialScreen).
@@ -215,7 +216,7 @@ class _DetallesSocialState extends State<DetallesSocial> {
             child: Text('DETALLES', style: PivotEstilos.tituloSeccion(p)),
           ),
           for (final (i, (icono, titulo, resumen, contenido)) in widget.filas.indexed) ...[
-            if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: p.tarjetaBorde),
+            if (i > 0) const SizedBox(height: 2),
             InkWell(
               onTap: () => setState(() => _abiertas.contains(titulo) ? _abiertas.remove(titulo) : _abiertas.add(titulo)),
               child: Padding(
@@ -274,50 +275,19 @@ String montoSocial(num? n, [String? simbolo]) {
 
 String cantidadSocial(num n) => n == n.roundToDouble() ? '${n.toInt()}' : n.toStringAsFixed(1);
 
-/// Formulario en un panel que sube desde abajo (Victor, 2026-11-20): se pone
-/// encima del teclado, usa todo el alto libre y los botones siempre se ven.
+/// Formulario corto (Victor, 2026-11-20). Desde el 11/12 es una subsección
+/// como los demás formularios (`abrirFormulario` + `HojaBase`): nada que se
+/// escriba con teclado va en una hoja de abajo. Cerrar con la × es cancelar.
 Future<bool?> hojaFormulario(
   BuildContext context, {
   required String titulo,
   required String accion,
   required Widget Function(BuildContext context, StateSetter set) contenido,
 }) {
-  return showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    builder: (h) => StatefulBuilder(
-      builder: (h, set) {
-        final teclado = MediaQuery.viewInsetsOf(h).bottom;
-        return Padding(
-          padding: EdgeInsets.only(bottom: teclado),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-                child: Text(titulo, style: Theme.of(h).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-              ),
-              Flexible(
-                child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 8), child: contenido(h, set)),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(24, 8, 24, 12 + (teclado > 0 ? 0 : MediaQuery.paddingOf(h).bottom)),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(onPressed: () => Navigator.pop(h, false), child: const Text('Cancelar')),
-                    const SizedBox(width: 8),
-                    FilledButton(onPressed: () => Navigator.pop(h, true), child: Text(accion)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+  return abrirFormulario<bool>(
+    context,
+    builder: (_) => StatefulBuilder(
+      builder: (h, set) => HojaBase(titulo: titulo, accion: (accion, () => Navigator.pop(h, true)), child: contenido(h, set)),
     ),
   );
 }
@@ -402,7 +372,7 @@ Future<bool?> pantallaFormulario(
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                   child: FilledButton(
-                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
                     onPressed: () => Navigator.pop(h, true),
                     child: Text(accion),
                   ),
@@ -1159,11 +1129,8 @@ class ComidaTarjeta extends StatelessWidget {
       for (final x in _sugeridas)
         if (!hay.contains(x.$1.toLowerCase())) x,
     ];
-    final elegida = await showModalBottomSheet<(String, String, IconData)?>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      useSafeArea: true,
+    final elegida = await abrirHoja<(String, String, IconData)?>(
+      context,
       builder: (h) => SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -1721,10 +1688,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
             Container(
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
-              decoration: BoxDecoration(
-                border: Border.all(color: p.bordeSuave),
-                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-              ),
+              decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
               child: Row(
                 children: [
                   Expanded(
@@ -1829,10 +1793,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
           Container(
             margin: const EdgeInsets.only(top: 10),
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-            decoration: BoxDecoration(
-              border: Border.all(color: p.bordeSuave),
-              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-            ),
+            decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -2010,7 +1971,8 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
     return Container(
       margin: const EdgeInsets.only(top: 8),
       decoration: BoxDecoration(
-        border: Border.all(color: c.falta && !c.cerrada ? p.marca : p.bordeSuave),
+        // Sin bordes (estilo expresivo): lo que falta va en el tono informativo.
+        color: c.falta && !c.cerrada ? PivotExpresivo.informativa(p) : PivotExpresivo.secundaria(p),
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
       ),
       child: Column(

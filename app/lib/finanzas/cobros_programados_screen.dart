@@ -197,7 +197,7 @@ class _CobrosProgramadosScreenState extends State<CobrosProgramadosScreen> {
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         title: const Text('Cobros del banco', style: TextStyle(fontWeight: FontWeight.w700)),
-        bottom: _ocupado ? const PreferredSize(preferredSize: Size.fromHeight(2), child: LinearProgressIndicator(minHeight: 2)) : null,
+        ocupado: _ocupado,
       ),
       body: l == null
           ? const Esqueleto(forma: FormaEsqueleto.lista)

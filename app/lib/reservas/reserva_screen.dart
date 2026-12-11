@@ -748,7 +748,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
               children: [
                 Text(
                   Fechas.mesNombre(m.mes),
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: sel ? p.sobreSuave : p.texto),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: sel ? PivotExpresivo.sobreActivo(p) : p.texto),
                 ),
                 const SizedBox(height: 2),
                 Text(

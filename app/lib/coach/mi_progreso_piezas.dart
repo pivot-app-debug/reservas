@@ -509,7 +509,7 @@ class EnLoQueTrabajas extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (final (i, (grupo, nivel, hs)) in grupos.indexed) ...[
-                        if (i > 0) Divider(height: 16, color: p.suave),
+                        if (i > 0) const SizedBox(height: 16),
                         GrupoFicha(titulo: grupo, subtitulo: grupos.length > 1 ? nivel : null, habs: hs, fila: fila, plano: true),
                       ],
                     ],

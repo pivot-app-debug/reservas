@@ -17,6 +17,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/esqueleto.dart';
 
 /// Cómo paga cada equipo (Victor, 2026-11-15): por mes, por clase, elige,
 /// según su equipamiento o sin cobro, y precio propio opcional.
@@ -180,10 +181,8 @@ class _CobroEquipoScreenState extends State<CobroEquipoScreen> {
                   child: AnimatedContainer(
                     duration: Movimiento.corto,
                     padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                      border: Border.all(color: _modo == e.key ? p.marca : p.tarjetaBorde, width: _modo == e.key ? 1.6 : 1),
-                    ),
+                    // Lo elegido en el tono activo, sin borde (DISENO.md 0).
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -263,7 +262,7 @@ class _CobroEquipoScreenState extends State<CobroEquipoScreen> {
                 curve: Movimiento.curva,
                 alignment: Alignment.topCenter,
                 child: _equipo.personas == null
-                    ? const Padding(padding: EdgeInsets.all(16), child: LinearProgressIndicator(minHeight: 2))
+                    ? const Padding(padding: EdgeInsets.all(8), child: EsqueletoFilas(filas: 2))
                     : l.isEmpty
                     ? Padding(
                         padding: const EdgeInsets.all(16),
@@ -384,7 +383,7 @@ class _ReservasReglasScreenState extends State<ReservasReglasScreen> {
               duration: Movimiento.medio,
               alignment: Alignment.topCenter,
               child: eq == null
-                  ? const LinearProgressIndicator(minHeight: 2)
+                  ? const EsqueletoFilas(filas: 2)
                   : Column(
                       children: [
                         for (final e in eq)
@@ -606,7 +605,7 @@ class _SeccionRegla extends StatelessWidget {
                   key: ValueKey(ejemplo),
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: p.fondo, borderRadius: BorderRadius.circular(PivotRadios.contador)),
+                  decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
                   child: Text(ejemplo, style: TextStyle(fontSize: 13, height: 1.4, color: p.textoSecundario)),
                 ),
               ),

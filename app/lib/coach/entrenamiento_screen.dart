@@ -310,7 +310,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
             child: Column(
               children: [
                 for (final (i, c) in l.indexed) ...[
-                  if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: p.suave),
+                  if (i > 0) const SizedBox(height: 2),
                   ListTile(
                     contentPadding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
                     onTap: () => _directo('${c['id']}'),

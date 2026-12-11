@@ -124,48 +124,52 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
     if (subseccion && marco?.cabecera != null && link.isNotEmpty) {
       Widget cabecera(bool compacta) {
         final tam = compacta ? 44.0 : 72.0;
-        return Container(
-          color: p.fondo,
-          padding: EdgeInsets.fromLTRB(16, compacta ? 6 : 12, 8, compacta ? 6 : 12),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(PivotRadios.chip),
-                child: AnimatedContainer(
-                  duration: Movimiento.medio,
-                  curve: Movimiento.curva,
-                  width: tam,
-                  height: tam,
-                  color: p.suave,
-                  child: portada.isEmpty
-                      ? Icon(Symbols.queue_music_rounded, color: p.sobreSuave)
-                      : Image.network(
-                          portada,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Icon(Symbols.queue_music_rounded, color: p.sobreSuave),
-                        ),
+        // Tarjeta flotante, sin franja de fondo (estilo expresivo, 2026-12-11).
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+          child: Container(
+            decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+            padding: EdgeInsets.fromLTRB(12, compacta ? 6 : 10, 4, compacta ? 6 : 10),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(PivotRadios.chip),
+                  child: AnimatedContainer(
+                    duration: Movimiento.medio,
+                    curve: Movimiento.curva,
+                    width: tam,
+                    height: tam,
+                    color: p.suave,
+                    child: portada.isEmpty
+                        ? Icon(Symbols.queue_music_rounded, color: p.sobreSuave)
+                        : Image.network(
+                            portada,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Icon(Symbols.queue_music_rounded, color: p.sobreSuave),
+                          ),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // El nombre ya está en la barra (Victor, 2026-12-06).
-                    Text(
-                      v == null ? (servicio ?? 'Playlist') : '${canciones.length} ${canciones.length == 1 ? 'canción' : 'canciones'}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: compacta ? 14 : 15, fontWeight: FontWeight.w700, color: p.texto),
-                    ),
-                  ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // El nombre ya está en la barra (Victor, 2026-12-06).
+                      Text(
+                        v == null ? (servicio ?? 'Playlist') : '${canciones.length} ${canciones.length == 1 ? 'canción' : 'canciones'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: compacta ? 14 : 15, fontWeight: FontWeight.w700, color: p.texto),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              IconButton(tooltip: 'Agregar canciones', icon: const Icon(Symbols.playlist_add_rounded), onPressed: () => _abrir(context, link)),
-              IconButton(tooltip: escuchar, icon: const Icon(Symbols.play_circle_rounded), onPressed: () => _abrir(context, link)),
-              IconButton(tooltip: 'Compartir', icon: const Icon(Symbols.ios_share_rounded), onPressed: compartir),
-            ],
+                IconButton(tooltip: 'Agregar canciones', icon: const Icon(Symbols.playlist_add_rounded), onPressed: () => _abrir(context, link)),
+                IconButton(tooltip: escuchar, icon: const Icon(Symbols.play_circle_rounded), onPressed: () => _abrir(context, link)),
+                IconButton(tooltip: 'Compartir', icon: const Icon(Symbols.ios_share_rounded), onPressed: compartir),
+              ],
+            ),
           ),
         );
       }

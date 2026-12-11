@@ -526,7 +526,7 @@ class _AdministracionState extends State<_Administracion> {
                   onTap: () => Navigator.of(c).pop(x.key),
                 ),
               // El viaje va dentro de Estado, con sus fechas (Victor, 2026-12-09).
-              const Divider(height: 1),
+              const SizedBox(height: 8),
               ListTile(
                 leading: Icon(Symbols.flight_takeoff_rounded, color: p.deViaje ? pal.marcaTexto : pal.textoSecundario),
                 title: Text(p.deViaje ? 'Cambiar las fechas del viaje' : 'De viaje', style: const TextStyle(fontWeight: FontWeight.w700)),

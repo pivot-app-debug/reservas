@@ -393,7 +393,7 @@ class _CategoriaState extends State<_Categoria> {
                   ? const SizedBox(width: double.infinity)
                   : Column(
                       children: [
-                        Divider(height: 1, color: p.fondo),
+                        const SizedBox(height: 4),
                         for (final t in widget.tipos)
                           SwitchListTile(
                             dense: true,

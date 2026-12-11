@@ -250,7 +250,6 @@ class _PantallaAvisosState extends State<PantallaAvisos> with WidgetsBindingObse
     final e = EstadoAvisos.actual.value;
     final pasos = EstadoAvisos.pasos(e);
     return Scaffold(
-      backgroundColor: p.fondo,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(28, 8, 28, 20),

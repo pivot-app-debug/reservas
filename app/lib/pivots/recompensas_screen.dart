@@ -168,7 +168,7 @@ class _RecompensasPagoScreenState extends State<RecompensasPagoScreen> {
                               ),
                             ),
                             if (_ofreceClase) ...[
-                              Divider(height: 24, color: p.bordeSuave),
+                              const SizedBox(height: 24),
                               _Opcion(
                                 icono: Symbols.local_activity_rounded,
                                 titulo: 'Clase gratis',
@@ -177,7 +177,7 @@ class _RecompensasPagoScreenState extends State<RecompensasPagoScreen> {
                                 alCambiar: (v) => setState(() => _clase = v),
                               ),
                             ],
-                            Divider(height: 24, color: p.bordeSuave),
+                            const SizedBox(height: 24),
                             _Opcion(
                               icono: Symbols.savings_rounded,
                               titulo: 'Saldo a favor',

@@ -640,9 +640,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                 ),
                 if (botones.isNotEmpty) ...[const SizedBox(height: 14), Wrap(spacing: 8, runSpacing: 8, children: botones)],
                 if (ev.descripcion.trim().isNotEmpty) ...[
-                  const SizedBox(height: 14),
-                  Divider(height: 1, color: p.tarjetaBorde),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 18),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

@@ -493,11 +493,8 @@ class _Fila extends StatelessWidget {
             final abierta = a == id;
             return AnimatedContainer(
               duration: Movimiento.largo,
-              decoration: BoxDecoration(
-                color: p.tarjeta,
-                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                border: Border.all(color: marcada ? p.marca : p.tarjeta, width: 2),
-              ),
+              // Resaltada desde el buscador: tono activo, sin borde rojo.
+              decoration: BoxDecoration(color: marcada ? PivotExpresivo.activo(p) : p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
               child: Material(
                 type: MaterialType.transparency,
                 child: InkWell(
@@ -547,7 +544,7 @@ class _Fila extends StatelessWidget {
                               Container(
                                 margin: const EdgeInsets.only(top: 10),
                                 padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(color: p.fondo, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                                decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -2136,7 +2133,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
         ),
         // Sin buscador (Victor, 2026-12-06): las reglas tienen su propia sección.
         // Solo queda si se llega desde el buscador de la liga.
-        bottom: _ocupado ? const PreferredSize(preferredSize: Size.fromHeight(2), child: LinearProgressIndicator(minHeight: 2)) : null,
+        ocupado: _ocupado,
       ),
       body: AbsorbPointer(
         absorbing: _ocupado,
@@ -2808,11 +2805,11 @@ class _Impacto extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               ClipRRect(
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(PivotRadios.chip),
                 child: TweenAnimationBuilder<double>(
                   tween: Tween(end: pct / 100),
                   duration: Movimiento.largo,
-                  builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 8, backgroundColor: p.fondo, color: p.marca),
+                  builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 8, backgroundColor: PivotExpresivo.secundaria(p), color: p.marca),
                 ),
               ),
             ] else

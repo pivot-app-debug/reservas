@@ -1478,9 +1478,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         margin: const EdgeInsets.only(top: 8),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: activa ? PivotExpresivo.activo(p) : p.fondo,
+          color: activa ? PivotExpresivo.activo(p) : PivotExpresivo.secundaria(p),
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-          border: activa ? Border.all(color: p.marca.withValues(alpha: 0.4)) : null,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1554,7 +1553,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                     Container(
                       margin: const EdgeInsets.only(top: 10),
                       padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(color: p.fondo, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                      decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

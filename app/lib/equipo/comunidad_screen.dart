@@ -387,7 +387,7 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
                       children: [
                         _FilaCanal(sesion: repo.sesion),
                         if (repo.sesion.tieneArea('liga')) ...[
-                          Divider(height: 1, indent: 56, color: p.suave),
+                          const SizedBox(height: 2),
                           ListTile(
                             leading: Icon(Symbols.campaign_rounded, color: p.marcaTexto),
                             title: const Text('Avisos al equipo'),
@@ -456,8 +456,8 @@ class _IconoRed extends StatelessWidget {
       height: tamano,
       decoration: BoxDecoration(
         gradient: degradado,
-        shape: tamano > 50 ? BoxShape.circle : BoxShape.rectangle,
-        borderRadius: tamano > 50 ? null : BorderRadius.circular(12),
+        // Cuadrito de ícono totalmente redondo (DISENO.md 0).
+        shape: BoxShape.circle,
       ),
       child: Icon(icono, color: sobre, size: tamano * 0.5),
     );

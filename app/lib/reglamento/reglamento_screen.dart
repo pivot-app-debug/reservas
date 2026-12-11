@@ -129,7 +129,7 @@ class TarjetaReglamento extends StatelessWidget {
       padding: const EdgeInsets.only(top: 10, bottom: 4),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
         clipBehavior: Clip.antiAlias,
         child: Ink(
           decoration: const BoxDecoration(gradient: PivotPaleta.degradadoNoche),
@@ -142,7 +142,7 @@ class TarjetaReglamento extends StatelessWidget {
                   Container(
                     width: 52,
                     height: 52,
-                    decoration: BoxDecoration(color: PivotPaleta.sobreNoche.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(16)),
+                    decoration: BoxDecoration(color: PivotPaleta.sobreNoche.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(PivotRadios.chip)),
                     child: const Icon(Symbols.menu_book_rounded, color: PivotPaleta.estrella, size: 28),
                   ),
                   const SizedBox(width: 14),
@@ -409,11 +409,8 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
     final casos = v.cambios.where((c) => c.esCaso).length;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      color: p.suave,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-        side: BorderSide(color: p.marca, width: 1.5),
-      ),
+      // Tarjeta informativa, sin borde rojo (DISENO.md 0).
+      color: PivotExpresivo.informativa(p),
       child: InkWell(
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
         onTap: () => SubAjustes.abrir(context, CambiosReglamentoScreen(sesion: widget.sesion, version: v)),
@@ -503,7 +500,7 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
     const blanco = PivotPaleta.sobreSeccion;
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
       clipBehavior: Clip.antiAlias,
       child: Ink(
         decoration: const BoxDecoration(gradient: PivotPaleta.degradadoMarca),
@@ -563,7 +560,7 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
             if (quien != null)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(99)),
+                decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.chip)),
                 child: Text(
                   quien,
                   style: TextStyle(fontSize: 11.5, color: p.sobreSuave, fontWeight: FontWeight.w600),
@@ -711,11 +708,8 @@ class _Recordatorio extends StatelessWidget {
     final accion = _accion(context, paso);
     return Card(
       margin: const EdgeInsets.only(top: 12),
-      color: p.suave,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-        side: BorderSide(color: p.marca, width: 1.5),
-      ),
+      // Tarjeta informativa, sin borde rojo (DISENO.md 0).
+      color: PivotExpresivo.informativa(p),
       child: InkWell(
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
         onTap: accion,
@@ -1105,7 +1099,7 @@ class ParteReglamentoScreen extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 10, bottom: 2),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(PivotRadios.chip),
                       onTap: () => SubAjustes.abrir(context, SeccionReglamentoScreen(sesion: sesion, id: s.id)),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
@@ -1508,9 +1502,10 @@ class _TarjetaCasoState extends State<TarjetaCaso> {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
       decoration: BoxDecoration(
-        color: fuerte ? p.suave : null,
-        border: fuerte ? null : Border.all(color: p.bordeSuave),
-        borderRadius: BorderRadius.circular(12),
+        // Sin bordes (estilo expresivo): el destacado en el tono informativo,
+        // el resto en la superficie secundaria.
+        color: fuerte ? PivotExpresivo.informativa(p) : PivotExpresivo.secundaria(p),
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1704,12 +1699,8 @@ class FaltasScreen extends StatelessWidget {
               for (final f in lista)
                 Card(
                   margin: const EdgeInsets.only(bottom: 10),
-                  shape: f.codigo == enfocar
-                      ? RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          side: BorderSide(color: p.marca, width: 2),
-                        )
-                      : null,
+                  // La falta enfocada en el tono activo, sin borde rojo.
+                  color: f.codigo == enfocar ? PivotExpresivo.activo(p) : null,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
                     child: Column(
@@ -2067,7 +2058,7 @@ class PastillaNuevo extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(left: 8),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(color: p.marca, borderRadius: BorderRadius.circular(99)),
+      decoration: BoxDecoration(color: p.marca, borderRadius: BorderRadius.circular(PivotRadios.chip)),
       child: Text(
         'Nuevo',
         style: TextStyle(color: p.sobreMarca, fontSize: 11.5, fontWeight: FontWeight.w800),
@@ -2161,7 +2152,7 @@ class TarjetaCambio extends StatelessWidget {
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(color: c.tipo == 'quitado' ? p.bordeSuave : p.marca, borderRadius: BorderRadius.circular(99)),
+                  decoration: BoxDecoration(color: c.tipo == 'quitado' ? p.bordeSuave : p.marca, borderRadius: BorderRadius.circular(PivotRadios.chip)),
                   child: Text(
                     tipo,
                     style: TextStyle(color: c.tipo == 'quitado' ? p.texto : p.sobreMarca, fontSize: 11.5, fontWeight: FontWeight.w800),

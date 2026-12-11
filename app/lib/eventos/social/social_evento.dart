@@ -707,7 +707,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Divider(height: 28),
+        const SizedBox(height: 24),
         Text('ORGANIZAR', style: PivotEstilos.tituloSeccion(p)),
         const SizedBox(height: 6),
         Text(

@@ -337,7 +337,7 @@ class _HojaGestionarState extends State<_HojaGestionar> {
 
   Widget _aviso(PivotPaleta p, IconData icono, String texto) => Container(
     padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.chip)),
+    decoration: BoxDecoration(color: PivotExpresivo.informativa(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -533,9 +533,9 @@ class _ReagendarScreenState extends State<ReagendarScreen> {
       child: AnimatedContainer(
         duration: Movimiento.corto,
         decoration: BoxDecoration(
+          // Lo elegido en el tono activo, sin borde rojo (DISENO.md 0).
           color: sel ? PivotExpresivo.activo(p) : p.tarjeta,
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-          border: Border.all(color: sel ? p.marca : p.tarjeta, width: 1.5),
         ),
         child: Material(
           type: MaterialType.transparency,
@@ -550,7 +550,7 @@ class _ReagendarScreenState extends State<ReagendarScreen> {
                 children: [
                   Text(
                     titulo,
-                    style: TextStyle(fontSize: fila ? 16 : 15, fontWeight: FontWeight.w700, color: sel ? p.sobreSuave : p.texto),
+                    style: TextStyle(fontSize: fila ? 16 : 15, fontWeight: FontWeight.w700, color: sel ? PivotExpresivo.sobreActivo(p) : p.texto),
                   ),
                   if (sub.isNotEmpty) ...[const SizedBox(height: 2), Text(sub, style: TextStyle(fontSize: 12.5, color: p.textoSecundario))],
                 ],

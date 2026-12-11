@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../core/onda_avance.dart';
 import '../core/tema.dart';
 import 'niveles_coach.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Mi progreso como protagonista de Entreno (Victor, 2026-11-27, mockup A):
@@ -108,16 +110,7 @@ class MiProgresoHero extends StatelessWidget {
                     ],
                     if (d != null && actual != null) ...[
                       const SizedBox(height: 12),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(PivotRadios.chip),
-                        child: TweenAnimationBuilder<double>(
-                          tween: Tween(begin: 0, end: total == 0 ? 0 : ok / total),
-                          duration: const Duration(milliseconds: 700),
-                          curve: Movimiento.curva,
-                          builder: (context, v, _) =>
-                              LinearProgressIndicator(value: v, minHeight: 10, backgroundColor: sobre.withValues(alpha: 0.28), color: sobre),
-                        ),
-                      ),
+                      OndaAvance(valor: total == 0 ? 0 : ok / total, color: sobre, fondo: sobre.withValues(alpha: 0.28)),
                       const SizedBox(height: 6),
                       Row(
                         children: [
