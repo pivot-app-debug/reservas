@@ -274,13 +274,13 @@ class _NuevaListaAsistenteState extends State<NuevaListaAsistente> {
       adelante: _adelante,
       alAtras: () => _ir(-1),
       tituloPaso: switch (_paso) {
-        _PasoLista.seccion => '¿Qué vas a registrar?',
-        _PasoLista.tipo => '¿Cómo se cuenta?',
-        _PasoLista.nombre => '¿Cómo se llama la lista?',
+        _PasoLista.seccion => 'Sección',
+        _PasoLista.tipo => 'Conteo',
+        _PasoLista.nombre => 'Nombre',
         _PasoLista.detalle => switch (_seccion) {
-          'equipamiento' => _tipo == 'tallas' ? '¿Qué tallas hay?' : '¿Qué trae cada set?',
-          'botiquin' => '¿Qué hay en el botiquín?',
-          _ => '¿Qué hay?',
+          'equipamiento' => _tipo == 'tallas' ? 'Tallas' : 'Piezas del set',
+          'botiquin' => 'Contenido del botiquín',
+          _ => 'Contenido',
         },
       },
       ayuda: switch (_paso) {
@@ -734,15 +734,15 @@ class _PrestamoAsistenteState extends State<PrestamoAsistente> {
       adelante: _adelante,
       alAtras: () => _ir(-1),
       tituloPaso: switch (_paso) {
-        _PasoPrestamo.persona => '¿Quién lo tiene?',
-        _PasoPrestamo.que => modo == ModoPrestamo.uso ? '¿Qué necesitas?' : '¿Qué equipamiento?',
+        _PasoPrestamo.persona => 'Persona',
+        _PasoPrestamo.que => 'Equipamiento',
         _PasoPrestamo.detalle => switch (_lista?.tipo) {
-          'tallas' => '¿Qué talla?',
-          'set' => '¿El set completo o algunas piezas?',
-          _ => '¿Cuántos?',
+          'tallas' => 'Talla',
+          'set' => 'Piezas',
+          _ => 'Cantidad',
         },
-        _PasoPrestamo.tiempo => '¿Por cuánto tiempo?',
-        _PasoPrestamo.motivo => '¿Por qué lo necesitas?',
+        _PasoPrestamo.tiempo => 'Tiempo',
+        _PasoPrestamo.motivo => 'Motivo',
       },
       ayuda: switch (_paso) {
         _PasoPrestamo.persona =>

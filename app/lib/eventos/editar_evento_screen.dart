@@ -161,7 +161,7 @@ class _EditarEventoScreenState extends State<EditarEventoScreen> {
       titulo: 'Editar evento',
       indice: _paso.index,
       total: _Paso.values.length,
-      tituloPaso: cambios ? '¿Qué quieres cambiar?' : '¿A qué eventos aplica?',
+      tituloPaso: cambios ? 'Cambios' : 'Alcance',
       ayuda: cambios ? '${_ev.tipo} · ${Fechas.encabezado(_ev.fecha)}' : null,
       clavePaso: _paso,
       adelante: _adelante,

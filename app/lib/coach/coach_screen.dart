@@ -42,6 +42,8 @@ import '../core/hoja_vidrio.dart';
 import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/asistente.dart';
+import '../core/espacio_barra.dart' show RutaPivot;
 
 /// Coach (Victor, 2026-11-16; rediseño 2026-11-19): portada con atajos
 /// (en Ajustes → Herramientas de la liga), ficha deportiva, plan y evaluación
@@ -3206,6 +3208,122 @@ class _TarjetaTema extends StatelessWidget {
   }
 }
 
+/// Crear o editar una prueba en tres pasos: qué se mide, a quiénes y quién
+/// ve los resultados. Devuelve lo que se guarda (mismos campos que antes).
+class _AsistentePrueba extends StatefulWidget {
+  const _AsistentePrueba({required this.prueba, required this.jugadorxs});
+  final Map<String, dynamic>? prueba;
+  final List<Map<String, dynamic>> jugadorxs;
+  @override
+  State<_AsistentePrueba> createState() => _AsistentePruebaState();
+}
+
+class _AsistentePruebaState extends State<_AsistentePrueba> {
+  late final x = widget.prueba;
+  late final _nombre = TextEditingController(text: '${x?['nombre'] ?? ''}');
+  late final _unidad = TextEditingController(text: '${x?['unidad'] ?? 'vueltas'}');
+  late bool _mas = x?['masEsMejor'] != false;
+  late bool _activa = x?['activa'] != false;
+  late String _visible = '${x?['visible'] ?? 'jugadorx,'}';
+  late final Set<String> _personas = {
+    ...[for (final u in (x?['personas'] as List? ?? const [])) '$u'],
+  };
+  int _paso = 0;
+  bool _adelante = true;
+
+  static const _titulos = ['Qué se mide', 'Personas', 'Resultados'];
+
+  @override
+  void dispose() {
+    _nombre.dispose();
+    _unidad.dispose();
+    super.dispose();
+  }
+
+  void _ir(int d) => setState(() {
+    _adelante = d > 0;
+    _paso += d;
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ultimo = _paso == _titulos.length - 1;
+    return Asistente(
+      titulo: x == null ? 'Nueva prueba' : 'Editar prueba',
+      indice: _paso,
+      total: _titulos.length,
+      tituloPaso: _titulos[_paso],
+      ayuda: switch (_paso) {
+        0 => 'Algo que se mide cada vez para ver el progreso. Ej. "5 minutos: vueltas".',
+        1 => 'Sin nadie elegido, la prueba es para todo el equipo.',
+        _ => null,
+      },
+      clavePaso: _paso,
+      adelante: _adelante,
+      alAtras: () => _ir(-1),
+      textoBoton: ultimo ? 'Guardar' : 'Siguiente',
+      alContinuar: _nombre.text.trim().isEmpty
+          ? null
+          : ultimo
+          ? () => Navigator.of(context).pop(<String, Object?>{
+              'nombre': _nombre.text.trim(),
+              'unidad': _unidad.text.trim(),
+              'masEsMejor': _mas,
+              'activa': _activa,
+              'visible': _visible,
+              'personas': jsonEncode(_personas.toList()),
+            })
+          : () => _ir(1),
+      cuerpo: ListView(
+        padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + MediaQuery.viewInsetsOf(context).bottom),
+        children: switch (_paso) {
+          0 => [
+            TextField(
+              controller: _nombre,
+              autofocus: x == null,
+              textCapitalization: TextCapitalization.sentences,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(labelText: 'Nombre', hintText: 'Ej. Vueltas en 5 minutos'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _unidad,
+              decoration: const InputDecoration(labelText: 'Se mide en', hintText: 'vueltas, segundos, repeticiones'),
+            ),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Más es mejor'),
+              subtitle: Text(_mas ? 'Ej. más vueltas' : 'Menos es mejor, ej. menos segundos'),
+              value: _mas,
+              onChanged: (v) => setState(() => _mas = v),
+            ),
+          ],
+          1 => [
+            // Buscador y chips en vez de una pill por persona (QA 2026-12-03).
+            SelectorPersonas(
+              personas: widget.jugadorxs,
+              elegidas: _personas,
+              alCambiar: (v) => setState(() {
+                _personas
+                  ..clear()
+                  ..addAll(v);
+              }),
+            ),
+          ],
+          _ => [
+            const Text('¿Quién ve los resultados?', style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            QuienVe(valor: _visible, alCambiar: (v) => setState(() => _visible = v)),
+            if (x != null)
+              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('En uso'), value: _activa, onChanged: (v) => setState(() => _activa = v)),
+          ],
+        },
+      ),
+    );
+  }
+}
+
 /// Pruebas del coach: crear, editar y a quién se le hacen.
 class _PruebasCoach extends StatefulWidget {
   const _PruebasCoach({required this.sesion, required this.jugadorxs, this.nueva = false, this.embebida = false, this.alCambiar});
@@ -3253,89 +3371,14 @@ class _PruebasCoachState extends State<_PruebasCoach> {
   }
 
   Future<void> _editar([Map<String, dynamic>? x]) async {
-    final nombre = TextEditingController(text: '${x?['nombre'] ?? ''}');
-    final unidad = TextEditingController(text: '${x?['unidad'] ?? 'vueltas'}');
-    var mas = x?['masEsMejor'] != false;
-    var activa = x?['activa'] != false;
-    var visible = '${x?['visible'] ?? 'jugadorx,'}';
-    final personas = <String>{
-      ...[for (final u in (x?['personas'] as List? ?? const [])) '$u'],
-    };
-    final ok = await abrirFormulario<bool>(
-      context,
-      builder: (c) => StatefulBuilder(
-        builder: (c, set) => Padding(
-          padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.viewInsetsOf(c).bottom),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(x == null ? 'Nueva prueba' : 'Editar prueba', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 4),
-                Text(
-                  'Algo que se mide cada vez para ver el progreso. Ej. "5 minutos: vueltas".',
-                  style: TextStyle(fontSize: 13, color: c.pivot.textoSecundario),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: nombre,
-                  autofocus: x == null,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: 'Nombre', hintText: 'Ej. Vueltas en 5 minutos'),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: unidad,
-                  decoration: const InputDecoration(labelText: 'Se mide en', hintText: 'vueltas, segundos, repeticiones'),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Más es mejor'),
-                  subtitle: Text(mas ? 'Ej. más vueltas' : 'Menos es mejor, ej. menos segundos'),
-                  value: mas,
-                  onChanged: (v) => set(() => mas = v),
-                ),
-                const Text('¿A quiénes?', style: TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 6),
-                // Buscador y chips en vez de una pill por persona (QA 2026-12-03).
-                SelectorPersonas(
-                  personas: widget.jugadorxs,
-                  elegidas: personas,
-                  alCambiar: (v) => set(() {
-                    personas
-                      ..clear()
-                      ..addAll(v);
-                  }),
-                ),
-                const SizedBox(height: 12),
-                const Text('¿Quién ve los resultados?', style: TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 6),
-                QuienVe(valor: visible, alCambiar: (v) => set(() => visible = v)),
-                if (x != null)
-                  SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('En uso'), value: activa, onChanged: (v) => set(() => activa = v)),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(onPressed: () => Navigator.of(c).pop(true), child: const Text('Guardar')),
-                ),
-              ],
-            ),
-          ),
-        ),
+    // Por pasos, con el marco de todos los asistentes (mockup «Asistente», Victor 2026-12-11).
+    final r = await Navigator.of(context).push<Map<String, Object?>>(
+      RutaPivot(
+        builder: (_) => _AsistentePrueba(prueba: x, jugadorxs: widget.jugadorxs),
       ),
     );
-    if (ok != true || nombre.text.trim().isEmpty) return;
-    await _llamar({
-      'accion': 'guardar',
-      'id': x?['id'],
-      'nombre': nombre.text.trim(),
-      'unidad': unidad.text.trim(),
-      'masEsMejor': mas,
-      'activa': activa,
-      'visible': visible,
-      'personas': jsonEncode(personas.toList()),
-    });
+    if (r == null || '${r['nombre']}'.trim().isEmpty) return;
+    await _llamar({'accion': 'guardar', 'id': x?['id'], ...r});
   }
 
   Future<void> _borrar(Map<String, dynamic> x) async {

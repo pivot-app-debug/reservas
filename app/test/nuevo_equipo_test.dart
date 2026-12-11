@@ -40,7 +40,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 500));
     await t.pump(const Duration(milliseconds: 500));
     expect(t.takeException(), isNull);
-    expect(find.text('¿Cómo se llama?'), findsOneWidget);
+    expect(find.text('Nombre'), findsOneWidget);
     await t.enterText(find.byType(TextField), 'Halcones');
     await t.pump();
     final siguiente = find.text('Continuar');

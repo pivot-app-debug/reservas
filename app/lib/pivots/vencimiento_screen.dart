@@ -7,12 +7,11 @@ import 'package:flutter/services.dart';
 import '../core/api.dart';
 import '../core/config_liga.dart';
 import '../core/tema.dart';
-import '../core/vidrio.dart';
 import '../core/moneda.dart';
 import 'recompensas_screen.dart' show textoRecompensa;
 import '../core/movimiento.dart';
 import '../core/grupo_conectado.dart';
-import '../core/flotante.dart';
+import '../core/asistente.dart';
 
 /// Fecha límite de pago de la cuota (Victor, 2026-11-15): se elige el día
 /// en un calendario (sin + y -), y el mes de ejemplo se arma con ese día:
@@ -39,6 +38,8 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
   late bool _porcentaje = c.cuotaRecargo > 0 ? c.recargoPorcentaje : true, _mensual = c.recargoMensual;
   late final _recargo = TextEditingController(text: c.cuotaRecargo > 0 ? '${c.cuotaRecargo}' : '');
   bool _guardando = false;
+  int _paso = 0;
+  bool _adelante = true;
 
   @override
   void dispose() {
@@ -144,151 +145,164 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
         ? 'Si alguien paga la cuota de noviembre el $inicio de noviembre, se suma $_uno. Si la paga el $inicio de diciembre, se suma dos veces, y así cada mes. '
               'Cuenta el día en que la persona envía el pago.'
         : 'Desde el día $inicio, al pagar se ve "Mensualidad + $_uno de recargo", una sola vez aunque pase más tiempo. Cuenta el día en que la persona envía el pago.';
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: BarraPivot(
-        title: const Text('Fecha límite de pago', style: TextStyle(fontWeight: FontWeight.w700)),
-      ),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 24 + MediaQuery.paddingOf(context).bottom),
-        children: [
-          Text(
-            premio != null
-                ? 'Elige hasta qué día de cada mes se puede pagar la cuota a tiempo. Quien paga hasta ese día recibe $premio.'
-                : 'Elige hasta qué día de cada mes se puede pagar la cuota a tiempo.',
-            style: TextStyle(fontSize: 15, height: 1.4, color: p.texto),
-          ),
-          if (premio == null) ...[
-            const SizedBox(height: 10),
-            const _Ejemplo('La recompensa por pagar a tiempo está apagada. Se enciende en Reglas, en Recompensas, Por pagar a tiempo.'),
-          ],
-          if (_sinGuardar) ...[
-            const SizedBox(height: 10),
-            _Ejemplo('Todavía no hay una fecha guardada: hoy se usa el día $_porDefecto. Guarda para dejarla fija.'),
-          ],
-          const SizedBox(height: 16),
-          _Tarjeta(
-            child: _Calendario(dia: _dia, alElegir: (d) => setState(() => _dia = d)),
-          ),
-          const SizedBox(height: 12),
-          _Tarjeta(
-            child: AnimatedSize(
-              duration: Movimiento.medio,
-              curve: Movimiento.curva,
-              alignment: Alignment.topCenter,
-              child: AnimatedSwitcher(
-                duration: Movimiento.corto,
-                child: Column(key: ValueKey('$_dia-$_gracia-$_recargoActivo-$_valor-$_porcentaje-$_mensual'), children: _mes()),
-              ),
-            ),
-          ),
-          const SizedBox(height: 18),
-          const _Titulo('RECARGO POR PAGAR TARDE'),
-          _Tarjeta(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Cobrar recargo', style: TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: const Text('Se suma a la cuota de quien paga después de la fecha límite.'),
-                  value: _conRecargo,
-                  onChanged: (v) => setState(() => _conRecargo = v),
-                ),
-                AnimatedSize(
-                  duration: Movimiento.medio,
-                  curve: Movimiento.curva,
-                  alignment: Alignment.topCenter,
-                  child: !_conRecargo
-                      ? const SizedBox(width: double.infinity)
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const SizedBox(height: 8),
-                            _Etiqueta('Cuánto'),
-                            GrupoConectado<bool>(
-                              showSelectedIcon: false,
-                              segments: const [
-                                ButtonSegment(value: true, label: Text('Porcentaje')),
-                                ButtonSegment(value: false, label: Text('Monto fijo')),
-                              ],
-                              selected: {_porcentaje},
-                              onSelectionChanged: (x) => setState(() => _porcentaje = x.first),
-                            ),
-                            const SizedBox(height: 10),
-                            TextField(
-                              controller: _recargo,
-                              onChanged: (_) => setState(() {}),
-                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-                              decoration: InputDecoration(
-                                labelText: _porcentaje ? 'Porcentaje de la mensualidad' : 'Monto del recargo',
-                                prefixText: _porcentaje ? null : '${Moneda.s} ',
-                                suffixText: _porcentaje ? '%' : null,
-                                errorText: _porcentaje && _valor > 100 ? 'Hasta 100 %' : null,
+    final ultimo = _paso == 1;
+    // Por pasos, con el marco de todos los asistentes (mockup «Asistente», Victor 2026-12-11).
+    return Asistente(
+      titulo: 'Fecha límite de pago',
+      indice: _paso,
+      total: 2,
+      tituloPaso: ultimo ? 'Recargo' : 'Fecha límite',
+      ayuda: ultimo
+          ? null
+          : premio != null
+          ? 'Elige hasta qué día de cada mes se puede pagar la cuota a tiempo. Quien paga hasta ese día recibe $premio.'
+          : 'Elige hasta qué día de cada mes se puede pagar la cuota a tiempo.',
+      clavePaso: _paso,
+      adelante: _adelante,
+      alAtras: () => setState(() {
+        _adelante = false;
+        _paso = 0;
+      }),
+      textoBoton: ultimo ? 'Guardar' : 'Siguiente',
+      ocupado: _guardando,
+      alContinuar: !ultimo
+          ? () => setState(() {
+              _adelante = true;
+              _paso = 1;
+            })
+          : _cambio && (!_conRecargo || _recargoActivo)
+          ? _guardar
+          : null,
+      cuerpo: ListView(
+        padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + MediaQuery.paddingOf(context).bottom),
+        children: ultimo
+            ? [
+                _Tarjeta(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Cobrar recargo', style: TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: const Text('Se suma a la cuota de quien paga después de la fecha límite.'),
+                        value: _conRecargo,
+                        onChanged: (v) => setState(() => _conRecargo = v),
+                      ),
+                      AnimatedSize(
+                        duration: Movimiento.medio,
+                        curve: Movimiento.curva,
+                        alignment: Alignment.topCenter,
+                        child: !_conRecargo
+                            ? const SizedBox(width: double.infinity)
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  const SizedBox(height: 8),
+                                  _Etiqueta('Cuánto'),
+                                  GrupoConectado<bool>(
+                                    showSelectedIcon: false,
+                                    segments: const [
+                                      ButtonSegment(value: true, label: Text('Porcentaje')),
+                                      ButtonSegment(value: false, label: Text('Monto fijo')),
+                                    ],
+                                    selected: {_porcentaje},
+                                    onSelectionChanged: (x) => setState(() => _porcentaje = x.first),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  TextField(
+                                    controller: _recargo,
+                                    onChanged: (_) => setState(() {}),
+                                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+                                    decoration: InputDecoration(
+                                      labelText: _porcentaje ? 'Porcentaje de la mensualidad' : 'Monto del recargo',
+                                      prefixText: _porcentaje ? null : '${Moneda.s} ',
+                                      suffixText: _porcentaje ? '%' : null,
+                                      errorText: _porcentaje && _valor > 100 ? 'Hasta 100 %' : null,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  _Etiqueta('Cuántas veces'),
+                                  GrupoConectado<bool>(
+                                    showSelectedIcon: false,
+                                    segments: const [
+                                      ButtonSegment(value: false, label: Text('Una sola vez')),
+                                      ButtonSegment(value: true, label: Text('Cada mes de atraso')),
+                                    ],
+                                    selected: {_mensual},
+                                    onSelectionChanged: (x) => setState(() => _mensual = x.first),
+                                  ),
+                                  // Qué significa cada opción, justo debajo (Victor, 2026-12-05).
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 8),
+                                    child: AnimatedSwitcher(
+                                      duration: Movimiento.medio,
+                                      transitionBuilder: Movimiento.fundido,
+                                      child: Text(
+                                        _mensual
+                                            ? 'El recargo se suma otra vez por cada mes que pasa sin pagar.'
+                                            : 'El recargo se cobra una vez en cada pago atrasado. Si otro mes vuelve a pagar tarde, se cobra de nuevo.',
+                                        key: ValueKey(_mensual),
+                                        style: TextStyle(fontSize: 13, height: 1.35, color: context.pivot.textoSecundario),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                ],
                               ),
-                            ),
-                            const SizedBox(height: 16),
-                            _Etiqueta('Cuántas veces'),
-                            GrupoConectado<bool>(
-                              showSelectedIcon: false,
-                              segments: const [
-                                ButtonSegment(value: false, label: Text('Una sola vez')),
-                                ButtonSegment(value: true, label: Text('Cada mes de atraso')),
-                              ],
-                              selected: {_mensual},
-                              onSelectionChanged: (x) => setState(() => _mensual = x.first),
-                            ),
-                            // Qué significa cada opción, justo debajo (Victor, 2026-12-05).
-                            Padding(
-                              padding: const EdgeInsets.only(top: 8),
-                              child: AnimatedSwitcher(
-                                duration: Movimiento.medio,
-                                transitionBuilder: Movimiento.fundido,
-                                child: Text(
-                                  _mensual
-                                      ? 'El recargo se suma otra vez por cada mes que pasa sin pagar.'
-                                      : 'El recargo se cobra una vez en cada pago atrasado. Si otro mes vuelve a pagar tarde, se cobra de nuevo.',
-                                  key: ValueKey(_mensual),
-                                  style: TextStyle(fontSize: 13, height: 1.35, color: context.pivot.textoSecundario),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                          ],
-                        ),
+                      ),
+                      _Ejemplo(ejemploRecargo),
+                    ],
+                  ),
                 ),
-                _Ejemplo(ejemploRecargo),
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Recomendación',
+                        style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Deja el recargo apagado: los avisos${premio != null ? ' y la recompensa' : ''} ya motivan a pagar a tiempo. '
+                        'Actívalo solo si muchas personas pagan tarde varios meses seguidos, y avísalo al equipo antes. '
+                        'Un cambio rige desde que lo guardas; los pagos y puntos anteriores no cambian.',
+                        style: TextStyle(height: 1.4, color: p.sobreSuave),
+                      ),
+                    ],
+                  ),
+                ),
+              ]
+            : [
+                if (premio == null) ...[
+                  const SizedBox(height: 10),
+                  const _Ejemplo('La recompensa por pagar a tiempo está apagada. Se enciende en Reglas, en Recompensas, Por pagar a tiempo.'),
+                ],
+                if (_sinGuardar) ...[
+                  const SizedBox(height: 10),
+                  _Ejemplo('Todavía no hay una fecha guardada: hoy se usa el día $_porDefecto. Guarda para dejarla fija.'),
+                ],
+                const SizedBox(height: 16),
+                _Tarjeta(
+                  child: _Calendario(dia: _dia, alElegir: (d) => setState(() => _dia = d)),
+                ),
+                const SizedBox(height: 12),
+                _Tarjeta(
+                  child: AnimatedSize(
+                    duration: Movimiento.medio,
+                    curve: Movimiento.curva,
+                    alignment: Alignment.topCenter,
+                    child: AnimatedSwitcher(
+                      duration: Movimiento.corto,
+                      child: Column(key: ValueKey('$_dia-$_gracia-$_recargoActivo-$_valor-$_porcentaje-$_mensual'), children: _mes()),
+                    ),
+                  ),
+                ),
               ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Recomendación',
-                  style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Deja el recargo apagado: los avisos${premio != null ? ' y la recompensa' : ''} ya motivan a pagar a tiempo. '
-                  'Actívalo solo si muchas personas pagan tarde varios meses seguidos, y avísalo al equipo antes. '
-                  'Un cambio rige desde que lo guardas; los pagos y puntos anteriores no cambian.',
-                  style: TextStyle(height: 1.4, color: p.sobreSuave),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: _cambio && !_guardando && (!_conRecargo || _recargoActivo) ? _guardar : null,
-            child: Text(_guardando ? 'Guardando…' : 'Guardar'),
-          ),
-        ],
       ),
     );
   }
@@ -331,7 +345,7 @@ class _Calendario extends StatelessWidget {
                         builder: (_) {
                           final d = fila * 7 + c, sel = d == dia;
                           return Material(
-                            color: sel ? p.marca : p.fondo,
+                            color: sel ? p.marca : PivotExpresivo.secundaria(p),
                             shape: const CircleBorder(),
                             child: InkWell(
                               customBorder: const CircleBorder(),
@@ -359,16 +373,6 @@ class _Calendario extends StatelessWidget {
   }
 }
 
-class _Titulo extends StatelessWidget {
-  const _Titulo(this.t);
-  final String t;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-    child: Text(t, style: PivotEstilos.tituloSeccion(context.pivot)),
-  );
-}
-
 class _Tarjeta extends StatelessWidget {
   const _Tarjeta({required this.child});
   final Widget child;
@@ -392,7 +396,7 @@ class _Ejemplo extends StatelessWidget {
         key: ValueKey(t),
         width: double.infinity,
         padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(color: p.fondo, borderRadius: BorderRadius.circular(PivotRadios.contador)),
+        decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.contador)),
         child: Text(t, style: TextStyle(fontSize: 13, height: 1.4, color: p.textoSecundario)),
       ),
     );

@@ -198,10 +198,10 @@ class _ExcepcionScreenState extends State<ExcepcionScreen> {
       alAtras: () => _ir(-1),
       tituloPaso: switch (_paso) {
         _Paso.tipo => 'Tipo de solicitud',
-        _Paso.nivel => '¿Cómo están tus ingresos?',
-        _Paso.detalle => economica ? 'Cuéntanos más' : 'Cuéntanos qué pasó',
-        _Paso.aportar => '¿Cómo puedes aportar?',
-        _Paso.revisar => 'Revisa y envía',
+        _Paso.nivel => 'Ingresos',
+        _Paso.detalle => 'Detalle',
+        _Paso.aportar => 'Aporte',
+        _Paso.revisar => 'Resumen',
       },
       ayuda: switch (_paso) {
         _Paso.tipo => 'Selecciona una opción. Luego será revisada y aprobada.',

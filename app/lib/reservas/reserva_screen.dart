@@ -275,8 +275,8 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
       indice: _paso.index,
       total: _Paso.values.length,
       tituloPaso: switch (_paso) {
-        _Paso.elegir => _esMes ? 'Elige los meses' : 'Elige tus clases',
-        _Paso.pago => total.monto == 0 ? 'Confirma tu reserva' : 'Paga tu reserva',
+        _Paso.elegir => _esMes ? 'Meses' : 'Clases',
+        _Paso.pago => total.monto == 0 ? 'Confirmación' : 'Pago',
       },
       ayuda: switch (_paso) {
         _Paso.elegir =>
@@ -375,7 +375,6 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
                 decoration: BoxDecoration(
                   color: _plan?.id == x.id ? PivotExpresivo.activo(p) : p.tarjeta,
                   borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                  border: Border.all(color: _plan?.id == x.id ? p.marca : p.tarjetaBorde, width: _plan?.id == x.id ? 1.6 : 1),
                 ),
                 child: ListTile(
                   leading: Icon(x.deClases ? Symbols.confirmation_number_rounded : Symbols.calendar_month_rounded, color: p.marcaTexto),
@@ -592,11 +591,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
         opacity: c.elegible ? 1 : 0.5,
         child: AnimatedContainer(
           duration: Movimiento.corto,
-          decoration: BoxDecoration(
-            color: sel ? PivotExpresivo.activo(p) : p.tarjeta,
-            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-            border: Border.all(color: sel ? p.marca : p.tarjeta, width: 1.5),
-          ),
+          decoration: BoxDecoration(color: sel ? PivotExpresivo.activo(p) : p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
           child: Material(
             type: MaterialType.transparency,
             child: InkWell(
@@ -742,11 +737,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
       opacity: m.pagado || m.sinCobro ? 0.5 : 1,
       child: AnimatedContainer(
         duration: Movimiento.corto,
-        decoration: BoxDecoration(
-          color: sel ? PivotExpresivo.activo(p) : p.tarjeta,
-          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-          border: Border.all(color: sel ? p.marca : p.tarjeta, width: 1.5),
-        ),
+        decoration: BoxDecoration(color: sel ? PivotExpresivo.activo(p) : p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
@@ -971,74 +962,69 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
       color: p.tarjeta,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
       clipBehavior: Clip.antiAlias,
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border(left: BorderSide(color: color, width: 5)),
-        ),
-        child: Column(
-          children: [
-            ListTile(
-              leading: LogoMedio(medio: m, tamano: 40),
-              title: Text(m.nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text(m.enlace.isNotEmpty ? 'Se abre para pagar ${ReservasRepo.dinero(t.monto)}' : m.nombreTipo),
-              trailing: conDatos && m.enlace.isEmpty
-                  ? AnimatedRotation(turns: abierto ? 0.5 : 0, duration: Movimiento.medio, child: const Icon(Symbols.expand_more_rounded))
-                  : Icon(Symbols.chevron_right_rounded, color: color),
-              onTap: _guardando ? null : (conDatos && m.enlace.isEmpty ? () => setState(() => _medioAbierto = abierto ? null : m.id) : pagar),
-            ),
-            AnimatedSize(
-              duration: Movimiento.medio,
-              curve: Movimiento.curva,
-              alignment: Alignment.topCenter,
-              child: !(abierto || (conDatos && m.enlace.isNotEmpty))
-                  ? const SizedBox(width: double.infinity)
-                  : Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 8, 14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (final (etiqueta, valor) in m.datos)
-                            Row(
-                              children: [
-                                SizedBox(
-                                  width: 104,
-                                  child: Text(etiqueta, style: TextStyle(fontSize: 13, color: p.textoSecundario)),
-                                ),
-                                Expanded(
-                                  child: Text(
-                                    valor,
-                                    style: TextStyle(fontWeight: FontWeight.w600, color: p.texto),
-                                  ),
-                                ),
-                                IconButton(
-                                  tooltip: 'Copiar',
-                                  icon: const Icon(Symbols.content_copy_rounded, size: 18),
-                                  onPressed: () => copiarDato(context, etiqueta, valor),
-                                ),
-                              ],
-                            ),
-                          if (m.indicaciones.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 4, right: 8),
-                              child: Text(m.indicaciones, style: TextStyle(fontSize: 13, color: p.textoSecundario)),
-                            ),
-                          if (m.enlace.isEmpty) ...[
-                            const SizedBox(height: 8),
-                            SizedBox(
-                              width: double.infinity,
-                              child: FilledButton(
-                                style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: PivotPaleta.sobreSeccion),
-                                onPressed: _guardando ? null : pagar,
-                                child: Text(m.tipo == 'efectivo' ? 'Pago en efectivo · ${ReservasRepo.dinero(t.monto)}' : 'Ya pagué: subir comprobante'),
+      child: Column(
+        children: [
+          ListTile(
+            leading: LogoMedio(medio: m, tamano: 40),
+            title: Text(m.nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(m.enlace.isNotEmpty ? 'Se abre para pagar ${ReservasRepo.dinero(t.monto)}' : m.nombreTipo),
+            trailing: conDatos && m.enlace.isEmpty
+                ? AnimatedRotation(turns: abierto ? 0.5 : 0, duration: Movimiento.medio, child: const Icon(Symbols.expand_more_rounded))
+                : Icon(Symbols.chevron_right_rounded, color: color),
+            onTap: _guardando ? null : (conDatos && m.enlace.isEmpty ? () => setState(() => _medioAbierto = abierto ? null : m.id) : pagar),
+          ),
+          AnimatedSize(
+            duration: Movimiento.medio,
+            curve: Movimiento.curva,
+            alignment: Alignment.topCenter,
+            child: !(abierto || (conDatos && m.enlace.isNotEmpty))
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 8, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final (etiqueta, valor) in m.datos)
+                          Row(
+                            children: [
+                              SizedBox(
+                                width: 104,
+                                child: Text(etiqueta, style: TextStyle(fontSize: 13, color: p.textoSecundario)),
                               ),
+                              Expanded(
+                                child: Text(
+                                  valor,
+                                  style: TextStyle(fontWeight: FontWeight.w600, color: p.texto),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Copiar',
+                                icon: const Icon(Symbols.content_copy_rounded, size: 18),
+                                onPressed: () => copiarDato(context, etiqueta, valor),
+                              ),
+                            ],
+                          ),
+                        if (m.indicaciones.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4, right: 8),
+                            child: Text(m.indicaciones, style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+                          ),
+                        if (m.enlace.isEmpty) ...[
+                          const SizedBox(height: 8),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton(
+                              style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: PivotPaleta.sobreSeccion),
+                              onPressed: _guardando ? null : pagar,
+                              child: Text(m.tipo == 'efectivo' ? 'Pago en efectivo · ${ReservasRepo.dinero(t.monto)}' : 'Ya pagué: subir comprobante'),
                             ),
-                          ],
+                          ),
                         ],
-                      ),
+                      ],
                     ),
-            ),
-          ],
-        ),
+                  ),
+          ),
+        ],
       ),
     );
   }
@@ -1114,11 +1100,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
     duration: Movimiento.corto,
     width: 26,
     height: 26,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      color: sel ? p.marca : null,
-      border: Border.all(color: sel ? p.marca : p.borde, width: 2),
-    ),
+    decoration: BoxDecoration(shape: BoxShape.circle, color: sel ? p.marca : PivotExpresivo.secundaria(p)),
     child: AnimatedOpacity(
       duration: Movimiento.corto,
       opacity: sel ? 1 : 0,
@@ -1271,7 +1253,7 @@ class _ReservaExitoScreenState extends State<ReservaExitoScreen> with WidgetsBin
                       ],
                     ),
                   ),
-                const Divider(height: 20),
+                const SizedBox(height: 12),
                 Text('Total: ${ReservasRepo.dinero(total.monto)}', style: const TextStyle(fontWeight: FontWeight.w700)),
               ],
             ),
@@ -1295,7 +1277,7 @@ class _ReservaExitoScreenState extends State<ReservaExitoScreen> with WidgetsBin
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       FilledButton.icon(
-                        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
                         onPressed: _subir,
                         icon: const Icon(Symbols.add_photo_alternate_rounded),
                         label: const Text('Subir comprobante'),

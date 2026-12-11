@@ -684,7 +684,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
                   children: [
                     Text('ESTAS PERSONAS RECIBIRÁN EL CURSO', style: PivotEstilos.tituloSeccion(p)),
                     for (final x in elegidas) fila(x),
-                    const Divider(),
+                    const SizedBox(height: 12),
                   ],
                 ),
         ),
@@ -1180,15 +1180,15 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
       indice: i,
       total: l.length,
       tituloPaso: switch (_paso) {
-        _PasoCurso.origen => 'Elige un tipo de curso',
-        _PasoCurso.tipo => '¿Qué vas a armar?',
+        _PasoCurso.origen => 'Tipo de curso',
+        _PasoCurso.tipo => 'Formato',
         _PasoCurso.nombre => 'Nombre y descripción',
-        _PasoCurso.para => '¿A quién está dirigido?',
-        _PasoCurso.clases => _clinica ? '¿Cuándo es?' : (_abierto ? '¿Cuándo se repite?' : 'Clases y temas'),
+        _PasoCurso.para => 'Público',
+        _PasoCurso.clases => _clinica ? 'Fecha' : (_abierto ? 'Frecuencia' : 'Clases y temas'),
         _PasoCurso.evaluacion => 'Evaluación',
         _PasoCurso.equipo => 'Al aprobar',
         _PasoCurso.precio => 'Precio y cupo',
-        _PasoCurso.resumen => 'Revisa y guarda',
+        _PasoCurso.resumen => 'Resumen',
       },
       ayuda: switch (_paso) {
         _PasoCurso.tipo => 'Podrás editar la currícula cuando quieras, cobrar o no el curso y abrirlo a un equipo, a toda la liga o a personas específicas. Al crearlo queda guardado en tus cursos pre-armados para reutilizarlo o editarlo.',
@@ -1236,11 +1236,7 @@ class _OpcionExpandible extends StatelessWidget {
       child: AnimatedContainer(
         duration: Movimiento.corto,
         clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: activa ? PivotExpresivo.activo(p) : p.tarjeta,
-          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-          border: Border.all(color: activa ? p.marca : p.tarjeta, width: 1.5),
-        ),
+        decoration: BoxDecoration(color: activa ? PivotExpresivo.activo(p) : p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
         child: Material(
           type: MaterialType.transparency,
           child: Column(

@@ -1,5 +1,6 @@
 import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import 'tema.dart';
 import 'movimiento.dart';
@@ -31,7 +32,14 @@ class Asistente extends StatelessWidget {
     this.alContinuar,
     this.ocupado = false,
     this.acciones = const [],
+    this.alSaltar,
+    this.textoSaltar = 'Saltar: lo hago después',
   });
+
+  /// Paso opcional: debajo del botón principal va «Saltar: lo hago después»
+  /// (DISENO.md 5). Sin [alSaltar] no se muestra.
+  final VoidCallback? alSaltar;
+  final String textoSaltar;
 
   /// Botones a la derecha de la barra (ej. Borrar al editar).
   final List<Widget> acciones;
@@ -64,38 +72,51 @@ class Asistente extends StatelessWidget {
       child: Scaffold(
         // Estilo expresivo (mockup «Asistente», 2026-12-11): atrás redondo y
         // flotante, y los pasos en un pill de vidrio a su lado.
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          scrolledUnderElevation: 0,
-          automaticallyImplyLeading: false,
-          toolbarHeight: 68,
-          titleSpacing: 16,
-          flexibleSpace: const VeloEstado(),
-          title: Row(
-            children: [
-              PillFlotante(
-                alto: 52,
-                circulo: true,
-                child: IconoFlotante(
-                  tooltip: indice == 0 ? 'Cerrar' : 'Atrás',
-                  icono: AnimatedSwitcher(
-                    duration: Movimiento.corto,
-                    child: Icon(indice == 0 ? Symbols.close_rounded : Symbols.arrow_back_rounded, key: ValueKey(indice == 0)),
+        // Sin AppBar: su recorte cortaba la sombra de los pills y dejaba una
+        // banda (mockup «Asistente»: nada detrás de los pills).
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(68),
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: estiloBarraSistema(Theme.of(context).brightness),
+            child: Stack(
+              children: [
+                const Positioned.fill(child: VeloEstado()),
+                SafeArea(
+                  bottom: false,
+                  child: SizedBox(
+                    height: 68,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          PillFlotante(
+                            alto: 52,
+                            circulo: true,
+                            child: IconoFlotante(
+                              tooltip: indice == 0 ? 'Cerrar' : 'Atrás',
+                              icono: AnimatedSwitcher(
+                                duration: Movimiento.corto,
+                                child: Icon(indice == 0 ? Symbols.close_rounded : Symbols.arrow_back_rounded, key: ValueKey(indice == 0)),
+                              ),
+                              alTocar: indice == 0 ? () => Navigator.of(context).maybePop() : alAtras,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: PillFlotante(
+                              alto: 52,
+                              padding: const EdgeInsets.symmetric(horizontal: 18),
+                              child: EncabezadoPasos(indice: indice, total: total, nombre: tituloPaso),
+                            ),
+                          ),
+                          for (final a in acciones) ...[const SizedBox(width: 8), PillFlotante(alto: 52, circulo: true, child: a)],
+                        ],
+                      ),
+                    ),
                   ),
-                  alTocar: indice == 0 ? () => Navigator.of(context).maybePop() : alAtras,
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: PillFlotante(
-                  alto: 52,
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: EncabezadoPasos(indice: indice, total: total, nombre: tituloPaso),
-                ),
-              ),
-              for (final a in acciones) ...[const SizedBox(width: 8), PillFlotante(alto: 52, circulo: true, child: a)],
-            ],
+              ],
+            ),
           ),
         ),
         body: PageTransitionSwitcher(
@@ -136,20 +157,36 @@ class Asistente extends StatelessWidget {
               : SafeArea(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
-                      onPressed: ocupado ? null : alContinuar,
-                      child: AnimatedSwitcher(
-                        duration: Movimiento.corto,
-                        child: ocupado
-                            ? SizedBox(
-                                key: const ValueKey('ocupado'),
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(strokeWidth: 2.5, color: p.sobreMarca),
-                              )
-                            : Text(textoBoton!, key: ValueKey(textoBoton)),
-                      ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        FilledButton(
+                          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
+                          onPressed: ocupado ? null : alContinuar,
+                          child: AnimatedSwitcher(
+                            duration: Movimiento.corto,
+                            child: ocupado
+                                ? SizedBox(
+                                    key: const ValueKey('ocupado'),
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(strokeWidth: 2.5, color: p.sobreMarca),
+                                  )
+                                : Text(textoBoton!, key: ValueKey(textoBoton)),
+                          ),
+                        ),
+                        AnimatedSize(
+                          duration: Movimiento.medio,
+                          curve: Movimiento.curva,
+                          child: alSaltar == null
+                              ? const SizedBox(width: double.infinity)
+                              : Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: TextButton(onPressed: ocupado ? null : alSaltar, child: Text(textoSaltar)),
+                                ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -169,8 +206,12 @@ class OpcionAsistente extends StatelessWidget {
     required this.activa,
     required this.alTocar,
     this.habilitada = true,
+    this.iconoFinal,
   });
   final IconData icono;
+
+  /// Ícono a la derecha en vez de la flecha (por ejemplo, «ya tiene plan»).
+  final IconData? iconoFinal;
 
   /// Deshabilitada se ve atenuada, pero el toque sigue llegando para explicar por qué.
   final bool habilitada;
@@ -215,7 +256,7 @@ class OpcionAsistente extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
+                    Icon(iconoFinal ?? Symbols.chevron_right_rounded, color: iconoFinal != null ? p.marcaTexto : p.textoSecundario),
                   ],
                 ),
               ),

@@ -107,8 +107,8 @@ class _NuevoLugarScreenState extends State<NuevoLugarScreen> {
       indice: _pasos.indexOf(_paso),
       total: _pasos.length,
       tituloPaso: switch (_paso) {
-        _Paso.nombre => '¿Cómo se llama?',
-        _Paso.ubicacion => '¿Dónde queda?',
+        _Paso.nombre => 'Nombre',
+        _Paso.ubicacion => 'Ubicación',
         _Paso.video => 'Video para llegar',
       },
       ayuda: switch (_paso) {

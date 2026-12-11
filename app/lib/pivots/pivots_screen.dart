@@ -399,9 +399,9 @@ class _NombrarPivotAsistenteState extends State<NombrarPivotAsistente> {
       adelante: _adelante,
       alAtras: () => _ir(-1),
       tituloPaso: switch (_paso) {
-        _PasoPivot.persona => 'Agrega un nuevo Pivot',
-        _PasoPivot.areas => '¿Qué áreas gestiona?',
-        _PasoPivot.confirmar => '¿Todo bien?',
+        _PasoPivot.persona => 'Persona',
+        _PasoPivot.areas => 'Áreas',
+        _PasoPivot.confirmar => 'Resumen',
       },
       ayuda: switch (_paso) {
         _PasoPivot.persona => 'Esta persona podrá gestionar opciones avanzadas, así que úsalo con cautela.',

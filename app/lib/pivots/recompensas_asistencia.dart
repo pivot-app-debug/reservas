@@ -274,15 +274,7 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
         child: InkWell(
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
           onTap: alTocar,
-          child: AnimatedContainer(
-            duration: Movimiento.corto,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-              border: Border.all(color: sel ? p.marca : p.tarjetaBorde, width: sel ? 1.6 : 1),
-            ),
-            child: child,
-          ),
+          child: AnimatedContainer(duration: Movimiento.corto, padding: const EdgeInsets.all(14), child: child),
         ),
       ),
     );
@@ -512,7 +504,7 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
     }
   }
 
-  static const _titulos = ['¿Qué quieres premiar?', '¿Cuánto?', '¿Para quién?', '¿Qué se recibe?', 'Revisa y guarda'];
+  static const _titulos = ['Motivo', 'Meta', 'Personas', 'Premio', 'Resumen'];
 
   // Mismo marco que el resto de los asistentes (Victor, 2026-11-20).
   @override

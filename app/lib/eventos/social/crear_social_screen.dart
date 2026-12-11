@@ -18,6 +18,7 @@ import 'social_plantillas.dart';
 import 'social_repo.dart';
 import 'social_widgets.dart';
 import '../../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 // Nombre, lugar, día y horario en pasos separados, como Nuevo evento (Victor, 2026-11-20).
@@ -452,14 +453,14 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
   };
 
   static const _titulos = {
-    _P.plantilla: '¿Qué vas a armar?',
-    _P.nombre: '¿Cómo se llama?',
-    _P.lugar: '¿Dónde será?',
-    _P.fecha: '¿Qué día?',
+    _P.plantilla: 'Plantilla',
+    _P.nombre: 'Nombre',
+    _P.lugar: 'Lugar',
+    _P.fecha: 'Fecha',
     _P.hora: 'Horario',
-    _P.invitados: '¿A quién invitas?',
-    _P.piezas: '¿Qué tendrá tu fiesta?',
-    _P.config: 'Configura lo que tendrá',
+    _P.invitados: 'Invitados',
+    _P.piezas: 'Lo que tendrá',
+    _P.config: 'Configuración',
     _P.homenaje: 'Homenaje y sorpresa',
     _P.encargados: 'Organizan',
     _P.resumen: 'Resumen',
@@ -919,11 +920,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
                           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: p.texto),
                         ),
                         const SizedBox(height: 8),
-                        CampoBusqueda(
-                          controller: buscar,
-                          hint: 'Buscar por nombre o equipo',
-                          onChanged: (_) => set(() {}),
-                        ),
+                        CampoBusqueda(controller: buscar, hint: 'Buscar por nombre o equipo', onChanged: (_) => set(() {})),
                       ],
                     ),
                   ),
@@ -1147,7 +1144,11 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
                 label: Text(sc.nombre),
                 onPressed: () => setState(() => _cats.add(_Cat(nombre: sc.nombre, unidad: sc.unidad, porPersona: sc.porPersona))),
               ),
-            ActionChip(avatar: const Icon(Symbols.add_rounded, size: 16), label: const Text('Otra sección'), onPressed: () => setState(() => _cats.add(_Cat()))),
+            ActionChip(
+              avatar: const Icon(Symbols.add_rounded, size: 16),
+              label: const Text('Otra sección'),
+              onPressed: () => setState(() => _cats.add(_Cat())),
+            ),
           ],
         ),
       ]);
@@ -1203,7 +1204,11 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
           ),
         Align(
           alignment: Alignment.centerLeft,
-          child: TextButton.icon(onPressed: _agregarNoTocar, icon: const Icon(Symbols.add_rounded), label: const Text('Agregar personas que no se pueden tocar')),
+          child: TextButton.icon(
+            onPressed: _agregarNoTocar,
+            icon: const Icon(Symbols.add_rounded),
+            label: const Text('Agregar personas que no se pueden tocar'),
+          ),
         ),
       ]);
     }
@@ -1473,7 +1478,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
             ],
           ),
         ),
-        const Divider(height: 32),
+        const SizedBox(height: 24),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           secondary: Icon(Symbols.visibility_off_rounded, color: _sorpresa ? p.marcaTexto : p.textoSecundario),

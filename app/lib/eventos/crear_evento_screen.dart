@@ -405,11 +405,11 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
   // ─── Construcción ───────────────────────────────────────────────────────
 
   static const _titulos = {
-    _Paso.tipo: '¿Qué quieres crear?',
-    _Paso.lugar: '¿Dónde será?',
+    _Paso.tipo: 'Tipo de evento',
+    _Paso.lugar: 'Lugar',
     _Paso.detalles: 'Detalles',
-    _Paso.frecuencia: '¿Cada cuánto se repite?',
-    _Paso.fecha: '¿Qué día?',
+    _Paso.frecuencia: 'Frecuencia',
+    _Paso.fecha: 'Fecha',
     _Paso.hora: 'Horario',
     _Paso.descanso: 'Temporada de descanso',
   };
@@ -788,11 +788,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
         width: 40,
         height: 40,
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: activo ? p.marca : null,
-          shape: BoxShape.circle,
-          border: Border.all(color: activo ? p.marca : p.borde),
-        ),
+        decoration: BoxDecoration(color: activo ? p.marca : PivotExpresivo.secundaria(p), shape: BoxShape.circle),
         child: Text(
           _diasCortos[d - 1],
           style: TextStyle(fontWeight: FontWeight.w700, color: activo ? p.sobreMarca : p.texto),

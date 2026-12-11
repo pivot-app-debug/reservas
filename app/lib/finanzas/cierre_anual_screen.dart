@@ -12,6 +12,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/asistente.dart';
 
 /// Cierre anual de cuentas (Victor, 2026-11-27). En enero, cualquier Pivot de
 /// Finanzas revisa el año anterior en cuatro pasos y lo cierra con candado:
@@ -136,19 +137,33 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
     );
   }
 
+  bool _adelante = true;
+
+  void _ir(int d) => setState(() {
+    _adelante = d > 0;
+    _paso += d;
+  });
+
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
-    return Scaffold(
-      appBar: BarraPivot(title: Text('Cierre de ${widget.anio}')),
-      body: AnimatedSwitcher(
-        duration: Movimiento.medio,
-        child: _r == null
-            ? (_error == null ? const Esqueleto(forma: FormaEsqueleto.tarjetas, key: ValueKey('c')) : Center(key: const ValueKey('e'), child: Text(_error!)))
-            : _cerrado
-            ? _vistaCerrada(context, p)
-            : _pasos(context, p),
-      ),
+    // Los cuatro pasos con el marco de todos los asistentes (mockup «Asistente», Victor 2026-12-11).
+    return AnimatedSwitcher(
+      duration: Movimiento.medio,
+      child: _r != null && !_cerrado
+          ? KeyedSubtree(key: const ValueKey('pasos'), child: _pasos(context, p))
+          : Scaffold(
+              key: const ValueKey('marco'),
+              appBar: BarraPivot(title: Text('Cierre de ${widget.anio}')),
+              body: AnimatedSwitcher(
+                duration: Movimiento.medio,
+                child: _r == null
+                    ? (_error == null
+                          ? const Esqueleto(forma: FormaEsqueleto.tarjetas, key: ValueKey('c'))
+                          : Center(key: const ValueKey('e'), child: Text(_error!)))
+                    : _vistaCerrada(context, p),
+              ),
+            ),
     );
   }
 
@@ -172,81 +187,30 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
 
   Widget _pasos(BuildContext context, PivotPaleta p) {
     final ultimo = _paso == _titulos.length - 1;
-    return Column(
-      key: const ValueKey('pasos'),
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child: Row(
-            children: [
-              for (var i = 0; i < _titulos.length; i++)
-                Expanded(
-                  child: AnimatedContainer(
-                    duration: Movimiento.medio,
-                    height: 4,
-                    margin: const EdgeInsets.symmetric(horizontal: 2),
-                    decoration: BoxDecoration(color: i <= _paso ? p.marca : p.borde, borderRadius: BorderRadius.circular(PivotRadios.chip)),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              'Paso ${_paso + 1} de ${_titulos.length} · ${_titulos[_paso]}',
-              style: TextStyle(color: p.textoSecundario, fontWeight: FontWeight.w600),
-            ),
-          ),
-        ),
-        Expanded(
-          child: AnimatedSwitcher(
-            duration: Movimiento.medio,
-            transitionBuilder: (c, a) => FadeTransition(
-              opacity: a,
-              child: SlideTransition(
-                position: Tween(begin: const Offset(0.05, 0), end: Offset.zero).animate(a),
-                child: c,
-              ),
-            ),
-            child: ListView(
-              key: ValueKey(_paso),
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              children: switch (_paso) {
-                0 => _revision(p),
-                1 => _tecnico(p),
-                2 => _saldos(p),
-                _ => [
-                  ..._resumen(p),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(onPressed: _exportar, icon: const Icon(Symbols.download_rounded), label: const Text('Descargar Excel')),
-                ],
-              },
-            ),
-          ),
-        ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: Row(
-              children: [
-                if (_paso > 0) TextButton(onPressed: () => setState(() => _paso--), child: const Text('Atrás')),
-                const Spacer(),
-                ultimo
-                    ? FilledButton.icon(
-                        onPressed: _cerrando ? null : _cerrar,
-                        icon: const Icon(Symbols.lock_outline_rounded),
-                        label: Text('Cerrar ${widget.anio}'),
-                      )
-                    : FilledButton(onPressed: () => setState(() => _paso++), child: const Text('Siguiente')),
-              ],
-            ),
-          ),
-        ),
-      ],
+    return Asistente(
+      titulo: 'Cierre de ${widget.anio}',
+      indice: _paso,
+      total: _titulos.length,
+      tituloPaso: _titulos[_paso],
+      clavePaso: _paso,
+      adelante: _adelante,
+      alAtras: () => _ir(-1),
+      textoBoton: ultimo ? 'Cerrar ${widget.anio}' : 'Siguiente',
+      ocupado: _cerrando,
+      alContinuar: ultimo ? _cerrar : () => _ir(1),
+      cuerpo: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        children: switch (_paso) {
+          0 => _revision(p),
+          1 => _tecnico(p),
+          2 => _saldos(p),
+          _ => [
+            ..._resumen(p),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(onPressed: _exportar, icon: const Icon(Symbols.download_rounded), label: const Text('Descargar Excel')),
+          ],
+        },
+      ),
     );
   }
 
@@ -255,13 +219,17 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
     child: Text(t, style: TextStyle(color: p.textoSecundario)),
   );
 
-  Widget _fila(PivotPaleta p, IconData i, String titulo, String valor, {String? sub}) => Card(
-    margin: const EdgeInsets.only(bottom: 8),
-    child: ListTile(
-      leading: Icon(i, color: p.marcaTexto),
-      title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
-      subtitle: sub == null ? null : Text(sub),
-      trailing: Text(valor, style: const TextStyle(fontWeight: FontWeight.w800)),
+  Widget _fila(PivotPaleta p, IconData i, String titulo, String valor, {String? sub}) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Material(
+      color: p.tarjeta,
+      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+      child: ListTile(
+        leading: Icon(i, color: p.marcaTexto),
+        title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: sub == null ? null : Text(sub),
+        trailing: Text(valor, style: const TextStyle(fontWeight: FontWeight.w800)),
+      ),
     ),
   );
 

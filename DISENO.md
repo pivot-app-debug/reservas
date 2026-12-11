@@ -85,9 +85,11 @@ Nunca un corte brusco: todo cambio visible se anima.
 
 ## 5. Asistentes (crear liga, crear evento, crear fiesta, cursos)
 
-- Arriba va `EncabezadoPasos` («Paso N de M» con una barra), en `core/asistente.dart`. Para un asistente nuevo se usa `Asistente`, que ya lo trae.
-- Los títulos son sustantivos («Pago mensual», «Configuración»), no preguntas largas.
-- Un botón principal por paso, abajo («Siguiente»). Si el paso es opcional, debajo va «Saltar: lo hago después».
+- **Todos** los asistentes usan `Asistente` (`core/asistente.dart`), sin marco propio (mockup «Asistente», 11/12/2026): atrás redondo flotante a la izquierda y, al lado, un pill de vidrio con `EncabezadoPasos` («Paso N de M» y un segmento por paso). Arriba no hay `AppBar` ni banda: los pills flotan solos y su sombra no se corta.
+- Debajo, el nombre del asistente chico y el título del paso grande (30, w800); `ayuda` para la explicación.
+- Los títulos son sustantivos («Pago mensual», «Configuración», «Fecha», «Resumen»), no preguntas.
+- Opciones como tarjetas: `OpcionAsistente` (la elegida en `PivotExpresivo.activo`, sin borde; `iconoFinal` cambia la flecha por otro ícono, por ejemplo «ya tiene plan»). Nada de `Border.all`, `Divider` entre filas ni grises (`p.fondo`, `p.borde`): lo secundario en `PivotExpresivo.secundaria`. Campos de texto con el estilo del tema, sin bordes propios.
+- Un botón principal por paso, abajo, redondo de 56 («Siguiente»). Si el paso es opcional, debajo va «Saltar: lo hago después»: `Asistente(alSaltar: …)`.
 - Entre pasos se usa `Movimiento.pasoAsistente`.
 - Los textos explican sin flechas («Ajustes de la liga, en Pagos»).
 

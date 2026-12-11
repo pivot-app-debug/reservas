@@ -222,22 +222,22 @@ class _CrearTareaScreenState extends State<CrearTareaScreen> {
   }
 
   String get _tituloPaso => switch (_paso) {
-    _Paso.tipo => '¿Se hace una vez o se repite?',
-    _Paso.repeticion => '¿Cada cuánto se repite?',
-    _Paso.calendario => '¿Cuándo aparece y cuándo vence?',
-    _Paso.titulo => '¿Qué hay que hacer?',
-    _Paso.area => '¿De qué área es?',
+    _Paso.tipo => 'Frecuencia',
+    _Paso.repeticion => 'Repetición',
+    _Paso.calendario => 'Calendario',
+    _Paso.titulo => 'Tarea',
+    _Paso.area => 'Área',
     _Paso.puntos => 'Puntos y cupos',
     _Paso.fecha => 'Fecha límite',
-    _Paso.personas => '¿A quién se la asignas?',
-    _Paso.revisar => 'Revisa y confirma',
+    _Paso.personas => 'Personas',
+    _Paso.revisar => 'Resumen',
   };
 
   String? get _ayuda => switch (_paso) {
     _Paso.repeticion => 'Cada vez que toca, la tarea aparece sola en el tablero.',
     _Paso.calendario => 'El día en que aparece por primera vez y cuándo vence cada vez.',
     _Paso.area => 'Puedes elegir una o varias.',
-    _Paso.titulo => widget.modo == ModoTarea.proponer ? 'Queda asignada a ti. Los puntos los define admin al aprobarla.' : null,
+    _Paso.titulo => widget.modo == ModoTarea.proponer ? 'Queda asignada a ti. Los puntos los define un Pivot al aprobarla.' : null,
     _Paso.puntos => 'Los puntos se suman al aprobarla. Los cupos son cuántas personas pueden tomarla.',
     _Paso.fecha => widget.siguientes ? 'La fecha cambia solo en la de este mes.' : null,
     _Paso.personas => 'Opcional. Si no eliges a nadie, queda libre en el tablero para que alguien la tome.',
@@ -639,11 +639,7 @@ class _OpcionArea extends StatelessWidget {
     final (degradado, sobre) = PivotPaleta.seccion(area.seccion, Theme.of(context).brightness);
     return AnimatedContainer(
       duration: Movimiento.corto,
-      decoration: BoxDecoration(
-        color: activa ? PivotExpresivo.activo(p) : p.tarjeta,
-        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-        border: Border.all(color: activa ? p.marca : p.tarjeta, width: 1.5),
-      ),
+      decoration: BoxDecoration(color: activa ? PivotExpresivo.activo(p) : p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
@@ -716,7 +712,11 @@ class _Contador extends StatelessWidget {
               ],
             ),
           ),
-          IconButton.outlined(onPressed: valor > min ? () => alCambiar(valor - 1) : null, icon: const Icon(Symbols.remove_rounded)),
+          IconButton.filled(
+            style: IconButton.styleFrom(backgroundColor: PivotExpresivo.secundaria(p), foregroundColor: p.texto),
+            onPressed: valor > min ? () => alCambiar(valor - 1) : null,
+            icon: const Icon(Symbols.remove_rounded),
+          ),
           SizedBox(
             width: 48,
             child: AnimatedSwitcher(
@@ -733,7 +733,11 @@ class _Contador extends StatelessWidget {
               ),
             ),
           ),
-          IconButton.outlined(onPressed: valor < max ? () => alCambiar(valor + 1) : null, icon: const Icon(Symbols.add_rounded)),
+          IconButton.filled(
+            style: IconButton.styleFrom(backgroundColor: PivotExpresivo.secundaria(p), foregroundColor: p.texto),
+            onPressed: valor < max ? () => alCambiar(valor + 1) : null,
+            icon: const Icon(Symbols.add_rounded),
+          ),
         ],
       ),
     );
