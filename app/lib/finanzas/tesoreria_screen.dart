@@ -2233,20 +2233,15 @@ class _FondosViajeScreenState extends State<FondosViajeScreen> {
                     padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
                     child: Text('QUIÉNES RECIBEN FONDOS', style: PivotEstilos.tituloSeccion(p)),
                   ),
-                  Material(
-                    color: p.tarjeta,
-                    borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      children: [
-                        for (final t in _equipos)
-                          SwitchListTile(
-                            title: Text('${t['nombre']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                            value: t['califica_fondos_viaje'] == true,
-                            onChanged: (v) => _cambiarEquipo(t, v),
-                          ),
-                      ],
-                    ),
+                  GrupoAjustes(
+                    filas: [
+                      for (final t in _equipos)
+                        SwitchListTile(
+                          title: Text('${t['nombre']}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                          value: t['califica_fondos_viaje'] == true,
+                          onChanged: (v) => _cambiarEquipo(t, v),
+                        ),
+                    ],
                   ),
                 ],
                 Padding(

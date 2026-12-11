@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../ajustes/componentes.dart' show GrupoAjustes;
 import '../../core/cambios_sin_guardar.dart';
 import '../../core/desplegable.dart';
 import '../../core/tema.dart';
@@ -193,28 +194,23 @@ class _PistasScreenState extends State<PistasScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (_p.wishlist.isNotEmpty)
-                    Material(
-                      color: p.tarjeta,
-                      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        children: [
-                          for (final d in _p.wishlist)
-                            ListTile(
-                              leading: Icon(Symbols.card_giftcard_rounded, color: p.textoSecundario),
-                              title: Text(d.texto),
-                              subtitle: (d.nota.isEmpty && d.link.isEmpty)
-                                  ? null
-                                  : Text([d.nota, if (d.link.isNotEmpty) 'Con enlace'].where((x) => x.isNotEmpty).join(' · ')),
-                              onTap: () => _editarDeseo(d),
-                              trailing: IconButton(
-                                tooltip: 'Quitar',
-                                icon: Icon(Symbols.close_rounded, color: p.textoSecundario),
-                                onPressed: () => _cambio(() => _p.wishlist.remove(d)),
-                              ),
+                    GrupoAjustes(
+                      filas: [
+                        for (final d in _p.wishlist)
+                          ListTile(
+                            leading: Icon(Symbols.card_giftcard_rounded, color: p.textoSecundario),
+                            title: Text(d.texto),
+                            subtitle: (d.nota.isEmpty && d.link.isEmpty)
+                                ? null
+                                : Text([d.nota, if (d.link.isNotEmpty) 'Con enlace'].where((x) => x.isNotEmpty).join(' · ')),
+                            onTap: () => _editarDeseo(d),
+                            trailing: IconButton(
+                              tooltip: 'Quitar',
+                              icon: Icon(Symbols.close_rounded, color: p.textoSecundario),
+                              onPressed: () => _cambio(() => _p.wishlist.remove(d)),
                             ),
-                        ],
-                      ),
+                          ),
+                      ],
                     ),
                   // Mismo + que en las pistas (Victor, 2026-12-06).
                   Padding(

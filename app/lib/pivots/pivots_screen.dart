@@ -561,22 +561,17 @@ class _PivotDetalleScreenState extends State<_PivotDetalleScreen> {
             style: TextStyle(color: p.textoSecundario),
           ),
           const SizedBox(height: 12),
-          Material(
-            color: p.tarjeta,
-            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                for (final a in areasPivot.entries)
-                  CheckboxListTile(
-                    value: sel.contains(a.key),
-                    secondary: Icon(a.value.$3, color: p.marcaTexto),
-                    title: Text(a.value.$1, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: Text(a.value.$2),
-                    onChanged: soloVer ? null : (v) => setState(() => v == true ? sel.add(a.key) : sel.remove(a.key)),
-                  ),
-              ],
-            ),
+          GrupoAjustes(
+            filas: [
+              for (final a in areasPivot.entries)
+                CheckboxListTile(
+                  value: sel.contains(a.key),
+                  secondary: Icon(a.value.$3, color: p.marcaTexto),
+                  title: Text(a.value.$1, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text(a.value.$2),
+                  onChanged: soloVer ? null : (v) => setState(() => v == true ? sel.add(a.key) : sel.remove(a.key)),
+                ),
+            ],
           ),
           if (!soloVer) ...[
             const SizedBox(height: 16),

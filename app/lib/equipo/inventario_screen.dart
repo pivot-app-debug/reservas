@@ -11,7 +11,7 @@ import '../core/config_liga.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../ajustes/ajustes_screen.dart' show textoEquipamiento;
-import '../ajustes/componentes.dart' show SubAjustes;
+import '../ajustes/componentes.dart' show GrupoAjustes, SubAjustes;
 import '../ajustes/datos_screens.dart' show EquipamientoScreen;
 import '../eventos/widgets_comunes.dart';
 import '../sesion/sesion.dart';
@@ -373,60 +373,51 @@ class _InventarioScreenState extends State<InventarioScreen> {
               const SizedBox(height: 8),
               seccion('QUIÉN TIENE COSAS DEL EQUIPO'),
               const SizedBox(height: 8),
-              Material(
-                color: p.tarjeta,
-                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  children: [
-                    for (final pr in [...misPendientes, ...activos])
-                      ListTile(
-                        leading: AvatarPersona(nombre: pr.nombreMostrar, foto: pr.foto, tamano: 40),
-                        title: Text(
-                          '${pr.texto[0].toUpperCase()}${pr.texto.substring(1)}',
-                          style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
-                        ),
-                        subtitle: Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Align(alignment: Alignment.centerLeft, child: _etiqueta(pr)),
-                        ),
-                        trailing: _pivot && pr.activo ? const Icon(Symbols.more_vert_rounded) : null,
-                        onTap: _pivot && pr.activo ? () => _opcionesPrestamo(pr) : null,
+              GrupoAjustes(
+                filas: [
+                  for (final pr in [...misPendientes, ...activos])
+                    ListTile(
+                      leading: AvatarPersona(nombre: pr.nombreMostrar, foto: pr.foto, tamano: 40),
+                      title: Text(
+                        '${pr.texto[0].toUpperCase()}${pr.texto.substring(1)}',
+                        style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
                       ),
-                  ],
-                ),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Align(alignment: Alignment.centerLeft, child: _etiqueta(pr)),
+                      ),
+                      trailing: _pivot && pr.activo ? const Icon(Symbols.more_vert_rounded) : null,
+                      onTap: _pivot && pr.activo ? () => _opcionesPrestamo(pr) : null,
+                    ),
+                ],
               ),
             ],
             if (_pivot && _reservas.isNotEmpty) ...[
               const SizedBox(height: 16),
               seccion('RESERVADO PARA LOS PRÓXIMOS ENTRENAMIENTOS'),
               const SizedBox(height: 8),
-              Material(
-                color: p.tarjeta,
-                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                child: Column(
-                  children: [
-                    for (final r in _reservas)
-                      ListTile(
-                        title: Text('${r['nombre']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                        subtitle: Text(
-                          [
-                            '${r['fecha']}',
-                            if ('${r['patines']}'.isNotEmpty && r['patines'] != 'No') 'Patines ${r['patines']}',
-                            if ('${r['protecciones']}'.isNotEmpty && r['protecciones'] != 'No')
-                              r['protecciones'] == 'Sí' ? 'Protecciones' : '${r['protecciones']}',
-                          ].join(' · '),
-                        ),
-                        trailing: '${r['waLink'] ?? ''}'.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'Escribir',
-                                icon: Icon(ConfigLiga.de(widget.sesion).icono),
-                                onPressed: () => launchUrl(Uri.parse('${r['waLink']}'), mode: LaunchMode.externalApplication),
-                              ),
+              GrupoAjustes(
+                filas: [
+                  for (final r in _reservas)
+                    ListTile(
+                      title: Text('${r['nombre']}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                      subtitle: Text(
+                        [
+                          '${r['fecha']}',
+                          if ('${r['patines']}'.isNotEmpty && r['patines'] != 'No') 'Patines ${r['patines']}',
+                          if ('${r['protecciones']}'.isNotEmpty && r['protecciones'] != 'No')
+                            r['protecciones'] == 'Sí' ? 'Protecciones' : '${r['protecciones']}',
+                        ].join(' · '),
                       ),
-                  ],
-                ),
+                      trailing: '${r['waLink'] ?? ''}'.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Escribir',
+                              icon: Icon(ConfigLiga.de(widget.sesion).icono),
+                              onPressed: () => launchUrl(Uri.parse('${r['waLink']}'), mode: LaunchMode.externalApplication),
+                            ),
+                    ),
+                ],
               ),
             ],
           ],
