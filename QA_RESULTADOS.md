@@ -8,6 +8,7 @@ Lo escribe DeepSeek siguiendo `QA_V1.md` (sección 6). Claude anota debajo de ca
 - Bloque 1, crear cuenta, crear liga y entrar (10/12, 3b49770b): 8 hallazgos, uno Bloquea (paso Entrenamientos), dos Graves de sesión e invitación y uno de premios. Entrar con usuario y contraseña funciona; la cuenta de Google con liga ya no puede crear otra.
 - Bloque 9, notificaciones (10/12, 3b49770b): 8 hallazgos. Dos avisos no se envían nunca y varios abren la pantalla equivocada o ninguna.
 - Bloque 10, sin conexión (10/12, 3b49770b): 8 hallazgos, uno Bloquea (un cambio rechazado se borra sin avisar). La cola se guarda al cerrar la app y se reintenta bien cuando el problema es de red.
+- Bloque 2, calendario (en curso, 10/12, e497670): las seis cuentas entran con usuario y contraseña y cada una con su rol (QA Pivot y QA Finanzas con permisos de Pivot; QA Coach, QA Mes, QA Clase y QA Personal sin ellos). El calendario de la liga de prueba devuelve 9 eventos en diciembre, los lunes, miércoles y sábados. Falta probar asistencia, cobros, clase de gracia, saldo a favor y cancelar con motivo.
 
 Sesión de API confirmada el 10/12: QA Pivot entra con usuario y contraseña y devuelve token y permisos de Pivot.
 
