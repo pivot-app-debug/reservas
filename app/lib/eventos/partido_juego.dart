@@ -14,6 +14,7 @@ import 'widgets_comunes.dart' show AvatarPersona;
 import '../core/vidrio.dart';
 import '../core/hoja_vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../core/grupo_conectado.dart';
 
 /// Partidos, parte 2: coaching (Victor, 2026-11-28; solo roller derby). Para
 /// el equipo técnico y el Bench, varias personas a la vez: Antes (estrategia y
@@ -511,7 +512,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
         const SizedBox(height: 12),
         Row(
           children: [
-            SegmentedButton<int>(
+            GrupoConectado<int>(
               segments: const [
                 ButtonSegment(value: 1, label: Text('Periodo 1')),
                 ButtonSegment(value: 2, label: Text('Periodo 2')),
@@ -589,7 +590,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
         const SizedBox(height: 12),
         SizedBox(
           width: double.infinity,
-          child: SegmentedButton<String>(
+          child: GrupoConectado<String>(
             emptySelectionAllowed: true,
             segments: const [
               ButtonSegment(value: 'nuestro', label: Text('Lead nuestro')),

@@ -327,7 +327,7 @@ class PivotExpresivo {
     radius: 1.3,
     colors: _osc(p) ? const [Color(0x17FF6B5E), Color(0x00FF6B5E)] : const [Color(0x1FFF6B5E), Color(0x00FF6B5E)],
   );
-  static Color sombra(PivotPaleta p) => _osc(p) ? const Color(0x73000000) : const Color(0x1F3A0D10);
+  static Color sombra(PivotPaleta p) => _osc(p) ? const Color(0x73000000) : const Color(0x123A0D10);
 
   /// Elemento activo (sección de la barra, pestaña elegida): rojo sutil.
   static Color activo(PivotPaleta p) => _osc(p) ? const Color(0xC7782420) : const Color(0xFFFFDAD5);
@@ -342,6 +342,13 @@ class PivotExpresivo {
     end: Alignment.bottomRight,
     colors: _osc(p) ? const [Color(0xFF3A1412), Color(0xFF1B1514)] : const [Color(0xFFFFDAD5), Color(0xFFFFF1EF)],
     stops: const [0, 0.75],
+  );
+
+  /// Tarjeta de vidrio (el calendario desplegado): como la destacada, translúcida.
+  static LinearGradient tarjetaVidrio(PivotPaleta p) => LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: _osc(p) ? const [Color(0xE62A1414), Color(0xE61A1414)] : const [Color(0xF2FFE9E6), Color(0xF2FFF6F4)],
   );
 
   /// Brillo del fondo: dos manchas difusas que se mueven despacio.

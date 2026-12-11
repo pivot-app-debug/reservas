@@ -6,6 +6,15 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+
+## Estilo expresivo, tanda 2a: controles flotantes (2026-12-11)
+
+- `core/flotante.dart`: `PillFlotante`, `IconoFlotante`, `VeloArriba`. `core/grupo_conectado.dart`: `GrupoConectado<T>` reemplaza a todos los `SegmentedButton` (25 archivos; mismos parámetros: segments, selected, onSelectionChanged, emptySelectionAllowed, showSelectedIcon, style solo por densidad).
+- Calendario (`timeline_screen.dart`): la cabecera ya no es `Vidrio`; `_barraNormal` con el mes en un `PillFlotante` y Novedades, Tareas, Filtros y Buscar en otro; `_panelCalendario` en una tarjeta redondeada de vidrio (`PivotExpresivo.tarjetaVidrio`) con margen.
+- Liga (`equipo_screen.dart`): `_buscador` como el mockup (pill con logo, nombre, cantidad, flecha y filtros; lupa y estadio redondos, el estadio abre la vista Ajustes de la liga; sin el texto ESTÁS VIENDO). Las personas de la vista van en una tarjeta.
+- Progreso (`entrenamiento_screen.dart`): `_BarraPills` con `VeloArriba` y las pestañas en un `PillFlotante`, la elegida en `PivotExpresivo.activo`. `altoPillsProgreso` 52.
+- Capturas: un arnés local (no se sube) arma pantallas con datos falsos y saca PNG para comparar con los mockups.
+
 ## Estilo expresivo, tanda 1: la base (2026-12-11)
 
 - Íconos: todo `Icons.*` pasó a `Symbols.*_rounded` (material_symbols_icons), en app y tests (script en contorno; lo activo con `fill: 1`). `iconTheme` con `fill: 0, weight: 500`.

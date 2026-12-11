@@ -25,7 +25,7 @@ import 'niveles_coach.dart';
 import '../core/desplegable.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
-import '../core/vidrio.dart';
+import '../core/flotante.dart';
 
 /// Entreno en la barra de abajo (Victor, 2026-11-26; rediseño del
 /// 2026-11-27, mockups A y B): Mi progreso manda, arriba y grande; después
@@ -159,7 +159,9 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
 
   /// Curso nuevo o el detalle de uno, sin pasar por la lista de Cursos.
   Future<void> _opcionesCurso(Map<String, dynamic> c) async {
-    final op = await abrirHoja<String>(context, builder: (h) => SafeArea(
+    final op = await abrirHoja<String>(
+      context,
+      builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -451,12 +453,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
                     herramienta: _herramienta,
                   ),
                 ),
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: _BarraPills(controller: tabs),
-                ),
+                Positioned(top: 0, left: 0, right: 0, child: _BarraPills(controller: tabs)),
               ],
             ),
           );
@@ -639,14 +636,15 @@ class _BarraPills extends StatelessWidget {
   final TabController controller;
 
   @override
-  Widget build(BuildContext context) => Vidrio(
-    // Vidrio siempre activo: es la única navegación de la pantalla y las
-    // pestañas viven en un PageView, donde el aviso de scroll llega con otra
-    // profundidad y Vidrio deja de verlo (Victor, 2026-12-10).
-    abajo: true,
+  // Estilo expresivo (2026-12-10): sin franja; las pestañas flotan en un pill
+  // de vidrio (como el control de Liga) y el contenido se desvanece arriba.
+  Widget build(BuildContext context) => VeloArriba(
     child: Padding(
-      padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 8, 16, 8),
-      child: _PillsProgreso(controller: controller),
+      padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 8, 16, 12),
+      child: PillFlotante(
+        alto: altoPillsProgreso,
+        child: _PillsProgreso(controller: controller),
+      ),
     ),
   );
 }
@@ -681,11 +679,7 @@ class _PillsProgreso extends StatelessWidget {
             builder: (context, c) {
               final ancho = (c.maxWidth - _margen * 2) / _etiquetas.length;
               return DecoratedBox(
-                decoration: BoxDecoration(
-                  color: p.suave,
-                  borderRadius: radioRiel,
-                  border: Border.all(color: p.tarjetaBorde),
-                ),
+                decoration: BoxDecoration(borderRadius: radioRiel),
                 child: Stack(
                   children: [
                     Positioned(
@@ -694,11 +688,7 @@ class _PillsProgreso extends StatelessWidget {
                       bottom: _margen,
                       width: ancho,
                       child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: p.fondo,
-                          borderRadius: radioPastilla,
-                          border: Border.all(color: p.tarjetaBorde),
-                        ),
+                        decoration: BoxDecoration(color: PivotExpresivo.activo(p), borderRadius: radioPastilla),
                       ),
                     ),
                     Row(
@@ -707,9 +697,7 @@ class _PillsProgreso extends StatelessWidget {
                           Expanded(
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
-                              onTap: i == controller.index
-                                  ? null
-                                  : () => controller.animateTo(i, duration: Movimiento.medio, curve: Movimiento.curva),
+                              onTap: i == controller.index ? null : () => controller.animateTo(i, duration: Movimiento.medio, curve: Movimiento.curva),
                               child: Center(
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -721,7 +709,7 @@ class _PillsProgreso extends StatelessWidget {
                                       fontSize: 14,
                                       fontWeight: i == marcada ? FontWeight.w700 : FontWeight.w600,
                                       letterSpacing: 0,
-                                      color: i == marcada ? p.texto : p.textoSecundario,
+                                      color: i == marcada ? PivotExpresivo.sobreActivo(p) : p.textoSecundario,
                                     ),
                                   ),
                                 ),

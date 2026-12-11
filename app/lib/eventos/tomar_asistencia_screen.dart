@@ -11,6 +11,7 @@ import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../core/grupo_conectado.dart';
 
 /// "Tomar asistencia" (solo admins, desde que el evento empieza). Mismo
 /// comportamiento que la subpantalla de la web (`_evAbrirMarcarAsistencia()`):
@@ -254,7 +255,7 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
               ],
             ),
           ),
-          SegmentedButton<EstadoReal>(
+          GrupoConectado<EstadoReal>(
             emptySelectionAllowed: true,
             showSelectedIcon: false,
             style: const ButtonStyle(visualDensity: VisualDensity.compact, tapTargetSize: MaterialTapTargetSize.shrinkWrap),

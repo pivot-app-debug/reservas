@@ -18,6 +18,7 @@ import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../core/tour.dart';
 import '../core/vidrio.dart';
+import '../core/flotante.dart';
 import '../eventos/widgets_comunes.dart';
 import '../ajustes/componentes.dart';
 import '../ajustes/campos.dart' show elegirPais;
@@ -295,11 +296,12 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
           scrolledUnderElevation: 0,
-          flexibleSpace: const Vidrio(child: SizedBox.expand()),
+          // Estilo expresivo (2026-12-10): sin franja, los controles flotan.
+          flexibleSpace: const VeloArriba(child: SizedBox.expand()),
           // Liga, opción B del mockup (Victor, 2026-11-27): el buscador con
           // filtros va en la barra y los atajos en tarjetas debajo.
-          toolbarHeight: 64,
-          titleSpacing: 12,
+          toolbarHeight: 68,
+          titleSpacing: 16,
           title: KeyedSubtree(
             key: ClavesTour.ligaBuscador,
             // Se arma de nuevo cuando llega la liga (Estás viendo necesita las personas).
@@ -309,7 +311,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           // (Victor, 2026-11-27).
           // Mismos íconos (y trazo) que el resto de la app (QA 2026-11-27).
           // Ajustes de la liga pasó a «Más sobre la liga» (Victor, 2026-12-05).
-          actions: const [SizedBox(width: 4)],
+          actions: const [SizedBox(width: 16)],
         ),
         body: _comunidad(context, p),
       ),
@@ -467,67 +469,83 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       final vista = _claveVista(personas, opciones);
       final elegida = opciones.firstWhere((o) => o.clave == vista);
       final n = _personasDeVista(vista, personas).length;
-      hijo = Material(
+      // Como el mockup (Victor, 2026-12-10): el equipo en un pill de vidrio
+      // con su logo, la cantidad en un pill y la flecha; al lado, la lupa y
+      // Ajustes de la liga (estadio) en botones redondos.
+      hijo = Row(
         key: const ValueKey('vista'),
-        color: p.suave,
-        borderRadius: BorderRadius.circular(CampoBusqueda.alto / 2),
-        clipBehavior: Clip.antiAlias,
-        child: SizedBox(
-          height: CampoBusqueda.alto,
-          child: Row(
-            children: [
-              Expanded(
+        children: [
+          Expanded(
+            child: PillFlotante(
+              alto: CampoBusqueda.alto,
+              child: Material(
+                type: MaterialType.transparency,
                 child: InkWell(
+                  customBorder: const StadiumBorder(),
                   onTap: () => _hojaVista(personas),
                   child: Padding(
-                    padding: const EdgeInsets.only(left: 10, right: 4),
+                    padding: const EdgeInsets.only(left: 8, right: 2),
                     child: Row(
                       children: [
                         _logoOIcono(p, elegida, 32),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 8),
                         Expanded(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          child: Row(
                             children: [
-                              Text(
-                                'ESTÁS VIENDO',
-                                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: p.sobreSuave.withValues(alpha: 0.78)),
+                              Flexible(
+                                child: Text(
+                                  elegida.titulo,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.texto),
+                                ),
                               ),
-                              Text(
-                                n > 0 && vista != _vAjustes ? '${elegida.titulo} · $n' : elegida.titulo,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.sobreSuave),
-                              ),
+                              if (n > 0 && vista != _vAjustes) ...[
+                                const SizedBox(width: 8),
+                                Container(
+                                  height: 26,
+                                  padding: const EdgeInsets.symmetric(horizontal: 9),
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(color: PivotExpresivo.activo(p), borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                                  child: Text(
+                                    '$n',
+                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: PivotExpresivo.sobreActivo(p)),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(width: 2),
+                              Icon(Symbols.keyboard_arrow_down_rounded, size: 20, color: p.texto),
                             ],
                           ),
                         ),
-                        Icon(Symbols.expand_more_rounded, color: p.sobreSuave),
+                        if (_tieneFiltros(vista))
+                          IconoFlotante(
+                            tooltip: 'Filtros',
+                            alTocar: _abrirFiltros,
+                            icono: Badge(isLabelVisible: _hayFiltrosVista(vista), smallSize: 8, child: const Icon(Symbols.tune_rounded)),
+                          ),
                       ],
                     ),
                   ),
                 ),
               ),
-              if (_tieneFiltros(vista))
-                IconButton(
-                  tooltip: 'Filtros',
-                  onPressed: _abrirFiltros,
-                  icon: Badge(
-                    isLabelVisible: _hayFiltrosVista(vista),
-                    smallSize: 8,
-                    child: Icon(Symbols.tune_rounded, color: p.sobreSuave),
-                  ),
-                ),
-              IconButton(
-                tooltip: 'Buscar en la liga',
-                onPressed: _abrirBusqueda,
-                icon: Icon(Symbols.search_rounded, color: p.sobreSuave),
-              ),
-              const SizedBox(width: 4),
-            ],
+            ),
           ),
-        ),
+          const SizedBox(width: 8),
+          PillFlotante(
+            alto: CampoBusqueda.alto,
+            circulo: true,
+            child: IconoFlotante(tooltip: 'Buscar en la liga', alTocar: _abrirBusqueda, icono: const Icon(Symbols.search_rounded)),
+          ),
+          if (vista != _vAjustes) ...[
+            const SizedBox(width: 8),
+            PillFlotante(
+              alto: CampoBusqueda.alto,
+              circulo: true,
+              child: IconoFlotante(tooltip: 'Ajustes de la liga', alTocar: () => _elegirVista(_vAjustes), icono: const Icon(Symbols.stadium_rounded)),
+            ),
+          ],
+        ],
       );
     }
     return KeyedSubtree(
@@ -657,10 +675,20 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     } else if (grupo.isEmpty) {
       contenido = KeyedSubtree(key: ValueKey('vista-$vista'), child: hayFiltros ? _nadieCoincide(p) : _vacio(p, _nombreVacio(vista)));
     } else {
+      // Las personas en una tarjeta, como en el mockup (estilo expresivo, 2026-12-10).
       contenido = Column(
         key: ValueKey('vista-$vista'),
         children: [
-          for (final x in grupo) vista == _vCoaches ? _filaCoach(context, p, x) : _fila(context, x, hoy),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.grande)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Column(children: [for (final x in grupo) vista == _vCoaches ? _filaCoach(context, p, x) : _fila(context, x, hoy)]),
+              ),
+            ),
+          ),
           // Personal de liga se sigue gestionando adentro de la lista, como
           // hasta ahora (Victor, 2026-12-09). Con miembros, la tarjeta de vacío
           // ya no aparece (Victor, 2026-12-09).

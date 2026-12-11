@@ -14,6 +14,7 @@ import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../core/grupo_conectado.dart';
 
 enum ModoTarea { crear, editar, duplicar, proponer }
 
@@ -540,7 +541,7 @@ class _CrearTareaScreenState extends State<CrearTareaScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  SegmentedButton<bool>(
+                  GrupoConectado<bool>(
                     showSelectedIcon: false,
                     segments: const [
                       ButtonSegment(value: false, label: Text('Días')),
@@ -593,7 +594,7 @@ class _CrearTareaScreenState extends State<CrearTareaScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                SegmentedButton<String>(
+                GrupoConectado<String>(
                   showSelectedIcon: false,
                   segments: const [
                     ButtonSegment(value: 'dia', label: Text('Días')),

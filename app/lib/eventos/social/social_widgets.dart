@@ -25,6 +25,7 @@ import '../../core/vidrio.dart';
 import '../../core/hoja_vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import '../../core/fondo_pivot.dart';
+import '../../core/grupo_conectado.dart';
 
 /// Piezas del evento Social que comparten la cuenta del equipo (detalle del
 /// evento) y lx invitadx +1 sin cuenta (InvitadoSocialScreen).
@@ -1085,7 +1086,7 @@ class ComidaTarjeta extends StatelessWidget {
               const SizedBox(height: 8),
               SizedBox(
                 width: double.infinity,
-                child: SegmentedButton<bool>(
+                child: GrupoConectado<bool>(
                   emptySelectionAllowed: true,
                   showSelectedIcon: false,
                   segments: const [
@@ -1296,7 +1297,7 @@ class ComidaTarjeta extends StatelessWidget {
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
-              child: SegmentedButton<String>(
+              child: GrupoConectado<String>(
                 showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(value: 'comida', label: Text('Comida'), icon: Icon(Symbols.restaurant_rounded)),

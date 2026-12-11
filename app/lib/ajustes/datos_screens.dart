@@ -21,6 +21,7 @@ import 'componentes.dart';
 import '../core/vidrio.dart';
 import '../core/movimiento.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../core/grupo_conectado.dart';
 
 // ─── Mis datos ───────────────────────────────────────────────────────────
 
@@ -330,7 +331,7 @@ class _EquipamientoScreenState extends State<EquipamientoScreen> {
                     ),
                   for (final l in listas) ...[
                     titulo('${l['nombre']}'.toUpperCase()),
-                    SegmentedButton<bool>(
+                    GrupoConectado<bool>(
                       segments: const [
                         ButtonSegment(value: false, label: Text('Propio')),
                         ButtonSegment(value: true, label: Text('De la liga')),

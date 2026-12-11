@@ -9,6 +9,7 @@ import '../core/tema.dart';
 import '../core/vidrio.dart';
 import 'tesoreria_repo.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../core/grupo_conectado.dart';
 
 /// Cobros del banco (Victor, 2026-11-26): mantenimiento, notificaciones SMS y
 /// otras comisiones que el banco descuenta solo. Cada mes (o cada año) la app
@@ -95,7 +96,7 @@ class _CobrosProgramadosScreenState extends State<CobrosProgramadosScreen> {
                 onChanged: (v) => set(() => cuenta = v ?? cuenta),
               ),
               const SizedBox(height: 12),
-              SegmentedButton<String>(
+              GrupoConectado<String>(
                 segments: const [
                   ButtonSegment(value: 'mensual', label: Text('Cada mes')),
                   ButtonSegment(value: 'anual', label: Text('Cada año')),

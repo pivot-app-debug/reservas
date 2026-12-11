@@ -19,6 +19,7 @@ import 'sync.dart';
 import '../core/vidrio.dart';
 import '../core/hoja_vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../core/grupo_conectado.dart';
 
 /// Marcador oficial (parte 5, Victor 2026-11-28; solo roller derby): pantalla
 /// grande, mesa de control (relojes, tiempos muertos, puntos, lead), faltas y
@@ -692,7 +693,7 @@ class _SelectorEquipo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     width: double.infinity,
-    child: SegmentedButton<int>(
+    child: GrupoConectado<int>(
       segments: [
         for (final i in [0, 1])
           ButtonSegment(

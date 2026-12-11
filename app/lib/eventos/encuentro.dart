@@ -19,6 +19,7 @@ import '../core/movimiento.dart';
 import '../core/vidrio.dart';
 import '../core/hoja_vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../core/grupo_conectado.dart';
 
 /// Encuentros, parte 3 (Victor, 2026-11-28; solo roller derby): lo que
 /// organiza la liga en un evento «Partido» o «Torneo». Lo gestionan los
@@ -707,7 +708,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
                   decoration: const InputDecoration(labelText: 'Lugar'),
                 ),
                 const SizedBox(height: 12),
-                SegmentedButton<String>(
+                GrupoConectado<String>(
                   segments: [for (final f in _formatos.entries) ButtonSegment(value: f.key, label: Text(f.key == 'partido' ? '1 vs 1' : f.value))],
                   selected: {formato},
                   onSelectionChanged: (v) => set(() => formato = v.first),

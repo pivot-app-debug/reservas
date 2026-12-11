@@ -16,6 +16,7 @@ import 'widgets_comunes.dart' show AvatarPersona, Etiqueta;
 import '../core/movimiento.dart';
 import '../core/vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../core/grupo_conectado.dart';
 
 /// Partidos del equipo, parte 1 (Victor, 2026-11-28; solo roller derby): en un
 /// evento «Partido» cada persona se postula hasta la fecha límite y el equipo
@@ -302,7 +303,7 @@ class _PartidoEnEventoState extends State<PartidoEnEvento> {
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
-              child: SegmentedButton<String>(
+              child: GrupoConectado<String>(
                 emptySelectionAllowed: true,
                 segments: const [
                   ButtonSegment(value: 'postulo', label: Text('Me postulo')),

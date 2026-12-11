@@ -39,6 +39,7 @@ import '../ajustes/herramientas_liga.dart';
 import '../sesion/sesion.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import '../core/grupo_conectado.dart';
 
 /// Coach (Victor, 2026-11-16; rediseño 2026-11-19): portada con atajos
 /// (en Ajustes → Herramientas de la liga), ficha deportiva, plan y evaluación
@@ -104,7 +105,7 @@ const infoPlanes = (
 
 /// Alto de la fila de pills de Progreso (Victor, 2026-12-10): 46, como las
 /// pills grandes de la app.
-const altoPillsProgreso = 46.0;
+const altoPillsProgreso = 52.0;
 
 /// Aire entre la barra de pills y el comienzo del contenido de cada pestaña
 /// (Victor, 2026-12-10): así nada se ve por detrás de las pills.
@@ -2773,7 +2774,7 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
                 contentPadding: EdgeInsets.zero,
                 title: Text('${h['nombre']}'),
                 subtitle: Text('${h['categoria']}'),
-                trailing: SegmentedButton<String>(
+                trailing: GrupoConectado<String>(
                   showSelectedIcon: false,
                   emptySelectionAllowed: true,
                   style: const ButtonStyle(visualDensity: VisualDensity.compact),

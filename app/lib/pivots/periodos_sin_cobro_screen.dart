@@ -10,6 +10,7 @@ import '../core/tema.dart';
 import '../core/vidrio.dart';
 import '../core/movimiento.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../core/grupo_conectado.dart';
 
 /// Meses y periodos sin cobro (Victor, 2026-11-20), en Reglas de la liga → Pagos.
 /// Para toda la liga o algunos equipos. Se guarda la lista completa en
@@ -249,7 +250,7 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 24 + MediaQuery.paddingOf(context).bottom),
         children: [
-          SegmentedButton<bool>(
+          GrupoConectado<bool>(
             showSelectedIcon: false,
             segments: const [
               ButtonSegment(value: true, label: Text('Por mes'), icon: Icon(Symbols.calendar_month_rounded)),
@@ -376,7 +377,7 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SegmentedButton<bool>(
+            GrupoConectado<bool>(
               showSelectedIcon: false,
               segments: const [
                 ButtonSegment(value: false, label: Text('No se cobran')),

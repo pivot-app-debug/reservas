@@ -15,6 +15,7 @@ import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../core/grupo_conectado.dart';
 
 /// Un evento con asistencia tomada y cómo le fue a la persona.
 class _Ev {
@@ -603,7 +604,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
-            child: SegmentedButton<bool>(
+            child: GrupoConectado<bool>(
               showSelectedIcon: false,
               style: const ButtonStyle(visualDensity: VisualDensity.compact),
               segments: const [
@@ -662,7 +663,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
   /// títulos de período (Victor, 2026-12-09).
   Widget _cabeceraGrafico() => Align(
     alignment: Alignment.centerRight,
-    child: SegmentedButton<bool>(
+    child: GrupoConectado<bool>(
       showSelectedIcon: false,
       style: const ButtonStyle(visualDensity: VisualDensity.compact),
       segments: const [

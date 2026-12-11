@@ -25,7 +25,8 @@ Decidido por Victor con los mockups del lienzo «Pivot — estilo nuevo (mockups
 | Formas | Tarjetas con radio 24 (`PivotRadios.tarjeta`), hojas y diálogos 28, pills, chips, buscadores y cuadritos de ícono totalmente redondos (`PivotRadios.chip`). | |
 | Botón flotante | Rojo sutil (no rojo lleno), esquinas de 20. | `floatingActionButtonTheme` |
 | Pestañas | Pills: la elegida en rojo sutil. | `tabBarTheme` |
-| Grupo conectado | Botones juntos con 4 px entre sí: los de las puntas redondos por fuera y con esquinas de 16 por dentro; lo elegido en rojo de marca, el resto en la superficie secundaria. | `segmentedButtonTheme` (falta un componente propio para las esquinas de adentro) |
+| Grupo conectado | `GrupoConectado` (misma forma de uso que `SegmentedButton`, que ya no se usa): botones juntos con 4 px entre sí, redondos por fuera y con esquinas de 16 (12 compacto) por dentro; lo elegido en rojo de marca con ✓, el resto en la superficie secundaria. | `core/grupo_conectado.dart` |
+| Controles de arriba | `PillFlotante` (pill de vidrio), `IconoFlotante` (ícono redondo adentro) y `VeloArriba` (desvanece el contenido arriba, en vez de una franja). Calendario: mes y grupo de íconos en pills, el calendario en una tarjeta de vidrio. Liga: equipo con logo, cantidad y flecha en un pill; lupa y estadio (Ajustes de la liga) redondos. Progreso: las pestañas en un pill. | `core/flotante.dart` |
 | Buscador | Redondo, rojo sutil, 52 de alto. | `CampoBusqueda` |
 
 ## 1. Fichas base (tokens)

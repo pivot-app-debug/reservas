@@ -24,6 +24,7 @@ import 'perfil_liga.dart';
 import '../core/asistente.dart' show EncabezadoPasos;
 import '../core/movimiento.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../core/grupo_conectado.dart';
 
 /// Asistente para crear una liga (Victor, 2026-11-17; rehecho 2026-12-03):
 /// cuenta (Google o correo con código), lo básico, Rápido o Paso a paso,
@@ -1220,7 +1221,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       _abrir(_cobra == true, [
         const SizedBox(height: 6),
         if (equipos.length > 1) ...[
-          SegmentedButton<bool>(
+          GrupoConectado<bool>(
             showSelectedIcon: false,
             segments: const [
               ButtonSegment(value: true, label: Text('Igual para todos')),
@@ -1242,7 +1243,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         ..._siNo(_recargo, (v) => _recargo = v, si: (Symbols.more_time_rounded, 'Sí, hay recargo', null), no: (Symbols.check_rounded, 'No hay recargo', null)),
         _abrir(_recargo == true, [
           const SizedBox(height: 6),
-          SegmentedButton<String>(
+          GrupoConectado<String>(
             showSelectedIcon: false,
             segments: const [
               ButtonSegment(value: 'fijo', label: Text('Monto fijo')),

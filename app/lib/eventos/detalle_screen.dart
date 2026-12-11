@@ -47,6 +47,7 @@ import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../core/grupo_conectado.dart';
 
 /// Grupos de asistencia del detalle (mismo orden que la web).
 enum _Grupo { asisten, noAsisten, noJugador, sinRespuesta }
@@ -919,7 +920,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
-            child: SegmentedButton<EstadoRsvp>(
+            child: GrupoConectado<EstadoRsvp>(
               showSelectedIcon: true,
               emptySelectionAllowed: true,
               segments: [

@@ -6,6 +6,7 @@ import 'social_plantillas.dart';
 import 'social_repo.dart';
 import 'social_widgets.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../../core/grupo_conectado.dart';
 
 /// Editar una tarjeta del evento desde la tarjeta misma (Victor, 2026-11-20),
 /// sin pasar por todo el asistente: solo lo de esa tarjeta.
@@ -298,7 +299,7 @@ class EditarTarjetas {
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
-              child: SegmentedButton<int>(
+              child: GrupoConectado<int>(
                 showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(value: 1, label: Text('+1')),

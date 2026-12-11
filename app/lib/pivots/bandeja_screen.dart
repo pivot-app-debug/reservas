@@ -39,6 +39,7 @@ import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../core/grupo_conectado.dart';
 
 /// Bandeja de Pivots (etapa 3, Victor 2026-11-12): todo lo que espera una
 /// decisión, agrupado. Aprobar o rechazar quita la tarjeta con una
@@ -1029,7 +1030,7 @@ Future<Map<String, Object?>?> elegirDuracionExcepcion(BuildContext context, Pedi
                 if (economica) ...[
                   titulo('Cuánto paga'),
                   const SizedBox(height: 8),
-                  SegmentedButton<String>(
+                  GrupoConectado<String>(
                     showSelectedIcon: false,
                     segments: const [
                       ButtonSegment(value: 'media', label: Text('Media cuota')),
@@ -1042,7 +1043,7 @@ Future<Map<String, Object?>?> elegirDuracionExcepcion(BuildContext context, Pedi
                 ],
                 titulo('Cuánto dura'),
                 const SizedBox(height: 8),
-                SegmentedButton<String>(
+                GrupoConectado<String>(
                   showSelectedIcon: false,
                   segments: const [
                     ButtonSegment(value: 'mes', label: Text('Este mes')),

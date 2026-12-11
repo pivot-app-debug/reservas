@@ -3,6 +3,7 @@ import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
 import 'dart:ui' show ImageFilter;
 
 import 'social/ruletas_pendientes.dart';
@@ -16,7 +17,7 @@ import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/campo_busqueda.dart';
-import '../core/vidrio.dart';
+import '../core/flotante.dart';
 import '../core/hoja_vidrio.dart';
 import '../core/fechas.dart';
 import '../core/reloj.dart';
@@ -51,6 +52,7 @@ import '../ajustes/pagos_screen.dart';
 import '../push/avisos_obligatorios.dart';
 import 'tipos_evento.dart';
 import '../core/movimiento.dart';
+import '../core/grupo_conectado.dart';
 
 /// Timeline de Eventos (maqueta aprobada + pedido 2026-11-06):
 /// - Barra: "Noviembre ⌄" despliega el calendario del mes hacia abajo (como
@@ -590,25 +592,32 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     // Extensión de la barra: el calendario desplegado es de vidrio, así que se
     // ve el contenido de abajo desenfocado y no un bloque sólido
     // (Victor, 2026-12-10).
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: PivotVidrio.desenfoque, sigmaY: PivotVidrio.desenfoque, tileMode: TileMode.mirror),
-        child: ColoredBox(
-          color: PivotVidrio.plano(context.pivot),
-          child: PanelCalendario(
-        key: _panel,
-        repo: repo,
-        mesInicial: _mesPanel,
-        alCambiarMes: (m) {
-          _mesPanel = m;
-          if (_calAbierto) _tituloMes.value = m;
-        },
-        alElegirDia: _elegirDia,
-        alMesElegido: _mesElegido,
-        alArrastrar: _arrastrar,
-        alSoltar: _soltar,
-        diaSeleccionado: _diaSel,
-      ),
+    // Estilo expresivo (2026-12-10): el calendario va en una tarjeta redondeada
+    // de vidrio, separada de los bordes, como en el mockup.
+    final p = context.pivot;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(PivotRadios.grande),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: PivotVidrio.desenfoque, sigmaY: PivotVidrio.desenfoque, tileMode: TileMode.mirror),
+          child: DecoratedBox(
+            decoration: BoxDecoration(gradient: PivotExpresivo.tarjetaVidrio(p)),
+            child: PanelCalendario(
+              key: _panel,
+              repo: repo,
+              mesInicial: _mesPanel,
+              alCambiarMes: (m) {
+                _mesPanel = m;
+                if (_calAbierto) _tituloMes.value = m;
+              },
+              alElegirDia: _elegirDia,
+              alMesElegido: _mesElegido,
+              alArrastrar: _arrastrar,
+              alSoltar: _soltar,
+              diaSeleccionado: _diaSel,
+            ),
+          ),
         ),
       ),
     );
@@ -779,11 +788,10 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                 _altoVista = caja.maxHeight;
                 // Con el calendario abierto la barra queda sólida; el cambio es
                 // con fundido (Victor, 2026-11-14: antes pasaba de golpe).
-                final cabecera = Vidrio(
-                  child: AnimatedContainer(
-                    duration: Movimiento.medio,
-                    curve: Curves.easeInOut,
-                    color: _calAbierto ? context.pivot.fondo : context.pivot.fondo.withValues(alpha: 0),
+                // Estilo expresivo (2026-12-10): sin franja; los controles flotan
+                // en pills de vidrio y el contenido se desvanece arriba.
+                final cabecera = VeloArriba(
+                  child: SizedBox(
                     child: SafeArea(
                       bottom: false,
                       child: _Medida(
@@ -905,42 +913,49 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
 
     return Padding(
       key: const ValueKey('normal'),
-      padding: const EdgeInsets.fromLTRB(12, 8, 8, 4),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Row(
         children: [
           GestureDetector(
             onVerticalDragUpdate: (d) => _arrastrar(d.delta.dy),
             onVerticalDragEnd: (d) => _soltar(d.primaryVelocity ?? 0),
-            child: TextButton(
-              key: _kMes,
-              style: TextButton.styleFrom(foregroundColor: p.texto, padding: const EdgeInsets.symmetric(horizontal: 12)),
-              onPressed: _alternarCalendario,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ValueListenableBuilder<DateTime>(
-                    valueListenable: _tituloMes,
-                    builder: (context, mesTitulo, _) => AnimatedSwitcher(
-                      duration: Movimiento.medio,
-                      transitionBuilder: (c, a) => FadeTransition(
-                        opacity: a,
-                        child: SlideTransition(
-                          position: Tween(begin: const Offset(0, 0.25), end: Offset.zero).animate(a),
-                          child: c,
+            child: PillFlotante(
+              child: TextButton(
+                key: _kMes,
+                style: TextButton.styleFrom(
+                  foregroundColor: p.texto,
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 14, 0),
+                  shape: const StadiumBorder(),
+                ),
+                onPressed: _alternarCalendario,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ValueListenableBuilder<DateTime>(
+                      valueListenable: _tituloMes,
+                      builder: (context, mesTitulo, _) => AnimatedSwitcher(
+                        duration: Movimiento.medio,
+                        transitionBuilder: (c, a) => FadeTransition(
+                          opacity: a,
+                          child: SlideTransition(
+                            position: Tween(begin: const Offset(0, 0.25), end: Offset.zero).animate(a),
+                            child: c,
+                          ),
+                        ),
+                        layoutBuilder: (actual, previos) => Stack(alignment: Alignment.centerLeft, children: [...previos, ?actual]),
+                        child: Text(
+                          mesTitulo.year == Fechas.hoy().year ? Fechas.mesNombre(mesTitulo) : Fechas.mesAnio(mesTitulo),
+                          key: ValueKey('${mesTitulo.year}-${mesTitulo.month}'),
+                          style: t.titleMedium?.copyWith(fontSize: 16.5, fontWeight: FontWeight.w700),
                         ),
                       ),
-                      layoutBuilder: (actual, previos) => Stack(alignment: Alignment.centerLeft, children: [...previos, ?actual]),
-                      child: Text(
-                        mesTitulo.year == Fechas.hoy().year ? Fechas.mesNombre(mesTitulo) : Fechas.mesAnio(mesTitulo),
-                        key: ValueKey('${mesTitulo.year}-${mesTitulo.month}'),
-                        style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-                      ),
                     ),
-                  ),
-                  const SizedBox(width: 4),
-                  // La flecha gira siguiendo al calendario (también con el dedo).
-                  RotationTransition(turns: Tween(begin: 0.0, end: 0.5).animate(_calCtrl), child: const Icon(Symbols.keyboard_arrow_down_rounded)),
-                ],
+                    const SizedBox(width: 4),
+                    // La flecha gira siguiendo al calendario (también con el dedo).
+                    RotationTransition(turns: Tween(begin: 0.0, end: 0.5).animate(_calCtrl), child: const Icon(Symbols.keyboard_arrow_down_rounded)),
+                  ],
+                ),
               ),
             ),
           ),
@@ -959,56 +974,63 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
               return const SizedBox.shrink();
             },
           ),
-          IconButton(
-            key: _kBandeja,
-            tooltip: _bandeja.hayNovedades ? 'Novedades (hay algo nuevo)' : 'Novedades',
-            icon: Badge(
-              isLabelVisible: (_bandeja.esPivot && _bandeja.total > 0) || _bandeja.hayNovedades || _cursos.nuevos || RuletasPendientes.hayAlgo,
-              smallSize: 9,
-              backgroundColor: p.marca,
-              label: _bandeja.esPivot && _bandeja.total > 0 ? Text('${_bandeja.total}') : null,
-              // Bandeja en vez de la casita (Victor, 2026-11-22).
-              child: const Icon(Symbols.inbox, weight: 600),
+          PillFlotante(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  key: _kBandeja,
+                  tooltip: _bandeja.hayNovedades ? 'Novedades (hay algo nuevo)' : 'Novedades',
+                  icon: Badge(
+                    isLabelVisible: (_bandeja.esPivot && _bandeja.total > 0) || _bandeja.hayNovedades || _cursos.nuevos || RuletasPendientes.hayAlgo,
+                    smallSize: 9,
+                    backgroundColor: p.marca,
+                    label: _bandeja.esPivot && _bandeja.total > 0 ? Text('${_bandeja.total}') : null,
+                    // Bandeja en vez de la casita (Victor, 2026-11-22).
+                    child: const Icon(Symbols.inbox, weight: 600),
+                  ),
+                  onPressed: () => _abrirActividad(),
+                ),
+                // Tareas después de la bandeja, con cuántas hay para tomar (Victor, 2026-11-27).
+                IconButton(
+                  key: _kTareas,
+                  tooltip: _tareas.disponibles.isEmpty ? 'Tareas' : 'Tareas (${_tareas.disponibles.length} para tomar)',
+                  icon: Badge(
+                    isLabelVisible: _tareas.disponibles.isNotEmpty,
+                    backgroundColor: p.marca,
+                    label: Text('${_tareas.disponibles.length}'),
+                    child: const Icon(Symbols.checklist, weight: 600),
+                  ),
+                  onPressed: _abrirTablero,
+                ),
+                IconButton(
+                  key: _kFiltros,
+                  tooltip: _cantidadFiltros > 0 ? 'Filtros (${_cantidadFiltros == 1 ? '1 activo' : '$_cantidadFiltros activos'})' : 'Filtros',
+                  icon: Badge(
+                    isLabelVisible: _cantidadFiltros > 0,
+                    backgroundColor: p.marca,
+                    label: Text('$_cantidadFiltros'),
+                    child: const Icon(Symbols.tune_rounded),
+                  ),
+                  onPressed: () {
+                    _cerrarCalendario();
+                    _abrirFiltros();
+                  },
+                ),
+                IconButton(
+                  key: _kBuscar,
+                  tooltip: _consulta.trim().isEmpty ? 'Buscar' : 'Buscar ("${_consulta.trim()}")',
+                  icon: Badge(isLabelVisible: _consulta.trim().isNotEmpty, smallSize: 9, backgroundColor: p.marca, child: const Icon(Symbols.search_rounded)),
+                  onPressed: () {
+                    _cerrarCalendario();
+                    setState(() => _buscando = true);
+                    WidgetsBinding.instance.addPostFrameCallback((_) => _focoBusqueda.requestFocus());
+                  },
+                ),
+              ],
             ),
-            onPressed: () => _abrirActividad(),
           ),
-          // Tareas después de la bandeja, con cuántas hay para tomar (Victor, 2026-11-27).
-          IconButton(
-            key: _kTareas,
-            tooltip: _tareas.disponibles.isEmpty ? 'Tareas' : 'Tareas (${_tareas.disponibles.length} para tomar)',
-            icon: Badge(
-              isLabelVisible: _tareas.disponibles.isNotEmpty,
-              backgroundColor: p.marca,
-              label: Text('${_tareas.disponibles.length}'),
-              child: const Icon(Symbols.checklist, weight: 600),
-            ),
-            onPressed: _abrirTablero,
-          ),
-          IconButton(
-            key: _kFiltros,
-            tooltip: _cantidadFiltros > 0 ? 'Filtros (${_cantidadFiltros == 1 ? '1 activo' : '$_cantidadFiltros activos'})' : 'Filtros',
-            icon: Badge(
-              isLabelVisible: _cantidadFiltros > 0,
-              backgroundColor: p.marca,
-              label: Text('$_cantidadFiltros'),
-              child: const Icon(Symbols.tune_rounded),
-            ),
-            onPressed: () {
-              _cerrarCalendario();
-              _abrirFiltros();
-            },
-          ),
-          IconButton(
-            key: _kBuscar,
-            tooltip: _consulta.trim().isEmpty ? 'Buscar' : 'Buscar ("${_consulta.trim()}")',
-            icon: Badge(isLabelVisible: _consulta.trim().isNotEmpty, smallSize: 9, backgroundColor: p.marca, child: const Icon(Symbols.search_rounded)),
-            onPressed: () {
-              _cerrarCalendario();
-              setState(() => _buscando = true);
-              WidgetsBinding.instance.addPostFrameCallback((_) => _focoBusqueda.requestFocus());
-            },
-          ),
-          const SizedBox(width: 4),
         ],
       ),
     );
@@ -1160,7 +1182,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                     Text('Filtros', style: Theme.of(hoja).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
                     const SizedBox(height: 16),
                     titulo('Mostrar', Symbols.visibility_rounded),
-                    SegmentedButton<_Vista>(
+                    GrupoConectado<_Vista>(
                       showSelectedIcon: false,
                       segments: const [
                         ButtonSegment(value: _Vista.todo, label: Text('Todo')),
@@ -2121,7 +2143,9 @@ class _TarjetaDescanso extends StatelessWidget {
   final EventosRepo repo;
 
   Future<void> _acciones(BuildContext context) async {
-    final accion = await abrirHoja<String>(context, builder: (c) => SafeArea(
+    final accion = await abrirHoja<String>(
+      context,
+      builder: (c) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

@@ -11,6 +11,7 @@ import '../core/vidrio.dart';
 import '../sesion/sesion.dart';
 import 'tesoreria_repo.dart' show plata;
 import 'package:material_symbols_icons/symbols.dart';
+import '../core/grupo_conectado.dart';
 
 /// Pago a coaches (Victor, 2026-11-26): regla editable de la liga y por
 /// equipo, y el cálculo del año mes por mes. Todo lo calcula el servidor
@@ -105,7 +106,7 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
               ],
               if (propia) ...[
                 const SizedBox(height: 12),
-                SegmentedButton<String>(
+                GrupoConectado<String>(
                   segments: const [
                     ButtonSegment(value: 'porcentaje', label: Text('Porcentaje')),
                     ButtonSegment(value: 'fijo', label: Text('Monto fijo')),

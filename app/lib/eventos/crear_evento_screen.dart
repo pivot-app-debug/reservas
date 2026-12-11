@@ -18,6 +18,7 @@ import '../core/deporte.dart';
 import 'encuentro.dart' show AyudaEncuentro;
 import '../core/movimiento.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../core/grupo_conectado.dart';
 
 enum _Paso { tipo, lugar, detalles, frecuencia, fecha, hora, descanso }
 
@@ -538,7 +539,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
         children: [
           const Text('Cuota durante el descanso', style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          SegmentedButton<String>(
+          GrupoConectado<String>(
             showSelectedIcon: false,
             segments: const [
               ButtonSegment(value: 'entera', label: Text('Entera')),
@@ -728,7 +729,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        SegmentedButton<String>(
+        GrupoConectado<String>(
           segments: const [
             ButtonSegment(value: 'dias', label: Text('Días')),
             ButtonSegment(value: 'semanas', label: Text('Semanas')),

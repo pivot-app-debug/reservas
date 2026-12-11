@@ -40,6 +40,7 @@ import 'importar_clases.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../core/grupo_conectado.dart';
 
 part 'asistente_curso.dart';
 
@@ -975,7 +976,7 @@ class _DetalleCursoState extends State<_DetalleCurso> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 24 + MediaQuery.paddingOf(context).bottom),
         children: [
-          SegmentedButton<String>(
+          GrupoConectado<String>(
             showSelectedIcon: false,
             segments: const [
               ButtonSegment(value: 'abierto', label: Text('Abierto')),

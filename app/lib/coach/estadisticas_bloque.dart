@@ -9,6 +9,7 @@ import '../equipo/estadisticas.dart';
 import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import '../sesion/sesion.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../core/grupo_conectado.dart';
 
 /// ¿Quien mira puede ver el modo «La liga»? (Victor, 2026-12-09).
 /// - Jugador sin rol: no.
@@ -104,7 +105,7 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
                   Row(
                     children: [
                       Expanded(
-                        child: SegmentedButton<bool>(
+                        child: GrupoConectado<bool>(
                           showSelectedIcon: false,
                           style: const ButtonStyle(visualDensity: VisualDensity.compact),
                           segments: const [

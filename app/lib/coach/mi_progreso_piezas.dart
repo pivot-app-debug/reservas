@@ -10,6 +10,7 @@ import '../sesion/sesion.dart';
 import 'niveles_coach.dart';
 import '../core/hoja_vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../core/grupo_conectado.dart';
 
 /// Piezas de Mi progreso (Victor, 2026-12-05, mockup de la tanda 2): la curva
 /// de los últimos meses, por qué avanzas lento y cada grupo con lo que falta.
@@ -66,7 +67,7 @@ class _CurvaProgresoState extends State<CurvaProgreso> {
                 ),
               ),
               if (opciones.length > 1)
-                SegmentedButton<int>(
+                GrupoConectado<int>(
                   showSelectedIcon: false,
                   style: const ButtonStyle(visualDensity: VisualDensity.compact, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                   segments: [for (final o in opciones) ButtonSegment(value: o, label: Text(o == 12 ? '1 año' : '$o meses'))],

@@ -11,6 +11,7 @@ import 'inventario_screen.dart' show tieneEquipoPropio;
 import '../core/movimiento.dart';
 import '../core/vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../core/grupo_conectado.dart';
 
 /// Registrar un pago a mano (Victor, 2026-11-21). Subsección (antes era un
 /// panel que tardaba en abrir): se abre al instante y carga precios y clases
@@ -148,7 +149,7 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
               ),
             SizedBox(
               width: double.infinity,
-              child: SegmentedButton<String>(
+              child: GrupoConectado<String>(
                 showSelectedIcon: false,
                 // Según el cobro de su equipo (Victor, 2026-12-10).
                 segments: [

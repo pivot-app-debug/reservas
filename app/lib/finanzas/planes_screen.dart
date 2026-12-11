@@ -14,6 +14,7 @@ import '../sesion/sesion.dart';
 import '../core/movimiento.dart';
 import 'tesoreria_repo.dart' show plata;
 import 'package:material_symbols_icons/symbols.dart';
+import '../core/grupo_conectado.dart';
 
 /// Planes de pago (Victor, 2026-11-16): N meses o N clases con precio
 /// propio, para todos, algunos equipos o algunas personas. Quitar un plan lo
@@ -351,7 +352,7 @@ class _EditorPlanState extends State<_EditorPlan> {
             decoration: const InputDecoration(labelText: 'Nombre', hintText: 'Ej. Trimestral o Pack de 10 clases'),
           ),
           const SizedBox(height: 14),
-          SegmentedButton<String>(
+          GrupoConectado<String>(
             showSelectedIcon: false,
             segments: const [
               ButtonSegment(value: 'meses', label: Text('Meses')),

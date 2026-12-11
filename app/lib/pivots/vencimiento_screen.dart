@@ -11,6 +11,7 @@ import '../core/vidrio.dart';
 import '../core/moneda.dart';
 import 'recompensas_screen.dart' show textoRecompensa;
 import '../core/movimiento.dart';
+import '../core/grupo_conectado.dart';
 
 /// Fecha límite de pago de la cuota (Victor, 2026-11-15): se elige el día
 /// en un calendario (sin + y -), y el mes de ejemplo se arma con ese día:
@@ -208,7 +209,7 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
                           children: [
                             const SizedBox(height: 8),
                             _Etiqueta('Cuánto'),
-                            SegmentedButton<bool>(
+                            GrupoConectado<bool>(
                               showSelectedIcon: false,
                               segments: const [
                                 ButtonSegment(value: true, label: Text('Porcentaje')),
@@ -232,7 +233,7 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
                             ),
                             const SizedBox(height: 16),
                             _Etiqueta('Cuántas veces'),
-                            SegmentedButton<bool>(
+                            GrupoConectado<bool>(
                               showSelectedIcon: false,
                               segments: const [
                                 ButtonSegment(value: false, label: Text('Una sola vez')),
