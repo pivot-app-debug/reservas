@@ -67,30 +67,33 @@ Future<void> abrirSubseccionSocial(
             child: f ?? const SizedBox.shrink(),
           ),
         ),
-        appBar: BarraPivot(
-          title: !cabeceraEnBarra
-              ? Text(titulo)
-              : ValueListenableBuilder<Widget Function(bool)?>(
-                  valueListenable: cabecera,
-                  builder: (_, c, _) => AnimatedSwitcher(
-                    duration: Movimiento.medio,
-                    transitionBuilder: Movimiento.fundido,
-                    child: c == null
-                        ? Align(
-                            key: const ValueKey('t'),
-                            alignment: AlignmentDirectional.centerStart,
-                            child: TituloFlotante(child: Text(titulo)),
-                          )
-                        : KeyedSubtree(key: const ValueKey('c'), child: c(false)),
-                  ),
-                ),
-          actions: [
-            ValueListenableBuilder<Widget?>(
-              valueListenable: accion,
-              builder: (_, a, _) => AnimatedSwitcher(duration: Movimiento.corto, child: a ?? const SizedBox.shrink()),
+        // Sin acción no se arma el pill de las acciones: quedaba una barrita
+        // fina y vacía a la derecha de las pestañas de Qué llevar (Victor,
+        // 2026-12-11).
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(BarraPivot.alto),
+          child: ValueListenableBuilder<Widget?>(
+            valueListenable: accion,
+            builder: (_, a, _) => BarraPivot(
+              title: !cabeceraEnBarra
+                  ? Text(titulo)
+                  : ValueListenableBuilder<Widget Function(bool)?>(
+                      valueListenable: cabecera,
+                      builder: (_, c, _) => AnimatedSwitcher(
+                        duration: Movimiento.medio,
+                        transitionBuilder: Movimiento.fundido,
+                        child: c == null
+                            ? Align(
+                                key: const ValueKey('t'),
+                                alignment: AlignmentDirectional.centerStart,
+                                child: TituloFlotante(child: Text(titulo)),
+                              )
+                            : KeyedSubtree(key: const ValueKey('c'), child: c(false)),
+                      ),
+                    ),
+              actions: a == null ? null : [AnimatedSwitcher(duration: Movimiento.corto, child: a), const SizedBox(width: 4)],
             ),
-            const SizedBox(width: 4),
-          ],
+          ),
         ),
         // Cabecera fija opcional (la playlist): se achica al bajar (Victor, 2026-12-06).
         body: SafeArea(

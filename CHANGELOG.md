@@ -3,6 +3,7 @@
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
 ## 2026-12-11
+- **Qué llevar sin la barrita:** al lado de «Falta» aparecía un pill vacío que no hacía nada; era la barra de arriba armando el pill aunque la pantalla no tuviera acción.
 - **Tareas sin números:** cada parte (Para tomar, Tus tareas, En curso, Baúl, Archivadas…) es un desplegable que se abre y se cierra como en Contenidos; las que no tienen nada no aparecen. Crear o proponer tarea flota encima.
 - **Contenidos:** un solo botón flotante que dice «Añadir subgrupo» mientras ves los subgrupos del grupo abierto y «Añadir grupo» cuando pasas su final; sin el botón de abajo, sin el espacio vacío al final de Habilidades y sin la sombra sobre su título.
 - **Navs que tapan lo de atrás:** desde el borde de la pantalla hasta la mitad de los botones de arriba y de abajo ya no se ve el contenido; de la mitad al borde se desvanece. La barra de abajo vuelve a rojo sutil. En las fiestas, «En x días» ocupa todo el botón y la fecha se lee completa.
