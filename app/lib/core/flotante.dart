@@ -404,3 +404,52 @@ class VidrioTarjeta extends StatelessWidget {
     );
   }
 }
+
+/// Máscara de un encabezado fijo (Victor, 2026-12-11 tarde): lo que pasa por
+/// detrás de los encabezados apilados no debe asomar entre ellos ni cortarse
+/// con un borde duro. Pinta el color de la página casi opaco y se desvanece
+/// en el borde de abajo. Con [activo] en false no pinta nada.
+class MascaraFija extends StatelessWidget {
+  const MascaraFija({super.key, required this.child, this.activo = true, this.fundido = 14});
+  final Widget child;
+  final bool activo;
+
+  /// Alto del desvanecido de abajo.
+  final double fundido;
+
+  @override
+  Widget build(BuildContext context) {
+    final f = context.pivot.fondo;
+    return Stack(
+      clipBehavior: Clip.none,
+      fit: StackFit.passthrough,
+      children: [
+        Positioned.fill(
+          bottom: -fundido,
+          child: IgnorePointer(
+            child: AnimatedOpacity(
+              opacity: activo ? 1 : 0,
+              duration: Movimiento.corto,
+              child: LayoutBuilder(
+                builder: (_, c) {
+                  final corte = c.maxHeight <= 0 ? 1.0 : ((c.maxHeight - fundido) / c.maxHeight).clamp(0.0, 1.0);
+                  return DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [f.withValues(alpha: 0.94), f.withValues(alpha: 0.94), f.withValues(alpha: 0)],
+                        stops: [0, corte, 1],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}

@@ -98,6 +98,10 @@ class HabilidadesEnLinea extends StatelessWidget {
   const HabilidadesEnLinea({super.key, required this.sesion, this.arribaVisible, this.sliver = false});
   final Sesion sesion;
 
+  /// El grupo abierto en Contenidos y la acción de «Añadir subgrupo», que
+  /// Contenidos muestra fija abajo (Victor, 2026-12-11).
+  static final anadirFlotante = ValueNotifier<(String, VoidCallback)?>(null);
+
   /// Devuelve slivers, con el encabezado del grupo abierto fijo (Victor,
   /// 2026-12-10). Va directo dentro de un `CustomScrollView`.
   final bool sliver;
@@ -204,9 +208,32 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
 
   @override
   void dispose() {
+    if (widget.sliver) HabilidadesEnLinea.anadirFlotante.value = null;
     _campo.dispose();
     _foco.dispose();
     super.dispose();
+  }
+
+  /// «Añadir subgrupo» del grupo abierto, fijo abajo de la pantalla
+  /// (Victor, 2026-12-11 tarde: dentro del grupo largo no se veía).
+  void _avisarAnadir() {
+    if (!widget.sliver) return;
+    final nivel = _abiertos.isEmpty ? null : _abiertos.last;
+    final nuevo = nivel == null || _escribiendo == 'sub:$nivel' ? null : (nivel, () => _escribirSubgrupo(nivel));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final actual = HabilidadesEnLinea.anadirFlotante.value;
+      if (actual?.$1 != nuevo?.$1) HabilidadesEnLinea.anadirFlotante.value = nuevo;
+    });
+  }
+
+  final _kCampoSub = GlobalKey(debugLabel: 'campo-subgrupo');
+
+  void _escribirSubgrupo(String nivel) {
+    _escribir('sub:$nivel');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _kCampoSub.currentContext;
+      if (c != null) Scrollable.ensureVisible(c, duration: Movimiento.medio, curve: Movimiento.curva, alignment: 0.6);
+    });
   }
 
   Future<void> _leerVacios() async {
@@ -635,6 +662,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     final l = _l;
+    _avisarAnadir();
     if (l == null) {
       // Sin el esqueleto gris: una línea de carga (Victor, 2026-12-09).
       if (!_fallo) {
@@ -815,7 +843,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
       }
       final abierto = _abiertos.contains(nivel);
       void alternar() {
-        setState(() => abierto ? _abiertos.remove(nivel) : _abiertos.add(nivel));
+        setState(() => abierto ? _abiertos.remove(nivel) : (_abiertos..clear()).add(nivel));
         _acomodar(_clavesNivel[nivel]);
       }
 
@@ -882,7 +910,10 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
               duration: Movimiento.corto,
               curve: Movimiento.curva,
               child: _escribiendo == 'sub:$nivel'
-                  ? Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: _campoRapido('Nombre del subgrupo'))
+                  ? Padding(key: _kCampoSub, padding: const EdgeInsets.symmetric(horizontal: 6), child: _campoRapido('Nombre del subgrupo'))
+                  // En Contenidos el botón va fijo abajo (`anadirFlotante`).
+                  : widget.sliver
+                  ? const SizedBox(width: double.infinity, height: 8)
                   : _botonAnadir('Añadir subgrupo', () => _escribir('sub:$nivel')),
             ),
           ],
@@ -954,7 +985,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
               InkWell(
                 // Al abrir o cerrar, la vista se acomoda (Victor, 2026-12-10).
                 onTap: () {
-                  setState(() => abierto ? _abiertos.remove(nivel) : _abiertos.add(nivel));
+                  setState(() => abierto ? _abiertos.remove(nivel) : (_abiertos..clear()).add(nivel));
                   _acomodar(_clavesNivel[nivel]);
                 },
                 child: Padding(
@@ -1549,11 +1580,11 @@ class _EncabezadoGrupo extends SliverPersistentHeaderDelegate {
   @override
   // Sin franja de fondo (Victor, 2026-12-11): solo la tarjeta flota; lo que
   // pasa por detrás se ve desenfocado a través de ella.
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => Padding(
-    padding: EdgeInsets.fromLTRB(16, 0, 16, abajo),
-    child: SizedBox(
-      height: alto,
-      child: VidrioTarjeta(activo: overlapsContent || shrinkOffset > 0, child: hijo),
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => MascaraFija(
+    activo: overlapsContent || shrinkOffset > 0,
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, abajo),
+      child: SizedBox(height: alto, child: hijo),
     ),
   );
 

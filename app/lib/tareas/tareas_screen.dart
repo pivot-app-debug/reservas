@@ -45,10 +45,21 @@ class TareasScreen extends StatefulWidget {
   final TareasRepo repo;
 
   @override
-  State<TareasScreen> createState() => _TareasScreenState();
+  State<TareasScreen> createState() => TareasScreenState();
 }
 
-class _TareasScreenState extends State<TareasScreen> {
+/// Público para que el Calendario maneje la búsqueda y los filtros de la
+/// pestaña Tareas desde su barra flotante (Victor, 2026-12-11 tarde).
+class TareasScreenState extends State<TareasScreen> {
+  TextEditingController get controladorBusqueda => _buscar;
+  String get consulta => _q;
+  bool get hayFiltros => _hayFiltros;
+  Future<void> abrirFiltros() => _abrirFiltros();
+  void buscar(String v) {
+    setState(() => _q = v);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _alScrollear());
+  }
+
   TareasRepo get repo => widget.repo;
 
   /// Tarea que se está tomando desde la lista (Victor, 2026-11-22).
@@ -337,7 +348,7 @@ class _TareasScreenState extends State<TareasScreen> {
         ),
         // Sin barra propia (dentro de una pestaña) el buscador va en la lista
         // (Victor, 2026-12-09).
-        if (widget.embebida) _barraEmbebida(context),
+        // Dentro del Calendario, buscar y filtrar van en su barra flotante.
         // Cómo funcionan las tareas: la misma tarjeta informativa en todas
         // las vistas (Victor, 2026-12-09).
         _ayudaTareas(),
@@ -355,17 +366,6 @@ class _TareasScreenState extends State<TareasScreen> {
       ],
     );
   }
-
-  Widget _barraEmbebida(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Row(
-      children: [
-        Expanded(child: _campoBusqueda(context)),
-        const SizedBox(width: 8),
-        _botonFiltros(context),
-      ],
-    ),
-  );
 
   /// La tarjeta informativa de siempre (Victor, 2026-11-20).
   Widget _ayudaTareas() => BannerAyuda(

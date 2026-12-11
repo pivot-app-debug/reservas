@@ -207,22 +207,21 @@ class _EncabezadoFijo extends SliverPersistentHeaderDelegate {
       key: claveVista,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Sin franja de fondo (Victor, 2026-12-11: «solo tarjetas flotando»):
-        // lo que pasa por detrás se ve desenfocado a través de la tarjeta.
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: SizedBox(
-            height: _altoTarjeta + _abajo,
-            // La tarjeta de `SeccionDesplegable` mide 58 cerrada y 66 abierta
-            // (su relleno de abajo); acá se muestra solo la parte de arriba y
-            // el resto queda en el relleno transparente (Victor, 2026-12-10).
-            child: OverflowBox(
-              alignment: Alignment.topCenter,
-              minHeight: 0,
-              maxHeight: double.infinity,
-              child: VidrioTarjeta(
-                activo: overlapsContent || shrinkOffset > 0,
-                alto: _altoTarjeta,
+        // Máscara (Victor, 2026-12-11 tarde): con el encabezado fijo, lo que
+        // pasa por detrás no asoma entre las tarjetas ni se corta de golpe.
+        MascaraFija(
+          activo: overlapsContent || shrinkOffset > 0,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: SizedBox(
+              height: _altoTarjeta + _abajo,
+              // La tarjeta de `SeccionDesplegable` mide 58 cerrada y 66 abierta
+              // (su relleno de abajo); acá se muestra solo la parte de arriba y
+              // el resto queda en el relleno transparente (Victor, 2026-12-10).
+              child: OverflowBox(
+                alignment: Alignment.topCenter,
+                minHeight: 0,
+                maxHeight: double.infinity,
                 child: seccion.clave == null ? tarjeta : KeyedSubtree(key: seccion.clave, child: tarjeta),
               ),
             ),
@@ -234,6 +233,25 @@ class _EncabezadoFijo extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(_EncabezadoFijo old) => true;
+}
+
+/// Espacio fijo del alto de la barra de pills de Progreso: el contenido pasa
+/// por detrás y se desvanece (sin borde duro).
+class _EspacioPills extends SliverPersistentHeaderDelegate {
+  _EspacioPills(this.alto);
+  final double alto;
+
+  @override
+  double get minExtent => alto;
+  @override
+  double get maxExtent => alto;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>
+      MascaraFija(activo: overlapsContent, fundido: 18, child: const SizedBox.expand());
+
+  @override
+  bool shouldRebuild(_EspacioPills old) => old.alto != alto;
 }
 
 class CoachScreen extends StatefulWidget {
@@ -343,7 +361,8 @@ class _CoachScreenState extends State<CoachScreen> {
       final pos = scroll.position;
       // Dónde empieza la sección dentro de la lista, aunque su encabezado
       // esté fijo arriba.
-      final destino = encabezado.constraints.precedingScrollExtent.clamp(pos.minScrollExtent, pos.maxScrollExtent).toDouble();
+      // Menos el espacio fijo de la barra de pills, que queda arriba.
+      final destino = (encabezado.constraints.precedingScrollExtent - bordeBarraPills(c)).clamp(pos.minScrollExtent, pos.maxScrollExtent).toDouble();
       if ((destino - pos.pixels).abs() < 1) return;
       pos.animateTo(destino, duration: Movimiento.largo, curve: Movimiento.curva);
     });
@@ -499,10 +518,10 @@ class _CoachScreenState extends State<CoachScreen> {
         final finPantalla = MediaQuery.paddingOf(context).bottom;
         final abiertaSec = iAbierta < 0 ? null : secciones[iAbierta];
         return Padding(
-          // El contenido de Contenidos arranca en el borde de abajo de la barra
-          // de vidrio: así los encabezados se fijan justo ahí y nada se ve por
-          // detrás de las pills (Victor, 2026-12-10).
-          padding: EdgeInsets.only(top: bordeBarraPills(context)),
+          // El contenido pasa por detrás de las pills (sin el corte duro de
+          // antes, Victor 2026-12-11 tarde): un espacio fijo del alto de la
+          // barra, con máscara, deja los encabezados justo debajo.
+          padding: EdgeInsets.zero,
           child: Stack(
             children: [
               RefreshIndicator(
@@ -511,6 +530,7 @@ class _CoachScreenState extends State<CoachScreen> {
                   key: const PageStorageKey('contenidos'),
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
+                    SliverPersistentHeader(pinned: true, delegate: _EspacioPills(bordeBarraPills(context))),
                     // Aire entre la barra de vidrio y el contenido (Victor,
                     // 2026-12-10).
                     SliverToBoxAdapter(child: SizedBox(height: aireBajoPillsProgreso)),
@@ -532,14 +552,14 @@ class _CoachScreenState extends State<CoachScreen> {
                     // perdido la animación).
                     if (abiertaSec != null)
                       if (abiertaSec.sliver case final armar?)
-                        _AparecerSliver(key: ValueKey('cont-${abiertaSec.id}'), sliver: armar(altoArriba))
+                        _AparecerSliver(key: ValueKey('cont-${abiertaSec.id}'), sliver: armar(altoArriba + bordeBarraPills(context)))
                       else
                         SliverPadding(
                           key: ValueKey('cont-${abiertaSec.id}'),
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                           sliver: SliverToBoxAdapter(child: _Aparecer(child: abiertaSec.hijo)),
                         ),
-                    SliverToBoxAdapter(child: SizedBox(height: altoAbajo + 96 + finPantalla)),
+                    SliverToBoxAdapter(child: SizedBox(height: altoAbajo + 96 + finPantalla + (abiertaSec?.id == 'habilidades' ? 56 : 0))),
                   ],
                 ),
               ),
@@ -574,6 +594,39 @@ class _CoachScreenState extends State<CoachScreen> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        // «Añadir subgrupo» del grupo de habilidades abierto,
+                        // siempre a la vista (Victor, 2026-12-11 tarde).
+                        ValueListenableBuilder<(String, VoidCallback)?>(
+                          valueListenable: HabilidadesEnLinea.anadirFlotante,
+                          builder: (context, accion, _) => AnimatedSwitcher(
+                            duration: Movimiento.medio,
+                            transitionBuilder: Movimiento.plegable,
+                            child: accion == null || abiertaSec?.id != 'habilidades'
+                                ? const SizedBox(key: ValueKey('sin'), width: double.infinity)
+                                : Padding(
+                                    key: const ValueKey('anadir'),
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Align(
+                                      alignment: Alignment.centerRight,
+                                      child: PillFlotante(
+                                        color: PivotExpresivo.activo(context.pivot),
+                                        alto: 48,
+                                        child: TextButton.icon(
+                                          style: TextButton.styleFrom(
+                                            foregroundColor: PivotExpresivo.sobreActivo(context.pivot),
+                                            minimumSize: const Size(0, 48),
+                                            padding: const EdgeInsets.symmetric(horizontal: 18),
+                                            shape: const StadiumBorder(),
+                                          ),
+                                          onPressed: accion.$2,
+                                          icon: const Icon(Symbols.add_rounded),
+                                          label: const Text('Añadir subgrupo'),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                        ),
                         for (final sec in abajo)
                           SizedBox(
                             key: ValueKey('abajo-${sec.id}'),
