@@ -438,11 +438,35 @@ async function _mapaTipoIconoPorLugar(): Promise<Record<string, string>> {
   return mapa;
 }
 
-async function _mapaRequiereReservaPorLugar(): Promise<Record<string, boolean>> {
-  const { data } = await supabase.from('venues').select('lugar, requiere_reserva');
-  const mapa: Record<string, boolean> = {};
-  (data ?? []).forEach((v: any) => { mapa[v.lugar] = v.requiere_reserva !== false; });
-  return mapa;
+// QA-027 (2026-12-11): un curso o una fiesta en el mismo lugar que los
+// entrenamientos creaba su venue con requiere_reserva: false y, como el mapa
+// guardaba un solo valor por lugar, pisaba al del entrenamiento. Ahora cada
+// evento se mira por su propio venue (el id va dentro de «EV-<venue>-<fecha>»)
+// y, si no se encuentra, por el lugar: requiere reserva si algún venue de ese
+// lugar la pide.
+type MapaReserva = { porVenue: Record<string, boolean>; porLugar: Record<string, boolean> };
+async function _mapaRequiereReservaPorLugar(): Promise<MapaReserva> {
+  const { data } = await supabase.from('venues').select('id, lugar, requiere_reserva');
+  const porVenue: Record<string, boolean> = {};
+  const porLugar: Record<string, boolean> = {};
+  (data ?? []).forEach((v: any) => {
+    const r = v.requiere_reserva !== false;
+    porVenue[String(v.id)] = r;
+    porLugar[v.lugar] = porLugar[v.lugar] === true || r;
+  });
+  return { porVenue, porLugar };
+}
+
+/** Venue de un id de evento «EV-<uuid>-<aaaammdd>» (null si es de otro formato). */
+function _venueDeEvento(idEvento: unknown): string | null {
+  const m = /^EV-([0-9a-f-]{36})-\d{8}$/i.exec(String(idEvento ?? ''));
+  return m ? m[1] : null;
+}
+
+function _requiereReserva(mapa: MapaReserva, idEvento: unknown, lugar: unknown): boolean {
+  const v = _venueDeEvento(idEvento);
+  if (v && v in mapa.porVenue) return mapa.porVenue[v];
+  return mapa.porLugar[String(lugar ?? '')] !== false;
 }
 
 async function _mapaVideoInstructivoPorLugar(): Promise<Record<string, string>> {
@@ -654,7 +678,7 @@ async function _proximosEntrenamientos(incluirCerradas = false): Promise<any[]> 
   const videoInstructivo = await _mapaVideoInstructivoPorLugar();
   const ahora = new Date();
   const lista = (data ?? []).filter((f: any) => {
-    if (requiereReserva[f.donde] === false) return false;
+    if (!_requiereReserva(requiereReserva, f.id_evento, f.donde)) return false;
     const [yr, mo, dy] = f.fecha.split('-').map(Number);
     const [h, m] = (f.inicia ?? '00:00').split(':').map(Number);
     const inicioUTC = new Date(Date.UTC(yr, mo - 1, dy, h + 5, m, 0, 0)); // Ecuador = UTC-5
@@ -2710,20 +2734,27 @@ async function _deshacerClasesCanceladas(idEvento: string, por: string): Promise
   }
 }
 
-// Reactivar (descancelar) un evento: revierte es_excepcion y estado en
-// las asistencias para que la gente pueda volver a responder.
-// No restaura marcas de log_asistencias borradas al cancelar (se pierden).
+// Reactivar (descancelar) un evento: vuelve a «Próximo» para que la gente
+// pueda volver a responder. No restaura marcas de log_asistencias borradas
+// al cancelar (se pierden).
+// QA-030 (2026-12-11): el trigger `fn_proteger_asistencia_excepcion` no deja
+// pasar es_excepcion de true a false (devuelve la fila vieja entera), así que
+// el evento seguía cancelado aunque se respondía éxito. Ahora queda como
+// excepción (así el cron tampoco lo pisa) y solo cambia el estado; además se
+// comprueba que la fila cambió.
 async function adminReactivarEvento(params: Record<string, any>): Promise<Record<string, any>> {
   const email = await _validarAdminToken(params.adminToken);
   if (!email) return { exito: false, error: 'Sesión admin inválida.' };
   if (!params.idEvento) return { exito: false, error: 'Falta el evento.' };
-  const limpio = { es_excepcion: false, estado: null, motivo_cancelacion: null };
-  let { error } = await supabase.from('asistencias').update(limpio).eq('id_evento', params.idEvento);
+  const limpio = { estado: 'Próximo', motivo_cancelacion: null };
+  let { data: filas, error } = await supabase.from('asistencias').update(limpio).eq('id_evento', params.idEvento).select('estado');
   // Igual que al cancelar: si falta la columna del motivo, reactivar funciona.
   if (error && String(error.message ?? '').includes('motivo_cancelacion')) {
-    ({ error } = await supabase.from('asistencias').update({ es_excepcion: false, estado: null }).eq('id_evento', params.idEvento));
+    ({ data: filas, error } = await supabase.from('asistencias').update({ estado: 'Próximo' }).eq('id_evento', params.idEvento).select('estado'));
   }
   if (error) return { exito: false, error: error.message };
+  if (!filas?.length) return { exito: false, error: 'No se encontró el evento.' };
+  if (filas.some((f: any) => f.estado !== 'Próximo')) return { exito: false, error: 'No se pudo reactivar el evento.' };
   await _deshacerClasesCanceladas(String(params.idEvento), email);
   return { exito: true };
 }
@@ -4953,7 +4984,7 @@ async function getEventosRango(params: Record<string, any>): Promise<Record<stri
     const sinRollcall = !fila.a_horario?.trim() && !fila.tarde?.trim();
     const pasaron24h = (ahora.getTime() - finEvento.getTime()) > 24 * 60 * 60 * 1000;
     return {
-      idEvento, fecha: fila.fecha, lugar: fila.donde, horaInicio: fila.inicia?.substring(0, 5) ?? '', horaFin: fila.termina?.substring(0, 5) ?? '', estado: fila.estado, sinRollcall: pasaron24h && sinRollcall, tipoIcono: fila.tipo_evento ?? tipoIcono[fila.donde] ?? 'Entrenamiento', requiereReserva: requiereReserva[fila.donde] !== false, asistencias,
+      idEvento, fecha: fila.fecha, lugar: fila.donde, horaInicio: fila.inicia?.substring(0, 5) ?? '', horaFin: fila.termina?.substring(0, 5) ?? '', estado: fila.estado, sinRollcall: pasaron24h && sinRollcall, tipoIcono: fila.tipo_evento ?? tipoIcono[fila.donde] ?? 'Entrenamiento', requiereReserva: _requiereReserva(requiereReserva, idEvento, fila.donde), asistencias,
       mapsUrl: fila.google_maps ?? fila.mapsUrl ?? '',
       descripcion: fila.info_adicional ?? fila.descripcion ?? fila.infoAdicional ?? '',
       videoInstructivo: videoInstructivo[fila.donde] ?? '',
@@ -5064,7 +5095,7 @@ async function getEventosFiltrados(params: Record<string, any>): Promise<Record<
     const esFuturo = fecha >= hoy;
     if (estado === 'proximos' && !esFuturo) continue;
     if (estado === 'pasados' && esFuturo) continue;
-    eventos.push({ idEvento: fila.id_evento, fecha: fila.fecha, lugar: fila.donde, horaInicio: fila.inicia, horaFin: fila.termina, estado: fila.estado, tipoIcono: icono, requiereReserva: requiereReserva[fila.donde] !== false });
+    eventos.push({ idEvento: fila.id_evento, fecha: fila.fecha, lugar: fila.donde, horaInicio: fila.inicia, horaFin: fila.termina, estado: fila.estado, tipoIcono: icono, requiereReserva: _requiereReserva(requiereReserva, fila.id_evento, fila.donde) });
   }
   eventos.sort((a, b) => a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0);
   return { eventos };
@@ -5175,6 +5206,14 @@ async function marcarAsistenciaUsuario(params: Record<string, any>): Promise<Rec
   if (!ESTADOS_RSVP.includes(estado)) return { exito: false, error: 'Estado inválido.' };
 
   const esAuto = params.origenAuto === true || params.origenAuto === 'true';
+  // QA-031 (2026-12-11): en un evento cancelado o borrado no se responde
+  // (la cola sin conexión podía reenviar un Asistiré marcado antes).
+  {
+    const { data: evE } = await supabase.from('asistencias').select('estado').eq('id_evento', String(idEvento).trim()).maybeSingle();
+    if (evE && ['Evento Cancelado', 'Eliminado'].includes(String(evE.estado ?? ''))) {
+      return esAuto ? { exito: true, omitido: 'cancelado' } : { exito: false, error: 'Este evento se canceló: ya no se puede responder.' };
+    }
+  }
   if (estado === 'Asistiré') {
     const motivo = await _motivoSinAsistireServidor(nombre, String(idEvento).trim());
     // Anticipada: se omite en silencio (la regla vuelve a intentar cuando pague).
@@ -9274,9 +9313,16 @@ async function getFechasDisponibles(params: Record<string, any>): Promise<any[]>
   });
 }
 
+/** ¿Es el id de un evento (clase) y no el nombre de un mes? Los ids viejos
+ *  empiezan con «ev_» y los nuevos con «EV-» (QA-028, 2026-12-11). */
+function _esIdEvento(fecha: unknown): boolean {
+  const f = String(fecha ?? '');
+  return f.startsWith('ev_') || f.startsWith('EV-');
+}
+
 async function guardarReserva(params: Record<string, any>): Promise<Record<string, any>> {
     const { nombre, fecha, talla, protecciones, email } = params;
-  const esMensual = !fecha.startsWith('ev_');
+  const esMensual = !_esIdEvento(fecha);
   // Año del mes (los meses se eligen en una ventana de 12 desde el actual,
   // 2026-11-07): si viene, la vigencia es el fin de ESE mes; si no, se deduce.
   const anioMes = Number(params.anio) || null;
@@ -9541,7 +9587,7 @@ async function avisarPagoPendiente(params: Record<string, any>): Promise<Record<
 // Antes solo buscaba por `id_evento`, y las mensuales lo tienen en null:
 // cancelar o reagendar un mes nunca encontraba la reserva (2026-11-07).
 async function _reservaActiva(nombre: string, fecha: string, anio: number | null, columnas = '*'): Promise<any | null> {
-  if (String(fecha ?? '').startsWith('ev_')) {
+  if (_esIdEvento(fecha)) {
     const { data } = await supabase.from('reservas').select(columnas).eq('nombre_usuario', nombre).eq('id_evento', fecha).neq('estado', 'Cancelada').limit(1);
     return data?.[0] ?? null;
   }

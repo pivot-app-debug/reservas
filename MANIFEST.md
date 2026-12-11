@@ -7,6 +7,14 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Arreglos del QA de DeepSeek, bloque 2 (2026-12-11, noche)
+
+- QA-027 (`index.ts`): `_mapaRequiereReservaPorLugar` devuelve `{ porVenue, porLugar }` y `_requiereReserva(mapa, idEvento, lugar)` decide por el venue del evento (`_venueDeEvento`, el id va en «EV-<venue>-<fecha>»); por lugar, requiere reserva si algún venue de ese lugar la pide. Un curso o fiesta en el lugar de los entrenamientos ya no los esconde de Reservar ni de Inventario.
+- QA-028: `_esIdEvento(fecha)` acepta «ev_» (viejos) y «EV-» (nuevos) en `guardarReserva` y `_reservaActiva`. La reserva mensual mal guardada de QA Mes (liga de prueba) quedó anulada con motivo.
+- QA-029: migración `20261209140000_cancelar_evento_motivo.sql` aplicada (columnas `motivo_cancelacion` y `sugerido_cancelar_en`).
+- QA-030: el trigger `fn_proteger_asistencia_excepcion` impide pasar `es_excepcion` de true a false (devuelve la fila vieja). `adminReactivarEvento` ya no lo intenta: deja `es_excepcion` en true (el cron no lo pisa) y pone `estado = 'Próximo'`; comprueba con `.select` que la fila cambió.
+- QA-031: `marcarAsistenciaUsuario` rechaza responder en un evento «Evento Cancelado» o «Eliminado» (con `origenAuto` lo omite en silencio).
+
 ## Pulir nuevo diseño, tanda 2 (2026-12-11, noche)
 
 - **Navs que tapan lo de atrás** (`core/fondo_pivot.dart`, `FondoCopia`): pinta una copia exacta del fondo de la pantalla (color y brillos, en el mismo lugar, buscando el `FondoPivot` ancestro por `findAncestorStateOfType` y `getTransformTo`) desde el borde de la pantalla hasta la mitad de los pills, y se desvanece hasta su borde. La deriva de los brillos sale del reloj (`FondoPivot.deriva`), así todas las copias van iguales. Usada en `BarraPivot` (arriba), `VeloArriba` (Progreso y Calendario; parámetro `margenAbajo`), la cabecera de `core/asistente.dart` y `BarraFlotante` (abajo, `desdeAbajo: true`). `VeloEstado` queda sin uso.
