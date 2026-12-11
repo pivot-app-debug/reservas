@@ -104,13 +104,9 @@ class _SeccionDesplegableState extends State<SeccionDesplegable> {
           AnimatedContainer(
             duration: Movimiento.largo,
             curve: Movimiento.curva,
-            // Abierta, con el borde de la marca; nunca con el tono suave, que
-            // es el de las tarjetas informativas y confundía (Victor, 2026-12-09).
-            decoration: BoxDecoration(
-              color: p.tarjeta,
-              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-              border: Border.all(color: _abierta ? p.marcaTexto.withValues(alpha: 0.45) : p.tarjetaBorde),
-            ),
+            // Sin bordes (Victor, 2026-12-11): abierta con el tono activo, como
+            // lo elegido; nunca con el tono de las tarjetas informativas.
+            decoration: BoxDecoration(color: _abierta ? PivotExpresivo.activo(p) : p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
             child: Material(
               type: MaterialType.transparency,
               child: InkWell(

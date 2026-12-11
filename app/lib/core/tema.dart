@@ -334,7 +334,9 @@ class PivotExpresivo {
   /// flotantes): vidrio translúcido con desenfoque y un tinte cálido.
   /// Sin línea de luz en el borde (Victor: no le gustó el brillo del borde).
   /// Más claro y opaco en oscuro (2026-12-11: las navs casi no se veían).
-  static Color vidrio(PivotPaleta p) => _osc(p) ? const Color(0xC9452826) : const Color(0xD1FFF3F1);
+  // Rojo sutil casi opaco (Victor, 2026-12-11 tarde: con más transparencia,
+  // lo que pasaba por detrás volvía ilegibles los pills de las navs).
+  static Color vidrio(PivotPaleta p) => _osc(p) ? const Color(0xF2452624) : const Color(0xF5FFE6E2);
   static RadialGradient tinte(PivotPaleta p) => RadialGradient(
     center: const Alignment(-0.4, -1.2),
     radius: 1.3,

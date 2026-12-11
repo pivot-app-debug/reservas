@@ -293,26 +293,18 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       child: Scaffold(
         // Barra de vidrio: la lista pasa por detrás (Victor, 2026-11-13).
         extendBodyBehindAppBar: true,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          scrolledUnderElevation: 0,
-          // Estilo expresivo (2026-12-10): sin franja, los controles flotan.
-          flexibleSpace: const VeloEstado(),
+        // Sin AppBar (Victor, 2026-12-11): recortaba la sombra de los pills
+        // y se veía una franja debajo.
+        appBar: BarraPivot(
           // Liga, opción B del mockup (Victor, 2026-11-27): el buscador con
           // filtros va en la barra y los atajos en tarjetas debajo.
           toolbarHeight: 68,
-          titleSpacing: 16,
+          automaticallyImplyLeading: false,
           title: KeyedSubtree(
             key: ClavesTour.ligaBuscador,
             // Se arma de nuevo cuando llega la liga (Estás viendo necesita las personas).
             child: ListenableBuilder(listenable: repo, builder: (context, _) => _buscador(p)),
           ),
-          // Inventario y Ajustes se abren menos: íconos al lado del buscador
-          // (Victor, 2026-11-27).
-          // Mismos íconos (y trazo) que el resto de la app (QA 2026-11-27).
-          // Ajustes de la liga pasó a «Más sobre la liga» (Victor, 2026-12-05).
-          actions: const [SizedBox(width: 16)],
         ),
         // Crear un equipo (Victor, 2026-12-11: FAB sólido, solo Pivots).
         floatingActionButton: _pivot && !_buscando && _busqueda.text.trim().isEmpty

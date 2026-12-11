@@ -553,8 +553,22 @@ class _CoachScreenState extends State<CoachScreen> {
                   duration: Movimiento.medio,
                   curve: Movimiento.curva,
                   alignment: Alignment.bottomCenter,
-                  // Sin franja de fondo (Victor, 2026-12-11): solo las tarjetas.
-                  child: Padding(
+                  // Sin franja sólida (Victor, 2026-12-11): el contenido se
+                  // desvanece detrás de las tarjetas fijas (como abajo en el
+                  // mockup), así no se lee entre una y otra.
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          context.pivot.fondo.withValues(alpha: 0),
+                          context.pivot.fondo.withValues(alpha: 0.92),
+                          context.pivot.fondo.withValues(alpha: 0.96),
+                        ],
+                        stops: const [0, 0.3, 1],
+                      ),
+                    ),
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,

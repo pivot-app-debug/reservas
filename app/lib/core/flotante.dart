@@ -202,7 +202,9 @@ class BarraPivot extends StatelessWidget implements PreferredSizeWidget {
       lead = BotonAtrasFlotante(cerrar: cerrar);
     }
     final t = title;
-    final esTexto = t is Text;
+    // Un título de texto (o de dos líneas, como fecha y nombre) va en su pill:
+    // sin pill se leía encima de lo que pasaba por detrás (Victor, 2026-12-11).
+    final esTexto = t is Text || t is Column;
     final acciones = actions == null || actions!.isEmpty
         ? null
         : PillFlotante(
