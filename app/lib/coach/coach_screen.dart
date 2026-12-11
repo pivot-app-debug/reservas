@@ -213,7 +213,7 @@ class _EncabezadoFijo extends SliverPersistentHeaderDelegate {
         MascaraFija(
           activo: overlapsContent || shrinkOffset > 0,
           // Fundido corto: no sombrea la primera línea de lo que sigue.
-          fundido: abierta ? 4 : 10,
+          fundido: abierta ? 0 : 10,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: SizedBox(
@@ -251,7 +251,10 @@ class _EspacioPills extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>
-      MascaraFija(activo: overlapsContent, fundido: 28, child: const SizedBox.expand());
+      // Sin máscara propia (Victor, 2026-12-11 noche): la barra ya tapa lo de
+      // atrás hasta la mitad de las pills y se desvanece; otra máscara aquí
+      // sombreaba el título de Habilidades.
+      const SizedBox.expand();
 
   @override
   bool shouldRebuild(_EspacioPills old) => old.alto != alto;
@@ -562,7 +565,7 @@ class _CoachScreenState extends State<CoachScreen> {
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                           sliver: SliverToBoxAdapter(child: _Aparecer(child: abiertaSec.hijo)),
                         ),
-                    SliverToBoxAdapter(child: SizedBox(height: altoAbajo + 96 + finPantalla + (abiertaSec?.id == 'habilidades' ? 56 : 0))),
+                    SliverToBoxAdapter(child: SizedBox(height: altoAbajo + 96 + finPantalla)),
                   ],
                 ),
               ),
@@ -601,7 +604,7 @@ class _CoachScreenState extends State<CoachScreen> {
                       children: [
                         // «Añadir subgrupo» del grupo de habilidades abierto,
                         // siempre a la vista (Victor, 2026-12-11 tarde).
-                        ValueListenableBuilder<(String, VoidCallback)?>(
+                        ValueListenableBuilder<(String, String, VoidCallback)?>(
                           valueListenable: HabilidadesEnLinea.anadirFlotante,
                           builder: (context, accion, _) => AnimatedSwitcher(
                             duration: Movimiento.medio,
@@ -609,7 +612,7 @@ class _CoachScreenState extends State<CoachScreen> {
                             child: accion == null || abiertaSec?.id != 'habilidades'
                                 ? const SizedBox(key: ValueKey('sin'), width: double.infinity)
                                 : Padding(
-                                    key: const ValueKey('anadir'),
+                                    key: ValueKey(accion.$1),
                                     padding: const EdgeInsets.only(bottom: 8),
                                     child: Align(
                                       alignment: Alignment.centerRight,
@@ -623,9 +626,9 @@ class _CoachScreenState extends State<CoachScreen> {
                                             padding: const EdgeInsets.symmetric(horizontal: 18),
                                             shape: const StadiumBorder(),
                                           ),
-                                          onPressed: accion.$2,
+                                          onPressed: accion.$3,
                                           icon: const Icon(Symbols.add_rounded),
-                                          label: const Text('Añadir subgrupo'),
+                                          label: Text(accion.$2),
                                         ),
                                       ),
                                     ),

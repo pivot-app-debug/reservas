@@ -10,7 +10,7 @@ import '../core/esqueleto.dart';
 import '../core/fechas.dart';
 import '../core/movimiento.dart';
 import '../core/sincroniza.dart';
-import '../core/desplegable.dart';
+import '../core/secciones_fijas.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
 import '../equipo/equipo_repo.dart';
@@ -106,6 +106,7 @@ class TareasScreenState extends State<TareasScreen> {
   @override
   void dispose() {
     _scroll.dispose();
+    _abierta.dispose();
     _buscar.dispose();
     _focoBusqueda.dispose();
     super.dispose();
@@ -201,15 +202,8 @@ class TareasScreenState extends State<TareasScreen> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: widget.embebida ? null : _barra(context),
-      // Botón flotante para crear (Victor, notas del doc). Dentro del
-      // Calendario lo pone la pantalla del Calendario.
-      floatingActionButton: widget.embebida
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: _nueva,
-              icon: const Icon(Symbols.add_task_rounded),
-              label: Text(repo.esAdmin ? 'Crear tarea' : 'Proponer tarea'),
-            ),
+      // El botón para crear va dentro del tablero, encima de los
+      // encabezados fijos de abajo (Victor, 2026-12-11 noche).
       body: ListenableBuilder(
         listenable: repo,
         builder: (context, _) {
@@ -294,130 +288,74 @@ class TareasScreenState extends State<TareasScreen> {
     child: Sincroniza(onRefresh: _refrescar, child: _lista(context)),
   );
 
-  final _kSecciones = <_VistaTareas, GlobalKey>{};
-  GlobalKey _kSeccion(_VistaTareas v) => _kSecciones.putIfAbsent(v, () => GlobalKey(debugLabel: 'tareas-${v.name}'));
+  /// Sección abierta del tablero; arranca en la primera que tenga algo.
+  final _abierta = ValueNotifier<String>('');
+  bool _abiertaElegida = false;
 
-  void _irASeccion(_VistaTareas v) {
-    final c = _kSecciones[v]?.currentContext;
-    if (c == null) return;
-    Scrollable.ensureVisible(c, duration: Movimiento.largo, curve: Movimiento.curva, alignmentPolicy: ScrollPositionAlignmentPolicy.explicit, alignment: 0.08);
-  }
+  Widget _contenido(_VistaTareas v) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _contenidoVista(v));
 
-  /// Un número del tablero: toca y baja a su sección.
-  Widget _numero(PivotPaleta p, String titulo, int n, _VistaTareas destino, {bool destacado = false}) => Expanded(
-    child: Material(
-      color: destacado && n > 0 ? PivotExpresivo.activo(p) : p.tarjeta,
-      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-        onTap: n == 0 ? null : () => _irASeccion(destino),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AnimatedSwitcher(
-                duration: Movimiento.corto,
-                transitionBuilder: Movimiento.fundido,
-                child: Text(
-                  _textoCuenta(n, tope: true),
-                  key: ValueKey(n),
-                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: destacado && n > 0 ? PivotExpresivo.sobreActivo(p) : p.texto),
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                titulo,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12.5, color: destacado && n > 0 ? PivotExpresivo.sobreActivo(p) : p.textoSecundario),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
+  /// Botón para crear o proponer: flota encima de los encabezados de abajo.
+  Widget _botonNueva() => FloatingActionButton.extended(
+    heroTag: null,
+    onPressed: _nueva,
+    icon: const Icon(Symbols.add_task_rounded),
+    label: Text(repo.esAdmin ? 'Crear tarea' : 'Proponer tarea'),
   );
 
-  /// Una sección del tablero con su título y su cantidad; vacía no se
-  /// muestra (salvo Para tomar, que invita a crear o proponer).
-  List<Widget> _seccionTablero(_VistaTareas v, String titulo, int n, {bool siempre = false}) {
-    if (n == 0 && !siempre && !_hayBusquedaOFiltros) return const [];
-    if (n == 0 && !siempre) return const [];
-    return [
-      Padding(
-        key: _kSeccion(v),
-        padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
-        child: TituloSeccion(titulo: titulo, cantidad: n),
-      ),
-      ..._contenidoVista(v),
-    ];
-  }
-
+  /// Sin los números de arriba (Victor, 2026-12-11 noche): cada parte es un
+  /// desplegable, como en Progreso › Contenidos, y las vacías no se muestran.
   Widget _lista(BuildContext context) {
-    final p = context.pivot;
     final paraTomar = repo.disponibles.where(_pasaTarea).length;
     final mias = repo.mias.where((m) => _pasaTarea(m.tarea, fecha: m.vence)).length;
     final enCurso = repo.completas.where(_pasaTarea).length;
     final sugeridas = repo.sugeridas.where(_pasaTarea).length;
     final baul = _baulReciente.where(_pasaTarea).length;
-    return ListView(
-      controller: _scroll,
-      // Aire abajo para el botón flotante.
-      padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
-      children: [
-        Row(
-          children: [
-            _numero(p, 'Para tomar', paraTomar, _VistaTareas.disponibles, destacado: true),
-            const SizedBox(width: 8),
-            _numero(p, 'Tuyas', mias, _VistaTareas.mias),
-            const SizedBox(width: 8),
-            _numero(p, 'En curso', enCurso, _VistaTareas.sinCupos),
-          ],
+    final secciones = <SeccionFija>[
+      if (paraTomar > 0) SeccionFija(id: 'tomar', titulo: 'Para tomar', cantidad: paraTomar, hijo: _contenido(_VistaTareas.disponibles)),
+      if (mias > 0) SeccionFija(id: 'mias', titulo: 'Tus tareas', cantidad: mias, hijo: _contenido(_VistaTareas.mias)),
+      if (sugeridas > 0) SeccionFija(id: 'sugeridas', titulo: 'Sugeridas para ti', cantidad: sugeridas, hijo: _contenido(_VistaTareas.sugeridas)),
+      if (enCurso > 0) SeccionFija(id: 'encurso', titulo: 'En curso con otras personas', cantidad: enCurso, hijo: _contenido(_VistaTareas.sinCupos)),
+      SeccionFija(
+        id: 'baul',
+        titulo: 'Baúl',
+        cantidad: baul,
+        info: (
+          '¿Qué es el baúl?',
+          'Las tareas que vencieron sin terminarse en los últimos 3 meses. Al rescatar una tienes el mismo plazo que tenía, contado desde hoy.',
         ),
-        const SizedBox(height: 12),
+        hijo: _contenido(_VistaTareas.baul),
+      ),
+      // Archivadas: todas a la vista al abrirla (Victor, notas del doc).
+      if (repo.esAdmin) SeccionFija(id: 'archivadas', titulo: 'Archivadas', cantidad: _archivadas.length, hijo: _contenido(_VistaTareas.archivadas)),
+      if (repo.esAdmin)
+        SeccionFija(
+          id: 'recurrentes',
+          titulo: 'Recurrentes',
+          cantidad: _recurrentes.length,
+          info: ('¿Qué son las recurrentes?', 'Tareas que se repiten solas todos los meses. Tócalas para editarlas, pausarlas o borrarlas.'),
+          hijo: _contenido(_VistaTareas.recurrentes),
+        ),
+    ];
+    // Abre la primera con algo la primera vez; si la abierta desaparece
+    // (se vació), pasa a la primera que quede.
+    final ids = secciones.map((x) => x.id).toSet();
+    if (!_abiertaElegida || (_abierta.value.isNotEmpty && !ids.contains(_abierta.value))) {
+      _abiertaElegida = true;
+      final primera = secciones.first.id == 'baul' ? '' : secciones.first.id;
+      if (_abierta.value != primera) WidgetsBinding.instance.addPostFrameCallback((_) => _abierta.value = primera);
+    }
+    final hayAlgo = paraTomar + mias + sugeridas + enCurso > 0;
+    return SeccionesFijas(
+      controller: _scroll,
+      abierta: _abierta,
+      margenArriba: altoBarra(context),
+      secciones: secciones,
+      flotante: _botonNueva(),
+      arriba: [
         _ayudaTareas(),
         if (_hayBusquedaOFiltros) _resumen(paraTomar + mias + enCurso + sugeridas),
-        AnimatedSize(
-          duration: Movimiento.medio,
-          curve: Movimiento.curva,
-          alignment: Alignment.topCenter,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ..._seccionTablero(_VistaTareas.disponibles, 'Para tomar', paraTomar, siempre: true),
-              ..._seccionTablero(_VistaTareas.mias, 'Tus tareas', mias),
-              ..._seccionTablero(_VistaTareas.sugeridas, 'Sugeridas para ti', sugeridas),
-              ..._seccionTablero(_VistaTareas.sinCupos, 'En curso con otras personas', enCurso),
-              const SizedBox(height: 14),
-              // Baúl y Recurrentes plegadas al final (Victor, 2026-12-11).
-              SeccionDesplegable(
-                titulo: 'Baúl',
-                cantidad: baul,
-                info: (
-                  '¿Qué es el baúl?',
-                  'Las tareas que vencieron sin terminarse en los últimos 3 meses. Al rescatar una tienes el mismo plazo que tenía, contado desde hoy.',
-                ),
-                hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _contenidoVista(_VistaTareas.baul)),
-              ),
-              // Archivadas: todas a la vista al abrirla, sin entrar a otra
-              // pantalla (Victor, notas del doc).
-              if (repo.esAdmin)
-                SeccionDesplegable(
-                  titulo: 'Archivadas',
-                  cantidad: _archivadas.length,
-                  hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _contenidoVista(_VistaTareas.archivadas)),
-                ),
-              if (repo.esAdmin)
-                SeccionDesplegable(
-                  titulo: 'Recurrentes',
-                  cantidad: _recurrentes.length,
-                  info: ('¿Qué son las recurrentes?', 'Tareas que se repiten solas todos los meses. Tócalas para editarlas, pausarlas o borrarlas.'),
-                  hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _contenidoVista(_VistaTareas.recurrentes)),
-                ),
-            ],
-          ),
-        ),
+        // Sin nada para tomar ni en curso: la invitación a crear o proponer.
+        if (!hayAlgo) ..._contenidoVista(_VistaTareas.disponibles),
       ],
     );
   }
@@ -472,9 +410,6 @@ class TareasScreenState extends State<TareasScreen> {
     }
     return l;
   }
-
-  /// «+1000» cuando pasa de mil (Victor, 2026-12-09).
-  String _textoCuenta(int n, {bool tope = false}) => tope && n > 1000 ? '+1000' : '$n';
 
   bool get _hayFiltros => _areasFiltro.isNotEmpty || _personasFiltro.isNotEmpty || _mes != null || _rango != null;
   bool get _hayBusquedaOFiltros => _hayFiltros || _q.trim().isNotEmpty;

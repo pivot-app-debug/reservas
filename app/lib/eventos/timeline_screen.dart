@@ -58,7 +58,6 @@ import '../core/dialogo.dart';
 import '../core/tabs_flotantes.dart';
 import '../core/tarjeta_viva.dart';
 import '../core/vidrio.dart' show AltoCabecera;
-import '../tareas/crear_tarea_screen.dart';
 
 /// Timeline de Eventos (maqueta aprobada + pedido 2026-11-06):
 /// - Barra: "Noviembre ⌄" despliega el calendario del mes hacia abajo (como
@@ -850,13 +849,10 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
             }
           },
           child: Scaffold(
+            // En Tareas el botón para crear va dentro del tablero, encima de
+            // los encabezados fijos de abajo (Victor, 2026-12-11 noche).
             floatingActionButton: _seccion == 2
-                ? FloatingActionButton.extended(
-                    // Crear tarea con botón flotante (Victor, notas del doc).
-                    onPressed: () => CrearTareaScreen.abrir(context, repo: _tareas, modo: _tareas.esAdmin ? ModoTarea.crear : ModoTarea.proponer),
-                    icon: const Icon(Symbols.add_task_rounded),
-                    label: Text(_tareas.esAdmin ? 'Crear tarea' : 'Proponer tarea'),
-                  )
+                ? null
                 : _seccion != 0 || _acciones.isEmpty || _buscando
                 ? null
                 // Con una sola opción, el botón dice cuál es (Victor, 2026-11-17).

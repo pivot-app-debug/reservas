@@ -98,9 +98,10 @@ class HabilidadesEnLinea extends StatelessWidget {
   const HabilidadesEnLinea({super.key, required this.sesion, this.arribaVisible, this.sliver = false});
   final Sesion sesion;
 
-  /// El grupo abierto en Contenidos y la acción de «Añadir subgrupo», que
-  /// Contenidos muestra fija abajo (Victor, 2026-12-11).
-  static final anadirFlotante = ValueNotifier<(String, VoidCallback)?>(null);
+  /// El botón flotante de Contenidos (Victor, 2026-12-11 noche): clave,
+  /// texto y acción. «Añadir subgrupo» mientras se ven los subgrupos del
+  /// grupo abierto; «Añadir grupo» antes o después de ellos.
+  static final anadirFlotante = ValueNotifier<(String, String, VoidCallback)?>(null);
 
   /// Devuelve slivers, con el encabezado del grupo abierto fijo (Victor,
   /// 2026-12-10). Va directo dentro de un `CustomScrollView`.
@@ -209,20 +210,57 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   @override
   void dispose() {
     if (widget.sliver) HabilidadesEnLinea.anadirFlotante.value = null;
+    _posicion?.removeListener(_avisarAnadir);
     _campo.dispose();
     _foco.dispose();
     super.dispose();
   }
 
-  /// «Añadir subgrupo» del grupo abierto, fijo abajo de la pantalla
-  /// (Victor, 2026-12-11 tarde: dentro del grupo largo no se veía).
+  /// Botón flotante de Contenidos (Victor, 2026-12-11 noche): uno solo. Con
+  /// un grupo abierto y sus subgrupos a la vista, «Añadir subgrupo»; si ya
+  /// pasaste el final del grupo o no hay ninguno abierto, «Añadir grupo».
   void _avisarAnadir() {
-    if (!widget.sliver) return;
+    if (!widget.sliver || !mounted) return;
     final nivel = _abiertos.isEmpty ? null : _abiertos.last;
-    final nuevo = nivel == null || _escribiendo == 'sub:$nivel' ? null : (nivel, () => _escribirSubgrupo(nivel));
+    var pasado = nivel == null;
+    if (!pasado) {
+      final ro = _kFinGrupo.currentContext?.findRenderObject();
+      if (ro is RenderBox && ro.attached) {
+        // El final del grupo ya subió hasta los encabezados fijos.
+        pasado = ro.localToGlobal(Offset.zero).dy < (widget.arribaVisible ?? 0) + 70;
+      }
+    }
+    final escribiendo = _escribiendo == 'nivel' || (nivel != null && _escribiendo == 'sub:$nivel');
+    final nuevo = escribiendo
+        ? null
+        : pasado
+        ? ('grupo', 'Añadir grupo', _escribirGrupo)
+        : ('sub:$nivel', 'Añadir subgrupo', () => _escribirSubgrupo(nivel!));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final actual = HabilidadesEnLinea.anadirFlotante.value;
       if (actual?.$1 != nuevo?.$1) HabilidadesEnLinea.anadirFlotante.value = nuevo;
+    });
+  }
+
+  final _kFinGrupo = GlobalKey(debugLabel: 'fin-grupo');
+  final _kCampoGrupo = GlobalKey(debugLabel: 'campo-grupo');
+  ScrollPosition? _posicion;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!widget.sliver) return;
+    final p = Scrollable.maybeOf(context)?.position;
+    if (p == _posicion) return;
+    _posicion?.removeListener(_avisarAnadir);
+    _posicion = p?..addListener(_avisarAnadir);
+  }
+
+  void _escribirGrupo() {
+    _escribir('nivel');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _kCampoGrupo.currentContext;
+      if (c != null) Scrollable.ensureVisible(c, duration: Movimiento.medio, curve: Movimiento.curva, alignment: 0.6);
     });
   }
 
@@ -1076,7 +1114,14 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     if (widget.sliver) {
       return SliverMainAxisGroup(
         slivers: [
-          for (final (i, nv) in niveles.indexed) nivelCard(i, nv),
+          for (final (i, nv) in niveles.indexed) ...[
+            nivelCard(i, nv),
+            // Marca el final del grupo abierto: de ahí para abajo el botón
+            // flotante dice «Añadir grupo».
+            if (_abiertos.contains(nv.clave)) SliverToBoxAdapter(child: SizedBox(key: _kFinGrupo, height: 0)),
+          ],
+          // Sin botón «Añadir grupo» abajo (Victor, 2026-12-11 noche): lo hace
+          // el botón flotante. Aquí solo aparece el campo para escribirlo.
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1085,11 +1130,12 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                 curve: Movimiento.curva,
                 child: _escribiendo == 'nivel'
                     ? Material(
+                        key: _kCampoGrupo,
                         color: p.tarjeta,
                         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                         child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4), child: _campoRapido('Nombre del grupo')),
                       )
-                    : _botonAnadir('Añadir grupo', () => _escribir('nivel'), rojo: true),
+                    : const SizedBox(width: double.infinity),
               ),
             ),
           ),
