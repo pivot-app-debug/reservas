@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/dialogo.dart' show elegirFecha;
 import '../core/api.dart';
 import '../core/asistente.dart';
+import '../core/cambios_sin_guardar.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../eventos/widgets_comunes.dart';
@@ -115,10 +116,29 @@ class _ExcepcionScreenState extends State<ExcepcionScreen> {
 
   List<_Paso> get _pasos => _tipo == 'economica' ? _Paso.values : const [_Paso.tipo, _Paso.detalle, _Paso.revisar];
 
+  /// Hay algo escrito o elegido que no se envió (al volver atrás se pregunta,
+  /// Victor, 2026-12-11).
+  bool get _hayCambios =>
+      _tipo != null ||
+      _nivel != null ||
+      _texto.text.trim().isNotEmpty ||
+      _tomadas.isNotEmpty ||
+      _nuevas.isNotEmpty ||
+      (_admins ?? const <Map<String, dynamic>>[]).any((a) => !_elegidos.contains('${a['username']}'));
+
+  /// Sale de la solicitud; con cambios sin enviar, pregunta antes.
+  Future<void> _salir() async {
+    if (_hayCambios && !await confirmarSalirSinGuardar(context)) return;
+    if (mounted) Navigator.of(context).pop();
+  }
+
   void _ir(int d) {
     final i = _pasos.indexOf(_paso) + d;
     if (i < 0) {
-      Navigator.of(context).pop();
+      // En el primer paso la salida la maneja el PopScope del build, que
+      // pregunta si hay cambios sin enviar.
+      if (_paso == _pasos.first) return;
+      _salir();
       return;
     }
     FocusScope.of(context).unfocus();
@@ -190,7 +210,7 @@ class _ExcepcionScreenState extends State<ExcepcionScreen> {
   Widget build(BuildContext context) {
     final pasos = _pasos;
     final economica = _tipo == 'economica';
-    return Asistente(
+    final asistente = Asistente(
       titulo: 'Excepción de cuota',
       indice: pasos.indexOf(_paso),
       total: pasos.length,
@@ -225,6 +245,17 @@ class _ExcepcionScreenState extends State<ExcepcionScreen> {
       },
       alContinuar: _paso == _Paso.revisar ? (_enviando ? null : _enviar) : (_pasoListo ? () => _ir(1) : null),
       ocupado: _enviando,
+    );
+    // Con cambios sin enviar, el gesto o el atrás del sistema preguntan antes
+    // de salir cuando ya está en el primer paso (Victor, 2026-12-11).
+    final bloquear = _paso == pasos.first && _hayCambios;
+    return PopScope(
+      canPop: !bloquear,
+      onPopInvokedWithResult: (salio, _) async {
+        if (salio || !bloquear) return;
+        await _salir();
+      },
+      child: asistente,
     );
   }
 
@@ -351,7 +382,7 @@ class _ExcepcionScreenState extends State<ExcepcionScreen> {
   }
 
   Future<void> _crearTarea() async {
-    final t = await abrirFormulario<_TareaNueva>(context, builder: (_) => const _HojaTareaNueva(areas: _areas));
+    final t = await abrirFormulario<_TareaNueva>(context, pieFijo: true, builder: (_) => const _HojaTareaNueva(areas: _areas));
     if (t != null) setState(() => _nuevas.add(t));
   }
 
@@ -568,6 +599,7 @@ class _HojaTareaNuevaState extends State<_HojaTareaNueva> {
     return HojaBase(
       titulo: 'Tarea nueva',
       ayuda: 'Queda asignada a ti al enviar la solicitud.',
+      hayCambios: _titulo.text.trim().isNotEmpty || _area != 'Logística' || _fecha != null,
       accion: ('Agregar', listo ? () => Navigator.of(context).pop(_TareaNueva(_titulo.text.trim(), _area, _fecha!)) : null),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

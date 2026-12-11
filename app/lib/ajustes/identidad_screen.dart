@@ -26,6 +26,32 @@ class IdentidadScreen extends StatefulWidget {
   const IdentidadScreen({super.key, required this.sesion});
   final Sesion sesion;
 
+  /// Edita un dato de identidad o dirección, uno por uno. Público para que el
+  /// buscador de Mi perfil abra directo la edición de ese dato (Victor,
+  /// 2026-12-11).
+  static Future<void> editarDato(BuildContext context, Sesion s, String campo) async {
+    switch (campo) {
+      case 'nombreLegal':
+        await editarCampo(context, s, 'nombreLegal', 'Nombre legal', ayuda: 'Como aparece en tu documento.', maxLength: 100);
+      case 'tipoDocumento':
+        await elegirCampo(context, s, 'tipoDocumento', 'Tipo de documento', const ['Cédula', 'DNI', 'Pasaporte'], otro: true);
+      case 'numeroDocumento':
+        await editarCampo(context, s, 'numeroDocumento', 'Número de documento', maxLength: 30);
+      case 'paisExpedicion':
+        final x = await elegirPais(context, paisEquipo: s.paisEquipo, actual: Paises.desdeValor(valorDe(s, 'paisExpedicion')), titulo: 'País de emisión');
+        if (x != null && context.mounted) await guardarCampos(context, s, {'paisExpedicion': x.nombre});
+      default:
+        final (titulo, max) = switch (campo) {
+          'callePrincipal' => ('Calle principal', 80),
+          'numeracion' => ('Numeración', 20),
+          'calleSecundaria' => ('Calle secundaria', 80),
+          'sector' => ('Sector o barrio', 80),
+          _ => ('Ciudad', 80),
+        };
+        await editarCampo(context, s, campo, titulo, maxLength: max);
+    }
+  }
+
   @override
   State<IdentidadScreen> createState() => _IdentidadScreenState();
 }
@@ -153,28 +179,25 @@ class _IdentidadScreenState extends State<IdentidadScreen> {
                   icono: Symbols.person_outline_rounded,
                   titulo: 'Nombre legal',
                   valor: valorDe(s, 'nombreLegal'),
-                  alTocar: () => editarCampo(context, s, 'nombreLegal', 'Nombre legal', ayuda: 'Como aparece en tu documento.', maxLength: 100),
+                  alTocar: () => IdentidadScreen.editarDato(context, s, 'nombreLegal'),
                 ),
                 FilaAjuste(
                   icono: Symbols.badge_rounded,
                   titulo: 'Tipo de documento',
                   valor: valorDe(s, 'tipoDocumento'),
-                  alTocar: () => elegirCampo(context, s, 'tipoDocumento', 'Tipo de documento', const ['Cédula', 'DNI', 'Pasaporte'], otro: true),
+                  alTocar: () => IdentidadScreen.editarDato(context, s, 'tipoDocumento'),
                 ),
                 FilaAjuste(
                   icono: Symbols.numbers_rounded,
                   titulo: 'Número de documento',
                   valor: valorDe(s, 'numeroDocumento'),
-                  alTocar: () => editarCampo(context, s, 'numeroDocumento', 'Número de documento', maxLength: 30),
+                  alTocar: () => IdentidadScreen.editarDato(context, s, 'numeroDocumento'),
                 ),
                 FilaAjuste(
                   icono: Symbols.public_rounded,
                   titulo: 'País de emisión',
                   valor: pais == null ? valorDe(s, 'paisExpedicion') : pais.nombre,
-                  alTocar: () async {
-                    final x = await elegirPais(context, paisEquipo: s.paisEquipo, actual: pais, titulo: 'País de emisión');
-                    if (x != null && context.mounted) await guardarCampos(context, s, {'paisExpedicion': x.nombre});
-                  },
+                  alTocar: () => IdentidadScreen.editarDato(context, s, 'paisExpedicion'),
                 ),
               ],
             ),
@@ -191,19 +214,14 @@ class _IdentidadScreenState extends State<IdentidadScreen> {
             GrupoAjustes(
               cabecera: _VistaMapa(punto: _punto, cargando: _buscandoPunto, alTocar: _abrirMapa),
               filas: [
-                for (final (campo, icono, titulo, max) in const [
-                  ('callePrincipal', Symbols.signpost_rounded, 'Calle principal', 80),
-                  ('numeracion', Symbols.pin_rounded, 'Numeración', 20),
-                  ('calleSecundaria', Symbols.alt_route_rounded, 'Calle secundaria', 80),
-                  ('sector', Symbols.holiday_village_rounded, 'Sector o barrio', 80),
-                  ('canton', Symbols.location_city_rounded, 'Ciudad', 80),
+                for (final (campo, icono, titulo) in const [
+                  ('callePrincipal', Symbols.signpost_rounded, 'Calle principal'),
+                  ('numeracion', Symbols.pin_rounded, 'Numeración'),
+                  ('calleSecundaria', Symbols.alt_route_rounded, 'Calle secundaria'),
+                  ('sector', Symbols.holiday_village_rounded, 'Sector o barrio'),
+                  ('canton', Symbols.location_city_rounded, 'Ciudad'),
                 ])
-                  FilaAjuste(
-                    icono: icono,
-                    titulo: titulo,
-                    valor: valorDe(s, campo),
-                    alTocar: () => editarCampo(context, s, campo, titulo, maxLength: max),
-                  ),
+                  FilaAjuste(icono: icono, titulo: titulo, valor: valorDe(s, campo), alTocar: () => IdentidadScreen.editarDato(context, s, campo)),
               ],
             ),
           ],

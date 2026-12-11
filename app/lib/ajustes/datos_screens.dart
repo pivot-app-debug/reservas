@@ -26,7 +26,11 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+<<<<<<< Updated upstream
 import '../core/espacio_barra.dart';
+=======
+import '../core/cambios_sin_guardar.dart';
+>>>>>>> Stashed changes
 
 // ─── Mis datos ───────────────────────────────────────────────────────────
 
@@ -111,29 +115,7 @@ class MiPerfilEditable extends StatelessWidget {
                       seccion: 'roles',
                       titulo: 'Roles en el equipo',
                       valor: roles.map(nombreRol).join(', '),
-                      alTocar: () async {
-                        final v = await elegirOpciones(
-                          context,
-                          titulo: 'Roles en el equipo',
-                          opciones: equipo.roles,
-                          etiqueta: nombreRol,
-                          valor: roles.join(', '),
-                          multi: true,
-                          // Pivots: editar el catálogo desde aquí (Victor, 2026-11-13).
-                          secundaria: s.esAdmin && s.adminToken != null
-                              ? (
-                                  'Agregar o editar roles',
-                                  () {
-                                    Navigator.of(context, rootNavigator: true).pop();
-                                    SubAjustes.abrir(context, RolesScreen(repo: equipo));
-                                  },
-                                )
-                              : null,
-                        );
-                        if (v == null || !context.mounted) return;
-                        final ok = await guardarCampos(context, s, {'roles': v});
-                        if (ok) await equipo.cargar(forzar: true);
-                      },
+                      alTocar: () => editarRolesPerfil(context, s),
                     );
                   },
                 ),
@@ -166,6 +148,40 @@ class MiPerfilEditable extends StatelessWidget {
       },
     );
   }
+}
+
+/// Editar los roles en el equipo, con el atajo de Pivots al catálogo. Lo usan
+/// la fila de Mi perfil y el buscador (Victor, 2026-12-11: buscar «roles» abre
+/// directo la edición).
+Future<void> editarRolesPerfil(BuildContext context, Sesion s) async {
+  final equipo = EquipoRepo.de(s);
+  final roles =
+      equipo.persona(s.nombre ?? '')?.roles ??
+      [
+        for (final r in (s.datos['roles'] is List ? s.datos['roles'] as List : const []))
+          if ('$r' != 'No definido') '$r',
+      ];
+  final v = await elegirOpciones(
+    context,
+    titulo: 'Roles en el equipo',
+    opciones: equipo.roles,
+    etiqueta: nombreRol,
+    valor: roles.join(', '),
+    multi: true,
+    // Pivots: editar el catálogo desde aquí (Victor, 2026-11-13).
+    secundaria: s.esAdmin && s.adminToken != null
+        ? (
+            'Agregar o editar roles',
+            () {
+              Navigator.of(context, rootNavigator: true).pop();
+              SubAjustes.abrir(context, RolesScreen(repo: equipo));
+            },
+          )
+        : null,
+  );
+  if (v == null || !context.mounted) return;
+  final ok = await guardarCampos(context, s, {'roles': v});
+  if (ok) await equipo.cargar(forzar: true);
 }
 
 // ─── Mi equipamiento ─────────────────────────────────────────────────────
@@ -308,6 +324,7 @@ class _EquipamientoScreenState extends State<EquipamientoScreen> {
     );
     const dur = Duration(milliseconds: 260);
     final listas = _listas;
+<<<<<<< Updated upstream
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
@@ -328,51 +345,79 @@ class _EquipamientoScreenState extends State<EquipamientoScreen> {
                         'Tu liga todavía no presta equipamiento para entrenar.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: p.textoSecundario),
+=======
+    // Al volver atrás con tallas o piezas cambiadas, se pregunta antes de
+    // salir (Victor, 2026-12-11).
+    return ProtegerCambios(
+      hayCambios: _cambio,
+      child: Scaffold(
+        extendBodyBehindAppBar: true,
+        appBar: BarraPivot(
+          title: const Text('Mi equipamiento', style: TextStyle(fontWeight: FontWeight.w700)),
+        ),
+        body: AnimatedSwitcher(
+          duration: dur,
+          child: listas == null
+              ? (_error == null ? const Esqueleto(key: ValueKey('c')) : Center(key: const ValueKey('e'), child: Text(_error!)))
+              : ListView(
+                  key: const ValueKey('l'),
+                  padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 120 + MediaQuery.paddingOf(context).bottom),
+                  children: [
+                    if (listas.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 40),
+                        child: Text(
+                          'Tu liga todavía no presta equipamiento para entrenar.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: p.textoSecundario),
+                        ),
+>>>>>>> Stashed changes
                       ),
-                    ),
-                  for (final l in listas) ...[
-                    titulo('${l['nombre']}'.toUpperCase()),
-                    GrupoConectado<bool>(
-                      segments: const [
-                        ButtonSegment(value: false, label: Text('Propio')),
-                        ButtonSegment(value: true, label: Text('De la liga')),
-                      ],
-                      selected: {_usa.containsKey('${l['id']}')},
-                      onSelectionChanged: (x) => setState(() => x.first ? _usa['${l['id']}'] = _orig['${l['id']}'] ?? '' : _usa.remove('${l['id']}')),
-                    ),
-                    AnimatedSize(
+                    for (final l in listas) ...[
+                      titulo('${l['nombre']}'.toUpperCase()),
+                      GrupoConectado<bool>(
+                        segments: const [
+                          ButtonSegment(value: false, label: Text('Propio')),
+                          ButtonSegment(value: true, label: Text('De la liga')),
+                        ],
+                        selected: {_usa.containsKey('${l['id']}')},
+                        onSelectionChanged: (x) => setState(() => x.first ? _usa['${l['id']}'] = _orig['${l['id']}'] ?? '' : _usa.remove('${l['id']}')),
+                      ),
+                      AnimatedSize(
+                        duration: dur,
+                        curve: Movimiento.curva,
+                        alignment: Alignment.topCenter,
+                        child: !_usa.containsKey('${l['id']}') ? const SizedBox(width: double.infinity) : _detalle(p, l),
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+                    AnimatedSwitcher(
                       duration: dur,
-                      curve: Movimiento.curva,
-                      alignment: Alignment.topCenter,
-                      child: !_usa.containsKey('${l['id']}') ? const SizedBox(width: double.infinity) : _detalle(p, l),
-                    ),
-                    const SizedBox(height: 24),
-                  ],
-                  AnimatedSwitcher(
-                    duration: dur,
-                    child: Text(
-                      key: ValueKey(_usaLiga),
-                      _usaLiga ? 'Con equipamiento de la liga reservas por clase, y la liga te lo tiene listo.' : '',
-                      style: TextStyle(fontSize: 13.5, color: p.textoSecundario),
-                    ),
-                  ),
-                  // Se quitó al entrar desde Inventario (Victor, 2026-11-14): ahí está
-                  // la tarjeta "Solicitar equipamiento de emergencia".
-                  if (widget.conPedido && _propio.isNotEmpty && !_usaLiga) ...[
-                    const SizedBox(height: 12),
-                    Material(
-                      color: p.tarjeta,
-                      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                      child: ListTile(
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-                        leading: Icon(Symbols.volunteer_activism_rounded, color: p.marcaTexto),
-                        title: const Text('¿Necesitas equipamiento por un tiempo?', style: TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: const Text('Si se te rompió o lo estás lavando, pídelo: un Pivot decide por cuánto tiempo y no cambias de equipo.'),
-                        trailing: const Icon(Symbols.chevron_right_rounded),
-                        onTap: _pedirUso,
+                      child: Text(
+                        key: ValueKey(_usaLiga),
+                        _usaLiga ? 'Con equipamiento de la liga reservas por clase, y la liga te lo tiene listo.' : '',
+                        style: TextStyle(fontSize: 13.5, color: p.textoSecundario),
                       ),
                     ),
+                    // Se quitó al entrar desde Inventario (Victor, 2026-11-14): ahí está
+                    // la tarjeta "Solicitar equipamiento de emergencia".
+                    if (widget.conPedido && _propio.isNotEmpty && !_usaLiga) ...[
+                      const SizedBox(height: 12),
+                      Material(
+                        color: p.tarjeta,
+                        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                        child: ListTile(
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                          leading: Icon(Symbols.volunteer_activism_rounded, color: p.marcaTexto),
+                          title: const Text('¿Necesitas equipamiento por un tiempo?', style: TextStyle(fontWeight: FontWeight.w700)),
+                          subtitle: const Text('Si se te rompió o lo estás lavando, pídelo: un Pivot decide por cuánto tiempo y no cambias de equipo.'),
+                          trailing: const Icon(Symbols.chevron_right_rounded),
+                          onTap: _pedirUso,
+                        ),
+                      ),
+                    ],
                   ],
+<<<<<<< Updated upstream
                 ],
               ),
       ),
@@ -381,6 +426,19 @@ class _EquipamientoScreenState extends State<EquipamientoScreen> {
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
           onPressed: _cambio && !_guardando ? _guardar : null,
           child: Text(_guardando ? 'Guardando…' : 'Guardar'),
+=======
+                ),
+        ),
+        bottomNavigationBar: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              onPressed: _cambio && !_guardando ? _guardar : null,
+              child: Text(_guardando ? 'Guardando…' : 'Guardar'),
+            ),
+          ),
+>>>>>>> Stashed changes
         ),
       ),
     );

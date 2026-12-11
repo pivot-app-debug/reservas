@@ -536,14 +536,19 @@ class _DetalleScreenState extends State<DetalleScreen> {
             scrollCacheExtent: const ScrollCacheExtent.pixels(100000),
             padding: EdgeInsets.fromLTRB(0, aireArriba(context) + 8, 0, aireAbajo(context)), // barra de 68
             children: [
+              // La fecha completa, en un pill arriba de la primera tarjeta
+              // (Victor, 2026-12-11: en la barra se cortaba).
+              _pillFecha(context, ev),
               // Por qué se canceló (Victor, 2026-12-09): el motivo se ve al abrir.
               if (ev.cancelado && textoMotivoCancelacion(ev.motivoCancelacion).isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: BannerAyuda(
                     clave: 'evento_cancelado_${ev.id}',
                     titulo: 'Se canceló: ${textoMotivoCancelacion(ev.motivoCancelacion)}',
                     texto: 'Este ${ev.tipo.toLowerCase()} no se hace. Si tenías una clase pagada, lo pagado vuelve como saldo a favor.',
+                    // 12 px hasta la tarjeta que sigue (Victor, 2026-12-11).
+                    margenAbajo: 12,
                   ),
                 ),
               if (ev.tipo == kTipoSocial && !ev.cancelado && !ev.finalizado)
@@ -612,21 +617,14 @@ class _DetalleScreenState extends State<DetalleScreen> {
     );
   }
 
-  /// Fecha y tipo del evento, fijos en la barra superior (pedido 2026-11-06).
-  /// La fecha y el nombre se deslizan si no entran, en vez de cortarse
-  /// (Victor, 2026-12-11: en las fiestas la fecha se cortaba).
+  /// Nombre del evento en la barra superior. La fecha ya no va acá: pasó a un
+  /// pill en el cuerpo, para que se lea completa (Victor, 2026-12-11).
   Widget _titulo(BuildContext context, Evento ev) {
     final p = context.pivot;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        TextoDeslizante(
-          texto: Fechas.encabezado(ev.fecha),
-          estilo: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.marcaTexto),
-          alineacion: TextAlign.left,
-        ),
-        const SizedBox(height: 2),
         TextoDeslizante(
           texto: ev.titulo,
           estilo: TextStyle(
@@ -639,6 +637,36 @@ class _DetalleScreenState extends State<DetalleScreen> {
           alineacion: TextAlign.left,
         ),
       ],
+    );
+  }
+
+  /// Fecha completa del evento, en un pill arriba de la primera tarjeta del
+  /// detalle, justo antes de «Cómo llegar» (Victor, 2026-12-11).
+  Widget _pillFecha(BuildContext context, Evento ev) {
+    final p = context.pivot;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.chip)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Symbols.calendar_month_rounded, size: 18, color: p.sobreSuave),
+              const SizedBox(width: 8),
+              Flexible(
+                child: TextoDeslizante(
+                  texto: Fechas.encabezado(ev.fecha),
+                  estilo: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.sobreSuave),
+                  alineacion: TextAlign.left,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -1092,6 +1120,9 @@ class _DetalleScreenState extends State<DetalleScreen> {
                 texto:
                     'Marca Asistiré, No asistiré o No jugador en los entrenamientos que vienen, sin tener que entrar a cada evento. '
                     'Puedes crear reglas finitas o sin fecha de fin, por ejemplo para un viaje o una ausencia, y Pivot la aplica sola.',
+                // Es lo último de la tarjeta: sin aire de más al final
+                // (Victor, 2026-12-11).
+                margenAbajo: 0,
                 pasos: [
                   (Symbols.touch_app_rounded, 'Toca Asistencia anticipada y elige las fechas o el rango que quieras cubrir.'),
                   (Symbols.check_circle_outline_rounded, 'Queda guardada en tu perfil y se aplica a los entrenamientos de esas fechas.'),
@@ -1503,24 +1534,38 @@ class _DetalleScreenState extends State<DetalleScreen> {
             ),
             const SizedBox(height: 12),
           ],
-          if (verLista)
-            Row(
-              children: [
-                for (final (i, g) in grupos.indexed) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  Expanded(
-                    child: _Contador(
-                      cantidad: g.$3 == null ? null : g.$3!.length + invitadxsDe(g.$1).length,
-                      etiqueta: g.$2,
-                      elegido: g.$1 == elegido.$1,
-                      cargando: g.$1 == _Grupo.sinRespuesta && _cargandoSinRespuesta,
-                      alTocar: () => setState(() => _grupo = g.$1),
+          // Los números entran y salen con la lista, con fundido y tamaño,
+          // como el resto de los desplegables (Victor, 2026-12-11: aparecían
+          // de golpe al expandir).
+          AnimatedSwitcher(
+            duration: Movimiento.largo,
+            switchInCurve: Movimiento.curva,
+            switchOutCurve: Movimiento.curvaSalida,
+            transitionBuilder: Movimiento.plegable,
+            layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
+            child: !verLista
+                ? const SizedBox(key: ValueKey('contadores-cerrados'), width: double.infinity)
+                : Padding(
+                    key: const ValueKey('contadores-abiertos'),
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Row(
+                      children: [
+                        for (final (i, g) in grupos.indexed) ...[
+                          if (i > 0) const SizedBox(width: 8),
+                          Expanded(
+                            child: _Contador(
+                              cantidad: g.$3 == null ? null : g.$3!.length + invitadxsDe(g.$1).length,
+                              etiqueta: g.$2,
+                              elegido: g.$1 == elegido.$1,
+                              cargando: g.$1 == _Grupo.sinRespuesta && _cargandoSinRespuesta,
+                              alTocar: () => setState(() => _grupo = g.$1),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                ],
-              ],
-            ),
-          SizedBox(height: verLista ? 12 : 0),
+          ),
           // Cambio de grupo: "fundido cruzado" de Material (sale la lista
           // anterior, entra la nueva, sin encimarse) y la altura se acomoda
           // suave (antes las dos listas se superponían y saltaba el alto).

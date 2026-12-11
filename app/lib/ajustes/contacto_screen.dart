@@ -13,6 +13,7 @@ import 'componentes.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/dialogo.dart';
+import '../core/cambios_sin_guardar.dart';
 
 /// Contacto de emergencia en pasos (Victor, 2026-11-08), con el marco de los
 /// asistentes de la app. Nuevo: nombre → relación → teléfono → revisar.
@@ -52,8 +53,23 @@ class _ContactoScreenState extends State<ContactoScreen> {
   late final _nombre = TextEditingController(text: valorDe(s, 'emerg${n}Nombre'));
   late String _relacion = valorDe(s, 'emerg${n}Relacion');
   late final _otraRelacion = TextEditingController(text: _relaciones.contains(_relacion) ? '' : _relacion);
-  late Pais _pais = Paises.desdeValor(valorDe(s, 'emerg${n}Prefijo')) ?? Paises.porCodigo(s.paisEquipo);
+  late final Pais _paisInicial = Paises.desdeValor(valorDe(s, 'emerg${n}Prefijo')) ?? Paises.porCodigo(s.paisEquipo);
+  late Pais _pais = _paisInicial;
   late final _tel = TextEditingController(text: valorDe(s, 'emerg${n}Telefono'));
+
+  /// Hay algo escrito que no se guardó (al volver atrás se pregunta, Victor,
+  /// 2026-12-11).
+  bool get _hayCambios =>
+      _nombre.text.trim() != valorDe(s, 'emerg${n}Nombre').trim() ||
+      _relacionFinal != valorDe(s, 'emerg${n}Relacion') ||
+      _numero != valorDe(s, 'emerg${n}Telefono').replaceAll(RegExp(r'[^0-9]'), '') ||
+      _pais != _paisInicial;
+
+  /// Sale del contacto; con cambios sin guardar, pregunta antes.
+  Future<void> _salir() async {
+    if (_hayCambios && !await confirmarSalirSinGuardar(context)) return;
+    if (mounted) Navigator.of(context).pop();
+  }
 
   @override
   void initState() {
@@ -77,7 +93,10 @@ class _ContactoScreenState extends State<ContactoScreen> {
   void _ir(int d) {
     final i = _pasos.indexOf(_paso) + d;
     if (i < 0) {
-      Navigator.of(context).pop();
+      // En el primer paso la salida la maneja el PopScope del build, que
+      // pregunta si hay cambios sin guardar.
+      if (_paso == _pasos.first) return;
+      _salir();
       return;
     }
     FocusScope.of(context).unfocus();
@@ -161,7 +180,7 @@ class _ContactoScreenState extends State<ContactoScreen> {
   Widget build(BuildContext context) {
     final pasos = _pasos;
     final nombre = _nombre.text.trim();
-    return Asistente(
+    final asistente = Asistente(
       titulo: _existe ? 'Editar contacto' : (n == '1' ? 'Contacto principal' : 'Segundo contacto'),
       indice: pasos.indexOf(_paso),
       total: _existe ? 2 : pasos.length,
@@ -192,6 +211,19 @@ class _ContactoScreenState extends State<ContactoScreen> {
       textoBoton: _paso == _Paso.menu ? null : (_ultimo || _existe ? 'Guardar' : 'Siguiente'),
       alContinuar: _listo && !_guardando ? _continuar : null,
       ocupado: _guardando,
+    );
+    // Con cambios sin guardar, el gesto o el atrás del sistema preguntan
+    // antes de salir cuando ya está en el primer paso (Victor, 2026-12-11).
+    // `bloquear` se toma del build: si el atrás solo vuelve un paso, no
+    // pregunta (eso lo maneja el propio asistente).
+    final bloquear = _paso == pasos.first && _hayCambios;
+    return PopScope(
+      canPop: !bloquear,
+      onPopInvokedWithResult: (salio, _) async {
+        if (salio || !bloquear) return;
+        await _salir();
+      },
+      child: asistente,
     );
   }
 

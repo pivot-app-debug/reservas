@@ -3,6 +3,7 @@
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
 ## 2026-12-11
+<<<<<<< Updated upstream
 - **Asistentes nuevos (propuesta, sin construir):** mockup de cada paso de los 25 asistentes en el artifact «Pivot — asistentes nuevos», con los textos de hoy contra los propuestos; las preguntas para aprobar cada uno están en el doc de QA, pestaña Preguntas.
 - **Navegación igual en toda la app:** las pantallas que se abren dentro de una pestaña (detalle de eventos, fiestas, Reglamento y todas las demás) ya no se cortan con un borde sólido arriba de la barra de abajo: el contenido pasa por detrás, como en el inicio de cada sección. Los botones fijos (Guardar, Siguiente) ya no tienen un color sólido debajo. Los títulos tienen aire bajo la barra de arriba. Los formularios con la × llevan el título en su pill al lado. Los encabezados fijos (Tareas, Contenidos, Habilidades) ya no dejan ver nada entre ellos ni debajo de la barra, y sin degradados de otro tono.
 - **Calendario:** detrás del calendario abierto ya no se ve nada; el día de hoy en la barra va en rojo Pivot con el número blanco; sin conexión se ven las fiestas y sociales; al final, «Hasta aquí llegan los eventos».
@@ -13,6 +14,14 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 - **Rango de fechas:** se pinta como un pill continuo del inicio al fin, en todas las ventanas de elegir fechas.
 - **Tareas y cursos (QA):** las tareas archivadas y por revisar ya no las puede leer cualquiera; Soltar tarea ya no dice que soltó si no era tuya; un Pivot sin el área de tareas no ve las herramientas de Pivot; quitar una aprobación resta los puntos que se dieron (con el descuento por atraso); un curso solo acepta inscripciones de las personas para las que se armó; Asignar personas se abre en pantalla completa; textos con «Pivots».
 - **Crear evento:** el lugar elegido queda fijo arriba y la lista se desvanece bajo el título (sin borde); Temporada de descanso con textos más cortos y la explicación en una tarjeta.
+=======
+- **Guardar siempre a la vista:** en todos los formularios de Mi perfil el botón de guardar queda fijo abajo y sube con el teclado; si volvés con el gesto y hay cambios, pregunta antes de salir. En cambiar contraseña ya no está el listado de requisitos: aparece solo lo que falta.
+- **Mi perfil más directo:** el buscador devuelve el dato y al tocarlo abre su edición; Enviar comentarios tiene su título en la barra y no deja el hueco de abajo; pedir equipamiento de emergencia vuelve a Mi perfil, no a Inventario.
+- **Calendario y fiestas:** las tarjetas informativas se cierran con fundido; la fecha del evento ya no se corta porque salió de la barra y va en un pill arriba; los asistentes aparecen y desaparecen animados; la tarjeta de Novedades va arriba de todo; la playlist se puede scrollear entera; el ojo de Amigo secreto es redondo.
+<<<<<<< Updated upstream
+- **Arreglos del QA (calendario y reservas):** un curso o una fiesta en la misma cancha ya no esconde las clases para reservar; reservar una clase suelta funciona con los eventos nuevos (antes se guardaba como si fuera un mes); el motivo de cancelación se guarda; Reactivar evento ahora sí lo reactiva (antes decía que sí pero seguía cancelado); nadie puede marcar Asistiré en un evento cancelado.
+=======
+>>>>>>> Stashed changes
 - **Ajustes chicos:** Novedades deja 12 px hasta la sección; en el detalle de un evento, «Armar plan» es un botón redondo y la fecha se lee completa (se desliza si no entra); en Qué llevar ya no aparece «El resto lleva» al cambiar de pestaña; los lápices de las fiestas son redondos.
 - **Fecha, rango y hora con el fondo desenfocado:** las ventanas de calendario y de hora usan el mismo vidrio que el resto de las ventanas.
 - **Sin conexión:** los logos de los equipos y las reglas se ven con lo último guardado, y avisa «Sin conexión · viendo lo último guardado».

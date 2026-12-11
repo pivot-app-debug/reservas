@@ -18,6 +18,8 @@ import '../eventos/eventos_repo.dart';
 import '../sesion/sesion.dart';
 import 'comentarios.dart';
 import 'componentes.dart';
+import 'campos.dart';
+import '../core/deporte.dart';
 import 'excepciones_panel.dart';
 import 'datos_screens.dart';
 import 'cuenta.dart';
@@ -83,7 +85,8 @@ class _AjustesScreenState extends State<AjustesScreen> {
   }
 
   /// Lupa de Mi perfil (Victor, 2026-11-22): encuentra un ajuste, aunque esté
-  /// dentro de una subsección, y lo abre.
+  /// dentro de una subsección, y lo abre. Si el resultado es un dato, abre
+  /// directo su edición (Victor, 2026-12-11).
   Future<void> _buscar() async {
     final e = await Navigator.of(context).push<EntradaAjuste>(
       MaterialPageRoute(
@@ -94,11 +97,16 @@ class _AjustesScreenState extends State<AjustesScreen> {
               if (e.dentro != 'excepcion' || _muestraExcepcion) e,
           ],
           donde: 'Mi perfil',
-          ejemplo: 'Escribe lo que buscas: "alergias", "contraseña", "cumpleaños", "avisos"…',
+          // Sin texto de ayuda al abrir (Victor, 2026-12-11).
+          ayuda: false,
         ),
       ),
     );
     if (e == null || !mounted) return;
+    if (e.campo != null) {
+      await _editarDato(e.campo!);
+      return;
+    }
     final Widget? pantalla = switch (e.dentro) {
       'pagos' => PagosScreen(repo: eventos),
       'transparencia' => TransparenciaScreen(sesion: sesion),
@@ -114,13 +122,47 @@ class _AjustesScreenState extends State<AjustesScreen> {
       SubAjustes.abrir(context, pantalla);
     } else if (e.id == 'comentarios') {
       enviarComentarios(context);
-    } else if (e.id == 'perfil') {
-      // Lleva a la fila y la hace parpadear (QA 2026-11-27).
-      resaltadoPerfil.value = null;
-      resaltadoPerfil.value = e.titulo;
     } else if (_scroll.hasClients) {
       // Lo de tu perfil está arriba; el equipo técnico, abajo.
       _scroll.animateTo(e.id == 'coach' ? _scroll.position.maxScrollExtent : 0, duration: const Duration(milliseconds: 400), curve: Movimiento.curva);
+    }
+  }
+
+  /// Abre la edición del dato elegido en el buscador (Victor, 2026-12-11).
+  Future<void> _editarDato(String campo) async {
+    final s = sesion;
+    switch (campo) {
+      case 'foto':
+        await cambiarFoto(context, s);
+      case 'nombreDerby':
+        await editarCampo(context, s, 'nombreDerby', Deporte.apodo, maxLength: 40);
+      case 'numeroDerby':
+        await editarCampo(context, s, 'numeroDerby', Deporte.numero, maxLength: 4, teclado: TextInputType.number);
+      case 'pronombres':
+        await elegirCampo(context, s, 'pronombres', 'Pronombres', const ['Ella', 'Él', 'Elle'], multi: true, ayuda: 'Elige todos los que apliquen.');
+      case 'telefono':
+        await editarTelefono(context, s, 'prefijo', 'telefono', 'Teléfono');
+      case 'roles':
+        await editarRolesPerfil(context, s);
+      case 'fechaIngreso':
+        await elegirFechaCampo(context, s, 'fechaIngreso', ayuda: 'Cuándo entraste al equipo', desde: DateTime(2010));
+      case 'equipamiento':
+        await SubAjustes.abrir(context, MiEquipamientoScreen(sesion: s));
+      case 'usuario':
+        await CuentaScreen.editarUsuario(context, s);
+      case 'contrasena':
+        await CuentaScreen.editarContrasena(context, s);
+      default:
+        final i = campo.indexOf(':');
+        final grupo = i < 0 ? campo : campo.substring(0, i), clave = i < 0 ? '' : campo.substring(i + 1);
+        switch (grupo) {
+          case 'salud':
+            await SaludEmergenciaScreen.editarDato(context, s, clave);
+          case 'identidad':
+            await IdentidadScreen.editarDato(context, s, clave);
+          case 'privacidad':
+            await PrivacidadScreen.editarFechaNacimiento(context, s);
+        }
     }
   }
 

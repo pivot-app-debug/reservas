@@ -15,7 +15,7 @@ import '../core/vidrio.dart' show aireArriba;
 /// encuentra cualquier ajuste, aunque esté dentro de una subsección, lleva
 /// hasta ahí y lo hace parpadear.
 class EntradaAjuste {
-  const EntradaAjuste(this.id, this.titulo, this.ruta, this.palabras, {this.dentro});
+  const EntradaAjuste(this.id, this.titulo, this.ruta, this.palabras, {this.dentro, this.campo});
 
   /// Id de la fila a resaltar (en Mi Liga o en la subsección).
   final String id;
@@ -29,6 +29,10 @@ class EntradaAjuste {
 
   /// Subsección que hay que abrir (null = está en Mi Liga).
   final String? dentro;
+
+  /// Dato que se edita al tocar el resultado (Victor, 2026-12-11: buscar
+  /// «nombre derby» abre directo la edición de ese dato, no la fila).
+  final String? campo;
 }
 
 const entradasLiga = [
@@ -144,35 +148,97 @@ String _sinTildes(String s) => s
     .replaceAll(RegExp('[úùü]'), 'u');
 
 /// Mi perfil (Victor, 2026-11-22): sus filas y lo que hay dentro de cada una.
-/// `dentro` es la pantalla que se abre.
+/// `dentro` es la pantalla que se abre; `campo` es el dato que se edita al
+/// tocar el resultado (Victor, 2026-12-11).
 const entradasPerfil = [
-  EntradaAjuste('perfil', 'Foto de perfil', 'Mi perfil', 'foto imagen avatar cambiar'),
-  EntradaAjuste('perfil', 'Nombre derby y número', 'Mi perfil', 'nombre apodo número camiseta'),
-  EntradaAjuste('perfil', 'Pronombres', 'Mi perfil', 'él ella elle pronombre'),
-  EntradaAjuste('perfil', 'Teléfono', 'Mi perfil', 'celular whatsapp número contacto'),
-  EntradaAjuste('perfil', 'Roles en el equipo', 'Mi perfil', 'rol jammer blocker pivot jugadorx árbitro'),
-  EntradaAjuste('perfil', 'Entraste al equipo', 'Mi perfil', 'fecha ingreso aniversario'),
+  EntradaAjuste('perfil', 'Foto de perfil', 'Mi perfil', 'foto imagen avatar cambiar', campo: 'foto'),
+  EntradaAjuste('perfil', 'Nombre derby', 'Mi perfil', 'nombre apodo', campo: 'nombreDerby'),
+  EntradaAjuste('perfil', 'Número derby', 'Mi perfil', 'número camiseta', campo: 'numeroDerby'),
+  EntradaAjuste('perfil', 'Pronombres', 'Mi perfil', 'él ella elle pronombre', campo: 'pronombres'),
+  EntradaAjuste('perfil', 'Teléfono', 'Mi perfil', 'celular whatsapp número contacto', campo: 'telefono'),
+  EntradaAjuste('perfil', 'Roles en el equipo', 'Mi perfil', 'rol jammer blocker pivot jugadorx árbitro', campo: 'roles'),
+  EntradaAjuste('perfil', 'Entraste al equipo', 'Mi perfil', 'fecha ingreso aniversario', campo: 'fechaIngreso'),
+  EntradaAjuste('perfil', 'Equipamiento', 'Mi perfil', 'talla patines protecciones prestado devolver', campo: 'equipamiento'),
   EntradaAjuste('pagos', 'Mis pagos y reservas', 'Mi perfil', 'recibos cuota suscripciones clases mensualidad deuda comprobante', dentro: 'pagos'),
   EntradaAjuste('transparencia', 'Cuentas de la liga', 'Mi perfil', 'transparencia finanzas gastos ingresos cierre año dinero', dentro: 'transparencia'),
   EntradaAjuste('excepcion', 'Excepción de cuota', 'Mi perfil', 'no pagar mes viaje lesión pedir excepción', dentro: 'excepcion'),
   EntradaAjuste('salud', 'Salud y emergencia', 'Mi perfil', 'contacto de emergencia ficha médica', dentro: 'salud'),
-  EntradaAjuste('salud', 'Alergias', 'Mi perfil · Salud y emergencia', 'alergia alimentos medicamentos', dentro: 'salud'),
-  EntradaAjuste('salud', 'Dieta', 'Mi perfil · Salud y emergencia', 'vegetariana vegana comida eventos fiestas', dentro: 'salud'),
+  EntradaAjuste('salud', 'Alergias', 'Mi perfil · Salud y emergencia', 'alergia alimentos medicamentos', dentro: 'salud', campo: 'salud:alergias'),
+  EntradaAjuste('salud', 'Dieta', 'Mi perfil · Salud y emergencia', 'vegetariana vegana comida eventos fiestas', dentro: 'salud', campo: 'salud:dieta'),
   EntradaAjuste(
     'salud',
     'Restricciones alimentarias',
     'Mi perfil · Salud y emergencia',
     'lactosa gluten intolerancia comida fiestas alergia maní',
     dentro: 'salud',
+    campo: 'salud:restricciones',
   ),
-  EntradaAjuste('salud', 'Medicamentos y antecedentes', 'Mi perfil · Salud y emergencia', 'medicamentos enfermedades antecedentes', dentro: 'salud'),
-  EntradaAjuste('salud', 'Seguro', 'Mi perfil · Salud y emergencia', 'seguro médico privado público contacto del seguro', dentro: 'salud'),
+  EntradaAjuste('salud', 'Medicamentos', 'Mi perfil · Salud y emergencia', 'medicamentos pastillas remedios', dentro: 'salud', campo: 'salud:medicamentos'),
+  EntradaAjuste(
+    'salud',
+    'Antecedentes',
+    'Mi perfil · Salud y emergencia',
+    'enfermedades antecedentes cirugías lesiones',
+    dentro: 'salud',
+    campo: 'salud:antecedentes',
+  ),
+  EntradaAjuste('salud', 'Enfermedades', 'Mi perfil · Salud y emergencia', 'diabetes asma epilepsia cardiopatía', dentro: 'salud', campo: 'salud:enfermedad'),
+  EntradaAjuste('salud', 'Dónde te atiendes', 'Mi perfil · Salud y emergencia', 'atención médica hospital seguro', dentro: 'salud', campo: 'salud:atencion'),
+  EntradaAjuste('salud', 'Seguro', 'Mi perfil · Salud y emergencia', 'seguro médico privado público', dentro: 'salud', campo: 'salud:seguro'),
+  EntradaAjuste('salud', 'Contacto del seguro', 'Mi perfil · Salud y emergencia', 'teléfono correo del seguro', dentro: 'salud', campo: 'salud:seguroContacto'),
   EntradaAjuste('identidad', 'Identidad y dirección', 'Mi perfil', 'documento cédula pasaporte nombre legal dirección dónde vives', dentro: 'identidad'),
+  EntradaAjuste(
+    'identidad',
+    'Nombre legal',
+    'Mi perfil · Identidad y dirección',
+    'nombre documento cédula',
+    dentro: 'identidad',
+    campo: 'identidad:nombreLegal',
+  ),
+  EntradaAjuste(
+    'identidad',
+    'Tipo de documento',
+    'Mi perfil · Identidad y dirección',
+    'cédula dni pasaporte',
+    dentro: 'identidad',
+    campo: 'identidad:tipoDocumento',
+  ),
+  EntradaAjuste(
+    'identidad',
+    'Número de documento',
+    'Mi perfil · Identidad y dirección',
+    'cédula dni pasaporte número',
+    dentro: 'identidad',
+    campo: 'identidad:numeroDocumento',
+  ),
+  EntradaAjuste('identidad', 'País de emisión', 'Mi perfil · Identidad y dirección', 'país documento', dentro: 'identidad', campo: 'identidad:paisExpedicion'),
+  EntradaAjuste('identidad', 'Calle principal', 'Mi perfil · Identidad y dirección', 'dirección calle', dentro: 'identidad', campo: 'identidad:callePrincipal'),
+  EntradaAjuste('identidad', 'Numeración', 'Mi perfil · Identidad y dirección', 'número de casa dirección', dentro: 'identidad', campo: 'identidad:numeracion'),
+  EntradaAjuste(
+    'identidad',
+    'Calle secundaria',
+    'Mi perfil · Identidad y dirección',
+    'dirección calle',
+    dentro: 'identidad',
+    campo: 'identidad:calleSecundaria',
+  ),
+  EntradaAjuste('identidad', 'Sector o barrio', 'Mi perfil · Identidad y dirección', 'barrio sector dirección', dentro: 'identidad', campo: 'identidad:sector'),
+  EntradaAjuste('identidad', 'Ciudad', 'Mi perfil · Identidad y dirección', 'cantón ciudad dirección', dentro: 'identidad', campo: 'identidad:canton'),
   EntradaAjuste('privacidad', 'Privacidad', 'Mi perfil', 'qué ve el equipo ocultar público', dentro: 'privacidad'),
+  EntradaAjuste(
+    'privacidad',
+    'Fecha de nacimiento',
+    'Mi perfil · Privacidad',
+    'fecha de nacimiento cumpleaños edad',
+    dentro: 'privacidad',
+    campo: 'privacidad:fechaNacimiento',
+  ),
   EntradaAjuste('privacidad', 'Mi cumpleaños y mi edad', 'Mi perfil · Privacidad', 'fecha de nacimiento cumpleaños edad mostrar', dentro: 'privacidad'),
   EntradaAjuste('notificaciones', 'Notificaciones', 'Mi perfil', 'avisos push alertas recordatorios silenciar', dentro: 'notificaciones'),
   EntradaAjuste('coach', 'Equipo técnico', 'Mi perfil', 'coach entrenador entrenadora pedir'),
   EntradaAjuste('cuenta', 'Cuenta y acceso', 'Mi perfil', 'usuario correo contraseña clave', dentro: 'cuenta'),
+  EntradaAjuste('cuenta', 'Nombre de usuario', 'Mi perfil · Cuenta y acceso', 'usuario cambiar nombre', dentro: 'cuenta', campo: 'usuario'),
+  EntradaAjuste('cuenta', 'Cambiar contraseña', 'Mi perfil · Cuenta y acceso', 'contraseña clave cambiar crear', dentro: 'cuenta', campo: 'contrasena'),
   EntradaAjuste('cuenta', 'Cerrar sesión', 'Mi perfil · Cuenta y acceso', 'salir cerrar sesión', dentro: 'cuenta'),
   EntradaAjuste('cuenta', 'Ver de nuevo los tours guiados', 'Mi perfil · Cuenta y acceso', 'tour ayuda guía tutorial', dentro: 'cuenta'),
   EntradaAjuste('cuenta', 'Restablecer tarjetas informativas', 'Mi perfil · Cuenta y acceso', 'banners ocultar mostrar tarjeta informativa', dentro: 'cuenta'),
@@ -222,10 +288,21 @@ List<EntradaAjuste> buscarAjustes(String q, {bool tesoreria = true, String? solo
 
 /// Pantalla del buscador. Devuelve la entrada elegida.
 class BuscadorLigaScreen extends StatefulWidget {
-  const BuscadorLigaScreen({super.key, this.tesoreria = true, this.solo, this.donde = 'Ajustes', this.entradas = entradasLiga, this.ejemplo});
+  const BuscadorLigaScreen({
+    super.key,
+    this.tesoreria = true,
+    this.solo,
+    this.donde = 'Ajustes',
+    this.entradas = entradasLiga,
+    this.ejemplo,
+    this.ayuda = true,
+  });
   final bool tesoreria;
   final List<EntradaAjuste> entradas;
   final String? ejemplo;
+
+  /// Sin texto de ayuda al abrir (Victor, 2026-12-11: en Mi perfil no).
+  final bool ayuda;
 
   /// Solo los ajustes de una sección ('reglas', 'cobros'…), para su propia lupa.
   final String? solo;
@@ -263,17 +340,19 @@ class _BuscadorLigaScreenState extends State<BuscadorLigaScreen> {
       body: AnimatedSwitcher(
         duration: Movimiento.corto,
         child: _q.trim().isEmpty
-            ? Center(
-                key: const ValueKey('v'),
-                child: Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Text(
-                    widget.ejemplo ?? 'Escribe lo que buscas: "tarde", "precio", "whatsapp", "deudas"…',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: p.textoSecundario),
-                  ),
-                ),
-              )
+            ? (widget.ayuda
+                  ? Center(
+                      key: const ValueKey('v'),
+                      child: Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Text(
+                          widget.ejemplo ?? 'Escribe lo que buscas: "tarde", "precio", "whatsapp", "deudas"…',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: p.textoSecundario),
+                        ),
+                      ),
+                    )
+                  : const SizedBox.shrink(key: ValueKey('v')))
             : r.isEmpty
             ? Center(
                 key: const ValueKey('n'),

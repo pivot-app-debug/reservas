@@ -1563,6 +1563,29 @@ class _MiEquipamientoScreenState extends State<MiEquipamientoScreen> {
     });
   }
 
+  /// Pedir equipamiento de emergencia sin pasar por Inventario (Victor,
+  /// 2026-12-11): al cerrar el asistente se vuelve aquí, a Mi perfil ›
+  /// Equipamiento. Desde Inventario, en cambio, se vuelve a Inventario.
+  Future<void> _pedirPrestamo() async {
+    final repo = _repo ?? InventarioRepo(widget.sesion);
+    if (repo.listas.isEmpty) {
+      try {
+        await repo.cargar();
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    final ok = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => PrestamoAsistente(repo: repo, equipo: EquipoRepo.de(widget.sesion), modo: ModoPrestamo.uso),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pedido enviado. Un Pivot decidirá por cuánto tiempo.')));
+    LoQueTienesDeLaLiga.cargar(widget.sesion, forzar: true).then((r) {
+      if (mounted) setState(() => _repo = r);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
@@ -1580,11 +1603,7 @@ class _MiEquipamientoScreenState extends State<MiEquipamientoScreen> {
                 key: const ValueKey('l'),
                 padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
                 children: [
-                  TuEquipamiento(
-                    sesion: widget.sesion,
-                    regla: repo.reglaPrestamo,
-                    alPedir: () => SubAjustes.abrir(context, InventarioScreen(sesion: widget.sesion, pedirAlAbrir: true)),
-                  ),
+                  TuEquipamiento(sesion: widget.sesion, regla: repo.reglaPrestamo, alPedir: _pedirPrestamo),
                   LoQueTienesDeLaLiga(sesion: widget.sesion),
                   if (nada)
                     Container(

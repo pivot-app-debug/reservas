@@ -2550,7 +2550,10 @@ ValueNotifier<bool> amigoVisible(String idEvento) => _amigoVisible.putIfAbsent(i
   return v;
 });
 
-class OjoAmigo extends StatelessWidget {
+/// Ojo para mostrar u ocultar a quién le regalas. Va en un círculo de 44×44
+/// (Victor, 2026-12-11: en la barra se veía ovalado) y, como implementa
+/// [AccionRedonda], la barra lo deja solo en su círculo.
+class OjoAmigo extends StatelessWidget implements AccionRedonda {
   const OjoAmigo({super.key, required this.visible, this.color});
   final ValueNotifier<bool> visible;
   final Color? color;
@@ -2561,6 +2564,12 @@ class OjoAmigo extends StatelessWidget {
     builder: (_, v, _) => IconButton(
       tooltip: v ? 'Ocultar el nombre' : 'Mostrar el nombre',
       onPressed: () => visible.value = !v,
+      style: IconButton.styleFrom(
+        shape: const CircleBorder(),
+        fixedSize: const Size.square(44),
+        padding: EdgeInsets.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
       icon: AnimatedSwitcher(
         duration: Movimiento.medio,
         transitionBuilder: Movimiento.fundido,

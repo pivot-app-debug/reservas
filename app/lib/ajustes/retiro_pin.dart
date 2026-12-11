@@ -70,7 +70,7 @@ class RetiroPin {
 
   /// Abre la hoja de contraseña y la guarda. true si quedó creada.
   static Future<bool> crearContrasena(BuildContext context, Sesion s) async {
-    final r = await abrirFormulario<(String, String)>(context, builder: (_) => const HojaContrasena(tieneActual: false));
+    final r = await abrirFormulario<(String, String)>(context, pieFijo: true, builder: (_) => const HojaContrasena(tieneActual: false));
     if (r == null || !context.mounted) return false;
     return guardarConAviso(context, () => s.cambiarPassword(nueva: r.$2), ok: 'Contraseña creada');
   }

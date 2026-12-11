@@ -17,6 +17,28 @@ class PrivacidadScreen extends StatelessWidget {
 
   static const edadMinima = 18; // Pivot es solo para mayores (Victor, 2026-11-16)
 
+  /// Elige la fecha de nacimiento y la guarda (con la privacidad que ya
+  /// tenía). Estático para que el buscador de Mi perfil abra directo esta
+  /// edición (Victor, 2026-12-11).
+  static Future<void> editarFechaNacimiento(BuildContext context, Sesion s) async {
+    final hoy = Fechas.hoy();
+    final limite = DateTime(hoy.year - edadMinima, hoy.month, hoy.day);
+    final f = await elegirFecha(
+      context: context,
+      firstDate: DateTime(1940),
+      lastDate: limite,
+      initialDate: Fechas.desdeIso(valorDe(s, 'fechaNacimiento')) ?? DateTime(hoy.year - 25),
+      helpText: 'Tu fecha de nacimiento',
+      initialEntryMode: DatePickerEntryMode.calendarOnly,
+    );
+    if (f == null || !context.mounted) return;
+    await guardarConAviso(
+      context,
+      () =>
+          s.guardarPrivacidad(fechaNacimiento: Fechas.iso(f), fechaPublica: valorDe(s, 'fechaPublica') == 'Sí', edadPublica: valorDe(s, 'edadPublica') == 'Sí'),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = sesion;
@@ -48,19 +70,7 @@ class PrivacidadScreen extends StatelessWidget {
                 icono: Symbols.cake_rounded,
                 titulo: 'Fecha de nacimiento',
                 valor: fechaLarga(fecha),
-                alTocar: () async {
-                  final hoy = Fechas.hoy();
-                  final limite = DateTime(hoy.year - edadMinima, hoy.month, hoy.day);
-                  final f = await elegirFecha(
-                    context: context,
-                    firstDate: DateTime(1940),
-                    lastDate: limite,
-                    initialDate: Fechas.desdeIso(fecha) ?? DateTime(hoy.year - 25),
-                    helpText: 'Tu fecha de nacimiento',
-                    initialEntryMode: DatePickerEntryMode.calendarOnly,
-                  );
-                  if (f != null && context.mounted) await guardar(f: Fechas.iso(f));
-                },
+                alTocar: () => PrivacidadScreen.editarFechaNacimiento(context, s),
               ),
             ],
           ),

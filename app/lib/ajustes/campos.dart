@@ -78,6 +78,7 @@ Future<void> editarTelefono(BuildContext context, Sesion s, String campoPrefijo,
   unawaited(s.cargarPaisEquipo());
   final r = await abrirFormulario<(String, String)>(
     context,
+    pieFijo: true,
     builder: (_) => _HojaTelefono(
       titulo: titulo,
       pais: Paises.desdeValor(valorDe(s, campoPrefijo)) ?? Paises.porCodigo(s.paisEquipo),
@@ -201,6 +202,7 @@ class _HojaTelefonoState extends State<_HojaTelefono> {
     final p = context.pivot;
     return HojaBase(
       titulo: widget.titulo,
+      hayCambios: _num.text.trim() != widget.numero.trim() || _pais != widget.pais,
       accion: ('Guardar', _listo),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -239,6 +241,7 @@ class _HojaTelefonoState extends State<_HojaTelefono> {
               keyboardType: TextInputType.phone,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               maxLength: _pais.maxDigitos,
+              onChanged: (_) => setState(() {}),
               onSubmitted: (_) => _listo(),
               decoration: InputDecoration(labelText: 'Número', errorText: _error, counterText: ''),
             ),

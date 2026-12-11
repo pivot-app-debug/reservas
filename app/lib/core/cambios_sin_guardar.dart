@@ -47,7 +47,7 @@ class BotonGuardarCambios extends StatelessWidget {
   }
 }
 
-/// Pregunta «Hay cambios sin guardar» al volver atrás si [hayCambios].
+/// Pregunta «Cambios sin guardar» al volver atrás si [hayCambios].
 class ProtegerCambios extends StatelessWidget {
   const ProtegerCambios({super.key, required this.hayCambios, required this.child});
   final bool hayCambios;
@@ -69,7 +69,7 @@ Future<bool> confirmarSalirSinGuardar(BuildContext context) async =>
     await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        title: const Text('Hay cambios sin guardar'),
+        title: const Text('Cambios sin guardar'),
         content: const Text('Si sales ahora, los cambios se pierden.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Salir sin guardar')),

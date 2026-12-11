@@ -124,13 +124,18 @@ class _BannerAyudaState extends State<BannerAyuda> {
               ),
             ),
           ),
-          AnimatedSize(
+          // Al cerrar, el texto se va con fundido y plegándose, no de golpe
+          // (Victor, 2026-12-11). Es el mismo movimiento de SeccionDesplegable.
+          AnimatedSwitcher(
             duration: Movimiento.medio,
-            curve: Movimiento.curva,
-            alignment: Alignment.topCenter,
+            switchInCurve: Movimiento.curva,
+            switchOutCurve: Movimiento.curvaSalida,
+            transitionBuilder: Movimiento.plegable,
+            layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
             child: !_abierto
-                ? const SizedBox(width: double.infinity)
+                ? const SizedBox(key: ValueKey('cerrada'), width: double.infinity)
                 : Padding(
+                    key: const ValueKey('abierta'),
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

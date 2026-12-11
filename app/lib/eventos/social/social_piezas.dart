@@ -125,8 +125,10 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
       Widget cabecera(bool compacta) {
         final tam = compacta ? 44.0 : 72.0;
         // Tarjeta flotante, sin franja de fondo (estilo expresivo, 2026-12-11).
+        // Va dentro de la lista de la subsección (ya tiene su margen lateral),
+        // así se desplaza con las canciones (Victor, 2026-12-11).
         return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+          padding: const EdgeInsets.only(bottom: 8),
           child: Container(
             decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
             padding: EdgeInsets.fromLTRB(12, compacta ? 6 : 10, 4, compacta ? 6 : 10),

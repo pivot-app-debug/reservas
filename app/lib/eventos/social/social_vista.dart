@@ -51,7 +51,6 @@ Future<void> abrirSubseccionSocial(
   final accion = ValueNotifier<Widget?>(null);
   final fab = ValueNotifier<Widget?>(null);
   final cabecera = ValueNotifier<Widget Function(bool compacta)?>(null);
-  final compacta = ValueNotifier<bool>(false);
   return Navigator.of(context).push<void>(
     MaterialPageRoute(
       builder: (_) => Scaffold(
@@ -102,9 +101,14 @@ Future<void> abrirSubseccionSocial(
             ),
           ),
         ),
-        // Cabecera fija opcional (la playlist): se achica al bajar (Victor, 2026-12-06).
+        // Una sola lista: la cabecera opcional (la playlist) va adentro y se
+        // desplaza con el contenido, así nada queda tapado por la barra y se
+        // puede scrollear hasta el final, con 96 de aire más el borde del
+        // sistema (Victor, 2026-12-11: antes la barra tapaba casi todo y el
+        // scroll se trababa con la cabecera fija).
         body: SafeArea(
           top: false,
+<<<<<<< Updated upstream
           child: Column(
             children: [
               ValueListenableBuilder<Widget Function(bool)?>(
@@ -136,6 +140,26 @@ Future<void> abrirSubseccionSocial(
                 ),
               ),
             ],
+=======
+          child: ValueListenableBuilder<int>(
+            valueListenable: versionSocial,
+            builder: (context, _, _) {
+              final e = estadosSociales[idEvento];
+              if (e == null) return const Center(child: CircularProgressIndicator());
+              return ListView(
+                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+                children: [
+                  // La cabecera de la barra (Qué llevar) no se repite acá.
+                  if (!cabeceraEnBarra)
+                    ValueListenableBuilder<Widget Function(bool)?>(
+                      valueListenable: cabecera,
+                      builder: (_, c, _) => c == null ? const SizedBox(width: double.infinity) : c(false),
+                    ),
+                  SinMarcoSocial(accion: accion, fab: fab, cabecera: cabecera, child: contenido(e)),
+                ],
+              );
+            },
+>>>>>>> Stashed changes
           ),
         ),
       ),
@@ -654,22 +678,23 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!fijas) pestanas,
-        const SizedBox(height: 12),
+        if (!fijas) const SizedBox(height: 12),
         // Debajo de las pestañas (Victor, 2026-12-05).
         // Mucha gente creía que llegar al 100 % era obligatorio (QA Victor, 2026-12-03).
+        // 12 px hasta lo que sigue y sin aire de más al final (Victor, 2026-12-11).
         const BannerAyuda(
           clave: 'ayuda.social.que_llevar',
           titulo: '¿Hay que llegar al 100 %?',
           texto:
               'No. Tu parte y lo que falta son sugerencias: Pivot las calcula según cuántas personas asisten y sus dietas, '
               'para que alcance. Puedes llevar menos o más: completar el 100 % no es obligatorio.',
+          margenAbajo: 12,
           pasos: [
             (Symbols.groups_rounded, 'Si se suma o se baja alguien, las cantidades sugeridas se ajustan solas.'),
             (Symbols.restaurant_rounded, 'Las dietas y alergias de quienes van (sin nombres) cambian lo que se sugiere llevar.'),
             (Symbols.volunteer_activism_rounded, 'Lo importante es coordinar para que no falte nada ni sobre demasiado.'),
           ],
         ),
-        const SizedBox(height: 16),
         // Deslizar de lado a lado cambia de pestaña (Victor, 2026-12-06).
         GestureDetector(
           behavior: HitTestBehavior.translucent,

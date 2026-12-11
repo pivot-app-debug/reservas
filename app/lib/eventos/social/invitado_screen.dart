@@ -161,11 +161,13 @@ class _InvitadoSocialScreenState extends State<InvitadoSocialScreen> {
             _encabezado(e),
             // Mini guía para quien llega por invitación (QA 2026-11-27).
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
               child: BannerAyuda(
                 clave: 'invitado_social',
                 titulo: '¿Cómo funciona tu invitación?',
                 texto: 'Aquí tienes todo lo de la fiesta en un solo lugar. No necesitas crear una cuenta.',
+                // 12 px hasta lo que sigue (Victor, 2026-12-11).
+                margenAbajo: 12,
                 pasos: [
                   (Symbols.event_available_rounded, 'Arriba ves la fecha, el lugar y cómo llegar.'),
                   if (e.modulo('comida')) (Symbols.restaurant_rounded, 'En "Qué lleva cada quien" eliges qué vas a llevar.'),

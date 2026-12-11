@@ -25,7 +25,6 @@ class SaludEmergenciaScreen extends StatelessWidget {
   final Sesion sesion;
 
   // Las listas las edita cada liga en Mi Liga → Salud y seguros (Victor, 2026-11-14).
-  List<String> get _atencion => ConfigLiga.de(sesion).atencionMedica;
   List<String> get _seguros => ConfigLiga.de(sesion).segurosPrivados;
   static const _enfermedades = [
     'Diabetes',
@@ -39,6 +38,50 @@ class SaludEmergenciaScreen extends StatelessWidget {
   static const _antecedentes = ['Cirugías previas', 'Hospitalización en el último año', 'Lesiones deportivas previas'];
   static const _dietas = ['Vegetariano', 'Vegano', 'Pescetariano'];
 
+  // Restricciones alimentarias (Victor, 2026-11-28): se agregaban desde la
+  // tarjeta de Comida y ahora también desde el buscador de Mi perfil.
+  static const _restricciones = [
+    'Intolerancia a la lactosa',
+    'Sin gluten',
+    'Alergia al maní',
+    'Alergia a los frutos secos',
+    'Alergia a los mariscos',
+    'Sin azúcar',
+    'Sin cerdo',
+  ];
+
+  static Map<String, dynamic> _comida(Sesion s) {
+    try {
+      final j = jsonDecode(valorDe(s, 'comidaEventos').isEmpty ? '{}' : valorDe(s, 'comidaEventos'));
+      return j is Map<String, dynamic> ? j : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  /// Restricciones alimentarias (se guardan en `comidaEventos`).
+  static Future<void> editarRestricciones(BuildContext context, Sesion sesion) async {
+    final j = _comida(sesion);
+    final lista = [for (final x in (j['restricciones'] as List? ?? const [])) '$x'];
+    final v = await elegirOpciones(
+      context,
+      titulo: 'Restricciones alimentarias',
+      opciones: _restricciones,
+      valor: lista.join(', '),
+      multi: true,
+      otro: true,
+      ayuda: 'Elige todas las que apliquen o escribe otra.',
+    );
+    if (v == null || !context.mounted) return;
+    final nuevas = [
+      for (final x in v.split(','))
+        if (x.trim().isNotEmpty) x.trim(),
+    ];
+    await guardarCampos(context, sesion, {
+      'comidaEventos': jsonEncode({...j, 'restricciones': nuevas}),
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = sesion;
@@ -49,7 +92,7 @@ class SaludEmergenciaScreen extends StatelessWidget {
         final privado = valorDe(s, 'atencionMedica') == 'Seguro Privado' || valorDe(s, 'seguro').isNotEmpty;
         return [
           const AvisoPrivado(),
-          _FichaRapida(sesion: s, alEditar: (clave) => _editar(context, clave)),
+          _FichaRapida(sesion: s, alEditar: (clave) => SaludEmergenciaScreen.editarDato(context, s, clave)),
           const SizedBox(height: 22),
           _titulo(context, 'Contactos de emergencia'),
           // Una fila por contacto, compacta (Victor, 2026-11-12).
@@ -116,11 +159,13 @@ class SaludEmergenciaScreen extends StatelessWidget {
     ),
   );
 
-  Future<void> _editar(BuildContext context, String clave) async {
+  /// Edita un dato de salud, uno por uno. Estático para que el buscador de Mi
+  /// perfil abra directo la edición de ese dato (Victor, 2026-12-11).
+  static Future<void> editarDato(BuildContext context, Sesion sesion, String clave) async {
     final s = sesion;
     switch (clave) {
       case 'atencion':
-        await elegirCampo(context, s, 'atencionMedica', 'Dónde te atiendes', _atencion);
+        await elegirCampo(context, s, 'atencionMedica', 'Dónde te atiendes', ConfigLiga.de(s).atencionMedica);
       case 'enfermedad':
         await elegirCampo(context, s, 'enfermedad', 'Enfermedades', _enfermedades, multi: true, otro: true, ayuda: 'Déjalo vacío si no tienes ninguna.');
       case 'alergias':
@@ -157,6 +202,16 @@ class SaludEmergenciaScreen extends StatelessWidget {
           desc = d;
         }
         await guardarCampos(context, s, {'medicamentos': v, 'medicamentosDesc': desc});
+      case 'seguro':
+        await elegirCampo(context, s, 'seguro', 'Seguro privado', ConfigLiga.de(s).segurosPrivados, otro: true);
+      case 'seguroContacto':
+        await editarCampo(context, s, 'seguroContacto', 'Contacto del seguro', ayuda: 'Teléfono o correo para emergencias.');
+      case 'antecedentes':
+        await elegirCampo(context, s, 'antecedentes', 'Antecedentes médicos', _antecedentes, multi: true, otro: true);
+      case 'dieta':
+        await elegirCampo(context, s, 'dieta', 'Dieta', _dietas, otro: true);
+      case 'restricciones':
+        await editarRestricciones(context, s);
     }
   }
 
@@ -356,24 +411,7 @@ class _Restricciones extends StatelessWidget {
   final Sesion sesion;
   final Widget dieta;
 
-  static const _opciones = [
-    'Intolerancia a la lactosa',
-    'Sin gluten',
-    'Alergia al maní',
-    'Alergia a los frutos secos',
-    'Alergia a los mariscos',
-    'Sin azúcar',
-    'Sin cerdo',
-  ];
-
-  Map<String, dynamic> _actual() {
-    try {
-      final j = jsonDecode(valorDe(sesion, 'comidaEventos').isEmpty ? '{}' : valorDe(sesion, 'comidaEventos'));
-      return j is Map<String, dynamic> ? j : {};
-    } catch (_) {
-      return {};
-    }
-  }
+  Map<String, dynamic> _actual() => SaludEmergenciaScreen._comida(sesion);
 
   @override
   Widget build(BuildContext context) {
@@ -395,25 +433,7 @@ class _Restricciones extends StatelessWidget {
               icono: Symbols.no_food_rounded,
               titulo: 'Restricciones alimentarias',
               valor: lista.isEmpty ? 'Ninguna' : lista.join(', '),
-              alTocar: () async {
-                final v = await elegirOpciones(
-                  context,
-                  titulo: 'Restricciones alimentarias',
-                  opciones: _opciones,
-                  valor: lista.join(', '),
-                  multi: true,
-                  otro: true,
-                  ayuda: 'Elige todas las que apliquen o escribe otra.',
-                );
-                if (v == null || !context.mounted) return;
-                final nuevas = [
-                  for (final x in v.split(','))
-                    if (x.trim().isNotEmpty) x.trim(),
-                ];
-                await guardarCampos(context, sesion, {
-                  'comidaEventos': jsonEncode({...j, 'restricciones': nuevas}),
-                });
-              },
+              alTocar: () => SaludEmergenciaScreen.editarRestricciones(context, sesion),
             ),
           ],
         ),

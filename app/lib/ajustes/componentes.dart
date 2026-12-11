@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/espacio_barra.dart';
 
 import '../core/api.dart';
+import '../core/cambios_sin_guardar.dart';
 import '../core/tarjeta_viva.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
@@ -229,6 +230,8 @@ Future<String?> editarTexto(
 }) {
   return abrirFormulario<String>(
     context,
+    // Con el botón Guardar fijo abajo (Victor, 2026-12-11).
+    pieFijo: true,
     builder: (_) => _HojaTexto(titulo: titulo, valor: valor, ayuda: ayuda, teclado: teclado, maxLength: maxLength, lineas: lineas, validar: validar),
   );
 }
@@ -280,6 +283,7 @@ class _HojaTextoState extends State<_HojaTexto> {
     return HojaBase(
       titulo: widget.titulo,
       ayuda: widget.ayuda,
+      hayCambios: _c.text.trim() != widget.valor.trim(),
       accion: ('Guardar', _listo),
       child: TextField(
         controller: _c,
@@ -289,6 +293,7 @@ class _HojaTextoState extends State<_HojaTexto> {
         minLines: 1,
         maxLines: widget.lineas,
         textCapitalization: widget.teclado == TextInputType.text ? TextCapitalization.sentences : TextCapitalization.none,
+        onChanged: (_) => setState(() {}),
         onSubmitted: widget.lineas > 1 ? null : (_) => _listo(),
         decoration: InputDecoration(errorText: _error),
       ),
@@ -320,7 +325,7 @@ Future<String?> elegirOpciones(
     secundaria: secundaria,
     etiqueta: etiqueta,
   );
-  if (otro) return abrirFormulario<String>(context, builder: (_) => hoja);
+  if (otro) return abrirFormulario<String>(context, pieFijo: true, builder: (_) => hoja);
   // Hoja de vidrio (Victor, 2026-12-09): el fondo se desenfoca de verdad.
   return abrirHoja<String>(context, builder: (_) => hoja);
 }
@@ -375,17 +380,24 @@ class _HojaOpcionesState extends State<_HojaOpciones> {
     super.dispose();
   }
 
-  void _listo() {
+  List<String> get _elegidas {
     final libre = _libre.text.trim();
-    final partes = [...widget.opciones.where(_sel.contains), if (libre.isNotEmpty) libre];
-    Navigator.of(context).pop(widget.multi ? partes.join(', ') : (partes.isEmpty ? '' : partes.first));
+    return [...widget.opciones.where(_sel.contains), if (libre.isNotEmpty) libre];
   }
+
+  String get _valorActual {
+    final partes = _elegidas;
+    return widget.multi ? partes.join(', ') : (partes.isEmpty ? '' : partes.first);
+  }
+
+  void _listo() => Navigator.of(context).pop(_valorActual);
 
   @override
   Widget build(BuildContext context) {
     return HojaBase(
       titulo: widget.titulo,
       ayuda: widget.ayuda,
+      hayCambios: _valorActual != widget.valor.trim(),
       accion: ('Guardar', _listo),
       secundaria: widget.secundaria,
       child: Column(
@@ -415,7 +427,9 @@ class _HojaOpcionesState extends State<_HojaOpciones> {
               controller: _libre,
               maxLength: 120,
               onChanged: (v) {
-                if (!widget.multi && v.trim().isNotEmpty && _sel.isNotEmpty) setState(_sel.clear);
+                setState(() {
+                  if (!widget.multi && v.trim().isNotEmpty && _sel.isNotEmpty) _sel.clear();
+                });
               },
               decoration: const InputDecoration(labelText: 'Otro (opcional)'),
             ),
@@ -432,8 +446,20 @@ class _HojaOpcionesState extends State<_HojaOpciones> {
 TextStyle? tituloFormulario(BuildContext context) =>
     Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 28, height: 1.1, fontWeight: FontWeight.w800, color: context.pivot.texto);
 
+/// Marca que un formulario se abre con el pie fijo (botón Guardar abajo,
+/// encima del teclado). Lo pone [abrirFormulario] con `pieFijo: true` y lo
+/// lee [HojaBase] para armar la pantalla en dos partes (Victor, 2026-12-11).
+class FormularioFijo extends InheritedWidget {
+  const FormularioFijo({super.key, required super.child});
+
+  static bool de(BuildContext context) => context.dependOnInheritedWidgetOfExactType<FormularioFijo>() != null;
+
+  @override
+  bool updateShouldNotify(FormularioFijo oldWidget) => false;
+}
+
 class HojaBase extends StatelessWidget {
-  const HojaBase({super.key, required this.titulo, this.ayuda, required this.child, this.accion, this.secundaria});
+  const HojaBase({super.key, required this.titulo, this.ayuda, required this.child, this.accion, this.secundaria, this.hayCambios = false});
   final String titulo;
   final String? ayuda;
   final Widget child;
@@ -442,9 +468,14 @@ class HojaBase extends StatelessWidget {
   /// Botón de texto debajo del principal (ej. "Agregar o editar roles").
   final (String, VoidCallback?)? secundaria;
 
+  /// Hay texto escrito que se perdería: al volver atrás se pregunta antes de
+  /// salir (Victor, 2026-12-11). Solo se usa con el pie fijo.
+  final bool hayCambios;
+
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
+<<<<<<< Updated upstream
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.of(context).viewInsets.bottom),
       child: SafeArea(
@@ -473,11 +504,66 @@ class HojaBase extends StatelessWidget {
                   onPressed: accion!.$2,
                   child: Text(accion!.$1),
                 ),
+=======
+    // Como los asistentes (Victor, 2026-12-11): título grande y botón
+    // principal redondo de 56.
+    final contenido = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(titulo, style: tituloFormulario(context)),
+        if (ayuda != null) ...[const SizedBox(height: 8), Text(ayuda!, style: TextStyle(fontSize: 14.5, height: 1.4, color: p.textoSecundario))],
+        const SizedBox(height: 18),
+        child,
+      ],
+    );
+    final botones = [
+      if (accion != null)
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
+          onPressed: accion!.$2,
+          child: Text(accion!.$1),
+        ),
+      if (secundaria != null) ...[const SizedBox(height: 4), TextButton(onPressed: secundaria!.$2, child: Text(secundaria!.$1))],
+    ];
+    // Hoja de abajo: todo junto y con scroll, como siempre.
+    if (!FormularioFijo.de(context)) {
+      return Padding(
+        padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.of(context).viewInsets.bottom),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                contenido,
+                if (botones.isNotEmpty) ...[const SizedBox(height: 16), ...botones],
+>>>>>>> Stashed changes
               ],
-              if (secundaria != null) ...[const SizedBox(height: 4), TextButton(onPressed: secundaria!.$2, child: Text(secundaria!.$1))],
-            ],
+            ),
           ),
         ),
+      );
+    }
+    // Pantalla completa: el cuerpo con scroll y el botón fijo abajo, que sube
+    // con el teclado porque el Scaffold se achica (Victor, 2026-12-11).
+    return ProtegerCambios(
+      hayCambios: hayCambios,
+      child: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 16), child: contenido),
+          ),
+          if (botones.isNotEmpty)
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: botones),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -519,6 +605,7 @@ class AvisoPrivado extends StatelessWidget {
 /// lo escrito. Abre el mismo contenido como subsección de pantalla completa,
 /// con la transición común; se sale solo con atrás o con su botón. El
 /// contenido sigue cerrando con `Navigator.of(c).pop(valor)`.
+<<<<<<< Updated upstream
 Future<T?> abrirFormulario<T>(BuildContext context, {required WidgetBuilder builder}) {
   return Navigator.of(context, rootNavigator: true).push<T>(RutaPivot<T>(fullscreenDialog: true, builder: (_) => _Formulario(builder: builder)));
 }
@@ -584,6 +671,48 @@ class _FormularioState extends State<_Formulario> {
         padding: EdgeInsets.only(top: aireArriba(context)),
         child: Builder(builder: builder),
       ),
+=======
+///
+/// Con `pieFijo: true` el formulario lleva el botón Guardar fijo abajo, encima
+/// del teclado, y pregunta antes de salir con cambios (Victor, 2026-12-11).
+Future<T?> abrirFormulario<T>(BuildContext context, {required WidgetBuilder builder, bool pieFijo = false}) {
+  return Navigator.of(context, rootNavigator: true).push<T>(
+    RutaPivot<T>(
+      fullscreenDialog: true,
+      builder: (_) => _Formulario(builder: builder, pieFijo: pieFijo),
+>>>>>>> Stashed changes
     ),
   );
+}
+
+class _Formulario extends StatelessWidget {
+  const _Formulario({required this.builder, this.pieFijo = false});
+  final WidgetBuilder builder;
+  final bool pieFijo;
+
+  @override
+  Widget build(BuildContext context) {
+    final cuerpo = Builder(builder: builder);
+    return Scaffold(
+      appBar: const BarraPivot(),
+      // Con el pie fijo, el Scaffold se achica con el teclado y el botón sube.
+      // Sin pie, el contenido (HojaBase) ya sube con `viewInsets`.
+      resizeToAvoidBottomInset: pieFijo,
+      extendBodyBehindAppBar: true,
+      body: SafeArea(
+        top: false,
+        child: pieFijo
+            ? FormularioFijo(
+                child: Padding(
+                  padding: EdgeInsets.only(top: altoBarra(context) + 8),
+                  child: cuerpo,
+                ),
+              )
+            : SingleChildScrollView(
+                padding: EdgeInsets.only(top: altoBarra(context) + 8),
+                child: cuerpo,
+              ),
+      ),
+    );
+  }
 }

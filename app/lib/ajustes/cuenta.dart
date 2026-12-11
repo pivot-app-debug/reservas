@@ -68,7 +68,7 @@ class CuentaScreen extends StatelessWidget {
                   icono: Symbols.alternate_email_rounded,
                   titulo: 'Usuario',
                   valor: '@${sesion.nombre ?? ''}',
-                  alTocar: conFicha ? () => _cambiarUsuario(context) : null,
+                  alTocar: conFicha ? () => CuentaScreen.editarUsuario(context, sesion) : null,
                 ),
                 if (email.isNotEmpty)
                   FilaAjuste(
@@ -84,7 +84,7 @@ class CuentaScreen extends StatelessWidget {
                     titulo: tienePassword ? 'Cambiar contraseña' : 'Crear contraseña',
                     valor: tienePassword ? 'Contraseña creada' : null,
                     pendiente: !tienePassword,
-                    alTocar: () => _contrasena(context, tienePassword),
+                    alTocar: () => CuentaScreen.editarContrasena(context, sesion),
                   ),
               ],
             ),
@@ -140,7 +140,9 @@ class CuentaScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _cambiarUsuario(BuildContext context) async {
+  /// Cambiar el nombre de usuario. Público para que el buscador de Mi perfil
+  /// abra directo esta edición (Victor, 2026-12-11).
+  static Future<void> editarUsuario(BuildContext context, Sesion sesion) async {
     final nuevo = await editarTexto(
       context,
       titulo: 'Nombre de usuario',
@@ -158,8 +160,10 @@ class CuentaScreen extends StatelessWidget {
     if (ok) unawaited(EquipoRepo.de(sesion).cargar(forzar: true));
   }
 
-  Future<void> _contrasena(BuildContext context, bool tiene) async {
-    final r = await abrirFormulario<(String, String)>(context, builder: (_) => HojaContrasena(tieneActual: tiene));
+  /// Crear o cambiar la contraseña. Público por el buscador de Mi perfil.
+  static Future<void> editarContrasena(BuildContext context, Sesion sesion) async {
+    final tiene = sesion.datos['tienePassword'] == true;
+    final r = await abrirFormulario<(String, String)>(context, pieFijo: true, builder: (_) => HojaContrasena(tieneActual: tiene));
     if (r == null || !context.mounted) return;
     await guardarConAviso(
       context,
@@ -188,7 +192,7 @@ class CuentaScreen extends StatelessWidget {
 
   /// Pide escribir el nombre de usuario para confirmar (web `mecValidar()`).
   Future<void> _eliminarCuenta(BuildContext context) async {
-    final si = await abrirFormulario<bool>(context, builder: (_) => _HojaEliminar(usuario: sesion.nombre ?? ''));
+    final si = await abrirFormulario<bool>(context, pieFijo: true, builder: (_) => _HojaEliminar(usuario: sesion.nombre ?? ''));
     if (si != true || !context.mounted) return;
     final nav = Navigator.of(context);
     final ok = await guardarConAviso(context, sesion.eliminarCuenta, ok: 'Tu cuenta fue eliminada');
@@ -217,6 +221,9 @@ class _HojaContrasenaState extends State<HojaContrasena> {
   final _actual = TextEditingController(), _nueva = TextEditingController(), _repetir = TextEditingController();
   bool _ver = false;
 
+  /// Los requisitos se muestran solo como aviso al intentar guardar, no
+  /// siempre debajo de los campos (Victor, 2026-12-11).
+  bool _intentado = false;
   @override
   void dispose() {
     _actual.dispose();
@@ -228,7 +235,22 @@ class _HojaContrasenaState extends State<HojaContrasena> {
   bool get _largo => _nueva.text.length >= 8;
   bool get _mezcla => RegExp(r'[A-Za-zÁÉÍÓÚÑáéíóúñ]').hasMatch(_nueva.text) && RegExp(r'[0-9]').hasMatch(_nueva.text);
   bool get _iguales => _nueva.text.isNotEmpty && _nueva.text == _repetir.text;
-  bool get _lista => _largo && _mezcla && _iguales && (!widget.tieneActual || _actual.text.isNotEmpty);
+
+  /// Lo que falta para poder guardar, en el orden de los campos.
+  List<String> get _pendientes => [
+    if (widget.tieneActual && _actual.text.isEmpty) 'Escribe tu contraseña actual',
+    if (!_largo) 'Al menos 8 caracteres',
+    if (!_mezcla) 'Letras y números',
+    if (!_iguales) 'Las dos coinciden',
+  ];
+
+  void _guardar() {
+    if (_pendientes.isNotEmpty) {
+      setState(() => _intentado = true);
+      return;
+    }
+    Navigator.of(context).pop((_actual.text, _nueva.text));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -254,37 +276,52 @@ class _HojaContrasenaState extends State<HojaContrasena> {
         ),
       ),
     );
-    Widget requisito(bool ok, String t) => Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+    // Aviso con lo que falta (solo después de intentar guardar).
+    final aviso = Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: PivotExpresivo.informativa(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AnimatedSwitcher(
-            duration: Movimiento.corto,
-            child: Icon(
-              ok ? Symbols.check_circle_rounded : Symbols.radio_button_unchecked_rounded,
-              key: ValueKey(ok),
-              size: 18,
-              color: ok ? p.marcaTexto : p.textoSecundario,
+          Icon(Symbols.error_outline_rounded, size: 20, color: p.marcaTexto),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.tieneActual ? 'Falta algo para cambiar la contraseña' : 'Falta algo para crear la contraseña',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.sobreSuave),
+                ),
+                const SizedBox(height: 6),
+                for (final t in _pendientes)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Text(t, style: TextStyle(fontSize: 13.5, height: 1.35, color: p.sobreSuave)),
+                  ),
+              ],
             ),
           ),
-          const SizedBox(width: 8),
-          Text(t, style: TextStyle(fontSize: 13, color: p.textoSecundario)),
         ],
       ),
     );
     return HojaBase(
       titulo: widget.tieneActual ? 'Cambiar contraseña' : 'Crear contraseña',
       ayuda: 'Te servirá para entrar con tu usuario o correo, sin Google.',
-      accion: ('Guardar', _lista ? () => Navigator.of(context).pop((_actual.text, _nueva.text)) : null),
+      hayCambios: _actual.text.isNotEmpty || _nueva.text.isNotEmpty || _repetir.text.isNotEmpty,
+      accion: ('Guardar', _guardar),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (widget.tieneActual) campo(_actual, 'Contraseña actual', foco: true),
           campo(_nueva, 'Nueva contraseña', foco: !widget.tieneActual),
           campo(_repetir, 'Repite la nueva contraseña'),
-          requisito(_largo, 'Al menos 8 caracteres'),
-          requisito(_mezcla, 'Letras y números'),
-          requisito(_iguales, 'Las dos coinciden'),
+          AnimatedSize(
+            duration: Movimiento.corto,
+            curve: Movimiento.curva,
+            alignment: Alignment.topCenter,
+            child: _intentado && _pendientes.isNotEmpty ? aviso : const SizedBox(width: double.infinity),
+          ),
         ],
       ),
     );
@@ -311,6 +348,7 @@ class _HojaEliminarState extends State<_HojaEliminar> {
           'Es permanente: se borran tus datos personales y no podrás volver a iniciar sesión. '
           'Tu historial de pagos, asistencias y reservas se conserva por registro.\n\n'
           'Para confirmar, escribe tu usuario: ${widget.usuario}',
+      hayCambios: _texto.isNotEmpty,
       accion: ('Eliminar mi cuenta', ok ? () => Navigator.of(context).pop(true) : null),
       child: TextField(
         autofocus: true,

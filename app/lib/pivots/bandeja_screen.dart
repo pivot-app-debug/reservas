@@ -683,11 +683,12 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
                       key: const ValueKey('vacia'),
                       padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                       children: [
+                        // La tarjeta y lo de Novedades va arriba de todo, antes
+                        // de «Del equipo» (Victor, 2026-12-11).
+                        if (widget.encabezado != null) widget.encabezado!,
                         ...arriba,
                         // En Novedades, sin notificaciones no se muestra nada de más (Victor, 2026-11-20).
-                        if (widget.encabezado != null) ...[
-                          widget.encabezado!,
-                        ] else ...[
+                        if (widget.encabezado == null) ...[
                           const SizedBox(height: 120),
                           Icon(Symbols.inbox_rounded, size: 56, color: p.textoSecundario),
                           const SizedBox(height: 12),
@@ -703,8 +704,19 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
                     )
                   : ListView(
                       key: const ValueKey('lista'),
+<<<<<<< Updated upstream
                       padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                       children: [...arriba, if (widget.encabezado != null) widget.encabezado!, ...hijos],
+=======
+                      padding: EdgeInsets.fromLTRB(16, 4 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+                      children: [
+                        // Igual que en la lista vacía: primero Novedades
+                        // (Victor, 2026-12-11).
+                        if (widget.encabezado != null) widget.encabezado!,
+                        ...arriba,
+                        ...hijos,
+                      ],
+>>>>>>> Stashed changes
                     ),
             ),
           );
