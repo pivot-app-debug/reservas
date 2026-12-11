@@ -214,7 +214,7 @@ class _DesgloseScreenState extends State<DesgloseScreen> {
                                     height: 4 + 64 * k,
                                     decoration: BoxDecoration(
                                       gradient: v == 0 ? null : degradado,
-                                      color: v == 0 ? p.bordeSuave : null,
+                                      color: v == 0 ? PivotExpresivo.secundaria(p) : null,
                                       borderRadius: BorderRadius.circular(PivotRadios.chip),
                                     ),
                                   ),

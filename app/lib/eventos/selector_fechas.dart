@@ -130,7 +130,7 @@ class _SelectorFechasState extends State<SelectorFechas> {
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: AnimatedContainer(
         duration: Movimiento.corto,
-        decoration: BoxDecoration(color: enRango ? p.suave : null),
+        decoration: BoxDecoration(color: enRango ? PivotExpresivo.activo(p) : null),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: off ? null : () => _tocar(dia),
@@ -141,16 +141,16 @@ class _SelectorFechasState extends State<SelectorFechas> {
               height: 36,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: extremo ? p.marca : null,
+                // Hoy en la superficie secundaria, sin aro rojo (estilo expresivo).
+                color: extremo ? p.marca : (esHoy && !enRango ? PivotExpresivo.secundaria(p) : null),
                 shape: BoxShape.circle,
-                border: esHoy && !extremo ? Border.all(color: p.marca, width: 1.5) : null,
               ),
               child: Text(
                 '${dia.day}',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: extremo || esHoy ? FontWeight.w700 : FontWeight.w500,
-                  color: extremo ? p.sobreMarca : (off ? p.apagado : (enRango ? p.sobreSuave : p.texto)),
+                  color: extremo ? p.sobreMarca : (off ? p.apagado : (enRango ? PivotExpresivo.sobreActivo(p) : (esHoy ? p.marcaTexto : p.texto))),
                 ),
               ),
             ),

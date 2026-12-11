@@ -243,7 +243,7 @@ class _EditarEventoScreenState extends State<EditarEventoScreen> {
         Container(
           padding: const EdgeInsets.all(14),
           margin: const EdgeInsets.only(bottom: 16),
-          decoration: BoxDecoration(color: p.apagadoFondo, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+          decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

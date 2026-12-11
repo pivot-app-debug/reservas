@@ -62,7 +62,7 @@ class _PedirPlanScreenState extends State<PedirPlanScreen> {
           children: [
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+              decoration: BoxDecoration(color: PivotExpresivo.informativa(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
               child: Text(
                 'Un plan de pago te deja pagar varios meses con un precio armado para ti, según lo que puedes pagar. '
                 'Si lo que necesitas es no pagar o pagar menos cada mes, lo que buscas es una excepción de cuota.',

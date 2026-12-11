@@ -45,7 +45,7 @@ class CuentaScreen extends StatelessWidget {
               Container(
                 margin: const EdgeInsets.only(bottom: 18),
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                decoration: BoxDecoration(color: PivotExpresivo.informativa(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

@@ -951,9 +951,9 @@ class TarjetaRegla extends StatelessWidget {
     final p = context.pivot;
     final terminada = vigencia == VigenciaRegla.termino;
     final (IconData icono, Color fondo, Color frente) = switch (regla.estado) {
-      EstadoRsvp.asistire => (Symbols.check_circle_rounded, p.suave, p.sobreSuave),
-      EstadoRsvp.noAsistire => (MotivoAusencia.de(regla.motivo)?.icono ?? Symbols.cancel_rounded, p.apagadoFondo, p.texto),
-      EstadoRsvp.noJugador => (Symbols.radio_button_checked_rounded, p.apagadoFondo, p.texto),
+      EstadoRsvp.asistire => (Symbols.check_circle_rounded, PivotExpresivo.activo(p), PivotExpresivo.sobreActivo(p)),
+      EstadoRsvp.noAsistire => (MotivoAusencia.de(regla.motivo)?.icono ?? Symbols.cancel_rounded, PivotExpresivo.secundaria(p), p.texto),
+      EstadoRsvp.noJugador => (Symbols.radio_button_checked_rounded, PivotExpresivo.secundaria(p), p.texto),
     };
     final (String textoVig, Color colorVig) = switch (vigencia) {
       VigenciaRegla.activa => ('Activa', p.marcaTexto),

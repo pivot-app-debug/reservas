@@ -483,7 +483,7 @@ class _Aviso extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: p.suave,
+        color: PivotExpresivo.informativa(p),
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 10, 8),

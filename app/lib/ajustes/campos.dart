@@ -206,7 +206,7 @@ class _HojaTelefonoState extends State<_HojaTelefono> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Material(
-            color: p.suave,
+            color: PivotExpresivo.secundaria(p),
             borderRadius: BorderRadius.circular(PivotRadios.chip),
             child: InkWell(
               borderRadius: BorderRadius.circular(PivotRadios.chip),
@@ -223,9 +223,9 @@ class _HojaTelefonoState extends State<_HojaTelefono> {
                     const SizedBox(width: 6),
                     Text(
                       '+${_pais.prefijo}',
-                      style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave),
+                      style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
                     ),
-                    Icon(Symbols.arrow_drop_down_rounded, color: p.sobreSuave),
+                    Icon(Symbols.arrow_drop_down_rounded, color: p.texto),
                   ],
                 ),
               ),

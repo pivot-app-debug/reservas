@@ -311,7 +311,7 @@ class _VistaMapa extends StatelessWidget {
               child: IgnorePointer(
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.boton)),
+                  decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.chip)),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

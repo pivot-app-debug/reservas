@@ -81,7 +81,6 @@ class TarjetaCumple extends StatelessWidget {
         gradient: pasado
             ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [p.apagadoEtiqueta, p.recuerdoFondo], stops: const [0, 0.75])
             : degradado,
-        border: esHoy ? Border.all(color: borde, width: 2) : null,
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
       ),
       clipBehavior: Clip.antiAlias,

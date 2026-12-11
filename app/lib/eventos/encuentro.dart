@@ -488,7 +488,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
     final res = x['puntos_a'] != null && x['puntos_b'] != null ? '${x['puntos_a']} – ${x['puntos_b']}' : null;
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
-      color: enJuego ? p.suave : null,
+      color: enJuego ? PivotExpresivo.activo(p) : null,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 8, 8),
         child: Column(
@@ -500,13 +500,13 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
                   width: 54,
                   child: Text(
                     plan == null ? '—' : Fechas.hora(plan),
-                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: enJuego ? p.sobreSuave : p.marcaTexto),
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: enJuego ? PivotExpresivo.sobreActivo(p) : p.marcaTexto),
                   ),
                 ),
                 Expanded(
                   child: Text(
                     '${d.equipo(x['equipo_a'])}  vs  ${d.equipo(x['equipo_b'])}',
-                    style: TextStyle(fontWeight: FontWeight.w700, color: enJuego ? p.sobreSuave : p.texto),
+                    style: TextStyle(fontWeight: FontWeight.w700, color: enJuego ? PivotExpresivo.sobreActivo(p) : p.texto),
                   ),
                 ),
                 if (res != null) Text(res, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
@@ -532,7 +532,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
                 'en_juego' => 'En juego',
                 'terminado' => 'Terminado',
                 _ => 'Pendiente',
-              }, style: TextStyle(fontSize: 13, color: enJuego ? p.sobreSuave : p.textoSecundario)),
+              }, style: TextStyle(fontSize: 13, color: enJuego ? PivotExpresivo.sobreActivo(p) : p.textoSecundario)),
             ),
             Align(
               alignment: Alignment.centerLeft,
@@ -1587,7 +1587,7 @@ class _TarjetaInvitacionesTorneoState extends State<TarjetaInvitacionesTorneo> {
           ? const SizedBox(width: double.infinity)
           : Card(
               margin: const EdgeInsets.only(bottom: 10),
-              color: pendientes > 0 ? p.suave : null,
+              color: pendientes > 0 ? PivotExpresivo.informativa(p) : null,
               child: ListTile(
                 leading: Icon(Symbols.emoji_events_rounded, color: pendientes > 0 ? p.sobreSuave : p.marcaTexto),
                 title: Text(

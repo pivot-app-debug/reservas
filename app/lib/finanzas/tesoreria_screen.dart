@@ -573,7 +573,8 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
                 label: const Text('Ver movimientos'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: PivotPaleta.sobreSeccion,
-                  side: BorderSide(color: PivotPaleta.sobreSeccion.withValues(alpha: 0.6)),
+                  side: BorderSide.none,
+                  backgroundColor: PivotPaleta.sobreSeccion.withValues(alpha: 0.16),
                   visualDensity: VisualDensity.compact,
                 ),
               ),
@@ -600,7 +601,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
               final c = _cuentas[i];
               final conc = c['conciliacion'] as Map?;
               return Material(
-                color: c['activa'] == false ? p.apagadoFondo : p.tarjeta,
+                color: c['activa'] == false ? PivotExpresivo.secundaria(p) : p.tarjeta,
                 borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
@@ -783,7 +784,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
               Container(
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.contador)),
+                decoration: BoxDecoration(gradient: degradado, shape: BoxShape.circle),
                 child: Icon(Symbols.add_rounded, color: sobre),
               ),
               const Spacer(),

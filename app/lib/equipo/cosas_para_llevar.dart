@@ -61,7 +61,7 @@ class AvisoCosasParaLlevar extends StatelessWidget {
               : Padding(
                   padding: margen,
                   child: Material(
-                    color: p.suave,
+                    color: PivotExpresivo.informativa(p),
                     borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(PivotRadios.tarjeta),

@@ -137,7 +137,7 @@ class _EquipoTecnicoSeccionState extends State<EquipoTecnicoSeccion> {
       width: 150,
       child: Material(
         color: p.tarjeta,
-        borderRadius: BorderRadius.circular(PivotRadios.tarjeta + 4),
+        borderRadius: BorderRadius.circular(PivotRadios.grande),
         clipBehavior: Clip.antiAlias,
         child: InkWell(onTap: alTocar, child: hijo),
       ),

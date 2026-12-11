@@ -45,7 +45,7 @@ class _MiEstimadoState extends State<MiEstimado> {
           : Padding(
               padding: const EdgeInsets.only(top: 4, bottom: 4),
               child: Material(
-                color: p.suave,
+                color: PivotExpresivo.informativa(p),
                 borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                 child: Padding(
                   padding: const EdgeInsets.all(14),

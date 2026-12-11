@@ -448,7 +448,7 @@ class _SelectorAdmins extends StatelessWidget {
           child: Column(
             children: [
               Container(
-                color: p.suave,
+                color: PivotExpresivo.informativa(p),
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,

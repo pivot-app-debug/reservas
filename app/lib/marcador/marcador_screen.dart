@@ -1043,7 +1043,7 @@ class _RostersMarcadorState extends State<RostersMarcador> {
               icon: const Icon(Symbols.add_rounded),
               label: const Text('Agregar a alguien'),
             ),
-            Divider(color: p.bordeSuave, height: 32),
+            const SizedBox(height: 32),
           ],
         ],
       ),

@@ -7,6 +7,7 @@ import '../core/movimiento.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../core/campo_busqueda.dart';
 import '../core/flotante.dart';
 
 /// Buscador de Mi Liga (Victor, 2026-11-13), como el de ajustes de Android:
@@ -235,6 +236,13 @@ class BuscadorLigaScreen extends StatefulWidget {
 
 class _BuscadorLigaScreenState extends State<BuscadorLigaScreen> {
   String _q = '';
+  final _buscador = TextEditingController();
+
+  @override
+  void dispose() {
+    _buscador.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -242,10 +250,12 @@ class _BuscadorLigaScreenState extends State<BuscadorLigaScreen> {
     final r = buscarAjustes(_q, tesoreria: widget.tesoreria, solo: widget.solo, entradas: widget.entradas);
     return Scaffold(
       appBar: BarraPivot(
-        title: TextField(
+        title: CampoBusqueda(
+          controller: _buscador,
           autofocus: true,
+          hint: 'Buscar en ${widget.donde}',
           onChanged: (v) => setState(() => _q = v),
-          decoration: InputDecoration(hintText: 'Buscar en ${widget.donde}', border: InputBorder.none, filled: false),
+          onLimpiar: () => setState(() => _q = ''),
         ),
       ),
       body: AnimatedSwitcher(

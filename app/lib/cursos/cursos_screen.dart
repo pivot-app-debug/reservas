@@ -692,7 +692,7 @@ class _CursosScreenState extends State<CursosScreen> {
                         : Padding(
                             padding: const EdgeInsets.only(bottom: 14),
                             child: Material(
-                              color: p.suave,
+                              color: PivotExpresivo.informativa(p),
                               borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                               child: Padding(
                                 padding: const EdgeInsets.fromLTRB(14, 12, 8, 8),
@@ -998,7 +998,7 @@ class _DetalleCursoState extends State<_DetalleCurso> {
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+              decoration: BoxDecoration(color: PivotExpresivo.informativa(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

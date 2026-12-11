@@ -355,7 +355,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
     final paredes = (ant['paredes'] as List?) ?? const [];
     if ('${cierre['funciono'] ?? ''}'.isEmpty && '${cierre['fallo'] ?? ''}'.isEmpty && paredes.isEmpty) return const SizedBox.shrink();
     return Card(
-      color: p.suave,
+      color: PivotExpresivo.informativa(p),
       margin: const EdgeInsets.only(bottom: 18),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -775,7 +775,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
                       children: [
                         for (final (c, nombre) in _codigos)
                           Material(
-                            color: p.suave,
+                            color: PivotExpresivo.secundaria(p),
                             borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
@@ -787,7 +787,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
                                   children: [
                                     Text(
                                       c,
-                                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: p.sobreSuave),
+                                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: p.texto),
                                     ),
                                     Text(
                                       nombre,
@@ -886,10 +886,10 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
         for (final (i, w) in paredes.take(8).indexed)
           Card(
             margin: const EdgeInsets.only(top: 8),
-            color: i == 0 ? p.suave : null,
+            color: i == 0 ? PivotExpresivo.activo(p) : null,
             child: ListTile(
               leading: CircleAvatar(
-                backgroundColor: i == 0 ? p.marca : p.bordeSuave,
+                backgroundColor: i == 0 ? p.marca : PivotExpresivo.secundaria(p),
                 child: Text(
                   '${i + 1}',
                   style: TextStyle(color: i == 0 ? p.sobreMarca : p.texto, fontWeight: FontWeight.w800),
@@ -1014,7 +1014,7 @@ class _Codigo extends StatelessWidget {
       width: 38,
       height: 38,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: p.marca, borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(color: p.marca, shape: BoxShape.circle),
       child: Text(
         codigo,
         style: TextStyle(color: p.sobreMarca, fontWeight: FontWeight.w900, fontSize: 17),
