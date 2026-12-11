@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../ajustes/componentes.dart';
 import '../core/api.dart';
+import '../core/banner_ayuda.dart';
 import '../core/campo_busqueda.dart';
 import '../core/config_liga.dart';
 import '../core/fechas.dart';
@@ -2224,9 +2225,21 @@ class _FondosViajeScreenState extends State<FondosViajeScreen> {
           : ListView(
               padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
               children: [
-                Text(
-                  'Cada viaje reparte un monto entre quienes reciben fondos, según su % de asistencia en las fechas que elijas (por ejemplo, de 90 a 100 % recibe el 50 %).',
-                  style: TextStyle(fontSize: 13, color: p.textoSecundario),
+                // Una sola tarjeta informativa arriba, en vez del párrafo
+                // suelto (Victor, 2026-12-11).
+                BannerAyuda(
+                  clave: 'reglas_fondos_viaje',
+                  titulo: '¿Cómo funcionan los fondos de viaje?',
+                  texto: 'Cada viaje reparte un monto entre los equipos que reciben fondos, según su % de asistencia en las fechas que elijas.',
+                  pasos: [
+                    (Symbols.groups_rounded, 'Los equipos que actives aquí participan con sus personas, según su asistencia.'),
+                    (
+                      Symbols.pie_chart_outline_rounded,
+                      'Reparto por defecto: por ejemplo, de 90 a 100 % de asistencia recibe el 50 % del fondo. Cada viaje puede tener su propio reparto.',
+                    ),
+                    (Symbols.event_available_rounded, 'La asistencia se cuenta entre las fechas que elijas en cada viaje.'),
+                    (Symbols.account_balance_wallet_rounded, 'Lo que no se reparte queda en la cuenta.'),
+                  ],
                 ),
                 if (_equipos.isNotEmpty) ...[
                   Padding(

@@ -3,6 +3,7 @@
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
 ## 2026-12-11
+- **Tarjetas en las últimas subsecciones de Reglas:** clases de gracia, puntos por asistencia, qué cuenta como clase, pago al equipo técnico y fondos de viaje ya explican todo desde una tarjeta desplegable arriba, con la pregunta y los pasos; los montos y las fechas siguen a la vista.
 - **Qué llevar sin la barrita:** al lado de «Falta» aparecía un pill vacío que no hacía nada; era la barra de arriba armando el pill aunque la pantalla no tuviera acción.
 - **Tareas sin números:** cada parte (Para tomar, Tus tareas, En curso, Baúl, Archivadas…) es un desplegable que se abre y se cierra como en Contenidos; las que no tienen nada no aparecen. Crear o proponer tarea flota encima.
 - **Contenidos:** un solo botón flotante que dice «Añadir subgrupo» mientras ves los subgrupos del grupo abierto y «Añadir grupo» cuando pasas su final; sin el botón de abajo, sin el espacio vacío al final de Habilidades y sin la sombra sobre su título.

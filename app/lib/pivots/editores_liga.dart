@@ -5,6 +5,7 @@ import '../ajustes/componentes.dart' show abrirFormulario;
 import 'package:flutter/services.dart';
 
 import '../core/api.dart';
+import '../core/banner_ayuda.dart';
 import '../core/campo_busqueda.dart';
 import '../core/config_liga.dart';
 import '../core/selector_plazo.dart';
@@ -312,7 +313,25 @@ Future<void> editarGracia(BuildContext context, Sesion sesion, ConfigLiga c, {St
     context,
     titulo: 'Clases de gracia',
     contenido: (set) => [
-      Text('Clases del mes a las que se puede venir sin haber pagado la cuota.', style: TextStyle(color: context.pivot.textoSecundario)),
+      // Una sola tarjeta informativa arriba, en vez del párrafo suelto
+      // (Victor, 2026-12-11).
+      BannerAyuda(
+        clave: 'reglas_clase_gracia',
+        titulo: '¿Cómo funcionan las clases de gracia?',
+        texto: soloEquipo == null
+            ? 'Elige a cuántas clases del mes puede venir cada equipo antes de haber pagado la cuota. Solo rige en los equipos que cobran por mes.'
+            : 'Elige a cuántas clases del mes puede venir $soloEquipo antes de haber pagado la cuota. Solo rige en los equipos que cobran por mes.',
+        pasos: [
+          (Symbols.calendar_month_rounded, 'Por mes: la cuota se paga cada mes y la gracia deja venir a algunas clases antes de pagarla.'),
+          (
+            Symbols.event_available_rounded,
+            'Con 0 hay que pagar antes de marcar Asistiré. Con 2 se puede venir a 2 clases; desde la 3, al marcar Asistiré se pide pagar.',
+          ),
+          (Symbols.groups_rounded, 'Los equipos que no cobran una cuota mensual no usan clases de gracia: cobran por clase o no cobran.'),
+          (Symbols.history_rounded, 'Rige desde que lo guardas: cambia lo que se pide al marcar Asistiré de ahí en adelante.'),
+        ],
+      ),
+      const SizedBox(height: 4),
       for (final e in visibles) ...[
         const SizedBox(height: 14),
         if (!porMes(e))

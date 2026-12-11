@@ -318,10 +318,12 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
               child: ListView(
                 padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
                 children: [
+                  // Una sola tarjeta informativa arriba, con título en
+                  // pregunta (Victor, 2026-12-11).
                   const BannerAyuda(
-                    clave: 'pago_coaches',
-                    titulo: 'Cómo se calcula',
-                    texto: 'Cada mes se junta la parte del equipo técnico de lo que pagaron las personas (cuotas del mes y clases) y se reparte por entrenamiento dado.',
+                    clave: 'reglas_pago_tecnico',
+                    titulo: '¿Cómo se calcula el pago al equipo técnico?',
+                    texto: 'Cada mes se junta la parte del equipo técnico de lo que se cobró en cuotas y clases, y se reparte entre quienes dieron los entrenamientos.',
                     pasos: [
                       (
                         Symbols.check_circle_outline_rounded,

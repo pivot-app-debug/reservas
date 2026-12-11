@@ -3585,6 +3585,19 @@ Future<bool> editarPuntosEquipo(BuildContext context, Sesion s, String equipo) a
     context,
     titulo: 'Puntos por asistencia',
     contenido: (set) => [
+      // Una sola tarjeta informativa arriba, en vez de las notas sueltas
+      // (Victor, 2026-12-11).
+      BannerAyuda(
+        clave: 'reglas_puntos_asistencia',
+        titulo: '¿Cuántos puntos da venir a entrenar?',
+        texto: 'Elige cuántos puntos suma cada clase en $equipo y desde cuándo rigen. Los puntos ya ganados nunca cambian.',
+        pasos: [
+          (Symbols.event_available_rounded, 'Cada clase a tiempo suma los puntos que elijas. Llegar tarde solo suma si el interruptor está encendido.'),
+          (Symbols.event_rounded, 'El cambio empieza el día que elijas, desde mañana o después; hasta entonces rige la regla de hoy.'),
+          (Symbols.history_rounded, 'Rige solo para $equipo. Los puntos ya ganados nunca cambian.'),
+        ],
+      ),
+      const SizedBox(height: 4),
       Text('Hoy: ${textoPuntosVersion(actual)}.', style: TextStyle(color: context.pivot.textoSecundario)),
       const SizedBox(height: 12),
       Text(
@@ -3612,7 +3625,6 @@ Future<bool> editarPuntosEquipo(BuildContext context, Sesion s, String equipo) a
           if (f != null) set(() => desde = f);
         },
       ),
-      _Nota(texto: 'Solo para $equipo. Los puntos ya ganados nunca cambian.'),
     ],
   );
   if (ok != true || !context.mounted) return false;
@@ -3655,6 +3667,20 @@ Future<bool> editarQueCuentaEquipo(BuildContext context, Sesion s, String equipo
     context,
     titulo: 'Qué cuenta como clase',
     contenido: (set) => [
+      // Una sola tarjeta informativa arriba, en vez de la nota suelta
+      // (Victor, 2026-12-11).
+      BannerAyuda(
+        clave: 'reglas_que_cuenta_clase',
+        titulo: '¿Qué eventos cuentan como clase?',
+        texto: 'Elige qué eventos suman para los requisitos de $equipo y si las llegadas tarde cuentan.',
+        pasos: [
+          (Symbols.event_available_rounded, 'Todo suma: cualquier evento con asistencia tomada cuenta para los requisitos mínimos.'),
+          (Symbols.check_box_rounded, 'Sin Todo suma, eliges los tipos: Entrenamiento, Partido, Torneo y Entrenar con otros equipos.'),
+          (Symbols.directions_run_rounded, 'Si las llegadas tarde cuentan, el evento suma igual; los puntos por llegar tarde no cambian.'),
+          (Symbols.history_rounded, 'Rige solo para $equipo y para el próximo cálculo de equipos.'),
+        ],
+      ),
+      const SizedBox(height: 4),
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
         title: const Text('Todo suma'),
@@ -3681,7 +3707,6 @@ Future<bool> editarQueCuentaEquipo(BuildContext context, Sesion s, String equipo
         value: tarde,
         onChanged: (v) => set(() => tarde = v),
       ),
-      _Nota(texto: 'Solo para $equipo. Rige para el próximo cálculo de equipos.'),
     ],
   );
   if (ok != true || !context.mounted) return false;
