@@ -19,6 +19,15 @@ class FondoPivot extends StatefulWidget {
   /// `pumpAndSettle`): lo apaga test/flutter_test_config.dart.
   static bool moverse = true;
 
+  /// Deriva de los brillos según el reloj, no según cuándo se abrió cada
+  /// pantalla: así todos los fondos (y sus copias bajo las navs) van iguales.
+  static double deriva(bool quieto) {
+    if (quieto || !moverse) return 0.5;
+    final ciclo = Movimiento.derivaFondo.inMilliseconds;
+    final x = (DateTime.now().millisecondsSinceEpoch % (2 * ciclo)) / ciclo;
+    return Curves.easeInOutSine.transform(x <= 1 ? x : 2 - x);
+  }
+
   @override
   State<FondoPivot> createState() => _FondoPivotState();
 }
@@ -26,6 +35,10 @@ class FondoPivot extends StatefulWidget {
 class _FondoPivotState extends State<FondoPivot> with SingleTickerProviderStateMixin {
   late final AnimationController _deriva = AnimationController(vsync: this, duration: Movimiento.derivaFondo);
   final _scroll = ValueNotifier<double>(0);
+  final _caja = GlobalKey();
+  double _lugar = 0;
+  bool _quieto = false;
+  Listenable get _repinte => Listenable.merge([_deriva, _scroll]);
 
   @override
   void initState() {
@@ -48,7 +61,7 @@ class _FondoPivotState extends State<FondoPivot> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
-    final quieto = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final quieto = _quieto = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final fondo = RepaintBoundary(
       child: ValueListenableBuilder<String>(
         valueListenable: Navegacion.pestanaActual,
@@ -58,11 +71,11 @@ class _FondoPivotState extends State<FondoPivot> with SingleTickerProviderStateM
           duration: Movimiento.cambioFondo,
           curve: Curves.easeInOutCubic,
           builder: (context, lugar, _) => AnimatedBuilder(
-            animation: Listenable.merge([_deriva, _scroll]),
+            animation: _repinte,
             builder: (context, _) => CustomPaint(
               painter: _Brillos(
-                t: quieto ? 0.5 : Curves.easeInOutSine.transform(_deriva.value),
-                lugar: lugar,
+                t: FondoPivot.deriva(quieto),
+                lugar: _lugar = lugar,
                 scroll: _scroll.value,
                 color1: PivotExpresivo.brilloFondo(p),
                 color2: PivotExpresivo.brilloFondo2(p),
@@ -73,6 +86,7 @@ class _FondoPivotState extends State<FondoPivot> with SingleTickerProviderStateM
       ),
     );
     return ColoredBox(
+      key: _caja,
       color: p.fondo,
       child: Stack(
         fit: StackFit.passthrough,
@@ -109,4 +123,101 @@ class _Brillos extends CustomPainter {
 
   @override
   bool shouldRepaint(_Brillos o) => o.t != t || o.lugar != lugar || o.scroll != scroll || o.color1 != color1 || o.color2 != color2;
+}
+
+/// Copia del fondo de la pantalla bajo las navs (Victor, 2026-12-11): desde el
+/// borde de la pantalla hasta la mitad de los botones el contenido ya no se
+/// ve, y de ahí se desvanece hasta el borde de los botones. Pinta el mismo
+/// color y los mismos brillos que el `FondoPivot` de la pantalla, en el mismo
+/// lugar, así no se nota una franja.
+class FondoCopia extends StatelessWidget {
+  const FondoCopia({super.key, required this.solido, required this.fundido, this.desdeAbajo = false});
+
+  /// Píxeles desde el borde (arriba, o abajo con [desdeAbajo]) que se tapan del todo.
+  final double solido;
+
+  /// Píxeles que siguen, donde se desvanece.
+  final double fundido;
+  final bool desdeAbajo;
+
+  @override
+  Widget build(BuildContext context) {
+    final st = context.findAncestorStateOfType<_FondoPivotState>();
+    final p = context.pivot;
+    return IgnorePointer(
+      child: CustomPaint(
+        size: Size.infinite,
+        painter: _Copia(
+          fondo: st,
+          yo: context as Element,
+          base: p.fondo,
+          color1: PivotExpresivo.brilloFondo(p),
+          color2: PivotExpresivo.brilloFondo2(p),
+          solido: solido,
+          fundido: fundido,
+          desdeAbajo: desdeAbajo,
+        ),
+      ),
+    );
+  }
+}
+
+class _Copia extends CustomPainter {
+  _Copia({
+    required this.fondo,
+    required this.yo,
+    required this.base,
+    required this.color1,
+    required this.color2,
+    required this.solido,
+    required this.fundido,
+    required this.desdeAbajo,
+  }) : super(repaint: fondo?._repinte);
+  final _FondoPivotState? fondo;
+  final Element yo;
+  final Color base, color1, color2;
+  final double solido, fundido;
+  final bool desdeAbajo;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.height <= 0) return;
+    final r = Offset.zero & size;
+    canvas.saveLayer(r, Paint());
+    canvas.drawRect(r, Paint()..color = base);
+    final cajaFondo = fondo?._caja.currentContext?.findRenderObject();
+    final miCaja = yo.findRenderObject();
+    if (fondo != null && cajaFondo is RenderBox && miCaja is RenderBox && cajaFondo.attached && miCaja.attached) {
+      final o = MatrixUtils.transformPoint(miCaja.getTransformTo(cajaFondo), Offset.zero);
+      canvas.save();
+      canvas.translate(-o.dx, -o.dy);
+      _Brillos(
+        t: FondoPivot.deriva(fondo!._quieto),
+        lugar: fondo!._lugar,
+        scroll: fondo!._scroll.value,
+        color1: color1,
+        color2: color2,
+      ).paint(canvas, cajaFondo.size);
+      canvas.restore();
+    }
+    final h = size.height;
+    final a = (solido / h).clamp(0.0, 1.0);
+    final b = ((solido + fundido) / h).clamp(a, 1.0);
+    canvas.drawRect(
+      r,
+      Paint()
+        ..blendMode = BlendMode.dstIn
+        ..shader = LinearGradient(
+          begin: desdeAbajo ? Alignment.bottomCenter : Alignment.topCenter,
+          end: desdeAbajo ? Alignment.topCenter : Alignment.bottomCenter,
+          colors: [base, base, base.withValues(alpha: 0)],
+          stops: [0, a, b],
+        ).createShader(r),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_Copia o) =>
+      o.fondo != fondo || o.base != base || o.solido != solido || o.fundido != fundido || o.desdeAbajo != desdeAbajo || o.color1 != color1;
 }

@@ -7,6 +7,12 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Pulir nuevo diseño, tanda 2 (2026-12-11, noche)
+
+- **Navs que tapan lo de atrás** (`core/fondo_pivot.dart`, `FondoCopia`): pinta una copia exacta del fondo de la pantalla (color y brillos, en el mismo lugar, buscando el `FondoPivot` ancestro por `findAncestorStateOfType` y `getTransformTo`) desde el borde de la pantalla hasta la mitad de los pills, y se desvanece hasta su borde. La deriva de los brillos sale del reloj (`FondoPivot.deriva`), así todas las copias van iguales. Usada en `BarraPivot` (arriba), `VeloArriba` (Progreso y Calendario; parámetro `margenAbajo`), la cabecera de `core/asistente.dart` y `BarraFlotante` (abajo, `desdeAbajo: true`). `VeloEstado` queda sin uso.
+- **Nav de abajo** (`core/barra_flotante.dart`): vuelve a rojo sutil sólido (`PillFlotante` de 72, el mismo color que los pills de arriba); la elegida con el pill `activo` de siempre.
+- **Fiesta** (`eventos/detalle_screen.dart`): «En x días» ocupa el pill de la barra entero (sin `Etiqueta` adentro).
+
 ## Pulir nuevo diseño, tanda 1 (2026-12-11, tarde)
 
 - **Nav inferior** (`core/barra_flotante.dart`): fondo sólido `p.marca` (rojo Pivot), sin gradiente ni transparencia; el ítem activo es un pill `sobreMarca` con ícono y texto en `marca` (`ItemPill` acepta `fondoActivo`, `colorActivo`, `colorInactivo`). Puntos e insignias de la nav en `PivotPaleta.marcadorAlerta`; `_IconoHoy` relleno del color del ícono.

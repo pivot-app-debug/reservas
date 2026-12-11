@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import 'movimiento.dart';
+import 'fondo_pivot.dart';
 import 'tema.dart';
 
 /// Piezas flotantes del estilo expresivo (Victor, 2026-12-10; mockups en el
@@ -185,6 +186,11 @@ class BarraPivot extends StatelessWidget implements PreferredSizeWidget {
     return reales.length == 1 && (reales.first is IconButton || reales.first is IconoFlotante || reales.first is AccionRedonda);
   }
 
+  /// Alto de la última fila de pills (la barra o la fila de abajo) y lo que
+  /// queda debajo de ella.
+  double get _ultimaFila => bottom == null || _abajoEsCarga ? (toolbarHeight ?? alto) : bottom!.preferredSize.height;
+  double get _margenAbajo => bottom == null || _abajoEsCarga ? 0 : 8;
+
   /// Una línea de carga de 2 px no se dibuja: pasa a ser un indicador chico.
   bool get _abajoEsCarga => bottom != null && bottom!.preferredSize.height <= 4;
 
@@ -279,7 +285,19 @@ class BarraPivot extends StatelessWidget implements PreferredSizeWidget {
               clipBehavior: Clip.none,
               fit: StackFit.passthrough,
               children: [
-                const Positioned.fill(child: VeloEstado()),
+                // De la mitad de los pills hacia arriba no se ve lo de atrás;
+                // de la mitad al borde de los pills se desvanece (Victor,
+                // 2026-12-11 noche).
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  height: MediaQuery.viewPaddingOf(context).top + preferredSize.height,
+                  child: FondoCopia(
+                    solido: MediaQuery.viewPaddingOf(context).top + preferredSize.height - _ultimaFila / 2 - _margenAbajo,
+                    fundido: PillFlotante.altoBase / 2,
+                  ),
+                ),
                 SafeArea(bottom: false, child: barra),
               ],
             ),
@@ -354,30 +372,28 @@ class _VeloEstadoState extends State<VeloEstado> {
 /// que la hora se lea; los pills (el `child`) flotan sin banda detrás
 /// (Victor, 2026-12-11).
 class VeloArriba extends StatelessWidget {
-  const VeloArriba({super.key, required this.child});
+  const VeloArriba({super.key, required this.child, this.margenAbajo = 12});
   final Widget child;
+
+  /// Espacio entre el borde de abajo de los pills y el del `child`.
+  final double margenAbajo;
 
   @override
   Widget build(BuildContext context) {
-    final f = context.pivot.fondo;
-    final alto = MediaQuery.viewPaddingOf(context).top;
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        if (alto > 0)
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: alto + 10,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [f.withValues(alpha: 0.8), f.withValues(alpha: 0)]),
-                ),
-              ),
-            ),
+        // De la mitad de los pills hacia arriba no se ve lo de atrás; de la
+        // mitad al borde de los pills se desvanece (Victor, 2026-12-11 noche).
+        Positioned.fill(
+          child: LayoutBuilder(
+            builder: (context, c) {
+              final finPills = c.maxHeight - margenAbajo;
+              final pill = PillFlotante.altoBase;
+              return FondoCopia(solido: finPills - pill / 2, fundido: pill / 2);
+            },
           ),
+        ),
         child,
       ],
     );

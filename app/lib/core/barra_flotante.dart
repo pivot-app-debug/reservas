@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'tema.dart';
+import 'flotante.dart';
+import 'fondo_pivot.dart';
 import 'tabs_flotantes.dart';
 import 'tour.dart';
 
@@ -20,45 +21,36 @@ class BarraFlotante extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pivot;
-    return SafeArea(
-      top: false,
-      minimum: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-        // Roja de Pivot, plana: sin degradados ni transparencia (Victor,
-        // 2026-12-11 noche).
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(alto / 2),
-          child: ColoredBox(
-            color: p.marca,
-            child: DecoratedBox(
-              decoration: const BoxDecoration(),
-              child: DecoratedBox(
-                decoration: const BoxDecoration(),
-                child: SizedBox(
-                  height: alto,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        for (var i = 0; i < destinos.length; i++)
-                          _Item(
-                            key: i < ClavesTour.items.length ? ClavesTour.items[i] : null,
-                            destino: destinos[i],
-                            activo: i == indice,
-                            alTocar: () => alElegir(i),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
+    // Lo que queda entre el borde de la pantalla y el de la barra.
+    final debajo = (MediaQuery.viewPaddingOf(context).bottom < 12 ? 12.0 : MediaQuery.viewPaddingOf(context).bottom) + 8;
+    return Stack(
+      children: [
+        // De la mitad de la barra hacia abajo no se ve lo de atrás; de la mitad
+        // al borde de arriba de la barra se desvanece (Victor, 2026-12-11 noche).
+        Positioned.fill(
+          child: FondoCopia(desdeAbajo: true, solido: debajo + alto / 2, fundido: alto / 2),
+        ),
+        SafeArea(
+          top: false,
+          minimum: const EdgeInsets.only(bottom: 12),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            // Rojo sutil sólido como los pills de arriba (Victor, 2026-12-11
+            // noche: el rojo entero cansaba); la elegida en su pill.
+            child: PillFlotante(
+              alto: alto,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (var i = 0; i < destinos.length; i++)
+                    _Item(key: i < ClavesTour.items.length ? ClavesTour.items[i] : null, destino: destinos[i], activo: i == indice, alTocar: () => alElegir(i)),
+                ],
               ),
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -77,10 +69,5 @@ class _Item extends StatelessWidget {
     activo: activo,
     alTocar: alTocar,
     alto: 52,
-    // Sobre la barra roja: la activa en blanco con el ícono rojo, las demás
-    // en blanco translúcido.
-    fondoActivo: context.pivot.sobreMarca,
-    colorActivo: context.pivot.marca,
-    colorInactivo: context.pivot.sobreMarca.withValues(alpha: 0.78),
   );
 }

@@ -2,6 +2,7 @@ import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
+import 'fondo_pivot.dart';
 import 'tema.dart';
 import 'movimiento.dart';
 import 'flotante.dart';
@@ -191,7 +192,10 @@ class CabeceraAsistente extends StatelessWidget implements PreferredSizeWidget {
       value: estiloBarraSistema(Theme.of(context).brightness),
       child: Stack(
         children: [
-          const Positioned.fill(child: VeloEstado()),
+          // Lo de atrás no se ve de la mitad de los pills hacia arriba.
+          Positioned.fill(
+            child: FondoCopia(solido: MediaQuery.viewPaddingOf(context).top + alto / 2, fundido: PillFlotante.altoBase / 2),
+          ),
           SafeArea(
             bottom: false,
             child: SizedBox(
