@@ -103,11 +103,13 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (verSelector) ...[
+              // Más grande y a un costado, como Mes / Año en las estadísticas
+              // completas (Victor, notas del doc).
               Row(
+                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   GrupoConectado<bool>(
                     showSelectedIcon: false,
-                    style: const ButtonStyle(visualDensity: VisualDensity.compact),
                     segments: const [
                       ButtonSegment(value: false, label: Text('Yo')),
                       ButtonSegment(value: true, label: Text('La liga')),
@@ -239,14 +241,7 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Quien entra en la lista, dicho sin rodeos (Victor, 2026-12-09).
-        Text(
-          _s.esAdmin || _s.datos['personalLiga'] == true
-              ? 'Todas las personas de la liga. Toca una para ver sus estadísticas completas.'
-              : 'Jugadores y equipo técnico. Toca una persona para ver sus estadísticas completas.',
-          style: TextStyle(fontSize: 12.5, height: 1.3, color: pal.textoSecundario),
-        ),
-        const SizedBox(height: 6),
+        // Sin el texto «Todas las personas de la liga…» (Victor, notas del doc).
         if (filas.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),

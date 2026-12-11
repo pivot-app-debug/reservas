@@ -454,6 +454,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
     context,
     idEvento: _id,
     titulo: 'Qué llevar',
+    cabeceraEnBarra: true,
     contenido: (e) => QueLlevarVista(
       repo: _social,
       estado: e,

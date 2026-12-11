@@ -14,7 +14,7 @@ import '../ajustes/componentes.dart';
 import '../core/api.dart';
 import '../core/campo_busqueda.dart';
 import '../core/esqueleto.dart';
-import '../core/encabezado_seccion.dart' show TarjetaCrear, BotonCrear, EncabezadoSeccion;
+import '../core/encabezado_seccion.dart' show TarjetaCrear, BotonCrear;
 import '../core/fechas.dart';
 import '../core/onda_avance.dart';
 import '../core/tema.dart';
@@ -2170,9 +2170,7 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                   _PorRol(habs: habs, abierto: _abiertoProgreso == 'rol', alAbrir: () => _alternar('rol')),
                   // Por niveles de la liga (Victor, 2026-11-27): un nivel completo es
                   // un logro y sus habilidades se pliegan; también cada grupo completo.
-                  // Título de la sección de logros, antes del último
-                  // (Victor, 2026-12-09).
-                  if (ultimoLogro != null) const EncabezadoSeccion(titulo: 'Logros'),
+                  // Sin el título «Logros» (Victor, notas del doc).
                   for (final n in NivelesCoach.lista)
                     if (habs.any((h) => '${h['tipo'] ?? NivelesCoach.primero}' == n.clave))
                       if (logros.containsKey(n.clave) && n.clave == ultimoLogro)

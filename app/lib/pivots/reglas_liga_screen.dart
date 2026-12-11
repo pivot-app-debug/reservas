@@ -1368,7 +1368,9 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_gestiona && _equipos.isNotEmpty) ...[
+          // Con un solo equipo, el equipo es la liga: sin elegir de quién son
+          // las reglas, se ven todas juntas (Victor, preguntas del doc).
+          if (_gestiona && _equipos.length > 1) ...[
             fila([
               for (final (clave, nombre) in [('__liga__', 'Toda la liga'), for (final e in _equipos) ('${e['nombre']}', '${e['nombre']}')])
                 ChoiceChip(
@@ -1422,10 +1424,29 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
               children: _contenidoLiga(
                 context,
                 l,
-                extra: Padding(
-                  key: _kCorteLiga,
-                  padding: const EdgeInsets.only(top: 2),
-                  child: _tarjetaCorte(context, titulo: 'Cuándo se aplican los cambios de la liga', corte: corteVista, equipo: null),
+                extra: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      key: _kCorteLiga,
+                      padding: const EdgeInsets.only(top: 2),
+                      child: _tarjetaCorte(context, titulo: 'Cuándo se aplican los cambios de la liga', corte: corteVista, equipo: null),
+                    ),
+                    // Un solo equipo: sus reglas debajo de las de la liga, en la
+                    // misma lista (no hace falta elegir entre liga y equipo).
+                    if (_equipos.length == 1) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+                        child: Text('REGLAS DE ${'${_equipos.first['nombre']}'.toUpperCase()}', style: PivotEstilos.tituloSeccion(context.pivot)),
+                      ),
+                      ReglasDeEquipo(
+                        key: ValueKey('unico|$claveFiltros'),
+                        sesion: s,
+                        nombre: '${_equipos.first['nombre']}',
+                        filtrosTipo: Set<String>.of(_filtros),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ),

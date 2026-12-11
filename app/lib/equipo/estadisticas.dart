@@ -512,12 +512,31 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
     } else {
       final comparando = _verAnio ? _aniosElegidos.length > 1 : _mesesElegidos.length > 1;
       final anioUnico = _verAnio && !comparando ? _aniosElegidos.single : null;
+      // Año: el resumen y Mi equipo en una sola tarjeta, como piezas unidas
+      // (Victor, notas del doc).
+      final conEquipo = _verAnio && !comparando && anioUnico != null && _puedeVerEquipo();
       final contenido = _verAnio
-          ? (comparando ? _comparacionAnios(base) : _contenidoAnio(anioUnico!))
+          ? (comparando
+                ? _comparacionAnios(base)
+                : conEquipo
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _RadioCaja(
+                        radio: const BorderRadius.vertical(top: Radius.circular(PivotRadios.grande), bottom: Radius.circular(PivotRadios.interior)),
+                        child: _contenidoAnio(anioUnico),
+                      ),
+                      const SizedBox(height: 3),
+                      _RadioCaja(
+                        radio: const BorderRadius.vertical(top: Radius.circular(PivotRadios.interior), bottom: Radius.circular(PivotRadios.grande)),
+                        child: _miEquipoAnio(anioUnico),
+                      ),
+                    ],
+                  )
+                : _contenidoAnio(anioUnico!))
           : (d == null ? _cartaCargando(_anio) : (comparando ? _comparacionMeses(d) : _mesCaja(d)));
       final claveContenido = _verAnio ? 'anio-${comparando ? 'varios' : 'uno'}' : 'mes-${comparando ? 'varios' : 'uno'}-$_anio';
       final extras = <Widget>[
-        if (_verAnio && !comparando && anioUnico != null && _puedeVerEquipo()) _miEquipoAnio(anioUnico),
         if (!_verAnio && !comparando && _mes == _hoy.month && _anio == _hoy.year && d?.progreso != null)
           _ProgresoCategoria(progreso: d!.progreso!, yo: _yo, verPrivado: _yo || repo.esAdmin),
       ];
@@ -604,9 +623,9 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
+            // Del tamaño nuevo, sin la versión compacta (Victor, notas del doc).
             child: GrupoConectado<bool>(
               showSelectedIcon: false,
-              style: const ButtonStyle(visualDensity: VisualDensity.compact),
               segments: const [
                 ButtonSegment(value: false, label: Text('Mes')),
                 ButtonSegment(value: true, label: Text('Año')),
@@ -1744,6 +1763,15 @@ class _Stat extends StatelessWidget {
   }
 }
 
+/// Radios de una `_Caja` que va unida a otra (como una sola tarjeta).
+class _RadioCaja extends InheritedWidget {
+  const _RadioCaja({required this.radio, required super.child});
+  final BorderRadius radio;
+
+  @override
+  bool updateShouldNotify(_RadioCaja o) => o.radio != radio;
+}
+
 class _Caja extends StatelessWidget {
   const _Caja({required this.hijo, this.titulo, this.logo});
   final Widget? titulo;
@@ -1753,9 +1781,10 @@ class _Caja extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
+    final radio = context.dependOnInheritedWidgetOfExactType<_RadioCaja>()?.radio ?? BorderRadius.circular(PivotRadios.grande);
     return Container(
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.grande)),
+      decoration: BoxDecoration(color: p.tarjeta, borderRadius: radio),
       child: FondoLogo(
         url: logo,
         child: Padding(

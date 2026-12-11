@@ -389,7 +389,6 @@ class TareasScreenState extends State<TareasScreen> {
               ..._seccionTablero(_VistaTareas.mias, 'Tus tareas', mias),
               ..._seccionTablero(_VistaTareas.sugeridas, 'Sugeridas para ti', sugeridas),
               ..._seccionTablero(_VistaTareas.sinCupos, 'En curso con otras personas', enCurso),
-              if (repo.esAdmin) ..._seccionTablero(_VistaTareas.archivadas, 'Terminadas hace poco', _archivadasRecientes.length),
               const SizedBox(height: 14),
               // Baúl y Recurrentes plegadas al final (Victor, 2026-12-11).
               SeccionDesplegable(
@@ -401,6 +400,14 @@ class TareasScreenState extends State<TareasScreen> {
                 ),
                 hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _contenidoVista(_VistaTareas.baul)),
               ),
+              // Archivadas: todas a la vista al abrirla, sin entrar a otra
+              // pantalla (Victor, notas del doc).
+              if (repo.esAdmin)
+                SeccionDesplegable(
+                  titulo: 'Archivadas',
+                  cantidad: _archivadas.length,
+                  hijo: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _contenidoVista(_VistaTareas.archivadas)),
+                ),
               if (repo.esAdmin)
                 SeccionDesplegable(
                   titulo: 'Recurrentes',
@@ -968,7 +975,7 @@ class TareasScreenState extends State<TareasScreen> {
   }
 
   List<Widget> _vistaArchivadas() {
-    final l = _archivadasRecientes
+    final l = _archivadas
         .where(
           (x) => _pasaCampos(
             areas: AreaTarea.separar('${x['area'] ?? ''}'),
@@ -980,7 +987,7 @@ class TareasScreenState extends State<TareasScreen> {
         .toList();
     return _armar(
       total: l.length,
-      nota: _archivadas.isEmpty ? null : 'Solo se muestran las archivadas de los últimos 3 meses.',
+      nota: null,
       tarjetas: [
         if (l.isEmpty)
           if (_hayBusquedaOFiltros)
@@ -993,8 +1000,7 @@ class TareasScreenState extends State<TareasScreen> {
             )
         else
           for (final x in l) _tarjetaArchivada(x),
-        // La lista completa (con buscador y la opción de borrar) sigue en su
-        // pantalla, como antes con «Ver todas» (Victor, 2026-12-09).
+        // Borrar sigue en su pantalla (no se pierde la función).
         if (_archivadas.isNotEmpty) _verTodasArchivadas(),
       ],
     );
@@ -1013,11 +1019,7 @@ class TareasScreenState extends State<TareasScreen> {
 
   Widget _verTodasArchivadas() => Align(
     alignment: Alignment.centerLeft,
-    child: TextButton.icon(
-      onPressed: _abrirArchivadas,
-      icon: const Icon(Symbols.inventory_2_rounded),
-      label: Text('Ver todas las archivadas (${_archivadas.length})'),
-    ),
+    child: TextButton.icon(onPressed: _abrirArchivadas, icon: const Icon(Symbols.delete_outline_rounded), label: const Text('Borrar archivadas')),
   );
 
   /// Abre la pantalla completa de archivadas (con buscador y la opción de

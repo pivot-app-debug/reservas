@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/banner_ayuda.dart';
 import '../../core/fechas.dart';
+import '../../core/tabs_flotantes.dart';
 import '../../core/tema.dart';
 import '../widgets_comunes.dart';
 import 'que_lleva_calculo.dart';
@@ -41,6 +42,9 @@ Future<void> abrirSubseccionSocial(
   required String idEvento,
   required String titulo,
   required Widget Function(EstadoSocial e) contenido,
+  // La cabecera fija va en la barra, en lugar del título (Qué llevar: sus
+  // pestañas arriba de todo, Victor, notas del doc).
+  bool cabeceraEnBarra = false,
 }) {
   final accion = ValueNotifier<Widget?>(null);
   final fab = ValueNotifier<Widget?>(null);
@@ -61,7 +65,22 @@ Future<void> abrirSubseccionSocial(
           ),
         ),
         appBar: BarraPivot(
-          title: Text(titulo),
+          title: !cabeceraEnBarra
+              ? Text(titulo)
+              : ValueListenableBuilder<Widget Function(bool)?>(
+                  valueListenable: cabecera,
+                  builder: (_, c, _) => AnimatedSwitcher(
+                    duration: Movimiento.medio,
+                    transitionBuilder: Movimiento.fundido,
+                    child: c == null
+                        ? Align(
+                            key: const ValueKey('t'),
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TituloFlotante(child: Text(titulo)),
+                          )
+                        : KeyedSubtree(key: const ValueKey('c'), child: c(false)),
+                  ),
+                ),
           actions: [
             ValueListenableBuilder<Widget?>(
               valueListenable: accion,
@@ -76,7 +95,7 @@ Future<void> abrirSubseccionSocial(
             children: [
               ValueListenableBuilder<Widget Function(bool)?>(
                 valueListenable: cabecera,
-                builder: (_, c, _) => c == null
+                builder: (_, c, _) => c == null || cabeceraEnBarra
                     ? const SizedBox.shrink()
                     : ValueListenableBuilder<bool>(
                         valueListenable: compacta,
@@ -589,24 +608,24 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
     // (Victor, 2026-12-06), y que se lea completo El resto lleva.
     // Pestañas en un pill flotante, sin franja de fondo (estilo expresivo,
     // Victor 2026-12-11).
-    final pestanas = PillFlotante(
-      padding: const EdgeInsets.all(4),
-      child: TabBar(
-        controller: _tabs,
-        labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+    // Con la misma transición que la barra de abajo (Victor, 2026-12-11).
+    final pestanas = AnimatedBuilder(
+      animation: _tabs.animation!,
+      builder: (context, _) => TabsFlotantes(
+        ancho: true,
+        indice: _tabs.animation!.value.round().clamp(0, 2),
+        alElegir: (i) => _tabs.animateTo(i),
         tabs: const [
-          Tab(text: 'Yo llevo'),
-          Tab(text: 'El resto lleva'),
-          Tab(text: 'Falta'),
+          TabFlotante(icono: Symbols.shopping_bag_rounded, texto: 'Yo llevo'),
+          TabFlotante(icono: Symbols.groups_rounded, texto: 'El resto lleva'),
+          TabFlotante(icono: Symbols.playlist_add_rounded, texto: 'Falta'),
         ],
       ),
     );
     final marco = SinMarcoSocial.marco(context);
     final fijas = marco?.cabecera != null;
     if (fijas) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => marco!.cabecera!.value = (_) => Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 4), child: pestanas),
-      );
+      WidgetsBinding.instance.addPostFrameCallback((_) => marco!.cabecera!.value = (_) => pestanas);
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
