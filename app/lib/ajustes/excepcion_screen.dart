@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../core/dialogo.dart' show elegirFecha;
 import '../core/api.dart';
 import '../core/asistente.dart';
 import '../core/fechas.dart';
@@ -589,7 +590,7 @@ class _HojaTareaNuevaState extends State<_HojaTareaNueva> {
           OutlinedButton.icon(
             onPressed: () async {
               final hoy = Fechas.hoy();
-              final f = await showDatePicker(
+              final f = await elegirFecha(
                 context: context,
                 firstDate: hoy,
                 lastDate: hoy.add(const Duration(days: 120)),

@@ -20,7 +20,11 @@ class TareasRepo extends ChangeNotifier {
   }
 
   Api get _api => sesion.api;
-  bool get esAdmin => sesion.esAdmin && sesion.adminToken != null;
+
+  /// Herramientas de Pivot de Tareas: solo con el área de tareas (QA-035,
+  /// 2026-12-11: un Pivot solo de Finanzas veía Crear tarea y el servidor lo
+  /// rechazaba al final).
+  bool get esAdmin => sesion.tieneArea('tareas');
   String get yo => sesion.nombre ?? '';
 
   List<MiTarea> mias = [];

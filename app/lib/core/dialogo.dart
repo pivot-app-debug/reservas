@@ -2,6 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import 'fechas.dart';
+import 'selector_fechas.dart';
 import 'tema.dart';
 
 /// Ventanas de Pivot (Victor, 2026-12-11): como las hojas de abajo, vidrio
@@ -73,46 +75,86 @@ Future<DateTime?> elegirFecha({
   builder: (c, hijo) => DialogoVidrio(child: hijo ?? const SizedBox.shrink()),
 );
 
+/// Rango de fechas (Victor, 2026-12-11 noche): un calendario propio que pinta
+/// el rango como un pill continuo, con el inicio y el fin en rojo Pivot
+/// (`SelectorFechas`), en una ventana con el fondo desenfocado. Mismos
+/// parámetros que `showDateRangePicker` (los que la app usa).
 Future<DateTimeRange?> elegirRangoFechas({
   required BuildContext context,
   DateTimeRange? initialDateRange,
   required DateTime firstDate,
   required DateTime lastDate,
-  DatePickerEntryMode initialEntryMode = DatePickerEntryMode.calendar,
   String? helpText,
   String? cancelText,
-  String? confirmText,
   String? saveText,
-  String? errorFormatText,
-  String? errorInvalidText,
-  String? errorInvalidRangeText,
-  String? fieldStartHintText,
-  String? fieldEndHintText,
-  String? fieldStartLabelText,
-  String? fieldEndLabelText,
-  Locale? locale,
   bool useRootNavigator = true,
-}) => showDateRangePicker(
+}) => mostrarDialogo<DateTimeRange>(
   context: context,
-  initialDateRange: initialDateRange,
-  firstDate: firstDate,
-  lastDate: lastDate,
-  initialEntryMode: initialEntryMode,
-  helpText: helpText,
-  cancelText: cancelText,
-  confirmText: confirmText,
-  saveText: saveText,
-  errorFormatText: errorFormatText,
-  errorInvalidText: errorInvalidText,
-  errorInvalidRangeText: errorInvalidRangeText,
-  fieldStartHintText: fieldStartHintText,
-  fieldEndHintText: fieldEndHintText,
-  fieldStartLabelText: fieldStartLabelText,
-  fieldEndLabelText: fieldEndLabelText,
-  locale: locale,
-  useRootNavigator: useRootNavigator,
-  builder: (c, hijo) => DialogoVidrio(child: hijo ?? const SizedBox.shrink()),
+  builder: (d) => _VentanaRango(
+    inicial: initialDateRange,
+    desde: firstDate,
+    hasta: lastDate,
+    titulo: helpText ?? 'Elige las fechas',
+    cancelar: cancelText ?? 'Cancelar',
+    aceptar: saveText ?? 'Aplicar',
+  ),
 );
+
+class _VentanaRango extends StatefulWidget {
+  const _VentanaRango({required this.inicial, required this.desde, required this.hasta, required this.titulo, required this.cancelar, required this.aceptar});
+  final DateTimeRange? inicial;
+  final DateTime desde, hasta;
+  final String titulo, cancelar, aceptar;
+
+  @override
+  State<_VentanaRango> createState() => _VentanaRangoState();
+}
+
+class _VentanaRangoState extends State<_VentanaRango> {
+  late DateTime? _d = widget.inicial?.start;
+  late DateTime? _h = widget.inicial?.end;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final d = _d, h = _h;
+    return AlertDialog(
+      title: Text(widget.titulo),
+      contentPadding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      content: SizedBox(
+        width: 340,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SelectorFechas(
+              desde: d,
+              hasta: h,
+              rango: true,
+              deshabilitado: (x) => x.isBefore(DateUtils.dateOnly(widget.desde)) || x.isAfter(DateUtils.dateOnly(widget.hasta)),
+              alCambiar: (a, b) => setState(() {
+                _d = a;
+                _h = b;
+              }),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              d == null ? 'Toca el primer día y luego el último.' : (h == null ? 'Ahora toca el último día.' : 'Del ${Fechas.corta(d)} al ${Fechas.corta(h)}'),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontWeight: FontWeight.w600, color: p.marcaTexto),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(widget.cancelar)),
+        FilledButton(
+          onPressed: d == null ? null : () => Navigator.pop(context, DateTimeRange(start: d, end: h ?? d)),
+          child: Text(widget.aceptar),
+        ),
+      ],
+    );
+  }
+}
 
 /// Hora con el reloj del sistema y el mismo desenfoque. Se llama distinto del
 /// elegirHora de ruedas de core/selector_hora.dart para no chocar

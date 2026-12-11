@@ -148,7 +148,7 @@ class _TareaScreenState extends State<TareaScreen> {
             children: [
               _Cabecera(tarea: t, mia: mia),
               if (mia != null && mia.notaRechazo.isNotEmpty && !mia.enRevision)
-                _Aviso(icono: Symbols.reply_rounded, texto: 'Admins pidieron cambios: ${mia.notaRechazo}'),
+                _Aviso(icono: Symbols.reply_rounded, texto: 'Los Pivots pidieron cambios: ${mia.notaRechazo}'),
               if (mia?.enRevision == true)
                 const _Aviso(icono: Symbols.hourglass_top_rounded, texto: 'En revisión. Te llegará una notificación cuando la revisen.'),
               if (t.notas.isNotEmpty)
@@ -253,7 +253,7 @@ class _TareaScreenState extends State<TareaScreen> {
         principal(repo.esAdmin ? 'Finalizar tarea' : 'Enviar a revisión', Symbols.send_rounded, () async {
           final ok = await _confirmar(
             repo.esAdmin ? '¿Finalizar tarea?' : '¿Enviar a revisión?',
-            repo.esAdmin ? 'Se aprueba de una vez y suma sus puntos.' : 'Admins la revisan y, al aprobarla, suma tus puntos.',
+            repo.esAdmin ? 'Se aprueba de una vez y suma sus puntos.' : 'Un Pivot la revisa y, al aprobarla, suma tus puntos.',
             repo.esAdmin ? 'Finalizar' : 'Enviar',
           );
           if (ok) await _hacer(() => repo.enviar(mia), repo.esAdmin ? 'Tarea finalizada' : 'Enviada a revisión', cerrar: true);

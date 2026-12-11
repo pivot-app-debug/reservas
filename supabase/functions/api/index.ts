@@ -316,6 +316,8 @@ async function _validarAdminToken(token: string): Promise<string | null> {
 }
 
 const ACCIONES_SOLO_PIVOTS = new Set([
+  // QA-034 (2026-12-11): respondían sin sesión ni área.
+  'getTareasArchivadas', 'getTareasPendientesValidacion', 'adminGetTareasRecurrentes',
   'adminGetVenues', 'adminCrearVenue', 'adminEditarVenue', 'adminEliminarVenue',
   'adminGetEquipamiento', 'adminGuardarEquipamiento', 'adminGetTareasActivas', 'adminBuscarPersonasParaEvento',
   'adminGetEstadoPagosMes', 'adminGetPagosAnual', 'adminGetBalanceFinanciero', 'adminGetUsuarios',
@@ -342,7 +344,8 @@ for (const [area, acciones] of Object.entries({
   salud: ['adminFichaEmergencia', 'adminAprobarLesion', 'adminRechazarLesion', 'adminGetSolicitudesLesion'],
   inventario: ['adminInventarioLista', 'adminPrestamo', 'adminReglaPrestamo', 'adminGuardarEquipamiento'],
   tareas: ['adminCrearTarea', 'adminEditarTarea', 'adminEliminarTarea', 'adminArchivarTarea', 'adminEliminarTareaArchivada', 'adminValidarTarea', 'adminDesvalidarTarea',
-    'adminEditarAsignacionesTarea', 'adminCrearTareaRecurrente', 'adminEditarTareaRecurrente', 'adminEstadoTareaRecurrente', 'adminAplicarTareaRecurrenteHistorico'],
+    'adminEditarAsignacionesTarea', 'adminCrearTareaRecurrente', 'adminEditarTareaRecurrente', 'adminEstadoTareaRecurrente', 'adminAplicarTareaRecurrenteHistorico',
+    'getTareasArchivadas', 'getTareasPendientesValidacion', 'adminGetTareasRecurrentes'],
         liga: ['adminSubirLogo', 'adminGuardarConfigLiga', 'adminGuardarComunidad', 'adminAgregarAdmin', 'adminQuitarAdmin', 'adminEnviarAviso', 'adminAvisosProgramados', 'adminGetEstadoPush'],
 })) for (const a of acciones) AREA_DE_ACCION[a] = area;
 
@@ -3252,6 +3255,9 @@ async function tomarTarea(params: Record<string, any>): Promise<Record<string, a
 async function soltarTarea(params: Record<string, any>): Promise<Record<string, any>> {
   const { nombre, idTarea: tareaId } = params;
   const { data: asigs } = await supabase.from('asignaciones_tareas').select('id').eq('tarea_id', tareaId).eq('nombre_usuario', nombre).eq('estado', 'iniciada');
+  // QA-032 (2026-12-11): sin una asignación propia no hay nada que soltar
+  // (antes respondía éxito y la pantalla decía «Tarea soltada»).
+  if (!asigs?.length) return { exito: false, error: 'Esta tarea no la tienes tomada: no hay nada que soltar.' };
   for (const a of (asigs ?? [])) await supabase.from('asignaciones_tareas').delete().eq('id', a.id);
   const { data: quedan } = await supabase.from('asignaciones_tareas').select('id').eq('tarea_id', tareaId).in('estado', ['iniciada', 'pendiente_revision']);
   if (!(quedan?.length)) {
@@ -3424,7 +3430,9 @@ async function adminDesvalidarTarea(params: Record<string, any>): Promise<Record
   if (!a) return { exito: false, error: 'Asignación no encontrada.' };
   if (a.estado === 'aprobada') {
     const { data: t } = await supabase.from('tareas').select('puntos, estado').eq('id', a.tarea_id).maybeSingle();
-    const puntos = Number(t?.puntos) || 0;
+    // QA-036 (2026-12-11): se resta lo que se acreditó (con el descuento por
+    // atraso), no los puntos originales de la tarea.
+    const puntos = _puntosTareaCreditados(Number(t?.puntos) || 0, a.fecha_vencimiento_personal, a.fecha_envio);
     if (a.fecha_revision) {
       const fecha = new Date(a.fecha_revision);
       await _restarPuntosTarea(a.nombre_usuario, fecha.getFullYear(), fecha.getMonth() + 1, puntos);
@@ -3476,7 +3484,8 @@ async function adminEliminarTareaArchivada(params: Record<string, any>): Promise
   for (const a of (aprobadas ?? [])) {
     if (!a.fecha_revision) continue;
     const fecha = new Date(a.fecha_revision);
-    await _restarPuntosTarea(a.nombre_usuario, fecha.getFullYear(), fecha.getMonth() + 1, Number(t.puntos) || 0);
+    // QA-036: lo acreditado, con el descuento por atraso.
+    await _restarPuntosTarea(a.nombre_usuario, fecha.getFullYear(), fecha.getMonth() + 1, _puntosTareaCreditados(Number(t.puntos) || 0, a.fecha_vencimiento_personal, a.fecha_envio));
   }
   await supabase.from('asignaciones_tareas').delete().eq('tarea_id', idTarea);
   await supabase.from('tareas').delete().eq('id', idTarea);
@@ -4695,7 +4704,8 @@ async function adminEliminarTarea(params: Record<string, any>): Promise<Record<s
   for (const a of (aprobadas ?? [])) {
     if (!a.fecha_revision) continue;
     const fecha = new Date(a.fecha_revision);
-    await _restarPuntosTarea(a.nombre_usuario, fecha.getFullYear(), fecha.getMonth() + 1, Number(t.puntos) || 0);
+    // QA-036: lo acreditado, con el descuento por atraso.
+    await _restarPuntosTarea(a.nombre_usuario, fecha.getFullYear(), fecha.getMonth() + 1, _puntosTareaCreditados(Number(t.puntos) || 0, a.fecha_vencimiento_personal, a.fecha_envio));
   }
   await supabase.from('asignaciones_tareas').delete().eq('tarea_id', idTarea);
   await supabase.from('tareas').delete().eq('id', idTarea);
@@ -12720,6 +12730,20 @@ async function inscribirseCurso(params: Record<string, any>): Promise<Record<str
   if (!c) return { exito: false, error: 'Las inscripciones de este curso están cerradas.' };
   const { data: ins } = await supabase.from('curso_inscripciones').select('username, estado').eq('curso_id', c.id).neq('estado', 'cancelada');
   if ((ins ?? []).some((i: any) => i.username === yo)) return { exito: false, error: 'Ya estás inscritx en este curso.' };
+  // QA-033 (2026-12-11): mismo filtro que getCursos (para quién es el curso).
+  {
+    const p = c.para ?? { tipo: 'todos' }, v: string[] = p.valores ?? [];
+    let paraMi = true;
+    if (p.tipo === 'equipos') {
+      const { data: f } = await supabase.from('equipo').select('categoria').eq('username', yo).maybeSingle();
+      paraMi = v.includes(f?.categoria ?? '');
+    } else if (p.tipo === 'personas') {
+      paraMi = v.includes(yo);
+    } else if (p.tipo === 'nivel') {
+      paraMi = v.map(_claveNivel).includes(_claveNivel(await _nivelDe(yo)));
+    }
+    if (!paraMi) return { exito: false, error: 'Este curso no es para ti: lo armaron para otras personas o equipos.' };
+  }
   if (c.cupo != null && (ins ?? []).length >= Number(c.cupo)) return { exito: false, error: 'El curso ya no tiene cupo.' };
   const gratis = !(Number(c.precio) > 0);
   const { data: r } = await supabase.from('reservas').insert({
@@ -14049,7 +14073,7 @@ async function getMiBandeja(params: Record<string, any>): Promise<Record<string,
       const { data: b } = await supabase.from('curso_borradores').select('datos').eq('username', yo).maybeSingle();
       if (!b) return [];
       const n = String(b.datos?.curso?.nombre ?? '').trim();
-      return [{ clave: 'curso_borrador', titulo: 'Curso a medio armar', texto: n ? `«${n}»: toca para seguir armándolo.` : 'Toca para seguir armándolo donde lo dejaste.' }];
+      return [{ clave: 'curso_borrador', titulo: 'Curso a medio armar', texto: n ? `${n}: toca para seguir armándolo.` : 'Toca para seguir armándolo donde lo dejaste.' }];
     })().catch(() => [])),
   ];
     return { exito: true, solicitudes: visibles, recomendaciones, novedades };
@@ -17080,7 +17104,13 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
       }
       case 'getConfigTareas':                 return json(await getConfigTareas());
       case 'getTareasDisponibles':            return json(await getTareasDisponibles());
-      case 'getMisTareas':                    return json(await getMisTareas(params));
+      case 'getMisTareas': {
+        // QA-034: solo las propias, con sesión (antes con cualquier nombre).
+        const nombreSesion = await _validarToken(params.token);
+        if (!nombreSesion) return json({ exito: false, error: 'Sesión inválida.' }, 401);
+        params.nombre = nombreSesion;
+        return json(await getMisTareas(params));
+      }
       // Bug de seguridad real corregido (pedido explícito de Victor): las 4
       // acciones de abajo (tomarTarea/soltarTarea/rescatarTarea/
       // enviarRevisionTarea) recibían `nombre` directo de `params`, tal

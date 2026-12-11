@@ -1689,7 +1689,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
           trailing: const Icon(Symbols.edit_calendar_rounded),
           onTap: () async {
             final hoy = DateTime.now();
-            final d = await showDatePicker(
+            final d = await elegirFecha(
               context: context,
               initialDate: _nacimiento ?? DateTime(hoy.year - 25),
               firstDate: DateTime(1920),

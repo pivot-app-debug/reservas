@@ -717,7 +717,7 @@ class TareasScreenState extends State<TareasScreen> {
   /// Rango de fechas, como en Tareas archivadas (Victor, 2026-11-18).
   Future<void> _elegirRango() async {
     final hoy = Fechas.hoy();
-    final r = await showDateRangePicker(
+    final r = await elegirRangoFechas(
       context: context,
       firstDate: DateTime(2020),
       lastDate: DateTime(hoy.year + 3, 12, 31),

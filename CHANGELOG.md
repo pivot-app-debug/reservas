@@ -9,7 +9,8 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 - **Barra de abajo:** deslizar el dedo a los lados cambia de sección.
 - **Tareas:** Baúl (y Archivadas y Recurrentes) solo aparecen si tienen algo; en Filtros, con muchas personas, se eligen con buscador (una o varias).
 - **Habilidades:** el botón flotante ahora sí cambia a «Añadir grupo» al pasar el último grupo; si tocas Añadir por error, la × o tocar fuera lo cancela.
-- **Rango de fechas:** se pinta como un pill continuo del inicio al fin.
+- **Rango de fechas:** se pinta como un pill continuo del inicio al fin, en todas las ventanas de elegir fechas.
+- **Tareas y cursos (QA):** las tareas archivadas y por revisar ya no las puede leer cualquiera; Soltar tarea ya no dice que soltó si no era tuya; un Pivot sin el área de tareas no ve las herramientas de Pivot; quitar una aprobación resta los puntos que se dieron (con el descuento por atraso); un curso solo acepta inscripciones de las personas para las que se armó; Asignar personas se abre en pantalla completa; textos con «Pivots».
 - **Crear evento:** el lugar elegido queda fijo arriba y la lista se desvanece bajo el título (sin borde); Temporada de descanso con textos más cortos y la explicación en una tarjeta.
 - **Ajustes chicos:** Novedades deja 12 px hasta la sección; en el detalle de un evento, «Armar plan» es un botón redondo y la fecha se lee completa (se desliza si no entra); en Qué llevar ya no aparece «El resto lleva» al cambiar de pestaña; los lápices de las fiestas son redondos.
 - **Fecha, rango y hora con el fondo desenfocado:** las ventanas de calendario y de hora usan el mismo vidrio que el resto de las ventanas.

@@ -14,6 +14,8 @@ import 'tareas_repo.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import '../core/espacio_barra.dart';
+import '../core/flotante.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -833,33 +835,22 @@ class _ListaPersonasState extends State<_ListaPersonas> {
 /// Hoja para asignar personas a una tarea existente (admins).
 Future<Set<String>?> elegirPersonas(BuildContext context, {required TareasRepo repo, required Set<String> iniciales, required int maximo}) {
   final elegidas = {...iniciales};
-  return abrirHoja<Set<String>>(
-    context,
-    builder: (c) => SizedBox(
-      height: MediaQuery.of(c).size.height * 0.8,
-      child: StatefulBuilder(
-        builder: (c, set) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-              child: Text('Asignar personas', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+  // Pantalla completa (QA-040, 2026-12-11): tiene buscador con teclado, y
+  // nada con teclado va en una hoja de abajo.
+  return Navigator.of(context, rootNavigator: true).push<Set<String>>(
+    RutaPivot<Set<String>>(
+      fullscreenDialog: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => Scaffold(
+          appBar: const BarraPivot(title: Text('Asignar personas')),
+          body: _ListaPersonas(repo: repo, elegidas: elegidas, maximo: maximo, alCambiar: () => set(() {})),
+          bottomNavigationBar: BarraAbajo(
+            child: FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
+              onPressed: () => Navigator.pop(c, elegidas),
+              child: const Text('Guardar'),
             ),
-            Expanded(
-              child: _ListaPersonas(repo: repo, elegidas: elegidas, maximo: maximo, alCambiar: () => set(() {})),
-            ),
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                child: FilledButton(
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                  onPressed: () => Navigator.pop(c, elegidas),
-                  child: const Text('Guardar'),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     ),

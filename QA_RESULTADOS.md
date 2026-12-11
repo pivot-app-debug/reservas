@@ -174,42 +174,52 @@ Arreglado en el servidor el 2026-12-11 noche (Claude); ver MANIFEST «Arreglos d
 QA-032 · Grave · Tareas › Detalle de una tarea · Pivot (QA Pivot) · 3f398b13
 Pasos: 1. Con QA Mes, tomar una tarea libre (tomarTarea). 2. Con QA Pivot, abrir esa tarea: como no es suya y otra persona la tiene, el detalle ofrece «Soltar tarea». 3. Tocar «Soltar tarea» y confirmar. 4. Volver a leer la tarea con getTareasApp.
 Esperado: la tarea vuelve a quedar libre (o el botón no aparece para un Pivot que no la tiene).  Pasó: el servidor responde exito y la pantalla dice «Tarea soltada», pero la asignación de QA Mes sigue igual y los cupos no cambian. Causa: `soltarTarea` (index.ts:3221) borra solo la asignación de quien llama y, si no hay ninguna, igual devuelve exito; el botón se ofrece en la rama de Pivot de `tarea_screen.dart:276-339`, que no comprueba si la tarea es suya.
+Arreglado el 2026-12-11 noche (Claude): soltarTarea responde error si quien llama no tiene la tarea tomada.
 
 QA-033 · Grave · Cursos › Inscribirse · Persona (QA Clase) · 3f398b13
 Pasos: 1. Con QA Pivot, crear un curso para «personas: QA Coach» con 2 cupos. 2. Con QA Clase, que no está en la lista, llamar inscribirseCurso con ese cursoId, como lo hace el botón «Suscríbete a este curso». 3. Revisar la inscripción y el cupo.
 Esperado: el servidor rechaza la inscripción porque el curso no es para QA Clase.  Pasó: responde exito y la inscribe; queda confirmada y ocupa uno de los 2 cupos, así que después QA Personal ya no pudo inscribirse («El curso ya no tiene cupo»). Causa: getCursos sí filtra por `para` (index.ts:12652), pero `inscribirseCurso` (index.ts:12670) solo mira que el curso esté abierto y que haya cupo.
+Arreglado el 2026-12-11 noche (Claude): inscribirseCurso aplica el mismo filtro de para quién es el curso que getCursos. La inscripción de prueba de QA Clase quedó como estaba (liga de prueba).
 
 QA-034 · Bloquea · Tareas › Archivadas, por validar y mis tareas (servidor) · Persona (QA Mes) · 3f398b13
 Pasos: 1. Con QA Mes (cuenta sin permisos de Pivot), llamar getTareasArchivadas. 2. Llamar getTareasPendientesValidacion. 3. Llamar getMisTareas con el nombre de otra persona (QA Coach), con sesión y después sin token.
 Esperado: las tres son de Pivots o de la propia persona: sin área o sin sesión, rechazar.  Pasó: getTareasArchivadas (index.ts:3422) y getTareasPendientesValidacion (index.ts:4674) no leen ni validan token ni área: QA Mes recibió títulos, notas, puntos y quién hizo cada tarea archivada de la liga, y lo mismo sin token (solo con `nombre` para resolver la liga). getMisTareas (index.ts:3170) devuelve las tareas de otra persona y también sin token. Además, por código, una petición sin ningún identificador cae en la liga por defecto (index.ts:154), así que con la clave pública estas lecturas quedan abiertas. El router (index.ts:17037, 17081 y 17100) no las incluye entre las acciones de Pivots.
+Arreglado el 2026-12-11 noche (Claude): getTareasArchivadas, getTareasPendientesValidacion y adminGetTareasRecurrentes piden sesión de Pivot con el área de tareas; getMisTareas usa la persona del token.
 
 QA-035 · Grave · Tareas › pantalla Tareas y detalle · Pivot sin el área de tareas (QA Finanzas) · 3f398b13
 Pasos: 1. Entrar con QA Finanzas (Pivot solo de Finanzas). 2. Abrir Tareas: aparecen «Crear tarea», Recurrentes y Archivadas. 3. Completar el asistente de crear tarea, o usar «Finalizar tarea» o «Archivar» en una tarea.
 Esperado: si las herramientas de Pivot de Tareas no son de su área, no se muestran (el servidor ya las bloquea).  Pasó: se ven todas y el asistente se puede llenar completo; al final el servidor responde «No tienes permiso para esta área. Otro Pivot te la puede dar en Ajustes de la liga, en Pivots y permisos.». Causa: `TareasRepo.esAdmin` (tareas_repo.dart:23) mira solo sesion.esAdmin y adminToken, sin `tieneArea('tareas')`, y con eso se arman «Crear tarea» (tareas_screen.dart:197 y 302), Recurrentes y Archivadas (329-337) y el menú y los botones del detalle (tarea_screen.dart:144 y 276). Recurrentes y Archivadas, además, cargan su lista porque sus acciones no validan área.
+Arreglado el 2026-12-11 noche (Claude): TareasRepo.esAdmin usa sesion.tieneArea('tareas').
 
 QA-036 · Grave · Tareas › puntos por tarea · Pivot y persona (QA Coach) · 3f398b13
 Pasos: 1. Crear una tarea de 4 puntos que venció hace 6 días, asignada a QA Coach. 2. QA Coach la envía a revisión y QA Pivot la aprueba: suman 2 puntos, por el descuento por atraso (`_puntosTareaCreditados`, index.ts:3314). 3. En la tarea, «Quitar aprobación». 4. Volver a aprobarla y mirar los puntos del mes de QA Coach.
 Esperado: al quitar la aprobación se restan los 2 puntos que se dieron y, al reaprobar, el total vuelve a 6.  Pasó: se restan los 4 originales y, como `_restarPuntosTarea` no baja de 0, se comen 2 puntos de otra tarea: 4 → 6 → 2 → 4. Causa: `adminDesvalidarTarea` (index.ts:3388-3404) resta `tareas.puntos` en vez de lo acreditado; lo mismo hace `adminEliminarTareaArchivada` (index.ts:3437) al borrar una archivada con puntos aprobados.
+Arreglado el 2026-12-11 noche (Claude): quitar la aprobación y borrar una tarea (archivada o no) restan lo acreditado (_puntosTareaCreditados), no los puntos originales. Rige desde hoy.
 
 QA-037 · Menor · Pagos y Novedades › Tus pedidos · Persona (QA Personal, QA Clase, QA Coach) · 3f398b13
 Pasos: 1. Con QA Personal, inscribirse en un curso de $3 y aprobar el pago con QA Pivot. 2. Abrir Pagos, el historial y el detalle del recibo, y Novedades › Tus pedidos. 3. Con QA Clase, inscribirse en un curso gratis y mirar la tarjeta de estado de Pagos.
 Esperado: el pago del curso se ve como el curso y no cambia lo que se dice de la cuota.  Pasó: la reserva se guarda con `tipo: 'curso'` y `mes_texto` = nombre del curso, pero el historial de Pagos (pagos_screen.dart:404) y «Tus pedidos» (getMiBandeja, index.ts:13928) la muestran como «Clase», sin el nombre del curso, y el Concepto del recibo también dice «Clase». Además `porClase` (pagos_screen.dart:293) cuenta la inscripción al curso como clase, así que a QA Clase, que no pagó ninguna clase, Pagos le dice «Pagas por clase». El comprobante de ese pago solo se puede subir desde Novedades › Tus pedidos: en Pagos la inscripción no aparece entre las reservas activas.
+Falta (2026-12-11, Claude): no alcanzó esta tanda; es solo cómo se muestra (no cambia cobros).
 
 QA-038 · Texto o diseño · Tareas › Detalle de una tarea · Todos · 3f398b13
 Pasos: leer el aviso de una tarea devuelta y la confirmación de «Enviar a revisión».
 Esperado: «Pivots», nunca «Admins» (AGENTS.md, glosario).  Pasó: tarea_screen.dart:151 dice «Admins pidieron cambios: …» y tarea_screen.dart:256 «Admins la revisan y, al aprobarla, suma tus puntos.».
+Arreglado el 2026-12-11 noche (Claude): «Los Pivots pidieron cambios» y «Un Pivot la revisa».
 
 QA-039 · Texto o diseño · Novedades › recomendación «Curso a medio armar» · Pivot (QA Pivot) · 3f398b13
 Pasos: 1. Con QA Pivot, empezar un curso y dejarlo a medio armar (queda el borrador). 2. Abrir Novedades. 3. Leer la tarjeta «Curso a medio armar».
 Esperado: sin comillas angulares (AGENTS.md, sección 5).  Pasó: el servidor manda «NOMBRE DEL CURSO»: toca para seguir armándolo, con comillas angulares (index.ts:14006), y la tarjeta lo muestra tal cual. Es el único texto visible con « » que encontré en las pantallas de este bloque; los demás están en comentarios.
+Arreglado el 2026-12-11 noche (Claude): sin comillas angulares.
 
 QA-040 · Texto o diseño · Tareas › Asignar personas · Pivot · 3f398b13
 Pasos: 1. Abrir una tarea con cupos. 2. Menú de la tarea › «Asignar personas». 3. Tocar el buscador de la hoja de abajo.
 Esperado: nada que se escriba con teclado en una hoja de abajo (DISENO.md, «Formulario con teclado: nunca en una hoja de abajo»).  Pasó: «Asignar personas» abre una hoja de abajo (crear_tarea_screen.dart:838) con un buscador que levanta el teclado encima de la hoja (CampoBusqueda en la línea 800).
+Arreglado el 2026-12-11 noche (Claude): Asignar personas es pantalla completa con el botón fijo.
 
 QA-041 · Menor · Pagos › Mis pagos y reservas · Cualquier rol · 3f398b13
 Pasos: abrir Pagos sin conexión, o cuando falla getMiCuotaMeses o getReservasPersona.
 Esperado: avisa que no se pudo cargar y deja reintentar.  Pasó: `recargarCuota` borra la cuota y `_cargarCuota` se traga el error (eventos_repo.dart:199-209), así que la cuota queda null y pagos_screen.dart:73-76 muestra el esqueleto para siempre, sin mensaje ni botón.
+Falta (2026-12-11, Claude): no alcanzó esta tanda.
 
 ## Preguntas
 
