@@ -7,10 +7,8 @@ import 'package:flutter/material.dart';
 
 import '../ajustes/campos.dart' show elegirPais;
 import '../ajustes/componentes.dart' show abrirFormulario;
-import '../core/flotante.dart';
 import '../core/api.dart' show ApiException;
 import '../core/banner_ayuda.dart';
-import '../core/fondo_dinamico.dart';
 import '../core/paises.dart';
 import '../core/tema.dart';
 import '../core/zonas_horarias.dart';
@@ -22,7 +20,7 @@ import '../ajustes/completar_perfil.dart';
 import 'crear_liga_datos.dart';
 import 'crear_liga_widgets.dart';
 import 'perfil_liga.dart';
-import '../core/asistente.dart' show EncabezadoPasos;
+import '../core/asistente.dart' show CabeceraAsistente, EstiloBoton;
 import '../core/movimiento.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
@@ -310,8 +308,6 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     _Paso.resumen => 'Resumen',
     _Paso.perfil => 'Tu perfil',
   };
-
-  Widget _progreso(PivotPaleta p) => EncabezadoPasos(indice: _pasos.indexOf(_paso), total: _pasos.length, nombre: _nombrePaso(_paso));
 
   void _ir(_Paso p) => setState(() {
     _adelante = _pasos.indexOf(p) >= _pasos.indexOf(_paso);
@@ -747,7 +743,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       if (!mounted) return;
       await Navigator.of(context).pushReplacement(
         RutaPivot(
-          builder: (_) => _BienvenidaPivot(liga: _nombre.text.trim(), rapido: !_avanzado),
+          builder: (_) => BienvenidaPivot(liga: _nombre.text.trim(), rapido: !_avanzado),
         ),
       );
     } on LoginFallido catch (x) {
@@ -774,95 +770,79 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         if (!hecho && !_ocupado) _atras();
       },
       child: Scaffold(
-        // Sin barra propia: el degradado se ve de arriba abajo (Victor, 2026-12-03).
-        body: FondoDinamico(
-          child: SafeArea(
-            child: Column(
-              children: [
-                // Mockup «Asistente» (2026-12-11): atrás redondo flotante y los
-                // pasos en un pill de vidrio; «Crea tu liga» va chico debajo.
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: Row(
-                    children: [
-                      PillFlotante(
-                        alto: 52,
-                        circulo: true,
-                        child: IconoFlotante(tooltip: 'Atrás', icono: const Icon(Symbols.arrow_back_rounded), alTocar: _ocupado ? null : _atras),
+        // Misma cabecera que todos los asistentes (mockup «Asistente»,
+        // 2026-12-11): atrás redondo flotante y los pasos en un pill de vidrio.
+        // El fondo con brillo lo pone `FondoPivot` (desde la ruta).
+        appBar: CabeceraAsistente(indice: i, total: l.length, alAtras: _atras, ocupado: _ocupado, nombre: _nombrePaso(_paso)),
+        body: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 8, 0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Crea tu liga',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.textoSecundario),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: PillFlotante(alto: 52, padding: const EdgeInsets.symmetric(horizontal: 18), child: _progreso(p)),
-                      ),
-                    ],
-                  ),
+                    ),
+                    AnimatedSwitcher(
+                      duration: duracionAsistente,
+                      child: avanzadoActual
+                          ? TextButton(key: const ValueKey('terminar'), onPressed: () => _ir(_Paso.resumen), child: const Text('Terminar ahora'))
+                          : const SizedBox(height: 40),
+                    ),
+                  ],
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 8, 0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Crea tu liga',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.textoSecundario),
-                        ),
-                      ),
-                      AnimatedSwitcher(
-                        duration: duracionAsistente,
-                        child: avanzadoActual
-                            ? TextButton(key: const ValueKey('terminar'), onPressed: () => _ir(_Paso.resumen), child: const Text('Terminar ahora'))
-                            : const SizedBox(height: 40),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  // Eje compartido de Material (Victor, 2026-12-05): primero sale
-                  // el paso anterior y después entra el nuevo, sin encimarse.
-                  child: PageTransitionSwitcher(
-                    duration: duracionAsistente,
-                    reverse: !_adelante,
-                    transitionBuilder: Movimiento.pasoAsistente,
-                    child: KeyedSubtree(
-                      key: ValueKey(_paso),
-                      child: ListView(
-                        padding: EdgeInsets.fromLTRB(20, 2, 20, 24 + MediaQuery.paddingOf(context).bottom),
-                        children: [
-                          ..._contenido(context),
-                          AnimatedSize(
-                            duration: duracionAsistente,
-                            curve: curvaAsistente,
-                            child: _error == null
-                                ? const SizedBox(width: double.infinity)
-                                : Padding(
-                                    padding: const EdgeInsets.only(top: 14),
-                                    child: Text(
-                                      _error!,
-                                      style: TextStyle(color: p.marcaTexto, fontWeight: FontWeight.w600),
-                                    ),
+              ),
+              Expanded(
+                // Eje compartido de Material (Victor, 2026-12-05): primero sale
+                // el paso anterior y después entra el nuevo, sin encimarse.
+                child: PageTransitionSwitcher(
+                  duration: duracionAsistente,
+                  reverse: !_adelante,
+                  transitionBuilder: Movimiento.pasoAsistente,
+                  child: KeyedSubtree(
+                    key: ValueKey(_paso),
+                    child: ListView(
+                      padding: EdgeInsets.fromLTRB(20, 2, 20, 24 + MediaQuery.paddingOf(context).bottom),
+                      children: [
+                        ..._contenido(context),
+                        AnimatedSize(
+                          duration: duracionAsistente,
+                          curve: curvaAsistente,
+                          child: _error == null
+                              ? const SizedBox(width: double.infinity)
+                              : Padding(
+                                  padding: const EdgeInsets.only(top: 14),
+                                  child: Text(
+                                    _error!,
+                                    style: TextStyle(color: p.marcaTexto, fontWeight: FontWeight.w600),
                                   ),
+                                ),
+                        ),
+                        const SizedBox(height: 20),
+                        if (botonPrincipal)
+                          FilledButton(
+                            style: EstiloBoton.principal,
+                            onPressed: _ocupado ? null : (_paso == _Paso.perfil ? _crear : _siguiente),
+                            child: _ocupado
+                                ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: p.sobreMarca))
+                                : Text(switch (_paso) {
+                                    _Paso.resumen => 'Crear liga',
+                                    _Paso.perfil => 'Crear mi liga',
+                                    _ => 'Siguiente',
+                                  }),
                           ),
-                          const SizedBox(height: 20),
-                          if (botonPrincipal)
-                            FilledButton(
-                              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                              onPressed: _ocupado ? null : (_paso == _Paso.perfil ? _crear : _siguiente),
-                              child: _ocupado
-                                  ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: p.sobreMarca))
-                                  : Text(switch (_paso) {
-                                      _Paso.resumen => 'Crear liga',
-                                      _Paso.perfil => 'Crear mi liga',
-                                      _ => 'Siguiente',
-                                    }),
-                            ),
-                          if (avanzadoActual) TextButton(onPressed: _ocupado ? null : _saltar, child: const Text('Saltar: lo hago después')),
-                        ],
-                      ),
+                        if (avanzadoActual) TextButton(onPressed: _ocupado ? null : _saltar, child: const Text('Saltar: lo hago después')),
+                      ],
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -909,7 +889,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   ];
 
   Widget _botonSecundario(String t, VoidCallback? f, {IconData? icono}) => OutlinedButton.icon(
-    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+    style: EstiloBoton.secundario(context.pivot),
     onPressed: f,
     icon: icono == null ? const SizedBox.shrink() : Icon(icono),
     label: Text(t, textAlign: TextAlign.center),
@@ -942,7 +922,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         _titulo(_motivoCuenta == 'lleno' ? 'Tu cuenta ya está en 3 ligas' : 'Con este correo ya creaste una liga', _email.isEmpty ? null : _email),
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+          decoration: BoxDecoration(color: PivotExpresivo.informativa(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -960,11 +940,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
           ),
         ),
         const SizedBox(height: 18),
-        FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-          onPressed: () => Navigator.of(context).maybePop(),
-          child: const Text('Entrar con esa cuenta'),
-        ),
+        FilledButton(style: EstiloBoton.principal, onPressed: () => Navigator.of(context).maybePop(), child: const Text('Entrar con esa cuenta')),
         const SizedBox(height: 10),
         _botonSecundario('Usar otro correo', _otroCorreo, icono: Symbols.alternate_email_rounded),
       ];
@@ -987,11 +963,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
           ),
         ),
         const SizedBox(height: 18),
-        FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-          onPressed: _siguiente,
-          child: const Text('Siguiente'),
-        ),
+        FilledButton(style: EstiloBoton.principal, onPressed: _siguiente, child: const Text('Siguiente')),
         const SizedBox(height: 10),
         _botonSecundario('Usar otro correo', _otroCorreo, icono: Symbols.alternate_email_rounded),
       ];
@@ -1004,21 +976,17 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         )
       else
         FilledButton.icon(
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          style: EstiloBoton.principal,
           onPressed: _ocupado ? null : _conGoogle,
           icon: const Icon(Symbols.account_circle_rounded),
           label: const Text('Continuar con Google'),
         ),
       const SizedBox(height: 18),
-      Row(
-        children: [
-          const Expanded(child: Divider()),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Text('o con tu correo', style: TextStyle(color: p.textoSecundario)),
-          ),
-          const Expanded(child: Divider()),
-        ],
+      // Sin líneas a los lados (DISENO.md 5: nada de divisores).
+      Text(
+        'o con tu correo',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontWeight: FontWeight.w600, color: p.textoSecundario),
       ),
       const SizedBox(height: 14),
       TextField(
@@ -1046,7 +1014,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       ]),
       const SizedBox(height: 14),
       FilledButton(
-        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+        style: EstiloBoton.principal,
         onPressed: _ocupado ? null : (_codigoEnviado ? _verificarCodigo : _enviarCodigo),
         child: _ocupado
             ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: p.sobreMarca))
@@ -1083,13 +1051,21 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(
         initialValue: _deporte,
+        // A lo ancho y con la flecha redondeada como País: sin esto, el
+        // deporte más largo («· Próximamente») desbordaba en teléfonos angostos.
+        isExpanded: true,
+        icon: const Icon(Symbols.expand_more_rounded),
         decoration: const InputDecoration(labelText: 'Deporte'),
         items: [
           for (final d in _deportes)
             DropdownMenuItem(
               value: d.$1,
               enabled: d.$1 == 'roller_derby',
-              child: Text(d.$1 == 'roller_derby' ? d.$2 : '${d.$2} · Próximamente', style: TextStyle(color: d.$1 == 'roller_derby' ? null : p.apagado)),
+              child: Text(
+                d.$1 == 'roller_derby' ? d.$2 : '${d.$2} · Próximamente',
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: d.$1 == 'roller_derby' ? null : p.apagado),
+              ),
             ),
         ],
         onChanged: (v) => setState(() => _deporte = v ?? 'roller_derby'),
@@ -1795,7 +1771,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
             ValueListenableBuilder(
               valueListenable: nombre,
               builder: (_, v, _) => FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                style: EstiloBoton.principal,
                 onPressed: v.text.trim().isEmpty ? null : () => Navigator.of(c).pop(true),
                 child: const Text('Agregar'),
               ),
@@ -1830,7 +1806,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
             ValueListenableBuilder(
               valueListenable: c,
               builder: (_, v, _) => FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                style: EstiloBoton.principal,
                 onPressed: v.text.trim().isEmpty ? null : () => Navigator.of(f).pop(v.text.trim()),
                 child: const Text('Agregar'),
               ),
@@ -1847,15 +1823,15 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
 }
 
 /// Bienvenida como Pivot, después de crear la liga.
-class _BienvenidaPivot extends StatefulWidget {
-  const _BienvenidaPivot({required this.liga, required this.rapido});
+class BienvenidaPivot extends StatefulWidget {
+  const BienvenidaPivot({super.key, required this.liga, required this.rapido});
   final String liga;
   final bool rapido;
   @override
-  State<_BienvenidaPivot> createState() => _BienvenidaPivotState();
+  State<BienvenidaPivot> createState() => _BienvenidaPivotState();
 }
 
-class _BienvenidaPivotState extends State<_BienvenidaPivot> {
+class _BienvenidaPivotState extends State<BienvenidaPivot> {
   final _pag = PageController();
   int _i = 0;
 
@@ -1887,88 +1863,100 @@ class _BienvenidaPivotState extends State<_BienvenidaPivot> {
       ),
     ];
     final ultima = _i == tarjetas.length - 1;
+    // Estilo nuevo (punto 27, 2026-12-11): el brillo de `FondoPivot` (desde
+    // la ruta), cada mensaje en una tarjeta de vidrio con el ícono en una
+    // forma suave en el tono activo, y el botón principal redondo de 56.
     return Scaffold(
-      body: FondoDinamico(
-        child: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: PageView(
-                  controller: _pag,
-                  onPageChanged: (i) => setState(() => _i = i),
-                  children: [
-                    for (final t in tarjetas)
-                      Padding(
-                        padding: const EdgeInsets.all(28),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(t.$1, size: 72, color: p.marcaTexto),
-                            const SizedBox(height: 22),
-                            Text(
-                              t.$2,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: p.texto),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: PageView(
+                controller: _pag,
+                onPageChanged: (i) => setState(() => _i = i),
+                children: [
+                  for (final t in tarjetas)
+                    Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(20),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(gradient: PivotExpresivo.tarjetaVidrio(p), borderRadius: BorderRadius.circular(PivotRadios.grande)),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                DecoratedBox(
+                                  decoration: BoxDecoration(color: PivotExpresivo.activo(p), borderRadius: PivotRadios.forma),
+                                  child: SizedBox(width: 104, height: 104, child: Icon(t.$1, size: 56, fill: 1, color: PivotExpresivo.sobreActivo(p))),
+                                ),
+                                const SizedBox(height: 26),
+                                Text(
+                                  t.$2,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 26, height: 1.15, fontWeight: FontWeight.w800, color: p.texto),
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  t.$3,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 16, height: 1.45, color: p.textoSecundario),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 12),
-                            Text(
-                              t.$3,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 16, height: 1.45, color: p.textoSecundario),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
-                  ],
-                ),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < tarjetas.length; i++)
-                    AnimatedContainer(
-                      duration: Movimiento.corto,
-                      margin: const EdgeInsets.all(4),
-                      width: i == _i ? 22 : 8,
-                      height: 8,
-                      decoration: BoxDecoration(color: i == _i ? p.marca : p.apagadoFondo, borderRadius: BorderRadius.circular(PivotRadios.chip)),
                     ),
                 ],
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    FilledButton(
-                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                      onPressed: () =>
-                          ultima ? Navigator.of(context).popUntil((r) => r.isFirst) : _pag.nextPage(duration: Movimiento.largo, curve: Movimiento.curva),
-                      child: Text(ultima ? 'Entrar a mi liga' : 'Siguiente'),
-                    ),
-                    // Armar los entrenamientos al entrar (antes era un paso del asistente).
-                    AnimatedSize(
-                      duration: Movimiento.medio,
-                      child: ultima
-                          ? Padding(
-                              padding: const EdgeInsets.only(top: 8),
-                              child: OutlinedButton(
-                                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                                onPressed: () async {
-                                  await CrearEventoScreen.pedirEntrenamientos();
-                                  if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
-                                },
-                                child: const Text('Entrar y armar los entrenamientos'),
-                              ),
-                            )
-                          : const SizedBox(width: double.infinity),
-                    ),
-                  ],
-                ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < tarjetas.length; i++)
+                  AnimatedContainer(
+                    duration: Movimiento.corto,
+                    margin: const EdgeInsets.all(4),
+                    width: i == _i ? 22 : 8,
+                    height: 8,
+                    decoration: BoxDecoration(color: i == _i ? p.marca : PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                  ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FilledButton(
+                    style: EstiloBoton.principal,
+                    onPressed: () =>
+                        ultima ? Navigator.of(context).popUntil((r) => r.isFirst) : _pag.nextPage(duration: Movimiento.largo, curve: Movimiento.curva),
+                    child: Text(ultima ? 'Entrar a mi liga' : 'Siguiente'),
+                  ),
+                  // Armar los entrenamientos al entrar (antes era un paso del asistente).
+                  AnimatedSize(
+                    duration: Movimiento.medio,
+                    child: ultima
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: OutlinedButton(
+                              style: EstiloBoton.secundario(p),
+                              onPressed: () async {
+                                await CrearEventoScreen.pedirEntrenamientos();
+                                if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+                              },
+                              child: const Text('Entrar y armar los entrenamientos'),
+                            ),
+                          )
+                        : const SizedBox(width: double.infinity),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

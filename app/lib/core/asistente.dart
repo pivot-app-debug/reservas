@@ -74,51 +74,7 @@ class Asistente extends StatelessWidget {
         // flotante, y los pasos en un pill de vidrio a su lado.
         // Sin AppBar: su recorte cortaba la sombra de los pills y dejaba una
         // banda (mockup «Asistente»: nada detrás de los pills).
-        appBar: PreferredSize(
-          preferredSize: const Size.fromHeight(68),
-          child: AnnotatedRegion<SystemUiOverlayStyle>(
-            value: estiloBarraSistema(Theme.of(context).brightness),
-            child: Stack(
-              children: [
-                const Positioned.fill(child: VeloEstado()),
-                SafeArea(
-                  bottom: false,
-                  child: SizedBox(
-                    height: 68,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(
-                        children: [
-                          PillFlotante(
-                            alto: 52,
-                            circulo: true,
-                            child: IconoFlotante(
-                              tooltip: indice == 0 ? 'Cerrar' : 'Atrás',
-                              icono: AnimatedSwitcher(
-                                duration: Movimiento.corto,
-                                child: Icon(indice == 0 ? Symbols.close_rounded : Symbols.arrow_back_rounded, key: ValueKey(indice == 0)),
-                              ),
-                              alTocar: indice == 0 ? () => Navigator.of(context).maybePop() : alAtras,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: PillFlotante(
-                              alto: 52,
-                              padding: const EdgeInsets.symmetric(horizontal: 18),
-                              child: EncabezadoPasos(indice: indice, total: total, nombre: tituloPaso),
-                            ),
-                          ),
-                          for (final a in acciones) ...[const SizedBox(width: 8), PillFlotante(alto: 52, circulo: true, child: a)],
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+        appBar: CabeceraAsistente(indice: indice, total: total, alAtras: alAtras, acciones: acciones, nombre: tituloPaso),
         body: PageTransitionSwitcher(
           duration: Movimiento.largo,
           reverse: !adelante,
@@ -162,7 +118,7 @@ class Asistente extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         FilledButton(
-                          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
+                          style: EstiloBoton.principal,
                           onPressed: ocupado ? null : alContinuar,
                           child: AnimatedSwitcher(
                             duration: Movimiento.corto,
@@ -194,6 +150,100 @@ class Asistente extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Cabecera de todo asistente (mockup «Asistente», 2026-12-11): atrás
+/// redondo flotante (una × en el primer paso) y, al lado, un pill de vidrio
+/// con «Paso N de M» y un segmento por paso. Sin `AppBar` ni banda: los pills
+/// flotan solos y su sombra no se corta. La usan [Asistente] y Crear liga.
+class CabeceraAsistente extends StatelessWidget implements PreferredSizeWidget {
+  const CabeceraAsistente({
+    super.key,
+    required this.indice,
+    required this.total,
+    required this.alAtras,
+    this.acciones = const [],
+    this.ocupado = false,
+    this.nombre,
+  });
+  final int indice;
+
+  /// Nombre del paso (no se muestra: va grande debajo).
+  final String? nombre;
+  final int total;
+  final VoidCallback alAtras;
+
+  /// Botones redondos a la derecha (ej. Borrar al editar).
+  final List<Widget> acciones;
+
+  /// Mientras se guarda, el atrás no responde.
+  final bool ocupado;
+
+  static const alto = 68.0;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(alto);
+
+  @override
+  Widget build(BuildContext context) {
+    final primero = indice == 0;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: estiloBarraSistema(Theme.of(context).brightness),
+      child: Stack(
+        children: [
+          const Positioned.fill(child: VeloEstado()),
+          SafeArea(
+            bottom: false,
+            child: SizedBox(
+              height: alto,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    PillFlotante(
+                      alto: 52,
+                      circulo: true,
+                      child: IconoFlotante(
+                        tooltip: primero ? 'Cerrar' : 'Atrás',
+                        icono: AnimatedSwitcher(
+                          duration: Movimiento.corto,
+                          child: Icon(primero ? Symbols.close_rounded : Symbols.arrow_back_rounded, key: ValueKey(primero)),
+                        ),
+                        alTocar: ocupado ? null : (primero ? () => Navigator.of(context).maybePop() : alAtras),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: PillFlotante(
+                        alto: 52,
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        child: EncabezadoPasos(indice: indice, total: total, nombre: nombre),
+                      ),
+                    ),
+                    for (final a in acciones) ...[const SizedBox(width: 8), PillFlotante(alto: 52, circulo: true, child: a)],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Botones de los asistentes y de las pantallas de entrada (DISENO.md 5 y 6):
+/// redondos de 56; el secundario en la superficie secundaria, sin borde.
+class EstiloBoton {
+  EstiloBoton._();
+  static final principal = FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder());
+  static ButtonStyle secundario(PivotPaleta p) => OutlinedButton.styleFrom(
+    minimumSize: const Size.fromHeight(56),
+    shape: const StadiumBorder(),
+    side: BorderSide.none,
+    backgroundColor: PivotExpresivo.secundaria(p),
+    foregroundColor: p.texto,
+  );
 }
 
 /// Tarjeta de opción grande (ícono + título + texto) para los asistentes.

@@ -7,7 +7,6 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../liga/crear_liga_screen.dart';
 import '../core/api.dart';
 import 'boton_google.dart';
-import '../core/fondo_dinamico.dart';
 import '../core/iconos_marca.dart';
 import '../core/tema.dart';
 import 'sesion.dart';
@@ -16,6 +15,8 @@ import '../core/movimiento.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/espacio_barra.dart';
+import '../core/asistente.dart' show EstiloBoton;
+import '../core/flotante.dart' show BotonAtrasFlotante;
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.sesion});
@@ -103,48 +104,98 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Dentro de «con usuario» o «con correo», atrás vuelve un paso (el botón
+  /// redondo flotante y el gesto del sistema hacen lo mismo que el antiguo
+  /// «Volver»).
+  bool get _enSubpaso => _modoPin || _modoCorreo.isNotEmpty;
+
+  void _volver() => setState(() {
+    if (_modoCorreo.isNotEmpty) {
+      _modoCorreo = _modoCorreo == 'correo' ? '' : 'correo';
+    } else {
+      _modoPin = false;
+    }
+    _error = null;
+  });
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Scaffold(
-      body: FondoDinamico(
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 400),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: ClipRRect(borderRadius: BorderRadius.circular(PivotRadios.grande), child: Image.asset('assets/logo.png', width: 88, height: 88)),
-                    ),
-                    const SizedBox(height: 24),
-                    Text(
-                      'Inicia sesión o crea una cuenta',
-                      textAlign: TextAlign.center,
-                      style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 32),
-                    AnimatedSwitcher(duration: Movimiento.medio, child: _modoCorreo.isNotEmpty ? _formCorreo() : (_modoPin ? _formPin(t) : _botonesInicio())),
-                    AnimatedSize(
-                      duration: Movimiento.corto,
-                      child: _error == null
-                          ? const SizedBox.shrink()
-                          : Padding(
-                              padding: const EdgeInsets.only(top: 16),
-                              child: Text(
-                                _error!,
-                                textAlign: TextAlign.center,
-                                style: t.bodyMedium?.copyWith(color: context.pivot.marcaTexto),
-                              ),
+    final p = context.pivot;
+    // Estilo nuevo (punto 27, 2026-12-11): el brillo de `FondoPivot` (lo pone
+    // la ruta), atrás redondo flotante, campos y botones redondos de 56.
+    return PopScope(
+      canPop: !_enSubpaso,
+      onPopInvokedWithResult: (hecho, _) {
+        if (!hecho && !_ocupado) _volver();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Stack(
+            children: [
+              Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 76, 20, 24),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 400),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(PivotRadios.grande),
+                              boxShadow: [BoxShadow(color: PivotExpresivo.sombra(p), blurRadius: 24, offset: const Offset(0, 8))],
                             ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(PivotRadios.grande),
+                              child: Image.asset('assets/logo.png', width: 88, height: 88),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        Text(
+                          'Inicia sesión o crea una cuenta',
+                          textAlign: TextAlign.center,
+                          style: t.headlineMedium?.copyWith(fontSize: 28, height: 1.15, fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 32),
+                        AnimatedSwitcher(
+                          duration: Movimiento.medio,
+                          child: _modoCorreo.isNotEmpty ? _formCorreo() : (_modoPin ? _formPin(t) : _botonesInicio()),
+                        ),
+                        AnimatedSize(
+                          duration: Movimiento.corto,
+                          child: _error == null
+                              ? const SizedBox(width: double.infinity)
+                              : Padding(
+                                  padding: const EdgeInsets.only(top: 16),
+                                  child: Text(
+                                    _error!,
+                                    textAlign: TextAlign.center,
+                                    style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: p.marcaTexto),
+                                  ),
+                                ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+              // Atrás redondo flotante, solo dentro de un subpaso.
+              Positioned(
+                left: 16,
+                top: 8,
+                child: AnimatedOpacity(
+                  opacity: _enSubpaso ? 1 : 0,
+                  duration: Movimiento.medio,
+                  child: IgnorePointer(
+                    ignoring: !_enSubpaso,
+                    child: BotonAtrasFlotante(alTocar: _ocupado ? () {} : _volver),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -165,7 +216,7 @@ class _LoginScreenState extends State<LoginScreen> {
           // así no se vuelve a armar ni parpadea al cancelar.
           LayoutBuilder(
             builder: (context, c) => SizedBox(
-              height: 52,
+              height: 56,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
@@ -189,7 +240,7 @@ class _LoginScreenState extends State<LoginScreen> {
           )
         else
           FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            style: EstiloBoton.principal,
             onPressed: _ocupado ? null : () => _ejecutar(widget.sesion.conGoogle),
             icon: _ocupado ? null : Icon(IconosMarca.google, size: 18),
             label: _ocupado
@@ -198,7 +249,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         const SizedBox(height: 12),
         OutlinedButton(
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          style: EstiloBoton.secundario(context.pivot),
           onPressed: _ocupado ? null : () => setState(() => _modoPin = true),
           child: const Text('Iniciar sesión con correo o nombre de usuario', textAlign: TextAlign.center),
         ),
@@ -212,7 +263,7 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 8),
         // Mismo tamaño y formato que «Iniciar sesión con correo…» (Victor, 2026-12-03).
         OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          style: EstiloBoton.secundario(context.pivot),
           onPressed: _ocupado ? null : () => Navigator.of(context).push(RutaPivot<void>(builder: (_) => CrearLigaScreen(sesion: widget.sesion))),
           icon: const Icon(Symbols.add_circle_outline_rounded),
           label: const Text('Crea tu liga'),
@@ -239,7 +290,7 @@ class _LoginScreenState extends State<LoginScreen> {
             autofocus: true,
             keyboardType: TextInputType.emailAddress,
             autocorrect: false,
-            decoration: const InputDecoration(labelText: 'Tu correo', border: OutlineInputBorder()),
+            decoration: const InputDecoration(labelText: 'Tu correo'),
             onSubmitted: (_) => _siguienteCorreo(),
           ),
         if (_modoCorreo == 'codigo') ...[
@@ -253,7 +304,7 @@ class _LoginScreenState extends State<LoginScreen> {
             maxLength: 10,
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 24, letterSpacing: 4, fontWeight: FontWeight.w700),
-            decoration: const InputDecoration(border: OutlineInputBorder(), counterText: ''),
+            decoration: const InputDecoration(counterText: ''),
             onSubmitted: (_) => _siguienteCorreo(),
           ),
         ],
@@ -263,30 +314,17 @@ class _LoginScreenState extends State<LoginScreen> {
           TextField(
             controller: _nombre,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(labelText: 'Tu nombre', border: OutlineInputBorder()),
+            decoration: const InputDecoration(labelText: 'Tu nombre'),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _telefono,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(labelText: 'Tu teléfono', prefixText: '+593 ', border: OutlineInputBorder()),
+            decoration: const InputDecoration(labelText: 'Tu teléfono', prefixText: '+593 '),
           ),
         ],
         const SizedBox(height: 16),
-        FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-          onPressed: _ocupado ? null : _siguienteCorreo,
-          child: boton,
-        ),
-        TextButton(
-          onPressed: _ocupado
-              ? null
-              : () => setState(() {
-                  _modoCorreo = _modoCorreo == 'correo' ? '' : 'correo';
-                  _error = null;
-                }),
-          child: const Text('Volver'),
-        ),
+        FilledButton(style: EstiloBoton.principal, onPressed: _ocupado ? null : _siguienteCorreo, child: boton),
       ],
     );
   }
@@ -332,7 +370,7 @@ class _LoginScreenState extends State<LoginScreen> {
         TextField(
           controller: _identificador,
           textInputAction: TextInputAction.next,
-          decoration: const InputDecoration(labelText: 'Tu nombre de usuario o correo', border: OutlineInputBorder()),
+          decoration: const InputDecoration(labelText: 'Tu nombre de usuario o correo'),
         ),
         const SizedBox(height: 12),
         TextField(
@@ -340,12 +378,12 @@ class _LoginScreenState extends State<LoginScreen> {
           obscureText: true,
           keyboardType: TextInputType.visiblePassword,
           autocorrect: false,
-          decoration: const InputDecoration(labelText: 'Contraseña o PIN', border: OutlineInputBorder()),
+          decoration: const InputDecoration(labelText: 'Contraseña o PIN'),
           onSubmitted: (_) => _entrarConPin(),
         ),
         const SizedBox(height: 16),
         FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          style: EstiloBoton.principal,
           onPressed: _ocupado ? null : _entrarConPin,
           child: _ocupado
               ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: context.pivot.sobreMarca))
@@ -356,7 +394,7 @@ class _LoginScreenState extends State<LoginScreen> {
         if (_correoActivo) ...[
           const SizedBox(height: 12),
           OutlinedButton(
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            style: EstiloBoton.secundario(context.pivot),
             onPressed: _ocupado
                 ? null
                 : () => setState(() {
@@ -367,7 +405,6 @@ class _LoginScreenState extends State<LoginScreen> {
             child: const Text('Entrar o crear cuenta con un código por correo', textAlign: TextAlign.center),
           ),
         ],
-        TextButton(onPressed: _ocupado ? null : () => setState(() => _modoPin = false), child: const Text('Volver')),
       ],
     );
   }

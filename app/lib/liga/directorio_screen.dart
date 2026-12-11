@@ -15,6 +15,7 @@ import '../core/hoja_vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
+import '../core/asistente.dart' show EstiloBoton;
 
 /// "Ligas en Pivot" (Victor, 2026-11-17): directorio para Pivots con la
 /// información básica de cada liga y lo que cada una decide mostrar
@@ -110,7 +111,7 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
               if (l['mia'] != true && ('${contacto['telefono'] ?? ''}'.isNotEmpty || '${contacto['correo'] ?? ''}'.isNotEmpty)) ...[
                 const SizedBox(height: 10),
                 FilledButton.icon(
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                  style: EstiloBoton.principal,
                   icon: const Icon(Symbols.group_add_rounded),
                   label: const Text('Pedir entrar'),
                   onPressed: () {
@@ -175,18 +176,27 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
                   const SizedBox(height: 12),
                   CampoBusqueda(controller: _buscar, hint: 'Buscar liga o ciudad', onChanged: (v) => setState(() => _q = v)),
                   const SizedBox(height: 8),
+                  // Cada liga en su tarjeta, como en Mis ligas (punto 27, 2026-12-11).
                   for (final x in l)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: CircleAvatar(
-                        backgroundColor: p.suave,
-                        backgroundImage: '${x['logo'] ?? ''}'.isNotEmpty ? NetworkImage('${x['logo']}') : null,
-                        child: '${x['logo'] ?? ''}'.isNotEmpty ? null : Icon(Symbols.shield_rounded, color: p.sobreSuave),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Material(
+                        color: p.tarjeta,
+                        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                        clipBehavior: Clip.antiAlias,
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                          leading: CircleAvatar(
+                            backgroundColor: p.suave,
+                            backgroundImage: '${x['logo'] ?? ''}'.isNotEmpty ? NetworkImage('${x['logo']}') : null,
+                            child: '${x['logo'] ?? ''}'.isNotEmpty ? null : Icon(Symbols.shield_rounded, color: p.sobreSuave),
+                          ),
+                          title: Text('${x['nombre']}${x['mia'] == true ? ' (tu liga)' : ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                          subtitle: Text(['Roller derby', x['ciudad'], x['pais']].where((v) => '${v ?? ''}'.isNotEmpty).join(' · ')),
+                          trailing: const Icon(Symbols.chevron_right_rounded),
+                          onTap: () => _ver(x),
+                        ),
                       ),
-                      title: Text('${x['nombre']}${x['mia'] == true ? ' (tu liga)' : ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: Text(['Roller derby', x['ciudad'], x['pais']].where((v) => '${v ?? ''}'.isNotEmpty).join(' · ')),
-                      trailing: const Icon(Symbols.chevron_right_rounded),
-                      onTap: () => _ver(x),
                     ),
                 ],
               ),

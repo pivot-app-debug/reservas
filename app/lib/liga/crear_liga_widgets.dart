@@ -40,7 +40,7 @@ class BarraEtapas extends StatelessWidget {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        ColoredBox(color: p.bordeSuave),
+                        ColoredBox(color: PivotExpresivo.secundaria(p)),
                         TweenAnimationBuilder<double>(
                           tween: Tween(end: i < actual ? 1 : (i == actual ? avance.clamp(0.08, 1) : 0)),
                           duration: duracionAsistente,
@@ -98,8 +98,8 @@ class OpcionGrande extends StatelessWidget {
         curve: curvaAsistente,
         decoration: BoxDecoration(
           color: elegida ? PivotExpresivo.activo(p) : p.tarjeta,
+          // Elegida en el tono activo, sin borde (mockup «Asistente», 2026-12-11).
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-          border: Border.all(color: elegida ? p.marca : p.tarjetaBorde, width: elegida ? 2 : 1),
         ),
         child: Material(
           type: MaterialType.transparency,
@@ -110,7 +110,7 @@ class OpcionGrande extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Row(
                 children: [
-                  Icon(icono, size: 26, color: habilitada ? (elegida ? p.sobreSuave : p.marcaTexto) : p.apagado),
+                  Icon(icono, size: 26, color: habilitada ? (elegida ? PivotExpresivo.sobreActivo(p) : p.marcaTexto) : p.apagado),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
@@ -118,11 +118,15 @@ class OpcionGrande extends StatelessWidget {
                       children: [
                         Text(
                           titulo,
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: habilitada ? (elegida ? p.sobreSuave : p.texto) : p.apagado),
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: habilitada ? (elegida ? PivotExpresivo.sobreActivo(p) : p.texto) : p.apagado,
+                          ),
                         ),
                         if (detalle != null) ...[
                           const SizedBox(height: 3),
-                          Text(detalle!, style: TextStyle(height: 1.35, color: elegida ? p.sobreSuave : p.textoSecundario)),
+                          Text(detalle!, style: TextStyle(height: 1.35, color: elegida ? PivotExpresivo.sobreActivo(p) : p.textoSecundario)),
                         ],
                       ],
                     ),
@@ -137,7 +141,7 @@ class OpcionGrande extends StatelessWidget {
                     child: Icon(
                       elegida ? Symbols.check_circle_rounded : Symbols.radio_button_unchecked_rounded,
                       key: ValueKey(elegida),
-                      color: elegida ? p.marca : p.borde,
+                      color: elegida ? p.marcaTexto : p.textoSecundario,
                     ),
                   ),
                 ],
@@ -245,7 +249,7 @@ class _TarjetaCaminoState extends State<TarjetaCamino> {
                   : Container(
                       margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                      decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                      decoration: BoxDecoration(color: PivotExpresivo.informativa(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

@@ -12,6 +12,8 @@ import '../core/movimiento.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
+import '../core/asistente.dart' show EstiloBoton;
+import '../core/esqueleto.dart';
 
 /// Mis ligas (varias ligas por cuenta, Victor 2026-12-04): tus ligas, la
 /// actual marcada; tocar otra entra a esa liga sin cerrar sesión. Cada liga
@@ -70,10 +72,15 @@ class _MisLigasScreenState extends State<MisLigasScreen> {
         child: AnimatedSwitcher(
           duration: Movimiento.medio,
           child: l == null
-              ? Center(
-                  key: const ValueKey('c'),
-                  child: _error == null ? const CircularProgressIndicator() : Text(_error!, textAlign: TextAlign.center),
-                )
+              ? (_error == null
+                    ? const Esqueleto(key: ValueKey('c'))
+                    : Center(
+                        key: const ValueKey('e'),
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(_error!, textAlign: TextAlign.center),
+                        ),
+                      ))
               : ListView(
                   key: const ValueKey('l'),
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -113,7 +120,7 @@ class _MisLigasScreenState extends State<MisLigasScreen> {
                     const SizedBox(height: 8),
                     if (l.length < 3)
                       OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                        style: EstiloBoton.secundario(p),
                         onPressed: () => SubAjustes.abrir(context, DirectorioLigasScreen(sesion: widget.sesion)),
                         icon: const Icon(Symbols.travel_explore_rounded),
                         label: const Text('Buscar otra liga en Pivot'),

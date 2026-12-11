@@ -89,6 +89,7 @@ Nunca un corte brusco: todo cambio visible se anima.
 - Debajo, el nombre del asistente chico y el título del paso grande (30, w800); `ayuda` para la explicación.
 - Los títulos son sustantivos («Pago mensual», «Configuración», «Fecha», «Resumen»), no preguntas.
 - Opciones como tarjetas: `OpcionAsistente` (la elegida en `PivotExpresivo.activo`, sin borde; `iconoFinal` cambia la flecha por otro ícono, por ejemplo «ya tiene plan»). Nada de `Border.all`, `Divider` entre filas ni grises (`p.fondo`, `p.borde`): lo secundario en `PivotExpresivo.secundaria`. Campos de texto con el estilo del tema, sin bordes propios.
+- Cabecera: `CabeceraAsistente` (la usan `Asistente` y Crear liga; una × en el primer paso). Botones con `EstiloBoton.principal` y `EstiloBoton.secundario(p)` (redondos de 56; el secundario en `PivotExpresivo.secundaria`, sin borde), también en las pantallas de entrada (inicio de sesión, crear cuenta, Mis ligas).
 - Un botón principal por paso, abajo, redondo de 56 («Siguiente»). Si el paso es opcional, debajo va «Saltar: lo hago después»: `Asistente(alSaltar: …)`.
 - Entre pasos se usa `Movimiento.pasoAsistente`.
 - Los textos explican sin flechas («Ajustes de la liga, en Pagos»).
