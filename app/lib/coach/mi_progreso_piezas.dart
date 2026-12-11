@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/onda_avance.dart';
 import '../core/fechas.dart';
 import '../core/movimiento.dart';
 import '../core/tema.dart';
@@ -9,7 +10,9 @@ import '../equipo/equipo_repo.dart';
 import '../sesion/sesion.dart';
 import 'niveles_coach.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../core/grupo_conectado.dart';
 
 /// Piezas de Mi progreso (Victor, 2026-12-05, mockup de la tanda 2): la curva
@@ -183,7 +186,9 @@ class PorQueAvanzas extends StatelessWidget {
       return;
     }
     var elegido = coaches.length == 1 ? coaches.first : null;
-    elegido ??= await abrirHoja<Integrante>(context, builder: (h) => SafeArea(
+    elegido ??= await abrirHoja<Integrante>(
+      context,
+      builder: (h) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -413,84 +418,106 @@ class EnLoQueTrabajas extends StatelessWidget {
     // ícono que palpita suave para que se sienta que está en curso.
     final (degradado, sobre) = PivotPaleta.seccion('entrenamientos', Theme.of(context).brightness);
     final faltan = [for (final (_, _, hs) in grupos) ...hs.where((h) => h['nivel'] != 'logrado')].length;
+    final total = [for (final (_, _, hs) in grupos) ...hs].length;
+    final avance = total == 0 ? 1.0 : (total - faltan) / total;
     // Una sola tarjeta, igual a la de los logros: arriba el resumen y, al
     // abrirla, cada grupo adentro (Victor, 2026-12-06).
+    // Estilo expresivo (mockup de Progreso, 2026-12-11): tarjeta destacada de
+    // rojo sutil a grafito, con el avance ondulado.
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Material(
-        color: p.tarjeta,
-        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(PivotRadios.grande),
         clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            InkWell(
-              onTap: grupos.isEmpty ? null : alAbrir,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    _Palpita(
-                      activo: grupos.isNotEmpty,
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip + 2)),
-                        child: Icon(grupos.isEmpty ? Symbols.military_tech_rounded : Symbols.trending_up_rounded, color: sobre),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            grupos.isEmpty ? 'Completaste todos los niveles' : 'Estás trabajando',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.marcaTexto),
+        child: Ink(
+          decoration: BoxDecoration(gradient: PivotExpresivo.tarjetaDestacada(p)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              InkWell(
+                onTap: grupos.isEmpty ? null : alAbrir,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
+                  child: Row(
+                    children: [
+                      if (grupos.isEmpty) ...[
+                        _Palpita(
+                          activo: grupos.isNotEmpty,
+                          child: Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip + 2)),
+                            child: Icon(Symbols.military_tech_rounded, color: sobre),
                           ),
-                          Text(
-                            grupos.isEmpty
-                                ? 'Sigue sumando habilidades'
-                                : grupos.length == 1
-                                ? grupos.first.$1
-                                : '${grupos.length} grupos en curso',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
-                          ),
-                          if (grupos.isNotEmpty)
-                            Text(
-                              faltan == 1 ? 'Te falta 1 habilidad' : 'Te faltan $faltan habilidades',
-                              style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                if (grupos.isNotEmpty) ...[
+                                  _Palpita(activo: true, child: Icon(Symbols.target_rounded, size: 18, color: PivotExpresivo.sobreActivo(p))),
+                                  const SizedBox(width: 6),
+                                ],
+                                Text(
+                                  grupos.isEmpty ? 'Completaste todos los niveles' : 'Estás trabajando',
+                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: PivotExpresivo.sobreActivo(p)),
+                                ),
+                              ],
                             ),
-                        ],
+                            const SizedBox(height: 4),
+                            Text(
+                              grupos.isEmpty
+                                  ? 'Sigue sumando habilidades'
+                                  : grupos.length == 1
+                                  ? grupos.first.$1
+                                  : '${grupos.length} grupos en curso',
+                              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: p.texto),
+                            ),
+                            if (grupos.isNotEmpty) ...[
+                              const SizedBox(height: 14),
+                              OndaAvance(valor: avance, color: p.marca, fondo: PivotExpresivo.secundaria(p)),
+                              const SizedBox(height: 8),
+                              Text(
+                                faltan == 1 ? 'Te falta 1 habilidad' : 'Te faltan $faltan habilidades',
+                                style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
-                    ),
-                    if (grupos.isNotEmpty)
-                      AnimatedRotation(
-                        turns: abierto ? 0.5 : 0,
-                        duration: Movimiento.medio,
-                        child: Icon(Symbols.expand_more_rounded, color: p.textoSecundario),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            Plegable(
-              abierto: abierto && grupos.isNotEmpty,
-              child: Padding(
-                // Aire arriba y abajo para que no se corten las letras (Victor, 2026-12-06).
-                padding: const EdgeInsets.fromLTRB(14, 6, 10, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final (i, (grupo, nivel, hs)) in grupos.indexed) ...[
-                      if (i > 0) Divider(height: 16, color: p.suave),
-                      GrupoFicha(titulo: grupo, subtitulo: grupos.length > 1 ? nivel : null, habs: hs, fila: fila, plano: true),
+                      if (grupos.isNotEmpty)
+                        AnimatedRotation(
+                          turns: abierto ? 0.5 : 0,
+                          duration: Movimiento.medio,
+                          child: Icon(Symbols.expand_more_rounded, color: p.textoSecundario),
+                        ),
                     ],
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ],
+              Plegable(
+                abierto: abierto && grupos.isNotEmpty,
+                child: Padding(
+                  // Aire arriba y abajo para que no se corten las letras (Victor, 2026-12-06).
+                  padding: const EdgeInsets.fromLTRB(14, 6, 10, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final (i, (grupo, nivel, hs)) in grupos.indexed) ...[
+                        if (i > 0) Divider(height: 16, color: p.suave),
+                        GrupoFicha(titulo: grupo, subtitulo: grupos.length > 1 ? nivel : null, habs: hs, fila: fila, plano: true),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -559,40 +586,37 @@ class TarjetaUltimo extends StatelessWidget {
     final p = context.pivot;
     return Material(
       color: p.tarjeta,
-      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+      borderRadius: BorderRadius.circular(PivotRadios.grande),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: alTocar,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+          padding: const EdgeInsets.fromLTRB(16, 16, 10, 16),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Builder(
                 builder: (context) {
                   final (degradado, sobre) = PivotPaleta.seccion('entrenamientos', Theme.of(context).brightness);
+                  // Forma suave en vez de un círculo (mockup: Último logro).
                   return Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip + 2)),
-                    child: Icon(icono, color: sobre),
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(gradient: degradado, borderRadius: PivotRadios.forma),
+                    child: Icon(icono, color: sobre, size: 28, fill: 1),
                   );
                 },
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (etiqueta != null)
-                      Text(
-                        etiqueta!,
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.marcaTexto),
-                      ),
+                    if (etiqueta != null) Text(etiqueta!, style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
                     if (titulo != null && titulo!.isNotEmpty)
                       Text(
                         titulo!,
-                        style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
                       ),
                     if (texto.isNotEmpty)
                       Text(
@@ -722,4 +746,3 @@ class _CursosDePersonaState extends State<CursosDePersona> {
     );
   }
 }
-

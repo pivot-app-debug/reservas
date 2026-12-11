@@ -610,17 +610,11 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       context,
       builder: (h) => SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          padding: const EdgeInsets.fromLTRB(6, 0, 6, 4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                child: Text(
-                  'Estás viendo',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: context.pivot.texto),
-                ),
-              ),
+              // Sin título (mockup «Hoja de abajo», 2026-12-11).
               for (final o in equipos) opcion(h, o),
               // Crear un equipo justo debajo del último, solo para Pivots
               // (Victor, 2026-12-09: antes era un botón flotante).
@@ -1178,32 +1172,32 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   /// un check si es la que se está viendo (Victor, 2026-12-09).
   Widget _opcionVista(_OpcionVista o, {required bool elegido, required int cantidad, required VoidCallback alTocar}) {
     final p = context.pivot;
+    // Mockup «Hoja de abajo»: sin marca de elegido, lo elegido es una pill
+    // en rojo sutil (2026-12-11).
+    final color = elegido ? PivotExpresivo.sobreActivo(p) : p.texto;
     return InkWell(
-      borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 2),
+      borderRadius: BorderRadius.circular(PivotRadios.chip),
       onTap: alTocar,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: elegido ? p.tarjeta.withValues(alpha: 0.7) : Colors.transparent,
-          borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 2),
-        ),
+      child: AnimatedContainer(
+        duration: Movimiento.corto,
+        height: 52,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(color: elegido ? PivotExpresivo.activo(p) : Colors.transparent, borderRadius: BorderRadius.circular(PivotRadios.chip)),
         child: Row(
           children: [
             _logoOIcono(p, o, 30),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 o.titulo,
-                style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave),
+                style: TextStyle(fontSize: 15, fontWeight: elegido ? FontWeight.w700 : FontWeight.w600, color: color),
               ),
             ),
             if (cantidad > 0)
               Text(
                 '$cantidad',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.sobreSuave.withValues(alpha: 0.72)),
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: color.withValues(alpha: 0.72)),
               ),
-            const SizedBox(width: 6),
-            if (elegido) Icon(Symbols.check_rounded, size: 20, color: p.marcaTexto) else const SizedBox(width: 20),
           ],
         ),
       ),

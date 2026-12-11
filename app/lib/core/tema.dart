@@ -219,7 +219,8 @@ class PivotPaleta extends ThemeExtension<PivotPaleta> {
     marca: Color(0xFFFF2020),
     marcaTexto: Color(0xFFFF6B5E),
     fondo: Color(0xFF0E0E0E),
-    tarjeta: Color(0xFF1B1514),
+    // Translúcida para que el brillo del fondo se note detrás (estilo expresivo).
+    tarjeta: Color(0xB02A1716),
     tarjetaBorde: Color(0xFF2E2E2E),
     suave: Color(0xFF3A1412),
     sobreSuave: Color(0xFFFFDAD5),
@@ -351,6 +352,13 @@ class PivotExpresivo {
     colors: _osc(p) ? const [Color(0xE62A1414), Color(0xE61A1414)] : const [Color(0xF2FFE9E6), Color(0xF2FFF6F4)],
   );
 
+  /// Hoja de abajo (solo para elegir): vidrio cálido translúcido.
+  static LinearGradient hoja(PivotPaleta p) => LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: _osc(p) ? const [Color(0xD9401C1A), Color(0xE61A1110)] : const [Color(0xEBFFE9E6), Color(0xF2FFF8F7)],
+  );
+
   /// Brillo del fondo: dos manchas difusas que se mueven despacio.
   static Color brilloFondo(PivotPaleta p) => _osc(p) ? const Color(0x24FF2020) : const Color(0x1AFF2020);
   static Color brilloFondo2(PivotPaleta p) => _osc(p) ? const Color(0x2B7A1A20) : const Color(0x14C8000F);
@@ -375,6 +383,14 @@ class PivotRadios {
   // Estilo expresivo (Victor, 2026-12-10): tarjetas más redondas y todo lo
   // que es pill (chips, etiquetas, cuadritos de ícono) totalmente redondo.
   static const tarjeta = 24.0;
+
+  /// Forma suave y asimétrica para íconos destacados (mockup: Último logro).
+  static const forma = BorderRadius.only(
+    topLeft: Radius.elliptical(17, 17),
+    topRight: Radius.elliptical(39, 17),
+    bottomLeft: Radius.elliptical(17, 39),
+    bottomRight: Radius.elliptical(39, 39),
+  );
   static const chip = 999.0;
   static const boton = 20.0;
   static const grande = 28.0;

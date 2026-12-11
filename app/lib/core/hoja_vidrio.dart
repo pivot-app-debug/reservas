@@ -34,28 +34,49 @@ class HojaVidrio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
-    return ClipRRect(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(PivotRadios.grande)),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: PivotVidrio.desenfoque, sigmaY: PivotVidrio.desenfoque, tileMode: TileMode.mirror),
-        child: Container(
-          color: p.fondo.withValues(alpha: 0.9),
-          constraints: alto == null ? null : BoxConstraints(maxHeight: alto!),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 8, bottom: 4),
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(color: p.textoSecundario.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(2)),
+    final abajo = MediaQuery.paddingOf(context).bottom;
+    // Estilo expresivo (mockup «Hoja de abajo», 2026-12-11): hoja flotante,
+    // redonda, de vidrio cálido; las filas elegidas se ven como pill en rojo
+    // sutil (ListTile con selected).
+    return Padding(
+      padding: EdgeInsets.fromLTRB(8, 0, 8, 8 + abajo),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(PivotRadios.grande),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: PivotVidrio.desenfoque, sigmaY: PivotVidrio.desenfoque, tileMode: TileMode.mirror),
+          child: Container(
+            decoration: BoxDecoration(gradient: PivotExpresivo.hoja(p)),
+            constraints: alto == null ? null : BoxConstraints(maxHeight: alto!),
+            child: MediaQuery.removePadding(
+              context: context,
+              removeBottom: true,
+              // Material propio: si no, el color de las filas elegidas queda
+              // debajo del vidrio y no se ve.
+              child: Material(
+                type: MaterialType.transparency,
+                child: ListTileTheme(
+                  shape: const StadiumBorder(),
+                  selectedTileColor: PivotExpresivo.activo(p),
+                  selectedColor: PivotExpresivo.sobreActivo(p),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10, bottom: 6),
+                        child: Container(
+                          width: 36,
+                          height: 4,
+                          decoration: BoxDecoration(color: p.textoSecundario.withValues(alpha: 0.4), borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                        ),
+                      ),
+                      Flexible(
+                        child: Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 8), child: child),
+                      ),
+                    ],
                   ),
                 ),
-                Flexible(child: child),
-              ],
+              ),
             ),
           ),
         ),

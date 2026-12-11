@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 
 import 'tema.dart';
 import 'movimiento.dart';
-import 'vidrio.dart';
+import 'flotante.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Marco único para todos los asistentes por pasos de la app (crear evento,
@@ -61,31 +62,40 @@ class Asistente extends StatelessWidget {
         if (!hecho) alAtras();
       },
       child: Scaffold(
+        // Estilo expresivo (mockup «Asistente», 2026-12-11): atrás redondo y
+        // flotante, y los pasos en un pill de vidrio a su lado.
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
           scrolledUnderElevation: 0,
-          flexibleSpace: const Vidrio(child: SizedBox.expand()),
-          leading: IconButton(
-            tooltip: indice == 0 ? 'Cerrar' : 'Atrás',
-            icon: AnimatedSwitcher(
-              duration: Movimiento.corto,
-              child: Icon(indice == 0 ? Symbols.close_rounded : Symbols.arrow_back_rounded, key: ValueKey(indice == 0)),
-            ),
-            onPressed: indice == 0 ? () => Navigator.of(context).maybePop() : alAtras,
-          ),
-          title: Text(
-            titulo,
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: p.textoSecundario),
-          ),
-          actions: acciones,
-          // Mismo encabezado en todos los asistentes (DISENO.md, 2026-12-05).
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(34),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
-              child: EncabezadoPasos(indice: indice, total: total, nombre: tituloPaso),
-            ),
+          automaticallyImplyLeading: false,
+          toolbarHeight: 68,
+          titleSpacing: 16,
+          flexibleSpace: const VeloArriba(child: SizedBox.expand()),
+          title: Row(
+            children: [
+              PillFlotante(
+                alto: 52,
+                circulo: true,
+                child: IconoFlotante(
+                  tooltip: indice == 0 ? 'Cerrar' : 'Atrás',
+                  icono: AnimatedSwitcher(
+                    duration: Movimiento.corto,
+                    child: Icon(indice == 0 ? Symbols.close_rounded : Symbols.arrow_back_rounded, key: ValueKey(indice == 0)),
+                  ),
+                  alTocar: indice == 0 ? () => Navigator.of(context).maybePop() : alAtras,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: PillFlotante(
+                  alto: 52,
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  child: EncabezadoPasos(indice: indice, total: total, nombre: tituloPaso),
+                ),
+              ),
+              for (final a in acciones) ...[const SizedBox(width: 8), PillFlotante(alto: 52, circulo: true, child: a)],
+            ],
           ),
         ),
         body: PageTransitionSwitcher(
@@ -102,7 +112,13 @@ class Asistente extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(tituloPaso, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+                      // El nombre del asistente, chico, arriba del paso.
+                      Text(
+                        titulo,
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.textoSecundario),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(tituloPaso, style: t.headlineMedium?.copyWith(fontSize: 30, height: 1.1, fontWeight: FontWeight.w800)),
                       if (ayuda != null) ...[const SizedBox(height: 6), Text(ayuda!, style: TextStyle(fontSize: 14, height: 1.4, color: p.textoSecundario))],
                     ],
                   ),
@@ -121,7 +137,7 @@ class Asistente extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                     child: FilledButton(
-                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
                       onPressed: ocupado ? null : alContinuar,
                       child: AnimatedSwitcher(
                         duration: Movimiento.corto,
@@ -173,11 +189,8 @@ class OpcionAsistente extends StatelessWidget {
         opacity: habilitada ? 1 : 0.45,
         child: AnimatedContainer(
           duration: Movimiento.corto,
-          decoration: BoxDecoration(
-            color: activa ? p.suave : p.tarjeta,
-            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-            border: Border.all(color: activa ? p.marca : p.tarjeta, width: 1.5),
-          ),
+          // Elegida en rojo sutil, sin borde (mockup «Asistente», 2026-12-11).
+          decoration: BoxDecoration(color: activa ? PivotExpresivo.activo(p) : p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
           child: Material(
             type: MaterialType.transparency,
             child: InkWell(
@@ -229,28 +242,41 @@ class EncabezadoPasos extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pivot;
     final n = (indice + 1).clamp(1, total < 1 ? 1 : total);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Text(
-              'Paso $n de $total',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.textoSecundario),
+    final texto = Text(
+      'Paso $n de $total',
+      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.texto),
+    );
+    // Un segmento por paso (mockup «Asistente»); con muchos pasos, una barra.
+    final Widget barra = total > 12 || total < 1
+        ? ClipRRect(
+            borderRadius: BorderRadius.circular(PivotRadios.chip),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: total < 1 ? 1 : n / total),
+              duration: Movimiento.largo,
+              curve: Movimiento.curva,
+              builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 6, color: p.marca, backgroundColor: PivotExpresivo.secundaria(p)),
             ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(PivotRadios.chip),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(end: total < 1 ? 1 : n / total),
-            duration: Movimiento.largo,
-            curve: Movimiento.curva,
-            builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 5, color: p.marca, backgroundColor: p.apagadoFondo),
-          ),
-        ),
+          )
+        : Row(
+            children: [
+              for (var i = 0; i < total; i++) ...[
+                if (i > 0) const SizedBox(width: 4),
+                Expanded(
+                  child: AnimatedContainer(
+                    duration: Movimiento.medio,
+                    curve: Movimiento.curva,
+                    height: 6,
+                    decoration: BoxDecoration(color: i < n ? p.marca : PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                  ),
+                ),
+              ],
+            ],
+          );
+    return Row(
+      children: [
+        texto,
+        const SizedBox(width: 12),
+        Expanded(child: barra),
       ],
     );
   }

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../ajustes/campos.dart' show elegirPais;
 import '../ajustes/componentes.dart' show abrirFormulario;
+import '../core/flotante.dart';
 import '../core/api.dart' show ApiException;
 import '../core/banner_ayuda.dart';
 import '../core/fondo_dinamico.dart';
@@ -778,30 +779,42 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
           child: SafeArea(
             child: Column(
               children: [
+                // Mockup «Asistente» (2026-12-11): atrás redondo flotante y los
+                // pasos en un pill de vidrio; «Crea tu liga» va chico debajo.
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 4, 8, 0),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: Row(
                     children: [
-                      IconButton(tooltip: 'Atrás', icon: const Icon(Symbols.arrow_back_rounded), onPressed: _ocupado ? null : _atras),
+                      PillFlotante(
+                        alto: 52,
+                        circulo: true,
+                        child: IconoFlotante(tooltip: 'Atrás', icono: const Icon(Symbols.arrow_back_rounded), alTocar: _ocupado ? null : _atras),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: PillFlotante(alto: 52, padding: const EdgeInsets.symmetric(horizontal: 18), child: _progreso(p)),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 8, 0),
+                  child: Row(
+                    children: [
                       Expanded(
                         child: Text(
                           'Crea tu liga',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: p.texto),
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.textoSecundario),
                         ),
                       ),
                       AnimatedSwitcher(
                         duration: duracionAsistente,
                         child: avanzadoActual
                             ? TextButton(key: const ValueKey('terminar'), onPressed: () => _ir(_Paso.resumen), child: const Text('Terminar ahora'))
-                            : const SizedBox.shrink(),
+                            : const SizedBox(height: 40),
                       ),
                     ],
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
-                  // «Paso N de M» con barra, en vez de las 4 etapas (Victor, 2026-12-05).
-                  child: _progreso(p),
                 ),
                 Expanded(
                   // Eje compartido de Material (Victor, 2026-12-05): primero sale
@@ -813,7 +826,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
                     child: KeyedSubtree(
                       key: ValueKey(_paso),
                       child: ListView(
-                        padding: EdgeInsets.fromLTRB(20, 18, 20, 24 + MediaQuery.paddingOf(context).bottom),
+                        padding: EdgeInsets.fromLTRB(20, 2, 20, 24 + MediaQuery.paddingOf(context).bottom),
                         children: [
                           ..._contenido(context),
                           AnimatedSize(
@@ -865,7 +878,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         children: [
           Text(
             t,
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.15, color: p.texto),
+            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, height: 1.1, color: p.texto),
           ),
           if (sub != null) ...[const SizedBox(height: 6), Text(sub, style: TextStyle(fontSize: 15, height: 1.4, color: p.textoSecundario))],
         ],

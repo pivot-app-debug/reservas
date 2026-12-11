@@ -2070,15 +2070,8 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                   // Estadísticas arriba del Resumen (Victor, 2026-12-09): la
                   // vista corta de la persona y, según el rol, la de la liga.
                   // Solo dentro de Entrenamiento; en la subsección suelta no.
-                  if (widget.embebida && widget.username == null) EstadisticasBloque(sesion: s),
-                  // Curva de los últimos meses y por qué avanzas lento, en lugar de
-                  // la barra y las asistencias (Victor, 2026-12-05).
-                  if (habs.isNotEmpty) CurvaProgreso(habs: habs),
-                  if (widget.username == null) PorQueAvanzas(d: d, habs: habs, sesion: s),
-                  // Por rol (Victor, 2026-12-10): solo si hay algún rol con
-                  // habilidades logradas, en tarjeta como «Tu feedback».
-                  _PorRol(habs: habs, abierto: _abiertoProgreso == 'rol', alAbrir: () => _alternar('rol')),
-                  // Todos los grupos en curso en una sola tarjeta (Victor, 2026-12-06).
+                  // Todos los grupos en curso en una sola tarjeta (Victor,
+                  // 2026-12-06), arriba de todo como en el mockup (2026-12-11).
                   EnLoQueTrabajas(
                     habs: habs,
                     completos: logros,
@@ -2094,6 +2087,14 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                         style: TextStyle(fontSize: 13, color: p.textoSecundario),
                       ),
                     ),
+                  if (widget.embebida && widget.username == null) ...[const SizedBox(height: 12), EstadisticasBloque(sesion: s)],
+                  // Curva de los últimos meses y por qué avanzas lento, en lugar de
+                  // la barra y las asistencias (Victor, 2026-12-05).
+                  if (habs.isNotEmpty) CurvaProgreso(habs: habs),
+                  if (widget.username == null) PorQueAvanzas(d: d, habs: habs, sesion: s),
+                  // Por rol (Victor, 2026-12-10): solo si hay algún rol con
+                  // habilidades logradas, en tarjeta como «Tu feedback».
+                  _PorRol(habs: habs, abierto: _abiertoProgreso == 'rol', alAbrir: () => _alternar('rol')),
                   // Por niveles de la liga (Victor, 2026-11-27): un nivel completo es
                   // un logro y sus habilidades se pliegan; también cada grupo completo.
                   // Título de la sección de logros, antes del último

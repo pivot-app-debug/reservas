@@ -8,7 +8,9 @@ import '../equipo/equipo_repo.dart';
 import '../equipo/estadisticas.dart';
 import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import '../sesion/sesion.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../core/grupo_conectado.dart';
 
 /// ¿Quien mira puede ver el modo «La liga»? (Victor, 2026-12-09).
@@ -29,7 +31,11 @@ bool verLaLiga(Sesion s) => s.esAdmin || s.esCoach || s.datos['personalLiga'] ==
 /// juega» que usa el servidor). Un jugador sin rol no ve a nadie.
 List<Integrante> personasDeLaLiga(Sesion s, List<Integrante> todas) {
   if (s.esAdmin || s.datos['personalLiga'] == true) return todas;
-  if (s.esCoach) return [for (final p in todas) if (!p.personalLiga) p];
+  if (s.esCoach)
+    return [
+      for (final p in todas)
+        if (!p.personalLiga) p,
+    ];
   return const [];
 }
 
@@ -91,55 +97,53 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
       children: [
         // Sin título (Victor, 2026-12-09): el bloque se explica solo con el
         // selector Yo / La liga.
-        Material(
-          color: pal.tarjeta,
-          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-          clipBehavior: Clip.antiAlias,
-          // Sin fundido no hay corte entre «Yo» y «La liga» (Victor, 2026-12-09).
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (verSelector) ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: GrupoConectado<bool>(
-                          showSelectedIcon: false,
-                          style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                          segments: const [
-                            ButtonSegment(value: false, label: Text('Yo')),
-                            ButtonSegment(value: true, label: Text('La liga')),
-                          ],
-                          selected: {_laLiga},
-                          onSelectionChanged: (v) => setState(() => _laLiga = v.first),
-                        ),
-                      ),
+        // Estilo expresivo (mockup de Progreso, 2026-12-11): Yo / La liga
+        // arriba y suelto; en Yo, cada número en su propia tarjeta.
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (verSelector) ...[
+              Row(
+                children: [
+                  GrupoConectado<bool>(
+                    showSelectedIcon: false,
+                    style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                    segments: const [
+                      ButtonSegment(value: false, label: Text('Yo')),
+                      ButtonSegment(value: true, label: Text('La liga')),
                     ],
+                    selected: {_laLiga},
+                    onSelectionChanged: (v) => setState(() => _laLiga = v.first),
                   ),
-                  const SizedBox(height: 10),
                 ],
-                // La altura cambia entre modos: se anima junto con el fundido.
-                AnimatedSize(
-                  duration: Movimiento.medio,
-                  curve: Movimiento.curva,
-                  alignment: Alignment.topCenter,
-                  child: AnimatedSwitcher(
-                    duration: Movimiento.medio,
-                    switchInCurve: Movimiento.curva,
-                    switchOutCurve: Movimiento.curvaSalida,
-                    layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
-                    transitionBuilder: Movimiento.fundido,
-                    child: KeyedSubtree(
-                      key: ValueKey(_laLiga && verSelector),
-                      child: _laLiga && verSelector ? _contenidoLiga(context, todas ?? const []) : _contenidoYo(context, yo),
-                    ),
-                  ),
+              ),
+              const SizedBox(height: 10),
+            ],
+            // La altura cambia entre modos: se anima junto con el fundido.
+            AnimatedSize(
+              duration: Movimiento.medio,
+              curve: Movimiento.curva,
+              alignment: Alignment.topCenter,
+              child: AnimatedSwitcher(
+                duration: Movimiento.medio,
+                switchInCurve: Movimiento.curva,
+                switchOutCurve: Movimiento.curvaSalida,
+                layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
+                transitionBuilder: Movimiento.fundido,
+                child: KeyedSubtree(
+                  key: ValueKey(_laLiga && verSelector),
+                  child: _laLiga && verSelector
+                      ? Material(
+                          color: pal.tarjeta,
+                          borderRadius: BorderRadius.circular(PivotRadios.grande),
+                          clipBehavior: Clip.antiAlias,
+                          child: Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 12), child: _contenidoLiga(context, todas ?? const [])),
+                        )
+                      : _contenidoYo(context, yo),
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ],
     );
@@ -157,9 +161,11 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
       children: [
         Row(
           children: [
-            _Dato(valor: pct == null ? '—' : '$pct%', etiqueta: 'Asistencia este mes'),
+            _Dato(valor: pct == null ? '—' : '$pct %', etiqueta: 'Asistencia este mes'),
             if (yo?.personalLiga != true) ...[
+              const SizedBox(width: 8),
               _Dato(valor: numero(yo?.puntos ?? 0), etiqueta: 'Puntos este mes'),
+              const SizedBox(width: 8),
               _Dato(valor: '$racha', etiqueta: racha == 1 ? 'Mes de racha' : 'Meses de racha'),
             ],
           ],
@@ -167,10 +173,7 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
         if (yo == null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              'Todavía no se cargaron tus datos de este mes.',
-              style: TextStyle(fontSize: 12.5, color: pal.textoSecundario),
-            ),
+            child: Text('Todavía no se cargaron tus datos de este mes.', style: TextStyle(fontSize: 12.5, color: pal.textoSecundario)),
           ),
         const SizedBox(height: 4),
         Align(
@@ -181,7 +184,10 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Ver mis estadísticas completas', style: TextStyle(fontWeight: FontWeight.w700, color: pal.marcaTexto)),
+                Text(
+                  'Ver mis estadísticas completas',
+                  style: TextStyle(fontWeight: FontWeight.w700, color: pal.marcaTexto),
+                ),
                 Icon(Symbols.chevron_right_rounded, size: 20, color: pal.marcaTexto),
               ],
             ),
@@ -257,9 +263,7 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
   Widget _filaPersona(Integrante p) {
     final pal = context.pivot;
     final pct = p.asistenciaPct;
-    final sub = p.personalLiga
-        ? p.etiquetaPersonal
-        : (p.funcionesTecnicas.isNotEmpty ? 'Equipo técnico · ${p.categoria}' : p.categoria);
+    final sub = p.personalLiga ? p.etiquetaPersonal : (p.funcionesTecnicas.isNotEmpty ? 'Equipo técnico · ${p.categoria}' : p.categoria);
     return InkWell(
       onTap: () => EstadisticasScreen.abrir(context, _repo, p),
       child: Padding(
@@ -295,8 +299,7 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
                   pct == null ? '—' : '$pct%',
                   style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: pal.texto),
                 ),
-                if (!p.personalLiga)
-                  Text('${numero(p.puntos)} pts', style: TextStyle(fontSize: 11.5, color: pal.textoSecundario)),
+                if (!p.personalLiga) Text('${numero(p.puntos)} pts', style: TextStyle(fontSize: 11.5, color: pal.textoSecundario)),
               ],
             ),
             const SizedBox(width: 2),
@@ -310,11 +313,7 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
   Widget _cargando() => Padding(
     padding: const EdgeInsets.symmetric(vertical: 16),
     child: Center(
-      child: SizedBox(
-        width: 20,
-        height: 20,
-        child: CircularProgressIndicator(strokeWidth: 2, color: context.pivot.marcaTexto),
-      ),
+      child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: context.pivot.marcaTexto)),
     ),
   );
 
@@ -325,10 +324,7 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
       EstadisticasScreen.abrir(context, _repo, p);
       return;
     }
-    SubAjustes.abrir<void>(
-      context,
-      EstadisticasScreen(repo: _repo, username: _s.nombre ?? '', nombre: _s.nombreMostrar),
-    );
+    SubAjustes.abrir<void>(context, EstadisticasScreen(repo: _repo, username: _s.nombre ?? '', nombre: _s.nombreMostrar));
   }
 }
 
@@ -342,16 +338,20 @@ class _Dato extends StatelessWidget {
   Widget build(BuildContext context) {
     final pal = context.pivot;
     return Expanded(
-      child: Column(
-        children: [
-          Text(valor, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: pal.texto)),
-          const SizedBox(height: 2),
-          Text(
-            etiqueta,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11.5, height: 1.2, color: pal.textoSecundario),
-          ),
-        ],
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+        decoration: BoxDecoration(color: pal.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 2)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              valor,
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: pal.texto),
+            ),
+            const SizedBox(height: 2),
+            Text(etiqueta, style: TextStyle(fontSize: 11.5, height: 1.2, color: pal.textoSecundario)),
+          ],
+        ),
       ),
     );
   }

@@ -7,6 +7,13 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Estilo expresivo, tanda 2b: Progreso, hojas y asistentes (2026-12-11)
+
+- Progreso, Resumen (`coach_screen`, `mi_progreso_piezas.dart`): `EnLoQueTrabajas` va primero y es la tarjeta destacada (`PivotExpresivo.tarjetaDestacada`, radio `grande`) con «Estás trabajando», el grupo grande y `OndaAvance` (nuevo, `core/onda_avance.dart`: onda en la parte hecha, línea en lo que falta). `EstadisticasBloque`: Yo / La liga suelto arriba; en Yo, cada número en su propia tarjeta; La liga sigue en una tarjeta. `TarjetaUltimo`: radio `grande`, ícono de 56 en una forma suave (`PivotRadios.forma`).
+- Hojas de abajo (`core/hoja_vidrio.dart`): flotantes (8 de margen), redondas, con `PivotExpresivo.hoja` y un `Material` propio; un `ListTile(selected: true)` adentro se ve como pill en rojo sutil. Estás viendo en Liga: sin título ni check, la vista elegida en pill.
+- Asistentes (`core/asistente.dart`): atrás redondo en `PillFlotante` y `EncabezadoPasos` en un pill al lado (un segmento por paso; con más de 12, una barra). El nombre del asistente va chico arriba del título del paso (30, w800). Botón de 56 redondo. `OpcionAsistente` elegida en `PivotExpresivo.activo`, sin borde. Crear liga usa la misma cabecera.
+- `tema.dart`: `tarjeta` oscura translúcida (`0xB02A1716`) para que el brillo del fondo se note detrás de todas las tarjetas.
+
 ## Arreglos del QA de DeepSeek, bloques 1, 9 y 10 (2026-12-11)
 
 - Cola sin conexión (`core/cola_offline.dart`): lo que el servidor rechaza queda en `rechazos` (guardado) y `AvisoSinConexion` lo muestra con «Entendido» (QA-019). Cada acción guarda el token de quien la hizo: si entró otra cuenta se descarta (QA-020). `ApiException.deRed` marca 5xx y respuestas que no son JSON como falta de red, así se reintentan (QA-021). `pendientesCon(prefijo)` deja ver la asistencia tomada sin señal al recargar (`EventosRepo._aplicarCola`, claves `real|evento|persona`, QA-022).
