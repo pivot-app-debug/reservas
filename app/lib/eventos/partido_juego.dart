@@ -17,6 +17,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
+import '../core/vidrio.dart';
 
 /// Partidos, parte 2: coaching (Victor, 2026-11-28; solo roller derby). Para
 /// el equipo técnico y el Bench, varias personas a la vez: Antes (estrategia y
@@ -264,6 +265,8 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
   Widget build(BuildContext context) {
     final j = _j;
     return Scaffold(
+      // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         title: Text(j == null ? 'Partido' : 'Contra ${j.rival}', style: const TextStyle(fontWeight: FontWeight.w800)),
         bottom: TabBar(
@@ -277,19 +280,26 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
           ],
         ),
       ),
-      body: j == null
-          ? Center(child: _error == null ? const CircularProgressIndicator() : Text(_error!))
-          : TabBarView(controller: _tabs, children: [_antes(j), _enVivo(j), _numeros(j), _despues(j)]),
+      body: Builder(
+        // El alto de la barra incluye las pestañas (Victor, 2026-12-11).
+        builder: (c) => j == null
+            ? Center(child: _error == null ? const CircularProgressIndicator() : Text(_error!))
+            : TabBarView(controller: _tabs, children: [_antes(c, j), _enVivo(c, j), _numeros(c, j), _despues(c, j)]),
+      ),
     );
   }
 
+  /// Aire de arriba de cada pestaña: la barra con sus pestañas ya ocupa ese
+  /// alto (Victor, 2026-12-11).
+  EdgeInsets _relleno(BuildContext c, {double abajo = 96}) => EdgeInsets.fromLTRB(16, 12 + altoBarra(c), 16, abajo + MediaQuery.paddingOf(c).bottom);
+
   // ─── Antes ───────────────────────────────────────────────────────────────
 
-  Widget _antes(JuegoPartido j) {
+  Widget _antes(BuildContext c, JuegoPartido j) {
     final p = context.pivot;
     final ant = _anterior;
     return ListView(
-      padding: EdgeInsets.fromLTRB(16, 12, 16, 40 + MediaQuery.paddingOf(context).bottom),
+      padding: _relleno(c),
       children: [
         const BannerAyuda(
           clave: 'ayuda.modoPartido',
@@ -487,13 +497,13 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
 
   // ─── En vivo ─────────────────────────────────────────────────────────────
 
-  Widget _enVivo(JuegoPartido j) {
+  Widget _enVivo(BuildContext c, JuegoPartido j) {
     final p = context.pivot;
     final jam = j.jam(_periodo, _jam) ?? JamPartido(_periodo, _jam);
     final ultimoDelPeriodo = j.jams.where((x) => x.periodo == _periodo).fold(0, (a, x) => x.jam > a ? x.jam : a);
     final faltasJam = j.faltas.where((f) => f.periodo == _periodo && f.jam == _jam).toList();
     return ListView(
-      padding: EdgeInsets.fromLTRB(16, 12, 16, 40 + MediaQuery.paddingOf(context).bottom),
+      padding: _relleno(c),
       children: [
         // Marcador.
         Container(
@@ -830,7 +840,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
 
   // ─── Números ─────────────────────────────────────────────────────────────
 
-  Widget _numeros(JuegoPartido j) {
+  Widget _numeros(BuildContext c, JuegoPartido j) {
     final p = context.pivot;
     final paredes = j.paredes;
     final filas = [
@@ -844,7 +854,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
     ]..sort((a, b) => b.$2.compareTo(a.$2));
     final jugados = j.jams.length;
     return ListView(
-      padding: EdgeInsets.fromLTRB(16, 12, 16, 40 + MediaQuery.paddingOf(context).bottom),
+      padding: _relleno(c),
       children: [
         Text(
           '$jugados ${jugados == 1 ? 'jam' : 'jams'} · ${j.puntos} a ${j.puntosRival} · '
@@ -905,10 +915,10 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
 
   // ─── Después ─────────────────────────────────────────────────────────────
 
-  Widget _despues(JuegoPartido j) {
+  Widget _despues(BuildContext c, JuegoPartido j) {
     final p = context.pivot;
     return ListView(
-      padding: EdgeInsets.fromLTRB(16, 12, 16, 100 + MediaQuery.paddingOf(context).bottom),
+      padding: _relleno(c, abajo: 100),
       children: [
         Text('QUÉ FUNCIONÓ', style: _titulo(p)),
         const SizedBox(height: 6),

@@ -16,6 +16,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/vidrio.dart';
 
 /// Equipo técnico en Entreno (Victor, 2026-11-27): antes era un botón de la
 /// barra. Un carrusel con cada persona del equipo técnico y los equipos que
@@ -281,9 +282,11 @@ class _PersonaTecnicaScreenState extends State<_PersonaTecnicaScreen> {
       subtitle: Text(sub, style: TextStyle(color: p.textoSecundario)),
     );
     return Scaffold(
+      // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(title: const Text('Equipo técnico')),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
         children: [
           Center(
             child: AvatarPersona(nombre: '${c['nombre']}', foto: '${c['foto'] ?? ''}', tamano: 88),
@@ -348,9 +351,11 @@ class EquipoTecnicoScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+    extendBodyBehindAppBar: true,
     appBar: BarraPivot(title: const Text('Equipo técnico')),
     body: ListView(
-      padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
       children: [EquipoTecnicoSeccion(sesion: sesion, abrirUsuario: abrirUsuario)],
     ),
   );

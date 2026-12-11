@@ -28,6 +28,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/grupo_conectado.dart';
 import '../core/espacio_barra.dart';
 import '../core/dialogo.dart';
+import '../core/vidrio.dart';
 
 /// Asistente para crear una liga (Victor, 2026-11-17; rehecho 2026-12-03):
 /// cuenta (Google o correo con código), lo básico, Rápido o Paso a paso,
@@ -773,13 +774,15 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         // Misma cabecera que todos los asistentes (mockup «Asistente»,
         // 2026-12-11): atrás redondo flotante y los pasos en un pill de vidrio.
         // El fondo con brillo lo pone `FondoPivot` (desde la ruta).
+        // El paso pasa por detrás de la cabecera (Victor, 2026-12-11).
+        extendBodyBehindAppBar: true,
         appBar: CabeceraAsistente(indice: i, total: l.length, alAtras: _atras, ocupado: _ocupado, nombre: _nombrePaso(_paso)),
         body: SafeArea(
           top: false,
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 8, 0),
+                padding: EdgeInsets.fromLTRB(20, 8 + altoBarra(context), 8, 0),
                 child: Row(
                   children: [
                     Expanded(

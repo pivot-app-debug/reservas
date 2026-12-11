@@ -10,6 +10,7 @@ import '../core/movimiento.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
+import '../core/vidrio.dart';
 
 const _meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
@@ -60,6 +61,8 @@ class _TransparenciaScreenState extends State<TransparenciaScreen> {
     final p = context.pivot;
     final r = _r;
     return Scaffold(
+      // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(title: const Text('Cuentas de la liga')),
       body: AnimatedSwitcher(
         duration: Movimiento.medio,
@@ -80,7 +83,10 @@ class _TransparenciaScreenState extends State<TransparenciaScreen> {
             : RefreshIndicator(
                 key: const ValueKey('l'),
                 onRefresh: _cargar,
-                child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: _contenido(p, r)),
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+                  children: _contenido(p, r),
+                ),
               ),
       ),
     );

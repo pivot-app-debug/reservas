@@ -202,7 +202,7 @@ class _CobrosProgramadosScreenState extends State<CobrosProgramadosScreen> {
       body: l == null
           ? const Esqueleto(forma: FormaEsqueleto.lista)
           : ListView(
-              padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
               children: [
                 const BannerAyuda(
                   clave: 'cobros_banco',

@@ -47,13 +47,29 @@ void main() {
     expect(find.byIcon(Symbols.more_vert_rounded), findsNothing);
     expect(find.byIcon(Symbols.checklist_rounded), findsNothing);
     expect(find.byIcon(Symbols.tune_rounded), findsOneWidget);
-    // Atrás con el buscador abierto lo cierra (no sale de la app).
+    // Una sola × en el buscador: con texto borra y, vacía, cierra
+    // (Victor, 2026-12-11).
     await t.tap(find.byIcon(Symbols.search_rounded));
     await t.pumpAndSettle();
-    expect(find.byIcon(Symbols.arrow_back_rounded), findsOneWidget);
+    expect(find.byIcon(Symbols.arrow_back_rounded), findsNothing);
+    expect(find.byIcon(Symbols.close_rounded), findsOneWidget);
+    await t.enterText(find.byType(TextField), 'entreno');
+    await t.pump();
+    await t.tap(find.byIcon(Symbols.close_rounded));
+    await t.pump();
+    expect(t.widget<TextField>(find.byType(TextField)).controller?.text, isEmpty);
+    expect(find.byIcon(Symbols.close_rounded), findsOneWidget);
+    // Atrás con el buscador abierto lo cierra (no sale de la app).
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
-    expect(find.byIcon(Symbols.arrow_back_rounded), findsNothing);
+    expect(find.byIcon(Symbols.close_rounded), findsNothing);
+    expect(find.byType(TimelineScreen), findsOneWidget);
+    // Vacía, la × también cierra la búsqueda.
+    await t.tap(find.byIcon(Symbols.search_rounded));
+    await t.pumpAndSettle();
+    await t.tap(find.byIcon(Symbols.close_rounded));
+    await t.pumpAndSettle();
+    expect(find.byIcon(Symbols.close_rounded), findsNothing);
     expect(find.byType(TimelineScreen), findsOneWidget);
     senal.disparar();
     await t.pumpAndSettle();

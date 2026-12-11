@@ -680,7 +680,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
               child: vacia
                   ? ListView(
                       key: const ValueKey('vacia'),
-                      padding: EdgeInsets.fromLTRB(16, 0 + altoBarra(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
+                      padding: EdgeInsets.fromLTRB(16, 0 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
                       children: [
                         ...arriba,
                         // En Novedades, sin notificaciones no se muestra nada de más (Victor, 2026-11-20).
@@ -702,7 +702,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
                     )
                   : ListView(
                       key: const ValueKey('lista'),
-                      padding: EdgeInsets.fromLTRB(16, 4 + altoBarra(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
+                      padding: EdgeInsets.fromLTRB(16, 4 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
                       children: [...arriba, if (widget.encabezado != null) widget.encabezado!, ...hijos],
                     ),
             ),

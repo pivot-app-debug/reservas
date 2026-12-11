@@ -23,6 +23,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/vidrio.dart';
 
 /// Marcador oficial (parte 5, Victor 2026-11-28; solo roller derby): pantalla
 /// grande, mesa de control (relojes, tiempos muertos, puntos, lead), faltas y
@@ -62,6 +63,7 @@ class _MarcadorScreenState extends State<MarcadorScreen> {
     return ListenableBuilder(
       listenable: _s,
       builder: (context, _) => Scaffold(
+        extendBodyBehindAppBar: true,
         appBar: BarraPivot(
           title: Text(_s.partido['nombre']?.toString() ?? 'Marcador', style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
@@ -77,7 +79,7 @@ class _MarcadorScreenState extends State<MarcadorScreen> {
                       ],
                     ))
             : ListView(
-                padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   const BannerAyuda(
                     clave: 'ayuda.marcador',
@@ -430,6 +432,7 @@ class _MesaMarcadorState extends State<MesaMarcador> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         title: const Text('Mesa', style: TextStyle(fontWeight: FontWeight.w800)),
         actions: [
@@ -459,7 +462,7 @@ class _MesaMarcadorState extends State<MesaMarcador> {
           }
           final enJuego = e.fase == Fase.jam;
           return ListView(
-            padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
             children: [
               MiniMarcador(s: s),
               const SizedBox(height: 12),
@@ -786,6 +789,7 @@ class _FaltasMarcadorState extends State<FaltasMarcador> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         title: const Text('Faltas', style: TextStyle(fontWeight: FontWeight.w800)),
         actions: [
@@ -805,7 +809,7 @@ class _FaltasMarcadorState extends State<FaltasMarcador> {
           final e = s.estado;
           final numeros = _numeros(s, _eq);
           return ListView(
-            padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
             children: [
               _SelectorEquipo(s: s, valor: _eq, alCambiar: (v) => setState(() => _eq = v)),
               const SizedBox(height: 6),
@@ -865,6 +869,7 @@ class _CajaMarcadorState extends State<CajaMarcador> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         title: const Text('Caja', style: TextStyle(fontWeight: FontWeight.w800)),
         actions: [
@@ -885,7 +890,7 @@ class _CajaMarcadorState extends State<CajaMarcador> {
           final ahora = s.ahora;
           final sentados = e.caja.where((c) => c.equipo == _eq).toList();
           return ListView(
-            padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
             children: [
               _SelectorEquipo(s: s, valor: _eq, alCambiar: (v) => setState(() => _eq = v)),
               const SizedBox(height: 12),
@@ -1000,6 +1005,7 @@ class _RostersMarcadorState extends State<RostersMarcador> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         title: const Text('Equipos y rosters', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
@@ -1009,7 +1015,7 @@ class _RostersMarcadorState extends State<RostersMarcador> {
         label: const Text('Guardar'),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8, 16, 100 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 100 + MediaQuery.paddingOf(context).bottom),
         children: [
           for (final i in [0, 1]) ...[
             TextField(
@@ -1097,6 +1103,7 @@ class _LineupsMarcadorState extends State<LineupsMarcador> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         title: const Text('Line-ups', style: TextStyle(fontWeight: FontWeight.w800)),
         actions: [
@@ -1143,7 +1150,7 @@ class _LineupsMarcadorState extends State<LineupsMarcador> {
           );
           final proximoJam = e.fase == Fase.antes || e.fase == Fase.intermedio ? 1 : e.jam + 1;
           return ListView(
-            padding: EdgeInsets.fromLTRB(16, 8, 16, 100 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 100 + MediaQuery.paddingOf(context).bottom),
             children: [
               _SelectorEquipo(s: s, valor: _eq, alCambiar: (v) => setState(() => _eq = v)),
               const SizedBox(height: 8),
@@ -1408,13 +1415,14 @@ class _StatsbookMarcadorState extends State<StatsbookMarcador> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         title: const Text('Statsbook', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: _cargando
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
               children: [
                 const BannerAyuda(
                   clave: 'ayuda.statsbook',

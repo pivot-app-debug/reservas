@@ -340,7 +340,7 @@ class _EditorPlanState extends State<_EditorPlan> {
         title: Text(widget.plan == null ? 'Nuevo plan' : 'Editar plan', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 24 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
         children: [
           TextField(
             controller: _nombre,

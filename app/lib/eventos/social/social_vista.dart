@@ -14,6 +14,7 @@ import '../../core/movimiento.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/flotante.dart';
+import '../../core/vidrio.dart';
 
 // ─── Vista de una fiesta (Victor, 2026-11-21) ──────────────────────────────
 // Cards con lo importante para ti; el detalle completo de cada cosa se abre en
@@ -53,6 +54,8 @@ Future<void> abrirSubseccionSocial(
   return Navigator.of(context).push<void>(
     MaterialPageRoute(
       builder: (_) => Scaffold(
+        // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+        extendBodyBehindAppBar: true,
         floatingActionButton: ValueListenableBuilder<Widget?>(
           valueListenable: fab,
           builder: (_, f, _) => AnimatedSwitcher(
@@ -91,6 +94,7 @@ Future<void> abrirSubseccionSocial(
         ),
         // Cabecera fija opcional (la playlist): se achica al bajar (Victor, 2026-12-06).
         body: SafeArea(
+          top: false,
           child: Column(
             children: [
               ValueListenableBuilder<Widget Function(bool)?>(
@@ -114,7 +118,7 @@ Future<void> abrirSubseccionSocial(
                       final e = estadosSociales[idEvento];
                       if (e == null) return const Center(child: CircularProgressIndicator());
                       return ListView(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
                         children: [SinMarcoSocial(accion: accion, fab: fab, cabecera: cabecera, child: contenido(e))],
                       );
                     },

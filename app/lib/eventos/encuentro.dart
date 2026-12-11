@@ -23,6 +23,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/vidrio.dart';
 
 /// Encuentros, parte 3 (Victor, 2026-11-28; solo roller derby): lo que
 /// organiza la liga en un evento «Partido» o «Torneo». Lo gestionan los
@@ -370,6 +371,8 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
+      // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         title: Text(d?.nombre ?? 'Encuentro', style: const TextStyle(fontWeight: FontWeight.w800)),
         bottom: _tabs == null || d == null
@@ -386,33 +389,37 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
                 ],
               ),
       ),
-      body: d == null || _tabs == null
-          ? const Center(child: CircularProgressIndicator())
-          : TabBarView(
-              controller: _tabs,
-              children: [
-                _partidos(d),
-                _equipos(d),
-                _oficiales(d),
-                if (d.puedoCaja) ...[_logistica(d), CajaEncuentro(sesion: s, datos: d, alCambiar: _recargar, hacer: _hacer)],
-              ],
-            ),
+      body: Builder(
+        // El alto de la barra incluye las pestañas del encuentro
+        // (Victor, 2026-12-11).
+        builder: (c) => d == null || _tabs == null
+            ? const Center(child: CircularProgressIndicator())
+            : TabBarView(
+                controller: _tabs,
+                children: [
+                  _partidos(c, d),
+                  _equipos(c, d),
+                  _oficiales(c, d),
+                  if (d.puedoCaja) ...[_logistica(c, d), CajaEncuentro(sesion: s, datos: d, alCambiar: _recargar, hacer: _hacer)],
+                ],
+              ),
+      ),
     );
   }
 
-  EdgeInsets get _relleno => EdgeInsets.fromLTRB(16, 12, 16, 100 + MediaQuery.paddingOf(context).bottom);
+  EdgeInsets _relleno(BuildContext c) => EdgeInsets.fromLTRB(16, 12 + altoBarra(c), 16, 100 + MediaQuery.paddingOf(c).bottom);
   TextStyle _titulo(PivotPaleta p) => PivotEstilos.tituloSeccion(p);
 
   // ─── Partidos ────────────────────────────────────────────────────────────
 
-  Widget _partidos(DatosEncuentro d) {
+  Widget _partidos(BuildContext c, DatosEncuentro d) {
     final p = context.pivot;
     final inicio = d.fecha(d.e['inicio']);
     final todosPendientes = d.partidos.every((x) => x['estado'] == 'pendiente');
     return RefreshIndicator(
       onRefresh: _recargar,
       child: ListView(
-        padding: _relleno,
+        padding: _relleno(c),
         children: [
           const AyudaEncuentro('que'),
           if (d.puedeGestionar)
@@ -772,10 +779,10 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
 
   // ─── Equipos ─────────────────────────────────────────────────────────────
 
-  Widget _equipos(DatosEncuentro d) {
+  Widget _equipos(BuildContext c, DatosEncuentro d) {
     final p = context.pivot;
     return ListView(
-      padding: _relleno,
+      padding: _relleno(c),
       children: [
         if (d.puedeGestionar) const AyudaEncuentro('equipos'),
         for (final e in d.equipos)
@@ -1051,14 +1058,14 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
 
   // ─── Oficiales ───────────────────────────────────────────────────────────
 
-  Widget _oficiales(DatosEncuentro d) {
+  Widget _oficiales(BuildContext c, DatosEncuentro d) {
     final p = context.pivot;
     final porRol = <String, List<Map<String, dynamic>>>{};
     for (final o in d.oficiales) {
       (porRol['${o['rol']}'] ??= []).add(o);
     }
     return ListView(
-      padding: _relleno,
+      padding: _relleno(c),
       children: [
         if (d.puedeGestionar) const AyudaEncuentro('oficiales'),
         for (final rol in d.roles.where(porRol.containsKey)) ...[
@@ -1188,10 +1195,10 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
 
   // ─── Logística: tareas y equipamiento ────────────────────────────────────
 
-  Widget _logistica(DatosEncuentro d) {
+  Widget _logistica(BuildContext c, DatosEncuentro d) {
     final p = context.pivot;
     return ListView(
-      padding: _relleno,
+      padding: _relleno(c),
       children: [
         const AyudaEncuentro('logistica'),
         Row(
@@ -1328,7 +1335,7 @@ class CajaEncuentro extends StatelessWidget {
           ? null
           : FloatingActionButton.extended(onPressed: () => _vender(context, cuentas), icon: const Icon(Symbols.add_rounded), label: const Text('Anotar venta')),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 12, 16, 100 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, 12 + altoBarra(context), 16, 100 + MediaQuery.paddingOf(context).bottom),
         children: [
           const AyudaEncuentro('caja'),
           Container(
@@ -1707,6 +1714,8 @@ class _InvitacionesTorneoScreenState extends State<InvitacionesTorneoScreen> {
     final p = context.pivot;
     final l = _l;
     return Scaffold(
+      // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         title: const Text('Torneos de otras ligas', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
@@ -1715,7 +1724,7 @@ class _InvitacionesTorneoScreenState extends State<InvitacionesTorneoScreen> {
           : RefreshIndicator(
               onRefresh: _cargar,
               child: ListView(
-                padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   if (l.isEmpty)
                     Padding(

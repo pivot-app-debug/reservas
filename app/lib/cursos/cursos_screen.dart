@@ -930,7 +930,7 @@ class _DetalleCursoState extends State<_DetalleCurso> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     final curso = c;
-    if (curso == null) return Scaffold(appBar: _barra('Curso'));
+    if (curso == null) return Scaffold(extendBodyBehindAppBar: true, appBar: _barra('Curso'));
     final l = curso.fechas;
     final iEval = [for (var i = 0; i < l.length; i++) Curso.tipoFecha(l, i)].indexOf('evaluacion');
     final tryOut = iEval < 0 ? null : Curso.fecha(l[iEval]);

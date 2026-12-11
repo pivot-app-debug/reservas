@@ -379,6 +379,8 @@ class _DetalleScreenState extends State<DetalleScreen> {
         final ev = repo.porId(widget.eventoId);
         if (ev == null) {
           return Scaffold(
+            // El esqueleto arranca debajo de la barra (Victor, 2026-12-11).
+            extendBodyBehindAppBar: true,
             appBar: BarraPivot(),
             body: Center(
               child: repo.cargando

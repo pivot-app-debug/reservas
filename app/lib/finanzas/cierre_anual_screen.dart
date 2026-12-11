@@ -13,6 +13,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/asistente.dart';
+import '../core/vidrio.dart';
 
 /// Cierre anual de cuentas (Victor, 2026-11-27). En enero, cualquier Pivot de
 /// Finanzas revisa el año anterior en cuatro pasos y lo cierra con candado:
@@ -154,6 +155,8 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
           ? KeyedSubtree(key: const ValueKey('pasos'), child: _pasos(context, p))
           : Scaffold(
               key: const ValueKey('marco'),
+              // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+              extendBodyBehindAppBar: true,
               appBar: BarraPivot(title: Text('Cierre de ${widget.anio}')),
               body: AnimatedSwitcher(
                 duration: Movimiento.medio,
@@ -169,7 +172,7 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
 
   Widget _vistaCerrada(BuildContext context, PivotPaleta p) => ListView(
     key: const ValueKey('cerrado'),
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+    padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
     children: [
       Icon(Symbols.lock_outline_rounded, size: 48, color: p.marcaTexto),
       const SizedBox(height: 8),

@@ -162,7 +162,7 @@ class _ArchivadasScreenState extends State<ArchivadasScreen> {
                   : Center(key: const ValueKey('e'), child: Text(_error!))
             : ListView(
                 key: const ValueKey('l'),
-                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   // Desplegable informativo, como en los equipos (QA 2026-11-27).
                   const BannerAyuda(

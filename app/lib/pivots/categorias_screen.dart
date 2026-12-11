@@ -1435,6 +1435,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     final conGracia = modo == 'mes';
     final g = c.graciaClases(_nombre);
     final propio = _unirY(_propioNombres(t));
+    final curso = '${(t['requisitos'] as Map?)?['cursoNombre'] ?? ''}'.trim();
     Future<void> abrir(Widget w) async {
       await SubAjustes.abrir(context, w);
       if (mounted) setState(() {});
@@ -1461,10 +1462,11 @@ class _EquipoScreenState extends State<_EquipoScreen> {
       if (ver('cobros')) ...[
         const SizedBox(height: 8),
         const _Seccion('PAGOS'),
-        // Cómo se paga, dentro de Pagos y antes del premio (QA 2026-11-27).
+        // Una sola tarjeta informativa por subsección (Victor, 2026-12-11):
+        // cómo se paga y el premio por pagar a tiempo, juntos.
         BannerAyuda(
           clave: 'equipo_pagos_$_nombre',
-          titulo: 'Cómo se paga en $_nombre',
+          titulo: '¿Cómo se paga en $_nombre?',
           texto: textoCobroEquipo(c, _nombre),
           pasos: [
             if (porMes) ...[
@@ -1483,14 +1485,13 @@ class _EquipoScreenState extends State<_EquipoScreen> {
               ),
             ],
             (Symbols.receipt_long_rounded, 'Cada pago queda registrado. Puedes verlo en Calendario, en Actividad, Pagos y suscripciones.'),
+            if (porMes && recompensa['activa'] != false && textoPremioPago.isNotEmpty)
+              (
+                Symbols.emoji_events_rounded,
+                'Premio por pagar a tiempo: si pagas la cuota del mes hasta el día $dia recibes $textoPremioPago. Se da solo cuando se aprueba el pago.',
+              ),
           ],
         ),
-        if (porMes && recompensa['activa'] != false && textoPremioPago.isNotEmpty)
-          BannerAyuda(
-            clave: 'equipo_premio_pago_$_nombre',
-            titulo: 'Premio por pagar a tiempo',
-            texto: 'Si pagas la cuota del mes hasta el día $dia recibes $textoPremioPago. Se da solo cuando se aprueba el pago.',
-          ),
         _Fila(
           icono: Symbols.payments_rounded,
           clave: 'Cobros',
@@ -1580,6 +1581,20 @@ class _EquipoScreenState extends State<_EquipoScreen> {
       if (ver('equipos')) ...[
         const SizedBox(height: 8),
         const _Seccion('EQUIPAMIENTO'),
+        // Una sola tarjeta informativa por subsección (Victor, 2026-12-11).
+        BannerAyuda(
+          clave: 'equipo_equipamiento_$_nombre',
+          titulo: '¿Qué equipamiento necesita $_nombre?',
+          texto: '$_nombre puede pedir equipamiento propio y un curso aprobado; lo que falte se puede pedir prestado a la liga.',
+          pasos: [
+            (
+              Symbols.roller_skating_rounded,
+              propio.isEmpty ? 'Equipamiento propio: no se pide, se puede usar el de la liga.' : 'Equipamiento propio: pide tener $propio.',
+            ),
+            (Symbols.school_rounded, curso.isEmpty ? 'Curso aprobado: no se pide.' : 'Curso aprobado: pide tener $curso.'),
+            (Symbols.handshake_rounded, 'Préstamo: si falta algo, se puede pedir a la liga según las reglas del Inventario.'),
+          ],
+        ),
         if (!_piso)
           _Fila(
             icono: Symbols.roller_skating_rounded,
@@ -1633,30 +1648,31 @@ class _EquipoScreenState extends State<_EquipoScreen> {
       if (ver('asistencia')) ...[
         const SizedBox(height: 8),
         const _Seccion('PUNTOS Y CLASES'),
-        if (pe != null)
-          BannerAyuda(
-            clave: 'equipo_puntos_$_nombre',
-            titulo: 'Cómo se ganan puntos en $_nombre',
-            texto: 'En $_nombre se suman puntos por venir a entrenar y por hacer tareas.',
-            pasos: [
-              (Symbols.event_available_rounded, 'Asistencia: ${textoPuntosVersion((pe['actual'] as Map?) ?? const {})}.'),
-              // Las tareas suman en cualquier equipo (QA 2026-11-27).
-              (Symbols.task_alt_rounded, 'Tareas: cada tarea terminada y aprobada suma los puntos que indica.'),
-            ],
-          ),
-        if (_premios.isNotEmpty)
-          BannerAyuda(
-            clave: 'equipo_premios_$_nombre',
-            titulo: 'Premios por asistir',
-            texto: _premios.length == 1 ? 'En $_nombre hay un premio por asistencia.' : 'En $_nombre hay ${_premios.length} premios por asistencia.',
-            pasos: [
-              for (final x in _premios)
-                (
-                  Symbols.local_fire_department_rounded,
-                  '${x['nombre']}: por ${x['condicionTexto']}, ${x['premioTexto']}${x['deLaLiga'] == true ? ' (de toda la liga)' : ''}.',
-                ),
-            ],
-          ),
+        // Una sola tarjeta informativa por subsección (Victor, 2026-12-11):
+        // puntos, tareas y premios por asistir, juntos.
+        BannerAyuda(
+          clave: 'equipo_puntos_$_nombre',
+          titulo: '¿Cómo se ganan puntos y premios en $_nombre?',
+          texto: _premios.isEmpty
+              ? 'En $_nombre se suman puntos por venir a entrenar y por hacer tareas.'
+              : 'En $_nombre se suman puntos por venir a entrenar y por hacer tareas, y hay premios por asistir.',
+          pasos: [
+            (
+              Symbols.event_available_rounded,
+              pe == null
+                  ? 'Asistencia: todavía no se eligieron los puntos; se cambian abajo, en Puntos por asistencia.'
+                  : 'Asistencia: ${textoPuntosVersion((pe['actual'] as Map?) ?? const {})}.',
+            ),
+            // Las tareas suman en cualquier equipo (QA 2026-11-27).
+            (Symbols.task_alt_rounded, 'Tareas: cada tarea terminada y aprobada suma los puntos que indica.'),
+            if (_premios.isEmpty) (Symbols.emoji_events_rounded, 'Premios: por ahora no hay premios por asistencia en este equipo.'),
+            for (final x in _premios)
+              (
+                Symbols.local_fire_department_rounded,
+                '${x['nombre']}: por ${x['condicionTexto']}, ${x['premioTexto']}${x['deLaLiga'] == true ? ' (de toda la liga)' : ''}.',
+              ),
+          ],
+        ),
         _Fila(
           icono: Symbols.star_outline_rounded,
           clave: 'Puntos por asistencia',
@@ -1694,12 +1710,22 @@ class _EquipoScreenState extends State<_EquipoScreen> {
       if (conLiga) ...[
         const SizedBox(height: 8),
         const _Seccion('DE TODA LA LIGA'),
-        if (t['califica_fondos_viaje'] == true)
-          BannerAyuda(
-            clave: 'equipo_fondos_$_nombre',
-            titulo: 'Fondos de viaje',
-            texto: 'Quienes están en $_nombre participan de los fondos de viaje: cuando la liga viaja a un torneo, aporta parte del costo según sus reglas.',
-          ),
+        // Una sola tarjeta informativa por subsección (Victor, 2026-12-11):
+        // lo de la liga y los fondos de viaje, juntos.
+        BannerAyuda(
+          clave: 'equipo_liga_$_nombre',
+          titulo: '¿Qué reglas son de toda la liga?',
+          texto: 'Estas reglas valen para todos los equipos; cada equipo puede cambiar solo sus pagos.',
+          pasos: [
+            (Symbols.rule_folder_rounded, 'Cobros, asistencia, puntos, equipamiento y privacidad se cambian en Reglas de la liga.'),
+            if (t['califica_fondos_viaje'] == true)
+              (
+                Symbols.flight_takeoff_rounded,
+                'Fondos de viaje: quienes están en $_nombre participan de los fondos de viaje. Cuando la liga viaja a un torneo, aporta parte del costo según sus reglas.',
+              ),
+            (Symbols.event_repeat_rounded, 'Cuándo se aplican los cambios de equipo y el historial son para toda la liga.'),
+          ],
+        ),
         _Fila(
           icono: Symbols.rule_folder_rounded,
           titulo: 'Reglas de la liga',
@@ -2059,7 +2085,8 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     final otros = widget.tiers.where((x) => x['es_default'] != true).toList();
     final pos = otros.indexWhere((x) => x['id'] == t['id']);
     if (widget.embebido) {
-      // Sin los desplegables de información (Victor, 2026-12-06): las tarjetas ya dicen lo suyo.
+      // Las tarjetas informativas de cada subsección se ven también acá
+      // (Victor, 2026-12-11): explican la sección entera, no cada regla.
       final mc = widget.miCaso;
       final miEquipo = '${mc?['equipo'] ?? s.datos['categoria'] ?? ''}';
       final mio = miEquipo == _nombre;
@@ -2105,7 +2132,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
                   tuCaso: _tuCasoBajar(r),
                 ),
               ],
-              ..._reglasDelEquipo(context, conLiga: false).where((w) => w is! BannerAyuda),
+              ..._reglasDelEquipo(context, conLiga: false),
             ],
           ),
         ),
@@ -2917,10 +2944,13 @@ class _AjustesEquipoScreenState extends State<AjustesEquipoScreen> {
     final i = l?.indexWhere((t) => '${t['nombre']}' == widget.nombre) ?? -1;
     if (l == null || i < 0) {
       return Scaffold(
+        extendBodyBehindAppBar: true,
         appBar: BarraPivot(title: Text(widget.nombre)),
-        body: Center(
-          child: _error != null ? Text(_error!) : (l == null ? const Esqueleto(forma: FormaEsqueleto.ajustes) : const Text('Ese equipo ya no existe.')),
-        ),
+        body: _error != null
+            ? Center(child: Text(_error!))
+            : l == null
+            ? Esqueleto(forma: FormaEsqueleto.ajustes, arriba: 8 + altoBarra(context))
+            : const Center(child: Text('Ese equipo ya no existe.')),
       );
     }
     return _EquipoScreen(sesion: widget.sesion, tiers: l, indice: i, gente: _gente, buscar: widget.buscar);
@@ -3119,10 +3149,13 @@ class _VerEquipoScreenState extends State<VerEquipoScreen> {
     final i = l?.indexWhere((t) => '${t['nombre']}' == widget.nombre) ?? -1;
     if (l == null || i < 0) {
       return Scaffold(
+        extendBodyBehindAppBar: true,
         appBar: BarraPivot(title: Text(widget.nombre)),
-        body: Center(
-          child: _error != null ? Text(_error!) : (l == null ? const Esqueleto(forma: FormaEsqueleto.ajustes) : const Text('Ese equipo ya no existe.')),
-        ),
+        body: _error != null
+            ? Center(child: Text(_error!))
+            : l == null
+            ? Esqueleto(forma: FormaEsqueleto.ajustes, arriba: 8 + altoBarra(context))
+            : const Center(child: Text('Ese equipo ya no existe.')),
       );
     }
     return _EquipoScreen(sesion: widget.sesion, tiers: l, indice: i, gente: const [], soloLectura: true);
@@ -3173,8 +3206,9 @@ class _NuevoEquipoScreenState extends State<NuevoEquipoScreen> {
     final i = _inicial;
     if (i == null) {
       return Scaffold(
+        extendBodyBehindAppBar: true,
         appBar: BarraPivot(title: const Text('Nuevo equipo')),
-        body: _error != null ? Center(child: Text(_error!)) : const Esqueleto(forma: FormaEsqueleto.ajustes),
+        body: _error != null ? Center(child: Text(_error!)) : Esqueleto(forma: FormaEsqueleto.ajustes, arriba: 8 + altoBarra(context)),
       );
     }
     return _NuevoEquipoAsistente(sesion: widget.sesion, inicial: i, gente: _gente);
@@ -3748,12 +3782,15 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
       );
     }
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(title: const Text('Personal de liga')),
       body: AnimatedSwitcher(
         duration: Movimiento.medio,
         child: _codigo == null
-            ? (_error == null ? const Esqueleto(forma: FormaEsqueleto.tarjetas, key: ValueKey('c')) : Center(key: const ValueKey('e'), child: Text(_error!)))
-            : ListView(key: const ValueKey('l'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: _contenido(p)),
+            ? (_error == null
+                  ? Esqueleto(forma: FormaEsqueleto.tarjetas, key: const ValueKey('c'), arriba: 8 + altoBarra(context))
+                  : Center(key: const ValueKey('e'), child: Text(_error!)))
+            : ListView(key: const ValueKey('l'), padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32), children: _contenido(p)),
       ),
     );
   }
@@ -3949,12 +3986,13 @@ class _InvitarPersonalScreenState extends State<_InvitarPersonalScreen> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(title: const Text('Invitar a alguien de la liga')),
       body: ListenableBuilder(
         listenable: _repo,
         builder: (context, _) {
           final personas = _repo.personas;
-          if (personas == null) return const Esqueleto(forma: FormaEsqueleto.lista);
+          if (personas == null) return Esqueleto(forma: FormaEsqueleto.lista, arriba: 8 + altoBarra(context));
           final q = BuscadorEquipo.normalizar(_q);
           final gente =
               [
@@ -3968,7 +4006,7 @@ class _InvitarPersonalScreenState extends State<_InvitarPersonalScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                padding: EdgeInsets.fromLTRB(16, 12 + altoBarra(context), 16, 4),
                 child: Text(
                   'Suma a alguien que ya está en la liga. Pasa a Personal de liga: sin cuota ni puntos.',
                   style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario),

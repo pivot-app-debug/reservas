@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/api.dart';
+import '../core/banner_ayuda.dart';
 import '../core/config_liga.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
@@ -165,10 +166,21 @@ class _CobroEquipoScreenState extends State<CobroEquipoScreen> {
         title: const Text('Cobros', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 24 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
         children: [
-          Text('A las personas exentas de pago o sin cobro de cuota no se les exigirá pagar.', style: TextStyle(fontSize: 15, height: 1.4, color: p.texto)),
-          const SizedBox(height: 16),
+          // Una sola tarjeta informativa arriba, en vez de párrafos sueltos
+          // (Victor, 2026-12-11).
+          BannerAyuda(
+            clave: 'reglas_cobro_equipo',
+            titulo: '¿Cómo se cobra en este equipo?',
+            texto: 'Elige cómo paga el equipo. A las personas exentas o sin cobro de cuota no se les exige pagar.',
+            pasos: [
+              (Symbols.payments_rounded, 'Cada modo dice a quién aplica: por mes, por clase, según su equipamiento o sin cobro.'),
+              (Symbols.receipt_long_rounded, 'Un cambio rige para los pagos que se hagan desde ahora; los anteriores no cambian.'),
+              (Symbols.directions_run_rounded, 'Quien viene sin reserva a una clase que debía pagar queda con deuda.'),
+            ],
+          ),
+          const SizedBox(height: 4),
           for (final e in modosCobro.entries)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -222,12 +234,7 @@ class _CobroEquipoScreenState extends State<CobroEquipoScreen> {
                     ),
                   ),
           ),
-          const SizedBox(height: 10),
-          Text(
-            'Un cambio rige para los pagos que se hagan desde ahora; los anteriores no cambian. Quien viene sin reserva a una clase que debía pagar queda con deuda.',
-            style: TextStyle(fontSize: 12.5, height: 1.4, color: p.textoSecundario),
-          ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           FilledButton(onPressed: !_guardando && valido ? _guardar : null, child: Text(_guardando ? 'Guardando…' : 'Guardar')),
           const SizedBox(height: 28),
           _noPagan(context),
@@ -371,10 +378,24 @@ class _ReservasReglasScreenState extends State<ReservasReglasScreen> {
         title: const Text('Reservas por clase', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 24 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
         children: [
-          Text('Para quien reserva y paga cada clase. Quien paga por mes no reserva.', style: TextStyle(fontSize: 15, height: 1.4, color: p.texto)),
-          const SizedBox(height: 14),
+          // Una sola tarjeta informativa arriba, en vez de párrafos sueltos
+          // (Victor, 2026-12-11).
+          BannerAyuda(
+            clave: 'reglas_reservas_por_clase',
+            titulo: '¿Cómo funcionan las reservas por clase?',
+            texto: 'Para quien reserva y paga cada clase. Quien paga por mes no reserva.',
+            pasos: [
+              (Symbols.groups_rounded, 'Afecta a los equipos que cobran por clase; su forma de pago se cambia en Cobros de cada equipo.'),
+              (Symbols.event_available_rounded, 'Las clases que se pueden reservar y el cierre de reservas valen para todas las reservas por clase.'),
+              (
+                Symbols.hourglass_bottom_rounded,
+                'Si nadie aprueba el pago de una reserva, se cierra pasado el tiempo que elijas. Si la persona vino a la clase, queda con deuda; si no vino, solo se cancela.',
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
           _SeccionRegla(
             icono: Symbols.groups_rounded,
             titulo: 'A qué equipos afecta',
@@ -509,17 +530,30 @@ class _ClaseBienvenidaScreenState extends State<ClaseBienvenidaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pivot;
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         title: const Text('Clase gratis de bienvenida', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 24 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
         children: [
-          Text('Una clase sin pagar para quien recién se inscribe, para que pruebe.', style: TextStyle(fontSize: 15, height: 1.4, color: p.texto)),
-          const SizedBox(height: 14),
+          // Una sola tarjeta informativa arriba, en vez de párrafos sueltos
+          // (Victor, 2026-12-11).
+          BannerAyuda(
+            clave: 'reglas_clase_bienvenida',
+            titulo: '¿Cómo funciona la clase de bienvenida?',
+            texto: 'Una clase sin pagar para quien recién se inscribe, para que pruebe.',
+            pasos: [
+              (
+                Symbols.local_activity_rounded,
+                'Se puede apagar: quien se inscribe paga desde la primera clase, y las clases gratis ya dadas se siguen usando.',
+              ),
+              (Symbols.undo_rounded, 'Si cancela con la anticipación que elijas, recupera la clase para otra; si no, la pierde.'),
+              (Symbols.history_rounded, 'Rige desde que lo guardas; las clases gratis ya dadas no cambian.'),
+            ],
+          ),
+          const SizedBox(height: 4),
           _SeccionRegla(
             icono: Symbols.local_activity_rounded,
             titulo: 'Dar clase gratis al inscribirse',
@@ -693,13 +727,22 @@ class _EstadosScreenState extends State<EstadosScreen> {
       body: ListenableBuilder(
         listenable: c,
         builder: (context, _) => ListView(
-          padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 24 + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
           children: [
-            Text(
-              'Qué pasa cuando alguien no puede venir por un tiempo. Al venir a entrenar (a horario o tarde), vuelve a Activx.',
-              style: TextStyle(fontSize: 15, height: 1.4, color: p.texto),
+            // Una sola tarjeta informativa arriba, en vez de párrafos sueltos
+            // (Victor, 2026-12-11).
+            BannerAyuda(
+              clave: 'reglas_estados',
+              titulo: '¿Cómo funcionan los estados?',
+              texto: 'Qué pasa cuando alguien no puede venir por un tiempo. Al venir a entrenar, a horario o tarde, vuelve a Activx.',
+              pasos: [
+                (Symbols.healing_rounded, 'Lesionadx siempre deja de pagar la cuota mientras dure.'),
+                (Symbols.event_repeat_rounded, 'Pausado: mientras dure, no sube ni baja de equipo por asistencia.'),
+                (Symbols.verified_rounded, 'Algunos estados necesitan que un Pivot los apruebe; el motivo solo lo ven los Pivots.'),
+                (Symbols.history_rounded, 'Un cambio rige para quienes entren a un estado desde ahora y para el próximo cálculo de equipos.'),
+              ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 4),
             for (final e in estadosEditables.entries) _tarjeta(context, e.key, e.value.$1, e.value.$2),
             const SizedBox(height: 4),
             Material(
@@ -713,11 +756,6 @@ class _EstadosScreenState extends State<EstadosScreen> {
                 trailing: const Icon(Symbols.chevron_right_rounded),
                 onTap: () => numeroLiga(context, c, 'Pasa a Inactivx después de', 'inactividadDias', ConfigLiga.diasInactividad, 7, 365, 'días sin venir'),
               ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Un cambio rige para quienes entren a un estado desde ahora y para el próximo cálculo de equipos.',
-              style: TextStyle(fontSize: 12.5, height: 1.4, color: p.textoSecundario),
             ),
           ],
         ),
@@ -834,7 +872,6 @@ class _TiposEventoScreenState extends State<TiposEventoScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pivot;
     final cambio = _extra.join('|') != widget.config.tiposEventoExtra.join('|');
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -842,13 +879,20 @@ class _TiposEventoScreenState extends State<TiposEventoScreen> {
         title: const Text('Tipos de evento', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 24 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
         children: [
-          Text(
-            'Se eligen al crear un evento o un lugar. Qué tipos cuentan como clase se elige en Requisitos de cada equipo.',
-            style: TextStyle(fontSize: 15, height: 1.4, color: p.texto),
+          // Una sola tarjeta informativa arriba, en vez de párrafos sueltos
+          // (Victor, 2026-12-11).
+          BannerAyuda(
+            clave: 'reglas_tipos_evento',
+            titulo: '¿Para qué sirven los tipos de evento?',
+            texto: 'Se eligen al crear un evento o un lugar. Qué tipos cuentan como clase se elige en Requisitos de cada equipo.',
+            pasos: [
+              (Symbols.event_rounded, 'Los tipos de siempre no se quitan; puedes sumar los que use la liga.'),
+              (Symbols.delete_outline_rounded, 'Quitar un tipo no cambia los eventos que ya lo usan.'),
+            ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 4),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -873,7 +917,6 @@ class _TiposEventoScreenState extends State<TiposEventoScreen> {
               IconButton.filledTonal(onPressed: _agregar, icon: const Icon(Symbols.add_rounded)),
             ],
           ),
-          Text('Quitar un tipo no cambia los eventos que ya lo usan.', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
           const SizedBox(height: 20),
           FilledButton(onPressed: cambio && !_guardando ? _guardar : null, child: Text(_guardando ? 'Guardando…' : 'Guardar')),
         ],

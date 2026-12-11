@@ -9,6 +9,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/campo_busqueda.dart';
 import '../core/flotante.dart';
+import '../core/vidrio.dart' show altoBarra;
 
 /// Buscador de Mi Liga (Victor, 2026-11-13), como el de ajustes de Android:
 /// encuentra cualquier ajuste, aunque esté dentro de una subsección, lleva
@@ -249,6 +250,7 @@ class _BuscadorLigaScreenState extends State<BuscadorLigaScreen> {
     final p = context.pivot;
     final r = buscarAjustes(_q, tesoreria: widget.tesoreria, solo: widget.solo, entradas: widget.entradas);
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         title: CampoBusqueda(
           controller: _buscador,
@@ -279,6 +281,7 @@ class _BuscadorLigaScreenState extends State<BuscadorLigaScreen> {
               )
             : ListView(
                 key: const ValueKey('l'),
+                padding: EdgeInsets.only(top: 8 + altoBarra(context)),
                 children: [
                   for (final e in r)
                     ListTile(

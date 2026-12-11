@@ -1568,6 +1568,8 @@ class _MiEquipamientoScreenState extends State<MiEquipamientoScreen> {
     final repo = _repo;
     final nada = repo != null && !repo.prestamos.any((x) => x.mio && x.activo);
     return Scaffold(
+      // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(title: const Text('Equipamiento')),
       body: AnimatedSwitcher(
         duration: Movimiento.medio,
@@ -1575,7 +1577,7 @@ class _MiEquipamientoScreenState extends State<MiEquipamientoScreen> {
             ? const Esqueleto(key: ValueKey('c'), forma: FormaEsqueleto.tarjetas)
             : ListView(
                 key: const ValueKey('l'),
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   TuEquipamiento(
                     sesion: widget.sesion,

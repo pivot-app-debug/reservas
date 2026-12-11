@@ -547,7 +547,7 @@ class _PivotDetalleScreenState extends State<_PivotDetalleScreen> {
         title: Text(x.nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
         children: [
           Center(
             child: AvatarPersona(nombre: x.nombre, foto: x.foto, tamano: 72),

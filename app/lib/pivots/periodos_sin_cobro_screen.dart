@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../ajustes/componentes.dart';
 import '../core/api.dart';
+import '../core/banner_ayuda.dart';
 import '../core/config_liga.dart';
 import '../core/fechas.dart';
 import '../core/periodos_sin_cobro.dart';
@@ -48,14 +49,28 @@ class PeriodosSinCobroScreen extends StatelessWidget {
           final vigentes = todos.where((x) => !x.terminado).toList();
           final pasados = todos.where((x) => x.terminado).toList();
           return ListView(
-            padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
             children: [
-              Text(
-                'Elige meses en que no se cobra, o un periodo de fechas en que las clases no se cobran o se cobran con descuento. '
-                'Rige desde que lo guardas; lo ya pagado no cambia.',
-                style: TextStyle(fontSize: 14, height: 1.4, color: p.texto),
+              // Una sola tarjeta informativa arriba, en vez del párrafo suelto
+              // (Victor, 2026-12-11).
+              BannerAyuda(
+                clave: 'reglas_sin_cobro',
+                titulo: '¿Cómo funcionan los meses sin cobro?',
+                texto: 'Elige meses completos o un periodo de fechas en que no se cobra. Lo que ya se pagó no cambia.',
+                pasos: [
+                  (
+                    Symbols.calendar_month_rounded,
+                    'Por mes: ese mes no se cobra la cuota mensual ni las clases sueltas, y se puede marcar Asistiré sin suscripción.',
+                  ),
+                  (
+                    Symbols.date_range_rounded,
+                    'Por fechas: las clases sueltas no se cobran o se cobran con descuento, y la cuota mensual puede bajar según los entrenamientos del periodo o cobrarse entera.',
+                  ),
+                  (Symbols.groups_rounded, 'Puede ser para toda la liga o solo para algunos equipos.'),
+                  (Symbols.history_rounded, 'Rige desde que lo guardas; lo ya pagado no cambia.'),
+                ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 4),
               AnimatedSwitcher(
                 duration: Movimiento.medio,
                 child: vigentes.isEmpty
@@ -246,8 +261,28 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
         title: Text(_orig == null ? 'Nuevo sin cobro' : 'Editar sin cobro', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 24 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
         children: [
+          // Una sola tarjeta informativa arriba, en vez de párrafos sueltos
+          // (Victor, 2026-12-11).
+          BannerAyuda(
+            clave: 'reglas_sin_cobro_editar',
+            titulo: '¿Qué pasa en un mes o periodo sin cobro?',
+            texto: 'Elige si es por mes o por fechas, a quién aplica y cuánto se cobra. Rige desde que lo guardas.',
+            pasos: [
+              (
+                Symbols.calendar_month_rounded,
+                'Por mes: ese mes no se cobra la cuota mensual ni las clases sueltas, y se puede marcar Asistiré sin suscripción.',
+              ),
+              (
+                Symbols.date_range_rounded,
+                'Por fechas: las clases sueltas no se cobran o se cobran con descuento; la cuota mensual puede bajar según los entrenamientos del periodo o cobrarse entera.',
+              ),
+              (Symbols.groups_rounded, 'Puede ser para toda la liga o solo para los equipos que elijas.'),
+              (Symbols.history_rounded, 'Rige desde que lo guardas; lo ya pagado no cambia.'),
+            ],
+          ),
+          const SizedBox(height: 4),
           GrupoConectado<bool>(
             showSelectedIcon: false,
             segments: const [
@@ -348,7 +383,6 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
         ),
       ),
       const SizedBox(height: 6),
-      Text('Ese mes no se cobra la cuota mensual ni las clases sueltas.', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
     ],
   );
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../ajustes/componentes.dart';
+import '../core/banner_ayuda.dart';
 import '../core/config_liga.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
@@ -104,9 +105,21 @@ class _CobrosScreenState extends State<CobrosScreen> {
       body: ListenableBuilder(
         listenable: c,
         builder: (context, _) => ListView(
-          padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
           children: [
-            // Sin texto de introducción (Victor, 2026-12-05).
+            // Una sola tarjeta informativa arriba (Victor, 2026-12-11): dónde
+            // se cambia cada cobro, sin repetir los montos.
+            BannerAyuda(
+              clave: 'reglas_cobros_liga',
+              titulo: '¿Dónde se cambia cada cobro?',
+              texto: 'Toca una modalidad para cambiar su precio. Las formas de pago y la fecha límite están abajo.',
+              pasos: [
+                (Symbols.payments_rounded, 'Mensualidad: la paga quien está en un equipo que cobra por mes; cada equipo puede tener su precio.'),
+                (Symbols.confirmation_number_rounded, 'Valor por clase: lo paga quien reserva y paga cada clase; cada equipo puede tener su precio.'),
+                (Symbols.event_busy_rounded, 'La fecha límite y el recargo se cambian en Fecha límite de pago.'),
+              ],
+            ),
+            const SizedBox(height: 4),
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
               child: Text('MODALIDADES', style: PivotEstilos.tituloSeccion(p)),

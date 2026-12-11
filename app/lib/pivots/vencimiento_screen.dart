@@ -5,6 +5,7 @@ import 'editores_liga.dart' show repasarCambio;
 import 'package:flutter/services.dart';
 
 import '../core/api.dart';
+import '../core/banner_ayuda.dart';
 import '../core/config_liga.dart';
 import '../core/tema.dart';
 import '../core/moneda.dart';
@@ -12,6 +13,8 @@ import 'recompensas_screen.dart' show textoRecompensa;
 import '../core/movimiento.dart';
 import '../core/grupo_conectado.dart';
 import '../core/asistente.dart';
+
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Fecha límite de pago de la cuota (Victor, 2026-11-15): se elige el día
 /// en un calendario (sin + y -), y el mes de ejemplo se arma con ese día:
@@ -134,9 +137,30 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
     ];
   }
 
+  /// Una sola tarjeta informativa arriba (Victor, 2026-12-11): lo que antes
+  /// eran párrafos sueltos y la recomendación.
+  Widget _ayuda(String? premio) => BannerAyuda(
+    clave: 'reglas_fecha_limite_pago',
+    titulo: '¿Cómo funciona la fecha límite de pago?',
+    texto: 'Elige hasta qué día de cada mes se puede pagar la cuota a tiempo y, si quieres, un recargo para quien paga después.',
+    pasos: [
+      (Symbols.event_busy_rounded, 'El día va del 1 al 28 para que exista en todos los meses.'),
+      (
+        Symbols.notifications_rounded,
+        'Los avisos siguen esa fecha: uno cuando ya se puede pagar, otro el último día y otro al día siguiente si falta el pago.',
+      ),
+      if (premio != null) (Symbols.emoji_events_rounded, 'Quien paga hasta ese día recibe $premio.'),
+      (Symbols.payments_rounded, 'El recargo se suma a quien paga después de la fecha límite; cuenta el día en que envía el pago.'),
+      (
+        Symbols.lightbulb_rounded,
+        'Recomendación: déjalo apagado. Los avisos${premio != null ? ' y la recompensa' : ''} ya motivan a pagar a tiempo. Actívalo solo si muchas personas pagan tarde varios meses seguidos, y avísalo al equipo antes.',
+      ),
+      (Symbols.history_rounded, 'Un cambio rige desde que lo guardas; los pagos y puntos anteriores no cambian.'),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
-    final p = context.pivot;
     final premio = _recompensa;
     final inicio = _dia + _gracia + 1;
     final ejemploRecargo = !_recargoActivo
@@ -174,9 +198,11 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
           ? _guardar
           : null,
       cuerpo: ListView(
-        padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(20, 16, 20, 96 + MediaQuery.paddingOf(context).bottom),
         children: ultimo
             ? [
+                _ayuda(premio),
+                const SizedBox(height: 4),
                 _Tarjeta(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -255,29 +281,10 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 18),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Recomendación',
-                        style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Deja el recargo apagado: los avisos${premio != null ? ' y la recompensa' : ''} ya motivan a pagar a tiempo. '
-                        'Actívalo solo si muchas personas pagan tarde varios meses seguidos, y avísalo al equipo antes. '
-                        'Un cambio rige desde que lo guardas; los pagos y puntos anteriores no cambian.',
-                        style: TextStyle(height: 1.4, color: p.sobreSuave),
-                      ),
-                    ],
-                  ),
-                ),
               ]
             : [
+                _ayuda(premio),
+                const SizedBox(height: 4),
                 if (premio == null) ...[
                   const SizedBox(height: 10),
                   const _Ejemplo('La recompensa por pagar a tiempo está apagada. Se enciende en Reglas, en Recompensas, Por pagar a tiempo.'),
@@ -367,7 +374,6 @@ class _Calendario extends StatelessWidget {
             ],
           ),
         const SizedBox(height: 6),
-        Text('Se puede elegir hasta el 28 para que la fecha exista en todos los meses.', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
       ],
     );
   }

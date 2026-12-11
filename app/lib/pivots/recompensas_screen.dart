@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/api.dart';
+import '../core/banner_ayuda.dart';
 import '../core/config_liga.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
@@ -105,26 +106,37 @@ class _RecompensasPagoScreenState extends State<RecompensasPagoScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pivot;
     final dia = widget.config.diaFechaLimite, t = textoRecompensa(_nueva);
-    final ejemplo = !_activa
-        ? 'Sin recompensa: pagar a tiempo no da nada extra. Los avisos de cuota siguen llegando.'
-        : t.isEmpty
-        ? 'Elige al menos una recompensa.'
-        : 'Quien envía el pago de su cuota hasta el día $dia recibe $t cuando un Pivot aprueba el pago. Si después se cancela, se quita.';
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         title: const Text('Pagar a tiempo', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 24 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
         children: [
-          Text(
-            'Elige qué recibe quien paga su cuota hasta la fecha límite (día $dia). Puedes combinar varias.',
-            style: TextStyle(fontSize: 15, height: 1.4, color: p.texto),
+          // Lo que antes eran tres párrafos sueltos, en una sola tarjeta
+          // informativa arriba (Victor, 2026-12-11).
+          BannerAyuda(
+            clave: 'reglas_pagar_a_tiempo',
+            titulo: '¿Cómo funciona pagar a tiempo?',
+            texto: _activa
+                ? 'Quien paga la cuota del mes hasta el día $dia recibe lo que elijas abajo. Puedes combinar puntos extra, clase gratis y saldo a favor.'
+                : 'Ahora pagar a tiempo no da nada extra; los avisos de cuota siguen llegando.',
+            pasos: [
+              (Symbols.event_busy_rounded, 'La fecha límite es el día $dia de cada mes. Se cambia en Fecha límite de pago.'),
+              (
+                Symbols.verified_rounded,
+                !_activa
+                    ? 'Si vuelves a encender la recompensa, eliges qué recibe quien paga hasta la fecha límite.'
+                    : t.isEmpty
+                    ? 'Elige al menos una recompensa para poder guardar.'
+                    : 'Se entrega $t cuando un Pivot aprueba el pago. Si después se cancela, se quita.',
+              ),
+              (Symbols.history_rounded, 'Un cambio rige para los pagos que se aprueben desde que lo guardas; lo que ya se dio no cambia.'),
+            ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 4),
           _Tarjeta(
             child: SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -197,22 +209,6 @@ class _RecompensasPagoScreenState extends State<RecompensasPagoScreen> {
                       ),
                     ],
                   ),
-          ),
-          const SizedBox(height: 14),
-          AnimatedSwitcher(
-            duration: Movimiento.corto,
-            child: Container(
-              key: ValueKey(ejemplo),
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-              child: Text(ejemplo, style: TextStyle(height: 1.4, color: p.sobreSuave)),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Un cambio rige para los pagos que se aprueben desde que lo guardas; lo que ya se dio no cambia. La fecha límite se cambia en Fecha límite de pago.',
-            style: TextStyle(fontSize: 12.5, height: 1.4, color: p.textoSecundario),
           ),
           const SizedBox(height: 20),
           FilledButton(onPressed: _cambio && !_guardando && !(_activa && _vacia) ? _guardar : null, child: Text(_guardando ? 'Guardando…' : 'Guardar')),

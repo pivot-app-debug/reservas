@@ -59,6 +59,8 @@ class PersonaScreen extends StatelessWidget {
         final per = repo.persona(username);
         if (per == null) {
           return Scaffold(
+            // El cuerpo pasa por detrás de la barra (Victor, 2026-12-11).
+            extendBodyBehindAppBar: true,
             appBar: BarraPivot(),
             body: repo.personas == null ? const Esqueleto(forma: FormaEsqueleto.ajustes) : const Center(child: Text('No se encontró a esta persona.')),
           );
@@ -1012,10 +1014,13 @@ class _ExternasScreenState extends State<_ExternasScreen> {
     final p = context.pivot;
     final l = _l;
     return Scaffold(
+      // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(title: const Text('Asistencias externas')),
       body: SafeArea(
+        top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          padding: EdgeInsets.fromLTRB(20, 8 + altoBarra(context), 20, 96 + MediaQuery.paddingOf(context).bottom),
           children: [
             Text(
               'Entrenamientos de ${widget.p.nombreMostrar} fuera de la liga. Borrar una le resta los puntos de ese mes.',
@@ -1127,8 +1132,11 @@ class _NoPagaMesScreen extends StatelessWidget {
     final pal = context.pivot;
     String clave(DateTime m) => '${m.year}-${m.month.toString().padLeft(2, '0')}';
     return Scaffold(
+      // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(title: const Text('No paga un mes')),
       body: SafeArea(
+        top: false,
         child: FutureBuilder<Map<String, String>>(
           future: repo.mesesCuota(p),
           builder: (context, f) {
@@ -1137,7 +1145,7 @@ class _NoPagaMesScreen extends StatelessWidget {
             }
             final estados = f.data ?? const {};
             return ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+              padding: EdgeInsets.fromLTRB(20, 8 + altoBarra(context), 20, 96 + MediaQuery.paddingOf(context).bottom),
               children: [
                 Text('¿Qué mes no paga ${p.nombreMostrar}?', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),

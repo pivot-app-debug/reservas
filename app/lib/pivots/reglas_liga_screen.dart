@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ajustes/componentes.dart' show SubAjustes;
 import '../core/api.dart';
@@ -21,12 +20,12 @@ import '../eventos/eventos_repo.dart';
 import '../core/movimiento.dart';
 import '../core/config_liga.dart';
 import 'recompensas_screen.dart' show textoRecompensa, RecompensasPagoScreen;
-import '../equipo/equipo_repo.dart';
 import '../liga/perfil_liga.dart' show PerfilLigaScreen;
 
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
+import '../core/vidrio.dart' show altoBarra;
 import '../core/dialogo.dart';
 
 /// Reglas de la liga en tarjetas (Victor, 2026-12-04; claude/reglas-en-tarjetas.md):
@@ -51,26 +50,6 @@ class ReglasLigaScreen extends StatefulWidget {
 
 class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerProviderStateMixin {
   List<Map<String, dynamic>>? _t;
-  List<Map<String, dynamic>> _sugerencias = const [];
-
-  /// Sugerencias que la persona descartó, guardadas en el teléfono (Victor, 2026-12-05).
-  Set<String> _descartadas = {};
-  static const _claveDescartadas = 'reglas_sugerencias_descartadas';
-
-  Future<void> _leerDescartadas() async {
-    try {
-      final pr = await SharedPreferences.getInstance();
-      if (mounted) setState(() => _descartadas = (pr.getStringList(_claveDescartadas) ?? const []).toSet());
-    } catch (_) {}
-  }
-
-  Future<void> _descartar(String texto) async {
-    setState(() => _descartadas = {..._descartadas, texto});
-    try {
-      final pr = await SharedPreferences.getInstance();
-      await pr.setStringList(_claveDescartadas, _descartadas.toList());
-    } catch (_) {}
-  }
 
   List<Map<String, dynamic>> _usadas = const [];
   String _mesPasado = '';
@@ -146,8 +125,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     // Si llega de una regla de un equipo, esa queda marcada (Victor, 2026-12-09).
     if (widget.equipo != null) _resaltar = widget.resaltar?.toLowerCase();
     _cargar();
-    _leerDescartadas();
-    _contarActivas();
     _cargarEquipos();
     _cargarPagoTecnico();
     _cargarCorte();
@@ -502,7 +479,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     });
   }
 
-  /// Abre una tarjeta y la trae a la vista (desde una sugerencia).
+  /// Abre una tarjeta y la trae a la vista (desde el buscador o un acceso).
   final _kTarjetas = <String, GlobalKey>{};
   Future<void> _abrirTarjeta(String id) async {
     setState(() {
@@ -545,7 +522,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       setState(() {
         _gestiona = r['gestiona'] == true;
         _t = [for (final x in (r['tarjetas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
-        _sugerencias = [for (final x in (r['sugerencias'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
         _usadas = [for (final x in (r['usadas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
         _mesPasado = '${r['mesPasado'] ?? ''}';
         _error = null;
@@ -609,57 +585,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
 
   /// Ya se sabe si hay equipos (aunque la consulta falle).
   bool _equiposListos = false;
-
-  /// Personas activas de la liga (todos los equipos), para no sugerir un
-  /// recargo en ligas chicas (Victor, 2026-12-06: solo con más de 25).
-  int? _activas;
-  final _sugAbiertas = <String>{};
-
-  Future<void> _contarActivas() async {
-    try {
-      final repo = EquipoRepo.de(s);
-      if (repo.personas == null) await repo.cargar();
-      if (mounted) setState(() => _activas = (repo.personas ?? const []).where((x) => !x.inactivx).length);
-    } catch (_) {}
-  }
-
-  bool _sugerenciaVisible(Map<String, dynamic> x) {
-    final t = '${x['texto']}';
-    if (_descartadas.contains(t)) return false;
-    if (t.toLowerCase().contains('recargo') && (_activas == null || _activas! <= 25)) return false;
-    return true;
-  }
-
-  /// Título corto de una sugerencia (Victor, 2026-12-06): el párrafo se abre al tocarla.
-  static String _tituloSugerencia(Map<String, dynamic> x) {
-    final propio = '${x['titulo'] ?? ''}'.trim();
-    if (propio.isNotEmpty) return propio;
-    return switch (_ajusteDeSugerencia('${x['texto']}')) {
-      'vencimiento' => 'Fecha límite de pago',
-      'cupon' => 'Clase de bienvenida',
-      'reservas' => 'Clases sueltas',
-      'puntoExtra' => 'Recompensas',
-      'deuda' => 'Deudas',
-      'tolerancia' => 'Llegadas tarde',
-      'sinCobro' => 'Meses sin cobro',
-      'equipos' => 'Equipos y puntos',
-      _ => 'Una idea para tu liga',
-    };
-  }
-
-  /// Ajuste de una sugerencia, por lo que dice.
-  static String _ajusteDeSugerencia(String t) {
-    final x = t.toLowerCase();
-    if (x.contains('recargo') || x.contains('fecha límite') || x.contains('vencimiento')) return 'vencimiento';
-    if (x.contains('bienvenida') || x.contains('clase gratis')) return 'cupon';
-    if (x.contains('reserva') || x.contains('por clase') || x.contains('clases sueltas')) return 'reservas';
-    if (x.contains('recompensa') || x.contains('premio') || x.contains('a tiempo')) return 'puntoExtra';
-    if (x.contains('debe') || x.contains('deuda')) return 'deuda';
-    if (x.contains('tarde') || x.contains('tolerancia')) return 'tolerancia';
-    if (x.contains('sin cobro') || x.contains('vacaciones')) return 'sinCobro';
-    if (x.contains('equipo') || x.contains('puntos')) return 'equipos';
-    return '';
-  }
 
   /// Cambiar lleva directo al editor de esa regla (Victor, 2026-12-06): los
   /// montos de la cuota y de la clase, a Finanzas; lo de cada equipo, a la
@@ -1048,7 +973,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     }
     return ListView(
       key: const ValueKey('resultados'),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 80),
+      padding: EdgeInsets.fromLTRB(16, 12 + altoBarra(context), 16, 80),
       children: [
         if (todasLiga.isNotEmpty) ...[
           Padding(
@@ -1162,6 +1087,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         if (!hizo && _buscando) _cerrarBusqueda();
       },
       child: Scaffold(
+        extendBodyBehindAppBar: true,
         floatingActionButton: _gestiona && _t != null && !buscandoActivo
             ? FloatingActionButton.extended(onPressed: _crearRegla, icon: const Icon(Symbols.add_rounded), label: const Text('Crear regla'))
             : null,
@@ -1188,28 +1114,26 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
               ),
           ],
         ),
-        body: SafeArea(
-          child: AnimatedSwitcher(
-            duration: Movimiento.medio,
-            child: l == null || (_gestiona && !_equiposListos)
-                ? (_error == null
-                      // Skeleton en vez de la rueda de carga (Victor, 2026-12-05);
-                      // también mientras no se sabe de qué equipo son las reglas
-                      // al entrar desde la ficha de un equipo (Victor, 2026-12-10).
-                      ? const Esqueleto(forma: FormaEsqueleto.tarjetas, key: ValueKey('c'), arriba: 8)
-                      : Center(
-                          key: const ValueKey('e'),
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Text(_error!, textAlign: TextAlign.center),
-                          ),
-                        ))
-                : buscandoActivo
-                ? _resultadosBusqueda(context, l)
-                : !_gestiona
-                ? _listaLiga(context, l)
-                : _vistaGestion(context, l),
-          ),
+        body: AnimatedSwitcher(
+          duration: Movimiento.medio,
+          child: l == null || (_gestiona && !_equiposListos)
+              ? (_error == null
+                    // Skeleton en vez de la rueda de carga (Victor, 2026-12-05);
+                    // también mientras no se sabe de qué equipo son las reglas
+                    // al entrar desde la ficha de un equipo (Victor, 2026-12-10).
+                    ? Esqueleto(forma: FormaEsqueleto.tarjetas, key: const ValueKey('c'), arriba: 8 + altoBarra(context))
+                    : Center(
+                        key: const ValueKey('e'),
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(_error!, textAlign: TextAlign.center),
+                        ),
+                      ))
+              : buscandoActivo
+              ? _resultadosBusqueda(context, l)
+              : !_gestiona
+              ? _listaLiga(context, l)
+              : _vistaGestion(context, l),
         ),
       ),
     );
@@ -1220,7 +1144,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
 
   Widget _listaLigaCuerpo(BuildContext context, List<Map<String, dynamic>> l) => RefreshIndicator(
     onRefresh: _cargar,
-    child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [_filtrosDebajo(context), ..._contenidoLiga(context, l)]),
+    child: ListView(padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32), children: [_filtrosDebajo(context), ..._contenidoLiga(context, l)]),
   );
 
   /// Tarjetas de las reglas de la liga y sus accesos, sin el ListView propio:
@@ -1261,74 +1185,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         ),
       ),
       const SizedBox(height: 16),
-    ],
-    // Sugerencias según cómo está armada la liga (2026-12-04).
-    // Sin encabezado y descartables (Victor, 2026-12-05).
-    if (_gestiona && _sugerencias.any(_sugerenciaVisible)) ...[
-      for (final x in _sugerencias.where(_sugerenciaVisible))
-        Builder(
-          builder: (context) {
-            final p = context.pivot;
-            final texto = '${x['texto']}';
-            final abierta = _sugAbiertas.contains(texto);
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Material(
-                color: p.suave,
-                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    InkWell(
-                      onTap: () => setState(() => abierta ? _sugAbiertas.remove(texto) : _sugAbiertas.add(texto)),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
-                        child: Row(
-                          children: [
-                            Icon(Symbols.lightbulb_outline_rounded, color: p.sobreSuave),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                _tituloSugerencia(x),
-                                style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave),
-                              ),
-                            ),
-                            AnimatedRotation(
-                              turns: abierta ? 0.5 : 0,
-                              duration: Movimiento.medio,
-                              child: Icon(Symbols.expand_more_rounded, color: p.sobreSuave),
-                            ),
-                            IconButton(
-                              tooltip: 'Descartar',
-                              icon: Icon(Symbols.close_rounded, color: p.sobreSuave),
-                              onPressed: () => _descartar(texto),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Plegable(
-                      abierto: abierta,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(52, 0, 16, 12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(texto, style: TextStyle(height: 1.4, color: p.sobreSuave)),
-                            const SizedBox(height: 8),
-                            FilledButton.tonal(onPressed: () => _irAjuste(_ajusteDeSugerencia(texto)), child: const Text('Ir al ajuste')),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      const SizedBox(height: 6),
     ],
     // Los tipos se eligen en el control «Estás viendo» de arriba
     // (Victor, 2026-12-10); acá solo queda el espacio antes de las tarjetas.
@@ -1411,7 +1267,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
 
     return ListView(
       controller: _scrollEquipos,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+      padding: EdgeInsets.fromLTRB(16, 12 + altoBarra(context), 16, 96),
       children: [
         _filtrosDebajo(context),
         if (elegido == '__liga__')

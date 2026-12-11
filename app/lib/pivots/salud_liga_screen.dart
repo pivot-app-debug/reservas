@@ -176,7 +176,7 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
         ocupado: _guardando,
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 24 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
         children: [
           _seccion(context, 'SISTEMAS DE ATENCIÓN', 'Salud pública o seguridad social del país.', _atencion, Symbols.local_hospital_rounded),
           _seccion(context, 'SEGUROS PRIVADOS', 'Aparecen cuando alguien elige "Seguro Privado".', _seguros, Symbols.shield_rounded),

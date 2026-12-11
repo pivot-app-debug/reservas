@@ -3115,9 +3115,10 @@ class _TuFeedbackState extends State<_TuFeedback> {
                       onPressed: () => SubAjustes.abrir<void>(
                         context,
                         Scaffold(
+                          extendBodyBehindAppBar: true,
                           appBar: BarraPivot(title: const Text('Historial de feedback')),
                           body: ListView(
-                            padding: const EdgeInsets.all(16),
+                            padding: EdgeInsets.fromLTRB(16, 16 + altoBarra(context), 16, 16),
                             children: [for (final t in widget.feedback) _TarjetaTema(t: t)],
                           ),
                         ),
@@ -3836,6 +3837,8 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
+      // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+      extendBodyBehindAppBar: true,
       // Solo el título arriba (Victor, 2026-11-20: se cortaba con "quién lo ve" al lado).
       appBar: BarraPivot(
         title: Text('Evaluar · ${widget.titulo}', style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -3852,9 +3855,10 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
             : Column(
                 key: const ValueKey('l'),
                 children: [
-                  // Progreso: una rayita por persona.
+                  // Progreso: una rayita por persona. Arranca debajo de la
+                  // barra (Victor, 2026-12-11).
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                    padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 8),
                     child: Row(
                       children: [
                         for (var k = 0; k < _personas.length; k++)
@@ -4424,9 +4428,11 @@ class _HistorialNotas extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
+      // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(title: const Text('Notas')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(16, 16 + altoBarra(context), 16, 16),
         children: [
           for (final n in notas)
             Container(
@@ -4482,6 +4488,8 @@ class _TodosLosLogros extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
+      // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+      extendBodyBehindAppBar: true,
       appBar: barraCoach('Logros completados'),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32),
@@ -4614,9 +4622,10 @@ class _PorRol extends StatelessWidget {
                         onPressed: () => SubAjustes.abrir<void>(
                           context,
                           Scaffold(
+                            extendBodyBehindAppBar: true,
                             appBar: BarraPivot(title: const Text('Historial por rol')),
                             body: ListView(
-                              padding: const EdgeInsets.all(16),
+                              padding: EdgeInsets.fromLTRB(16, 16 + altoBarra(context), 16, 16),
                               children: [
                                 for (final x in logradas)
                                   ListTile(

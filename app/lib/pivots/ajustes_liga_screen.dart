@@ -125,7 +125,7 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
           onRefresh: _cargarInicio,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(16, arriba, 16, 40 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(16, arriba, 16, 96 + MediaQuery.paddingOf(context).bottom),
             // Todo construido: el buscador puede llevar a cualquier fila.
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

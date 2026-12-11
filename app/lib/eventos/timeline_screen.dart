@@ -1120,27 +1120,20 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     return Padding(
       key: const ValueKey('busqueda-tareas'),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Row(
-        children: [
-          BotonAtrasFlotante(
-            alTocar: () {
-              FocusScope.of(context).unfocus();
-              setState(() => _buscandoTareas = false);
-            },
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: t == null
-                ? const SizedBox.shrink()
-                : CampoBusquedaBarra(
-                    controller: t.controladorBusqueda,
-                    hint: 'Buscar por título, notas, área o persona',
-                    onChanged: (v) => setState(() => t.buscar(v)),
-                    onLimpiar: () => setState(() => t.buscar('')),
-                  ),
-          ),
-        ],
-      ),
+      // Sin botón de cerrar al lado: la × del buscador hace las dos cosas
+      // (Victor, 2026-12-11).
+      child: t == null
+          ? const SizedBox.shrink()
+          : CampoBusquedaBarra(
+              controller: t.controladorBusqueda,
+              hint: 'Buscar por título, notas, área o persona',
+              onChanged: (v) => setState(() => t.buscar(v)),
+              onLimpiar: () => setState(() => t.buscar('')),
+              onCerrar: () {
+                FocusScope.of(context).unfocus();
+                setState(() => _buscandoTareas = false);
+              },
+            ),
     );
   }
 
@@ -1150,9 +1143,9 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     WidgetsBinding.instance.addPostFrameCallback((_) => _irA(Fechas.hoy(), animado: false));
   }
 
-  /// ← cierra (la búsqueda queda guardada) y el campo con × para borrar el
-  /// texto. Si hay filtros activos se respetan, y debajo se avisa con
-  /// "Con filtros: … · Quitar".
+  /// Una sola ×: con texto borra y, vacía, cierra la búsqueda (la búsqueda
+  /// queda guardada). Si hay filtros activos se respetan, y debajo se avisa con
+  /// "Con filtros: … · Quitar" (Victor, 2026-12-11).
   Widget _barraBusqueda(BuildContext context) {
     final p = context.pivot;
     return Padding(
@@ -1161,19 +1154,12 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              BotonAtrasFlotante(alTocar: _cerrarBusqueda),
-              const SizedBox(width: 8),
-              Expanded(
-                child: CampoBusquedaBarra(
-                  controller: _textoBusqueda,
-                  focusNode: _focoBusqueda,
-                  hint: 'Buscar en la línea de tiempo',
-                  onChanged: (v) => _cambiarFiltros(() => _consulta = v),
-                ),
-              ),
-            ],
+          CampoBusquedaBarra(
+            controller: _textoBusqueda,
+            focusNode: _focoBusqueda,
+            hint: 'Buscar en la línea de tiempo',
+            onChanged: (v) => _cambiarFiltros(() => _consulta = v),
+            onCerrar: _cerrarBusqueda,
           ),
           AnimatedSize(
             duration: Movimiento.medio,

@@ -16,6 +16,7 @@ import 'equipo_repo.dart';
 import '../eventos/widgets_comunes.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import '../core/vidrio.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -100,6 +101,8 @@ class _EmergenciaScreenState extends State<EmergenciaScreen> {
     final p = context.pivot;
     final (paisNombre, numeroPublico) = Emergencias.de(_pais);
     return Scaffold(
+      // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         title: const Text('Emergencia', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
@@ -129,7 +132,7 @@ class _EmergenciaScreenState extends State<EmergenciaScreen> {
               )
             : ListView(
                 key: ValueKey(_f == null ? 'cargando' : 'ficha'),
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   _cabecera(p),
                   const SizedBox(height: 16),

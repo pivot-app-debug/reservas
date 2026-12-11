@@ -403,7 +403,7 @@ class _EstadoAvisosScreenState extends State<EstadoAvisosScreen> {
                   : Center(key: const ValueKey('e'), child: Text(_error!))
             : ListView(
                 key: const ValueKey('l'),
-                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   Text(
                     '$llegan de ${ordenadas.length} personas reciben las notificaciones. Arriba, a quienes no les llegan.',

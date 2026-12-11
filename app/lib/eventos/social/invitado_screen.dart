@@ -17,6 +17,7 @@ import '../../core/movimiento.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/flotante.dart';
+import '../../core/vidrio.dart';
 
 /// Pantalla de unx invitadx +1 que entra con su enlace (`?social=<token>`)
 /// sin crear cuenta: datos del evento, su amigo secreto (ruleta y ficha),
@@ -154,7 +155,7 @@ class _InvitadoSocialScreenState extends State<InvitadoSocialScreen> {
         key: const ValueKey('listo'),
         onRefresh: _cargar,
         child: ListView(
-          padding: EdgeInsets.fromLTRB(0, 4, 0, 32 + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(0, 8 + altoBarra(context), 0, 96 + MediaQuery.paddingOf(context).bottom),
           children: [
             _encabezado(e),
             // Mini guía para quien llega por invitación (QA 2026-11-27).
@@ -185,6 +186,8 @@ class _InvitadoSocialScreenState extends State<InvitadoSocialScreen> {
       );
     }
     return Scaffold(
+      // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(title: const Text('Tu invitación')),
       body: AnimatedSwitcher(duration: Movimiento.largo, child: cuerpo),
     );
@@ -236,7 +239,7 @@ class _PedirNombreState extends State<_PedirNombre> {
     final e = widget.estado;
     final anfitrion = '${e.yo['anfitrion'] ?? ''}';
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.fromLTRB(24, 8 + altoBarra(context), 24, 24),
       children: [
         Icon(Symbols.celebration_rounded, size: 56, color: p.marcaTexto),
         const SizedBox(height: 16),

@@ -17,6 +17,7 @@ import 'crear_liga_widgets.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
+import '../core/vidrio.dart';
 
 /// Perfil de la liga (Victor, 2026-12-04, Bloque 4 de la hoja de ruta del
 /// asistente): preguntas que prenden o apagan partes de Pivot. Se responden
@@ -408,16 +409,19 @@ class _PerfilLigaScreenState extends State<PerfilLigaScreen> {
     return ProtegerCambios(
       hayCambios: _hayCambios,
       child: Scaffold(
+        // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+        extendBodyBehindAppBar: true,
         appBar: BarraPivot(title: const Text('Perfil de la liga')),
         bottomNavigationBar: BotonGuardarCambios(hayCambios: _hayCambios, guardando: _guardando, alGuardar: _guardar),
         body: SafeArea(
+          top: false,
           child: AnimatedSwitcher(
             duration: duracionAsistente,
             child: _cargando
                 ? const Esqueleto(arriba: 8)
                 : ListView(
                     key: const ValueKey('l'),
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                    padding: EdgeInsets.fromLTRB(20, 8 + altoBarra(context), 20, 32),
                     children: [
                       // Sin el desplegable «¿Para qué sirve?» (Victor, 2026-12-05).
                       ...preguntas,

@@ -104,7 +104,7 @@ class _RevisionTesoreriaScreenState extends State<RevisionTesoreriaScreen> {
           : RefreshIndicator(
               onRefresh: _cargar,
               child: ListView(
-                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   // Qué es y cuándo usarlo, y un estado vacío con forma (Victor, 2026-12-05).
                   const BannerAyuda(

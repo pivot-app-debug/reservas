@@ -20,6 +20,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/vidrio.dart';
 
 /// Partidos del equipo, parte 1 (Victor, 2026-11-28; solo roller derby): en un
 /// evento «Partido» cada persona se postula hasta la fecha límite y el equipo
@@ -516,11 +517,13 @@ class _ConfigPartidoScreenState extends State<ConfigPartidoScreen> {
     final p = context.pivot;
     final nuevo = widget.datos?.configurado != true;
     return Scaffold(
+      // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         title: Text(nuevo ? 'Abrir la postulación' : 'Datos del partido', style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8, 16, 100 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 100 + MediaQuery.paddingOf(context).bottom),
         children: [
           const ComoFuncionaPartido(),
           TextField(
@@ -641,6 +644,8 @@ class _RosterPartidoScreenState extends State<RosterPartidoScreen> {
         if (await _guardar()) nav.pop();
       },
       child: Scaffold(
+        // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+        extendBodyBehindAppBar: true,
         appBar: BarraPivot(
           title: const Text('Armar roster', style: TextStyle(fontWeight: FontWeight.w800)),
           actions: [
@@ -659,7 +664,7 @@ class _RosterPartidoScreenState extends State<RosterPartidoScreen> {
         body: d == null
             ? const Center(child: CircularProgressIndicator())
             : ListView(
-                padding: EdgeInsets.fromLTRB(16, 4, 16, 100 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 100 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   Text('Marca a quienes juegan y elige sus posiciones. El roster se ve recién cuando lo anuncias.', style: TextStyle(color: p.textoSecundario)),
                   const SizedBox(height: 10),

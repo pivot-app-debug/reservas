@@ -7,6 +7,7 @@ import '../core/asistente.dart';
 import 'package:flutter/services.dart';
 
 import '../core/api.dart';
+import '../core/banner_ayuda.dart';
 import '../core/config_liga.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
@@ -323,6 +324,29 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
     );
   }
 
+  /// Una sola tarjeta informativa arriba (Victor, 2026-12-11): lo que antes
+  /// eran párrafos sueltos en cada paso.
+  Widget _ayuda() => BannerAyuda(
+    clave: 'reglas_recompensa',
+    titulo: '¿Cómo funciona una recompensa?',
+    texto: 'Se da sola cuando alguien cumple la condición, con un aviso. Rige desde que la guardas.',
+    pasos: [
+      (Symbols.task_alt_rounded, 'Cumplir tareas: se cuentan las tareas que un Pivot aprobó durante el mes; se revisa el primer día del mes siguiente.'),
+      (
+        Symbols.local_fire_department_rounded,
+        'Asistir seguido: se cuentan las asistencias a horario o tarde, una detrás de otra; faltar a un evento reinicia la cuenta.',
+      ),
+      (
+        Symbols.event_available_rounded,
+        'Venir muchas veces o por porcentaje del mes: se cuentan los entrenamientos del mes no cancelados y las asistencias a horario o tarde.',
+      ),
+      (
+        Symbols.history_rounded,
+        'En la racha cuenta desde las asistencias que se marquen desde ahora; en las metas del mes, desde los meses completos que empiecen después. Los premios ya entregados no cambian.',
+      ),
+    ],
+  );
+
   Widget _contenido() {
     final p = context.pivot;
     final t = _t;
@@ -371,22 +395,6 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
                 for (final n in t!.opciones) ChoiceChip(label: Text(t.unidad(n)), selected: _valor == n, onSelected: (_) => setState(() => _valor = n)),
               ],
             ),
-            const SizedBox(height: 14),
-            if (_tipo == 'tareas_mes')
-              Text(
-                'Se cuentan las tareas que un Pivot aprobó durante el mes. Se revisa el primer día del mes siguiente.',
-                style: TextStyle(fontSize: 13, height: 1.4, color: p.textoSecundario),
-              )
-            else if (_tipo == 'racha')
-              Text(
-                'Se cuentan las asistencias marcadas a horario o tarde, una detrás de otra. Faltar a un evento reinicia la cuenta.',
-                style: TextStyle(fontSize: 13, height: 1.4, color: p.textoSecundario),
-              )
-            else
-              Text(
-                'Se cuentan los entrenamientos del mes no cancelados y las asistencias a horario o tarde. Se revisa el primer día del mes siguiente.',
-                style: TextStyle(fontSize: 13, height: 1.4, color: p.textoSecundario),
-              ),
           ],
         );
       case 2:
@@ -493,12 +501,6 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
               ),
             ),
             const SizedBox(height: 10),
-            Text(
-              _tipo == 'racha'
-                  ? 'Rige desde que la guardas: cuenta para las asistencias que se marquen desde ahora.'
-                  : 'Rige desde que la guardas: se revisa con los meses completos que empiecen después.',
-              style: TextStyle(fontSize: 12.5, height: 1.4, color: p.textoSecundario),
-            ),
           ],
         );
     }
@@ -520,7 +522,10 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
       adelante: _adelante,
       alAtras: () => _paso == 0 ? Navigator.of(context).maybePop() : _ir(-1),
       acciones: [if (widget.regla?.id != null) IconButton(tooltip: 'Borrar', icon: const Icon(Symbols.delete_outline_rounded), onPressed: _borrar)],
-      cuerpo: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 16), children: [_contenido()]),
+      cuerpo: ListView(
+        padding: EdgeInsets.fromLTRB(16, 12, 16, 96 + MediaQuery.paddingOf(context).bottom),
+        children: [_ayuda(), const SizedBox(height: 4), _contenido()],
+      ),
       textoBoton: ultimo ? 'Guardar' : 'Siguiente',
       alContinuar: !_pasoListo ? null : (ultimo ? _guardar : () => _ir(1)),
       ocupado: _guardando,

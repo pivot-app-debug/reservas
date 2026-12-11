@@ -6,6 +6,7 @@ import 'fondo_pivot.dart';
 import 'tema.dart';
 import 'movimiento.dart';
 import 'flotante.dart';
+import 'vidrio.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -71,6 +72,9 @@ class Asistente extends StatelessWidget {
         if (!hecho) alAtras();
       },
       child: Scaffold(
+        // El paso pasa por detrás de la cabecera y arranca debajo de ella
+        // (Victor, 2026-12-11).
+        extendBodyBehindAppBar: true,
         // Estilo expresivo (mockup «Asistente», 2026-12-11): atrás redondo y
         // flotante, y los pasos en un pill de vidrio a su lado.
         // Sin AppBar: su recorte cortaba la sombra de los pills y dejaba una
@@ -86,7 +90,7 @@ class Asistente extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
+                  padding: EdgeInsets.fromLTRB(20, 8 + altoBarra(context), 20, 4),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

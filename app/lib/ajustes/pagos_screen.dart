@@ -96,7 +96,7 @@ class _PagosScreenState extends State<PagosScreen> {
     }
     return ListView(
       key: const ValueKey('lista'),
-      padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
       children: [
         // Cómo funcionan los pagos (Victor, 2026-11-20).
         BannerAyuda(

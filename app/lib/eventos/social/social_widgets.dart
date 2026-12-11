@@ -28,6 +28,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../core/grupo_conectado.dart';
 import '../../core/flotante.dart';
 import '../../core/dialogo.dart';
+import '../../core/vidrio.dart';
 import '../../ajustes/componentes.dart' show abrirFormulario, HojaBase;
 
 /// Piezas del evento Social que comparten la cuenta del equipo (detalle del
@@ -360,14 +361,17 @@ Future<bool?> pantallaFormulario(
     MaterialPageRoute(
       builder: (_) => StatefulBuilder(
         builder: (h, set) => Scaffold(
+          // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+          extendBodyBehindAppBar: true,
           appBar: BarraPivot(
             title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
           body: SafeArea(
+            top: false,
             child: Column(
               children: [
                 Expanded(
-                  child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 16), child: contenido(h, set)),
+                  child: SingleChildScrollView(padding: EdgeInsets.fromLTRB(20, 12 + altoBarra(h), 20, 16), child: contenido(h, set)),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -815,13 +819,16 @@ class _RuletaScreenState extends State<RuletaScreen> with SingleTickerProviderSt
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
+      // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         title: const Text('Tu amigo secreto'),
         leading: IconButton(icon: const Icon(Symbols.close_rounded), onPressed: () => Navigator.of(context).pop(_ficha)),
       ),
       body: SafeArea(
+        top: false,
         child: ListView(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.fromLTRB(24, 8 + altoBarra(context), 24, 24 + MediaQuery.paddingOf(context).bottom),
           children: [
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 500),
@@ -2867,6 +2874,8 @@ class _AmigoDetalleScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
+      // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         title: const Text('Tu amigo secreto'),
         actions: [
@@ -2882,7 +2891,7 @@ class _AmigoDetalleScreen extends StatelessWidget {
           child: v
               ? ListView(
                   key: const ValueKey('si'),
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                  padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
                   children: [
                     FichaAmigoVista(ficha: ficha, tope: tope, simbolo: simbolo),
                     // Preguntas anónimas (Victor, 2026-12-06), al día con el evento.

@@ -14,6 +14,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
+import '../core/vidrio.dart';
 
 /// Registrar un pago a mano (Victor, 2026-11-21). Subsección (antes era un
 /// panel que tardaba en abrir): se abre al instante y carga precios y clases
@@ -130,10 +131,13 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
       ),
     );
     return Scaffold(
+      // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(title: Text('Pago de ${widget.persona.nombreMostrar}')),
       body: SafeArea(
+        top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          padding: EdgeInsets.fromLTRB(20, 8 + altoBarra(context), 20, 24 + MediaQuery.paddingOf(context).bottom),
           children: [
             if (saldo != 0)
               Padding(

@@ -14,6 +14,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/flotante.dart';
 import '../core/asistente.dart' show EstiloBoton;
 import '../core/esqueleto.dart';
+import '../core/vidrio.dart';
 
 /// Mis ligas (varias ligas por cuenta, Victor 2026-12-04): tus ligas, la
 /// actual marcada; tocar otra entra a esa liga sin cerrar sesión. Cada liga
@@ -67,8 +68,12 @@ class _MisLigasScreenState extends State<MisLigasScreen> {
     final p = context.pivot;
     final l = _ligas;
     return Scaffold(
+      // Sin borde duro arriba: el contenido pasa por detrás de la barra
+      // (Victor, 2026-12-11).
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(title: const Text('Mis ligas')),
       body: SafeArea(
+        top: false,
         child: AnimatedSwitcher(
           duration: Movimiento.medio,
           child: l == null
@@ -83,7 +88,7 @@ class _MisLigasScreenState extends State<MisLigasScreen> {
                       ))
               : ListView(
                   key: const ValueKey('l'),
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                  padding: EdgeInsets.fromLTRB(20, 8 + altoBarra(context), 20, 96 + MediaQuery.paddingOf(context).bottom),
                   children: [
                     const BannerAyuda(
                       clave: 'ayuda_mis_ligas',

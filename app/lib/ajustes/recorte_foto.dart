@@ -9,6 +9,7 @@ import '../core/tema.dart';
 import '../core/cargando.dart';
 import '../core/flotante.dart';
 import '../core/espacio_barra.dart';
+import '../core/vidrio.dart';
 
 /// Encuadre de la foto de perfil (como el lienzo de la web): se arrastra y
 /// se pellizca la imagen dentro del círculo; "Guardar" devuelve un JPEG
@@ -90,10 +91,15 @@ class _RecorteFotoScreenState extends State<RecorteFotoScreen> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
+      // El cuerpo pasa por detrás de la barra y arranca debajo de ella
+      // (Victor, 2026-12-11).
+      extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         title: const Text('Encuadra tu foto', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: SafeArea(
+        top: false,
+        minimum: EdgeInsets.only(top: altoBarra(context)),
         child: Column(
           children: [
             Expanded(

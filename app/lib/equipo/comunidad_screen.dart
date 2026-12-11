@@ -263,6 +263,8 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Scaffold(
+      // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+      extendBodyBehindAppBar: true,
       appBar: widget.embebida
           ? null
           : BarraPivot(
@@ -301,7 +303,7 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
             );
             cuerpo = ListView(
               key: const ValueKey('lista'),
-              padding: EdgeInsets.fromLTRB(16, 0 + (widget.embebida ? altoBarra(context) : 0), 16, 40 + MediaQuery.paddingOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(16, (widget.embebida ? 0 : 8) + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
               children: [
                 titulo(
                   'COMUNIDADES',

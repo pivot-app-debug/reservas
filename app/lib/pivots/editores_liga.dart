@@ -21,6 +21,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/flotante.dart';
 import '../core/espacio_barra.dart';
 import '../core/dialogo.dart';
+import '../core/vidrio.dart';
 
 /// Editores de los ajustes de la liga, compartidos por Mi Liga, Reglas,
 /// Cobros y los ajustes de cada equipo (Victor, 2026-11-14).
@@ -499,13 +500,15 @@ Future<bool?> abrirSubseccion(
     RutaPivot(
       builder: (_) => StatefulBuilder(
         builder: (h, set) => Scaffold(
+          extendBodyBehindAppBar: true,
           appBar: BarraPivot(
             title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
           body: SafeArea(
             top: false,
             child: ListView(
-              padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + MediaQuery.viewInsetsOf(h).bottom),
+              // El contenido arranca debajo de la barra (Victor, 2026-12-11).
+              padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(h), 16, 24 + MediaQuery.viewInsetsOf(h).bottom),
               children: [
                 ...contenido(set),
                 const SizedBox(height: 20),

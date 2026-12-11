@@ -316,7 +316,7 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
           : AbsorbPointer(
               absorbing: _ocupado,
               child: ListView(
-                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   const BannerAyuda(
                     clave: 'pago_coaches',
@@ -542,7 +542,7 @@ class _EstadisticasPago extends StatelessWidget {
         title: const Text('Estadísticas', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
         children: [
           Text('PARA EL EQUIPO TÉCNICO, MES A MES', style: PivotEstilos.tituloSeccion(p)),
           const SizedBox(height: 10),
