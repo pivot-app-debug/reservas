@@ -439,13 +439,7 @@ class _InventarioScreenState extends State<InventarioScreen> {
           ? null
           : BarraPivot(
               title: const Text('Inventario', style: TextStyle(fontWeight: FontWeight.w700)),
-              bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(3),
-                child: AnimatedSwitcher(
-                  duration: Movimiento.corto,
-                  child: _guardando ? const LinearProgressIndicator(minHeight: 3) : const SizedBox(height: 3),
-                ),
-              ),
+              ocupado: _guardando,
             ),
       // Pivots: «Nueva lista» como FAB (Victor, 2026-11-28).
       floatingActionButton: _pivot

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../core/tema.dart';
 import 'equipo_repo.dart';
 import '../core/vidrio.dart';
-import '../core/movimiento.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -87,10 +86,7 @@ class _RolesScreenState extends State<RolesScreen> {
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         title: const Text('Roles del equipo', style: TextStyle(fontWeight: FontWeight.w700)),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(3),
-          child: AnimatedOpacity(opacity: _guardando ? 1 : 0, duration: Movimiento.corto, child: const LinearProgressIndicator(minHeight: 3)),
-        ),
+        ocupado: _guardando,
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _guardando ? null : _crear,

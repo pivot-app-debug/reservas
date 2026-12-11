@@ -310,8 +310,9 @@ class _TareaScreenState extends State<TareaScreen> {
           }
           final idAsig = objetivo.idAsignacion;
           if (idAsig.isEmpty) {
-            if (mounted)
+            if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La asignación no tiene ID. Refresca la tarea e inténtalo de nuevo.')));
+            }
             return;
           }
           final ok = await _confirmar('¿Finalizar tarea?', 'Se aprueba de una vez y suma los puntos a ${objetivo.nombreMostrar}.', 'Finalizar');

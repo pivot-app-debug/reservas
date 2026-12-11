@@ -190,7 +190,6 @@ class _EncabezadoFijo extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    final p = context.pivot;
     final tarjeta = SeccionDesplegable(
       grupo: contenidosAbierto,
       id: seccion.id,
@@ -206,10 +205,9 @@ class _EncabezadoFijo extends SliverPersistentHeaderDelegate {
       key: claveVista,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Tapa el contenido que pasa por detrás cuando el encabezado queda
-        // fijo, para que no se vea entre las tarjetas (Victor, 2026-12-10).
-        Container(
-          color: p.fondo,
+        // Sin franja de fondo (Victor, 2026-12-11: «solo tarjetas flotando»):
+        // lo que pasa por detrás se ve desenfocado a través de la tarjeta.
+        Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: SizedBox(
             height: _altoTarjeta + _abajo,
@@ -220,7 +218,11 @@ class _EncabezadoFijo extends SliverPersistentHeaderDelegate {
               alignment: Alignment.topCenter,
               minHeight: 0,
               maxHeight: double.infinity,
-              child: seccion.clave == null ? tarjeta : KeyedSubtree(key: seccion.clave, child: tarjeta),
+              child: VidrioTarjeta(
+                activo: overlapsContent || shrinkOffset > 0,
+                alto: _altoTarjeta,
+                child: seccion.clave == null ? tarjeta : KeyedSubtree(key: seccion.clave, child: tarjeta),
+              ),
             ),
           ),
         ),
@@ -549,8 +551,8 @@ class _CoachScreenState extends State<CoachScreen> {
                   duration: Movimiento.medio,
                   curve: Movimiento.curva,
                   alignment: Alignment.bottomCenter,
-                  child: Container(
-                    color: context.pivot.fondo,
+                  // Sin franja de fondo (Victor, 2026-12-11): solo las tarjetas.
+                  child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -564,14 +566,17 @@ class _CoachScreenState extends State<CoachScreen> {
                               alignment: Alignment.topCenter,
                               minHeight: 0,
                               maxHeight: double.infinity,
-                              child: SeccionDesplegable(
-                                grupo: contenidosAbierto,
-                                id: sec.id,
-                                titulo: sec.titulo,
-                                cantidad: sec.cantidad,
-                                info: sec.info,
-                                cerrable: true,
-                                hijo: const SizedBox.shrink(),
+                              child: VidrioTarjeta(
+                                alto: altoTarjetaContenidos,
+                                child: SeccionDesplegable(
+                                  grupo: contenidosAbierto,
+                                  id: sec.id,
+                                  titulo: sec.titulo,
+                                  cantidad: sec.cantidad,
+                                  info: sec.info,
+                                  cerrable: true,
+                                  hijo: const SizedBox.shrink(),
+                                ),
                               ),
                             ),
                           ),

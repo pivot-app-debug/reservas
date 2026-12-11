@@ -159,7 +159,11 @@ class BarraPivot extends StatelessWidget implements PreferredSizeWidget {
     this.surfaceTintColor,
     this.scrolledUnderElevation,
     this.flexibleSpace,
+    this.ocupado = false,
   });
+
+  /// Guardando o cargando: un indicador chico junto al título.
+  final bool ocupado;
 
   final Widget? title;
   final List<Widget>? actions;
@@ -216,7 +220,7 @@ class BarraPivot extends StatelessWidget implements PreferredSizeWidget {
               ? Flexible(
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: TituloFlotante(ocupado: _abajoEsCarga, child: t),
+                    child: TituloFlotante(ocupado: ocupado || _abajoEsCarga, child: t),
                   ),
                 )
               : Expanded(child: t)
@@ -339,6 +343,39 @@ class VeloArriba extends StatelessWidget {
               ),
             ),
           ),
+        child,
+      ],
+    );
+  }
+}
+
+/// Desenfoca lo que pasa detrás de una tarjeta fija (encabezados que quedan
+/// arriba al hacer scroll), sin franja de fondo: solo la tarjeta flota
+/// (Victor, 2026-12-11). Con [activo] en false no desenfoca (nada detrás).
+class VidrioTarjeta extends StatelessWidget {
+  const VidrioTarjeta({super.key, required this.child, this.activo = true, this.alto});
+  final Widget child;
+  final bool activo;
+
+  /// Alto de la tarjeta (si el hijo mide más que lo que se ve).
+  final double? alto;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!activo) return child;
+    return Stack(
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: alto,
+          bottom: alto == null ? 0 : null,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+            child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14), child: const SizedBox.expand()),
+          ),
+        ),
         child,
       ],
     );

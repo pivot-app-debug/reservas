@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
-import 'componentes.dart' show abrirFormulario;
+import 'componentes.dart' show abrirFormulario, tituloFormulario;
 
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/grupo_conectado.dart';
 import '../core/tema.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Enviar comentarios (web "Feedback"): un error, una sugerencia u otra cosa,
@@ -28,20 +30,21 @@ Future<void> enviarComentarios(BuildContext context) async {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Enviar comentarios', style: Theme.of(h).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 6),
-                Text('¿Algo no funciona o tienes una idea? Cuéntanos.', style: TextStyle(color: p.textoSecundario)),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final (t, i) in const [
-                      ('Error', Symbols.bug_report_rounded),
-                      ('Sugerencia', Symbols.lightbulb_outline_rounded),
-                      ('Otro', Symbols.chat_bubble_outline_rounded),
-                    ])
-                      ChoiceChip(showCheckmark: false, avatar: Icon(i, size: 18), label: Text(t), selected: tipo == t, onSelected: (_) => set(() => tipo = t)),
+                // Formato nuevo (Victor, 2026-12-11): título grande, el tipo
+                // como grupo conectado y botones redondos de 56.
+                Text('Enviar comentarios', style: tituloFormulario(h)),
+                const SizedBox(height: 8),
+                Text('¿Algo no funciona o tienes una idea? Cuéntanos.', style: TextStyle(fontSize: 14.5, height: 1.4, color: p.textoSecundario)),
+                const SizedBox(height: 18),
+                GrupoConectado<String>(
+                  segments: const [
+                    ButtonSegment(value: 'Error', label: Text('Error'), icon: Icon(Symbols.bug_report_rounded)),
+                    ButtonSegment(value: 'Sugerencia', label: Text('Idea'), icon: Icon(Symbols.lightbulb_rounded)),
+                    ButtonSegment(value: 'Otro', label: Text('Otro'), icon: Icon(Symbols.chat_bubble_rounded)),
                   ],
+                  selected: {tipo},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (v) => set(() => tipo = v.first),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -53,8 +56,9 @@ Future<void> enviarComentarios(BuildContext context) async {
                   onChanged: (_) => set(() {}),
                   decoration: const InputDecoration(hintText: 'Escribe aquí. Si es un error, cuenta qué estabas haciendo.'),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 FilledButton.icon(
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
                   onPressed: listo
                       ? () {
                           launchUrl(Uri.parse('https://wa.me/$whatsapp?text=${Uri.encodeComponent(mensaje)}'), mode: LaunchMode.externalApplication);
@@ -66,6 +70,7 @@ Future<void> enviarComentarios(BuildContext context) async {
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56), side: BorderSide.none, backgroundColor: PivotExpresivo.secundaria(p)),
                   onPressed: listo
                       ? () {
                           final asunto = Uri.encodeComponent('App Pivot — $tipo');

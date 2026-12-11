@@ -1533,7 +1533,7 @@ class _EditarNivelScreenState extends State<_EditarNivelScreen> {
 const _altoEncabezadoGrupo = 60.0;
 
 /// Encabezado fijo de un grupo de habilidades dentro de Contenidos (Victor,
-/// 2026-12-10). Tapa con el fondo lo que pasa por detrás.
+/// 2026-12-10). Lo que pasa por detrás se ve desenfocado.
 class _EncabezadoGrupo extends SliverPersistentHeaderDelegate {
   _EncabezadoGrupo({required this.alto, required this.abajo, required this.hijo});
   final double alto;
@@ -1547,11 +1547,13 @@ class _EncabezadoGrupo extends SliverPersistentHeaderDelegate {
   double get maxExtent => alto + abajo;
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => ColoredBox(
-    color: context.pivot.fondo,
-    child: Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, abajo),
-      child: SizedBox(height: alto, child: hijo),
+  // Sin franja de fondo (Victor, 2026-12-11): solo la tarjeta flota; lo que
+  // pasa por detrás se ve desenfocado a través de ella.
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => Padding(
+    padding: EdgeInsets.fromLTRB(16, 0, 16, abajo),
+    child: SizedBox(
+      height: alto,
+      child: VidrioTarjeta(activo: overlapsContent || shrinkOffset > 0, child: hijo),
     ),
   );
 

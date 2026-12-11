@@ -30,7 +30,7 @@ import '../core/zonas_horarias.dart';
 import '../eventos/eventos_repo.dart';
 import '../finanzas/tesoreria_screen.dart';
 import '../pivots/categorias_screen.dart' show LogoEquipo, NuevoEquipoScreen, PersonalLigaScreen, ReglasDeEquipo, VerEquipoScreen;
-import '../core/encabezado_seccion.dart' show BotonCrear, IconoRecuadro;
+import '../core/encabezado_seccion.dart' show IconoRecuadro;
 import '../pivots/ajustes_liga_screen.dart' show AjustesLigaScreen;
 import '../pivots/archivadas_screen.dart' show ArchivadasScreen;
 import '../pivots/buscador_liga.dart' show EntradaAjuste, buscarAjustes, entradasLiga;
@@ -314,6 +314,10 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           // Ajustes de la liga pasó a «Más sobre la liga» (Victor, 2026-12-05).
           actions: const [SizedBox(width: 16)],
         ),
+        // Crear un equipo (Victor, 2026-12-11: FAB sólido, solo Pivots).
+        floatingActionButton: _pivot && !_buscando && _busqueda.text.trim().isEmpty
+            ? FloatingActionButton.extended(onPressed: _crearEquipo, icon: const Icon(Symbols.group_add_rounded), label: const Text('Crear un equipo'))
+            : null,
         body: _comunidad(context, p),
       ),
     );
@@ -363,16 +367,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
             data: mq.copyWith(padding: mq.padding.copyWith(top: arriba)),
             child: AnimatedSwitcher(duration: Movimiento.medio, child: cuerpo),
           ),
-          Positioned(
-            top: arriba,
-            left: 0,
-            right: 0,
-            child: AnimatedOpacity(
-              opacity: repo.cargando && personas != null ? 1 : 0,
-              duration: Movimiento.corto,
-              child: const LinearProgressIndicator(minHeight: 2),
-            ),
-          ),
+          // Sin la línea roja de carga (Victor, 2026-12-11): la liga está
+          // precargada y, si falta, se ve el esqueleto.
         ],
       );
     },
@@ -617,19 +613,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
             children: [
               // Sin título (mockup «Hoja de abajo», 2026-12-11).
               for (final o in equipos) opcion(h, o),
-              // Crear un equipo justo debajo del último, solo para Pivots
-              // (Victor, 2026-12-09: antes era un botón flotante).
-              if (_pivot)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: BotonCrear(
-                    texto: 'Crear nuevo equipo',
-                    alTocar: () {
-                      Navigator.of(h).pop();
-                      _crearEquipo();
-                    },
-                  ),
-                ),
+              // Crear un equipo pasó al botón flotante de Liga (Victor, 2026-12-11).
               if (equipos.isNotEmpty && grupos.isNotEmpty) _divisorSelector(context),
               for (final o in grupos) opcion(h, o),
               _divisorSelector(context),
@@ -757,7 +741,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           ),
           // Sin botón flotante, abajo solo queda el aire de la barra (Victor,
           // 2026-12-09: antes eran 160 px para el FAB).
-          SliverToBoxAdapter(child: SizedBox(height: 16 + MediaQuery.paddingOf(context).bottom)),
+          SliverToBoxAdapter(child: SizedBox(height: (_pivot ? 88 : 16) + MediaQuery.paddingOf(context).bottom)),
         ],
       ),
     );
@@ -1207,11 +1191,36 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
 
   /// Elige una vista y cierra la lista (Victor, 2026-12-09).
   void _elegirVista(String clave) {
+    // Ajustes de la liga es una subsección de verdad (Victor, 2026-12-11:
+    // como vista no tenía atrás y el gesto cerraba la app).
+    if (clave == _vAjustes) {
+      _abrirAjustesLiga();
+      return;
+    }
     setState(() => _vista = clave);
     if (_scroll.hasClients) _scroll.animateTo(0, duration: Movimiento.medio, curve: Movimiento.curva);
   }
 
-  /// Crear un equipo desde el selector (Victor, 2026-12-09: reemplaza al FAB).
+  /// Ajustes de la liga (el estadio): subsección con atrás flotante; el
+  /// gesto de atrás vuelve a Liga.
+  Future<void> _abrirAjustesLiga() => SubAjustes.abrir<void>(
+    context,
+    Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: BarraPivot(title: Text(_tituloVista(_vAjustes))),
+      body: Builder(
+        builder: (c) => ListenableBuilder(
+          listenable: Listenable.merge([repo, _avisos, ComunidadRepo.de(repo.sesion)]),
+          builder: (c, _) => ListView(
+            padding: EdgeInsets.only(top: altoBarra(c), bottom: 24 + MediaQuery.paddingOf(c).bottom),
+            children: [_ajustesLigaVista()],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  /// Crear un equipo con el botón flotante (Victor, 2026-12-11: volvió el FAB).
   Future<void> _crearEquipo() async {
     await SubAjustes.abrir(context, NuevoEquipoScreen(sesion: repo.sesion));
     // Recargar el repo trae también los equipos con su logo (Victor,
@@ -1293,18 +1302,26 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   };
 
   Widget _encabezado(PivotPaleta p, String titulo, int n) {
-    final contenido = Container(
-      color: p.fondo,
-      padding: const EdgeInsets.fromLTRB(20, 14, 12, 6),
-      child: Row(
-        children: [
-          Text(
-            titulo,
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: p.textoSecundario),
+    // El título fijo flota en un pill (Victor, 2026-12-11: sin franjas).
+    final contenido = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: PillFlotante(
+          alto: 34,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                titulo,
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: p.textoSecundario),
+              ),
+              const SizedBox(width: 6),
+              Text('$n', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+            ],
           ),
-          const SizedBox(width: 6),
-          Text('$n', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
-        ],
+        ),
       ),
     );
     return SliverPersistentHeader(pinned: true, delegate: _Encabezado(contenido));

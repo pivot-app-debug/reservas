@@ -425,6 +425,11 @@ class _HojaOpcionesState extends State<_HojaOpciones> {
 }
 
 /// Estructura común de las hojas: título, ayuda, contenido y botón.
+/// Título de un formulario o subsección con teclado: grande, como el paso
+/// de un asistente (mockup «Asistente»).
+TextStyle? tituloFormulario(BuildContext context) =>
+    Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 28, height: 1.1, fontWeight: FontWeight.w800, color: context.pivot.texto);
+
 class HojaBase extends StatelessWidget {
   const HojaBase({super.key, required this.titulo, this.ayuda, required this.child, this.accion, this.secundaria});
   final String titulo;
@@ -447,14 +452,16 @@ class HojaBase extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(titulo, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-              if (ayuda != null) ...[const SizedBox(height: 6), Text(ayuda!, style: TextStyle(fontSize: 13.5, color: p.textoSecundario))],
-              const SizedBox(height: 16),
+              // Como los asistentes (Victor, 2026-12-11): título grande y
+              // botón principal redondo de 56.
+              Text(titulo, style: tituloFormulario(context)),
+              if (ayuda != null) ...[const SizedBox(height: 8), Text(ayuda!, style: TextStyle(fontSize: 14.5, height: 1.4, color: p.textoSecundario))],
+              const SizedBox(height: 18),
               child,
               if (accion != null) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 FilledButton(
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
                   onPressed: accion!.$2,
                   child: Text(accion!.$1),
                 ),
@@ -520,10 +527,11 @@ class _Formulario extends StatelessWidget {
     // El contenido (HojaBase) ya sube con el teclado; si el Scaffold también
     // lo hace, se suma dos veces el espacio.
     resizeToAvoidBottomInset: false,
+    extendBodyBehindAppBar: true,
     body: SafeArea(
       top: false,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.only(top: 4),
+        padding: EdgeInsets.only(top: altoBarra(context) + 8),
         child: Builder(builder: builder),
       ),
     ),

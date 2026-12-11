@@ -267,11 +267,7 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
           ? null
           : BarraPivot(
               title: const Text('Comunidad', style: TextStyle(fontWeight: FontWeight.w700)),
-
-              bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(3),
-                child: AnimatedOpacity(opacity: _guardando ? 1 : 0, duration: Movimiento.corto, child: const LinearProgressIndicator(minHeight: 3)),
-              ),
+              ocupado: _guardando,
             ),
       body: ListenableBuilder(
         listenable: repo,

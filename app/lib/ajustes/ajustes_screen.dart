@@ -155,25 +155,28 @@ class _AjustesScreenState extends State<AjustesScreen> {
         title: Semantics(
           button: true,
           label: 'Buscar un ajuste',
-          // Misma forma y alto que el buscador compartido (Victor, 2026-12-09).
-          child: Material(
-            color: context.pivot.tarjeta,
-            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: _buscar,
-              child: SizedBox(
-                height: CampoBusqueda.alto,
-                child: Row(
-                  children: [
-                    // Las mismas medidas que CampoBusqueda (Victor, 2026-12-10).
-                    const SizedBox(width: 12),
-                    Icon(Symbols.search_rounded, size: 22, color: context.pivot.textoSecundario),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text('Buscar en Mi perfil', style: TextStyle(fontSize: 15, color: context.pivot.textoSecundario)),
-                    ),
-                  ],
+          // Flotante (Victor, 2026-12-11): un pill de vidrio, sin caja de
+          // fondo, del alto del buscador compartido.
+          child: PillFlotante(
+            alto: CampoBusqueda.alto,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                onTap: _buscar,
+                child: SizedBox(
+                  height: CampoBusqueda.alto,
+                  child: Row(
+                    children: [
+                      // Las mismas medidas que CampoBusqueda (Victor, 2026-12-10).
+                      const SizedBox(width: 16),
+                      Icon(Symbols.search_rounded, size: 22, color: context.pivot.texto),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text('Buscar en Mi perfil', style: TextStyle(fontSize: 15, color: context.pivot.textoSecundario)),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
