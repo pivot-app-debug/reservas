@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'campo_busqueda.dart';
 import 'tema.dart';
 import 'movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Buscador + mapa con pin, todo dentro de la app (decisión 2026-11-07:
 /// OpenStreetMap, sin llaves ni costos). Se busca con Nominatim (priorizando
@@ -174,7 +175,7 @@ class _SelectorUbicacionState extends State<SelectorUbicacion> {
                       duration: Movimiento.corto,
                       offset: Offset(0, _arrastrando ? -0.62 : -0.5),
                       child: Icon(
-                        Icons.location_on_rounded,
+                        Symbols.location_on_rounded,
                         size: 46,
                         color: p.marca,
                         shadows: [Shadow(color: p.velo, blurRadius: 6)],
@@ -210,7 +211,7 @@ class _SelectorUbicacionState extends State<SelectorUbicacion> {
                                       for (final r in _resultados)
                                         ListTile(
                                           dense: true,
-                                          leading: Icon(Icons.place_outlined, color: p.marcaTexto),
+                                          leading: Icon(Symbols.place_rounded, color: p.marcaTexto),
                                           title: Text(r.nombre, maxLines: 1, overflow: TextOverflow.ellipsis),
                                           subtitle: r.detalle.isEmpty ? null : Text(r.detalle, maxLines: 1, overflow: TextOverflow.ellipsis),
                                           onTap: () => _elegir(r),

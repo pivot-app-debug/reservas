@@ -11,6 +11,7 @@ import 'tareas_repo.dart';
 import 'tareas_screen.dart';
 import '../core/vidrio.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Detalle de una tarea: datos, quiénes la tienen y lo que se puede hacer
 /// (tomar, soltar, enviar a revisión, rescatar). Admins además editan,
@@ -88,8 +89,8 @@ class _TareaScreenState extends State<TareaScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ListTile(leading: const Icon(Icons.event_rounded), title: const Text('Solo la de este mes'), onTap: () => Navigator.pop(c, false)),
-          ListTile(leading: const Icon(Icons.event_repeat_rounded), title: const Text('Esta y las siguientes'), onTap: () => Navigator.pop(c, true)),
+          ListTile(leading: const Icon(Symbols.event_rounded), title: const Text('Solo la de este mes'), onTap: () => Navigator.pop(c, false)),
+          ListTile(leading: const Icon(Symbols.event_repeat_rounded), title: const Text('Esta y las siguientes'), onTap: () => Navigator.pop(c, true)),
         ],
       ),
     ),
@@ -145,9 +146,9 @@ class _TareaScreenState extends State<TareaScreen> {
             children: [
               _Cabecera(tarea: t, mia: mia),
               if (mia != null && mia.notaRechazo.isNotEmpty && !mia.enRevision)
-                _Aviso(icono: Icons.reply_rounded, texto: 'Admins pidieron cambios: ${mia.notaRechazo}'),
+                _Aviso(icono: Symbols.reply_rounded, texto: 'Admins pidieron cambios: ${mia.notaRechazo}'),
               if (mia?.enRevision == true)
-                const _Aviso(icono: Icons.hourglass_top_rounded, texto: 'En revisión. Te llegará una notificación cuando la revisen.'),
+                const _Aviso(icono: Symbols.hourglass_top_rounded, texto: 'En revisión. Te llegará una notificación cuando la revisen.'),
               if (t.notas.isNotEmpty)
                 GrupoAjustes(
                   titulo: 'DETALLES',
@@ -219,14 +220,14 @@ class _TareaScreenState extends State<TareaScreen> {
                         await _hacer(() => repo.quitarAprobacion(x), 'Aprobación quitada');
                       }
                     },
-              icon: const Icon(Icons.remove_done_rounded),
+              icon: const Icon(Symbols.remove_done_rounded),
             ),
           if (revisar) ...[
-            IconButton(tooltip: 'Devolver', onPressed: _ocupado ? null : () => _devolver(x), icon: const Icon(Icons.undo_rounded)),
+            IconButton(tooltip: 'Devolver', onPressed: _ocupado ? null : () => _devolver(x), icon: const Icon(Symbols.undo_rounded)),
             IconButton.filled(
               tooltip: 'Aprobar',
               onPressed: _ocupado ? null : () => _hacer(() => repo.validar(x, aprobar: true), 'Tarea aprobada'),
-              icon: const Icon(Icons.check_rounded),
+              icon: const Icon(Symbols.check_rounded),
             ),
           ],
         ],
@@ -247,7 +248,7 @@ class _TareaScreenState extends State<TareaScreen> {
     if (mia != null) {
       if (mia.enRevision || mia.terminada) return const [];
       return [
-        principal(repo.esAdmin ? 'Finalizar tarea' : 'Enviar a revisión', Icons.send_rounded, () async {
+        principal(repo.esAdmin ? 'Finalizar tarea' : 'Enviar a revisión', Symbols.send_rounded, () async {
           final ok = await _confirmar(
             repo.esAdmin ? '¿Finalizar tarea?' : '¿Enviar a revisión?',
             repo.esAdmin ? 'Se aprueba de una vez y suma sus puntos.' : 'Admins la revisan y, al aprobarla, suma tus puntos.',
@@ -272,7 +273,7 @@ class _TareaScreenState extends State<TareaScreen> {
     // (asignada a otro o sin asignar), sin tomarla primero.
     if (repo.esAdmin && !t.enBaul && t.estado != 'aprobada' && t.personas.isNotEmpty) {
       return [
-        principal('Finalizar tarea', Icons.send_rounded, () async {
+        principal('Finalizar tarea', Symbols.send_rounded, () async {
           // Si hay varias personas asignadas, dejar elegir cuál finalizar.
           PersonaTarea? objetivo;
           if (t.personas.length == 1) {
@@ -343,7 +344,7 @@ class _TareaScreenState extends State<TareaScreen> {
     return [
       principal(
         t.enBaul ? 'Rescatar tarea' : 'Tomar tarea',
-        t.enBaul ? Icons.restore_rounded : Icons.add_task_rounded,
+        t.enBaul ? Symbols.restore_rounded : Symbols.add_task_rounded,
         enLimite ? null : () => _hacer(() => t.enBaul ? repo.rescatar(t) : repo.tomar(t), t.enBaul ? 'Tarea rescatada' : 'Tarea tomada'),
       ),
       if (enLimite)
@@ -451,14 +452,14 @@ class _Cabecera extends StatelessWidget {
             children: [
               PillPuntos(puntos: tarea.puntos, completo: true),
               _Dato(
-                icono: Icons.event_rounded,
+                icono: Symbols.event_rounded,
                 texto: vence == null
                     ? 'Sin fecha límite'
                     : '${textoVence(vence)}${(vence.difference(Fechas.hoy()).inDays).abs() < 7 ? ' · ${Fechas.corta(vence)}' : ''}',
                 destacado: vencida,
               ),
-              if (tarea.recurrente) const _Dato(icono: Icons.repeat_rounded, texto: 'Se repite cada mes'),
-              if (mia?.rescate == true) const _Dato(icono: Icons.restore_rounded, texto: 'Rescatada del baúl'),
+              if (tarea.recurrente) const _Dato(icono: Symbols.repeat_rounded, texto: 'Se repite cada mes'),
+              if (mia?.rescate == true) const _Dato(icono: Symbols.restore_rounded, texto: 'Rescatada del baúl'),
             ],
           ),
         ],

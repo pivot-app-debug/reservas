@@ -6,6 +6,7 @@ import '../../core/tema.dart';
 import 'social_repo.dart';
 import '../../core/movimiento.dart';
 import '../../core/vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Pistas sobre mí y wishlist (como Drawnames). Quedan guardadas para el año
 /// siguiente; se pueden actualizar cuando quieras.
@@ -158,7 +159,7 @@ class _PistasScreenState extends State<PistasScreen> {
           actions: [
             IconButton(
               tooltip: 'Sobre mis pistas',
-              icon: const Icon(Icons.info_outline_rounded),
+              icon: const Icon(Symbols.info_rounded),
               onPressed: () => mostrarInfo(
                 context,
                 'Sobre mis pistas',
@@ -201,7 +202,7 @@ class _PistasScreenState extends State<PistasScreen> {
                         children: [
                           for (final d in _p.wishlist)
                             ListTile(
-                              leading: Icon(Icons.card_giftcard_rounded, color: p.textoSecundario),
+                              leading: Icon(Symbols.card_giftcard_rounded, color: p.textoSecundario),
                               title: Text(d.texto),
                               subtitle: (d.nota.isEmpty && d.link.isEmpty)
                                   ? null
@@ -209,7 +210,7 @@ class _PistasScreenState extends State<PistasScreen> {
                               onTap: () => _editarDeseo(d),
                               trailing: IconButton(
                                 tooltip: 'Quitar',
-                                icon: Icon(Icons.close_rounded, color: p.textoSecundario),
+                                icon: Icon(Symbols.close_rounded, color: p.textoSecundario),
                                 onPressed: () => _cambio(() => _p.wishlist.remove(d)),
                               ),
                             ),
@@ -222,7 +223,7 @@ class _PistasScreenState extends State<PistasScreen> {
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: ActionChip(
-                        avatar: Icon(Icons.add_rounded, size: 18, color: p.sobreMarca),
+                        avatar: Icon(Symbols.add_rounded, size: 18, color: p.sobreMarca),
                         label: Text(
                           'Otro',
                           style: TextStyle(color: p.sobreMarca, fontWeight: FontWeight.w700),
@@ -257,12 +258,12 @@ class _PistasScreenState extends State<PistasScreen> {
                         keyboardType: TextInputType.url,
                         decoration: InputDecoration(
                           labelText: _links.length == 1 ? 'Enlace de mi lista' : 'Enlace de mi lista ${i + 1}',
-                          prefixIcon: const Icon(Icons.link_rounded),
+                          prefixIcon: const Icon(Symbols.link_rounded),
                           suffixIcon: _links.length == 1
                               ? null
                               : IconButton(
                                   tooltip: 'Quitar',
-                                  icon: const Icon(Icons.close_rounded),
+                                  icon: const Icon(Symbols.close_rounded),
                                   onPressed: () => _cambio(() => _links.removeAt(i).dispose()),
                                 ),
                         ),
@@ -274,7 +275,7 @@ class _PistasScreenState extends State<PistasScreen> {
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(
                         onPressed: () => setState(() => _links.add(TextEditingController())),
-                        icon: const Icon(Icons.add_rounded),
+                        icon: const Icon(Symbols.add_rounded),
                         label: const Text('Agregar otra lista'),
                       ),
                     ),
@@ -379,7 +380,7 @@ class _ListaPistasState extends State<_ListaPistas> {
                       child: ActionChip(label: Text(s), onPressed: () => _agregar(s)),
                     ),
                   ActionChip(
-                    avatar: Icon(Icons.add_rounded, size: 18, color: p.sobreMarca),
+                    avatar: Icon(Symbols.add_rounded, size: 18, color: p.sobreMarca),
                     label: Text(
                       'Otra',
                       style: TextStyle(color: p.sobreMarca, fontWeight: FontWeight.w700),

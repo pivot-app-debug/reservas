@@ -7,6 +7,7 @@ import '../../core/vidrio.dart';
 import 'social_repo.dart';
 import 'social_widgets.dart';
 import '../../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Regalo robado en vivo (Victor, 2026-11-20). Todxs ven lo mismo: quién dejó
 /// su regalo, el orden sorteado, a quién le toca, quién robó a quién y qué
@@ -117,7 +118,7 @@ class _RegaloRobadoJuegoScreenState extends State<RegaloRobadoJuegoScreen> {
             ),
             for (final g in opciones)
               ListTile(
-                leading: const Icon(Icons.card_giftcard_rounded),
+                leading: const Icon(Symbols.card_giftcard_rounded),
                 title: Text(_nombreRegalo(g)),
                 subtitle: Text('Lo tiene ${g['nombre']}${_textoRobos(g).isEmpty ? '' : ' · ${_textoRobos(g)}'}'),
                 onTap: () => Navigator.pop(h, g['id'] as int),
@@ -266,7 +267,7 @@ class _RegaloRobadoJuegoScreenState extends State<RegaloRobadoJuegoScreen> {
         const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: dejaron >= 2 && !_ocupado ? () => _hacer('sortear') : null,
-          icon: const Icon(Icons.shuffle_rounded),
+          icon: const Icon(Symbols.shuffle_rounded),
           label: const Text('Sortear el orden'),
         ),
       ],
@@ -341,7 +342,7 @@ class _RegaloRobadoJuegoScreenState extends State<RegaloRobadoJuegoScreen> {
       const SizedBox(height: 8),
       Row(
         children: [
-          Icon(Icons.inventory_2_outlined, size: 18, color: p.textoSecundario),
+          Icon(Symbols.inventory_2_rounded, size: 18, color: p.textoSecundario),
           const SizedBox(width: 6),
           Expanded(
             child: Text(pila == 1 ? 'Queda 1 regalo en la pila' : 'Quedan $pila regalos en la pila', style: TextStyle(color: p.textoSecundario)),
@@ -373,7 +374,7 @@ class _RegaloRobadoJuegoScreenState extends State<RegaloRobadoJuegoScreen> {
         else if (esperando)
           FilledButton.icon(
             onPressed: _ocupado ? null : () => _hacer('siguiente'),
-            icon: const Icon(Icons.skip_next_rounded),
+            icon: const Icon(Symbols.skip_next_rounded),
             label: const Text('Siguiente turno'),
           )
         else
@@ -382,7 +383,7 @@ class _RegaloRobadoJuegoScreenState extends State<RegaloRobadoJuegoScreen> {
               Expanded(
                 child: FilledButton.icon(
                   onPressed: _ocupado || pila == 0 ? null : _abrir,
-                  icon: const Icon(Icons.card_giftcard_rounded),
+                  icon: const Icon(Symbols.card_giftcard_rounded),
                   label: const Text('Abrió uno'),
                 ),
               ),
@@ -390,7 +391,7 @@ class _RegaloRobadoJuegoScreenState extends State<RegaloRobadoJuegoScreen> {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: _ocupado ? null : () => _elegirRegalo(cambio: false),
-                  icon: const Icon(Icons.swap_horiz_rounded),
+                  icon: const Icon(Symbols.swap_horiz_rounded),
                   label: const Text('Robó uno'),
                 ),
               ),
@@ -411,7 +412,7 @@ class _RegaloRobadoJuegoScreenState extends State<RegaloRobadoJuegoScreen> {
       for (final g in gs)
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: Icon(g['bloqueado'] == true ? Icons.lock_rounded : Icons.card_giftcard_rounded, color: g['mio'] == true ? p.marcaTexto : p.textoSecundario),
+          leading: Icon(g['bloqueado'] == true ? Symbols.lock_rounded : Symbols.card_giftcard_rounded, color: g['mio'] == true ? p.marcaTexto : p.textoSecundario),
           title: Text(_nombreRegalo(g)),
           subtitle: Text('Lo tiene ${g['mio'] == true ? 'tú' : g['nombre']}${_textoRobos(g).isEmpty ? '' : ' · ${_textoRobos(g)}'}'),
         ),
@@ -430,7 +431,7 @@ class _RegaloRobadoJuegoScreenState extends State<RegaloRobadoJuegoScreen> {
           for (final (i, x) in orden.indexed)
             Chip(
               visualDensity: VisualDensity.compact,
-              avatar: x['clave'] == actual ? Icon(Icons.play_arrow_rounded, size: 16, color: p.marcaTexto) : null,
+              avatar: x['clave'] == actual ? Icon(Symbols.play_arrow_rounded, size: 16, color: p.marcaTexto) : null,
               label: Text('${i + 1}. ${x['yo'] == true ? 'Tú' : x['nombre']}'),
               backgroundColor: x['clave'] == actual ? p.suave : null,
               labelStyle: TextStyle(
@@ -464,7 +465,7 @@ class _RegaloRobadoJuegoScreenState extends State<RegaloRobadoJuegoScreen> {
       for (final g in gs)
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: Icon(Icons.card_giftcard_rounded, color: g['mio'] == true ? p.marcaTexto : p.textoSecundario),
+          leading: Icon(Symbols.card_giftcard_rounded, color: g['mio'] == true ? p.marcaTexto : p.textoSecundario),
           title: Text('${g['mio'] == true ? 'Tú' : g['nombre']}'),
           subtitle: Text(_nombreRegalo(g)),
         ),

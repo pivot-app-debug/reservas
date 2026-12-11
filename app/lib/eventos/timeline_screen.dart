@@ -771,7 +771,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                 // Con una sola opción, el botón dice cuál es (Victor, 2026-11-17).
                 : _acciones.length == 1
                 ? FloatingActionButton.extended(key: _kMas, onPressed: _abrirAcciones, icon: Icon(_acciones.first.icono), label: Text(_acciones.first.texto))
-                : FloatingActionButton(key: _kMas, tooltip: 'Crear', onPressed: _abrirAcciones, child: const Icon(Icons.add_rounded)),
+                : FloatingActionButton(key: _kMas, tooltip: 'Crear', onPressed: _abrirAcciones, child: const Icon(Symbols.add_rounded)),
             // Barra de vidrio (Victor, 2026-11-13): el timeline pasa por detrás
             // de la barra desenfocado; el calendario es sólido y baja debajo.
             body: LayoutBuilder(
@@ -939,7 +939,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                   ),
                   const SizedBox(width: 4),
                   // La flecha gira siguiendo al calendario (también con el dedo).
-                  RotationTransition(turns: Tween(begin: 0.0, end: 0.5).animate(_calCtrl), child: const Icon(Icons.keyboard_arrow_down_rounded)),
+                  RotationTransition(turns: Tween(begin: 0.0, end: 0.5).animate(_calCtrl), child: const Icon(Symbols.keyboard_arrow_down_rounded)),
                 ],
               ),
             ),
@@ -991,7 +991,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
               isLabelVisible: _cantidadFiltros > 0,
               backgroundColor: p.marca,
               label: Text('$_cantidadFiltros'),
-              child: const Icon(Icons.tune_rounded),
+              child: const Icon(Symbols.tune_rounded),
             ),
             onPressed: () {
               _cerrarCalendario();
@@ -1001,7 +1001,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
           IconButton(
             key: _kBuscar,
             tooltip: _consulta.trim().isEmpty ? 'Buscar' : 'Buscar ("${_consulta.trim()}")',
-            icon: Badge(isLabelVisible: _consulta.trim().isNotEmpty, smallSize: 9, backgroundColor: p.marca, child: const Icon(Icons.search_rounded)),
+            icon: Badge(isLabelVisible: _consulta.trim().isNotEmpty, smallSize: 9, backgroundColor: p.marca, child: const Icon(Symbols.search_rounded)),
             onPressed: () {
               _cerrarCalendario();
               setState(() => _buscando = true);
@@ -1033,7 +1033,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
         children: [
           Row(
             children: [
-              IconButton(tooltip: 'Cerrar búsqueda', icon: const Icon(Icons.arrow_back_rounded), onPressed: _cerrarBusqueda),
+              IconButton(tooltip: 'Cerrar búsqueda', icon: const Icon(Symbols.arrow_back_rounded), onPressed: _cerrarBusqueda),
               Expanded(
                 child: CampoBusquedaBarra(
                   controller: _textoBusqueda,
@@ -1054,7 +1054,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                     padding: const EdgeInsets.fromLTRB(16, 2, 0, 0),
                     child: Row(
                       children: [
-                        Icon(Icons.tune_rounded, size: 16, color: p.textoSecundario),
+                        Icon(Symbols.tune_rounded, size: 16, color: p.textoSecundario),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
@@ -1159,7 +1159,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                   children: [
                     Text('Filtros', style: Theme.of(hoja).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
                     const SizedBox(height: 16),
-                    titulo('Mostrar', Icons.visibility_outlined),
+                    titulo('Mostrar', Symbols.visibility_rounded),
                     SegmentedButton<_Vista>(
                       showSelectedIcon: false,
                       segments: const [
@@ -1185,10 +1185,10 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           if (_vista != _Vista.tareas) ...[
-                            grupo('Tipo de evento', Icons.category_outlined, _filtroTipo, _opcionesTipo()),
-                            grupo('Lugar', Icons.place_outlined, _filtroLugar, _opcionesLugar()),
+                            grupo('Tipo de evento', Symbols.category_rounded, _filtroTipo, _opcionesTipo()),
+                            grupo('Lugar', Symbols.place_rounded, _filtroLugar, _opcionesLugar()),
                           ],
-                          if (_vista != _Vista.eventos && areas.isNotEmpty) grupo('Área de tarea', Icons.checklist_rounded, _filtroArea, areas),
+                          if (_vista != _Vista.eventos && areas.isNotEmpty) grupo('Área de tarea', Symbols.checklist_rounded, _filtroArea, areas),
                         ],
                       ),
                     ),
@@ -1433,7 +1433,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         child: Row(
                           children: [
-                            Icon(Icons.warning_amber_rounded, size: 20, color: p.marcaTexto),
+                            Icon(Symbols.warning_amber_rounded, size: 20, color: p.marcaTexto),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
@@ -1443,7 +1443,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.sobreSuave),
                               ),
                             ),
-                            Icon(Icons.chevron_right_rounded, color: p.sobreSuave),
+                            Icon(Symbols.chevron_right_rounded, color: p.sobreSuave),
                           ],
                         ),
                       ),
@@ -1470,7 +1470,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                               child: Row(
                                 children: [
-                                  Icon(Icons.add_task_rounded, size: 20, color: p.marcaTexto),
+                                  Icon(Symbols.add_task_rounded, size: 20, color: p.marcaTexto),
                                   const SizedBox(width: 10),
                                   Expanded(
                                     child: Text(
@@ -1478,7 +1478,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                                       style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.texto),
                                     ),
                                   ),
-                                  Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+                                  Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
                                 ],
                               ),
                             ),
@@ -1595,12 +1595,12 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     // Fase 3: reservas según el tipo de persona (`ReservasRepo.opciones`).
     for (final t in ReservasRepo(repo.sesion).opciones)
       t == TipoReserva.clase
-          ? _Accion(Icons.event_available_outlined, 'Reserva por clase', () => _reservar(t))
-          : _Accion(Icons.calendar_month_outlined, 'Reserva por mes', () => _reservar(t)),
+          ? _Accion(Symbols.event_available_rounded, 'Reserva por clase', () => _reservar(t))
+          : _Accion(Symbols.calendar_month_rounded, 'Reserva por mes', () => _reservar(t)),
     // Crear eventos vuelve al «+» para quien puede crearlos (QA 2026-11-27);
     // también sigue en Actividad → Eventos.
-    if (repo.sesion.esAdmin) _Accion(Icons.event_rounded, 'Crear un evento', _crearEvento),
-    if (!repo.sesion.esAdmin && repo.sesion.puedeCrearSocial) _Accion(Icons.celebration_rounded, 'Crear una fiesta', _crearEvento),
+    if (repo.sesion.esAdmin) _Accion(Symbols.event_rounded, 'Crear un evento', _crearEvento),
+    if (!repo.sesion.esAdmin && repo.sesion.puedeCrearSocial) _Accion(Symbols.celebration_rounded, 'Crear una fiesta', _crearEvento),
     // Social o fiesta (Victor, 2026-11-20): los Pivots lo crean en Nuevo evento →
     // Único; el resto, en ⋯ → "Crear un evento".
 
@@ -1819,9 +1819,9 @@ class _TarjetaEvento extends StatelessWidget {
     final yo = repo.sesion.nombre ?? '';
     final (String, IconData)? miReal = !apagado && ev.finalizado && ev.asistentes.isNotEmpty
         ? switch (ev.asistentes.where((a) => a.persona.username.toLowerCase() == yo.toLowerCase()).firstOrNull?.estado) {
-            EstadoReal.aTiempo => ('Llegaste a horario', Icons.check_circle_rounded),
-            EstadoReal.tarde => ('Llegaste tarde', Icons.schedule_rounded),
-            null => ('No asististe', Icons.cancel_outlined),
+            EstadoReal.aTiempo => ('Llegaste a horario', Symbols.check_circle_rounded),
+            EstadoReal.tarde => ('Llegaste tarde', Symbols.schedule_rounded),
+            null => ('No asististe', Symbols.cancel_rounded),
           }
         : null;
     final asisten = reales ? ev.asistentes.map((a) => a.persona).toList() : ev.con(EstadoRsvp.asistire).map((r) => r.persona).toList();
@@ -1897,7 +1897,7 @@ class _TarjetaEvento extends StatelessWidget {
                                   if (ev.socialFestivo) ...[
                                     // Quieto (Victor, 2026-11-22: sin íconos que se mueven).
                                     Icon(
-                                      ev.socialSorpresa != null ? Icons.card_giftcard_rounded : iconoSocial(ev.socialIcono),
+                                      ev.socialSorpresa != null ? Symbols.card_giftcard_rounded : iconoSocial(ev.socialIcono),
                                       size: 18,
                                       color: apagado ? p.apagado : p.marcaTexto,
                                     ),
@@ -1931,8 +1931,8 @@ class _TarjetaEvento extends StatelessWidget {
                                       ? 'Necesita cambios'
                                       : ev.socialSorpresa!,
                                   icono: ev.socialEstado == 'publicado' || ev.socialEstado == null
-                                      ? Icons.visibility_off_outlined
-                                      : Icons.hourglass_top_rounded,
+                                      ? Symbols.visibility_off_rounded
+                                      : Symbols.hourglass_top_rounded,
                                 ),
                               ],
                             ],
@@ -2004,13 +2004,13 @@ class _TarjetaEvento extends StatelessWidget {
                             ? FilledButton.icon(
                                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                                 onPressed: () => _abrirTomarAsistencia(context),
-                                icon: const Icon(Icons.how_to_reg_rounded, size: 20),
+                                icon: const Icon(Symbols.how_to_reg_rounded, size: 20),
                                 label: const Text('Tomar asistencia'),
                               )
                             : OutlinedButton.icon(
                                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                                 onPressed: () => _abrirTomarAsistencia(context),
-                                icon: const Icon(Icons.how_to_reg_outlined, size: 20),
+                                icon: const Icon(Symbols.how_to_reg_rounded, size: 20),
                                 label: Text(ev.asistentes.isEmpty ? 'Tomar asistencia' : 'Editar asistencia'),
                               ),
                       ),
@@ -2125,9 +2125,9 @@ class _TarjetaDescanso extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('Editar temporada'), onTap: () => Navigator.pop(c, 'editar')),
+            ListTile(leading: const Icon(Symbols.edit_rounded), title: const Text('Editar temporada'), onTap: () => Navigator.pop(c, 'editar')),
             ListTile(
-              leading: Icon(Icons.delete_outline_rounded, color: c.pivot.marcaTexto),
+              leading: Icon(Symbols.delete_outline_rounded, color: c.pivot.marcaTexto),
               title: Text('Eliminar temporada', style: TextStyle(color: c.pivot.marcaTexto)),
               subtitle: const Text('Los entrenamientos de esas fechas vuelven a aparecer.'),
               onTap: () => Navigator.pop(c, 'eliminar'),
@@ -2204,7 +2204,7 @@ class _TarjetaDescanso extends StatelessWidget {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(color: PivotPaleta.sobreNoche.withValues(alpha: 0.12), shape: BoxShape.circle),
-                      child: const Icon(Icons.bedtime_rounded, color: PivotPaleta.estrella),
+                      child: const Icon(Symbols.bedtime_rounded, color: PivotPaleta.estrella),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -2223,7 +2223,7 @@ class _TarjetaDescanso extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (esAdmin) Icon(Icons.more_vert_rounded, color: PivotPaleta.sobreNocheSecundario),
+                    if (esAdmin) Icon(Symbols.more_vert_rounded, color: PivotPaleta.sobreNocheSecundario),
                   ],
                 ),
               ),
@@ -2321,7 +2321,7 @@ class _MenuAccionesState extends State<_MenuAcciones> {
                 onPressed: () => Navigator.of(context).pop(),
                 child: RotationTransition(
                   turns: Tween(begin: 0.0, end: 0.125).animate(CurvedAnimation(parent: ruta, curve: Movimiento.curva)),
-                  child: const Icon(Icons.add_rounded),
+                  child: const Icon(Symbols.add_rounded),
                 ),
               ),
             ],
@@ -2364,7 +2364,7 @@ class _TarjetaMiTarea extends StatelessWidget {
                     width: 32,
                     height: 32,
                     decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip + 2)),
-                    child: Icon(hecha ? Icons.check_rounded : (mia.enRevision ? Icons.hourglass_top_rounded : t.areaInfo.icono), size: 18, color: sobre),
+                    child: Icon(hecha ? Symbols.check_rounded : (mia.enRevision ? Symbols.hourglass_top_rounded : t.areaInfo.icono), size: 18, color: sobre),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -2437,7 +2437,7 @@ class _GrupoTareasState extends State<_GrupoTareas> {
                   AnimatedRotation(
                     turns: _abierto ? 0.25 : 0,
                     duration: Movimiento.corto,
-                    child: Icon(Icons.chevron_right_rounded, size: 20, color: p.textoSecundario),
+                    child: Icon(Symbols.chevron_right_rounded, size: 20, color: p.textoSecundario),
                   ),
                 ],
               ),
@@ -2548,7 +2548,7 @@ class _FranjaParaTomar extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.view_list_rounded, color: p.sobreSuave),
+                      Icon(Symbols.view_list_rounded, color: p.sobreSuave),
                       const SizedBox(height: 6),
                       Text(
                         'Ver todas',

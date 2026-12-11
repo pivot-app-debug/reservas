@@ -21,6 +21,7 @@ import 'tareas_archivadas_screen.dart';
 import 'tareas_modelos.dart';
 import 'tareas_repo.dart';
 import 'tareas_widgets.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 export 'tareas_widgets.dart' show HeroOpcional, PillPuntos, PilaAvatares, IconosAreas;
 
@@ -217,14 +218,14 @@ class _TareasScreenState extends State<TareasScreen> {
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
       flexibleSpace: const Vidrio(child: SizedBox.expand()),
-      leading: _buscando ? IconButton(tooltip: 'Cerrar búsqueda', icon: const Icon(Icons.arrow_back_rounded), onPressed: _cerrarBusqueda) : null,
+      leading: _buscando ? IconButton(tooltip: 'Cerrar búsqueda', icon: const Icon(Symbols.arrow_back_rounded), onPressed: _cerrarBusqueda) : null,
       titleSpacing: _buscando ? 0 : null,
       title: _buscando ? _campoBusqueda(context) : null,
       actions: [
         if (!_buscando) ...[
           IconButton(
             tooltip: _q.trim().isEmpty ? 'Buscar' : 'Buscar: ${_q.trim()}',
-            icon: Badge(isLabelVisible: _q.trim().isNotEmpty, smallSize: 8, backgroundColor: p.marca, child: const Icon(Icons.search_rounded)),
+            icon: Badge(isLabelVisible: _q.trim().isNotEmpty, smallSize: 8, backgroundColor: p.marca, child: const Icon(Symbols.search_rounded)),
             onPressed: _abrirBusqueda,
           ),
           _botonFiltros(context),
@@ -253,7 +254,7 @@ class _TareasScreenState extends State<TareasScreen> {
     final p = context.pivot;
     return IconButton(
       tooltip: _hayFiltros ? 'Filtros (activos)' : 'Filtros',
-      icon: Badge(isLabelVisible: _hayFiltros, smallSize: 8, backgroundColor: p.marca, child: const Icon(Icons.tune_rounded)),
+      icon: Badge(isLabelVisible: _hayFiltros, smallSize: 8, backgroundColor: p.marca, child: const Icon(Symbols.tune_rounded)),
       onPressed: _abrirFiltros,
     );
   }
@@ -359,10 +360,10 @@ class _TareasScreenState extends State<TareasScreen> {
     titulo: '¿Cómo funcionan las tareas?',
     texto: 'Son cosas que el equipo necesita y que suman puntos a quien las hace.',
     pasos: [
-      (Icons.front_hand_outlined, 'Toma una tarea disponible y termínala antes de que venza. Cada tarea dice cuántos puntos da.'),
-      (Icons.verified_outlined, 'Cuando la marcas como hecha, un Pivot la revisa: si está bien, la aprueba y recibes los puntos.'),
+      (Symbols.front_hand_rounded, 'Toma una tarea disponible y termínala antes de que venza. Cada tarea dice cuántos puntos da.'),
+      (Symbols.verified_rounded, 'Cuando la marcas como hecha, un Pivot la revisa: si está bien, la aprueba y recibes los puntos.'),
       (
-        Icons.add_task_rounded,
+        Symbols.add_task_rounded,
         repo.esAdmin
             ? 'Puedes crear una tarea para el equipo cuando quieras: eliges los puntos, los cupos y el plazo.'
             : 'Puedes proponer una tarea cuando quieras: un Pivot la revisa, le pone los puntos y la publica.',
@@ -408,16 +409,16 @@ class _TareasScreenState extends State<TareasScreen> {
   String _textoCuenta(int n, {bool tope = false}) => tope && n > 1000 ? '+1000' : '$n';
 
   List<_OpcionVistaTarea> _opcionesVista() => [
-    (clave: _VistaTareas.disponibles, titulo: 'Disponibles', icono: Icons.front_hand_outlined, cuenta: _textoCuenta(repo.disponibles.length)),
-    (clave: _VistaTareas.mias, titulo: 'Mis tareas', icono: Icons.assignment_ind_outlined, cuenta: _textoCuenta(repo.mias.length)),
-    (clave: _VistaTareas.sugeridas, titulo: 'Sugeridas', icono: Icons.auto_awesome_outlined, cuenta: _textoCuenta(repo.sugeridas.length)),
-    (clave: _VistaTareas.sinCupos, titulo: 'Sin cupos', icono: Icons.group_off_outlined, cuenta: _textoCuenta(repo.completas.length)),
-    (clave: _VistaTareas.baul, titulo: 'Baúl', icono: Icons.inventory_2_outlined, cuenta: _textoCuenta(_baulReciente.length, tope: true)),
+    (clave: _VistaTareas.disponibles, titulo: 'Disponibles', icono: Symbols.front_hand_rounded, cuenta: _textoCuenta(repo.disponibles.length)),
+    (clave: _VistaTareas.mias, titulo: 'Mis tareas', icono: Symbols.assignment_ind_rounded, cuenta: _textoCuenta(repo.mias.length)),
+    (clave: _VistaTareas.sugeridas, titulo: 'Sugeridas', icono: Symbols.auto_awesome_rounded, cuenta: _textoCuenta(repo.sugeridas.length)),
+    (clave: _VistaTareas.sinCupos, titulo: 'Sin cupos', icono: Symbols.group_off_rounded, cuenta: _textoCuenta(repo.completas.length)),
+    (clave: _VistaTareas.baul, titulo: 'Baúl', icono: Symbols.inventory_2_rounded, cuenta: _textoCuenta(_baulReciente.length, tope: true)),
     // Recurrentes y Archivadas solo para Pivots, como hasta ahora (Victor,
     // 2026-12-09).
-    if (repo.esAdmin) (clave: _VistaTareas.recurrentes, titulo: 'Recurrentes', icono: Icons.repeat_rounded, cuenta: _textoCuenta(_recurrentes.length)),
+    if (repo.esAdmin) (clave: _VistaTareas.recurrentes, titulo: 'Recurrentes', icono: Symbols.repeat_rounded, cuenta: _textoCuenta(_recurrentes.length)),
     if (repo.esAdmin)
-      (clave: _VistaTareas.archivadas, titulo: 'Archivadas', icono: Icons.archive_outlined, cuenta: _textoCuenta(_archivadasRecientes.length, tope: true)),
+      (clave: _VistaTareas.archivadas, titulo: 'Archivadas', icono: Symbols.archive_rounded, cuenta: _textoCuenta(_archivadasRecientes.length, tope: true)),
   ];
 
   _VistaTareas _vistaActual(List<_OpcionVistaTarea> opciones) => opciones.any((o) => o.clave == _vista) ? _vista : _VistaTareas.disponibles;
@@ -559,7 +560,7 @@ class _TareasScreenState extends State<TareasScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                titulo('Área', Icons.category_outlined),
+                titulo('Área', Symbols.category_rounded),
                 if (op.areas.isEmpty)
                   Text('No hay áreas en esta vista.', style: TextStyle(color: p.textoSecundario))
                 else
@@ -577,7 +578,7 @@ class _TareasScreenState extends State<TareasScreen> {
                         ),
                     ],
                   ),
-                titulo('Fechas', Icons.date_range_rounded),
+                titulo('Fechas', Symbols.date_range_rounded),
                 if (vista == _VistaTareas.recurrentes)
                   Text('Las recurrentes no tienen fecha.', style: TextStyle(color: p.textoSecundario))
                 else
@@ -586,7 +587,7 @@ class _TareasScreenState extends State<TareasScreen> {
                     runSpacing: 8,
                     children: [
                       FilterChip(
-                        avatar: const Icon(Icons.calendar_month_rounded, size: 18),
+                        avatar: const Icon(Symbols.calendar_month_rounded, size: 18),
                         label: Text(_mes == null ? 'Mes y año' : Fechas.mesAnio(_mes!)),
                         selected: _mes != null,
                         showCheckmark: false,
@@ -597,7 +598,7 @@ class _TareasScreenState extends State<TareasScreen> {
                         onDeleted: _mes == null ? null : () => cambiar(() => _mes = null),
                       ),
                       FilterChip(
-                        avatar: const Icon(Icons.date_range_rounded, size: 18),
+                        avatar: const Icon(Symbols.date_range_rounded, size: 18),
                         label: Text(_textoRango),
                         selected: _rango != null,
                         showCheckmark: false,
@@ -609,7 +610,7 @@ class _TareasScreenState extends State<TareasScreen> {
                       ),
                     ],
                   ),
-                titulo('Persona', Icons.person_outline_rounded),
+                titulo('Persona', Symbols.person_outline_rounded),
                 if (op.personas.isEmpty)
                   Text('Nadie tiene tareas en esta vista.', style: TextStyle(color: p.textoSecundario))
                 else
@@ -643,9 +644,9 @@ class _TareasScreenState extends State<TareasScreen> {
         builder: (d, set) => AlertDialog(
           title: Row(
             children: [
-              IconButton(tooltip: 'Año anterior', onPressed: () => set(() => anio--), icon: const Icon(Icons.chevron_left_rounded)),
+              IconButton(tooltip: 'Año anterior', onPressed: () => set(() => anio--), icon: const Icon(Symbols.chevron_left_rounded)),
               Expanded(child: Text('$anio', textAlign: TextAlign.center)),
-              IconButton(tooltip: 'Año siguiente', onPressed: () => set(() => anio++), icon: const Icon(Icons.chevron_right_rounded)),
+              IconButton(tooltip: 'Año siguiente', onPressed: () => set(() => anio++), icon: const Icon(Symbols.chevron_right_rounded)),
             ],
           ),
           content: SizedBox(
@@ -759,7 +760,7 @@ class _TareasScreenState extends State<TareasScreen> {
       total: l.length,
       tarjetas: [
         if (l.isEmpty)
-          if (_hayBusquedaOFiltros) _sinResultados(icono: Icons.front_hand_outlined) else _SinTareas(esPivot: repo.esAdmin, alCrear: _nueva)
+          if (_hayBusquedaOFiltros) _sinResultados(icono: Symbols.front_hand_rounded) else _SinTareas(esPivot: repo.esAdmin, alCrear: _nueva)
         else
           for (final t in l)
             TarjetaTareaLista(
@@ -782,10 +783,10 @@ class _TareasScreenState extends State<TareasScreen> {
       tarjetas: [
         if (l.isEmpty)
           if (_hayBusquedaOFiltros)
-            _sinResultados(icono: Icons.assignment_ind_outlined)
+            _sinResultados(icono: Symbols.assignment_ind_rounded)
           else
             const _VacioVista(
-              icono: Icons.assignment_ind_outlined,
+              icono: Symbols.assignment_ind_rounded,
               titulo: 'No tienes tareas por ahora',
               texto: 'Cuando tomes una tarea de Disponibles, va a aparecer aquí.',
             )
@@ -813,10 +814,10 @@ class _TareasScreenState extends State<TareasScreen> {
       tarjetas: [
         if (l.isEmpty)
           if (_hayBusquedaOFiltros)
-            _sinResultados(icono: Icons.auto_awesome_outlined)
+            _sinResultados(icono: Symbols.auto_awesome_rounded)
           else
             const _VacioVista(
-              icono: Icons.auto_awesome_outlined,
+              icono: Symbols.auto_awesome_rounded,
               titulo: 'No hay sugeridas para ti',
               texto: 'Aparecen cuando te faltan puntos para la meta del mes y hay tareas que te ayudan a llegar.',
             )
@@ -834,10 +835,10 @@ class _TareasScreenState extends State<TareasScreen> {
       tarjetas: [
         if (l.isEmpty)
           if (_hayBusquedaOFiltros)
-            _sinResultados(icono: Icons.group_off_outlined)
+            _sinResultados(icono: Symbols.group_off_rounded)
           else
             const _VacioVista(
-              icono: Icons.group_off_outlined,
+              icono: Symbols.group_off_rounded,
               titulo: 'No hay tareas sin cupos',
               texto: 'Aquí aparecen las tareas que ya tomaron otras personas.',
             )
@@ -858,10 +859,10 @@ class _TareasScreenState extends State<TareasScreen> {
       tarjetas: [
         if (l.isEmpty)
           if (_hayBusquedaOFiltros)
-            _sinResultados(icono: Icons.inventory_2_outlined)
+            _sinResultados(icono: Symbols.inventory_2_rounded)
           else
             const _VacioVista(
-              icono: Icons.inventory_2_outlined,
+              icono: Symbols.inventory_2_rounded,
               titulo: 'El baúl está vacío',
               texto: 'Aquí caen las tareas que vencieron sin terminarse, para rescatarlas.',
             )
@@ -885,16 +886,16 @@ class _TareasScreenState extends State<TareasScreen> {
         if (l.isEmpty)
           if (_errorRecurrentes)
             _VacioVista(
-              icono: Icons.repeat_rounded,
+              icono: Symbols.repeat_rounded,
               titulo: 'No se pudieron cargar las recurrentes',
               texto: 'Revisa tu conexión y vuelve a intentarlo.',
               accion: ('Reintentar', _reintentarRecurrentes),
             )
           else if (_hayBusquedaOFiltros)
-            _sinResultados(icono: Icons.repeat_rounded)
+            _sinResultados(icono: Symbols.repeat_rounded)
           else
             const _VacioVista(
-              icono: Icons.repeat_rounded,
+              icono: Symbols.repeat_rounded,
               titulo: 'No hay tareas recurrentes',
               texto: 'Las tareas que se repiten solas todos los meses aparecen aquí.',
             )
@@ -931,10 +932,10 @@ class _TareasScreenState extends State<TareasScreen> {
       tarjetas: [
         if (l.isEmpty)
           if (_hayBusquedaOFiltros)
-            _sinResultados(icono: Icons.archive_outlined)
+            _sinResultados(icono: Symbols.archive_rounded)
           else
             const _VacioVista(
-              icono: Icons.archive_outlined,
+              icono: Symbols.archive_rounded,
               titulo: 'No hay tareas archivadas',
               texto: 'Cuando se terminen o archiven tareas, vas a verlas aquí.',
             )
@@ -962,7 +963,7 @@ class _TareasScreenState extends State<TareasScreen> {
     alignment: Alignment.centerLeft,
     child: TextButton.icon(
       onPressed: _abrirArchivadas,
-      icon: const Icon(Icons.inventory_2_rounded),
+      icon: const Icon(Symbols.inventory_2_rounded),
       label: Text('Ver todas las archivadas (${_archivadas.length})'),
     ),
   );
@@ -1028,9 +1029,9 @@ class _TareasScreenState extends State<TareasScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ListTile(leading: const Icon(Icons.edit_rounded), title: const Text('Editar'), onTap: () => Navigator.pop(c, 'editar')),
+            ListTile(leading: const Icon(Symbols.edit_rounded), title: const Text('Editar'), onTap: () => Navigator.pop(c, 'editar')),
             ListTile(
-              leading: const Icon(Icons.person_pin_outlined),
+              leading: const Icon(Symbols.person_pin_rounded),
               title: const Text('Personas fijas'),
               subtitle: Text(
                 r.personasFijas.isEmpty
@@ -1040,13 +1041,13 @@ class _TareasScreenState extends State<TareasScreen> {
               onTap: () => Navigator.pop(c, 'fijas'),
             ),
             ListTile(
-              leading: CirculoPausa(icono: r.pausada ? Icons.play_arrow_rounded : Icons.pause_rounded),
+              leading: CirculoPausa(icono: r.pausada ? Symbols.play_arrow_rounded : Symbols.pause_rounded),
               title: Text(r.pausada ? 'Reanudar' : 'Pausar'),
               subtitle: r.pausada ? null : const Text('Deja de crearse hasta que la reanudes.'),
               onTap: () => Navigator.pop(c, r.pausada ? 'activa' : 'pausada'),
             ),
             ListTile(
-              leading: Icon(Icons.stop_circle_outlined, color: context.pivot.marcaTexto),
+              leading: Icon(Symbols.stop_circle_rounded, color: context.pivot.marcaTexto),
               title: Text('Terminar', style: TextStyle(color: context.pivot.marcaTexto)),
               subtitle: const Text('La tarea se dará por terminada y no volverá a aparecer'),
               onTap: () => Navigator.pop(c, 'terminada'),
@@ -1218,7 +1219,7 @@ class _TareasScreenState extends State<TareasScreen> {
                   AnimatedRotation(
                     turns: _selectorAbierto ? 0.5 : 0,
                     duration: Movimiento.medio,
-                    child: Icon(Icons.expand_more_rounded, color: p.sobreSuave),
+                    child: Icon(Symbols.expand_more_rounded, color: p.sobreSuave),
                   ),
                 ],
               ),
@@ -1271,7 +1272,7 @@ class _TareasScreenState extends State<TareasScreen> {
             const SizedBox(width: 8),
             _pildoraCuenta(o.cuenta, p),
             const SizedBox(width: 6),
-            if (elegido) Icon(Icons.check_rounded, size: 20, color: p.marcaTexto) else const SizedBox(width: 20),
+            if (elegido) Icon(Symbols.check_rounded, size: 20, color: p.marcaTexto) else const SizedBox(width: 20),
           ],
         ),
       ),
@@ -1319,7 +1320,7 @@ class _TareasScreenState extends State<TareasScreen> {
               style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.marcaTexto),
             ),
             const SizedBox(width: 2),
-            Icon(Icons.keyboard_arrow_up_rounded, size: 18, color: p.marcaTexto),
+            Icon(Symbols.keyboard_arrow_up_rounded, size: 18, color: p.marcaTexto),
           ],
         ),
       ),
@@ -1434,7 +1435,7 @@ class _SinTareas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TarjetaCrear(
-    icono: Icons.task_alt_rounded,
+    icono: Symbols.task_alt_rounded,
     titulo: 'No hay tareas disponibles',
     texto: esPivot ? 'Crea una para que el equipo sume puntos ayudando.' : 'Propón una: un Pivot la revisa y la publica.',
     boton: esPivot ? 'Crear una tarea' : 'Proponer una tarea',
@@ -1489,7 +1490,7 @@ class FilaTarea extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip + 2)),
-                child: Icon(m?.enRevision == true ? Icons.hourglass_top_rounded : area.icono, size: 20, color: sobre),
+                child: Icon(m?.enRevision == true ? Symbols.hourglass_top_rounded : area.icono, size: 20, color: sobre),
               ),
             ),
             const SizedBox(width: 14),
@@ -1514,7 +1515,7 @@ class FilaTarea extends StatelessWidget {
                   const SizedBox(height: 2),
                   Row(
                     children: [
-                      if (tarea.recurrente) ...[Icon(Icons.repeat_rounded, size: 14, color: p.textoSecundario), const SizedBox(width: 4)],
+                      if (tarea.recurrente) ...[Icon(Symbols.repeat_rounded, size: 14, color: p.textoSecundario), const SizedBox(width: 4)],
                       Flexible(
                         child: Text(
                           detalle,
@@ -1547,7 +1548,7 @@ class FilaTarea extends StatelessWidget {
                         alignment: Alignment.centerLeft,
                         child: FilledButton.tonalIcon(
                           onPressed: alTomar,
-                          icon: const Icon(Icons.add_task_rounded, size: 18),
+                          icon: const Icon(Symbols.add_task_rounded, size: 18),
                           label: const Text('Toma esta tarea'),
                         ),
                       ),
@@ -1576,7 +1577,7 @@ class _Error extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.cloud_off_rounded, size: 40, color: p.textoSecundario),
+            Icon(Symbols.cloud_off_rounded, size: 40, color: p.textoSecundario),
             const SizedBox(height: 12),
             Text(
               texto,

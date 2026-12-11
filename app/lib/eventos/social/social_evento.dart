@@ -25,6 +25,7 @@ import 'pistas_screen.dart';
 import 'social_vista.dart';
 import '../../core/movimiento.dart';
 import '../../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Secciones del "Social o fiesta" en su detalle (NAVIQUINDE.md): encabezado
 /// (nombre, sorpresa, aprobación), +1, amigo secreto, regalo robado, comida,
@@ -280,7 +281,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
               ),
             if (contacto.contains('@'))
               ListTile(
-                leading: const Icon(Icons.mail_outline_rounded),
+                leading: const Icon(Symbols.mail_outline_rounded),
                 title: const Text('Enviar por correo'),
                 onTap: () {
                   Navigator.pop(h);
@@ -288,7 +289,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
                 },
               ),
             ListTile(
-              leading: const Icon(Icons.share_outlined),
+              leading: const Icon(Symbols.share_rounded),
               title: const Text('Compartir'),
               onTap: () {
                 Navigator.pop(h);
@@ -296,7 +297,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.copy_rounded),
+              leading: const Icon(Symbols.content_copy_rounded),
               title: const Text('Copiar enlace'),
               onTap: () {
                 Navigator.pop(h);
@@ -345,7 +346,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
     final max = e.maxInvitados;
     return TarjetaSocial(
       titulo: 'Invitadxs',
-      icono: Icons.person_add_alt_1_outlined,
+      icono: Symbols.person_add_rounded,
       estado: e.asiste ? '${lista.length} de $max' : null,
       estadoActivo: lista.length < max,
       accion: e.puedeArea('invitados') ? EditarTarjetas.boton(() => EditarTarjetas(context, _social, e, _cargar).invitados()) : null,
@@ -376,7 +377,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
           for (final inv in lista)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(inv['entro'] == false ? Icons.schedule_send_outlined : Icons.person_outline_rounded),
+              leading: Icon(inv['entro'] == false ? Symbols.schedule_send_rounded : Symbols.person_outline_rounded),
               // Sin abrir el enlace todavía: invitación pendiente (no sabemos si se envió).
               title: Text(inv['entro'] == false ? 'Invitación pendiente' : '${inv['nombre']}'),
               subtitle: Text(
@@ -389,14 +390,14 @@ class SocialEnEventoState extends State<SocialEnEvento> {
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  IconButton(tooltip: 'Enviar enlace', icon: const Icon(Icons.send_outlined), onPressed: () => _compartir(inv)),
+                  IconButton(tooltip: 'Enviar enlace', icon: const Icon(Symbols.send_rounded), onPressed: () => _compartir(inv)),
                   if (inv['enSorteo'] != true)
                     _quitando.contains('${inv['id']}')
                         ? const Padding(
                             padding: EdgeInsets.all(12),
                             child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
                           )
-                        : IconButton(tooltip: 'Quitar', icon: const Icon(Icons.close_rounded), onPressed: () => _quitarInvitado(inv)),
+                        : IconButton(tooltip: 'Quitar', icon: const Icon(Symbols.close_rounded), onPressed: () => _quitarInvitado(inv)),
                 ],
               ),
             ),
@@ -408,7 +409,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
                     onPressed: _creandoInvitado ? null : _agregarInvitado,
                     icon: _creandoInvitado
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.add_rounded),
+                        : const Icon(Symbols.add_rounded),
                     label: Text(_creandoInvitado ? 'Creando el enlace…' : (lista.isEmpty ? 'Invitar a alguien' : 'Invitar a otra persona')),
                   ),
           ),
@@ -521,12 +522,12 @@ class SocialEnEventoState extends State<SocialEnEvento> {
   );
 
   static const _areasACargo = [
-    ('fecha', 'Fecha, hora y lugar', Icons.event_outlined),
-    ('amigo', 'Amigo secreto y regalo robado', Icons.redeem_rounded),
-    ('comida', 'Qué llevar', Icons.restaurant_rounded),
-    ('extras', 'Playlist, dress code y premios', Icons.music_note_rounded),
-    ('invitados', 'Invitadxs', Icons.person_add_alt_rounded),
-    ('homenaje', 'Homenaje y sorpresa', Icons.favorite_border_rounded),
+    ('fecha', 'Fecha, hora y lugar', Symbols.event_rounded),
+    ('amigo', 'Amigo secreto y regalo robado', Symbols.redeem_rounded),
+    ('comida', 'Qué llevar', Symbols.restaurant_rounded),
+    ('extras', 'Playlist, dress code y premios', Symbols.music_note_rounded),
+    ('invitados', 'Invitadxs', Symbols.person_add_alt_rounded),
+    ('homenaje', 'Homenaje y sorpresa', Symbols.favorite_border_rounded),
   ];
 
   /// De qué está a cargo unx encargadx (panel corto desde abajo).
@@ -650,7 +651,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
     ];
     return TarjetaSocial(
       titulo: 'Estás a cargo',
-      icono: Icons.assignment_ind_outlined,
+      icono: Symbols.assignment_ind_rounded,
       children: [
         Text(
           'Quien organiza te dejó a cargo de esto. Puedes cambiarlo cuando quieras y quienes van verán los cambios.',
@@ -669,19 +670,19 @@ class SocialEnEventoState extends State<SocialEnEvento> {
                 : 'Sugerido según dietas y asistentes, falta: ${faltan.join(', ')}.',
             style: TextStyle(fontSize: 13, color: p.textoSecundario),
           ),
-          atajo(Icons.restaurant_rounded, 'Gestionar lo que lleva cada quien', abrirQueLleva),
+          atajo(Symbols.restaurant_rounded, 'Gestionar lo que lleva cada quien', abrirQueLleva),
         ],
         if (areas.contains('amigo')) ...[
-          if (e.modulo('amigoSecreto')) atajo(Icons.redeem_rounded, 'Editar el amigo secreto (tope y cierre)', editar.amigo),
-          if (e.modulo('regaloRobado')) atajo(Icons.card_giftcard_rounded, 'Editar el regalo robado', editar.robado),
+          if (e.modulo('amigoSecreto')) atajo(Symbols.redeem_rounded, 'Editar el amigo secreto (tope y cierre)', editar.amigo),
+          if (e.modulo('regaloRobado')) atajo(Symbols.card_giftcard_rounded, 'Editar el regalo robado', editar.robado),
         ],
         if (areas.contains('extras')) ...[
-          if (e.playlist != null) atajo(Icons.queue_music_rounded, 'Editar la playlist', editar.playlist),
-          if (e.dress != null) atajo(Icons.checkroom_rounded, 'Editar el dress code', editar.dress),
+          if (e.playlist != null) atajo(Symbols.queue_music_rounded, 'Editar la playlist', editar.playlist),
+          if (e.dress != null) atajo(Symbols.checkroom_rounded, 'Editar el dress code', editar.dress),
         ],
-        if (areas.contains('invitados')) atajo(Icons.person_add_alt_1_outlined, 'Editar invitadxs', editar.invitados),
+        if (areas.contains('invitados')) atajo(Symbols.person_add_rounded, 'Editar invitadxs', editar.invitados),
         if (areas.contains('fecha'))
-          atajo(Icons.event_outlined, 'Cambiar fecha, hora o lugar', () async {
+          atajo(Symbols.event_rounded, 'Cambiar fecha, hora o lugar', () async {
             await editarSocial(context, widget.repo, widget.evento);
             if (mounted) unawaited(_cargar());
           }),
@@ -724,11 +725,11 @@ class SocialEnEventoState extends State<SocialEnEvento> {
             FilledButton.icon(
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
               onPressed: _sorteando ? null : _sortear,
-              icon: const Icon(Icons.shuffle_rounded),
+              icon: const Icon(Symbols.shuffle_rounded),
               label: Text(_sorteando ? 'Sorteando…' : 'Cerrar inscripción y sortear'),
             )
           else
-            OutlinedButton.icon(onPressed: _sorteando ? null : _sortear, icon: const Icon(Icons.refresh_rounded), label: const Text('Rehacer sorteo')),
+            OutlinedButton.icon(onPressed: _sorteando ? null : _sortear, icon: const Icon(Symbols.refresh_rounded), label: const Text('Rehacer sorteo')),
         ],
       ],
     );
@@ -760,7 +761,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
           ? TarjetaSocial(
               key: const ValueKey('sin-config'),
               titulo: 'Social o fiesta',
-              icono: Icons.celebration_outlined,
+              icono: Symbols.celebration_rounded,
               children: [
                 Text('Elige qué tendrá: comida, playlist, amigo secreto, regalo robado, homenaje y más.', style: TextStyle(color: p.textoSecundario)),
                 const SizedBox(height: 10),

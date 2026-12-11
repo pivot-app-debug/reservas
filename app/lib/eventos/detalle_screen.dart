@@ -46,6 +46,7 @@ import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Grupos de asistencia del detalle (mismo orden que la web).
 enum _Grupo { asisten, noAsisten, noJugador, sinRespuesta }
@@ -160,13 +161,13 @@ class _DetalleScreenState extends State<DetalleScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (!ev.finalizado && !ev.cancelado)
-              ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('Editar evento'), onTap: () => Navigator.pop(c, 'editar')),
+              ListTile(leading: const Icon(Symbols.edit_rounded), title: const Text('Editar evento'), onTap: () => Navigator.pop(c, 'editar')),
             if (!ev.cancelado)
-              ListTile(leading: const Icon(Icons.event_busy_outlined), title: const Text('Cancelar evento'), onTap: () => Navigator.pop(c, 'cancelar')),
+              ListTile(leading: const Icon(Symbols.event_busy_rounded), title: const Text('Cancelar evento'), onTap: () => Navigator.pop(c, 'cancelar')),
             if (ev.cancelado)
-              ListTile(leading: const Icon(Icons.restore_outlined), title: const Text('Reactivar evento'), onTap: () => Navigator.pop(c, 'reactivar')),
+              ListTile(leading: const Icon(Symbols.restore_rounded), title: const Text('Reactivar evento'), onTap: () => Navigator.pop(c, 'reactivar')),
             ListTile(
-              leading: Icon(Icons.delete_outline_rounded, color: c.pivot.marcaTexto),
+              leading: Icon(Symbols.delete_outline_rounded, color: c.pivot.marcaTexto),
               title: Text('Eliminar evento', style: TextStyle(color: c.pivot.marcaTexto)),
               onTap: () => Navigator.pop(c, 'eliminar'),
             ),
@@ -257,7 +258,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
           children: [
             for (final m in motivosCancelacion.entries)
               ListTile(
-                leading: Icon(Icons.event_busy_outlined, color: p.textoSecundario),
+                leading: Icon(Symbols.event_busy_rounded, color: p.textoSecundario),
                 title: Text(m.value),
                 onTap: () => Navigator.pop(c, m.key),
               ),
@@ -314,15 +315,15 @@ class _DetalleScreenState extends State<DetalleScreen> {
             ),
             if (sugerido != null)
               ListTile(
-                leading: Icon(Icons.east_rounded, color: h.pivot.marcaTexto),
+                leading: Icon(Symbols.east_rounded, color: h.pivot.marcaTexto),
                 title: Text('Al siguiente: ${titulo(sugerido)}'),
                 subtitle: const Text('Sugerido'),
                 onTap: () => Navigator.of(h).pop(sugerido.id),
               ),
             for (final e in proximos.where((e) => e != sugerido).take(6))
-              ListTile(leading: const Icon(Icons.event_outlined), title: Text(titulo(e)), onTap: () => Navigator.of(h).pop(e.id)),
+              ListTile(leading: const Icon(Symbols.event_rounded), title: Text(titulo(e)), onTap: () => Navigator.of(h).pop(e.id)),
             ListTile(
-              leading: const Icon(Icons.inventory_2_outlined),
+              leading: const Icon(Symbols.inventory_2_rounded),
               title: const Text('Guardarlo sin fecha'),
               subtitle: const Text('Queda en Progreso, en Planes sin fecha, para asignarlo después'),
               onTap: () => Navigator.of(h).pop(''),
@@ -442,7 +443,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
               if (ev.tipo == kTipoSocial && !ev.cancelado && !ev.yaEmpezo)
                 Etiqueta(
                   // Con el ícono de la festividad (Victor, 2026-11-22).
-                  icono: ev.socialSorpresa != null ? Icons.card_giftcard_rounded : iconoSocial(ev.socialIcono),
+                  icono: ev.socialSorpresa != null ? Symbols.card_giftcard_rounded : iconoSocial(ev.socialIcono),
                   texto: switch (DateUtils.dateOnly(ev.fecha).difference(Fechas.hoy()).inDays) {
                     <= 0 => 'Es hoy',
                     1 => 'Mañana',
@@ -458,7 +459,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                   key: _kAdmin,
                   tooltip: 'Opciones de administración',
                   onPressed: () => _menuAdmin(ev),
-                  child: const Icon(Icons.edit_calendar_outlined),
+                  child: const Icon(Symbols.edit_calendar_rounded),
                 )
               // Quien organiza un Social o fiesta lo edita desde aquí (Victor, 2026-11-20).
               : ev.tipo == kTipoSocial && ev.socialOrganiza && !ev.cancelado
@@ -471,7 +472,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                       _avisar('Cambios guardados.');
                     }
                   },
-                  icon: const Icon(Icons.edit_calendar_outlined),
+                  icon: const Icon(Symbols.edit_calendar_rounded),
                   label: const Text('Editar evento'),
                 )
               // Quien no organiza pregunta desde aquí (Victor, 2026-12-06).
@@ -479,7 +480,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
               ? FloatingActionButton.extended(
                   tooltip: 'Consultas o dudas',
                   onPressed: () => _kSocial.currentState?.abrirConsultas(),
-                  icon: const Icon(Icons.help_outline_rounded),
+                  icon: const Icon(Symbols.help_outline_rounded),
                   label: const Text('Consultas o dudas'),
                 )
               : null,
@@ -530,7 +531,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                         builder: (_) => TomarAsistenciaScreen(repo: repo, eventoId: ev.id),
                       ),
                     ),
-                    icon: const Icon(Icons.how_to_reg_rounded),
+                    icon: const Icon(Symbols.how_to_reg_rounded),
                     label: Text(
                       ev.asistentes.isEmpty
                           ? 'Tomar asistencia'
@@ -599,10 +600,10 @@ class _DetalleScreenState extends State<DetalleScreen> {
     final p = context.pivot;
     final duracion = duracionEvento(ev);
     final botones = <Widget>[
-      if (ev.mapsUrl.isNotEmpty) _BotonAcceso(icono: Icons.directions_outlined, texto: 'Cómo llegar', url: ev.mapsUrl),
+      if (ev.mapsUrl.isNotEmpty) _BotonAcceso(icono: Symbols.directions_rounded, texto: 'Cómo llegar', url: ev.mapsUrl),
       if (ev.videoInstructivo.isNotEmpty)
         _BotonAcceso(
-          icono: Icons.play_circle_outline_rounded,
+          icono: Symbols.play_circle_rounded,
           texto: 'Ver video',
           url: ev.videoInstructivo,
           dentroDeLaApp: true,
@@ -635,10 +636,10 @@ class _DetalleScreenState extends State<DetalleScreen> {
               children: [
                 Row(
                   children: [
-                    Expanded(child: _dato(p, Icons.schedule_rounded, ev.rangoHorario, duracion)),
+                    Expanded(child: _dato(p, Symbols.schedule_rounded, ev.rangoHorario, duracion)),
                     Container(width: 1, height: 36, color: p.tarjetaBorde),
                     const SizedBox(width: 12),
-                    Expanded(child: _dato(p, Icons.place_outlined, ev.lugar, null)),
+                    Expanded(child: _dato(p, Symbols.place_rounded, ev.lugar, null)),
                   ],
                 ),
                 if (botones.isNotEmpty) ...[const SizedBox(height: 14), Wrap(spacing: 8, runSpacing: 8, children: botones)],
@@ -649,7 +650,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.info_outline_rounded, size: 20, color: p.textoSecundario),
+                      Icon(Symbols.info_rounded, size: 20, color: p.textoSecundario),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(ev.descripcion.trim(), style: TextStyle(fontSize: 14, height: 1.45, color: p.texto)),
@@ -807,7 +808,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
               const SizedBox(height: 20),
               FilledButton.icon(
                 onPressed: () => Navigator.of(h).pop(true),
-                icon: const Icon(Icons.payments_outlined),
+                icon: const Icon(Symbols.payments_rounded),
                 label: Text('Pagar ${Fechas.mes(e.mes)}'),
               ),
               // Situación económica difícil: pedir una excepción (Victor, 2026-11-28).
@@ -816,7 +817,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                   Navigator.of(h).pop(false);
                   SubAjustes.abrir<void>(context, ExcepcionScreen(sesion: repo.sesion));
                 },
-                icon: const Icon(Icons.volunteer_activism_outlined),
+                icon: const Icon(Symbols.volunteer_activism_rounded),
                 label: const Text('No puedo pagar: pedir una excepción'),
               ),
               // Plan de pago, distinto de la excepción (Victor, 2026-12-06).
@@ -825,7 +826,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                   Navigator.of(h).pop(false);
                   SubAjustes.abrir<void>(context, PedirPlanScreen(sesion: repo.sesion));
                 },
-                icon: const Icon(Icons.calendar_month_outlined),
+                icon: const Icon(Symbols.calendar_month_rounded),
                 label: const Text('Pagar varios meses: pedir un plan'),
               ),
               const SizedBox(height: 6),
@@ -855,20 +856,20 @@ class _DetalleScreenState extends State<DetalleScreen> {
     final abierto = !ev.socialSorteado && !Fechas.hoy().isAfter(c);
     if (abierto) {
       return ev.miEstado == EstadoRsvp.asistire
-          ? (Icons.redeem_rounded, 'Ya estás en el amigo secreto. La inscripción cierra el ${Fechas.corta(c)}.')
-          : (Icons.event_available_rounded, 'Tienes hasta el ${Fechas.corta(c)} para marcar Asistiré y entrar al amigo secreto.');
+          ? (Symbols.redeem_rounded, 'Ya estás en el amigo secreto. La inscripción cierra el ${Fechas.corta(c)}.')
+          : (Symbols.event_available_rounded, 'Tienes hasta el ${Fechas.corta(c)} para marcar Asistiré y entrar al amigo secreto.');
     }
     // Hasta que se hace el sorteo, quien marca Asistiré todavía entra.
     if (!ev.socialSorteado) {
       return (
-        Icons.hourglass_bottom_rounded,
+        Symbols.hourglass_bottom_rounded,
         'La inscripción al amigo secreto cerró el ${Fechas.corta(c)}. Si marcas Asistiré antes de que se haga el sorteo, todavía entras.',
       );
     }
     // Quien ya está adentro no ve aviso: lo que le falta es girar su ruleta (Victor, 2026-12-06).
     return ev.miEstado == EstadoRsvp.asistire
         ? null
-        : (Icons.event_busy_rounded, 'El sorteo del amigo secreto ya se hizo. Si marcas Asistiré, vienes a la fiesta pero no participas en el amigo secreto.');
+        : (Symbols.event_busy_rounded, 'El sorteo del amigo secreto ya se hizo. Si marcas Asistiré, vienes a la fiesta pero no participas en el amigo secreto.');
   }
 
   Widget _tuAsistencia(BuildContext context, Evento ev) {
@@ -991,7 +992,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                     onPressed: () => _kSocial.currentState?.abrirInvitados(),
-                    icon: const Icon(Icons.person_add_alt_1_outlined),
+                    icon: const Icon(Symbols.person_add_rounded),
                     label: Text(n == 0 ? 'Invita a alguien' : 'Tus invitadxs ($n de ${e.maxInvitados})'),
                   ),
                 );
@@ -1032,9 +1033,9 @@ class _DetalleScreenState extends State<DetalleScreen> {
             children: [
               // Siempre "Asistencia anticipada", sin texto debajo (Victor, 2026-11-17).
               if (tiene)
-                OutlinedButton.icon(onPressed: abrir, icon: const Icon(Icons.event_repeat_rounded), label: const Text('Asistencia anticipada'))
+                OutlinedButton.icon(onPressed: abrir, icon: const Icon(Symbols.event_repeat_rounded), label: const Text('Asistencia anticipada'))
               else
-                FilledButton.tonalIcon(onPressed: abrir, icon: const Icon(Icons.event_repeat_rounded), label: const Text('Asistencia anticipada')),
+                FilledButton.tonalIcon(onPressed: abrir, icon: const Icon(Symbols.event_repeat_rounded), label: const Text('Asistencia anticipada')),
               // Qué es y cómo funciona, dentro de Tu asistencia (Victor, 2026-12-09).
               const SizedBox(height: 12),
               const BannerAyuda(
@@ -1044,8 +1045,8 @@ class _DetalleScreenState extends State<DetalleScreen> {
                     'Marca Asistiré, No asistiré o No jugador en los entrenamientos que vienen, sin tener que entrar a cada evento. '
                     'Puedes crear reglas finitas o sin fecha de fin, por ejemplo para un viaje o una ausencia, y Pivot la aplica sola.',
                 pasos: [
-                  (Icons.touch_app_outlined, 'Toca Asistencia anticipada y elige las fechas o el rango que quieras cubrir.'),
-                  (Icons.check_circle_outline_rounded, 'Queda guardada en tu perfil y se aplica a los entrenamientos de esas fechas.'),
+                  (Symbols.touch_app_rounded, 'Toca Asistencia anticipada y elige las fechas o el rango que quieras cubrir.'),
+                  (Symbols.check_circle_outline_rounded, 'Queda guardada en tu perfil y se aplica a los entrenamientos de esas fechas.'),
                 ],
               ),
             ],
@@ -1087,7 +1088,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
               onPressed: () => gestionarReserva(context, repo, reserva),
-              icon: const Icon(Icons.edit_calendar_outlined),
+              icon: const Icon(Symbols.edit_calendar_rounded),
               label: const Text('Cancelar o reagendar'),
             ),
           ],
@@ -1113,7 +1114,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                   builder: (_) => ReservaScreen(repo: repo, tipo: TipoReserva.clase, claseInicial: ev.id),
                 ),
               ),
-              icon: const Icon(Icons.confirmation_number_outlined),
+              icon: const Icon(Symbols.confirmation_number_rounded),
               label: const Text('Reservar esta clase'),
             ),
           if (opciones.contains(TipoReserva.clase) && mesLibre) const SizedBox(height: 10),
@@ -1125,7 +1126,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                   builder: (_) => ReservaScreen(repo: repo, tipo: TipoReserva.mes, mesInicial: DateTime(ev.fecha.year, ev.fecha.month)),
                 ),
               ),
-              icon: const Icon(Icons.calendar_month_outlined),
+              icon: const Icon(Symbols.calendar_month_rounded),
               label: Text('Reservar ${Fechas.mes(ev.fecha)}'),
             ),
         ],
@@ -1163,10 +1164,10 @@ class _DetalleScreenState extends State<DetalleScreen> {
               ListTile(
                 leading: Icon(iconoMiEstado(e)),
                 title: Text(e.valor),
-                trailing: e == actual ? const Icon(Icons.check_rounded) : null,
+                trailing: e == actual ? const Icon(Symbols.check_rounded) : null,
                 onTap: () => Navigator.pop(c, (e,)),
               ),
-            ListTile(leading: const Icon(Icons.remove_circle_outline_rounded), title: const Text('Quitar respuesta'), onTap: () => Navigator.pop(c, (null,))),
+            ListTile(leading: const Icon(Symbols.remove_circle_outline_rounded), title: const Text('Quitar respuesta'), onTap: () => Navigator.pop(c, (null,))),
             const SizedBox(height: 8),
           ],
         ),
@@ -1195,14 +1196,14 @@ class _DetalleScreenState extends State<DetalleScreen> {
               child: Text(a.persona.nombreMostrar, style: Theme.of(hoja).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
             ),
             for (final (estado, texto, icono) in const [
-              (EstadoReal.aTiempo, 'Llegó a horario', Icons.check_circle_rounded),
-              (EstadoReal.tarde, 'Llegó tarde', Icons.schedule_rounded),
-              (null, 'No asistió', Icons.cancel_outlined),
+              (EstadoReal.aTiempo, 'Llegó a horario', Symbols.check_circle_rounded),
+              (EstadoReal.tarde, 'Llegó tarde', Symbols.schedule_rounded),
+              (null, 'No asistió', Symbols.cancel_rounded),
             ])
               ListTile(
                 leading: Icon(icono),
                 title: Text(texto),
-                trailing: estado == a.estado ? Icon(Icons.check_rounded, color: hoja.pivot.marcaTexto) : null,
+                trailing: estado == a.estado ? Icon(Symbols.check_rounded, color: hoja.pivot.marcaTexto) : null,
                 onTap: () => Navigator.of(hoja).pop((estado,)),
               ),
             const SizedBox(height: 8),
@@ -1246,9 +1247,9 @@ class _DetalleScreenState extends State<DetalleScreen> {
                     child: Row(
                       children: [
                         Icon(switch (mia) {
-                          EstadoReal.aTiempo => Icons.check_circle_rounded,
-                          EstadoReal.tarde => Icons.schedule_rounded,
-                          null => Icons.cancel_outlined,
+                          EstadoReal.aTiempo => Symbols.check_circle_rounded,
+                          EstadoReal.tarde => Symbols.schedule_rounded,
+                          null => Symbols.cancel_rounded,
                         }, color: p.marcaTexto),
                         const SizedBox(width: 12),
                         Expanded(
@@ -1311,8 +1312,8 @@ class _DetalleScreenState extends State<DetalleScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Etiqueta(texto: a.estado.etiqueta, icono: a.estado == EstadoReal.aTiempo ? Icons.check_rounded : Icons.schedule_rounded),
-                            if (_esAdmin) Icon(Icons.expand_more_rounded, size: 18, color: p.textoSecundario),
+                            Etiqueta(texto: a.estado.etiqueta, icono: a.estado == EstadoReal.aTiempo ? Symbols.check_rounded : Symbols.schedule_rounded),
+                            if (_esAdmin) Icon(Symbols.expand_more_rounded, size: 18, color: p.textoSecundario),
                           ],
                         ),
                       ),
@@ -1400,7 +1401,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
             AnimatedRotation(
               turns: _listaAbierta ? 0.5 : 0,
               duration: Movimiento.corto,
-              child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
+              child: Icon(Symbols.expand_more_rounded, color: p.textoSecundario),
             ),
           ],
         ),
@@ -1534,7 +1535,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                                               if (ev.tipo != kTipoSocial && _llevar[per.username.toLowerCase()] != null)
                                                 Padding(
                                                   padding: const EdgeInsets.only(left: 6),
-                                                  child: Etiqueta(texto: _llevar[per.username.toLowerCase()]!, icono: Icons.content_paste_rounded),
+                                                  child: Etiqueta(texto: _llevar[per.username.toLowerCase()]!, icono: Symbols.content_paste_rounded),
                                                 ),
                                               if (_esAdmin &&
                                                   marcadxs.contains(per.username.trim().toLowerCase()) &&
@@ -1547,11 +1548,11 @@ class _DetalleScreenState extends State<DetalleScreen> {
                                                   per.username.toLowerCase() != (repo.sesion.nombre ?? '').toLowerCase())
                                                 IconButton(
                                                   tooltip: 'Cambiar respuesta',
-                                                  icon: Icon(Icons.edit_note_rounded, color: p.textoSecundario),
+                                                  icon: Icon(Symbols.edit_note_rounded, color: p.textoSecundario),
                                                   onPressed: () => _cambiarRespuesta(ev, per),
                                                 )
                                               else
-                                                Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+                                                Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
                                             ],
                                           ),
                                         ),
@@ -1731,7 +1732,7 @@ class _BotonArmarPlanBarraState extends State<_BotonArmarPlanBarra> {
       child: TextButton.icon(
         style: TextButton.styleFrom(foregroundColor: p.marcaTexto, padding: const EdgeInsets.symmetric(horizontal: 10), minimumSize: const Size(0, 40)),
         onPressed: _armar,
-        icon: const Icon(Icons.assignment_outlined, size: 19),
+        icon: const Icon(Symbols.assignment_rounded, size: 19),
         label: const Text('Armar plan', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
     );

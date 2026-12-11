@@ -9,6 +9,7 @@ import '../core/selector_plazo.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Meses y periodos sin cobro (Victor, 2026-11-20), en Reglas de la liga → Pagos.
 /// Para toda la liga o algunos equipos. Se guarda la lista completa en
@@ -65,7 +66,7 @@ class PeriodosSinCobroScreen extends StatelessWidget {
                         decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
                         child: Column(
                           children: [
-                            Icon(Icons.money_off_rounded, size: 36, color: p.marcaTexto),
+                            Icon(Symbols.money_off_rounded, size: 36, color: p.marcaTexto),
                             const SizedBox(height: 8),
                             Text(
                               'No hay meses ni periodos sin cobro',
@@ -78,7 +79,7 @@ class PeriodosSinCobroScreen extends StatelessWidget {
                               style: TextStyle(fontSize: 13, color: p.textoSecundario),
                             ),
                             const SizedBox(height: 12),
-                            FilledButton.icon(onPressed: () => _abrir(context), icon: const Icon(Icons.add_rounded), label: const Text('Agregar')),
+                            FilledButton.icon(onPressed: () => _abrir(context), icon: const Icon(Symbols.add_rounded), label: const Text('Agregar')),
                           ],
                         ),
                       )
@@ -88,12 +89,12 @@ class PeriodosSinCobroScreen extends StatelessWidget {
                         filas: [
                           for (final x in vigentes)
                             FilaAjuste(
-                              icono: x.porMes ? Icons.calendar_month_outlined : Icons.date_range_outlined,
+                              icono: x.porMes ? Symbols.calendar_month_rounded : Symbols.date_range_rounded,
                               titulo: x.titulo,
                               valor: '${x.detalle} · ${_alcance(x)}',
                               alTocar: () => _abrir(context, x),
                             ),
-                          FilaAjuste(icono: Icons.add_rounded, titulo: 'Agregar mes o periodo', alTocar: () => _abrir(context)),
+                          FilaAjuste(icono: Symbols.add_rounded, titulo: 'Agregar mes o periodo', alTocar: () => _abrir(context)),
                         ],
                       ),
               ),
@@ -101,7 +102,7 @@ class PeriodosSinCobroScreen extends StatelessWidget {
                 GrupoAjustes(
                   titulo: 'YA TERMINARON',
                   pie: 'Quedan guardados como historial de cobros y no se pueden cambiar.',
-                  filas: [for (final x in pasados.reversed) FilaAjuste(icono: Icons.history_rounded, titulo: x.titulo, valor: '${x.detalle} · ${_alcance(x)}')],
+                  filas: [for (final x in pasados.reversed) FilaAjuste(icono: Symbols.history_rounded, titulo: x.titulo, valor: '${x.detalle} · ${_alcance(x)}')],
                 ),
             ],
           );
@@ -251,8 +252,8 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
           SegmentedButton<bool>(
             showSelectedIcon: false,
             segments: const [
-              ButtonSegment(value: true, label: Text('Por mes'), icon: Icon(Icons.calendar_month_outlined)),
-              ButtonSegment(value: false, label: Text('Por fechas'), icon: Icon(Icons.date_range_outlined)),
+              ButtonSegment(value: true, label: Text('Por mes'), icon: Icon(Symbols.calendar_month_rounded)),
+              ButtonSegment(value: false, label: Text('Por fechas'), icon: Icon(Symbols.date_range_rounded)),
             ],
             selected: {_porMes},
             onSelectionChanged: _orig != null ? null : (x) => setState(() => _porMes = x.first),
@@ -359,13 +360,13 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
       _Tarjeta(
         child: ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: Icon(Icons.date_range_outlined, color: p.marcaTexto),
+          leading: Icon(Symbols.date_range_rounded, color: p.marcaTexto),
           title: Text(
             _rango == null ? 'Elegir fechas' : 'Del ${PeriodoSinCobro.fechaCorta(_rango!.start)} al ${PeriodoSinCobro.fechaCorta(_rango!.end)}',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           subtitle: Text(_rango == null ? 'Desde y hasta qué día (incluidos)' : '${Fechas.diasEntre(_rango!.start, _rango!.end) + 1} días'),
-          trailing: const Icon(Icons.chevron_right_rounded),
+          trailing: const Icon(Symbols.chevron_right_rounded),
           onTap: _elegirRango,
         ),
       ),

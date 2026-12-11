@@ -5,6 +5,7 @@ import 'componentes.dart' show abrirFormulario;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/tema.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Enviar comentarios (web "Feedback"): un error, una sugerencia u otra cosa,
 /// por WhatsApp o por correo al equipo que mantiene la app.
@@ -35,9 +36,9 @@ Future<void> enviarComentarios(BuildContext context) async {
                   spacing: 8,
                   children: [
                     for (final (t, i) in const [
-                      ('Error', Icons.bug_report_outlined),
-                      ('Sugerencia', Icons.lightbulb_outline_rounded),
-                      ('Otro', Icons.chat_bubble_outline_rounded),
+                      ('Error', Symbols.bug_report_rounded),
+                      ('Sugerencia', Symbols.lightbulb_outline_rounded),
+                      ('Otro', Symbols.chat_bubble_outline_rounded),
                     ])
                       ChoiceChip(showCheckmark: false, avatar: Icon(i, size: 18), label: Text(t), selected: tipo == t, onSelected: (_) => set(() => tipo = t)),
                   ],
@@ -60,7 +61,7 @@ Future<void> enviarComentarios(BuildContext context) async {
                           Navigator.of(h).pop();
                         }
                       : null,
-                  icon: const Icon(Icons.chat_rounded),
+                  icon: const Icon(Symbols.chat_rounded),
                   label: const Text('Enviar por WhatsApp'),
                 ),
                 const SizedBox(height: 8),
@@ -72,7 +73,7 @@ Future<void> enviarComentarios(BuildContext context) async {
                           Navigator.of(h).pop();
                         }
                       : null,
-                  icon: const Icon(Icons.mail_outline_rounded),
+                  icon: const Icon(Symbols.mail_outline_rounded),
                   label: const Text('Enviar por correo'),
                 ),
               ],

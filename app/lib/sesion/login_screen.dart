@@ -12,6 +12,7 @@ import '../core/iconos_marca.dart';
 import '../core/tema.dart';
 import 'sesion.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.sesion});
@@ -210,7 +211,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     },
                   ),
                 ),
-          icon: const Icon(Icons.add_circle_outline_rounded),
+          icon: const Icon(Symbols.add_circle_outline_rounded),
           label: const Text('Crea tu liga'),
         ),
       ],

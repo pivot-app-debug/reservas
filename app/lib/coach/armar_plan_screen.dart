@@ -13,6 +13,7 @@ import '../eventos/modelos.dart';
 import '../sesion/sesion.dart';
 import 'coach_screen.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Armar el plan de un entrenamiento en pasos (Victor, 2026-11-26: antes era
 /// un bottom sheet enorme). 1) qué entrenamiento, 2) para quién (toda la
@@ -154,7 +155,7 @@ class _ArmarPlanScreenState extends State<ArmarPlanScreen> {
               borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
               clipBehavior: Clip.antiAlias,
               child: ListTile(
-                leading: Icon(Icons.event_outlined, color: p.marcaTexto),
+                leading: Icon(Symbols.event_rounded, color: p.marcaTexto),
                 title: Text('${Fechas.dia(e.fecha)} ${Fechas.corta(e.fecha)} · ${e.horaInicio}', style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(
                   [
@@ -166,7 +167,7 @@ class _ArmarPlanScreenState extends State<ArmarPlanScreen> {
                     },
                   ].join(' · '),
                 ),
-                trailing: Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+                trailing: Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
                 onTap: () => _elegirEvento(e),
               ),
             ),
@@ -194,8 +195,8 @@ class _ArmarPlanScreenState extends State<ArmarPlanScreen> {
           title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
           subtitle: Text(hay.contains(para) ? 'Ya tiene plan: editarlo' : 'Sin plan'),
           trailing: hay.contains(para)
-              ? Icon(Icons.assignment_turned_in_outlined, color: p.marcaTexto)
-              : Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+              ? Icon(Symbols.assignment_turned_in_rounded, color: p.marcaTexto)
+              : Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
           onTap: () => _elegirPara(para),
         ),
       ),
@@ -205,13 +206,13 @@ class _ArmarPlanScreenState extends State<ArmarPlanScreen> {
       padding: _relleno(context),
       children: [
         _titulo(context, '¿Para quién es el plan?', '${Fechas.dia(e.fecha)} ${Fechas.corta(e.fecha)} · ${e.horaInicio}'),
-        if (d['deTodaLaLiga'] == true) opcion('', Icons.groups_rounded, 'Toda la liga'),
-        for (final x in equipos) opcion(x, Icons.group_outlined, x),
+        if (d['deTodaLaLiga'] == true) opcion('', Symbols.groups_rounded, 'Toda la liga'),
+        for (final x in equipos) opcion(x, Symbols.group_rounded, x),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
           child: Text('POR NIVEL', style: PivotEstilos.tituloSeccion(p)),
         ),
-        for (final n in nivelesCoachElegibles.entries) opcion('nivel:${n.key}', Icons.stairs_outlined, n.value),
+        for (final n in nivelesCoachElegibles.entries) opcion('nivel:${n.key}', Symbols.stairs_rounded, n.value),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
           child: Text('Un plan por nivel lo ven, si lo compartes, las personas de ese nivel.', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
@@ -221,7 +222,7 @@ class _ArmarPlanScreenState extends State<ArmarPlanScreen> {
           padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
           child: Text('PARA PERSONAS', style: PivotEstilos.tituloSeccion(p)),
         ),
-        for (final x in hay.where((x) => x.startsWith('personas:'))) opcion(x, Icons.person_outline_rounded, paraPlan(x)),
+        for (final x in hay.where((x) => x.startsWith('personas:'))) opcion(x, Symbols.person_outline_rounded, paraPlan(x)),
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Material(
@@ -229,10 +230,10 @@ class _ArmarPlanScreenState extends State<ArmarPlanScreen> {
             borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
             clipBehavior: Clip.antiAlias,
             child: ListTile(
-              leading: Icon(Icons.person_add_alt_1_outlined, color: p.marcaTexto),
+              leading: Icon(Symbols.person_add_rounded, color: p.marcaTexto),
               title: const Text('Elegir personas', style: TextStyle(fontWeight: FontWeight.w700)),
               subtitle: const Text('Un plan solo para una o unas pocas personas.'),
-              trailing: Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+              trailing: Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
               onTap: () async {
                 final gente = await Navigator.of(context).push<List<String>>(
                   MaterialPageRoute(
@@ -319,7 +320,7 @@ class _ElegirPersonasPlanState extends State<_ElegirPersonasPlan> {
                     trailing: AnimatedSwitcher(
                       duration: Movimiento.corto,
                       child: Icon(
-                        _elegidas.contains(x.username) ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                        _elegidas.contains(x.username) ? Symbols.check_circle_rounded : Symbols.radio_button_unchecked_rounded,
                         key: ValueKey(_elegidas.contains(x.username)),
                         color: _elegidas.contains(x.username) ? p.marcaTexto : p.textoSecundario,
                       ),

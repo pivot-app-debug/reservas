@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Calendario de un mes para elegir una fecha o un rango (ida y vuelta).
 /// Mismo criterio que los calendarios inline de la web (`_evAntCalRender()`,
@@ -63,7 +64,7 @@ class _SelectorFechasState extends State<SelectorFechas> {
       children: [
         Row(
           children: [
-            IconButton(tooltip: 'Mes anterior', icon: const Icon(Icons.chevron_left_rounded), onPressed: () => _mover(-1)),
+            IconButton(tooltip: 'Mes anterior', icon: const Icon(Symbols.chevron_left_rounded), onPressed: () => _mover(-1)),
             Expanded(
               child: Text(
                 Fechas.mesAnio(_mes),
@@ -71,7 +72,7 @@ class _SelectorFechasState extends State<SelectorFechas> {
                 style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
-            IconButton(tooltip: 'Mes siguiente', icon: const Icon(Icons.chevron_right_rounded), onPressed: () => _mover(1)),
+            IconButton(tooltip: 'Mes siguiente', icon: const Icon(Symbols.chevron_right_rounded), onPressed: () => _mover(1)),
           ],
         ),
         Row(

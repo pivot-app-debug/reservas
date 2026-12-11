@@ -15,6 +15,7 @@ import 'partido_juego.dart' show PartidoCoachingScreen;
 import 'widgets_comunes.dart' show AvatarPersona, Etiqueta;
 import '../core/movimiento.dart';
 import '../core/vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Partidos del equipo, parte 1 (Victor, 2026-11-28; solo roller derby): en un
 /// evento «Partido» cada persona se postula hasta la fecha límite y el equipo
@@ -32,11 +33,11 @@ class ComoFuncionaPartido extends StatelessWidget {
     titulo: '¿Cómo funciona un partido?',
     texto: 'En un partido no se marca "Asistiré": te postulas y el equipo técnico arma el roster.',
     pasos: [
-      (Icons.how_to_reg_rounded, 'Responde "Me postulo" o "No puedo" antes de la fecha límite. Puedes cambiar tu respuesta mientras esté abierta.'),
-      (Icons.lock_clock_rounded, 'Al pasar la fecha límite se cierra la postulación y el equipo técnico elige quién juega.'),
-      (Icons.sports_rounded, 'El equipo técnico define la posición de cada persona (Jammer, Blocker o Pivot) y quién va de suplente.'),
-      (Icons.campaign_rounded, 'Cuando se anuncia el roster te llega un aviso con tu posición, o el aviso de que esta vez no quedaste.'),
-      (Icons.event_available_rounded, 'Jugar el partido cuenta como asistencia: al día siguiente quedas con "A tiempo".'),
+      (Symbols.how_to_reg_rounded, 'Responde "Me postulo" o "No puedo" antes de la fecha límite. Puedes cambiar tu respuesta mientras esté abierta.'),
+      (Symbols.lock_clock_rounded, 'Al pasar la fecha límite se cierra la postulación y el equipo técnico elige quién juega.'),
+      (Symbols.sports_rounded, 'El equipo técnico define la posición de cada persona (Jammer, Blocker o Pivot) y quién va de suplente.'),
+      (Symbols.campaign_rounded, 'Cuando se anuncia el roster te llega un aviso con tu posición, o el aviso de que esta vez no quedaste.'),
+      (Symbols.event_available_rounded, 'Jugar el partido cuenta como asistencia: al día siguiente quedas con "A tiempo".'),
     ],
   );
 }
@@ -228,7 +229,7 @@ class _PartidoEnEventoState extends State<PartidoEnEvento> {
             : !d.configurado
             ? (d.puedeGestionar
                   ? TarjetaCrear(
-                      icono: Icons.sports_rounded,
+                      icono: Symbols.sports_rounded,
                       titulo: 'Abre la postulación',
                       texto: 'Pon contra quién juegan, qué equipo juega y hasta cuándo postularse. Le avisamos al equipo.',
                       boton: 'Abrir la postulación',
@@ -285,8 +286,8 @@ class _PartidoEnEventoState extends State<PartidoEnEvento> {
             spacing: 6,
             runSpacing: 6,
             children: [
-              Etiqueta(texto: d.equipo ?? 'Toda la liga', icono: Icons.groups_rounded),
-              Etiqueta(texto: estado, icono: d.anunciado ? Icons.campaign_rounded : Icons.schedule_rounded, apagada: !d.abierto && !d.anunciado),
+              Etiqueta(texto: d.equipo ?? 'Toda la liga', icono: Symbols.groups_rounded),
+              Etiqueta(texto: estado, icono: d.anunciado ? Symbols.campaign_rounded : Symbols.schedule_rounded, apagada: !d.abierto && !d.anunciado),
             ],
           ),
           // Tu lugar en el roster (después del anuncio).
@@ -343,7 +344,7 @@ class _PartidoEnEventoState extends State<PartidoEnEvento> {
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                 onPressed: () =>
                     SubAjustes.abrir<void>(context, PartidoCoachingScreen(sesion: s, evento: widget.evento, pestana: widget.evento.yaEmpezo ? 1 : 0)),
-                icon: const Icon(Icons.sports_score_rounded),
+                icon: const Icon(Symbols.sports_score_rounded),
                 label: const Text('Modo partido: estrategia, jams y faltas'),
               ),
               const SizedBox(height: 8),
@@ -351,13 +352,13 @@ class _PartidoEnEventoState extends State<PartidoEnEvento> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(onPressed: _abrirRoster, icon: const Icon(Icons.checklist_rounded), label: const Text('Armar roster')),
+                  child: OutlinedButton.icon(onPressed: _abrirRoster, icon: const Icon(Symbols.checklist_rounded), label: const Text('Armar roster')),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: d.roster.isEmpty || _guardando ? null : _anunciar,
-                    icon: const Icon(Icons.campaign_rounded),
+                    icon: const Icon(Symbols.campaign_rounded),
                     label: Text(d.anunciado ? 'Anunciar cambios' : 'Anunciar'),
                   ),
                 ),
@@ -396,7 +397,7 @@ class _PartidoEnEventoState extends State<PartidoEnEvento> {
       decoration: BoxDecoration(gradient: PivotPaleta.degradadoMarca, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
       child: Row(
         children: [
-          const Icon(Icons.emoji_events_rounded, color: blanco, size: 30),
+          const Icon(Symbols.emoji_events_rounded, color: blanco, size: 30),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -543,10 +544,10 @@ class _ConfigPartidoScreenState extends State<ConfigPartidoScreen> {
           Card(
             margin: EdgeInsets.zero,
             child: ListTile(
-              leading: Icon(Icons.event_rounded, color: p.marcaTexto),
+              leading: Icon(Symbols.event_rounded, color: p.marcaTexto),
               title: const Text('Hasta cuándo pueden postularse'),
               subtitle: Text(_limite == null ? 'Sin fecha límite' : _textoLimite(_limite!)),
-              trailing: const Icon(Icons.edit_rounded),
+              trailing: const Icon(Symbols.edit_rounded),
               onTap: () async {
                 final f = await _elegirLimite(context, widget.evento, _limite);
                 if (f != null) setState(() => _limite = f);
@@ -557,15 +558,15 @@ class _ConfigPartidoScreenState extends State<ConfigPartidoScreen> {
           Card(
             margin: EdgeInsets.zero,
             child: ListTile(
-              leading: Icon(Icons.groups_rounded, color: p.marcaTexto),
+              leading: Icon(Symbols.groups_rounded, color: p.marcaTexto),
               title: const Text('Cupo del roster'),
               subtitle: const Text('WFTDA permite hasta 15 patinadores por partido.'),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  IconButton(onPressed: _cupo > 1 ? () => setState(() => _cupo--) : null, icon: const Icon(Icons.remove_rounded)),
+                  IconButton(onPressed: _cupo > 1 ? () => setState(() => _cupo--) : null, icon: const Icon(Symbols.remove_rounded)),
                   Text('$_cupo', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                  IconButton(onPressed: _cupo < 40 ? () => setState(() => _cupo++) : null, icon: const Icon(Icons.add_rounded)),
+                  IconButton(onPressed: _cupo < 40 ? () => setState(() => _cupo++) : null, icon: const Icon(Symbols.add_rounded)),
                 ],
               ),
             ),
@@ -574,7 +575,7 @@ class _ConfigPartidoScreenState extends State<ConfigPartidoScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _guardando ? null : _guardar,
-        icon: const Icon(Icons.check_rounded),
+        icon: const Icon(Symbols.check_rounded),
         label: Text(nuevo ? 'Abrir y avisar al equipo' : 'Guardar'),
       ),
     );
@@ -678,7 +679,7 @@ class _RosterPartidoScreenState extends State<RosterPartidoScreen> {
                         final nav = Navigator.of(context);
                         if (await _guardar()) nav.pop();
                       },
-                icon: const Icon(Icons.check_rounded),
+                icon: const Icon(Symbols.check_rounded),
                 label: const Text('Guardar roster'),
               ),
       ),

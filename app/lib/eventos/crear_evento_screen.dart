@@ -17,6 +17,7 @@ import 'tipos_evento.dart';
 import '../core/deporte.dart';
 import 'encuentro.dart' show AyudaEncuentro;
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 enum _Paso { tipo, lugar, detalles, frecuencia, fecha, hora, descanso }
 
@@ -589,7 +590,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
       children: [
         _tarjetaOpcion(
           context,
-          icono: Icons.repeat_rounded,
+          icono: Symbols.repeat_rounded,
           titulo: 'Recurrente',
           texto: 'Evento que se repetirá',
           activa: _recurrente == true,
@@ -597,7 +598,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
         ),
         _tarjetaOpcion(
           context,
-          icono: Icons.event_outlined,
+          icono: Symbols.event_rounded,
           titulo: 'Único',
           texto: 'Evento que ocurre una vez',
           activa: _recurrente == false || _unicoAbierto,
@@ -616,7 +617,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
                     children: [
                       _tarjetaOpcion(
                         context,
-                        icono: Icons.event_note_outlined,
+                        icono: Symbols.event_note_rounded,
                         titulo: 'Entrenamiento, partido u otro',
                         texto: 'Eliges el lugar, la fecha y la hora',
                         activa: _recurrente == false,
@@ -627,7 +628,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
                       if (widget.repo.sesion.puedeCrearSocial)
                         _tarjetaOpcion(
                           context,
-                          icono: Icons.celebration_outlined,
+                          icono: Symbols.celebration_rounded,
                           titulo: 'Social o fiesta',
                           texto: 'Fiesta, festividad, cumpleaños, aniversario o despedida',
                           activa: false,
@@ -644,7 +645,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
         if (widget.repo.sesion.esAdmin)
           _tarjetaOpcion(
             context,
-            icono: Icons.bedtime_outlined,
+            icono: Symbols.bedtime_rounded,
             titulo: 'Temporada de descanso',
             texto: 'Un período sin entrenamientos',
             activa: _descanso,
@@ -746,12 +747,12 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text('Cada', style: TextStyle(fontSize: 16, color: p.texto)),
-                    IconButton(onPressed: _cantidad > 1 ? () => setState(() => _cantidad--) : null, icon: const Icon(Icons.remove_circle_outline_rounded)),
+                    IconButton(onPressed: _cantidad > 1 ? () => setState(() => _cantidad--) : null, icon: const Icon(Symbols.remove_circle_outline_rounded)),
                     Text(
                       '$_cantidad',
                       style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: p.texto),
                     ),
-                    IconButton(onPressed: _cantidad < 30 ? () => setState(() => _cantidad++) : null, icon: const Icon(Icons.add_circle_outline_rounded)),
+                    IconButton(onPressed: _cantidad < 30 ? () => setState(() => _cantidad++) : null, icon: const Icon(Symbols.add_circle_outline_rounded)),
                     Text(
                       _unidad == 'meses' ? (_cantidad == 1 ? 'mes' : 'meses') : (_cantidad == 1 ? 'día' : 'días'),
                       style: TextStyle(fontSize: 16, color: p.texto),
@@ -836,7 +837,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
     Widget fila(String etiqueta, String valor, VoidCallback alTocar) => ListTile(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
       tileColor: p.tarjeta,
-      leading: Icon(Icons.schedule_rounded, color: p.marcaTexto),
+      leading: Icon(Symbols.schedule_rounded, color: p.marcaTexto),
       title: Text(etiqueta),
       trailing: Text(
         valor,

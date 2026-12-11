@@ -9,6 +9,7 @@ import 'avisos_liga.dart';
 import 'equipo_repo.dart';
 import '../core/movimiento.dart';
 import '../core/vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Cosas para llevar a los eventos de hoy y mañana (Victor, 2026-11-22): solo
 /// para Pivots. Sale de las suscripciones con talla de patines o protecciones.
@@ -80,7 +81,7 @@ class AvisoCosasParaLlevar extends StatelessWidget {
                                 isLabelVisible: AvisosLiga.de(eventos.sesion).cosasNuevas,
                                 smallSize: 9,
                                 backgroundColor: p.marca,
-                                child: Icon(Icons.content_paste_rounded, color: p.sobreSuave),
+                                child: Icon(Symbols.content_paste_rounded, color: p.sobreSuave),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -101,7 +102,7 @@ class AvisoCosasParaLlevar extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            Icon(Icons.chevron_right_rounded, color: p.sobreSuave),
+                            Icon(Symbols.chevron_right_rounded, color: p.sobreSuave),
                           ],
                         ),
                       ),

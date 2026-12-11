@@ -8,6 +8,7 @@ import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
 import 'tesoreria_repo.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Cobros del banco (Victor, 2026-11-26): mantenimiento, notificaciones SMS y
 /// otras comisiones que el banco descuenta solo. Cada mes (o cada año) la app
@@ -122,7 +123,7 @@ class _CobrosProgramadosScreenState extends State<CobrosProgramadosScreen> {
                   );
                   if (d != null) set(() => desde = DateTime(d.year, d.month));
                 },
-                icon: const Icon(Icons.event_outlined),
+                icon: const Icon(Symbols.event_rounded),
                 label: Text('Desde ${_meses[desde.month - 1]} de ${desde.year}'),
               ),
               const SizedBox(height: 6),
@@ -207,16 +208,16 @@ class _CobrosProgramadosScreenState extends State<CobrosProgramadosScreen> {
                   titulo: 'Para qué sirve',
                   texto: 'Sirve para que los saldos no se descuadren: registra los cobros de mantenimiento del banco, los que se repiten cada mes o uno que viste una sola vez. Pivot registra los que se repiten cada mes por su cuenta.',
                   pasos: [
-                    (Icons.receipt_long_outlined, 'Pon el monto total que aparece en el estado de cuenta, con IVA.'),
-                    (Icons.history_rounded, 'Si el cobro viene de antes, elige desde qué mes: se registran también esos meses.'),
-                    (Icons.block_rounded, 'Si el banco deja de cobrarlo, quítalo: lo ya registrado queda.'),
+                    (Symbols.receipt_long_rounded, 'Pon el monto total que aparece en el estado de cuenta, con IVA.'),
+                    (Symbols.history_rounded, 'Si el cobro viene de antes, elige desde qué mes: se registran también esos meses.'),
+                    (Symbols.block_rounded, 'Si el banco deja de cobrarlo, quítalo: lo ya registrado queda.'),
                   ],
                 ),
                 const SizedBox(height: 8),
                 // Sin cobros: tarjeta para crear, como en Clases; con cobros, el FAB (Victor, 2026-12-05).
                 if (l.isEmpty)
                   TarjetaCrear(
-                    icono: Icons.account_balance_outlined,
+                    icono: Symbols.account_balance_rounded,
                     seccion: 'recaudacion',
                     titulo: 'Todavía no hay cobros del banco',
                     texto: 'Registra un cobro que se repite cada mes o uno que viste una sola vez en el estado de cuenta.',
@@ -232,7 +233,7 @@ class _CobrosProgramadosScreenState extends State<CobrosProgramadosScreen> {
                       clipBehavior: Clip.antiAlias,
                       child: ListTile(
                         onTap: () => _editar(c),
-                        leading: Icon(Icons.account_balance_outlined, color: p.marcaTexto),
+                        leading: Icon(Symbols.account_balance_rounded, color: p.marcaTexto),
                         title: Text('${c['nombre']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: Text(
                           '${_cuenta(c['cuenta_id'])} · ${c['frecuencia'] == 'anual' ? 'cada año' : 'cada mes'}, el día ${c['dia']} · desde ${'${c['desde']}'.substring(5, 7)}/${'${c['desde']}'.substring(0, 4)}',
@@ -243,7 +244,7 @@ class _CobrosProgramadosScreenState extends State<CobrosProgramadosScreen> {
                             Text(plata((c['monto'] as num?) ?? num.tryParse('${c['monto']}') ?? 0), style: const TextStyle(fontWeight: FontWeight.w800)),
                             IconButton(
                               tooltip: 'Dejar de registrar',
-                              icon: Icon(Icons.close_rounded, color: p.textoSecundario),
+                              icon: Icon(Symbols.close_rounded, color: p.textoSecundario),
                               onPressed: () => _quitar(c),
                             ),
                           ],
@@ -255,7 +256,7 @@ class _CobrosProgramadosScreenState extends State<CobrosProgramadosScreen> {
             ),
       floatingActionButton: l == null || l.isEmpty
           ? null
-          : FloatingActionButton(tooltip: 'Agregar un cobro del banco', onPressed: _ocupado ? null : () => _editar(), child: const Icon(Icons.add_rounded)),
+          : FloatingActionButton(tooltip: 'Agregar un cobro del banco', onPressed: _ocupado ? null : () => _editar(), child: const Icon(Symbols.add_rounded)),
     );
   }
 }

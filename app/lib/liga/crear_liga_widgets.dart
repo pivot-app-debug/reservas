@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/tema.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Piezas del asistente de crear liga (Victor, 2026-12-03).
 
@@ -133,7 +134,7 @@ class OpcionGrande extends StatelessWidget {
                       child: ScaleTransition(scale: a, child: h),
                     ),
                     child: Icon(
-                      elegida ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                      elegida ? Symbols.check_circle_rounded : Symbols.radio_button_unchecked_rounded,
                       key: ValueKey(elegida),
                       color: elegida ? p.marca : p.borde,
                     ),
@@ -208,7 +209,7 @@ class _TarjetaCaminoState extends State<TarjetaCamino> {
                         ],
                       ),
                     ),
-                    Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+                    Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
                   ],
                 ),
               ),
@@ -228,7 +229,7 @@ class _TarjetaCaminoState extends State<TarjetaCamino> {
                     AnimatedRotation(
                       turns: _abierta ? 0.5 : 0,
                       duration: duracionAsistente,
-                      child: Icon(Icons.expand_more_rounded, color: p.marcaTexto),
+                      child: Icon(Symbols.expand_more_rounded, color: p.marcaTexto),
                     ),
                   ],
                 ),
@@ -312,7 +313,7 @@ class FilaResumen extends StatelessWidget {
                   IconButton(
                     tooltip: 'Cambiar',
                     onPressed: alEditar,
-                    icon: Icon(Icons.edit_outlined, size: 20, color: p.marcaTexto),
+                    icon: Icon(Symbols.edit_rounded, size: 20, color: p.marcaTexto),
                   ),
               ],
             ),
@@ -369,7 +370,7 @@ class Contador extends StatelessWidget {
             style: TextStyle(fontWeight: FontWeight.w600, color: p.texto),
           ),
         ),
-        IconButton(onPressed: valor <= min ? null : () => alCambiar(valor - 1), icon: const Icon(Icons.remove_rounded)),
+        IconButton(onPressed: valor <= min ? null : () => alCambiar(valor - 1), icon: const Icon(Symbols.remove_rounded)),
         AnimatedSwitcher(
           duration: duracionAsistente,
           transitionBuilder: (h, a) => FadeTransition(opacity: a, child: h),
@@ -379,7 +380,7 @@ class Contador extends StatelessWidget {
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.texto),
           ),
         ),
-        IconButton(onPressed: valor >= max ? null : () => alCambiar(valor + 1), icon: const Icon(Icons.add_rounded)),
+        IconButton(onPressed: valor >= max ? null : () => alCambiar(valor + 1), icon: const Icon(Symbols.add_rounded)),
       ],
     );
   }

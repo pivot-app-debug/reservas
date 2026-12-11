@@ -13,6 +13,7 @@ import 'modelos.dart' show Evento;
 import 'widgets_comunes.dart' show AvatarPersona;
 import '../core/vidrio.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Partidos, parte 2: coaching (Victor, 2026-11-28; solo roller derby). Para
 /// el equipo técnico y el Bench, varias personas a la vez: Antes (estrategia y
@@ -296,10 +297,10 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
           titulo: '¿Cómo se usa el modo partido?',
           texto: 'Todo el equipo técnico y el Bench pueden usarlo a la vez desde sus teléfonos; lo que anota cada quien les aparece a los demás en segundos.',
           pasos: [
-            (Icons.edit_note_rounded, 'Antes: la estrategia contra el rival y, si quieren, las líneas armadas (jammer, pivot y blockers).'),
-            (Icons.sports_rounded, 'En vivo: en cada jam, quién entra, los puntos de cada equipo, quién fue lead y las faltas.'),
-            (Icons.insights_rounded, 'Números: puntos y faltas por persona y qué paredes de blockers frenan mejor al equipo rival.'),
-            (Icons.fact_check_rounded, 'Después: qué funcionó, qué falló y cómo terminó cada persona. Lo ven en el próximo partido.'),
+            (Symbols.edit_note_rounded, 'Antes: la estrategia contra el rival y, si quieren, las líneas armadas (jammer, pivot y blockers).'),
+            (Symbols.sports_rounded, 'En vivo: en cada jam, quién entra, los puntos de cada equipo, quién fue lead y las faltas.'),
+            (Symbols.insights_rounded, 'Números: puntos y faltas por persona y qué paredes de blockers frenan mejor al equipo rival.'),
+            (Symbols.fact_check_rounded, 'Después: qué funcionó, qué falló y cómo terminó cada persona. Lo ven en el próximo partido.'),
           ],
         ),
         if (ant != null) _tarjetaAnterior(ant, j, p),
@@ -317,7 +318,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
         Row(
           children: [
             Expanded(child: Text('LÍNEAS (OPCIONAL)', style: _titulo(p))),
-            TextButton.icon(onPressed: () => _editarLinea(j, null), icon: const Icon(Icons.add_rounded), label: const Text('Agregar')),
+            TextButton.icon(onPressed: () => _editarLinea(j, null), icon: const Icon(Symbols.add_rounded), label: const Text('Agregar')),
           ],
         ),
         if (j.lineas.isEmpty)
@@ -328,7 +329,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
             child: ListTile(
               title: Text(l.nombre.isEmpty ? 'Línea ${i + 1}' : l.nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(_textoLinea(j, l)),
-              trailing: const Icon(Icons.edit_rounded),
+              trailing: const Icon(Symbols.edit_rounded),
               onTap: () => _editarLinea(j, i),
             ),
           ),
@@ -527,7 +528,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
         const SizedBox(height: 8),
         Row(
           children: [
-            IconButton.filledTonal(onPressed: _jam > 1 ? () => setState(() => _jam--) : null, icon: const Icon(Icons.chevron_left_rounded)),
+            IconButton.filledTonal(onPressed: _jam > 1 ? () => setState(() => _jam--) : null, icon: const Icon(Symbols.chevron_left_rounded)),
             Expanded(
               child: Text(
                 'Jam $_jam',
@@ -536,11 +537,11 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
               ),
             ),
             if (_jam < ultimoDelPeriodo)
-              IconButton.filledTonal(onPressed: () => setState(() => _jam++), icon: const Icon(Icons.chevron_right_rounded))
+              IconButton.filledTonal(onPressed: () => setState(() => _jam++), icon: const Icon(Symbols.chevron_right_rounded))
             else
               FilledButton.icon(
                 onPressed: j.jam(_periodo, _jam) == null ? null : () => setState(() => _jam++),
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(Symbols.add_rounded),
                 label: const Text('Nuevo jam'),
               ),
           ],
@@ -603,7 +604,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
         Row(
           children: [
             Expanded(child: Text('FALTAS DE ESTE JAM', style: _titulo(p))),
-            FilledButton.tonalIcon(onPressed: () => _anotarFalta(j, jam), icon: const Icon(Icons.front_hand_rounded), label: const Text('Anotar falta')),
+            FilledButton.tonalIcon(onPressed: () => _anotarFalta(j, jam), icon: const Icon(Symbols.front_hand_rounded), label: const Text('Anotar falta')),
           ],
         ),
         for (final f in faltasJam)
@@ -612,7 +613,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
             leading: _Codigo(f.codigo),
             title: Text(j.nombre(f.username)),
             subtitle: Text('${_nombreCodigo(f.codigo)} · ${j.faltasDe(f.username)} en el partido'),
-            trailing: IconButton(tooltip: 'Quitar', icon: const Icon(Icons.close_rounded), onPressed: () => _pedir('quitarFalta', {'id': f.id})),
+            trailing: IconButton(tooltip: 'Quitar', icon: const Icon(Symbols.close_rounded), onPressed: () => _pedir('quitarFalta', {'id': f.id})),
           ),
         if (faltasJam.isEmpty) Text('Sin faltas en este jam.', style: TextStyle(color: p.textoSecundario)),
       ],
@@ -647,7 +648,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
           elegidos.isEmpty ? 'Toca para elegir' : elegidos.map(j.nombre).join(', '),
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: elegidos.isEmpty ? p.textoSecundario : p.texto),
         ),
-        trailing: const Icon(Icons.swap_horiz_rounded),
+        trailing: const Icon(Symbols.swap_horiz_rounded),
         onTap: () async {
           var sel = [...elegidos];
           final ok = await abrirHoja<bool>(context, builder: (ctx) => StatefulBuilder(
@@ -754,7 +755,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
                       children: [
                         for (final x in orden)
                           ActionChip(
-                            avatar: jam.enPista.contains(x.username) ? Icon(Icons.sports_rounded, size: 16, color: p.marcaTexto) : null,
+                            avatar: jam.enPista.contains(x.username) ? Icon(Symbols.sports_rounded, size: 16, color: p.marcaTexto) : null,
                             label: Text('${x.corto} · ${j.faltasDe(x.username)}'),
                             onPressed: () => set(() => quien = x.username),
                           ),
@@ -864,7 +865,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
                   if (faltas.isNotEmpty) '${faltas.length} ${faltas.length == 1 ? 'falta' : 'faltas'} (${faltas.join(', ')})',
                 ].join(' · '),
               ),
-              trailing: faltas.length >= kFaltasCese - 1 ? Icon(Icons.warning_amber_rounded, color: p.marcaTexto) : null,
+              trailing: faltas.length >= kFaltasCese - 1 ? Icon(Symbols.warning_amber_rounded, color: p.marcaTexto) : null,
             ),
           ),
         const SizedBox(height: 18),
@@ -962,7 +963,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
             });
             if (ok && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guardado. Lo verán al preparar el próximo partido.')));
           },
-          icon: const Icon(Icons.check_rounded),
+          icon: const Icon(Symbols.check_rounded),
           label: const Text('Guardar el cierre'),
         ),
       ],

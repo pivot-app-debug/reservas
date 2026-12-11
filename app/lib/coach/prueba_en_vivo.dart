@@ -12,6 +12,7 @@ import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import '../sesion/sesion.dart';
 import 'coach_screen.dart' show barraCoach, errorCoach;
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Prueba en vivo (Victor, 2026-11-26, etapa 3 de Entrenamiento): con
 /// temporizador. Si más es mejor (ej. vueltas en 5 minutos), cuenta hacia
@@ -235,7 +236,7 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
               _Fase.preparar => FilledButton.icon(
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                 onPressed: _participan.isEmpty ? null : _comenzar,
-                icon: const Icon(Icons.play_arrow_rounded),
+                icon: const Icon(Symbols.play_arrow_rounded),
                 label: const Text('Comenzar'),
               ),
               _Fase.corriendo => Row(
@@ -244,7 +245,7 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                       onPressed: _pausar,
-                      icon: Icon(_reloj.isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded),
+                      icon: Icon(_reloj.isRunning ? Symbols.pause_rounded : Symbols.play_arrow_rounded),
                       label: Text(_reloj.isRunning ? 'Pausar' : 'Seguir'),
                     ),
                   ),
@@ -253,7 +254,7 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                       onPressed: _terminar,
-                      icon: const Icon(Icons.stop_rounded),
+                      icon: const Icon(Symbols.stop_rounded),
                       label: const Text('Terminar'),
                     ),
                   ),
@@ -262,7 +263,7 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
               _Fase.terminada => FilledButton.icon(
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                 onPressed: _valores.isEmpty || _guardando ? null : _guardar,
-                icon: _guardando ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.save_outlined),
+                icon: _guardando ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Symbols.save_rounded),
                 label: Text(_valores.length == 1 ? 'Guardar 1 resultado' : 'Guardar ${_valores.length} resultados'),
               ),
             },
@@ -325,7 +326,7 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
               ),
             // Sumar a alguien que no estaba en la prueba (Victor, 2026-12-05).
             if (widget.jugadorxs.length > _personas.length)
-              ActionChip(avatar: const Icon(Icons.person_add_alt_1_rounded, size: 18), label: const Text('Agregar'), onPressed: _agregarPersonas),
+              ActionChip(avatar: const Icon(Symbols.person_add_rounded, size: 18), label: const Text('Agregar'), onPressed: _agregarPersonas),
           ],
         ),
         if (_personas.isEmpty) Text('No hay personas para esta prueba.', style: TextStyle(color: p.textoSecundario)),
@@ -387,7 +388,7 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
                     style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
                   ),
                 ),
-                if (_mas) IconButton(tooltip: 'Restar', onPressed: (v ?? 0) > 0 ? () => _tocar(u, cambio: -1) : null, icon: const Icon(Icons.remove_rounded)),
+                if (_mas) IconButton(tooltip: 'Restar', onPressed: (v ?? 0) > 0 ? () => _tocar(u, cambio: -1) : null, icon: const Icon(Symbols.remove_rounded)),
                 AnimatedSwitcher(
                   duration: Movimiento.corto,
                   transitionBuilder: (h, a) => ScaleTransition(scale: a, child: h),

@@ -9,6 +9,7 @@ import '../equipo/equipo_repo.dart';
 import '../eventos/widgets_comunes.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Personas archivadas por un Pivot (web "Usuarios"): se pueden restaurar.
 /// Quien borró su propia cuenta no aparece como restaurable.
@@ -169,9 +170,9 @@ class _ArchivadasScreenState extends State<ArchivadasScreen> {
                     titulo: '¿Qué son las personas archivadas?',
                     texto: 'Personas que ya no están en la liga: por pasar un tiempo sin venir, porque un Pivot las archivó o porque borraron su cuenta.',
                     pasos: [
-                      (Icons.history_rounded, 'Su historial se conserva y se pueden restaurar.'),
-                      (Icons.login_rounded, 'Si una persona archivada vuelve a abrir la app, sale sola del archivo y queda activa otra vez.'),
-                      (Icons.delete_outline_rounded, 'Eliminar a alguien borra sus datos, pero no sus pagos ni asistencias.'),
+                      (Symbols.history_rounded, 'Su historial se conserva y se pueden restaurar.'),
+                      (Symbols.login_rounded, 'Si una persona archivada vuelve a abrir la app, sale sola del archivo y queda activa otra vez.'),
+                      (Symbols.delete_outline_rounded, 'Eliminar a alguien borra sus datos, pero no sus pagos ni asistencias.'),
                     ],
                   ),
                   const SizedBox(height: 8),

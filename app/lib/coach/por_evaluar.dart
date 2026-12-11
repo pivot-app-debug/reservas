@@ -12,6 +12,7 @@ import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'coach_screen.dart' show EvaluarScreen, tituloPendiente;
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// "Vinieron N personas… ¿Las evaluamos?" (Victor, 2026-11-19): salió de la
 /// portada de Coach y va en Notificaciones del Calendario. Cada evento se
@@ -108,12 +109,12 @@ class _TarjetasPorEvaluarState extends State<TarjetasPorEvaluar> {
                 key: ValueKey(l.length),
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  EncabezadoSeccion(titulo: 'Por evaluar', icono: Icons.rate_review_outlined, cantidad: l.length, arriba: widget.pegado ? 6 : 22),
+                  EncabezadoSeccion(titulo: 'Por evaluar', icono: Symbols.rate_review_rounded, cantidad: l.length, arriba: widget.pegado ? 6 : 22),
                   for (final y in l)
                     Card(
                       margin: const EdgeInsets.only(top: 8),
                       child: ListTile(
-                        leading: Icon(Icons.groups_outlined, color: p.marcaTexto),
+                        leading: Icon(Symbols.groups_rounded, color: p.marcaTexto),
                         title: Text(tituloPendiente(y), style: const TextStyle(fontWeight: FontWeight.w600)),
                         subtitle: Text(_frase(y)),
                         trailing: Row(
@@ -122,7 +123,7 @@ class _TarjetasPorEvaluarState extends State<TarjetasPorEvaluar> {
                             TextButton(onPressed: () => _evaluar(y), child: const Text('Evaluar')),
                             IconButton(
                               tooltip: 'Quitar',
-                              icon: Icon(Icons.close_rounded, size: 20, color: p.textoSecundario),
+                              icon: Icon(Symbols.close_rounded, size: 20, color: p.textoSecundario),
                               onPressed: () => _descartar(y),
                             ),
                           ],

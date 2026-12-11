@@ -460,7 +460,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         focusNode: _focoBusqueda,
         hint: 'Buscar en la liga',
         onChanged: (_) => setState(() {}),
-        accion: personas == null ? null : IconButton(tooltip: 'Cerrar la búsqueda', onPressed: _cerrarBusqueda, icon: const Icon(Icons.close_rounded)),
+        accion: personas == null ? null : IconButton(tooltip: 'Cerrar la búsqueda', onPressed: _cerrarBusqueda, icon: const Icon(Symbols.close_rounded)),
       );
     } else {
       final opciones = _opcionesVista(personas);
@@ -503,7 +503,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                             ],
                           ),
                         ),
-                        Icon(Icons.expand_more_rounded, color: p.sobreSuave),
+                        Icon(Symbols.expand_more_rounded, color: p.sobreSuave),
                       ],
                     ),
                   ),
@@ -516,13 +516,13 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                   icon: Badge(
                     isLabelVisible: _hayFiltrosVista(vista),
                     smallSize: 8,
-                    child: Icon(Icons.tune_rounded, color: p.sobreSuave),
+                    child: Icon(Symbols.tune_rounded, color: p.sobreSuave),
                   ),
                 ),
               IconButton(
                 tooltip: 'Buscar en la liga',
                 onPressed: _abrirBusqueda,
-                icon: Icon(Icons.search_rounded, color: p.sobreSuave),
+                icon: Icon(Symbols.search_rounded, color: p.sobreSuave),
               ),
               const SizedBox(width: 4),
             ],
@@ -779,7 +779,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                   alTocar: () => _abrirAtajo(PestanaLiga.finanzas),
                 ),
               FilaAjuste(
-                icono: Icons.rule_rounded,
+                icono: Symbols.rule_rounded,
                 seccion: 'organizacion',
                 titulo: 'Reglas',
                 valor: 'Cuota, puntos, equipos y premios',
@@ -792,28 +792,28 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
             GrupoAjustes(
               filas: [
                 FilaAjuste(
-                  icono: Icons.health_and_safety_outlined,
+                  icono: Symbols.health_and_safety_rounded,
                   seccion: 'salud',
                   titulo: 'Salud y seguros',
                   valor: '${c.atencionMedica.length} opciones de atención · ${c.segurosPrivados.length} seguros privados',
                   alTocar: () => SubAjustes.abrir<void>(context, SaludLigaScreen(config: c)),
                 ),
                 FilaAjuste(
-                  icono: Icons.flag_outlined,
+                  icono: Symbols.flag_rounded,
                   seccion: 'identidad',
                   titulo: 'País',
                   valor: Paises.porCodigo(c.pais).nombre,
                   alTocar: () => _editarPais(c),
                 ),
                 FilaAjuste(
-                  icono: Icons.schedule_rounded,
+                  icono: Symbols.schedule_rounded,
                   seccion: 'identidad',
                   titulo: 'Zona horaria',
                   valor: zonasHorarias[c.zonaHoraria] ?? c.zonaHoraria,
                   alTocar: () => elegirZonaLiga(context, c),
                 ),
                 FilaAjuste(
-                  icono: Icons.payments_outlined,
+                  icono: Symbols.payments_rounded,
                   seccion: 'identidad',
                   titulo: 'Moneda',
                   valor: textoMonedaLiga(c),
@@ -949,25 +949,25 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     }
     final (icono, seccion, titulo, texto) = switch (g) {
       'Personal' => (
-        Icons.badge_outlined,
+        Symbols.badge_rounded,
         'organizacion',
         'Todavía no hay personal de liga',
         'Quien acompaña a la liga sin jugar ni pagar cuota aparecerá aquí.',
       ),
       'Coaches' => (
-        Icons.sports_rounded,
+        Symbols.sports_rounded,
         'entrenamientos',
         'Todavía no hay equipo técnico',
         _pivot ? 'Quien entrena o hace bench lo pide desde Progreso y lo apruebas aquí.' : 'Quienes forman parte del equipo técnico aparecerán aquí.',
       ),
       'Pivots' => (
-        Icons.admin_panel_settings_outlined,
+        Symbols.admin_panel_settings_rounded,
         'organizacion',
         'Todavía no hay Pivots',
         'Las personas encargadas de administrar la liga aparecerán aquí.',
       ),
       _ => (
-        Icons.groups_outlined,
+        Symbols.groups_rounded,
         'organizacion',
         'Todavía no hay nadie en $g',
         _pivot ? 'Quien cumple sus requisitos pasa a $g en el próximo cambio de equipo.' : 'Cuando alguien se sume a $g aparecerá aquí.',
@@ -1175,7 +1175,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                 style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.sobreSuave.withValues(alpha: 0.72)),
               ),
             const SizedBox(width: 6),
-            if (elegido) Icon(Icons.check_rounded, size: 20, color: p.marcaTexto) else const SizedBox(width: 20),
+            if (elegido) Icon(Symbols.check_rounded, size: 20, color: p.marcaTexto) else const SizedBox(width: 20),
           ],
         ),
       ),
@@ -1234,7 +1234,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       ],
     ),
     subtitle: Text(x.grupo, style: TextStyle(color: p.textoSecundario)),
-    trailing: Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+    trailing: Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
     onTap: () => _abrir(x),
   );
 
@@ -1369,20 +1369,20 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
 
   static IconData _iconoAcceso(AccesoLiga a) => switch (a) {
     AccesoLiga.comunicacion => Symbols.forum_rounded,
-    AccesoLiga.inventario => Icons.inventory_2_outlined,
-    AccesoLiga.tuEquipamiento => Icons.straighten_rounded,
-    AccesoLiga.emergencia => Icons.build_circle_outlined,
+    AccesoLiga.inventario => Symbols.inventory_2_rounded,
+    AccesoLiga.tuEquipamiento => Symbols.straighten_rounded,
+    AccesoLiga.emergencia => Symbols.build_circle_rounded,
     AccesoLiga.finanzas => Symbols.account_balance_wallet_rounded,
-    AccesoLiga.misPagos => Icons.receipt_long_outlined,
-    AccesoLiga.tareas => Icons.task_alt_rounded,
-    AccesoLiga.cursos => Icons.school_outlined,
-    AccesoLiga.progreso => Icons.trending_up_rounded,
-    AccesoLiga.reglasLiga => Icons.rule_rounded,
-    AccesoLiga.reglamento => Icons.menu_book_outlined,
+    AccesoLiga.misPagos => Symbols.receipt_long_rounded,
+    AccesoLiga.tareas => Symbols.task_alt_rounded,
+    AccesoLiga.cursos => Symbols.school_rounded,
+    AccesoLiga.progreso => Symbols.trending_up_rounded,
+    AccesoLiga.reglasLiga => Symbols.rule_rounded,
+    AccesoLiga.reglamento => Symbols.menu_book_rounded,
     AccesoLiga.ajustes => Symbols.settings_rounded,
     AccesoLiga.ajustesLiga => Symbols.settings_rounded,
-    AccesoLiga.pivots => Icons.admin_panel_settings_outlined,
-    AccesoLiga.archivadas => Icons.archive_outlined,
+    AccesoLiga.pivots => Symbols.admin_panel_settings_rounded,
+    AccesoLiga.archivadas => Symbols.archive_rounded,
   };
 
   /// Encabezado de cada grupo de resultados.
@@ -1478,12 +1478,12 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     'comunidad' => Symbols.forum_rounded,
     'inventario' => Symbols.inventory_2_rounded,
     'tesoreria' || 'finanzas' => Symbols.account_balance_wallet_rounded,
-    'reglas' => Icons.rule_rounded,
-    'salud' => Icons.health_and_safety_outlined,
-    'pais' => Icons.flag_outlined,
-    'zona' => Icons.schedule_rounded,
-    'moneda' => Icons.payments_outlined,
-    _ => Icons.tune_rounded,
+    'reglas' => Symbols.rule_rounded,
+    'salud' => Symbols.health_and_safety_rounded,
+    'pais' => Symbols.flag_rounded,
+    'zona' => Symbols.schedule_rounded,
+    'moneda' => Symbols.payments_rounded,
+    _ => Symbols.tune_rounded,
   };
 
   /// Reglas que coinciden: las de la liga y las de cada equipo (Victor,
@@ -1568,7 +1568,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         // La barra de vidrio está encima del cuerpo: el texto empieza debajo de ella (QA 2026-11-18).
         padding: EdgeInsets.fromLTRB(32, 32 + MediaQuery.paddingOf(context).top, 32, 32),
         children: [
-          Icon(Icons.search_off_rounded, size: 40, color: p.textoSecundario),
+          Icon(Symbols.search_off_rounded, size: 40, color: p.textoSecundario),
           const SizedBox(height: 12),
           Text(
             'No hay resultados para "${_busqueda.text.trim()}".',
@@ -1600,13 +1600,13 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           ListTile(
             key: ValueKey('regla-${r.equipo ?? 'liga'}-${r.clave}-${r.titulo}'),
             contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-            leading: Icon(Icons.rule_rounded, color: p.marcaTexto),
+            leading: Icon(Symbols.rule_rounded, color: p.marcaTexto),
             title: Text(
               r.titulo,
               style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
             ),
             subtitle: Text(r.ruta, style: TextStyle(color: p.textoSecundario)),
-            trailing: Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+            trailing: Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
             onTap: () => _abrirRegla(r),
           ),
       ],
@@ -1622,7 +1622,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
               style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
             ),
             subtitle: Text(e.ruta, style: TextStyle(color: p.textoSecundario)),
-            trailing: Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+            trailing: Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
             onTap: () => _abrirAjusteLiga(e),
           ),
       ],
@@ -1660,7 +1660,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
               style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
             ),
             subtitle: Text(BuscadorLiga.titulos[a]!.$2, style: TextStyle(color: p.textoSecundario)),
-            trailing: Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+            trailing: Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
             onTap: () => _abrirAcceso(a),
           ),
       ],
@@ -1791,7 +1791,7 @@ class _FilaIntegrante extends StatelessWidget {
                         const SizedBox(width: 6),
                         Tooltip(
                           message: 'Notificaciones apagadas',
-                          child: Icon(Icons.notifications_off_outlined, size: 16, color: pal.textoSecundario),
+                          child: Icon(Symbols.notifications_off_rounded, size: 16, color: pal.textoSecundario),
                         ),
                       ],
                       if (yo) ...[
@@ -1861,7 +1861,7 @@ class _FilaIntegrante extends StatelessWidget {
               IconButton(
                 tooltip: 'Emergencia',
                 onPressed: emergencia,
-                icon: Icon(Icons.emergency_outlined, color: pal.marcaTexto),
+                icon: Icon(Symbols.emergency_rounded, color: pal.marcaTexto),
               ),
             if (whatsapp != null)
               IconButton(
@@ -1873,7 +1873,7 @@ class _FilaIntegrante extends StatelessWidget {
               IconButton(
                 tooltip: 'Archivar',
                 onPressed: archivar,
-                icon: Icon(Icons.archive_outlined, color: pal.textoSecundario),
+                icon: Icon(Symbols.archive_rounded, color: pal.textoSecundario),
               ),
           ],
         ),

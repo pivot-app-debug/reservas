@@ -221,18 +221,18 @@ class _ActividadScreenState extends State<ActividadScreen> {
               LoQueTienesDeLaLiga(sesion: s, soloAvisos: true),
               _SeccionTareas(repo: widget.tareas, alVerTodas: _abrirTareas),
               if (_cursos.nuevosLista.isNotEmpty) ...[
-                EncabezadoSeccion(titulo: 'Cursos nuevos', icono: Icons.school_outlined, cantidad: _cursos.nuevosLista.length),
+                EncabezadoSeccion(titulo: 'Cursos nuevos', icono: Symbols.school_rounded, cantidad: _cursos.nuevosLista.length),
                 for (final c in _cursos.nuevosLista.take(3))
                   Card(
                     margin: const EdgeInsets.only(top: 8),
                     child: ListTile(
-                      leading: Icon(Icons.school_outlined, color: p.marcaTexto),
+                      leading: Icon(Symbols.school_rounded, color: p.marcaTexto),
                       title: Text(
                         c.$2,
                         style: TextStyle(fontWeight: FontWeight.w600, color: p.texto),
                       ),
                       subtitle: Text('Nuevo · míralo en Progreso, en Cursos', style: TextStyle(color: p.textoSecundario)),
-                      trailing: Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+                      trailing: Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
                       onTap: _irACursos,
                     ),
                   ),
@@ -271,7 +271,7 @@ class _SeccionTareas extends StatelessWidget {
               style: TextStyle(fontWeight: FontWeight.w600, color: p.texto),
             ),
             subtitle: Text(sub, style: TextStyle(color: p.textoSecundario)),
-            trailing: Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+            trailing: Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
             onTap: () => SubAjustes.abrir<void>(context, TareaScreen(repo: repo, tarea: t, mia: mia)),
           ),
         );
@@ -321,7 +321,7 @@ class _SeccionEventos extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            EncabezadoSeccion(titulo: 'Próximos 7 días', icono: Icons.event_outlined, cantidad: semana.isEmpty ? null : semana.length),
+            EncabezadoSeccion(titulo: 'Próximos 7 días', icono: Symbols.event_rounded, cantidad: semana.isEmpty ? null : semana.length),
             if (semana.isEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
@@ -330,7 +330,7 @@ class _SeccionEventos extends StatelessWidget {
             for (final e in semana) _fila(context, p, e),
             // Crear un evento pasó al «+» del Calendario (QA 2026-11-27).
             if (cumples.isNotEmpty) ...[
-              EncabezadoSeccion(titulo: 'Cumpleaños', icono: Icons.cake_outlined, cantidad: cumples.length),
+              EncabezadoSeccion(titulo: 'Cumpleaños', icono: Symbols.cake_rounded, cantidad: cumples.length),
               // Igual que en el timeline (Victor, 2026-11-22).
               for (final c in cumples)
                 Padding(
@@ -339,7 +339,7 @@ class _SeccionEventos extends StatelessWidget {
                 ),
             ],
             if (fiestas.isNotEmpty) ...[
-              EncabezadoSeccion(titulo: 'Fiestas y eventos sociales', icono: Icons.celebration_outlined, cantidad: fiestas.length),
+              EncabezadoSeccion(titulo: 'Fiestas y eventos sociales', icono: Symbols.celebration_rounded, cantidad: fiestas.length),
               for (final e in fiestas) _fila(context, p, e),
             ],
             const SizedBox(height: 16),
@@ -608,7 +608,7 @@ class _RuletaPendienteState extends State<_RuletaPendiente> {
                       if (!context.mounted) return;
                       await girarRuletaAmigo(context, repo: _repo!, estado: estado, alCambiar: _cargar);
                     },
-                    icon: const Icon(Icons.casino_outlined, size: 18),
+                    icon: const Icon(Symbols.casino_rounded, size: 18),
                     label: const Text('Girar'),
                   ),
                 ],

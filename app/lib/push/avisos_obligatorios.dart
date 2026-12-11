@@ -10,6 +10,8 @@ import 'aviso_web.dart';
 import '../core/instalar_web.dart' show esAppInstalada;
 import 'push.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import '../core/fondo_pivot.dart';
 
 /// Notificaciones sugeridas (Victor, 2026-11-18; desde el 2026-11-28 ya no
 /// obligatorias): al abrir Pivot con los avisos apagados se sugiere activarlos
@@ -195,7 +197,7 @@ class PantallaAvisos extends StatefulWidget {
         fullscreenDialog: true,
         transitionDuration: Movimiento.largo,
         reverseTransitionDuration: Movimiento.medio,
-        pageBuilder: (_, _, _) => PantallaAvisos(api: api),
+        pageBuilder: (_, _, _) => FondoPivot(child: PantallaAvisos(api: api)),
         transitionsBuilder: (_, a, _, hijo) => FadeTransition(
           opacity: a,
           child: SlideTransition(
@@ -267,7 +269,7 @@ class _PantallaAvisosState extends State<PantallaAvisos> with WidgetsBindingObse
                 alignment: Alignment.centerLeft,
                 child: IconButton(
                   tooltip: 'Cerrar',
-                  icon: Icon(Icons.close_rounded, color: p.textoSecundario),
+                  icon: Icon(Symbols.close_rounded, color: p.textoSecundario),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ),
@@ -277,7 +279,7 @@ class _PantallaAvisosState extends State<PantallaAvisos> with WidgetsBindingObse
                   width: 96,
                   height: 96,
                   decoration: BoxDecoration(color: p.suave, shape: BoxShape.circle),
-                  child: Icon(Icons.notifications_active_outlined, size: 48, color: p.marcaTexto),
+                  child: Icon(Symbols.notifications_active_rounded, size: 48, color: p.marcaTexto),
                 ),
               ),
               const SizedBox(height: 28),
@@ -404,7 +406,7 @@ class BannerAvisos extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       child: Row(
                         children: [
-                          Icon(Icons.notifications_off_outlined, size: 20, color: p.marcaTexto),
+                          Icon(Symbols.notifications_off_rounded, size: 20, color: p.marcaTexto),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(

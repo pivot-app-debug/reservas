@@ -10,6 +10,7 @@ import '../core/tema.dart';
 import '../core/vidrio.dart';
 import '../sesion/sesion.dart';
 import 'tesoreria_repo.dart' show plata;
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Pago a coaches (Victor, 2026-11-26): regla editable de la liga y por
 /// equipo, y el cálculo del año mes por mes. Todo lo calcula el servidor
@@ -323,23 +324,23 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
                     texto: 'Cada mes se junta la parte del equipo técnico de lo que pagaron las personas (cuotas del mes y clases) y se reparte por entrenamiento dado.',
                     pasos: [
                       (
-                        Icons.check_circle_outline_rounded,
+                        Symbols.check_circle_outline_rounded,
                         'Cada entrenamiento se divide entre quienes del equipo técnico estuvieron a horario. Quien llegó tarde cobra la mitad de su parte.',
                       ),
                       (
-                        Icons.balance_rounded,
+                        Symbols.balance_rounded,
                         'Un entrenamiento que alguien del equipo técnico no da, no se le paga. Así las cuentas son justas para el equipo.',
                       ),
                       (
-                        Icons.event_busy_outlined,
+                        Symbols.event_busy_rounded,
                         'Entrenamientos cancelados o sin nadie del equipo técnico en la lista no se pagan: esa parte queda para el equipo.',
                       ),
                       (
-                        Icons.person_add_alt_outlined,
+                        Symbols.person_add_alt_rounded,
                         'Cada persona del equipo técnico cobra desde la fecha en que empezó; si entra a mitad de mes, cobra solo los entrenamientos que dio.',
                       ),
                       (
-                        Icons.account_balance_wallet_outlined,
+                        Symbols.account_balance_wallet_rounded,
                         'Al cerrar cada mes, lo de cada persona del equipo técnico queda en Saldos como "El equipo le debe". Nada sale de una cuenta hasta que se registra el pago.',
                       ),
                     ],
@@ -349,14 +350,14 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
                     titulo: 'CÓMO SE PAGA',
                     filas: [
                       FilaAjuste(
-                        icono: Icons.toggle_on_outlined,
+                        icono: Symbols.toggle_on_rounded,
                         seccion: 'entrenamientos',
                         titulo: 'Pagar al equipo técnico',
                         valor: regla['activa'] == false ? 'Desactivado' : 'Activado',
                         derecha: Switch(value: regla['activa'] != false, onChanged: (v) => _cambiar((r) => r['activa'] = v)),
                       ),
                       FilaAjuste(
-                        icono: Icons.percent_rounded,
+                        icono: Symbols.percent_rounded,
                         seccion: 'recaudacion',
                         titulo: 'Toda la liga',
                         valor: textoRegla(regla['liga'] as Map?),
@@ -364,14 +365,14 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
                       ),
                       for (final e in equipos)
                         FilaAjuste(
-                          icono: Icons.groups_rounded,
+                          icono: Symbols.groups_rounded,
                           seccion: 'roles',
                           titulo: e,
                           valor: porEquipo.containsKey(e) ? textoRegla(porEquipo[e] as Map?) : 'Igual que la liga',
                           alTocar: () => _editar(equipo: e),
                         ),
                       FilaAjuste(
-                        icono: Icons.schedule_rounded,
+                        icono: Symbols.schedule_rounded,
                         seccion: 'entrenamientos',
                         // Nombre y explicación más claros (Victor, 2026-12-05).
                         titulo: 'Cobrar la mitad al llegar tarde',
@@ -442,7 +443,7 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
                   GrupoAjustes(
                     filas: [
                       FilaAjuste(
-                        icono: Icons.bar_chart_rounded,
+                        icono: Symbols.bar_chart_rounded,
                         seccion: 'recaudacion',
                         titulo: 'Estadísticas del equipo técnico',
                         valor: 'Mes a mes, cuánto ganó cada persona y cómo se calculó',
@@ -590,7 +591,7 @@ class _EstadisticasPago extends StatelessWidget {
           for (final t in totales)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.sports_rounded, color: p.marcaTexto),
+              leading: Icon(Symbols.sports_rounded, color: p.marcaTexto),
               title: Text('${t['nombre']}', style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: const Text('Con el mes en curso estimado'),
               trailing: Text(plata((t['monto'] as num?) ?? 0), style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -603,7 +604,7 @@ class _EstadisticasPago extends StatelessWidget {
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
             onPressed: alRecalcular,
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const Icon(Symbols.refresh_rounded),
             label: const Text('Recalcular los meses cerrados'),
           ),
         ],

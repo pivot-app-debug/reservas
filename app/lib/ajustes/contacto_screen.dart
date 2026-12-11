@@ -9,6 +9,7 @@ import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'campos.dart';
 import 'componentes.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Contacto de emergencia en pasos (Victor, 2026-11-08), con el marco de los
 /// asistentes de la app. Nuevo: nombre → relación → teléfono → revisar.
@@ -196,21 +197,21 @@ class _ContactoScreenState extends State<ContactoScreen> {
       padding: const EdgeInsets.all(16),
       children: [
         OpcionAsistente(
-          icono: Icons.person_outline_rounded,
+          icono: Symbols.person_outline_rounded,
           titulo: 'Nombre',
           texto: valorDe(s, 'emerg${n}Nombre'),
           activa: false,
           alTocar: () => _editar(_Paso.nombre),
         ),
         OpcionAsistente(
-          icono: Icons.diversity_3_outlined,
+          icono: Symbols.diversity_3_rounded,
           titulo: 'Relación',
           texto: valorDe(s, 'emerg${n}Relacion').isEmpty ? 'Sin completar' : valorDe(s, 'emerg${n}Relacion'),
           activa: false,
           alTocar: () => _editar(_Paso.relacion),
         ),
         OpcionAsistente(
-          icono: Icons.phone_outlined,
+          icono: Symbols.phone_rounded,
           titulo: 'Teléfono',
           texto: tel.isEmpty ? 'Sin completar' : tel,
           activa: false,
@@ -218,7 +219,7 @@ class _ContactoScreenState extends State<ContactoScreen> {
         ),
         if (n == '2')
           OpcionAsistente(
-            icono: Icons.person_remove_outlined,
+            icono: Symbols.person_remove_rounded,
             titulo: 'Quitar contacto',
             texto: 'Deja de ser tu contacto de emergencia.',
             activa: false,
@@ -299,7 +300,7 @@ class _ContactoScreenState extends State<ContactoScreen> {
                         '+${_pais.prefijo}',
                         style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave),
                       ),
-                      Icon(Icons.arrow_drop_down_rounded, color: p.sobreSuave),
+                      Icon(Symbols.arrow_drop_down_rounded, color: p.sobreSuave),
                     ],
                   ),
                 ),
@@ -330,9 +331,9 @@ class _ContactoScreenState extends State<ContactoScreen> {
   Widget _pasoRevisar() {
     final p = context.pivot;
     final filas = [
-      (Icons.person_outline_rounded, 'Nombre', _nombre.text.trim()),
-      (Icons.diversity_3_outlined, 'Relación', _relacionFinal),
-      (Icons.phone_outlined, 'Teléfono', '+${_pais.prefijo} $_numero'),
+      (Symbols.person_outline_rounded, 'Nombre', _nombre.text.trim()),
+      (Symbols.diversity_3_rounded, 'Relación', _relacionFinal),
+      (Symbols.phone_rounded, 'Teléfono', '+${_pais.prefijo} $_numero'),
     ];
     return ListView(
       padding: const EdgeInsets.all(16),

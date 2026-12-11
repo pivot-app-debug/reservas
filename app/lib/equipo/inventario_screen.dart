@@ -26,6 +26,7 @@ import '../pivots/categorias_screen.dart' show elegirYSubirLogo;
 import '../core/movimiento.dart';
 import '../core/encabezado_seccion.dart' show EncabezadoSeccion, IconoRecuadro;
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Inventario del equipo (Victor, 2026-11-13): listas personalizables
 /// (con tallas, sets de piezas, unidades o insumos), quién tiene qué
@@ -124,12 +125,12 @@ class _InventarioScreenState extends State<InventarioScreen> {
         texto: 'Aquí está todo lo que es de la liga: equipamiento para prestar, botiquín e insumos, cada uno en su lista.',
         pasos: [
           (
-            Icons.rule_rounded,
+            Symbols.rule_rounded,
             'En "Reglas" decides, por equipo, si el equipamiento se presta, solo en casos excepcionales o no se presta. Sin reglas, se presta solo en casos excepcionales.',
           ),
-          (Icons.notifications_active_outlined, 'Los pedidos excepcionales te llegan para aprobar o rechazar; los préstamos activos aparecen abajo.'),
-          (Icons.assignment_ind_outlined, 'Con "Retenido" registras que alguien se llevó algo. La app le pregunta cada cierto tiempo si ya lo devolvió.'),
-          (Icons.medical_services_outlined, 'En el botiquín, "Se usó" descuenta lo que se gastó para saber qué reponer.'),
+          (Symbols.notifications_active_rounded, 'Los pedidos excepcionales te llegan para aprobar o rechazar; los préstamos activos aparecen abajo.'),
+          (Symbols.assignment_ind_rounded, 'Con "Retenido" registras que alguien se llevó algo. La app le pregunta cada cierto tiempo si ya lo devolvió.'),
+          (Symbols.medical_services_rounded, 'En el botiquín, "Se usó" descuenta lo que se gastó para saber qué reponer.'),
         ],
       );
     }
@@ -146,10 +147,10 @@ class _InventarioScreenState extends State<InventarioScreen> {
       titulo: 'Cómo pedir equipamiento',
       texto: '${equipo.isEmpty ? 'En tu equipo' : 'En $equipo'}: $titulo. $como',
       pasos: const [
-        (Icons.back_hand_outlined, '"Me llevé algo": avisa si te llevaste algo de la liga, así queda registrado y nadie lo busca.'),
-        (Icons.inventory_2_outlined, '"Pedir equipamiento" aparece cuando tienes equipamiento propio registrado y tu equipo presta.'),
-        (Icons.payments_outlined, 'El pago de la clase ya incluye el equipamiento: no se cobra aparte.'),
-        (Icons.replay_rounded, 'Si tienes algo prestado, la app te pregunta cada cierto tiempo si ya lo devolviste.'),
+        (Symbols.back_hand_rounded, '"Me llevé algo": avisa si te llevaste algo de la liga, así queda registrado y nadie lo busca.'),
+        (Symbols.inventory_2_rounded, '"Pedir equipamiento" aparece cuando tienes equipamiento propio registrado y tu equipo presta.'),
+        (Symbols.payments_rounded, 'El pago de la clase ya incluye el equipamiento: no se cobra aparte.'),
+        (Symbols.replay_rounded, 'Si tienes algo prestado, la app te pregunta cada cierto tiempo si ya lo devolviste.'),
       ],
     );
   }
@@ -158,12 +159,12 @@ class _InventarioScreenState extends State<InventarioScreen> {
     final p = context.pivot;
     final l = <(IconData, String, VoidCallback, String?)>[
       if (_pivot) ...[
-        (Icons.assignment_ind_outlined, 'Retenido', () => _prestamo(ModoPrestamo.registrar), 'Registra si alguien tiene algo del equipo'),
-        (Icons.rule_rounded, 'Reglas', () => _abrir(ReglasPrestamoScreen(repo: repo), 'Guardado'), 'Reglas de préstamo del equipamiento de la liga'),
+        (Symbols.assignment_ind_rounded, 'Retenido', () => _prestamo(ModoPrestamo.registrar), 'Registra si alguien tiene algo del equipo'),
+        (Symbols.rule_rounded, 'Reglas', () => _abrir(ReglasPrestamoScreen(repo: repo), 'Guardado'), 'Reglas de préstamo del equipamiento de la liga'),
       ] else ...[
-        (Icons.back_hand_outlined, 'Me llevé algo', () => _prestamo(ModoPrestamo.salida), null),
+        (Symbols.back_hand_rounded, 'Me llevé algo', () => _prestamo(ModoPrestamo.salida), null),
         if (repo.reglaPrestamo != 'no' && tieneEquipoPropio(widget.sesion.datos))
-          (Icons.inventory_2_outlined, 'Pedir equipamiento', () => _prestamo(ModoPrestamo.uso), null),
+          (Symbols.inventory_2_rounded, 'Pedir equipamiento', () => _prestamo(ModoPrestamo.uso), null),
       ],
     ];
     return Padding(
@@ -226,16 +227,16 @@ class _InventarioScreenState extends State<InventarioScreen> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text('${pr.nombreMostrar} · ${pr.texto}', style: Theme.of(h).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
             ),
-            ListTile(leading: const Icon(Icons.assignment_return_outlined), title: const Text('Ya lo devolvió'), onTap: () => Navigator.of(h).pop('devolver')),
+            ListTile(leading: const Icon(Symbols.assignment_return_rounded), title: const Text('Ya lo devolvió'), onTap: () => Navigator.of(h).pop('devolver')),
             ListTile(
-              leading: const Icon(Icons.edit_calendar_outlined),
+              leading: const Icon(Symbols.edit_calendar_rounded),
               title: const Text('Cambiar plazo o entrega'),
               subtitle: const Text('Se le avisa a la persona.'),
               onTap: () => Navigator.of(h).pop('plazo'),
             ),
             if (!pr.esUso)
               ListTile(
-                leading: Icon(pr.permanente ? Icons.timelapse_rounded : Icons.all_inclusive_rounded),
+                leading: Icon(pr.permanente ? Symbols.timelapse_rounded : Symbols.all_inclusive_rounded),
                 title: Text(pr.permanente ? 'Cambiar a temporal' : 'Cambiar a permanente'),
                 onTap: () => Navigator.of(h).pop('permanente'),
               ),
@@ -314,7 +315,7 @@ class _InventarioScreenState extends State<InventarioScreen> {
             // Recordatorio a la persona: "¿Ya lo devolviste?" (se renueva cada 7 días).
             for (final pr in preguntarme)
               _Aviso(
-                icono: Icons.help_outline_rounded,
+                icono: Symbols.help_outline_rounded,
                 texto: '¿Ya devolviste ${pr.texto}?',
                 no: ('Aún no', () => _hacer(() => repo.responder(pr, devuelto: false), ok: 'Te lo recordamos en 7 días')),
                 si: ('Ya lo devolví', () => _hacer(() => repo.responder(pr, devuelto: true), ok: 'Gracias, se avisó a los Pivots')),
@@ -322,7 +323,7 @@ class _InventarioScreenState extends State<InventarioScreen> {
               ),
             for (final pr in preguntar)
               _Aviso(
-                icono: Icons.help_outline_rounded,
+                icono: Symbols.help_outline_rounded,
                 texto: '¿${pr.nombreMostrar} aún tiene ${pr.texto}?',
                 no: ('No', () => _hacer(() => repo.accion(pr, 'devolver'), ok: 'Marcado como devuelto')),
                 si: ('Aún lo tiene', () => _hacer(() => repo.accion(pr, 'sigue'), ok: 'Anotado: aún lo tiene')),
@@ -383,7 +384,7 @@ class _InventarioScreenState extends State<InventarioScreen> {
                           padding: const EdgeInsets.only(top: 4),
                           child: Align(alignment: Alignment.centerLeft, child: _etiqueta(pr)),
                         ),
-                        trailing: _pivot && pr.activo ? const Icon(Icons.more_vert_rounded) : null,
+                        trailing: _pivot && pr.activo ? const Icon(Symbols.more_vert_rounded) : null,
                         onTap: _pivot && pr.activo ? () => _opcionesPrestamo(pr) : null,
                       ),
                   ],
@@ -448,7 +449,7 @@ class _InventarioScreenState extends State<InventarioScreen> {
       floatingActionButton: _pivot
           ? FloatingActionButton.extended(
               onPressed: _guardando ? null : () => _abrir(NuevaListaAsistente(repo: repo), 'Lista creada'),
-              icon: const Icon(Icons.playlist_add_rounded),
+              icon: const Icon(Symbols.playlist_add_rounded),
               label: const Text('Nueva lista'),
             )
           : null,
@@ -457,18 +458,18 @@ class _InventarioScreenState extends State<InventarioScreen> {
   }
 
   Widget _etiqueta(Prestamo pr) {
-    if (pr.pendiente) return const Etiqueta(texto: 'Esperando aprobación', icono: Icons.hourglass_top_rounded);
-    if (pr.plazo == 'dia') return Etiqueta(texto: '${pr.nombreMostrar} · solo hoy', icono: Icons.today_rounded);
+    if (pr.pendiente) return const Etiqueta(texto: 'Esperando aprobación', icono: Symbols.hourglass_top_rounded);
+    if (pr.plazo == 'dia') return Etiqueta(texto: '${pr.nombreMostrar} · solo hoy', icono: Symbols.today_rounded);
     if (pr.plazo == 'fecha' && pr.hasta != null) {
       return Etiqueta(
         texto: '${pr.nombreMostrar} · hasta el ${Fechas.corta(pr.hasta!)}${pr.entrega == 'pivot' ? ' · lo trae un Pivot' : ''}',
-        icono: Icons.event_available_rounded,
+        icono: Symbols.event_available_rounded,
       );
     }
-    if (pr.permanente) return Etiqueta(texto: '${pr.nombreMostrar} · permanente', icono: Icons.all_inclusive_rounded);
+    if (pr.permanente) return Etiqueta(texto: '${pr.nombreMostrar} · permanente', icono: Symbols.all_inclusive_rounded);
     return Etiqueta(
       texto: '${pr.nombreMostrar} · ${pr.dias == 0 ? 'desde hoy' : 'hace ${pr.dias} ${pr.dias == 1 ? 'día' : 'días'}'}',
-      icono: Icons.inventory_2_outlined,
+      icono: Symbols.inventory_2_rounded,
     );
   }
 }
@@ -591,7 +592,7 @@ class _TarjetaLista extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (alActivar != null) Switch(value: l.activa, onChanged: alActivar) else Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+                    if (alActivar != null) Switch(value: l.activa, onChanged: alActivar) else Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
                   ],
                 ),
                 if (pills.isNotEmpty && l.activa) ...[
@@ -858,12 +859,12 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
                     child: foto.isEmpty
                         ? ColoredBox(
                             color: p.suave,
-                            child: Icon(Icons.add_a_photo_outlined, size: 20, color: p.sobreSuave),
+                            child: Icon(Symbols.add_a_photo_rounded, size: 20, color: p.sobreSuave),
                           )
                         : Image.network(
                             foto,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => Icon(Icons.image_not_supported_outlined, color: p.textoSecundario),
+                            errorBuilder: (_, _, _) => Icon(Symbols.image_not_supported_rounded, color: p.textoSecundario),
                           ),
                   ),
                 ),
@@ -980,7 +981,7 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
                   for (final v in variantes) fila('Talla $v', null, v),
                   if (pivot)
                     ListTile(
-                      leading: Icon(Icons.add_rounded, color: p.marcaTexto),
+                      leading: Icon(Symbols.add_rounded, color: p.marcaTexto),
                       title: Text(
                         'Agregar talla',
                         style: TextStyle(color: p.marcaTexto, fontWeight: FontWeight.w600),
@@ -1030,7 +1031,7 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
         duration: Movimiento.corto,
         child: FloatingActionButton.extended(
           onPressed: _ocupado ? null : _guardar,
-          icon: _ocupado ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.check_rounded),
+          icon: _ocupado ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Symbols.check_rounded),
           label: const Text('Guardar'),
         ),
       ),
@@ -1082,7 +1083,7 @@ class TuEquipamiento extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
                   child: Row(
                     children: [
-                      Icon(Icons.person_outline_rounded, color: p.marcaTexto),
+                      Icon(Symbols.person_outline_rounded, color: p.marcaTexto),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -1097,7 +1098,7 @@ class TuEquipamiento extends StatelessWidget {
                           ],
                         ),
                       ),
-                      Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+                      Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
                     ],
                   ),
                 ),
@@ -1114,7 +1115,7 @@ class TuEquipamiento extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
                   child: Row(
                     children: [
-                      Icon(Icons.inventory_2_outlined, color: p.sobreMarca),
+                      Icon(Symbols.inventory_2_rounded, color: p.sobreMarca),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -1128,7 +1129,7 @@ class TuEquipamiento extends StatelessWidget {
                           ],
                         ),
                       ),
-                      Icon(Icons.chevron_right_rounded, color: p.sobreMarca),
+                      Icon(Symbols.chevron_right_rounded, color: p.sobreMarca),
                     ],
                   ),
                 ),
@@ -1399,20 +1400,20 @@ class _ReglasPrestamoScreenState extends State<ReglasPrestamoScreen> {
                       Card(
                         margin: const EdgeInsets.only(bottom: 10),
                         child: ListTile(
-                          leading: Icon(ReglaPrestamo.opciones[r.presta]?.$3 ?? Icons.rule_rounded, color: r.activa ? p.marcaTexto : p.apagado),
+                          leading: Icon(ReglaPrestamo.opciones[r.presta]?.$3 ?? Symbols.rule_rounded, color: r.activa ? p.marcaTexto : p.apagado),
                           title: Text(
                             '${r.equipo ?? 'Todos'} · ${ReglaPrestamo.opciones[r.presta]?.$1 ?? r.presta}',
                             style: TextStyle(fontWeight: FontWeight.w600, color: r.activa ? p.texto : p.apagado),
                           ),
                           subtitle: Text([_nombreLista(r.listaId) ?? 'Todo el equipamiento', _vigencia(r), if (!r.activa) 'Apagada'].join(' · ')),
-                          trailing: const Icon(Icons.chevron_right_rounded),
+                          trailing: const Icon(Symbols.chevron_right_rounded),
                           onTap: () => _editar(r),
                         ),
                       ),
                   ],
                 ),
         ),
-        floatingActionButton: FloatingActionButton(tooltip: 'Nueva regla', onPressed: reglas == null ? null : _editar, child: const Icon(Icons.add_rounded)),
+        floatingActionButton: FloatingActionButton(tooltip: 'Nueva regla', onPressed: reglas == null ? null : _editar, child: const Icon(Symbols.add_rounded)),
       ),
     );
   }
@@ -1504,7 +1505,7 @@ class _LoQueTienesDeLaLigaState extends State<LoQueTienesDeLaLiga> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (widget.soloAvisos)
-                  const EncabezadoSeccion(titulo: 'Para devolver a la liga', icono: Icons.assignment_return_outlined)
+                  const EncabezadoSeccion(titulo: 'Para devolver a la liga', icono: Symbols.assignment_return_rounded)
                 else
                   Padding(
                     padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
@@ -1525,7 +1526,7 @@ class _LoQueTienesDeLaLigaState extends State<LoQueTienesDeLaLiga> {
                               style: TextStyle(fontWeight: FontWeight.w600, color: p.texto),
                             ),
                             subtitle: Text(_plazo(pr), style: TextStyle(color: _vencido(pr) && !pr.permanente ? p.marcaTexto : p.textoSecundario)),
-                            trailing: pr.preguntarme ? null : Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+                            trailing: pr.preguntarme ? null : Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
                             onTap: pr.preguntarme ? null : () => SubAjustes.abrir<void>(context, InventarioScreen(sesion: widget.sesion)),
                           ),
                           if (pr.preguntarme)
@@ -1612,7 +1613,7 @@ class _MiEquipamientoScreenState extends State<MiEquipamientoScreen> {
                       decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.grande)),
                       child: Column(
                         children: [
-                          const IconoRecuadro(icono: Icons.roller_skating_rounded, seccion: 'equipamiento'),
+                          const IconoRecuadro(icono: Symbols.roller_skating_rounded, seccion: 'equipamiento'),
                           const SizedBox(height: 14),
                           Text(
                             'Sin equipamiento de la liga',

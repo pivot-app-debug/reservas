@@ -7,6 +7,7 @@ import 'equipo_repo.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Desglose de puntos de un mes (Victor, 2026-11-12: antes era una hoja
 /// plana). Pantalla completa con: tarjeta en degradado con el total, cifras
@@ -253,11 +254,11 @@ class _DesgloseScreenState extends State<DesgloseScreen> {
     final fecha = Fechas.desdeIso(f['fecha']);
     final externa = f['externa'] == true;
     final (IconData icono, String seccion, String titulo) = switch (widget.concepto) {
-      'asistencia' when externa => (Icons.place_rounded, 'identidad', 'Asistencia externa'),
-      'asistencia' when f['estado'] == 'Tarde' => (Icons.schedule_rounded, 'notificaciones', 'Tarde'),
-      'asistencia' => (Icons.check_rounded, 'reservas', 'A tiempo'),
-      'tareas' => (Icons.task_alt_rounded, 'organizacion', '${f['titulo'] ?? 'Tarea'}'),
-      _ => (Icons.local_fire_department_rounded, 'cuota', '${f['titulo'] ?? f['nombre'] ?? 'Racha'}'),
+      'asistencia' when externa => (Symbols.place_rounded, 'identidad', 'Asistencia externa'),
+      'asistencia' when f['estado'] == 'Tarde' => (Symbols.schedule_rounded, 'notificaciones', 'Tarde'),
+      'asistencia' => (Symbols.check_rounded, 'reservas', 'A tiempo'),
+      'tareas' => (Symbols.task_alt_rounded, 'organizacion', '${f['titulo'] ?? 'Tarea'}'),
+      _ => (Symbols.local_fire_department_rounded, 'cuota', '${f['titulo'] ?? f['nombre'] ?? 'Racha'}'),
     };
     final (degradado, sobre) = PivotPaleta.seccion(seccion, Theme.of(context).brightness);
     final sub = [

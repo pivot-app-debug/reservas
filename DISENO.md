@@ -8,6 +8,26 @@ La base visual es **Liga y Mi perfil**: títulos chicos en mayúsculas, bloques 
 
 Cada pieza vive en un solo lugar. Cambiarla ahí la cambia en toda la app. El import único es `package:coach/core/diseno.dart`.
 
+## 0. Estilo expresivo con vidrio (desde el 10/12/2026)
+
+Decidido por Victor con los mockups del lienzo «Pivot — estilo nuevo (mockups)». Base Material 3 Expressive, con lo flotante en vidrio como en iOS: que no se sienta ni Android ni iOS.
+
+| Qué | Regla | Dónde |
+|---|---|---|
+| Letra | Be Vietnam Pro (se queda). | `tema.dart` |
+| Íconos | Material Symbols Rounded, última versión (`Symbols.<nombre>_rounded`), en contorno y peso 500. El relleno (`fill: 1`) solo para lo activo o elegido. Nunca `Icons.*`. | paquete `material_symbols_icons`, `iconTheme` |
+| Fondo | Color de la página con dos brillos rojos muy suaves que se mueven despacio, se corren al hacer scroll y se reacomodan al cambiar de sección. Lo pone `FondoPivot` en cada pantalla (desde `TransicionConBarra`): el `Scaffold` es transparente. Una ruta propia con `PageRouteBuilder` envuelve su página en `FondoPivot`. | `core/fondo_pivot.dart`, `PivotExpresivo.brilloFondo` |
+| Lo que flota | Barras de arriba y de abajo, pills de la barra y botones flotantes: vidrio oscuro translúcido con desenfoque y un tinte cálido muy suave. **Sin línea de luz en el borde.** | `PivotExpresivo.vidrio`, `tinte`, `sombra` |
+| Barra de abajo | `BarraFlotante`: pill de vidrio separado de los bordes; la sección activa muestra ícono lleno y nombre sobre rojo sutil, las otras solo el ícono. | `core/barra_flotante.dart` |
+| Barra de arriba | En reposo transparente (se ve el fondo); cuando el contenido pasa por detrás, vidrio. | `core/vidrio.dart` |
+| Jerarquía | Por tono: lo activo en rojo sutil (`PivotExpresivo.activo`). Sin bordes rojos ni reflejos blancos (Victor los descartó). | |
+| Superficies | Sin grises: lo secundario usa `PivotExpresivo.secundaria` (rojizo oscuro translúcido). La tarjeta destacada va con `PivotExpresivo.tarjetaDestacada` (como «Estás trabajando»). | |
+| Formas | Tarjetas con radio 24 (`PivotRadios.tarjeta`), hojas y diálogos 28, pills, chips, buscadores y cuadritos de ícono totalmente redondos (`PivotRadios.chip`). | |
+| Botón flotante | Rojo sutil (no rojo lleno), esquinas de 20. | `floatingActionButtonTheme` |
+| Pestañas | Pills: la elegida en rojo sutil. | `tabBarTheme` |
+| Grupo conectado | Botones juntos con 4 px entre sí: los de las puntas redondos por fuera y con esquinas de 16 por dentro; lo elegido en rojo de marca, el resto en la superficie secundaria. | `segmentedButtonTheme` (falta un componente propio para las esquinas de adentro) |
+| Buscador | Redondo, rojo sutil, 52 de alto. | `CampoBusqueda` |
+
 ## 1. Fichas base (tokens)
 
 | Qué | Dónde | Regla |

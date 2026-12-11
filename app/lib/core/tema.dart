@@ -219,11 +219,11 @@ class PivotPaleta extends ThemeExtension<PivotPaleta> {
     marca: Color(0xFFFF2020),
     marcaTexto: Color(0xFFFF6B5E),
     fondo: Color(0xFF0E0E0E),
-    tarjeta: Color(0xFF1A1A1A),
+    tarjeta: Color(0xFF1B1514),
     tarjetaBorde: Color(0xFF2E2E2E),
     suave: Color(0xFF3A1412),
     sobreSuave: Color(0xFFFFDAD5),
-    navegacion: Color(0xFF161616),
+    navegacion: Color(0xFF1C1312),
     texto: Color(0xFFF2ECEB),
     textoSecundario: Color(0xFFBBAEAC),
     borde: Color(0xFF6B6260),
@@ -270,11 +270,7 @@ class PivotVidrio {
   /// Acabado glossy (Victor, 2026-12-09): reflejo vertical de blanco de alfa
   /// muy baja sobre el color base, de arriba hacia abajo, y una línea de luz
   /// de 1 px en el borde superior. No cambia el desenfoque ni el color base.
-  static const brillo = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [Color(0x1AFFFFFF), Color(0x00FFFFFF)],
-  );
+  static const brillo = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x1AFFFFFF), Color(0x00FFFFFF)]);
 
   /// Línea de luz de 1 px del borde superior del vidrio.
   static Color luz(PivotPaleta p) => _osc(p) ? const Color(0x1FFFFFFF) : const Color(0x40FFFFFF);
@@ -310,10 +306,47 @@ class PivotVidrio {
   /// muy translúcido, así en reposo la barra no se distingue del fondo (sin
   /// franja blanca ni rojiza) y lo que pasa por detrás se ve desenfocado
   /// (Victor, 2026-11-14: "sin color, solo transparencia y blur").
-  static Color plano(PivotPaleta p) => p.fondo.withValues(alpha: _osc(p) ? 0.82 : 0.8);
+  // Vidrio cálido del estilo expresivo (2026-12-10) en oscuro.
+  static Color plano(PivotPaleta p) => _osc(p) ? const Color(0xCC201211) : p.fondo.withValues(alpha: 0.8);
 
   /// Brillo de la parte superior (reflejo).
   static Color reflejo(PivotPaleta p) => _osc(p) ? const Color(0x14FFFFFF) : const Color(0x66FFFFFF);
+}
+
+/// Estilo expresivo con vidrio (Victor, 2026-12-10; mockups en el lienzo
+/// «Pivot — estilo nuevo»). Ver DISENO.md, sección 0.
+class PivotExpresivo {
+  static bool _osc(PivotPaleta p) => identical(p, PivotPaleta.oscuro);
+
+  /// Lo que flota (barras de arriba y abajo, pills de la barra, botones
+  /// flotantes): vidrio oscuro translúcido con un tinte cálido muy suave.
+  /// Sin línea de luz en el borde (Victor: no le gustó el brillo del borde).
+  static Color vidrio(PivotPaleta p) => _osc(p) ? const Color(0x942C1615) : const Color(0xB8FFF3F1);
+  static RadialGradient tinte(PivotPaleta p) => RadialGradient(
+    center: const Alignment(-0.4, -1.2),
+    radius: 1.3,
+    colors: _osc(p) ? const [Color(0x17FF6B5E), Color(0x00FF6B5E)] : const [Color(0x1FFF6B5E), Color(0x00FF6B5E)],
+  );
+  static Color sombra(PivotPaleta p) => _osc(p) ? const Color(0x73000000) : const Color(0x1F3A0D10);
+
+  /// Elemento activo (sección de la barra, pestaña elegida): rojo sutil.
+  static Color activo(PivotPaleta p) => _osc(p) ? const Color(0xC7782420) : const Color(0xFFFFDAD5);
+  static Color sobreActivo(PivotPaleta p) => p.sobreSuave;
+
+  /// Superficie secundaria translúcida (botones no elegidos, filas), en vez de gris.
+  static Color secundaria(PivotPaleta p) => _osc(p) ? const Color(0x6B48221F) : const Color(0xFFFBE4E0);
+
+  /// Tarjeta destacada (como «Estás trabajando» en Progreso): de rojo sutil a grafito.
+  static LinearGradient tarjetaDestacada(PivotPaleta p) => LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: _osc(p) ? const [Color(0xFF3A1412), Color(0xFF1B1514)] : const [Color(0xFFFFDAD5), Color(0xFFFFF1EF)],
+    stops: const [0, 0.75],
+  );
+
+  /// Brillo del fondo: dos manchas difusas que se mueven despacio.
+  static Color brilloFondo(PivotPaleta p) => _osc(p) ? const Color(0x24FF2020) : const Color(0x1AFF2020);
+  static Color brilloFondo2(PivotPaleta p) => _osc(p) ? const Color(0x2B7A1A20) : const Color(0x14C8000F);
 }
 
 /// Colores de énfasis que un Pivot elige para cada medio de pago.
@@ -332,10 +365,12 @@ class PivotMedios {
 
 class PivotRadios {
   static const iconoDia = 7.0; // ícono de Eventos con el día
-  static const tarjeta = 16.0;
-  static const chip = 8.0;
+  // Estilo expresivo (Victor, 2026-12-10): tarjetas más redondas y todo lo
+  // que es pill (chips, etiquetas, cuadritos de ícono) totalmente redondo.
+  static const tarjeta = 24.0;
+  static const chip = 999.0;
   static const boton = 20.0;
-  static const grande = 20.0;
+  static const grande = 28.0;
   static const contador = 12.0;
 }
 
@@ -367,8 +402,13 @@ ThemeData construirTema(Brightness brillo) {
     brightness: brillo,
     colorScheme: esquema,
     extensions: [p],
-    scaffoldBackgroundColor: p.fondo,
+    // Transparente: el fondo con brillo lo pone `FondoPivot` en cada pantalla
+    // (TransicionConBarra) y debe verse detrás de todo.
+    scaffoldBackgroundColor: Colors.transparent,
     textTheme: textos,
+    // Íconos Material Symbols Rounded, en contorno y peso medio (Victor,
+    // 2026-12-10). El relleno queda para lo activo (`fill: 1`).
+    iconTheme: IconThemeData(color: p.texto, fill: 0, weight: 500, grade: 0, opticalSize: 24),
     // Tarjetas planas, sin sombra (Victor, 2026-11-16).
     cardTheme: CardThemeData(
       elevation: 0,
@@ -377,8 +417,8 @@ ThemeData construirTema(Brightness brillo) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
     ),
     appBarTheme: AppBarTheme(
-      backgroundColor: p.fondo,
-      surfaceTintColor: p.fondo,
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
       foregroundColor: p.texto,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -420,21 +460,28 @@ ThemeData construirTema(Brightness brillo) {
       style: TextButton.styleFrom(foregroundColor: p.marcaTexto, minimumSize: const Size(48, 44), textStyle: fuente(14.5, FontWeight.w700)),
     ),
     // Pestañas iguales en toda la app (Victor, 2026-12-05): las de Progreso.
+    // Pestañas como pills (estilo expresivo, 2026-12-10): la elegida en rojo sutil.
     tabBarTheme: TabBarThemeData(
       dividerColor: Colors.transparent,
-      indicatorColor: p.marca,
-      labelColor: p.marcaTexto,
+      indicator: BoxDecoration(color: PivotExpresivo.activo(p), borderRadius: BorderRadius.circular(PivotRadios.chip)),
+      indicatorSize: TabBarIndicatorSize.tab,
+      labelColor: PivotExpresivo.sobreActivo(p),
       unselectedLabelColor: p.textoSecundario,
-      labelStyle: fuente(15, FontWeight.w800),
-      unselectedLabelStyle: fuente(15, FontWeight.w600),
-      indicatorSize: TabBarIndicatorSize.label,
+      labelStyle: fuente(14.5, FontWeight.w700),
+      unselectedLabelStyle: fuente(14.5, FontWeight.w600),
+      splashFactory: NoSplash.splashFactory,
+      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
-        selectedBackgroundColor: p.suave,
-        selectedForegroundColor: p.sobreSuave,
+        // Grupo conectado (2026-12-10): lo elegido en rojo de marca y el
+        // resto en la superficie secundaria, sin bordes.
+        selectedBackgroundColor: p.marca,
+        selectedForegroundColor: p.sobreMarca,
+        backgroundColor: PivotExpresivo.secundaria(p),
         foregroundColor: p.texto,
-        side: BorderSide(color: p.borde),
+        side: BorderSide(color: p.fondo.withValues(alpha: 0), width: 0),
+        shape: const StadiumBorder(),
         // Mismo alto y letra que los demás botones (Victor, 2026-12-06): los
         // botones combinados (Asistiré y No asistiré, etc.) se veían más chicos.
         minimumSize: const Size(0, 48),
@@ -444,11 +491,11 @@ ThemeData construirTema(Brightness brillo) {
       ),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: p.fondo,
+      backgroundColor: PivotExpresivo.secundaria(p),
       selectedColor: p.suave,
-      side: BorderSide(color: p.bordeSuave),
-      labelStyle: fuente(14, FontWeight.w500, p.texto),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.chip)),
+      side: BorderSide.none,
+      labelStyle: fuente(14, FontWeight.w600, p.texto),
+      shape: const StadiumBorder(),
     ),
     // Overlays con el mismo vidrio que las barras (Victor, 2026-12-09): las
     // hojas de abajo, las ventanas y los botones flotantes dejan de verse
@@ -456,23 +503,25 @@ ThemeData construirTema(Brightness brillo) {
     // meter un BackdropFilter detrás de una hoja o un diálogo).
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       // FAB sólido otra vez (Victor, 2026-12-10): sin transparencia.
-      backgroundColor: p.suave,
-      foregroundColor: p.sobreSuave,
-      elevation: 2,
+      // Rojo sutil para que no distraiga (Victor, 2026-12-10), esquinas de 20.
+      backgroundColor: PivotExpresivo.activo(p),
+      foregroundColor: PivotExpresivo.sobreActivo(p),
+      elevation: 3,
       focusElevation: 3,
       hoverElevation: 3,
       highlightElevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+      extendedTextStyle: fuente(15, FontWeight.w700),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: p.fondo.withValues(alpha: 0.93),
+      backgroundColor: p.navegacion.withValues(alpha: 0.96),
       surfaceTintColor: Colors.transparent,
-      modalBackgroundColor: p.fondo.withValues(alpha: 0.93),
+      modalBackgroundColor: p.navegacion.withValues(alpha: 0.96),
       showDragHandle: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(PivotRadios.grande))),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: p.fondo.withValues(alpha: 0.93),
+      backgroundColor: p.navegacion.withValues(alpha: 0.97),
       surfaceTintColor: Colors.transparent,
       elevation: 2,
       shadowColor: p.velo,

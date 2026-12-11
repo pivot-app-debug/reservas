@@ -11,6 +11,7 @@ import '../eventos/eventos_repo.dart';
 import 'reservas_repo.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Elige la captura del pago y la sube a esas reservas (Victor, 2026-11-14).
 /// Devuelve true si se subió. La copia temporal que deja el selector se
@@ -101,7 +102,7 @@ class ComprobanteFaltante extends StatelessWidget {
                     onPressed: () async {
                       if (await subirComprobante(context, repo, [r.id])) alSubir();
                     },
-                    icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
+                    icon: const Icon(Symbols.add_photo_alternate_rounded, size: 18),
                     label: const Text('Adjuntar comprobante'),
                   ),
                 ],
@@ -133,7 +134,7 @@ Future<void> recordarComprobante(BuildContext context, EventosRepo eventos) asyn
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(Icons.receipt_long_outlined, size: 40, color: p.marcaTexto),
+            Icon(Symbols.receipt_long_rounded, size: 40, color: p.marcaTexto),
             const SizedBox(height: 10),
             Text(
               faltan.length == 1 ? 'Falta tu comprobante' : 'Faltan ${faltan.length} comprobantes',
@@ -149,7 +150,7 @@ Future<void> recordarComprobante(BuildContext context, EventosRepo eventos) asyn
             const SizedBox(height: 18),
             FilledButton.icon(
               onPressed: () => Navigator.of(h).pop(true),
-              icon: const Icon(Icons.add_photo_alternate_outlined),
+              icon: const Icon(Symbols.add_photo_alternate_rounded),
               label: const Text('Adjuntar comprobante'),
             ),
             TextButton(onPressed: () => Navigator.of(h).pop(false), child: const Text('Más tarde')),

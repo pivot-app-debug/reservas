@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../core/tema.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Detalle animado de los eventos especiales (Victor, 2026-11-21 y 22): luces
 /// en Navidad, fuegos artificiales en Año Nuevo, un huevo que salta en
@@ -71,7 +72,7 @@ class _DecoFiestaState extends State<DecoFiesta> with SingleTickerProviderStateM
               child: Transform.translate(
                 offset: Offset(0, salto),
                 child: Icon(
-                  clave == 'pascua' ? Icons.egg_rounded : Icons.dark_mode_rounded,
+                  clave == 'pascua' ? Symbols.egg_rounded : Symbols.dark_mode_rounded,
                   size: 26,
                   color: (widget.fuerte ? PivotPaleta.confetiFuerte[0] : p.marca).withValues(alpha: widget.fuerte ? 0.55 : 0.35),
                 ),

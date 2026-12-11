@@ -14,6 +14,7 @@ import 'social/mensajeria.dart' show telefonoInternacional;
 import 'widgets_comunes.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Tarjeta de cumpleaños (timeline y Novedades). Por venir u hoy: tan
 /// llamativa como el offseason; el confeti solo cae el mismo día. Ya pasó:
@@ -67,7 +68,7 @@ class TarjetaCumple extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(anios != null ? Icons.celebration_rounded : Icons.cake_rounded, size: 22, color: p.marcaTexto),
+              Icon(anios != null ? Symbols.celebration_rounded : Symbols.cake_rounded, size: 22, color: p.marcaTexto),
             ],
           ),
           // Hoy: escribirle en el grupo de WhatsApp de la comunidad.

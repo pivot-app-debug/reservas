@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../core/tema.dart';
 import 'modelos.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Avatar circular: foto si la hay, si no la inicial sobre un color estable
 /// derivado del nombre (paleta del tema).
@@ -141,9 +142,9 @@ String textoMiEstado(EstadoRsvp e) => switch (e) {
 };
 
 IconData iconoMiEstado(EstadoRsvp e) => switch (e) {
-  EstadoRsvp.asistire => Icons.check_rounded,
-  EstadoRsvp.noAsistire => Icons.close_rounded,
-  EstadoRsvp.noJugador => Icons.visibility_outlined,
+  EstadoRsvp.asistire => Symbols.check_rounded,
+  EstadoRsvp.noAsistire => Symbols.close_rounded,
+  EstadoRsvp.noJugador => Symbols.visibility_rounded,
 };
 
 String textoEstadoEvento(Evento ev) => ev.estado == EstadoEvento.sinEntrenamiento ? 'Sin entrenamiento' : 'Cancelado';

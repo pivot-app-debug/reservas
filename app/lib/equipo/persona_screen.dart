@@ -25,6 +25,7 @@ import '../core/vidrio.dart';
 import '../core/hoja_vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Ficha de una persona del equipo (web: `_eqRenderPerfil()`): encabezado,
 /// acciones (WhatsApp, llamar, favorito y, para admins, Emergencia), datos de
@@ -132,7 +133,7 @@ class _FichaState extends State<_Ficha> {
                 duration: Movimiento.medio,
                 transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
                 // Estrella redondeada, como la del jammer (Victor, 2026-11-07).
-                child: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded, key: ValueKey(fav), size: 28, color: fav ? pal.marca : null),
+                child: Icon(Symbols.star_rounded, fill: fav ? 1 : 0, key: ValueKey(fav), size: 28, color: fav ? pal.marca : null),
               ),
             ),
         ],
@@ -222,11 +223,11 @@ class _FichaState extends State<_Ficha> {
                 filas: [
                   if (p.fechaIngreso != null)
                     // "En la liga": la persona puede cambiar de equipo (Victor, 2026-11-17).
-                    FilaAjuste(icono: Icons.event_available_rounded, seccion: 'ingreso', titulo: 'En la liga desde', valor: Fechas.corta(p.fechaIngreso!)),
+                    FilaAjuste(icono: Symbols.event_available_rounded, seccion: 'ingreso', titulo: 'En la liga desde', valor: Fechas.corta(p.fechaIngreso!)),
                   // Tu perfil se edita en Ajustes (Victor, 2026-11-17).
                   if (yo)
                     FilaAjuste(
-                      icono: Icons.edit_rounded,
+                      icono: Symbols.edit_rounded,
                       seccion: 'cuenta',
                       titulo: 'Editar mi perfil',
                       valor: 'Foto, nombre, número, roles y más',
@@ -263,10 +264,10 @@ class _FichaState extends State<_Ficha> {
       if (!yo && tel.isNotEmpty)
         // Con la app que use la liga (Ajustes de la liga → Canal de comunicación).
         _Accion(icono: canal.icono, texto: canal.nombreCanalCorto, alTocar: () => canal.escribir(completo)),
-      if (!yo && tel.isNotEmpty) _Accion(icono: Icons.call_rounded, texto: 'Llamar', alTocar: () => launchUrl(Uri.parse('tel:$completo'))),
+      if (!yo && tel.isNotEmpty) _Accion(icono: Symbols.call_rounded, texto: 'Llamar', alTocar: () => launchUrl(Uri.parse('tel:$completo'))),
       // En Equipo, Emergencia está siempre disponible para admins (Victor, 2026-11-07).
       if (repo.esAdmin && !yo && !kIsWeb)
-        _Accion(icono: Icons.emergency_rounded, texto: 'Emergencia', roja: true, alTocar: () => EmergenciaScreen.abrir(context, repo, p)),
+        _Accion(icono: Symbols.emergency_rounded, texto: 'Emergencia', roja: true, alTocar: () => EmergenciaScreen.abrir(context, repo, p)),
     ];
     if (botones.isEmpty) return const SizedBox.shrink();
     return Row(
@@ -374,17 +375,17 @@ class _AdministracionState extends State<_Administracion> {
               child: Text('Equipo de ${p.nombreMostrar}', style: Theme.of(h).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             ),
             ListTile(
-              leading: const Icon(Icons.auto_mode_rounded),
+              leading: const Icon(Symbols.auto_mode_rounded),
               title: const Text('Automático'),
               subtitle: const Text('Sube o baja según los requisitos de cada equipo'),
-              trailing: p.tierModo == 'auto' ? Icon(Icons.check_rounded, color: h.pivot.marcaTexto) : null,
+              trailing: p.tierModo == 'auto' ? Icon(Symbols.check_rounded, color: h.pivot.marcaTexto) : null,
               onTap: () => Navigator.of(h).pop(''),
             ),
             for (final e in equipos)
               ListTile(
-                leading: const Icon(Icons.push_pin_outlined),
+                leading: const Icon(Symbols.push_pin_rounded),
                 title: Text('Fijo en $e'),
-                trailing: p.tierModo != 'auto' && p.categoria == e ? Icon(Icons.check_rounded, color: h.pivot.marcaTexto) : null,
+                trailing: p.tierModo != 'auto' && p.categoria == e ? Icon(Symbols.check_rounded, color: h.pivot.marcaTexto) : null,
                 onTap: () => Navigator.of(h).pop(e),
               ),
             const SizedBox(height: 8),
@@ -485,12 +486,12 @@ class _AdministracionState extends State<_Administracion> {
   }
 
   static const _estados = {
-    'Activx': (Icons.directions_run_rounded, 'Entrena con normalidad.'),
-    'Ausente': (Icons.event_busy_rounded, 'Fuera por un tiempo, avisado.'),
-    'Lesionadx': (Icons.healing_rounded, 'En recuperación de una lesión.'),
-    'Enfermedad': (Icons.sick_outlined, 'Fuera por enfermedad. El equipo solo ve "Fuera por un tiempo".'),
-    'Situación personal': (Icons.support_outlined, 'Situación personal o fuerza mayor. El equipo no ve el motivo.'),
-    'Otro': (Icons.more_horiz_rounded, 'Fuera por otro motivo. El equipo no ve el motivo.'),
+    'Activx': (Symbols.directions_run_rounded, 'Entrena con normalidad.'),
+    'Ausente': (Symbols.event_busy_rounded, 'Fuera por un tiempo, avisado.'),
+    'Lesionadx': (Symbols.healing_rounded, 'En recuperación de una lesión.'),
+    'Enfermedad': (Symbols.sick_rounded, 'Fuera por enfermedad. El equipo solo ve "Fuera por un tiempo".'),
+    'Situación personal': (Symbols.support_rounded, 'Situación personal o fuerza mayor. El equipo no ve el motivo.'),
+    'Otro': (Symbols.more_horiz_rounded, 'Fuera por otro motivo. El equipo no ve el motivo.'),
   };
 
   Future<void> _elegirEstado() async {
@@ -526,16 +527,16 @@ class _AdministracionState extends State<_Administracion> {
                   leading: Icon(x.value.$1, color: x.key == p.estado ? pal.marcaTexto : pal.textoSecundario),
                   title: Text(conPronombres(x.key, p.pronombres), style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(x.value.$2),
-                  trailing: x.key == p.estado ? Icon(Icons.check_rounded, color: pal.marcaTexto) : null,
+                  trailing: x.key == p.estado ? Icon(Symbols.check_rounded, color: pal.marcaTexto) : null,
                   onTap: () => Navigator.of(c).pop(x.key),
                 ),
               // El viaje va dentro de Estado, con sus fechas (Victor, 2026-12-09).
               const Divider(height: 1),
               ListTile(
-                leading: Icon(Icons.flight_takeoff_rounded, color: p.deViaje ? pal.marcaTexto : pal.textoSecundario),
+                leading: Icon(Symbols.flight_takeoff_rounded, color: p.deViaje ? pal.marcaTexto : pal.textoSecundario),
                 title: Text(p.deViaje ? 'Cambiar las fechas del viaje' : 'De viaje', style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(congela('De viaje') ? 'Con fechas. Mientras dura, su equipo queda congelado.' : 'Con fechas de salida y de regreso.'),
-                trailing: p.deViaje ? Icon(Icons.check_rounded, color: pal.marcaTexto) : null,
+                trailing: p.deViaje ? Icon(Symbols.check_rounded, color: pal.marcaTexto) : null,
                 onTap: () => Navigator.of(c).pop('__viaje__'),
               ),
               // Qué significa congelar el equipo (Victor, 2026-12-09); solo los
@@ -636,7 +637,7 @@ class _AdministracionState extends State<_Administracion> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.lock_outline_rounded, size: 16, color: pal.textoSecundario),
+                        Icon(Symbols.lock_outline_rounded, size: 16, color: pal.textoSecundario),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -661,7 +662,7 @@ class _AdministracionState extends State<_Administracion> {
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       child: Row(
                         children: [
-                          Icon(p.tierModo == 'auto' ? Icons.auto_mode_rounded : Icons.push_pin_outlined, color: pal.sobreSuave),
+                          Icon(p.tierModo == 'auto' ? Symbols.auto_mode_rounded : Symbols.push_pin_rounded, color: pal.sobreSuave),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
@@ -669,7 +670,7 @@ class _AdministracionState extends State<_Administracion> {
                               style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: pal.sobreSuave),
                             ),
                           ),
-                          Icon(Icons.unfold_more_rounded, color: pal.sobreSuave),
+                          Icon(Symbols.unfold_more_rounded, color: pal.sobreSuave),
                         ],
                       ),
                     ),
@@ -691,7 +692,7 @@ class _AdministracionState extends State<_Administracion> {
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       child: Row(
                         children: [
-                          Icon(_estados[p.estado]?.$1 ?? Icons.flight_takeoff_rounded, color: pal.sobreSuave),
+                          Icon(_estados[p.estado]?.$1 ?? Symbols.flight_takeoff_rounded, color: pal.sobreSuave),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
@@ -699,7 +700,7 @@ class _AdministracionState extends State<_Administracion> {
                               style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: pal.sobreSuave),
                             ),
                           ),
-                          Icon(Icons.unfold_more_rounded, color: pal.sobreSuave),
+                          Icon(Symbols.unfold_more_rounded, color: pal.sobreSuave),
                         ],
                       ),
                     ),
@@ -716,7 +717,7 @@ class _AdministracionState extends State<_Administracion> {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(Icons.ac_unit_rounded, size: 16, color: pal.textoSecundario),
+                              Icon(Symbols.ac_unit_rounded, size: 16, color: pal.textoSecundario),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
@@ -755,10 +756,10 @@ class _AdministracionState extends State<_Administracion> {
                       if (cuotaAplica && !p.exentaCuota)
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: Icon(Icons.local_offer_outlined, color: pal.marcaTexto),
+                          leading: Icon(Symbols.local_offer_rounded, color: pal.marcaTexto),
                           title: Text(p.cuponDescuento == null ? 'Dar un descuento' : 'Descuento de ${p.cuponDescuento} %'),
                           subtitle: Text(p.cuponDescuento == null ? 'Para su próximo pago, una sola vez' : 'Se aplica en su próximo pago'),
-                          trailing: const Icon(Icons.chevron_right_rounded),
+                          trailing: const Icon(Symbols.chevron_right_rounded),
                           onTap: puede ? () => _elegirDescuento(p) : null,
                         ),
                     ],
@@ -774,7 +775,7 @@ class _AdministracionState extends State<_Administracion> {
                     onChanged: puede
                         ? (v) => _hacer(() => repo.cambiarFondosViaje(p, v), v ? 'Vuelve a recibir fondos de viaje' : 'Ya no recibe fondos de viaje')
                         : null,
-                    secondary: Icon(Icons.flight_takeoff_rounded, color: pal.marcaTexto),
+                    secondary: Icon(Symbols.flight_takeoff_rounded, color: pal.marcaTexto),
                     title: const Text('Recibe fondos de viaje'),
                     subtitle: const Text('Desde hoy; los fondos ya armados no cambian'),
                   ),
@@ -783,7 +784,7 @@ class _AdministracionState extends State<_Administracion> {
                   contentPadding: EdgeInsets.zero,
                   value: p.personalLiga,
                   onChanged: puede ? _cambiarPersonal : null,
-                  secondary: Icon(Icons.badge_outlined, color: pal.marcaTexto),
+                  secondary: Icon(Symbols.badge_rounded, color: pal.marcaTexto),
                   title: const Text('Personal de liga'),
                   subtitle: Text(
                     periodoActivo(cfg.reglas['personalPuntos'])
@@ -794,7 +795,7 @@ class _AdministracionState extends State<_Administracion> {
                 // Personal técnico, junto a Nombrar Pivot (Victor, 2026-12-09).
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.sports_rounded, color: pal.marcaTexto),
+                  leading: Icon(Symbols.sports_rounded, color: pal.marcaTexto),
                   title: Text(p.funcionesTecnicas.isNotEmpty ? 'Personal técnico' : 'Nombrar personal técnico'),
                   subtitle: Text(p.funcionesTecnicas.isNotEmpty ? 'Entrena, evalúa y arma planes de su equipo' : 'Podrá evaluar y armar planes'),
                   trailing: Switch(
@@ -806,12 +807,12 @@ class _AdministracionState extends State<_Administracion> {
                 // Pivots y permisos; aquí queda solo un atajo.
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.admin_panel_settings_outlined, color: pal.marcaTexto),
+                  leading: Icon(Symbols.admin_panel_settings_rounded, color: pal.marcaTexto),
                   title: Text(p.esAdminMiembro ? 'Pivot' : 'Nombrar Pivot'),
                   subtitle: Text(
                     p.esAdminMiembro ? 'Ver sus áreas y permisos' : (p.email.isEmpty ? 'Necesita un correo para ser Pivot' : 'Elegir qué áreas gestiona'),
                   ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
+                  trailing: const Icon(Symbols.chevron_right_rounded),
                   enabled: puede && (p.esAdminMiembro || p.email.isNotEmpty),
                   onTap: puede
                       ? () async {
@@ -830,7 +831,7 @@ class _AdministracionState extends State<_Administracion> {
                 if (p.deViaje)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.flight_takeoff_rounded, color: pal.marcaTexto),
+                    leading: Icon(Symbols.flight_takeoff_rounded, color: pal.marcaTexto),
                     title: Text(_textoViaje(p)),
                     trailing: TextButton(
                       onPressed: puede
@@ -853,7 +854,7 @@ class _AdministracionState extends State<_Administracion> {
                 if (!p.exentaCuota && !sinCobro) ...[
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.payments_outlined, color: pal.marcaTexto),
+                    leading: Icon(Symbols.payments_rounded, color: pal.marcaTexto),
                     title: const Text('Registrar pago'),
                     subtitle: const Text('Cuota pagada en efectivo, De Una o transferencia.'),
                     onTap: puede ? _registrarPago : null,
@@ -861,7 +862,7 @@ class _AdministracionState extends State<_Administracion> {
                   if (!p.personalLiga && const {'mes', 'elige', 'segun_equipamiento'}.contains(modo))
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.event_busy_outlined, color: pal.marcaTexto),
+                      leading: Icon(Symbols.event_busy_rounded, color: pal.marcaTexto),
                       title: const Text('No paga un mes'),
                       subtitle: const Text('Excepción de ese mes. Queda en su historial.'),
                       onTap: puede ? _noPagaMes : null,
@@ -870,11 +871,11 @@ class _AdministracionState extends State<_Administracion> {
                 // Ver y registrar en una subsección (Victor, 2026-11-21).
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.add_task_rounded, color: pal.marcaTexto),
+                  leading: Icon(Symbols.add_task_rounded, color: pal.marcaTexto),
                   title: const Text('Asistencias externas'),
                   // El personal de liga no suma puntos (Victor, 2026-12-10).
                   subtitle: Text(p.personalLiga ? 'Entrenamientos fuera de la liga.' : 'Entrenamientos fuera de la liga. Suman puntos de asistencia.'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
+                  trailing: const Icon(Symbols.chevron_right_rounded),
                   onTap: puede ? () => SubAjustes.abrir<void>(context, _ExternasScreen(repo: widget.repo, p: widget.p)) : null,
                 ),
                 // Consultas o dudas (Victor, 2026-12-09): siempre activo, para
@@ -886,10 +887,10 @@ class _AdministracionState extends State<_Administracion> {
                     borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                     clipBehavior: Clip.antiAlias,
                     child: ListTile(
-                      leading: Icon(Icons.help_outline_rounded, color: pal.marcaTexto),
+                      leading: Icon(Symbols.help_outline_rounded, color: pal.marcaTexto),
                       title: const Text('¿Consultas o dudas?', style: TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: const Text('Si crees que algo está mal o necesitas ayuda con algún ajuste, puedes contactar al Pivot que corresponda.'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                      trailing: const Icon(Symbols.chevron_right_rounded),
                       onTap: () => _abrirConsultas(context, repo),
                     ),
                   ),
@@ -899,7 +900,7 @@ class _AdministracionState extends State<_Administracion> {
                 if (!pagaPorMes && !p.personalLiga && !p.exentaCuota && cfg.cuponBienvenida)
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    secondary: Icon(Icons.local_activity_outlined, color: pal.marcaTexto),
+                    secondary: Icon(Symbols.local_activity_rounded, color: pal.marcaTexto),
                     title: const Text('Clase gratis disponible'),
                     subtitle: const Text('Cupón de bienvenida para reservar una clase sin pagar.'),
                     // Cambia al instante y se guarda detrás (Victor, 2026-11-21: tardaba).
@@ -923,7 +924,7 @@ class _AdministracionState extends State<_Administracion> {
                 if (p.inactivx && !repo.esYo(p))
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.archive_outlined, color: pal.marcaTexto),
+                    leading: Icon(Symbols.archive_rounded, color: pal.marcaTexto),
                     title: Text('Archivar a ${p.nombreMostrar}', style: TextStyle(color: pal.marcaTexto)),
                     subtitle: const Text('Deja de aparecer en Liga. Su historial se conserva y, si vuelve a ingresar, sale de archivo y queda activx.'),
                     onTap: puede
@@ -1034,7 +1035,7 @@ class _ExternasScreenState extends State<_ExternasScreen> {
             FilledButton.icon(
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
               onPressed: _nueva,
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(Symbols.add_rounded),
               label: const Text('Registrar asistencia externa'),
             ),
             const SizedBox(height: 12),
@@ -1054,10 +1055,10 @@ class _ExternasScreenState extends State<_ExternasScreen> {
               for (final x in l)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.event_available_rounded, color: p.marcaTexto),
+                  leading: Icon(Symbols.event_available_rounded, color: p.marcaTexto),
                   title: Text(DateTime.tryParse('${x['fecha']}') == null ? '${x['fecha']}' : Fechas.corta(DateTime.parse('${x['fecha']}'))),
                   subtitle: '${x['lugar'] ?? ''}'.isEmpty ? null : Text('${x['lugar']}'),
-                  trailing: IconButton(tooltip: 'Borrar', icon: const Icon(Icons.delete_outline_rounded), onPressed: () => _borrar(x)),
+                  trailing: IconButton(tooltip: 'Borrar', icon: const Icon(Symbols.delete_outline_rounded), onPressed: () => _borrar(x)),
                 ),
           ],
         ),
@@ -1102,7 +1103,7 @@ class _HojaAsistenciaExternaState extends State<_HojaAsistenciaExterna> {
           const SizedBox(height: 16),
           OutlinedButton.icon(
             onPressed: _elegirFecha,
-            icon: const Icon(Icons.calendar_today_outlined, size: 18),
+            icon: const Icon(Symbols.calendar_today_rounded, size: 18),
             label: Text(_fecha == null ? 'Elegir fecha' : Fechas.corta(_fecha!)),
           ),
           const SizedBox(height: 12),
@@ -1168,23 +1169,23 @@ class _NoPagaMesScreen extends StatelessWidget {
                     'pagado' => ListTile(
                       contentPadding: EdgeInsets.zero,
                       enabled: false,
-                      leading: const Icon(Icons.check_rounded),
+                      leading: const Icon(Symbols.check_rounded),
                       title: Text(Fechas.mesAnio(m)),
                       subtitle: const Text('Pagado'),
                     ),
                     'no_paga' => ListTile(
                       contentPadding: EdgeInsets.zero,
                       enabled: false,
-                      leading: const Icon(Icons.event_busy_outlined),
+                      leading: const Icon(Symbols.event_busy_rounded),
                       title: Text(Fechas.mesAnio(m)),
                       subtitle: const Text('No paga'),
                     ),
                     final e => ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.calendar_month_outlined, color: pal.marcaTexto),
+                      leading: Icon(Symbols.calendar_month_rounded, color: pal.marcaTexto),
                       title: Text(Fechas.mesAnio(m)),
                       subtitle: e == 'en_revision' ? const Text('En revisión') : null,
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                      trailing: const Icon(Symbols.chevron_right_rounded),
                       onTap: () => Navigator.of(context).pop(m),
                     ),
                   },
@@ -1390,7 +1391,7 @@ class _ContactoPivotsState extends State<_ContactoPivots> {
                       TextButton.icon(
                         style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                         onPressed: () => launchUrl(Uri.parse('mailto:$correo')),
-                        icon: const Icon(Icons.mail_outline_rounded, size: 18),
+                        icon: const Icon(Symbols.mail_outline_rounded, size: 18),
                         label: const Text('Correo'),
                       ),
                   ],

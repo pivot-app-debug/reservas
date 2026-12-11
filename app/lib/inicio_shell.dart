@@ -12,7 +12,7 @@ import 'ajustes/componentes.dart';
 import 'core/config_liga.dart';
 import 'core/fechas.dart';
 import 'core/tema.dart';
-import 'core/vidrio.dart';
+import 'core/barra_flotante.dart';
 import 'core/datos_pendientes.dart';
 import 'core/tour.dart';
 import 'ajustes/ajustes_screen.dart';
@@ -35,6 +35,8 @@ import 'ajustes/retiro_pin.dart';
 import 'ajustes/completar_perfil.dart';
 import 'finanzas/deuda_screen.dart';
 import 'core/movimiento.dart';
+
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Estructura principal con la barra de navegación inferior. En esta
 /// primera versión solo Eventos es nativo; el resto abre la web mientras se
@@ -296,12 +298,12 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
           icon: ValueListenableBuilder<bool>(
             valueListenable: Navegacion.puntoEntrenamiento,
             builder: (context, v, _) =>
-                Badge(isLabelVisible: v, smallSize: 9, backgroundColor: context.pivot.marca, child: const Icon(Icons.trending_up_rounded)),
+                Badge(isLabelVisible: v, smallSize: 9, backgroundColor: context.pivot.marca, child: const Icon(Symbols.trending_up_rounded)),
           ),
           selectedIcon: ValueListenableBuilder<bool>(
             valueListenable: Navegacion.puntoEntrenamiento,
             builder: (context, v, _) =>
-                Badge(isLabelVisible: v, smallSize: 9, backgroundColor: context.pivot.marca, child: const Icon(Icons.trending_up_rounded)),
+                Badge(isLabelVisible: v, smallSize: 9, backgroundColor: context.pivot.marca, child: const Icon(Symbols.trending_up_rounded)),
           ),
           label: 'Progreso',
         ),
@@ -312,11 +314,11 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
         NavigationDestination(
           icon: ValueListenableBuilder<bool>(
             valueListenable: Navegacion.puntoLiga,
-            builder: (context, v, _) => Badge(isLabelVisible: v, smallSize: 9, backgroundColor: context.pivot.marca, child: const Icon(Icons.group_outlined)),
+            builder: (context, v, _) => Badge(isLabelVisible: v, smallSize: 9, backgroundColor: context.pivot.marca, child: const Icon(Symbols.group_rounded)),
           ),
           selectedIcon: ValueListenableBuilder<bool>(
             valueListenable: Navegacion.puntoLiga,
-            builder: (context, v, _) => Badge(isLabelVisible: v, smallSize: 9, backgroundColor: context.pivot.marca, child: const Icon(Icons.group)),
+            builder: (context, v, _) => Badge(isLabelVisible: v, smallSize: 9, backgroundColor: context.pivot.marca, child: const Icon(Symbols.group_rounded)),
           ),
           label: 'Liga',
         ),
@@ -385,35 +387,28 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
           mainAxisSize: MainAxisSize.min,
           children: [
             AvisoSinConexion(repo: widget.repo),
-            // Barra de abajo como estaba (Victor, 2026-12-10): sin franja de
-            // degradado, el contenido pasa por detrás desenfocado.
-            Vidrio(
-              abajo: true,
-              child: NavigationBar(
-                backgroundColor: Colors.transparent,
-                surfaceTintColor: Colors.transparent,
-                elevation: 0,
-                key: ClavesTour.navegacion,
-                selectedIndex: indice,
-                onDestinationSelected: (i) {
-                  if (_historial.isNotEmpty) setState(_historial.clear);
-                  // Tocar la pestaña en la que estás vuelve a su inicio.
-                  if (i == indice && _alInicioDePestana()) return;
-                  // Ya en el inicio: sube al principio (QA 2026-11-28).
-                  if (i == indice && i != 0) {
-                    Navegacion.arriba.value = (_actual, Navegacion.arriba.value.$2 + 1);
-                    return;
-                  }
-                  if (i == 0 && indice == 0) {
-                    _irAHoy.disparar();
-                  } else {
-                    // El Calendario queda donde estaba (con su flecha hacia hoy si corresponde).
+            // Barra flotante de vidrio (estilo expresivo, Victor 2026-12-10).
+            BarraFlotante(
+              key: ClavesTour.navegacion,
+              indice: indice,
+              destinos: [for (final d in destinos) d.$1],
+              alElegir: (i) {
+                if (_historial.isNotEmpty) setState(_historial.clear);
+                // Tocar la pestaña en la que estás vuelve a su inicio.
+                if (i == indice && _alInicioDePestana()) return;
+                // Ya en el inicio: sube al principio (QA 2026-11-28).
+                if (i == indice && i != 0) {
+                  Navegacion.arriba.value = (_actual, Navegacion.arriba.value.$2 + 1);
+                  return;
+                }
+                if (i == 0 && indice == 0) {
+                  _irAHoy.disparar();
+                } else {
+                  // El Calendario queda donde estaba (con su flecha hacia hoy si corresponde).
 
-                    setState(() => _indice = i);
-                  }
-                },
-                destinations: [for (final d in destinos) d.$1],
-              ),
+                  setState(() => _indice = i);
+                }
+              },
             ),
           ],
         ),

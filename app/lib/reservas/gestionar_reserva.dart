@@ -12,6 +12,7 @@ import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// "Cancelar o reagendar" una reserva (web: `abrirGestionar()` y su hoja
 /// `#sheet-gestionar`): primero las dos opciones; cancelar pide
@@ -249,7 +250,7 @@ class _HojaGestionarState extends State<_HojaGestionar> {
                         FilledButton.tonalIcon(
                           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                           onPressed: () => Navigator.of(context).pop('reagendar'),
-                          icon: const Icon(Icons.calendar_month_outlined),
+                          icon: const Icon(Symbols.calendar_month_rounded),
                           label: Text(r.mensual ? 'Cambiar de mes' : 'Cambiar de fecha'),
                         ),
                         if (!r.mensual && r.conPatines) ...[
@@ -257,7 +258,7 @@ class _HojaGestionarState extends State<_HojaGestionar> {
                           OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                             onPressed: _ocupado ? null : _cambiarTalla,
-                            icon: const Icon(Icons.roller_skating_outlined),
+                            icon: const Icon(Symbols.roller_skating_rounded),
                             label: Text('Cambiar talla de patines (${r.talla})'),
                           ),
                         ],
@@ -266,7 +267,7 @@ class _HojaGestionarState extends State<_HojaGestionar> {
                           OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                             onPressed: _ocupado ? null : _cambiarEquipo,
-                            icon: const Icon(Icons.content_paste_rounded),
+                            icon: const Icon(Symbols.content_paste_rounded),
                             label: const Text('Cambiar equipamiento de la liga'),
                           ),
                         ],
@@ -275,7 +276,7 @@ class _HojaGestionarState extends State<_HojaGestionar> {
                           OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                             onPressed: _ocupado ? null : _cambiarProtecciones,
-                            icon: const Icon(Icons.shield_outlined),
+                            icon: const Icon(Symbols.shield_rounded),
                             label: const Text('Cambiar protecciones'),
                           ),
                         ],
@@ -283,7 +284,7 @@ class _HojaGestionarState extends State<_HojaGestionar> {
                         OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), foregroundColor: p.marcaTexto),
                           onPressed: () => setState(() => _confirmando = true),
-                          icon: const Icon(Icons.close_rounded),
+                          icon: const Icon(Symbols.close_rounded),
                           label: const Text('Cancelar reserva'),
                         ),
                       ],
@@ -302,11 +303,11 @@ class _HojaGestionarState extends State<_HojaGestionar> {
                         const SizedBox(height: 14),
                         _aviso(
                           p,
-                          Icons.confirmation_number_outlined,
+                          Symbols.confirmation_number_rounded,
                           'No se puede deshacer. Si usaste tu cupón, vuelve a quedar disponible si cancelas con al menos 1 hora de anticipación. Si cambias de fecha, el cupón se mantiene.',
                         ),
                         const SizedBox(height: 8),
-                        _aviso(p, Icons.payments_outlined, 'Si ya pagaste, es posible que no se reembolse. Escríbele al equipo si necesitas más información.'),
+                        _aviso(p, Symbols.payments_rounded, 'Si ya pagaste, es posible que no se reembolse. Escríbele al equipo si necesitas más información.'),
                         const SizedBox(height: 20),
                         FilledButton(
                           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
@@ -671,9 +672,9 @@ class EstadoReserva extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pivot;
     final (IconData icono, String texto) = switch (estado) {
-      'Confirmada' => (Icons.check_circle_rounded, 'Reserva confirmada'),
-      'Reagendar' => (Icons.swap_horiz_rounded, 'Clase a favor'),
-      _ => (Icons.hourglass_empty_rounded, 'Reserva pendiente'),
+      'Confirmada' => (Symbols.check_circle_rounded, 'Reserva confirmada'),
+      'Reagendar' => (Symbols.swap_horiz_rounded, 'Clase a favor'),
+      _ => (Symbols.hourglass_empty_rounded, 'Reserva pendiente'),
     };
     return Container(
       height: 28,

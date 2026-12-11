@@ -13,6 +13,7 @@ import '../sesion/sesion.dart';
 import '../ajustes/componentes.dart' show SubAjustes;
 import 'crear_liga_widgets.dart';
 import '../core/vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Perfil de la liga (Victor, 2026-12-04, Bloque 4 de la hoja de ruta del
 /// asistente): preguntas que prenden o apagan partes de Pivot. Se responden
@@ -131,20 +132,20 @@ List<Widget> preguntasPerfilLiga(PerfilLiga x, {required String simbolo, require
       tecnico,
       [
         op(
-          Icons.sports_rounded,
+          Symbols.sports_rounded,
           futuro ? 'Sí, tendremos equipo técnico' : 'Sí, tenemos equipo técnico',
           'Se activa Progreso: habilidades, pruebas y planes de entrenamiento.',
           x.equipoTecnico == true,
           () => x.equipoTecnico = true,
           sigue: conPago,
         ),
-        op(Icons.do_not_disturb_on_outlined, 'No por ahora', 'Se puede activar después.', x.equipoTecnico == false, () => x.equipoTecnico = false),
+        op(Symbols.do_not_disturb_on_rounded, 'No por ahora', 'Se puede activar después.', x.equipoTecnico == false, () => x.equipoTecnico = false),
         if (conPago)
           abrir(x.equipoTecnico == true, [
             PreguntaPaso(futuro ? '¿Se le pagará al equipo técnico por dar entrenamientos?' : '¿Se le paga al equipo técnico por dar entrenamientos?'),
-            op(Icons.volunteer_activism_outlined, 'No, es voluntario', null, x.pagoTecnico == 'no', () => x.pagoTecnico = 'no'),
+            op(Symbols.volunteer_activism_rounded, 'No, es voluntario', null, x.pagoTecnico == 'no', () => x.pagoTecnico = 'no'),
             op(
-              Icons.percent_rounded,
+              Symbols.percent_rounded,
               'Un porcentaje de lo cobrado',
               'De las cuotas y clases de cada mes, repartido por entrenamiento dado.',
               x.pagoTecnico == 'porcentaje',
@@ -165,7 +166,7 @@ List<Widget> preguntasPerfilLiga(PerfilLiga x, {required String simbolo, require
               ),
             ]),
             op(
-              Icons.payments_outlined,
+              Symbols.payments_rounded,
               'Un monto fijo por entrenamiento',
               'Cada entrenador cobra lo mismo por cada entrenamiento que da.',
               x.pagoTecnico == 'fijo',
@@ -191,14 +192,14 @@ List<Widget> preguntasPerfilLiga(PerfilLiga x, {required String simbolo, require
       x.finanzas == null ? null : (x.finanzas! ? 'Sí, en Pivot' : 'No, aparte'),
       [
         op(
-          Icons.account_balance_wallet_outlined,
+          Symbols.account_balance_wallet_rounded,
           'Sí, en Pivot',
           'Se activa Finanzas para los Pivots de esa área.',
           x.finanzas == true,
           () => x.finanzas = true,
         ),
         op(
-          Icons.do_not_disturb_on_outlined,
+          Symbols.do_not_disturb_on_rounded,
           futuro ? 'No, las llevaremos aparte' : 'No, las llevamos aparte',
           'Las cuotas y los pagos se registran igual.',
           x.finanzas == false,
@@ -262,7 +263,7 @@ class PreguntaPlegable extends StatelessWidget {
                       turns: abierta ? 0.5 : 0,
                       duration: Movimiento.medio,
                       curve: Movimiento.curva,
-                      child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
+                      child: Icon(Symbols.expand_more_rounded, color: p.textoSecundario),
                     ),
                   ],
                 ),
@@ -485,7 +486,7 @@ Future<void> recordarPerfilLiga(BuildContext context, Sesion s) async {
       ),
     ),
     pageBuilder: (d, _, _) => AlertDialog(
-      icon: const Icon(Icons.quiz_outlined),
+      icon: const Icon(Symbols.quiz_rounded),
       title: const Text('Personaliza tu liga'),
       content: const Text('Responde dos preguntas simples y Pivot muestra solo lo que tu liga usa. Toma un minuto.'),
       actions: [

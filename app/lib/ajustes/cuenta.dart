@@ -10,6 +10,7 @@ import '../sesion/sesion.dart';
 import 'mis_ligas.dart';
 import 'componentes.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Cuenta y acceso (Victor, 2026-11-07): con qué entras (usuario y correo o
 /// Google, que no se cambian), la contraseña (crear o cambiar; reemplaza al
@@ -36,7 +37,7 @@ class CuentaScreen extends StatelessWidget {
         void fijo(String t) => ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(t)));
-        final candado = Icon(Icons.lock_outline_rounded, size: 18, color: p.textoSecundario);
+        final candado = Icon(Symbols.lock_outline_rounded, size: 18, color: p.textoSecundario);
         return SubAjustes(
           titulo: 'Cuenta y acceso',
           hijos: [
@@ -48,7 +49,7 @@ class CuentaScreen extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.key_rounded, color: p.sobreSuave),
+                    Icon(Symbols.key_rounded, color: p.sobreSuave),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
@@ -64,14 +65,14 @@ class CuentaScreen extends StatelessWidget {
             GrupoAjustes(
               filas: [
                 FilaAjuste(
-                  icono: Icons.alternate_email_rounded,
+                  icono: Symbols.alternate_email_rounded,
                   titulo: 'Usuario',
                   valor: '@${sesion.nombre ?? ''}',
                   alTocar: conFicha ? () => _cambiarUsuario(context) : null,
                 ),
                 if (email.isNotEmpty)
                   FilaAjuste(
-                    icono: Icons.mail_outline_rounded,
+                    icono: Symbols.mail_outline_rounded,
                     titulo: 'Correo',
                     valor: email,
                     derecha: candado,
@@ -79,7 +80,7 @@ class CuentaScreen extends StatelessWidget {
                   ),
                 if (conFicha)
                   FilaAjuste(
-                    icono: Icons.key_rounded,
+                    icono: Symbols.key_rounded,
                     titulo: tienePassword ? 'Cambiar contraseña' : 'Crear contraseña',
                     valor: tienePassword ? 'Contraseña creada' : null,
                     pendiente: !tienePassword,
@@ -91,7 +92,7 @@ class CuentaScreen extends StatelessWidget {
             GrupoAjustes(
               filas: [
                 FilaAjuste(
-                  icono: Icons.swap_horiz_rounded,
+                  icono: Symbols.swap_horiz_rounded,
                   titulo: 'Cambiar de liga',
                   valor: 'Tus ligas y sumarte a otra',
                   alTocar: () => SubAjustes.abrir(context, MisLigasScreen(sesion: sesion)),
@@ -101,7 +102,7 @@ class CuentaScreen extends StatelessWidget {
             GrupoAjustes(
               filas: [
                 FilaAjuste(
-                  icono: Icons.restart_alt_rounded,
+                  icono: Symbols.restart_alt_rounded,
                   titulo: 'Ver de nuevo los tours guiados',
                   alTocar: () async {
                     final m = ScaffoldMessenger.of(context);
@@ -114,7 +115,7 @@ class CuentaScreen extends StatelessWidget {
                   },
                 ),
                 FilaAjuste(
-                  icono: Icons.visibility_off_rounded,
+                  icono: Symbols.visibility_off_rounded,
                   titulo: 'Restablecer tarjetas informativas',
                   valor: 'Vuelve a mostrar las que ocultaste',
                   alTocar: () async {
@@ -129,9 +130,9 @@ class CuentaScreen extends StatelessWidget {
             ),
             GrupoAjustes(
               filas: [
-                FilaAjuste(icono: Icons.logout_rounded, titulo: 'Cerrar sesión', peligro: true, alTocar: () => _cerrarSesion(context)),
+                FilaAjuste(icono: Symbols.logout_rounded, titulo: 'Cerrar sesión', peligro: true, alTocar: () => _cerrarSesion(context)),
                 if (conFicha)
-                  FilaAjuste(icono: Icons.delete_outline_rounded, titulo: 'Eliminar cuenta', peligro: true, alTocar: () => _eliminarCuenta(context)),
+                  FilaAjuste(icono: Symbols.delete_outline_rounded, titulo: 'Eliminar cuenta', peligro: true, alTocar: () => _eliminarCuenta(context)),
               ],
             ),
           ],
@@ -248,7 +249,7 @@ class _HojaContrasenaState extends State<HojaContrasena> {
           labelText: etiqueta,
           suffixIcon: IconButton(
             tooltip: _ver ? 'Ocultar' : 'Mostrar',
-            icon: Icon(_ver ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+            icon: Icon(_ver ? Symbols.visibility_off_rounded : Symbols.visibility_rounded),
             onPressed: () => setState(() => _ver = !_ver),
           ),
         ),
@@ -261,7 +262,7 @@ class _HojaContrasenaState extends State<HojaContrasena> {
           AnimatedSwitcher(
             duration: Movimiento.corto,
             child: Icon(
-              ok ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+              ok ? Symbols.check_circle_rounded : Symbols.radio_button_unchecked_rounded,
               key: ValueKey(ok),
               size: 18,
               color: ok ? p.marcaTexto : p.textoSecundario,

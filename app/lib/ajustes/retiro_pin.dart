@@ -8,6 +8,7 @@ import 'componentes.dart' show guardarConAviso, abrirFormulario;
 import 'cuenta.dart' show HojaContrasena, fechaRetiroPin;
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Retiro del PIN (Victor, 2026-12-04): quien entra con PIN y no tiene
 /// contraseña ve un aviso una vez por día durante 30 días; desde la fecha de
@@ -41,7 +42,7 @@ class RetiroPin {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Icon(Icons.key_rounded, size: 36, color: h.pivot.marcaTexto),
+              Icon(Symbols.key_rounded, size: 36, color: h.pivot.marcaTexto),
               const SizedBox(height: 10),
               Text(
                 'Crea tu contraseña antes del ${fechaRetiroPin(s.datos['pinVence'])}',
@@ -94,7 +95,7 @@ class _PantallaRetiroPin extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(Icons.lock_reset_rounded, size: 56, color: p.marcaTexto),
+                Icon(Symbols.lock_reset_rounded, size: 56, color: p.marcaTexto),
                 const SizedBox(height: 16),
                 const Text(
                   'Crea tu contraseña para seguir',

@@ -402,7 +402,7 @@ class _CoachScreenState extends State<CoachScreen> {
             ),
             for (final e in evs.take(12))
               ListTile(
-                leading: const Icon(Icons.event_outlined),
+                leading: const Icon(Symbols.event_rounded),
                 title: Text('${e.tipo} · ${Fechas.dia(e.fecha)} ${Fechas.corta(e.fecha)} · ${e.horaInicio}'),
                 onTap: () => Navigator.of(h).pop(e),
               ),
@@ -626,9 +626,9 @@ class _CoachScreenState extends State<CoachScreen> {
                           titulo: '¿Cómo se evalúa?',
                           texto: 'Se evalúa persona por persona. Pivot te sugiere a quién evaluar primero: quienes vienen seguido y hace tiempo no tienen evaluación.',
                           pasos: [
-                            (Icons.person_search_outlined, 'Toca a una persona (o búscala con los filtros de nivel y equipo).'),
-                            (Icons.fact_check_outlined, 'Marca cada habilidad de su nivel como lograda, en proceso o todavía no.'),
-                            (Icons.notifications_active_outlined, 'La persona ve el cambio en Mi progreso y recibe un aviso cuando completa un grupo.'),
+                            (Symbols.person_search_rounded, 'Toca a una persona (o búscala con los filtros de nivel y equipo).'),
+                            (Symbols.fact_check_rounded, 'Marca cada habilidad de su nivel como lograda, en proceso o todavía no.'),
+                            (Symbols.notifications_active_rounded, 'La persona ve el cambio en Mi progreso y recibe un aviso cuando completa un grupo.'),
                           ],
                         ),
                         TarjetasPorEvaluar(sesion: s, pegado: true),
@@ -728,7 +728,7 @@ class _CoachScreenState extends State<CoachScreen> {
         children: [
           if (conPlan.isEmpty && sinFecha.isEmpty && s.esCoach)
             TarjetaCrear(
-              icono: Icons.assignment_outlined,
+              icono: Symbols.assignment_rounded,
               seccion: 'entrenamientos',
               titulo: 'Todavía no hay planes',
               texto: 'Elige uno de los próximos entrenamientos y arma qué se va a trabajar.',
@@ -781,7 +781,7 @@ class _CoachScreenState extends State<CoachScreen> {
                 padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
                 child: Row(
                   children: [
-                    const IconoRecuadroCoach(icono: Icons.sports_rounded),
+                    const IconoRecuadroCoach(icono: Symbols.sports_rounded),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -801,7 +801,7 @@ class _CoachScreenState extends State<CoachScreen> {
                     ),
                     if (cache != null && planes.isNotEmpty)
                       ActionChip(
-                        avatar: Icon(abierto ? Icons.expand_less_rounded : Icons.event_note_outlined, size: 18),
+                        avatar: Icon(abierto ? Symbols.expand_less_rounded : Symbols.event_note_rounded, size: 18),
                         label: const Text('Ver plan'),
                         onPressed: () => setState(() => abierto ? _planAbierto.remove(e.id) : _planAbierto.add(e.id)),
                       )
@@ -818,7 +818,7 @@ class _CoachScreenState extends State<CoachScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.tips_and_updates_outlined, size: 18, color: p.marcaTexto),
+                    Icon(Symbols.tips_and_updates_rounded, size: 18, color: p.marcaTexto),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(foco, style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario)),
@@ -861,7 +861,7 @@ class _CoachScreenState extends State<CoachScreen> {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: () => setState(() => _verMas = !_verMas),
-            icon: Icon(_verMas ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+            icon: Icon(_verMas ? Symbols.expand_less_rounded : Symbols.expand_more_rounded),
             label: Text(_verMas ? 'Ver menos' : 'Ver más entrenamientos'),
           ),
         ),
@@ -900,7 +900,7 @@ class _CoachScreenState extends State<CoachScreen> {
     return [
       if (habs.isEmpty)
         TarjetaCrear(
-          icono: Icons.military_tech_rounded,
+          icono: Symbols.military_tech_rounded,
           seccion: 'entrenamientos',
           titulo: 'Todavía no hay habilidades',
           texto: 'Arma la lista de la liga: cada habilidad suma a los niveles de cada persona.',
@@ -978,7 +978,7 @@ class _CoachScreenState extends State<CoachScreen> {
                     boton,
                     style: TextStyle(fontWeight: FontWeight.w700, color: p.marcaTexto),
                   ),
-                  Icon(Icons.chevron_right_rounded, color: p.marcaTexto),
+                  Icon(Symbols.chevron_right_rounded, color: p.marcaTexto),
                 ],
               ),
             ],
@@ -1075,7 +1075,7 @@ class _CoachScreenState extends State<CoachScreen> {
                       color: p.tarjeta,
                       borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                       child: ListTile(
-                        leading: Icon(Icons.check_circle_outline_rounded, color: p.marcaTexto),
+                        leading: Icon(Symbols.check_circle_outline_rounded, color: p.marcaTexto),
                         title: const Text('Nadie por evaluar por ahora'),
                         subtitle: const Text('Cuando alguien que viene a entrenar lleve más de 2 semanas sin evaluarse, aparece aquí.'),
                       ),
@@ -1112,7 +1112,7 @@ class _CoachScreenState extends State<CoachScreen> {
                 color: p.tarjeta,
                 borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                 child: ListTile(
-                  leading: Icon(Icons.check_circle_outline_rounded, color: p.marcaTexto),
+                  leading: Icon(Symbols.check_circle_outline_rounded, color: p.marcaTexto),
                   title: const Text('Nadie pendiente con estos filtros'),
                   subtitle: const Text('Se sugieren personas que no se evalúan hace más de 2 semanas.'),
                 ),
@@ -1201,7 +1201,7 @@ class _CoachScreenState extends State<CoachScreen> {
             leading: AvatarPersona(nombre: '${x['nombre']}', foto: '${x['foto'] ?? ''}', tamano: 40),
             title: Text('${x['nombre']}', style: const TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text('${cuando(x)} · ${NivelesCoach.nombre('${x['nivel'] ?? ''}')}'),
-            trailing: const Icon(Icons.chevron_right_rounded),
+            trailing: const Icon(Symbols.chevron_right_rounded),
             onTap: () => _abrirFicha(x),
           ),
       ],
@@ -1269,7 +1269,7 @@ class _CoachScreenState extends State<CoachScreen> {
             borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
             clipBehavior: Clip.antiAlias,
             child: ListTile(
-              leading: Icon(Icons.inventory_2_outlined, color: p.sobreSuave),
+              leading: Icon(Symbols.inventory_2_rounded, color: p.sobreSuave),
               title: Text(
                 '${paraPlan('${x['equipo'] ?? ''}')} · ${_resumenPlan([x])}',
                 style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave),
@@ -1384,7 +1384,7 @@ class _PlanEventoScreenState extends State<PlanEventoScreen> {
             ),
             for (final o in otros)
               ListTile(
-                leading: const Icon(Icons.content_copy_rounded),
+                leading: const Icon(Symbols.content_copy_rounded),
                 title: Text('${_fechaDe(o)}${'${o['equipo'] ?? ''}'.isEmpty ? '' : ' · ${o['equipo']}'}'),
                 subtitle: Text(
                   [for (final b in (o['bloques'] as List? ?? const [])) '${(b as Map)['titulo']}'].join(', '),
@@ -1442,7 +1442,7 @@ class _PlanEventoScreenState extends State<PlanEventoScreen> {
         'Plan del evento',
         acciones: [
           if (widget.otros.any((x) => x['id_evento'] != e.id || '${x['equipo'] ?? ''}' != widget.equipo))
-            IconButton(tooltip: 'Copiar de otro evento', onPressed: _copiar, icon: const Icon(Icons.content_copy_rounded)),
+            IconButton(tooltip: 'Copiar de otro evento', onPressed: _copiar, icon: const Icon(Symbols.content_copy_rounded)),
         ],
       ),
       body: ListView(
@@ -1513,7 +1513,7 @@ class _PlanEventoScreenState extends State<PlanEventoScreen> {
             ),
           Align(
             alignment: Alignment.centerLeft,
-            child: TextButton.icon(onPressed: _bloque, icon: const Icon(Icons.add_rounded), label: const Text('Agregar bloque')),
+            child: TextButton.icon(onPressed: _bloque, icon: const Icon(Symbols.add_rounded), label: const Text('Agregar bloque')),
           ),
           if (min > 0)
             Text(
@@ -1557,10 +1557,10 @@ Future<String?> elegirEquipoPlan(BuildContext context, Map<String, dynamic> d, L
           ),
           for (final o in opciones)
             ListTile(
-              leading: Icon(o.isEmpty ? Icons.groups_rounded : Icons.group_outlined),
+              leading: Icon(o.isEmpty ? Symbols.groups_rounded : Symbols.group_rounded),
               title: Text(o.isEmpty ? 'Toda la liga' : o),
               subtitle: Text(hay.contains(o) ? 'Ya tiene plan: editarlo' : 'Sin plan'),
-              trailing: hay.contains(o) ? Icon(Icons.assignment_turned_in_outlined, color: h.pivot.marcaTexto) : null,
+              trailing: hay.contains(o) ? Icon(Symbols.assignment_turned_in_rounded, color: h.pivot.marcaTexto) : null,
               onTap: () => Navigator.of(h).pop(o),
             ),
           const SizedBox(height: 8),
@@ -1654,7 +1654,7 @@ class _PlanEnEventoState extends State<PlanEnEvento> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: OutlinedButton.icon(onPressed: _armar, icon: const Icon(Icons.assignment_outlined), label: const Text('Armar plan')),
+                  child: OutlinedButton.icon(onPressed: _armar, icon: const Icon(Symbols.assignment_rounded), label: const Text('Armar plan')),
                 ),
               )
             : const SizedBox(width: double.infinity),
@@ -1671,7 +1671,7 @@ class _PlanEnEventoState extends State<PlanEnEvento> {
           children: [
             Row(
               children: [
-                Icon(Icons.assignment_outlined, color: p.marcaTexto),
+                Icon(Symbols.assignment_rounded, color: p.marcaTexto),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -1723,7 +1723,7 @@ class _PlanEnEventoState extends State<PlanEnEvento> {
                     'fecha': Fechas.iso(widget.evento.fecha),
                     'tipo': widget.evento.tipo,
                   }),
-                  icon: const Icon(Icons.rate_review_rounded),
+                  icon: const Icon(Symbols.rate_review_rounded),
                   label: const Text('Evaluar'),
                 ),
               ),
@@ -1756,9 +1756,9 @@ Set<String> quienVeDe(String v) => switch (v.trim()) {
 String _codigoQuienVe(Set<String> s) => s.isEmpty ? 'yo' : '${const ['jugadorx', 'pivots', 'coaches'].where(s.contains).join(',')}${s.length == 1 ? ',' : ''}';
 
 const _opcionesQuienVe = [
-  ('jugadorx', 'Usuarios', Icons.person_outline_rounded),
-  ('pivots', 'Pivots', Icons.shield_outlined),
-  ('coaches', 'Equipo técnico', Icons.sports_rounded),
+  ('jugadorx', 'Usuarios', Symbols.person_outline_rounded),
+  ('pivots', 'Pivots', Symbols.shield_rounded),
+  ('coaches', 'Equipo técnico', Symbols.sports_rounded),
 ];
 
 /// "Usuarios y Pivots", "Solo yo".
@@ -1801,7 +1801,7 @@ class QuienVe extends StatelessWidget {
           ),
         FilterChip(
           showCheckmark: false,
-          avatar: const Icon(Icons.lock_outline_rounded, size: 16),
+          avatar: const Icon(Symbols.lock_outline_rounded, size: 16),
           label: const Text('Yo'),
           selected: s.isEmpty,
           onSelected: (_) => alCambiar('yo'),
@@ -1877,7 +1877,7 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
             ),
             for (final x in _niveles.entries)
               ListTile(
-                leading: Icon(x.key == h['nivel'] ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded),
+                leading: Icon(x.key == h['nivel'] ? Symbols.radio_button_checked_rounded : Symbols.radio_button_unchecked_rounded),
                 title: Text(x.value),
                 onTap: () => Navigator.of(c).pop(x.key),
               ),
@@ -2031,7 +2031,7 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                 if (_puedeEditar)
                   IconButton(
                     tooltip: 'Lista de habilidades',
-                    icon: const Icon(Icons.checklist_rounded),
+                    icon: const Icon(Symbols.checklist_rounded),
                     onPressed: () async {
                       await SubAjustes.abrir<void>(context, HabilidadesEquipoScreen(sesion: s, lista: true));
                       _cargar();
@@ -2040,7 +2040,7 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
               ],
             ),
       floatingActionButton: _puedeEditar
-          ? FloatingActionButton.extended(onPressed: _nuevaNota, icon: const Icon(Icons.mic_none_rounded), label: const Text('Nota'))
+          ? FloatingActionButton.extended(onPressed: _nuevaNota, icon: const Icon(Symbols.mic_none_rounded), label: const Text('Nota'))
           : null,
       body: AnimatedSwitcher(
         duration: Movimiento.medio,
@@ -2142,7 +2142,7 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                       etiqueta: notas.first['porVoz'] == true ? 'Tu última nota de voz' : 'Tu última nota',
                       texto: '${notas.first['texto']}',
                       pie: '${notas.first['coachNombre']} · ${Fechas.corta(DateTime.parse('${notas.first['fecha']}').toLocal())}',
-                      icono: notas.first['porVoz'] == true ? Icons.mic_none_rounded : Icons.sticky_note_2_outlined,
+                      icono: notas.first['porVoz'] == true ? Symbols.mic_none_rounded : Symbols.sticky_note_2_rounded,
                       cantidad: notas.length,
                       alTocar: () => SubAjustes.abrir<void>(
                         context,
@@ -2216,7 +2216,7 @@ class _LogroNivel extends StatelessWidget {
                           width: grupo ? 36 : 44,
                           height: grupo ? 36 : 44,
                           decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip + 2)),
-                          child: Icon(grupo ? Icons.verified_rounded : Icons.military_tech_rounded, color: sobre, size: grupo ? 20 : 24),
+                          child: Icon(grupo ? Symbols.verified_rounded : Symbols.military_tech_rounded, color: sobre, size: grupo ? 20 : 24),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -2243,7 +2243,7 @@ class _LogroNivel extends StatelessWidget {
                         AnimatedRotation(
                           turns: abierto ? 0.5 : 0,
                           duration: Movimiento.medio,
-                          child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
+                          child: Icon(Symbols.expand_more_rounded, color: p.textoSecundario),
                         ),
                       ],
                     ),
@@ -2263,7 +2263,7 @@ class _LogroNivel extends StatelessWidget {
                             alignment: Alignment.centerLeft,
                             child: TextButton.icon(
                               onPressed: alHistorial,
-                              icon: const Icon(Icons.history_rounded),
+                              icon: const Icon(Symbols.history_rounded),
                               label: const Text('Ver historial de logros'),
                             ),
                           ),
@@ -2464,11 +2464,11 @@ class _CoachesScreenState extends State<CoachesScreen> {
               child: Text('${c['nombre']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             ),
             if (c['estado'] == 'pendiente')
-              ListTile(leading: const Icon(Icons.check_rounded), title: const Text('Aprobar'), onTap: () => Navigator.of(h).pop('aprobar')),
+              ListTile(leading: const Icon(Symbols.check_rounded), title: const Text('Aprobar'), onTap: () => Navigator.of(h).pop('aprobar')),
             if (c['estado'] == 'aprobado')
-              ListTile(leading: const Icon(Icons.groups_rounded), title: const Text('Cambiar equipos'), onTap: () => Navigator.of(h).pop('equipos')),
+              ListTile(leading: const Icon(Symbols.groups_rounded), title: const Text('Cambiar equipos'), onTap: () => Navigator.of(h).pop('equipos')),
             ListTile(
-              leading: Icon(Icons.person_remove_outlined, color: h.pivot.marcaTexto),
+              leading: Icon(Symbols.person_remove_rounded, color: h.pivot.marcaTexto),
               title: Text(
                 c['estado'] == 'pendiente' ? 'Rechazar solicitud' : ('${c['username']}' == s.nombre ? 'Dejar el equipo técnico' : 'Quitar del equipo técnico'),
                 style: TextStyle(color: h.pivot.marcaTexto),
@@ -2538,7 +2538,7 @@ class _CoachesScreenState extends State<CoachesScreen> {
                           ? 'Pidió sumarse al equipo técnico${'${c['mensaje'] ?? ''}'.isEmpty ? '' : ': ${c['mensaje']}'}'
                           : ((c['equipos'] as List? ?? const []).isEmpty ? 'Todos los equipos' : (c['equipos'] as List).join(' · ')),
                     ),
-                    trailing: const Icon(Icons.more_horiz_rounded),
+                    trailing: const Icon(Symbols.more_horiz_rounded),
                     onTap: () => _opciones(c),
                   ),
                 // Debajo del último coach, siempre visible (QA 2026-11-26: antes
@@ -2547,7 +2547,7 @@ class _CoachesScreenState extends State<CoachesScreen> {
                   padding: const EdgeInsets.only(top: 12),
                   child: OutlinedButton.icon(
                     onPressed: _nombrar,
-                    icon: const Icon(Icons.add_rounded),
+                    icon: const Icon(Symbols.add_rounded),
                     label: const Text('Sumar al equipo técnico'),
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                   ),
@@ -2799,7 +2799,7 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: () => setState(() => _verTodas = !_verTodas),
-            icon: Icon(_verTodas ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+            icon: Icon(_verTodas ? Symbols.expand_less_rounded : Symbols.expand_more_rounded),
             label: Text(_verTodas ? 'Ver solo las de sus roles' : 'Ver todas (${otras.length})'),
           ),
         ),
@@ -2888,7 +2888,7 @@ class FilaSerCoach extends StatelessWidget {
       final e = sesion.coachEstado;
       if (e == 'aprobado') {
         return FilaAjuste(
-          icono: Icons.sports_rounded,
+          icono: Symbols.sports_rounded,
           seccion: 'coach',
           titulo: 'Dejar el equipo técnico',
           valor: 'Dejas el equipo técnico; tus evaluaciones se conservan',
@@ -2896,7 +2896,7 @@ class FilaSerCoach extends StatelessWidget {
         );
       }
       return FilaAjuste(
-        icono: Icons.sports_rounded,
+        icono: Symbols.sports_rounded,
         seccion: 'coach',
         titulo: 'Quiero sumarme al equipo técnico',
         valor: e == 'pendiente' ? 'Pedido enviado: un Pivot lo está revisando' : 'Pide las herramientas de entrenamiento',
@@ -2978,7 +2978,7 @@ class _TuFeedbackState extends State<_TuFeedback> {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip + 2)),
-                    child: Icon(Icons.forum_outlined, color: sobre),
+                    child: Icon(Symbols.forum_rounded, color: sobre),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -3008,7 +3008,7 @@ class _TuFeedbackState extends State<_TuFeedback> {
                   AnimatedRotation(
                     turns: _abierto ? 0.5 : 0,
                     duration: Movimiento.medio,
-                    child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
+                    child: Icon(Symbols.expand_more_rounded, color: p.textoSecundario),
                   ),
                 ],
               ),
@@ -3049,7 +3049,7 @@ class _TuFeedbackState extends State<_TuFeedback> {
                           ),
                         ),
                       ),
-                      icon: const Icon(Icons.history_rounded),
+                      icon: const Icon(Symbols.history_rounded),
                       label: const Text('Ver historial de feedback'),
                     ),
                   ),
@@ -3096,7 +3096,7 @@ class _TarjetaPrueba extends StatelessWidget {
                   style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
                 ),
               ),
-              if (puedeEditar) TextButton.icon(onPressed: alMarca, icon: const Icon(Icons.add_rounded, size: 18), label: const Text('Anotar')),
+              if (puedeEditar) TextButton.icon(onPressed: alMarca, icon: const Icon(Symbols.add_rounded, size: 18), label: const Text('Anotar')),
             ],
           ),
           if (valores.isEmpty)
@@ -3365,8 +3365,8 @@ class _PruebasCoachState extends State<_PruebasCoach> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('Editar'), onTap: () => Navigator.pop(h, 'editar')),
-            ListTile(leading: const Icon(Icons.delete_outline_rounded), title: const Text('Borrar'), onTap: () => Navigator.pop(h, 'borrar')),
+            ListTile(leading: const Icon(Symbols.edit_rounded), title: const Text('Editar'), onTap: () => Navigator.pop(h, 'editar')),
+            ListTile(leading: const Icon(Symbols.delete_outline_rounded), title: const Text('Borrar'), onTap: () => Navigator.pop(h, 'borrar')),
           ],
         ),
       ),
@@ -3387,7 +3387,7 @@ class _PruebasCoachState extends State<_PruebasCoach> {
         children: [
           if (l.isEmpty)
             TarjetaCrear(
-              icono: Icons.timer_rounded,
+              icono: Symbols.timer_rounded,
               seccion: 'entrenamientos',
               titulo: 'Todavía no hay pruebas',
               texto: 'Crea una para medir el progreso: vueltas, tiempos o lo que quieras.',
@@ -3421,7 +3421,7 @@ class _PruebasCoachState extends State<_PruebasCoach> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (x['activa'] != false) BotonEmpezarPrueba(sesion: widget.sesion, prueba: x, jugadorxs: widget.jugadorxs),
-                          IconButton(tooltip: 'Opciones', icon: const Icon(Icons.more_vert_rounded), onPressed: () => _opciones(x)),
+                          IconButton(tooltip: 'Opciones', icon: const Icon(Symbols.more_vert_rounded), onPressed: () => _opciones(x)),
                         ],
                       ),
                     ),
@@ -3445,7 +3445,7 @@ class _PruebasCoachState extends State<_PruebasCoach> {
         for (final x in l)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.timer_outlined, color: x['activa'] == false ? p.apagado : p.marcaTexto),
+            leading: Icon(Symbols.timer_rounded, color: x['activa'] == false ? p.apagado : p.marcaTexto),
             title: Text(
               '${x['nombre']}',
               style: TextStyle(fontWeight: FontWeight.w700, color: x['activa'] == false ? p.apagado : p.texto),
@@ -3460,13 +3460,13 @@ class _PruebasCoachState extends State<_PruebasCoach> {
               ].join(' · '),
             ),
             trailing: x['activa'] == false
-                ? const Icon(Icons.edit_outlined, size: 18)
+                ? const Icon(Symbols.edit_rounded, size: 18)
                 : BotonEmpezarPrueba(sesion: widget.sesion, prueba: x, jugadorxs: widget.jugadorxs),
             onTap: () => _editar(x),
           ),
         Align(
           alignment: Alignment.centerLeft,
-          child: TextButton.icon(onPressed: _editar, icon: const Icon(Icons.add_rounded), label: const Text('Nueva prueba')),
+          child: TextButton.icon(onPressed: _editar, icon: const Icon(Symbols.add_rounded), label: const Text('Nueva prueba')),
         ),
       ],
     );
@@ -3882,7 +3882,7 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
                 onSelected: (v) => setState(() => v ? (_temasDe[u] ??= {}).add(t) : _temasDe[u]?.remove(t)),
               ),
             ActionChip(
-              avatar: const Icon(Icons.add_rounded, size: 18),
+              avatar: const Icon(Symbols.add_rounded, size: 18),
               label: const Text('+ Agregar'),
               onPressed: () async {
                 final ctl = TextEditingController();
@@ -4014,7 +4014,7 @@ class _BotonDictarState extends State<BotonDictar> {
           width: _escuchando ? 48 : 40,
           height: _escuchando ? 48 : 40,
           decoration: BoxDecoration(color: _escuchando ? p.marca : p.suave, shape: BoxShape.circle),
-          child: Icon(Icons.mic_rounded, color: _escuchando ? p.sobreMarca : p.sobreSuave),
+          child: Icon(Symbols.mic_rounded, color: _escuchando ? p.sobreMarca : p.sobreSuave),
         ),
       ),
     );
@@ -4093,9 +4093,9 @@ class _BloqueCoachScreenState extends State<BloqueCoachScreen> {
               Row(
                 children: [
                   const Expanded(child: Text('Duración')),
-                  IconButton(onPressed: minutos <= 5 ? null : () => setState(() => minutos -= 5), icon: const Icon(Icons.remove_rounded)),
+                  IconButton(onPressed: minutos <= 5 ? null : () => setState(() => minutos -= 5), icon: const Icon(Symbols.remove_rounded)),
                   Text('$minutos min', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  IconButton(onPressed: minutos >= 240 ? null : () => setState(() => minutos += 5), icon: const Icon(Icons.add_rounded)),
+                  IconButton(onPressed: minutos >= 240 ? null : () => setState(() => minutos += 5), icon: const Icon(Symbols.add_rounded)),
                 ],
               ),
               const SizedBox(height: 20),
@@ -4256,7 +4256,7 @@ class _NombrarCoachScreenState extends State<NombrarCoachScreen> {
                 controller: _q,
                 autofocus: true,
                 onChanged: (v) => setState(() => _query = v),
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: '¿Quién se suma al equipo técnico?'),
+                decoration: const InputDecoration(prefixIcon: Icon(Symbols.search_rounded), hintText: '¿Quién se suma al equipo técnico?'),
               ),
             ),
             Expanded(
@@ -4309,7 +4309,7 @@ class BotonEmpezarPrueba extends StatelessWidget {
   Widget build(BuildContext context) => FilledButton.tonalIcon(
     style: FilledButton.styleFrom(minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 14), shape: const StadiumBorder()),
     onPressed: () => SubAjustes.abrir<bool>(context, PruebaEnVivoScreen(sesion: sesion, prueba: prueba, jugadorxs: jugadorxs)).then((_) => alTerminar?.call()),
-    icon: const Icon(Icons.play_arrow_rounded, size: 20),
+    icon: const Icon(Symbols.play_arrow_rounded, size: 20),
     label: const Text('Empezar'),
   );
 }
@@ -4348,7 +4348,7 @@ class _HistorialNotas extends StatelessWidget {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      if (n['porVoz'] == true) ...[Icon(Icons.mic_none_rounded, size: 14, color: p.textoSecundario), const SizedBox(width: 4)],
+                      if (n['porVoz'] == true) ...[Icon(Symbols.mic_none_rounded, size: 14, color: p.textoSecundario), const SizedBox(width: 4)],
                       Expanded(
                         child: Text(
                           [
@@ -4363,7 +4363,7 @@ class _HistorialNotas extends StatelessWidget {
                         IconButton(
                           visualDensity: VisualDensity.compact,
                           tooltip: 'Borrar nota',
-                          icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                          icon: const Icon(Symbols.delete_outline_rounded, size: 18),
                           onPressed: () {
                             alBorrar(n);
                             Navigator.of(context).pop();
@@ -4402,7 +4402,7 @@ class _TodosLosLogros extends StatelessWidget {
                 borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                 clipBehavior: Clip.antiAlias,
                 child: ListTile(
-                  leading: Icon(Icons.emoji_events_rounded, color: p.marcaTexto),
+                  leading: Icon(Symbols.emoji_events_rounded, color: p.marcaTexto),
                   title: Text(e.titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(_fechaTexto(e.fecha), style: TextStyle(color: p.textoSecundario)),
                 ),
@@ -4474,7 +4474,7 @@ class _PorRol extends StatelessWidget {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip + 2)),
-                      child: Icon(Icons.sports_rounded, color: sobre),
+                      child: Icon(Symbols.sports_rounded, color: sobre),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -4502,7 +4502,7 @@ class _PorRol extends StatelessWidget {
                     AnimatedRotation(
                       turns: abierto ? 0.5 : 0,
                       duration: Movimiento.medio,
-                      child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
+                      child: Icon(Symbols.expand_more_rounded, color: p.textoSecundario),
                     ),
                   ],
                 ),
@@ -4548,7 +4548,7 @@ class _PorRol extends StatelessWidget {
                             ),
                           ),
                         ),
-                        icon: const Icon(Icons.history_rounded),
+                        icon: const Icon(Symbols.history_rounded),
                         label: const Text('Ver historial por rol'),
                       ),
                     ),

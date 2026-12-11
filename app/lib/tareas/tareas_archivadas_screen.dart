@@ -11,6 +11,7 @@ import 'tareas_repo.dart';
 import 'tareas_widgets.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Tareas archivadas (Pivots): quién las hizo y cómo quedó. Se pueden
 /// borrar como último recurso; eso quita los puntos que dieron. Buscador y
@@ -208,7 +209,7 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: FilterChip(
-                      avatar: const Icon(Icons.date_range_rounded, size: 18),
+                      avatar: const Icon(Symbols.date_range_rounded, size: 18),
                       label: Text(_textoRango),
                       selected: _rango != null,
                       showCheckmark: false,
@@ -306,7 +307,7 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
                   IconButton(
                     tooltip: 'Borrar',
                     visualDensity: VisualDensity.compact,
-                    icon: Icon(Icons.delete_outline_rounded, color: p.textoSecundario),
+                    icon: Icon(Symbols.delete_outline_rounded, color: p.textoSecundario),
                     onPressed: () => _eliminar(t),
                   ),
                 ],

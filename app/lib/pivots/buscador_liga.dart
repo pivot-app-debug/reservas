@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/tema.dart';
 import '../core/movimiento.dart';
 import '../core/vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Buscador de Mi Liga (Victor, 2026-11-13), como el de ajustes de Android:
 /// encuentra cualquier ajuste, aunque esté dentro de una subsección, lleva
@@ -273,7 +274,7 @@ class _BuscadorLigaScreenState extends State<BuscadorLigaScreen> {
                 children: [
                   for (final e in r)
                     ListTile(
-                      leading: Icon(Icons.subdirectory_arrow_right_rounded, color: p.marcaTexto),
+                      leading: Icon(Symbols.subdirectory_arrow_right_rounded, color: p.marcaTexto),
                       title: Text(e.titulo, style: const TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: Text(e.ruta),
                       onTap: () => Navigator.of(context).pop(e),
@@ -295,7 +296,7 @@ class LupaSeccion extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IconButton(
     tooltip: 'Buscar en $donde',
-    icon: const Icon(Icons.search_rounded),
+    icon: const Icon(Symbols.search_rounded),
     onPressed: () async {
       final e = await Navigator.of(context).push<EntradaAjuste>(
         MaterialPageRoute(

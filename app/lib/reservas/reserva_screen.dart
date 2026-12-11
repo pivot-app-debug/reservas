@@ -20,6 +20,8 @@ import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import '../core/fondo_pivot.dart';
 
 enum _Paso { elegir, pago }
 
@@ -245,7 +247,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
               const SizedBox(height: 18),
               FilledButton.icon(
                 onPressed: () => Navigator.of(h).pop(true),
-                icon: const Icon(Icons.add_photo_alternate_outlined),
+                icon: const Icon(Symbols.add_photo_alternate_rounded),
                 label: const Text('Subir comprobante'),
               ),
               TextButton(onPressed: () => Navigator.of(h).pop(false), child: const Text('Más tarde')),
@@ -331,15 +333,15 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
       children: [
         _tarjetasPlanes(context),
         if (_plan != null)
-          _aviso(context, Icons.info_outline_rounded, 'Con el plan, reservas tus clases después de que se apruebe el pago, sin pagar cada una.')
+          _aviso(context, Symbols.info_rounded, 'Con el plan, reservas tus clases después de que se apruebe el pago, sin pagar cada una.')
         else ...[
           if (_creditos > 0)
             _aviso(
               context,
-              Icons.autorenew_rounded,
+              Symbols.autorenew_rounded,
               'Tienes $_creditos ${_creditos == 1 ? 'clase a favor' : 'clases a favor'} por entrenamientos cancelados. Se descuentan solas.',
             ),
-          for (final a in _precios?.avisos ?? const <String>[]) _aviso(context, Icons.money_off_rounded, a),
+          for (final a in _precios?.avisos ?? const <String>[]) _aviso(context, Symbols.money_off_rounded, a),
           _tarjetaEquipo(context),
           for (final c in clases) _tarjetaClase(context, c),
         ],
@@ -372,10 +374,10 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
                   border: Border.all(color: _plan?.id == x.id ? p.marca : p.tarjetaBorde, width: _plan?.id == x.id ? 1.6 : 1),
                 ),
                 child: ListTile(
-                  leading: Icon(x.deClases ? Icons.confirmation_number_outlined : Icons.calendar_month_outlined, color: p.marcaTexto),
+                  leading: Icon(x.deClases ? Symbols.confirmation_number_rounded : Symbols.calendar_month_rounded, color: p.marcaTexto),
                   title: Text(x.nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(x.detalle),
-                  trailing: Icon(_plan?.id == x.id ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: p.marcaTexto),
+                  trailing: Icon(_plan?.id == x.id ? Symbols.check_circle_rounded : Symbols.radio_button_unchecked_rounded, color: p.marcaTexto),
                   onTap: () => _elegirPlan(x),
                 ),
               ),
@@ -406,7 +408,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
             padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
             child: Row(
               children: [
-                Icon(Icons.roller_skating_outlined, color: p.sobreSuave),
+                Icon(Symbols.roller_skating_rounded, color: p.sobreSuave),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -699,8 +701,8 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         _tarjetasPlanes(context),
-        if (meses.any((m) => m.pasado)) _aviso(context, Icons.info_outline_rounded, 'Tienes meses anteriores sin pagar; ya están marcados.'),
-        for (final a in _precios?.avisos ?? const <String>[]) _aviso(context, Icons.money_off_rounded, a),
+        if (meses.any((m) => m.pasado)) _aviso(context, Symbols.info_rounded, 'Tienes meses anteriores sin pagar; ya están marcados.'),
+        for (final a in _precios?.avisos ?? const <String>[]) _aviso(context, Symbols.money_off_rounded, a),
         GridView.count(
           crossAxisCount: 3,
           shrinkWrap: true,
@@ -785,7 +787,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
                     color: p.suave,
                     borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                     child: ListTile(
-                      leading: Icon(Icons.receipt_long_outlined, color: p.marcaTexto),
+                      leading: Icon(Symbols.receipt_long_rounded, color: p.marcaTexto),
                       title: const Text('Incluye una clase pendiente de pago'),
                       subtitle: Text('Tienes ${ReservasRepo.dinero(_deudaClases)} de una reserva que no se pudo confirmar. Se suma a este pago.'),
                     ),
@@ -799,7 +801,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
                     color: p.suave,
                     borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                     child: ListTile(
-                      leading: Icon(Icons.savings_outlined, color: p.sobreSuave),
+                      leading: Icon(Symbols.savings_rounded, color: p.sobreSuave),
                       title: Text(
                         'Usamos tu saldo a favor',
                         style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave),
@@ -822,7 +824,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
                     child: SwitchListTile(
                       value: _aplicarSaldo,
                       onChanged: (v) => setState(() => _aplicarSaldo = v),
-                      secondary: Icon(_saldo > 0 ? Icons.savings_outlined : Icons.account_balance_wallet_outlined, color: p.marcaTexto),
+                      secondary: Icon(_saldo > 0 ? Symbols.savings_rounded : Symbols.account_balance_wallet_rounded, color: p.marcaTexto),
                       title: Text(_saldo > 0 ? 'Usar mi saldo a favor' : 'Pagar lo que debo junto con la cuota'),
                       subtitle: Text(
                         _saldo > 0
@@ -843,7 +845,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
             child: SwitchListTile(
               value: _usarCupon,
               onChanged: (v) => setState(() => _usarCupon = v),
-              secondary: Icon(Icons.confirmation_number_outlined, color: p.marcaTexto),
+              secondary: Icon(Symbols.confirmation_number_rounded, color: p.marcaTexto),
               title: const Text('Usar mi cupón'),
               subtitle: const Text('1 clase gratis · personal e intransferible'),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
@@ -862,10 +864,10 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
                     color: p.suave,
                     borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                     child: ListTile(
-                      leading: Icon(Icons.receipt_long_outlined, color: p.marcaTexto),
+                      leading: Icon(Symbols.receipt_long_rounded, color: p.marcaTexto),
                       title: Text(_faltaComprobante, style: const TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Text('Pagaste con ${_esperandoFoto!.nombre}. Sube la captura para terminar.'),
-                      trailing: const Icon(Icons.add_photo_alternate_outlined),
+                      trailing: const Icon(Symbols.add_photo_alternate_rounded),
                       onTap: _guardando ? null : () => _pedirFoto(_esperandoFoto!),
                     ),
                   ),
@@ -972,8 +974,8 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
               title: Text(m.nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(m.enlace.isNotEmpty ? 'Se abre para pagar ${ReservasRepo.dinero(t.monto)}' : m.nombreTipo),
               trailing: conDatos && m.enlace.isEmpty
-                  ? AnimatedRotation(turns: abierto ? 0.5 : 0, duration: Movimiento.medio, child: const Icon(Icons.expand_more_rounded))
-                  : Icon(Icons.chevron_right_rounded, color: color),
+                  ? AnimatedRotation(turns: abierto ? 0.5 : 0, duration: Movimiento.medio, child: const Icon(Symbols.expand_more_rounded))
+                  : Icon(Symbols.chevron_right_rounded, color: color),
               onTap: _guardando ? null : (conDatos && m.enlace.isEmpty ? () => setState(() => _medioAbierto = abierto ? null : m.id) : pagar),
             ),
             AnimatedSize(
@@ -1002,7 +1004,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
                                 ),
                                 IconButton(
                                   tooltip: 'Copiar',
-                                  icon: const Icon(Icons.copy_rounded, size: 18),
+                                  icon: const Icon(Symbols.content_copy_rounded, size: 18),
                                   onPressed: () => copiarDato(context, etiqueta, valor),
                                 ),
                               ],
@@ -1078,9 +1080,9 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         transitionDuration: Movimiento.largo,
-        pageBuilder: (_, _, _) => EspacioBarraAbajo(
+        pageBuilder: (_, _, _) => FondoPivot(child: EspacioBarraAbajo(
           child: ReservaExitoScreen(resultado: resultado, total: total, esClase: !_esMes, repo: _r, comprobanteSubido: subido),
-        ),
+        )),
         transitionsBuilder: (_, a, _, child) => FadeTransition(
           opacity: a,
           child: ScaleTransition(
@@ -1122,7 +1124,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
     child: AnimatedOpacity(
       duration: Movimiento.corto,
       opacity: sel ? 1 : 0,
-      child: Icon(Icons.check_rounded, size: 16, color: p.sobreMarca),
+      child: Icon(Symbols.check_rounded, size: 16, color: p.sobreMarca),
     ),
   );
 }
@@ -1188,7 +1190,7 @@ class _ReservaExitoScreenState extends State<ReservaExitoScreen> with WidgetsBin
               const SizedBox(height: 18),
               FilledButton.icon(
                 onPressed: () => Navigator.of(h).pop(true),
-                icon: const Icon(Icons.add_photo_alternate_outlined),
+                icon: const Icon(Symbols.add_photo_alternate_rounded),
                 label: const Text('Subir comprobante'),
               ),
               TextButton(onPressed: () => Navigator.of(h).pop(false), child: const Text('Todavía no')),
@@ -1228,7 +1230,7 @@ class _ReservaExitoScreenState extends State<ReservaExitoScreen> with WidgetsBin
             duration: const Duration(milliseconds: 520),
             curve: Curves.elasticOut,
             builder: (context, s, child) => Transform.scale(scale: s, child: child),
-            child: Icon(Icons.check_circle_rounded, size: 84, color: p.marca),
+            child: Icon(Symbols.check_circle_rounded, size: 84, color: p.marca),
           ),
           const SizedBox(height: 16),
           Text(
@@ -1256,7 +1258,7 @@ class _ReservaExitoScreenState extends State<ReservaExitoScreen> with WidgetsBin
                     padding: const EdgeInsets.symmetric(vertical: 3),
                     child: Row(
                       children: [
-                        Icon(Icons.check_rounded, size: 18, color: p.marcaTexto),
+                        Icon(Symbols.check_rounded, size: 18, color: p.marcaTexto),
                         const SizedBox(width: 8),
                         Expanded(child: Text(g)),
                       ],
@@ -1267,7 +1269,7 @@ class _ReservaExitoScreenState extends State<ReservaExitoScreen> with WidgetsBin
                     padding: const EdgeInsets.symmetric(vertical: 3),
                     child: Row(
                       children: [
-                        Icon(Icons.error_outline_rounded, size: 18, color: p.textoSecundario),
+                        Icon(Symbols.error_outline_rounded, size: 18, color: p.textoSecundario),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text('$f (no se pudo guardar)', style: TextStyle(color: p.textoSecundario)),
@@ -1288,7 +1290,7 @@ class _ReservaExitoScreenState extends State<ReservaExitoScreen> with WidgetsBin
                     key: const ValueKey('ok'),
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.check_circle_outline_rounded, color: p.marcaTexto),
+                      Icon(Symbols.check_circle_outline_rounded, color: p.marcaTexto),
                       const SizedBox(width: 8),
                       const Text('Comprobante enviado', style: TextStyle(fontWeight: FontWeight.w700)),
                     ],
@@ -1301,7 +1303,7 @@ class _ReservaExitoScreenState extends State<ReservaExitoScreen> with WidgetsBin
                       FilledButton.icon(
                         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                         onPressed: _subir,
-                        icon: const Icon(Icons.add_photo_alternate_outlined),
+                        icon: const Icon(Symbols.add_photo_alternate_rounded),
                         label: const Text('Subir comprobante'),
                       ),
                       const SizedBox(height: 6),

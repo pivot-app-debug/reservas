@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'fondo_pivot.dart';
+
 /// Subsecciones dentro de una pestaña (Victor, 2026-11-22: en la ficha de
 /// emergencia lo último quedaba tapado por la barra de abajo y parecía que no
 /// se podía bajar más). La barra de vidrio va encima del contenido; en la
@@ -38,5 +40,13 @@ class TransicionConBarra extends PageTransitionsBuilder {
 
   @override
   Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) =>
-      base.buildTransitions(route, context, animation, secondaryAnimation, EspacioBarraAbajo(route: route, child: child));
+      base.buildTransitions(
+        route,
+        context,
+        animation,
+        secondaryAnimation,
+        FondoPivot(
+          child: EspacioBarraAbajo(route: route, child: child),
+        ),
+      );
 }

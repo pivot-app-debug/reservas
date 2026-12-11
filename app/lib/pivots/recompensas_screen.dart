@@ -8,6 +8,7 @@ import '../core/vidrio.dart';
 import 'editores_liga.dart' show plataLiga;
 import '../core/moneda.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// "a" y "b" / "a, b y c".
 String _unir(List<String> p) => p.length > 1 ? '${p.sublist(0, p.length - 1).join(', ')} y ${p.last}' : (p.isEmpty ? '' : p.first);
@@ -149,7 +150,7 @@ class _RecompensasPagoScreenState extends State<RecompensasPagoScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             _Opcion(
-                              icono: Icons.star_outline_rounded,
+                              icono: Symbols.star_outline_rounded,
                               titulo: 'Puntos extra',
                               texto: 'Se suman a los puntos del mes que paga.',
                               valor: _conPuntos,
@@ -170,7 +171,7 @@ class _RecompensasPagoScreenState extends State<RecompensasPagoScreen> {
                             if (_ofreceClase) ...[
                               Divider(height: 24, color: p.bordeSuave),
                               _Opcion(
-                                icono: Icons.local_activity_outlined,
+                                icono: Symbols.local_activity_rounded,
                                 titulo: 'Clase gratis',
                                 texto: 'Para reservar una clase suelta sin pagar. Si ya tiene una sin usar, no se acumula.',
                                 valor: _clase,
@@ -179,7 +180,7 @@ class _RecompensasPagoScreenState extends State<RecompensasPagoScreen> {
                             ],
                             Divider(height: 24, color: p.bordeSuave),
                             _Opcion(
-                              icono: Icons.savings_outlined,
+                              icono: Symbols.savings_rounded,
                               titulo: 'Saldo a favor',
                               texto: 'Un monto que puede usar en su próximo pago, como un descuento.',
                               valor: _conSaldo,

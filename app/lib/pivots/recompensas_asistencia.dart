@@ -12,6 +12,7 @@ import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import '../core/moneda.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Recompensas automáticas (Victor, 2026-11-15): reglas que un Pivot arma
 /// para premiar la asistencia. Se otorgan solas y avisan a la persona.
@@ -67,7 +68,7 @@ class _Tipo {
 }
 
 const _tipos = [
-  _Tipo('racha', Icons.local_fire_department_outlined, 'Asistir seguido', 'Cada vez que alguien llega a N asistencias seguidas sin faltar.', [
+  _Tipo('racha', Symbols.local_fire_department_rounded, 'Asistir seguido', 'Cada vez que alguien llega a N asistencias seguidas sin faltar.', [
     3,
     5,
     8,
@@ -77,7 +78,7 @@ const _tipos = [
   ], _veces),
   _Tipo(
     'asistencias_mes',
-    Icons.event_available_outlined,
+    Symbols.event_available_rounded,
     'Venir muchas veces en el mes',
     'Al cerrar el mes, a quien asistió N veces o más a entrenamientos.',
     [4, 6, 8, 10, 12, 16],
@@ -85,14 +86,14 @@ const _tipos = [
   ),
   _Tipo(
     'porcentaje_mes',
-    Icons.percent_rounded,
+    Symbols.percent_rounded,
     'Porcentaje de asistencia del mes',
     'Al cerrar el mes, a quien asistió a ese porcentaje de los entrenamientos o más.',
     [50, 75, 80, 90, 100],
     _porc,
   ),
   // Victor, 2026-12-04.
-  _Tipo('tareas_mes', Icons.task_alt_rounded, 'Cumplir tareas en el mes', 'Al cerrar el mes, a quien tuvo N tareas aprobadas o más.', [
+  _Tipo('tareas_mes', Symbols.task_alt_rounded, 'Cumplir tareas en el mes', 'Al cerrar el mes, a quien tuvo N tareas aprobadas o más.', [
     1,
     2,
     3,
@@ -413,7 +414,7 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _premio(
-              Icons.star_outline_rounded,
+              Symbols.star_outline_rounded,
               'Puntos extra',
               'Se suman a sus puntos del mes.',
               _conPuntos,
@@ -429,7 +430,7 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
             ),
             if (_ofreceClase)
               _premio(
-                Icons.local_activity_outlined,
+                Symbols.local_activity_rounded,
                 'Clase gratis',
                 'Para reservar una clase suelta sin pagar. No se acumula.',
                 _clase,
@@ -437,14 +438,14 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
               ),
             if (_ofreceMes)
               _premio(
-                Icons.calendar_month_outlined,
+                Symbols.calendar_month_rounded,
                 'Mensualidad gratis',
                 'No paga la mensualidad del mes siguiente. Si ya la pagó, se le da como saldo a favor.',
                 _mensualidad,
                 (v) => setState(() => _mensualidad = v),
               ),
             _premio(
-              Icons.percent_rounded,
+              Symbols.percent_rounded,
               'Descuento en porcentaje',
               'Un porcentaje menos en su próximo pago. Si ya tenía un descuento, queda el mayor.',
               _conDescuento,
@@ -462,7 +463,7 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
               ),
             ),
             _premio(
-              Icons.savings_outlined,
+              Symbols.savings_rounded,
               'Saldo a favor',
               'Un monto para su próximo pago, como un descuento.',
               _conSaldo,
@@ -523,7 +524,7 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
       clavePaso: _paso,
       adelante: _adelante,
       alAtras: () => _paso == 0 ? Navigator.of(context).maybePop() : _ir(-1),
-      acciones: [if (widget.regla?.id != null) IconButton(tooltip: 'Borrar', icon: const Icon(Icons.delete_outline_rounded), onPressed: _borrar)],
+      acciones: [if (widget.regla?.id != null) IconButton(tooltip: 'Borrar', icon: const Icon(Symbols.delete_outline_rounded), onPressed: _borrar)],
       cuerpo: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 16), children: [_contenido()]),
       textoBoton: ultimo ? 'Guardar' : 'Siguiente',
       alContinuar: !_pasoListo ? null : (ultimo ? _guardar : () => _ir(1)),

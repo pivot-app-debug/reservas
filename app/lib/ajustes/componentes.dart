@@ -7,6 +7,7 @@ import '../core/tema.dart';
 import '../core/vidrio.dart';
 import '../core/hoja_vidrio.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Piezas comunes de Ajustes: grupos en tarjeta, filas con valor y hojas
 /// de edición (texto, opciones). Mismo lenguaje visual que Equipo.
@@ -143,7 +144,7 @@ class FilaAjuste extends StatelessWidget {
                 decoration: BoxDecoration(color: p.marca, shape: BoxShape.circle),
               ),
             ?derecha,
-            if (derecha == null && alTocar != null) ...[const SizedBox(width: 4), Icon(Icons.chevron_right_rounded, color: p.textoSecundario)],
+            if (derecha == null && alTocar != null) ...[const SizedBox(width: 4), Icon(Symbols.chevron_right_rounded, color: p.textoSecundario)],
           ],
         ),
       ),
@@ -479,7 +480,7 @@ class AvisoPrivado extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.verified_user_outlined, size: 20, color: p.textoSecundario),
+          Icon(Symbols.verified_user_rounded, size: 20, color: p.textoSecundario),
           const SizedBox(width: 12),
           Expanded(
             child: Text(texto, style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario)),

@@ -4,50 +4,51 @@ import 'package:flutter/material.dart';
 
 import '../core/api.dart';
 import '../sesion/sesion.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Íconos para elegir al crear una lista (se guarda la clave).
 // Lista amplia y general (Victor, 2026-11-13), para cualquier deporte.
 const iconosInventario = <String, IconData>{
-  'equipamiento': Icons.content_paste_rounded,
-  'patines': Icons.roller_skating_rounded,
-  'protecciones': Icons.health_and_safety_outlined,
-  'casco': Icons.sports_motorsports_outlined,
-  'conos': Icons.change_history_rounded,
-  'balones': Icons.sports_soccer_rounded,
-  'basquet': Icons.sports_basketball_outlined,
-  'voley': Icons.sports_volleyball_outlined,
-  'pesas': Icons.fitness_center_rounded,
-  'cronometro': Icons.timer_outlined,
-  'silbato': Icons.campaign_outlined,
-  'ropa': Icons.checkroom_rounded,
-  'uniforme': Icons.dry_cleaning_outlined,
-  'botiquin': Icons.medical_services_outlined,
-  'medicina': Icons.medication_outlined,
-  'curitas': Icons.healing_outlined,
-  'hielo': Icons.ac_unit_rounded,
-  'agua': Icons.water_drop_outlined,
-  'comida': Icons.restaurant_outlined,
-  'cinta': Icons.straighten_rounded,
-  'herramientas': Icons.build_outlined,
-  'limpieza': Icons.cleaning_services_outlined,
-  'electronica': Icons.speaker_outlined,
-  'camara': Icons.photo_camera_outlined,
-  'bolsa': Icons.shopping_bag_outlined,
-  'caja': Icons.inventory_2_outlined,
-  'merch': Icons.storefront_outlined,
-  'documentos': Icons.description_outlined,
-  'otro': Icons.category_outlined,
+  'equipamiento': Symbols.content_paste_rounded,
+  'patines': Symbols.roller_skating_rounded,
+  'protecciones': Symbols.health_and_safety_rounded,
+  'casco': Symbols.sports_motorsports_rounded,
+  'conos': Symbols.change_history_rounded,
+  'balones': Symbols.sports_soccer_rounded,
+  'basquet': Symbols.sports_basketball_rounded,
+  'voley': Symbols.sports_volleyball_rounded,
+  'pesas': Symbols.fitness_center_rounded,
+  'cronometro': Symbols.timer_rounded,
+  'silbato': Symbols.campaign_rounded,
+  'ropa': Symbols.checkroom_rounded,
+  'uniforme': Symbols.dry_cleaning_rounded,
+  'botiquin': Symbols.medical_services_rounded,
+  'medicina': Symbols.medication_rounded,
+  'curitas': Symbols.healing_rounded,
+  'hielo': Symbols.ac_unit_rounded,
+  'agua': Symbols.water_drop_rounded,
+  'comida': Symbols.restaurant_rounded,
+  'cinta': Symbols.straighten_rounded,
+  'herramientas': Symbols.build_rounded,
+  'limpieza': Symbols.cleaning_services_rounded,
+  'electronica': Symbols.speaker_rounded,
+  'camara': Symbols.photo_camera_rounded,
+  'bolsa': Symbols.shopping_bag_rounded,
+  'caja': Symbols.inventory_2_rounded,
+  'merch': Symbols.storefront_rounded,
+  'documentos': Symbols.description_rounded,
+  'otro': Symbols.category_rounded,
 };
 
 /// Secciones del Inventario (Victor, 2026-11-13).
 const seccionesInventario = {
-  'equipamiento': ('Equipamiento deportivo', 'Lo que se presta: patines, protecciones…', Icons.content_paste_rounded),
-  'entrenamiento': ('Insumos de entrenamiento', 'Conos, cintas, balones…', Icons.change_history_rounded),
-  'botiquin': ('Botiquín', 'Qué hay, cuándo vence y qué reponer', Icons.medical_services_outlined),
-  'miscelaneo': ('Misceláneos', 'Todo lo demás', Icons.category_outlined),
+  'equipamiento': ('Equipamiento deportivo', 'Lo que se presta: patines, protecciones…', Symbols.content_paste_rounded),
+  'entrenamiento': ('Insumos de entrenamiento', 'Conos, cintas, balones…', Symbols.change_history_rounded),
+  'botiquin': ('Botiquín', 'Qué hay, cuándo vence y qué reponer', Symbols.medical_services_rounded),
+  'miscelaneo': ('Misceláneos', 'Todo lo demás', Symbols.category_rounded),
 };
 
-IconData iconoInventario(String? clave) => iconosInventario[clave] ?? Icons.inventory_2_outlined;
+IconData iconoInventario(String? clave) => iconosInventario[clave] ?? Symbols.inventory_2_rounded;
 
 /// Una fila de stock: talla, pieza o '' (unidades e insumos).
 class StockFila {
@@ -126,10 +127,10 @@ class ListaInventario {
   StockFila? fila(String v) => stock.where((x) => x.variante == v).firstOrNull;
 
   static const tipos = {
-    'tallas': ('Con tallas', 'Ej. patines: cuántos hay de cada talla.', Icons.straighten_rounded),
-    'set': ('Sets de piezas', 'Ej. protecciones: cada set trae casco, coderas, rodilleras…', Icons.dashboard_customize_outlined),
-    'unidades': ('Unidades', 'Ej. conos o balones: solo cuántos hay.', Icons.grid_view_rounded),
-    'insumo': ('Insumos', 'Cosas que se gastan: cinta, agua, botiquín…', Icons.inventory_outlined),
+    'tallas': ('Con tallas', 'Ej. patines: cuántos hay de cada talla.', Symbols.straighten_rounded),
+    'set': ('Sets de piezas', 'Ej. protecciones: cada set trae casco, coderas, rodilleras…', Symbols.dashboard_customize_rounded),
+    'unidades': ('Unidades', 'Ej. conos o balones: solo cuántos hay.', Symbols.grid_view_rounded),
+    'insumo': ('Insumos', 'Cosas que se gastan: cinta, agua, botiquín…', Symbols.inventory_rounded),
   };
 
   /// "9 tallas · 12 pares", "9 sets completos", "20 conos", "4 rollos".
@@ -191,9 +192,9 @@ class ReglaPrestamo {
   String get nota => '${m['nota'] ?? ''}';
 
   static const opciones = {
-    'si': ('Se presta', 'Quien lo pide lo usa ese día sin esperar aprobación.', Icons.check_circle_outline_rounded),
-    'excepcional': ('Solo en casos excepcionales', 'Ej. rodilleras mojadas u olvidó el casco: lo pide y un Pivot lo aprueba.', Icons.help_outline_rounded),
-    'no': ('No se presta', 'No se puede pedir.', Icons.block_rounded),
+    'si': ('Se presta', 'Quien lo pide lo usa ese día sin esperar aprobación.', Symbols.check_circle_outline_rounded),
+    'excepcional': ('Solo en casos excepcionales', 'Ej. rodilleras mojadas u olvidó el casco: lo pide y un Pivot lo aprueba.', Symbols.help_outline_rounded),
+    'no': ('No se presta', 'No se puede pedir.', Symbols.block_rounded),
   };
 }
 

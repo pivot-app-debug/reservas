@@ -5,6 +5,7 @@ import '../../core/tema.dart';
 import 'social_plantillas.dart';
 import 'social_repo.dart';
 import 'social_widgets.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Editar una tarjeta del evento desde la tarjeta misma (Victor, 2026-11-20),
 /// sin pasar por todo el asistente: solo lo de esa tarjeta.
@@ -16,7 +17,7 @@ class EditarTarjetas {
   final VoidCallback alCambiar;
 
   /// Botón de lápiz para la esquina de la tarjeta.
-  static Widget boton(VoidCallback alTocar) => IconButton(tooltip: 'Editar', icon: const Icon(Icons.edit_outlined), onPressed: alTocar);
+  static Widget boton(VoidCallback alTocar) => IconButton(tooltip: 'Editar', icon: const Icon(Symbols.edit_rounded), onPressed: alTocar);
 
   static num? _num(TextEditingController c) => num.tryParse(c.text.trim().replaceAll(',', '.'));
   static String _n(num? n) => n == null ? '' : cantidadSocial(n);
@@ -96,10 +97,10 @@ class EditarTarjetas {
           ListTile(
             contentPadding: EdgeInsets.zero,
             enabled: !estado.sorteado,
-            leading: Icon(Icons.event_busy_outlined, color: d.pivot.marcaTexto),
+            leading: Icon(Symbols.event_busy_rounded, color: d.pivot.marcaTexto),
             title: const Text('Cierre de la inscripción'),
             subtitle: Text(estado.sorteado ? 'El sorteo ya se hizo.' : (cierre == null ? 'Sin fecha' : '${Fechas.dia(cierre!)} ${Fechas.corta(cierre!)}')),
-            trailing: const Icon(Icons.chevron_right_rounded),
+            trailing: const Icon(Symbols.chevron_right_rounded),
             onTap: () async {
               final hoy = Fechas.hoy();
               final ultimo = evento == null ? hoy.add(const Duration(days: 365)) : evento.subtract(const Duration(days: 1));
@@ -201,7 +202,7 @@ class EditarTarjetas {
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               onPressed: () => set(() => reglas.text = reglasRegaloRobado(robosMax: robosMax, devolver: devolver, turnoFinal: turnoFinal)),
-              icon: const Icon(Icons.restore_rounded),
+              icon: const Icon(Symbols.restore_rounded),
               label: const Text('Usar la plantilla para editarla'),
             ),
           ),

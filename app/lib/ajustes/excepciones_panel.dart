@@ -12,6 +12,7 @@ import '../core/vidrio.dart';
 import '../core/moneda.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Panel "Excepción de cuota" (Victor, 2026-11-08): antes de pedir una, se ve
 /// lo que ya hay. Arriba, cómo queda la cuota de este mes; después lo vigente
@@ -127,7 +128,7 @@ class _ExcepcionesPanelScreenState extends State<ExcepcionesPanelScreen> {
       ),
       floatingActionButton: !listo || yaPidio
           ? null
-          : FloatingActionButton.extended(onPressed: _pedir, icon: const Icon(Icons.add_rounded), label: const Text('Pedir una excepción')),
+          : FloatingActionButton.extended(onPressed: _pedir, icon: const Icon(Symbols.add_rounded), label: const Text('Pedir una excepción')),
       body: AnimatedSwitcher(
         duration: Movimiento.medio,
         child: _error != null
@@ -185,7 +186,7 @@ class _ExcepcionesPanelScreenState extends State<ExcepcionesPanelScreen> {
               filas: [
                 for (final s in sols.where((s) => s.vigente))
                   FilaAjuste(
-                    icono: Icons.verified_rounded,
+                    icono: Symbols.verified_rounded,
                     seccion: 'cuota',
                     titulo: s.tipo == 'ausencias' ? 'Ausencias justificadas' : 'Dificultades económicas',
                     valor: s.vigencia,
@@ -197,7 +198,7 @@ class _ExcepcionesPanelScreenState extends State<ExcepcionesPanelScreen> {
             GrupoAjustes(
               filas: [
                 FilaAjuste(
-                  icono: Icons.history_rounded,
+                  icono: Symbols.history_rounded,
                   seccion: 'cuota',
                   titulo: 'Historial',
                   valor: 'Solicitudes y excepciones pasadas',
@@ -219,14 +220,14 @@ class _ExcepcionesPanelScreenState extends State<ExcepcionesPanelScreen> {
   }
 
   Widget _filaSolicitud(_Solicitud s) => FilaAjuste(
-    icono: Icons.hourglass_top_rounded,
+    icono: Symbols.hourglass_top_rounded,
     seccion: 'cuota',
     titulo: s.tipo == 'ausencias' ? 'Ausencias justificadas' : 'Dificultades económicas',
     valor: '${_mesTexto(s.mes)} · ${s.leen.isEmpty ? 'la revisan todos los Pivots' : 'la revisa ${s.leen.join(', ')}'}',
   );
 
   Widget _filaExcepcion(_Excepcion e) => FilaAjuste(
-    icono: Icons.verified_rounded,
+    icono: Symbols.verified_rounded,
     seccion: 'cuota',
     titulo: _textoExcepcion(e),
     valor: [_mesTexto(e.mes), if (e.notas.isNotEmpty) e.notas].join(' · '),
@@ -259,7 +260,7 @@ class _Cabecera extends StatelessWidget {
       decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
       child: Row(
         children: [
-          Icon(e != null ? Icons.verified_rounded : (pendiente ? Icons.hourglass_top_rounded : Icons.volunteer_activism_rounded), size: 34, color: sobre),
+          Icon(e != null ? Symbols.verified_rounded : (pendiente ? Symbols.hourglass_top_rounded : Symbols.volunteer_activism_rounded), size: 34, color: sobre),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -329,10 +330,10 @@ class _Explicacion extends StatelessWidget {
             style: TextStyle(fontSize: 14, height: 1.35, color: p.textoSecundario),
           ),
           const SizedBox(height: 16),
-          punto(Icons.event_busy_rounded, 'Ausencias justificadas', 'Si no pudiste entrenar por viaje, trabajo o salud, pagas media cuota.'),
-          punto(Icons.savings_rounded, 'Dificultades económicas', 'Subvención parcial o completa, a cambio de aportar con tareas del equipo.'),
-          punto(Icons.lock_rounded, 'Confidencial', 'Eliges qué Pivots la leen y aprueban. Nadie más la ve.'),
-          punto(Icons.notifications_active_rounded, 'Respuesta', 'Te llega una notificación al aprobarla o rechazarla. Un Pivot decide cuánto dura.'),
+          punto(Symbols.event_busy_rounded, 'Ausencias justificadas', 'Si no pudiste entrenar por viaje, trabajo o salud, pagas media cuota.'),
+          punto(Symbols.savings_rounded, 'Dificultades económicas', 'Subvención parcial o completa, a cambio de aportar con tareas del equipo.'),
+          punto(Symbols.lock_rounded, 'Confidencial', 'Eliges qué Pivots la leen y aprueban. Nadie más la ve.'),
+          punto(Symbols.notifications_active_rounded, 'Respuesta', 'Te llega una notificación al aprobarla o rechazarla. Un Pivot decide cuánto dura.'),
         ],
       ),
     );
@@ -367,7 +368,7 @@ class _HistorialScreen extends StatelessWidget {
               filas: [
                 for (final s in resueltas)
                   FilaAjuste(
-                    icono: s.aprobada ? Icons.check_circle_rounded : Icons.cancel_rounded,
+                    icono: s.aprobada ? Symbols.check_circle_rounded : Symbols.cancel_rounded,
                     seccion: 'cuota',
                     titulo:
                         '${s.tipo == 'ausencias' ? 'Ausencias justificadas' : 'Dificultades económicas'} · ${s.aprobada ? (s.vigente ? 'vigente' : 'terminada') : 'rechazada'}',
@@ -379,7 +380,7 @@ class _HistorialScreen extends StatelessWidget {
             GrupoAjustes(
               titulo: 'EXCEPCIONES PASADAS',
               filas: [
-                for (final e in pasadas) FilaAjuste(icono: Icons.verified_rounded, seccion: 'cuota', titulo: _textoExcepcion(e), valor: _mesTexto(e.mes)),
+                for (final e in pasadas) FilaAjuste(icono: Symbols.verified_rounded, seccion: 'cuota', titulo: _textoExcepcion(e), valor: _mesTexto(e.mes)),
               ],
             ),
         ],

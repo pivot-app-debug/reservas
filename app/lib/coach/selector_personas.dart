@@ -5,6 +5,7 @@ import '../core/tema.dart';
 import '../equipo/buscador_equipo.dart' show BuscadorEquipo;
 import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Personas que coinciden con [q] (sin tildes ni mayúsculas, por cualquier
 /// parte del nombre o del usuario), sin las ya elegidas; hasta [maximo].
@@ -131,7 +132,7 @@ class _SelectorPersonasState extends State<SelectorPersonas> {
                                   style: TextStyle(fontWeight: FontWeight.w600, color: p.texto),
                                 ),
                                 subtitle: '${x['equipo'] ?? ''}'.isEmpty ? null : Text('${x['equipo']}', style: TextStyle(color: p.textoSecundario)),
-                                trailing: Icon(Icons.add_circle_outline_rounded, color: p.marcaTexto),
+                                trailing: Icon(Symbols.add_circle_outline_rounded, color: p.marcaTexto),
                                 onTap: () => _sumar(x),
                               ),
                             if (_q.text.trim().isNotEmpty && resultados.isEmpty)

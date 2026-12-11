@@ -16,6 +16,7 @@ import '../core/moneda.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// "Mis pagos y reservas" (Victor, 2026-11-08): reemplaza a "Mis reservas".
 /// Solo aparece en Ajustes si la persona tiene algo que mostrar (reservas,
@@ -104,16 +105,16 @@ class _PagosScreenState extends State<PagosScreen> {
           titulo: '¿Cómo funcionan los pagos?',
           texto: 'Aquí ves tu cuota, tus reservas y suscripciones, y el recibo de cada pago.',
           pasos: const [
-            (Icons.receipt_long_outlined, 'Después de cada pago, adjunta siempre tu comprobante.'),
+            (Symbols.receipt_long_rounded, 'Después de cada pago, adjunta siempre tu comprobante.'),
             (
-              Icons.fact_check_outlined,
+              Symbols.fact_check_rounded,
               'Un Pivot de finanzas lo revisa: lo aprueba si el monto y el comprobante coinciden con lo que se pagó, o lo rechaza y te dice por qué.',
             ),
-            (Icons.notifications_outlined, 'Si se rechaza, te llega una notificación con el motivo; si se aprueba, aquí aparece como Pagado.'),
+            (Symbols.notifications_rounded, 'Si se rechaza, te llega una notificación con el motivo; si se aprueba, aquí aparece como Pagado.'),
           ],
           boton: ReservasRepo(widget.repo.sesion).opciones.isEmpty
               ? null
-              : FilledButton.icon(onPressed: () => _pagarOReservar(context), icon: const Icon(Icons.add_card_rounded), label: const Text('Pagar o reservar')),
+              : FilledButton.icon(onPressed: () => _pagarOReservar(context), icon: const Icon(Symbols.add_card_rounded), label: const Text('Pagar o reservar')),
         ),
         // Cuánto se cobra por mes (info preliminar para no-pivots que no entran al wizard).
         if (c.pagaCuotaMensual && c.datos['precioMensual'] != null) ...[
@@ -121,7 +122,7 @@ class _PagosScreenState extends State<PagosScreen> {
           GrupoAjustes(
             filas: [
               FilaAjuste(
-                icono: Icons.calendar_month_outlined,
+                icono: Symbols.calendar_month_rounded,
                 seccion: 'precio',
                 titulo: 'Cuota mensual',
                 valor: '${Moneda.s}${double.tryParse('${c.datos['precioMensual']}')?.toStringAsFixed(2) ?? '0,00'}',
@@ -132,7 +133,7 @@ class _PagosScreenState extends State<PagosScreen> {
         if (_saldo > 0) ...[
           const SizedBox(height: 16),
           GrupoAjustes(
-            filas: [FilaAjuste(icono: Icons.savings_outlined, seccion: 'saldo', titulo: 'Saldo a favor', valor: ReservasRepo.dinero(_saldo))],
+            filas: [FilaAjuste(icono: Symbols.savings_rounded, seccion: 'saldo', titulo: 'Saldo a favor', valor: ReservasRepo.dinero(_saldo))],
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
@@ -203,7 +204,7 @@ class _PagosScreenState extends State<PagosScreen> {
           children: [
             for (final o in ops)
               ListTile(
-                leading: Icon(o == TipoReserva.clase ? Icons.event_available_outlined : Icons.calendar_month_outlined),
+                leading: Icon(o == TipoReserva.clase ? Symbols.event_available_rounded : Symbols.calendar_month_rounded),
                 title: Text(o == TipoReserva.clase ? 'Reservar una clase' : 'Pagar una mensualidad'),
                 subtitle: Text(o == TipoReserva.clase ? 'Pagas solo las clases que tomas.' : 'Este mes u otros meses, con tu suscripción.'),
                 onTap: () => Navigator.pop(h, o),
@@ -304,7 +305,7 @@ class _Estado extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(debe ? Icons.error_outline_rounded : Icons.verified_rounded, color: sobre),
+              Icon(debe ? Symbols.error_outline_rounded : Symbols.verified_rounded, color: sobre),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -362,7 +363,7 @@ class _Activa extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
             child: Row(
               children: [
-                Icon(r.mensual ? Icons.calendar_month_rounded : Icons.roller_skating_rounded, color: p.marcaTexto),
+                Icon(r.mensual ? Symbols.calendar_month_rounded : Symbols.roller_skating_rounded, color: p.marcaTexto),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -436,7 +437,7 @@ class _Recibo extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
-            Icon(r['tipo'] == 'mensual' ? Icons.calendar_month_rounded : Icons.receipt_long_rounded, color: p.marcaTexto),
+            Icon(r['tipo'] == 'mensual' ? Symbols.calendar_month_rounded : Symbols.receipt_long_rounded, color: p.marcaTexto),
             const SizedBox(width: 16),
             Expanded(
               child: Column(

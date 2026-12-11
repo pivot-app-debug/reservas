@@ -163,9 +163,9 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('Editar'), onTap: () => Navigator.pop(h, 'editar')),
+            ListTile(leading: const Icon(Symbols.edit_rounded), title: const Text('Editar'), onTap: () => Navigator.pop(h, 'editar')),
             ListTile(
-              leading: const Icon(Icons.flag_outlined),
+              leading: const Icon(Symbols.flag_rounded),
               title: const Text('Terminar el curso'),
               subtitle: const Text('Deja de verse para inscribirse; lo pagado y las notas quedan.'),
               onTap: () => Navigator.pop(h, 'terminar'),
@@ -279,7 +279,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
       children: [
         if (l.isEmpty && s.esAdmin)
           TarjetaCrear(
-            icono: Icons.school_rounded,
+            icono: Symbols.school_rounded,
             seccion: 'entrenamientos',
             titulo: 'Todavía no hay cursos',
             texto: 'Arma el primero: sus clases quedan en el calendario.',
@@ -291,7 +291,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
             color: p.tarjeta,
             borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
             child: ListTile(
-              leading: Icon(Icons.school_outlined, color: p.marcaTexto),
+              leading: Icon(Symbols.school_rounded, color: p.marcaTexto),
               title: const Text('No hay cursos abiertos ahora'),
               subtitle: const Text('Cuando abran uno para ti, aparece aquí.'),
             ),
@@ -315,7 +315,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
                       style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
                     ),
                     subtitle: Text(detalle(c), style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
-                    trailing: IconButton(tooltip: 'Opciones', icon: const Icon(Icons.more_vert_rounded), onPressed: () => _opcionesCurso(c)),
+                    trailing: IconButton(tooltip: 'Opciones', icon: const Icon(Symbols.more_vert_rounded), onPressed: () => _opcionesCurso(c)),
                   ),
                 ],
               ],
@@ -557,7 +557,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
                         child: Column(
                           children: [
                             ListTile(
-                              leading: Icon(Icons.sports_rounded, color: p.marcaTexto),
+                              leading: Icon(Symbols.sports_rounded, color: p.marcaTexto),
                               title: Text(
                                 '${Fechas.dia(e.fecha)} ${Fechas.corta(e.fecha)} · ${e.horaInicio}',
                                 style: const TextStyle(fontWeight: FontWeight.w700),
@@ -574,7 +574,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
                                       label: const Text('Ver plan'),
                                       onPressed: () => setState(() => _planAbierto.contains(e.id) ? _planAbierto.remove(e.id) : _planAbierto.add(e.id)),
                                     )
-                                  : Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+                                  : Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
                               onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute<void>(
                                   builder: (_) => DetalleScreen(repo: widget.eventos, eventoId: e.id),
@@ -588,7 +588,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Icon(Icons.tips_and_updates_outlined, size: 18, color: p.marcaTexto),
+                                    Icon(Symbols.tips_and_updates_rounded, size: 18, color: p.marcaTexto),
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
@@ -617,7 +617,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(
                     onPressed: () => setState(() => _verMas = !_verMas),
-                    icon: Icon(_verMas ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+                    icon: Icon(_verMas ? Symbols.expand_less_rounded : Symbols.expand_more_rounded),
                     label: Text(_verMas ? 'Ver menos' : 'Ver más entrenamientos'),
                   ),
                 ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/fechas.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Áreas de tareas (mismas que la web, js/tareas.js).
 class AreaTarea {
@@ -12,21 +13,21 @@ class AreaTarea {
   final String seccion;
 
   static const lista = [
-    AreaTarea('Logística', Icons.local_shipping_outlined, 'logistica'),
-    AreaTarea('Organización', Icons.event_note_outlined, 'organizacion'),
-    AreaTarea('Redes Sociales y Comunicación', Icons.campaign_outlined, 'redes'),
-    AreaTarea('Entrenamientos', Icons.sports_outlined, 'entrenamientos'),
-    AreaTarea('Mantenimiento', Icons.build_outlined, 'mantenimiento'),
-    AreaTarea('Recaudación', Icons.savings_outlined, 'recaudacion'),
+    AreaTarea('Logística', Symbols.local_shipping_rounded, 'logistica'),
+    AreaTarea('Organización', Symbols.event_note_rounded, 'organizacion'),
+    AreaTarea('Redes Sociales y Comunicación', Symbols.campaign_rounded, 'redes'),
+    AreaTarea('Entrenamientos', Symbols.sports_rounded, 'entrenamientos'),
+    AreaTarea('Mantenimiento', Symbols.build_rounded, 'mantenimiento'),
+    AreaTarea('Recaudación', Symbols.savings_rounded, 'recaudacion'),
     // Nuevas áreas (Victor, QA 2026-11-18). Reusan degradados ya definidos en el tema.
-    AreaTarea('Finanzas', Icons.account_balance_wallet_outlined, 'cuota'),
-    AreaTarea('Torneos', Icons.emoji_events_outlined, 'privacidad'),
-    AreaTarea('Partidos', Icons.sports_score_outlined, 'reservas'),
-    AreaTarea('Eventos', Icons.celebration_outlined, 'notificaciones'),
-    AreaTarea('Viajes', Icons.luggage_outlined, 'logistica'),
-    AreaTarea('Clases', Icons.school_outlined, 'identidad'),
-    AreaTarea('Cursos', Icons.menu_book_outlined, 'mantenimiento'),
-    AreaTarea('Otro', Icons.more_horiz, 'otro'),
+    AreaTarea('Finanzas', Symbols.account_balance_wallet_rounded, 'cuota'),
+    AreaTarea('Torneos', Symbols.emoji_events_rounded, 'privacidad'),
+    AreaTarea('Partidos', Symbols.sports_score_rounded, 'reservas'),
+    AreaTarea('Eventos', Symbols.celebration_rounded, 'notificaciones'),
+    AreaTarea('Viajes', Symbols.luggage_rounded, 'logistica'),
+    AreaTarea('Clases', Symbols.school_rounded, 'identidad'),
+    AreaTarea('Cursos', Symbols.menu_book_rounded, 'mantenimiento'),
+    AreaTarea('Otro', Symbols.more_horiz_rounded, 'otro'),
   ];
 
   static AreaTarea de(String nombre) => lista.firstWhere((a) => a.nombre == nombre, orElse: () => lista.last);

@@ -39,6 +39,7 @@ import '../eventos/eventos_repo.dart' show EventosRepo;
 import 'importar_clases.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 part 'asistente_curso.dart';
 
@@ -130,17 +131,17 @@ class QueEsUnCurso extends StatelessWidget {
         : 'Un grupo de clases con inscripción, para quienes empiezan o para practicar algo más avanzado. Cada clase tiene sus temas y, al final, puede haber una evaluación.',
     pasos: persona
         ? const [
-            (Icons.how_to_reg_outlined, 'Te inscribes aquí y, si tiene precio, pagas con los medios de la liga.'),
-            (Icons.event_outlined, 'Sus clases aparecen en tu calendario con su día, hora y lugar.'),
-            (Icons.emoji_events_outlined, 'Si tiene evaluación, ves tu resultado aquí y las habilidades aprobadas quedan en tu ficha deportiva.'),
+            (Symbols.how_to_reg_rounded, 'Te inscribes aquí y, si tiene precio, pagas con los medios de la liga.'),
+            (Symbols.event_rounded, 'Sus clases aparecen en tu calendario con su día, hora y lugar.'),
+            (Symbols.emoji_events_rounded, 'Si tiene evaluación, ves tu resultado aquí y las habilidades aprobadas quedan en tu ficha deportiva.'),
           ]
         : const [
-            (Icons.event_outlined, 'Eliges las clases: cada una aparece en el calendario con su día, hora y lugar.'),
+            (Symbols.event_rounded, 'Eliges las clases: cada una aparece en el calendario con su día, hora y lugar.'),
             (
-              Icons.payments_outlined,
+              Symbols.payments_rounded,
               'Le pones precio y, si quieres, un cupo. Las personas se inscriben desde el "+" del calendario y pagan con los medios de la liga.',
             ),
-            (Icons.emoji_events_outlined, 'Si tiene evaluación, ese día evalúas a cada persona en los temas de las clases.'),
+            (Symbols.emoji_events_rounded, 'Si tiene evaluación, ese día evalúas a cada persona en los temas de las clases.'),
           ],
   );
 }
@@ -164,9 +165,9 @@ class _Fechas extends StatelessWidget {
               children: [
                 Icon(
                   switch (Curso.tipoFecha(l, i)) {
-                    'evaluacion' => Icons.emoji_events_outlined,
-                    'clinica' => Icons.star_outline_rounded,
-                    _ => Icons.event_outlined,
+                    'evaluacion' => Symbols.emoji_events_rounded,
+                    'clinica' => Symbols.star_outline_rounded,
+                    _ => Symbols.event_rounded,
                   },
                   size: 18,
                   color: Curso.tipoFecha(l, i) == 'clase' ? p.textoSecundario : p.marcaTexto,
@@ -412,7 +413,7 @@ class _CursosAbiertosScreenState extends State<CursosAbiertosScreen> {
                                     width: 40,
                                     height: 40,
                                     decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip + 2)),
-                                    child: Icon(Icons.school_rounded, size: 22, color: sobre),
+                                    child: Icon(Symbols.school_rounded, size: 22, color: sobre),
                                   );
                                 },
                               ),
@@ -423,7 +424,7 @@ class _CursosAbiertosScreenState extends State<CursosAbiertosScreen> {
                                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.texto),
                                 ),
                               ),
-                              if (_nuevos.contains(c.id)) const Etiqueta(texto: 'Nuevo', icono: Icons.fiber_new_rounded),
+                              if (_nuevos.contains(c.id)) const Etiqueta(texto: 'Nuevo', icono: Symbols.fiber_new_rounded),
                             ],
                           ),
                           if (c.descripcion.isNotEmpty) ...[
@@ -667,7 +668,7 @@ class _CursosScreenState extends State<CursosScreen> {
         scale: l != null && l.isNotEmpty ? 1 : 0,
         duration: Movimiento.medio,
         curve: Curves.easeOutBack,
-        child: FloatingActionButton.extended(onPressed: _editar, icon: const Icon(Icons.add_rounded), label: const Text('Nuevo curso')),
+        child: FloatingActionButton.extended(onPressed: _editar, icon: const Icon(Symbols.add_rounded), label: const Text('Nuevo curso')),
       ),
       body: AnimatedSwitcher(
         duration: Movimiento.medio,
@@ -698,7 +699,7 @@ class _CursosScreenState extends State<CursosScreen> {
                                   children: [
                                     Row(
                                       children: [
-                                        Icon(Icons.edit_note_rounded, color: p.sobreSuave),
+                                        Icon(Symbols.edit_note_rounded, color: p.sobreSuave),
                                         const SizedBox(width: 10),
                                         Expanded(
                                           child: Column(
@@ -734,7 +735,7 @@ class _CursosScreenState extends State<CursosScreen> {
                   // Como el recuadro de crear una tarea (Victor, 2026-11-22).
                   if (l.isEmpty)
                     TarjetaCrear(
-                      icono: Icons.school_rounded,
+                      icono: Symbols.school_rounded,
                       seccion: 'entrenamientos',
                       titulo: 'Todavía no hay cursos',
                       texto: 'Arma el primero: sus clases quedan en el calendario.',
@@ -742,7 +743,7 @@ class _CursosScreenState extends State<CursosScreen> {
                       alTocar: _editar,
                     )
                   else
-                    EncabezadoSeccion(titulo: 'Cursos', icono: Icons.school_outlined, cantidad: l.length),
+                    EncabezadoSeccion(titulo: 'Cursos', icono: Symbols.school_rounded, cantidad: l.length),
                   for (final c in l)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
@@ -752,7 +753,7 @@ class _CursosScreenState extends State<CursosScreen> {
                         clipBehavior: Clip.antiAlias,
                         child: ListTile(
                           leading: IconoRecuadro(
-                            icono: Icons.school_rounded,
+                            icono: Symbols.school_rounded,
                             seccion: c.estado == 'terminado' ? 'mantenimiento' : 'entrenamientos',
                             tamano: 36,
                           ),
@@ -762,7 +763,7 @@ class _CursosScreenState extends State<CursosScreen> {
                           ),
                           isThreeLine: true,
                           onTap: () => _abrir(c),
-                          trailing: const Icon(Icons.chevron_right_rounded),
+                          trailing: const Icon(Symbols.chevron_right_rounded),
                         ),
                       ),
                     ),
@@ -939,7 +940,7 @@ class _DetalleCursoState extends State<_DetalleCurso> {
         actions: [
           IconButton(
             tooltip: 'Editar',
-            icon: const Icon(Icons.edit_outlined),
+            icon: const Icon(Symbols.edit_rounded),
             onPressed: () async {
               await widget.editar(curso);
               if (mounted) setState(() {});
@@ -948,7 +949,7 @@ class _DetalleCursoState extends State<_DetalleCurso> {
           // Para repetirlo (Victor, 2026-11-17).
           IconButton(
             tooltip: 'Guardar en Pre-armados',
-            icon: const Icon(Icons.bookmark_add_outlined),
+            icon: const Icon(Symbols.bookmark_add_rounded),
             onPressed: () async {
               final ok = await widget.llamar({
                 'accion': 'guardarPlantilla',
@@ -1017,7 +1018,7 @@ class _DetalleCursoState extends State<_DetalleCurso> {
                             await Clipboard.setData(ClipboardData(text: curso.enlace));
                             if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enlace copiado')));
                           },
-                          icon: const Icon(Icons.copy_rounded, size: 18),
+                          icon: const Icon(Symbols.content_copy_rounded, size: 18),
                           label: const Text('Copiar'),
                         ),
                       ),
@@ -1027,7 +1028,7 @@ class _DetalleCursoState extends State<_DetalleCurso> {
                           onPressed: () => SharePlus.instance.share(
                             ShareParams(text: '${curso.nombre}${curso.descripcion.isEmpty ? '' : ': ${curso.descripcion}'}\nInscríbete aquí: ${curso.enlace}'),
                           ),
-                          icon: const Icon(Icons.share_rounded, size: 18),
+                          icon: const Icon(Symbols.share_rounded, size: 18),
                           label: const Text('Compartir'),
                         ),
                       ),

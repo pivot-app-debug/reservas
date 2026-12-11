@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/tema.dart';
 import 'niveles_coach.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Mi progreso como protagonista de Entreno (Victor, 2026-11-27, mockup A):
 /// el nivel, cuánto falta para completar el siguiente, lo que estás
@@ -96,7 +97,7 @@ class MiProgresoHero extends StatelessWidget {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.check_circle_rounded, size: 15, color: sobre),
+                                  Icon(Symbols.check_circle_rounded, size: 15, color: sobre),
                                   const SizedBox(width: 5),
                                   Text('${n.nombre} completas', style: st(12, FontWeight.w700)),
                                 ],
@@ -165,7 +166,7 @@ class MiProgresoHero extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text('Ver todo mi progreso', style: st(14, FontWeight.w800)),
-                        Icon(Icons.chevron_right_rounded, color: sobre),
+                        Icon(Symbols.chevron_right_rounded, color: sobre),
                       ],
                     ),
                   ],

@@ -4,6 +4,7 @@ import '../core/tema.dart';
 import '../finanzas/tesoreria_repo.dart' show plata;
 import '../sesion/sesion.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Lo que lleva cada entrenadorx este mes (Victor, 2026-11-26): el servidor ya
 /// lo calculaba con la regla de Pago a entrenadorxs; aquí solo lo suyo. Si la
@@ -50,7 +51,7 @@ class _MiEstimadoState extends State<MiEstimado> {
                   padding: const EdgeInsets.all(14),
                   child: Row(
                     children: [
-                      Icon(Icons.savings_outlined, color: p.sobreSuave),
+                      Icon(Symbols.savings_rounded, color: p.sobreSuave),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(

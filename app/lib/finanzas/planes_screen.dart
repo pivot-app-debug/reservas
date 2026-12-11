@@ -13,6 +13,7 @@ import '../core/vidrio.dart';
 import '../sesion/sesion.dart';
 import '../core/movimiento.dart';
 import 'tesoreria_repo.dart' show plata;
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Planes de pago (Victor, 2026-11-16): N meses o N clases con precio
 /// propio, para todos, algunos equipos o algunas personas. Quitar un plan lo
@@ -217,7 +218,7 @@ class _PlanesScreenState extends State<PlanesScreen> {
       // El FAB solo cuando ya hay planes; sin planes, la tarjeta de crear (Victor, 2026-12-05).
       floatingActionButton: l == null || l.isEmpty
           ? null
-          : FloatingActionButton.extended(onPressed: _editar, icon: const Icon(Icons.add_rounded), label: const Text('Nuevo plan')),
+          : FloatingActionButton.extended(onPressed: _editar, icon: const Icon(Symbols.add_rounded), label: const Text('Nuevo plan')),
       body: AnimatedSwitcher(
         duration: Movimiento.medio,
         child: l == null
@@ -230,10 +231,10 @@ class _PlanesScreenState extends State<PlanesScreen> {
                     titulo: '¿Qué es un plan de pago?',
                     texto: 'Un paquete con precio propio para pagar un periodo más largo, normalmente con descuento. Las personas lo ven como una opción más al reservar o al pagar su cuota.',
                     pasos: [
-                      (Icons.lightbulb_outline_rounded, 'Ejemplo: 3 meses de cuota por el precio de 2 y medio, o un paquete de 10 clases sueltas.'),
-                      (Icons.groups_outlined, 'Puede ser para todo el equipo, para algunos equipos o para personas específicas.'),
+                      (Symbols.lightbulb_outline_rounded, 'Ejemplo: 3 meses de cuota por el precio de 2 y medio, o un paquete de 10 clases sueltas.'),
+                      (Symbols.groups_rounded, 'Puede ser para todo el equipo, para algunos equipos o para personas específicas.'),
                       (
-                        Icons.compare_arrows_rounded,
+                        Symbols.compare_arrows_rounded,
                         'No es lo mismo que una excepción de cuota: la excepción quita o rebaja la cuota de una persona; el plan es un precio para pagar varios meses o clases juntas.',
                       ),
                     ],
@@ -242,7 +243,7 @@ class _PlanesScreenState extends State<PlanesScreen> {
                   for (final x in _pedidos) _pedido(context, x),
                   if (l.isEmpty)
                     TarjetaCrear(
-                      icono: Icons.calendar_month_outlined,
+                      icono: Symbols.calendar_month_rounded,
                       seccion: 'recaudacion',
                       titulo: 'Todavía no hay planes de pago',
                       texto: 'Crea uno para que tu gente pueda pagar varios meses o clases juntas con un precio especial.',
@@ -257,11 +258,11 @@ class _PlanesScreenState extends State<PlanesScreen> {
                         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                         clipBehavior: Clip.antiAlias,
                         child: ListTile(
-                          leading: Icon(x['tipo'] == 'clases' ? Icons.confirmation_number_outlined : Icons.calendar_month_outlined, color: p.marcaTexto),
+                          leading: Icon(x['tipo'] == 'clases' ? Symbols.confirmation_number_rounded : Symbols.calendar_month_rounded, color: p.marcaTexto),
                           title: Text('${x['nombre']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                           subtitle: Text(_detalle(x)),
                           onTap: () => _editar(x),
-                          trailing: IconButton(tooltip: 'Quitar', icon: const Icon(Icons.delete_outline_rounded), onPressed: () => _quitar(x)),
+                          trailing: IconButton(tooltip: 'Quitar', icon: const Icon(Symbols.delete_outline_rounded), onPressed: () => _quitar(x)),
                         ),
                       ),
                     ),
@@ -413,12 +414,12 @@ class _EditorPlanState extends State<_EditorPlan> {
           const SizedBox(height: 4),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.person_search_rounded),
+            leading: const Icon(Symbols.person_search_rounded),
             title: Text(_personas.isEmpty ? 'Personas específicas' : '${_personas.length} ${_personas.length == 1 ? 'persona' : 'personas'}'),
             subtitle: _personas.isEmpty
                 ? const Text('Para darle este plan solo a algunas personas')
                 : Text([for (final u in _personas) widget.gente[u] ?? u].join(', '), maxLines: 2, overflow: TextOverflow.ellipsis),
-            trailing: const Icon(Icons.chevron_right_rounded),
+            trailing: const Icon(Symbols.chevron_right_rounded),
             onTap: widget.gente.isEmpty ? null : _elegirPersonas,
           ),
           const SizedBox(height: 16),

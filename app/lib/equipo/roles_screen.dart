@@ -4,6 +4,7 @@ import '../core/tema.dart';
 import 'equipo_repo.dart';
 import '../core/vidrio.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Roles del equipo (Victor, 2026-11-12): catálogo de la liga con los del
 /// deporte precargados. Solo Pivots. Renombrar cambia el nombre en todas las
@@ -93,7 +94,7 @@ class _RolesScreenState extends State<RolesScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _guardando ? null : _crear,
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(Symbols.add_rounded),
         label: const Text('Nuevo rol'),
       ),
       body: ListenableBuilder(
@@ -129,14 +130,14 @@ class _RolesScreenState extends State<RolesScreen> {
                   borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                   child: ListTile(
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-                    leading: Icon(Icons.shield_outlined, color: p.marcaTexto),
+                    leading: Icon(Symbols.shield_rounded, color: p.marcaTexto),
                     title: Text(nombreRol(r), style: const TextStyle(fontWeight: FontWeight.w600)),
                     // Coach es fijo: no se renombra ni se borra (Victor, 2026-11-17).
                     subtitle: Text(r == 'Coach' ? 'Fijo · pasa por revisión de un Pivot' : (n == 0 ? 'Nadie todavía' : _personas(n))),
                     onTap: _guardando || r == 'Coach' ? null : () => _renombrar(r),
                     trailing: r == 'Coach'
-                        ? Icon(Icons.lock_outline_rounded, color: p.textoSecundario)
-                        : IconButton(tooltip: 'Borrar rol', icon: const Icon(Icons.delete_outline_rounded), onPressed: _guardando ? null : () => _borrar(r)),
+                        ? Icon(Symbols.lock_outline_rounded, color: p.textoSecundario)
+                        : IconButton(tooltip: 'Borrar rol', icon: const Icon(Symbols.delete_outline_rounded), onPressed: _guardando ? null : () => _borrar(r)),
                   ),
                 ),
               );

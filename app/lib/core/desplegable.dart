@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'movimiento.dart';
 import 'tema.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Sección desplegable (Victor, 2026-12-05): la de Liga (Mirlxs, Quindes,
 /// «Más sobre la liga») para usar en cualquier pantalla. Título a la
@@ -142,14 +143,14 @@ class _SeccionDesplegableState extends State<SeccionDesplegable> {
                           IconButton(
                             tooltip: info.$1,
                             visualDensity: VisualDensity.compact,
-                            icon: Icon(Icons.info_outline_rounded, color: p.textoSecundario),
+                            icon: Icon(Symbols.info_rounded, color: p.textoSecundario),
                             onPressed: () => mostrarInfo(context, info.$1, info.$2),
                           ),
                         ?widget.accion,
                         AnimatedRotation(
                           turns: _abierta ? 0.5 : 0,
                           duration: Movimiento.medio,
-                          child: Icon(Icons.expand_more_rounded, color: _abierta ? p.marcaTexto : p.textoSecundario),
+                          child: Icon(Symbols.expand_more_rounded, color: _abierta ? p.marcaTexto : p.textoSecundario),
                         ),
                       ],
                     ),
@@ -191,7 +192,7 @@ Future<void> mostrarInfo(BuildContext context, String titulo, String texto) => s
     ),
   ),
   pageBuilder: (d, _, _) => AlertDialog(
-    icon: const Icon(Icons.info_outline_rounded),
+    icon: const Icon(Symbols.info_rounded),
     title: Text(titulo),
     content: SingleChildScrollView(child: Text(texto, style: const TextStyle(height: 1.45))),
     actions: [FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Entendido'))],

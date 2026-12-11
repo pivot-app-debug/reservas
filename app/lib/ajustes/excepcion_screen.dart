@@ -11,6 +11,7 @@ import '../sesion/sesion.dart';
 import 'componentes.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Excepción de cuota en pasos (`Asistente`, como Eventos). Textos y flujo de
 /// Victor (2026-11-08):
@@ -229,7 +230,7 @@ class _ExcepcionScreenState extends State<ExcepcionScreen> {
     padding: const EdgeInsets.all(16),
     children: [
       OpcionAsistente(
-        icono: Icons.event_busy_outlined,
+        icono: Symbols.event_busy_rounded,
         titulo: 'Ausencias justificadas',
         texto: 'Al enviar esta solicitud aplicas al pago de media cuota.',
         activa: _tipo == 'ausencias',
@@ -239,7 +240,7 @@ class _ExcepcionScreenState extends State<ExcepcionScreen> {
         }),
       ),
       OpcionAsistente(
-        icono: Icons.volunteer_activism_outlined,
+        icono: Symbols.volunteer_activism_rounded,
         titulo: 'Dificultades económicas',
         texto: 'Aplica a una subvención parcial o completa según tu situación económica.',
         activa: _tipo == 'economica',
@@ -264,9 +265,9 @@ class _ExcepcionScreenState extends State<ExcepcionScreen> {
       for (final e in _niveles.entries)
         OpcionAsistente(
           icono: switch (e.key) {
-            'bajo' => Icons.trending_down_rounded,
-            'medio' => Icons.trending_flat_rounded,
-            _ => Icons.trending_up_rounded,
+            'bajo' => Symbols.trending_down_rounded,
+            'medio' => Symbols.trending_flat_rounded,
+            _ => Symbols.trending_up_rounded,
           },
           titulo: e.value.$1,
           texto: e.value.$2,
@@ -316,7 +317,7 @@ class _ExcepcionScreenState extends State<ExcepcionScreen> {
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
           onPressed: _crearTarea,
-          icon: const Icon(Icons.add_task_rounded),
+          icon: const Icon(Symbols.add_task_rounded),
           label: const Text('Crear una tarea nueva'),
         ),
         const SizedBox(height: 20),
@@ -454,7 +455,7 @@ class _SelectorAdmins extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.lock_rounded, size: 18, color: p.sobreSuave),
+                    Icon(Symbols.lock_rounded, size: 18, color: p.sobreSuave),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -516,7 +517,7 @@ class _TarjetaTarea extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  nueva ? Icons.edit_note_rounded : (elegida ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded),
+                  nueva ? Symbols.edit_note_rounded : (elegida ? Symbols.check_circle_rounded : Symbols.radio_button_unchecked_rounded),
                   color: elegida ? p.sobreSuave : p.textoSecundario,
                 ),
                 const SizedBox(width: 12),
@@ -532,7 +533,7 @@ class _TarjetaTarea extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (nueva) Icon(Icons.close_rounded, size: 20, color: p.sobreSuave),
+                if (nueva) Icon(Symbols.close_rounded, size: 20, color: p.sobreSuave),
               ],
             ),
           ),
@@ -599,7 +600,7 @@ class _HojaTareaNuevaState extends State<_HojaTareaNueva> {
               );
               if (f != null) setState(() => _fecha = f);
             },
-            icon: const Icon(Icons.event_outlined),
+            icon: const Icon(Symbols.event_rounded),
             label: Text(_fecha == null ? 'Elegir fecha límite' : 'Hasta el ${Fechas.corta(_fecha!)}'),
           ),
         ],

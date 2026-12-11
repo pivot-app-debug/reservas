@@ -3,6 +3,8 @@ import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 
 import 'tema.dart';
 
+import 'package:material_symbols_icons/symbols.dart';
+
 /// Buscador compartido de Pivot (Victor, 2026-12-09): todos los buscadores de
 /// la app se ven igual de grandes, como el de Mi perfil y los de Ajustes de
 /// Android: alto único, esquinas de tarjeta, lupa a la izquierda y × para
@@ -144,10 +146,8 @@ class _CampoBusquedaState extends State<CampoBusqueda> {
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
-    final borde = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-      borderSide: BorderSide.none,
-    );
+    // Buscadores redondos y en rojo sutil (estilo expresivo, 2026-12-10).
+    final borde = OutlineInputBorder(borderRadius: BorderRadius.circular(PivotRadios.chip), borderSide: BorderSide.none);
     final hayTexto = widget.controller.text.isNotEmpty;
     return SizedBox(
       height: CampoBusqueda.alto,
@@ -164,13 +164,13 @@ class _CampoBusquedaState extends State<CampoBusqueda> {
         style: TextStyle(fontSize: 15, color: p.texto),
         decoration: InputDecoration(
           hintText: widget.hint,
-          hintStyle: TextStyle(fontSize: 15, color: p.textoSecundario),
+          hintStyle: TextStyle(fontSize: 15, color: p.sobreSuave.withValues(alpha: 0.7)),
           filled: true,
-          fillColor: widget.suave ? p.suave : p.tarjeta,
+          fillColor: widget.suave ? PivotExpresivo.secundaria(p) : PivotExpresivo.activo(p).withValues(alpha: 0.55),
           isDense: true,
           contentPadding: EdgeInsets.zero,
-          prefixIcon: Icon(Icons.search_rounded, size: 22, color: p.textoSecundario),
-          prefixIconConstraints: const BoxConstraints(minWidth: 46, minHeight: CampoBusqueda.alto),
+          prefixIcon: Icon(Symbols.search_rounded, size: 22, color: p.sobreSuave),
+          prefixIconConstraints: const BoxConstraints(minWidth: 50, minHeight: CampoBusqueda.alto),
           suffixIcon: (widget.accion != null || widget.cargando || hayTexto)
               ? Row(
                   mainAxisSize: MainAxisSize.min,
@@ -181,12 +181,7 @@ class _CampoBusquedaState extends State<CampoBusqueda> {
                         child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
                       )
                     else if (hayTexto)
-                      IconButton(
-                        tooltip: 'Borrar',
-                        icon: const Icon(Icons.close_rounded, size: 20),
-                        color: p.textoSecundario,
-                        onPressed: _limpiar,
-                      ),
+                      IconButton(tooltip: 'Borrar', icon: const Icon(Symbols.close_rounded, size: 20), color: p.textoSecundario, onPressed: _limpiar),
                     if (widget.accion != null) widget.accion!,
                   ],
                 )

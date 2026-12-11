@@ -242,7 +242,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
               ),
               for (final x in widget.lugares)
                 ListTile(
-                  leading: Icon(x == lugar ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded),
+                  leading: Icon(x == lugar ? Symbols.radio_button_checked_rounded : Symbols.radio_button_unchecked_rounded),
                   title: Text(x),
                   onTap: () => Navigator.of(c).pop(x),
                 ),
@@ -407,7 +407,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
       padding: const EdgeInsets.all(16),
       children: [
         OpcionAsistente(
-          icono: Icons.edit_note_rounded,
+          icono: Symbols.edit_note_rounded,
           titulo: 'Personalizado',
           texto: 'Crea tus clases y los temas que quieras. Aparecerán en los eventos del calendario y podrás guardarlos como cursos pre-armados para usarlos cuando quieras.',
           activa: _dePlantilla == null && _nombre.text.isEmpty,
@@ -426,7 +426,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
     padding: const EdgeInsets.all(16),
     children: [
       OpcionAsistente(
-        icono: Icons.school_outlined,
+        icono: Symbols.school_rounded,
         titulo: 'Clases',
         texto: 'Ideal para personas nuevas con habilidades básicas a pulir. Podrás agregar clínicas en medio del curso y sumar una evaluación al final.',
         activa: _tipo == 'curso' && !_abierto,
@@ -439,7 +439,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
         },
       ),
       OpcionAsistente(
-        icono: Icons.all_inclusive_rounded,
+        icono: Symbols.all_inclusive_rounded,
         titulo: 'Clases que se repiten',
         texto: 'Crea un curso con clases fijas que se repiten al llegar a la última clase. Útil para pulir habilidades avanzadas. Podrás evaluar cuando quieras y armar o editar tu currícula en el proceso.',
         activa: _tipo == 'curso' && _abierto,
@@ -452,7 +452,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
         },
       ),
       OpcionAsistente(
-        icono: Icons.star_outline_rounded,
+        icono: Symbols.star_outline_rounded,
         titulo: 'Clínica o curso avanzado de un solo día',
         texto: 'Crea una sesión intensiva.',
         activa: _tipo == 'clinica',
@@ -548,10 +548,10 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
   /// Al tocar una opción, su card se abre con lo que hay que elegir (Victor, 2026-11-18).
   Widget _pasoPara(BuildContext context) {
     const opciones = [
-      ('todos', Icons.groups_rounded, 'Toda la liga', 'Disponible para toda la liga.'),
-      ('equipos', Icons.group_outlined, 'Ciertos equipos', 'Disponible para los equipos que decidas.'),
-      ('nivel', Icons.stacked_bar_chart_rounded, 'Por nivel', 'Según sus habilidades en Progreso.'),
-      ('personas', Icons.person_outline_rounded, 'Para pocas personas', 'Un curso individual o para unas pocas personas, sin importar su equipo.'),
+      ('todos', Symbols.groups_rounded, 'Toda la liga', 'Disponible para toda la liga.'),
+      ('equipos', Symbols.group_rounded, 'Ciertos equipos', 'Disponible para los equipos que decidas.'),
+      ('nivel', Symbols.stacked_bar_chart_rounded, 'Por nivel', 'Según sus habilidades en Progreso.'),
+      ('personas', Symbols.person_outline_rounded, 'Para pocas personas', 'Un curso individual o para unas pocas personas, sin importar su equipo.'),
     ];
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -659,7 +659,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
         title: Text(x.$2),
         trailing: AnimatedSwitcher(
           duration: Movimiento.corto,
-          child: Icon(si ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, key: ValueKey(si), color: si ? p.marcaTexto : p.textoSecundario),
+          child: Icon(si ? Symbols.check_circle_rounded : Symbols.radio_button_unchecked_rounded, key: ValueKey(si), color: si ? p.marcaTexto : p.textoSecundario),
         ),
         onTap: () => setState(() => si ? _paraValores.remove(x.$1) : _paraValores.add(x.$1)),
       );
@@ -775,7 +775,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
           children: [
             for (final t in _temasCurso) InputChip(label: Text(t), onDeleted: () => setState(() => _temasCurso.remove(t))),
             ActionChip(
-              avatar: const Icon(Icons.add_rounded, size: 18),
+              avatar: const Icon(Symbols.add_rounded, size: 18),
               label: const Text('Tema'),
               onPressed: () async {
                 final t = await _elegirTema(ya: {for (final x in _temasCurso) x.toLowerCase()});
@@ -812,7 +812,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
                   style: TextStyle(fontSize: 13, color: p.sobreSuave),
                 ),
                 const SizedBox(height: 10),
-                FilledButton.icon(onPressed: _fechasPlantilla, icon: const Icon(Icons.event_rounded), label: const Text('Elegir el primer día')),
+                FilledButton.icon(onPressed: _fechasPlantilla, icon: const Icon(Symbols.event_rounded), label: const Text('Elegir el primer día')),
               ],
             ),
           ),
@@ -823,11 +823,11 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(onPressed: _subirExcel, icon: const Icon(Icons.upload_file_rounded), label: const Text('Subir Excel')),
+                child: OutlinedButton.icon(onPressed: _subirExcel, icon: const Icon(Symbols.upload_file_rounded), label: const Text('Subir Excel')),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: TextButton.icon(onPressed: compartirPlantilla, icon: const Icon(Icons.download_rounded), label: const Text('Plantilla')),
+                child: TextButton.icon(onPressed: compartirPlantilla, icon: const Icon(Symbols.download_rounded), label: const Text('Plantilla')),
               ),
             ],
           ),
@@ -844,7 +844,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
                 children: [
                   Row(
                     children: [
-                      Icon(_clases[i]['tipo'] == 'clinica' || _clinica ? Icons.star_outline_rounded : Icons.event_outlined, color: p.marcaTexto),
+                      Icon(_clases[i]['tipo'] == 'clinica' || _clinica ? Symbols.star_outline_rounded : Symbols.event_rounded, color: p.marcaTexto),
                       const SizedBox(width: 10),
                       Expanded(
                         child: InkWell(
@@ -868,7 +868,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
                           ),
                         ),
                       ),
-                      IconButton(tooltip: 'Quitar', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _clases.removeAt(i))),
+                      IconButton(tooltip: 'Quitar', icon: const Icon(Symbols.close_rounded), onPressed: () => setState(() => _clases.removeAt(i))),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -889,7 +889,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
                             };
                           }),
                         ),
-                      ActionChip(avatar: const Icon(Icons.add_rounded, size: 18), label: const Text('Tema'), onPressed: () => _agregarTema(i)),
+                      ActionChip(avatar: const Icon(Symbols.add_rounded, size: 18), label: const Text('Tema'), onPressed: () => _agregarTema(i)),
                     ],
                   ),
                 ],
@@ -902,11 +902,11 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
             children: [
               TextButton.icon(
                 onPressed: () => _clase(null, _clinica ? 'clinica' : 'clase'),
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(Symbols.add_rounded),
                 label: Text(_clinica ? 'Elegir día y hora' : (_clases.isEmpty ? 'Agregar la primera clase' : 'Agregar clase')),
               ),
               if (!_clinica && _clases.isNotEmpty)
-                TextButton.icon(onPressed: () => _clase(null, 'clinica'), icon: const Icon(Icons.star_outline_rounded), label: const Text('Agregar clínica')),
+                TextButton.icon(onPressed: () => _clase(null, 'clinica'), icon: const Icon(Symbols.star_outline_rounded), label: const Text('Agregar clínica')),
             ],
           ),
       ],
@@ -933,7 +933,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
               borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
               clipBehavior: Clip.antiAlias,
               child: ListTile(
-                leading: Icon(Icons.emoji_events_outlined, color: p.marcaTexto),
+                leading: Icon(Symbols.emoji_events_rounded, color: p.marcaTexto),
                 title: Text(
                   _evalFecha == null
                       ? 'Día de la evaluación (opcional)'
@@ -941,8 +941,8 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
                 ),
                 subtitle: Text(_evalFecha == null ? 'Sin día, se evalúa en la última clase' : '${_evalFecha!['lugar'] ?? ''}'),
                 trailing: _evalFecha == null
-                    ? const Icon(Icons.add_rounded)
-                    : IconButton(tooltip: 'Quitar', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _evalFecha = null)),
+                    ? const Icon(Symbols.add_rounded)
+                    : IconButton(tooltip: 'Quitar', icon: const Icon(Symbols.close_rounded), onPressed: () => setState(() => _evalFecha = null)),
                 onTap: () async {
                   final ultima = _clases.isEmpty ? null : Curso.fecha(_clases.last);
                   final f = await _elegirFecha(
@@ -978,19 +978,19 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
                     onPressed: (_evalTemas[i]['minimo'] as int) <= 1
                         ? null
                         : () => setState(() => _evalTemas[i]['minimo'] = (_evalTemas[i]['minimo'] as int) - 1),
-                    icon: const Icon(Icons.remove_rounded),
+                    icon: const Icon(Symbols.remove_rounded),
                   ),
                   IconButton(
                     tooltip: 'Subir mínimo',
                     onPressed: (_evalTemas[i]['minimo'] as int) >= 10
                         ? null
                         : () => setState(() => _evalTemas[i]['minimo'] = (_evalTemas[i]['minimo'] as int) + 1),
-                    icon: const Icon(Icons.add_rounded),
+                    icon: const Icon(Symbols.add_rounded),
                   ),
                   IconButton(
                     tooltip: 'Quitar de la evaluación',
                     onPressed: () => setState(() => _quitados.add('${_evalTemas.removeAt(i)['nombre']}'.toLowerCase())),
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const Icon(Symbols.close_rounded),
                   ),
                 ],
               ),
@@ -1008,7 +1008,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
                   });
                 }
               },
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(Symbols.add_rounded),
               label: const Text('Agregar tema'),
             ),
           ),
@@ -1021,14 +1021,14 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
     padding: const EdgeInsets.all(16),
     children: [
       OpcionAsistente(
-        icono: Icons.do_not_disturb_on_outlined,
+        icono: Symbols.do_not_disturb_on_rounded,
         titulo: 'No cambia de equipo',
         texto: 'Las habilidades quedan en su ficha deportiva. Su estado en el equipo no cambia ni cambiará de equipo.',
         activa: !_cambiaEquipo,
         alTocar: () => setState(() => _cambiaEquipo = false),
       ),
       OpcionAsistente(
-        icono: Icons.arrow_upward_rounded,
+        icono: Symbols.arrow_upward_rounded,
         titulo: 'Pasa a un equipo',
         texto: 'Quien aprueba entra a ese equipo.',
         activa: _cambiaEquipo,
@@ -1101,7 +1101,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
         b,
         style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: p.texto),
       ),
-      trailing: const Icon(Icons.edit_outlined, size: 18),
+      trailing: const Icon(Symbols.edit_rounded, size: 18),
       onTap: () => setState(() {
         _adelante = false;
         _paso = ir;
@@ -1265,7 +1265,7 @@ class _OpcionExpandible extends StatelessWidget {
                           ],
                         ),
                       ),
-                      Icon(activa ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: activa ? p.marcaTexto : p.textoSecundario),
+                      Icon(activa ? Symbols.check_circle_rounded : Symbols.radio_button_unchecked_rounded, color: activa ? p.marcaTexto : p.textoSecundario),
                     ],
                   ),
                 ),
@@ -1373,7 +1373,7 @@ class _HojaTemasState extends State<_HojaTemas> {
                 ),
               if (q.isNotEmpty && !existe)
                 ListTile(
-                  leading: Icon(Icons.add_circle_outline_rounded, color: p.marcaTexto),
+                  leading: Icon(Symbols.add_circle_outline_rounded, color: p.marcaTexto),
                   title: Text('Crear "$q"'),
                   subtitle: Text(palabras > 5 ? 'Mejor más corto: 2 a 4 palabras.' : 'Queda en la lista de habilidades de la liga.'),
                   onTap: palabras > 5 ? null : () => Navigator.of(context).pop(q),
@@ -1468,7 +1468,7 @@ class _TarjetaPreArmadoState extends State<_TarjetaPreArmado> {
                 child: Row(
                   children: [
                     IconoRecuadro(
-                      icono: sistema ? Icons.verified_outlined : (anterior ? Icons.history_rounded : Icons.bookmark_outline_rounded),
+                      icono: sistema ? Symbols.verified_rounded : (anterior ? Symbols.history_rounded : Symbols.bookmark_rounded),
                       seccion: 'entrenamientos',
                       tamano: 40,
                     ),
@@ -1489,7 +1489,7 @@ class _TarjetaPreArmadoState extends State<_TarjetaPreArmado> {
                     AnimatedRotation(
                       turns: _abierta ? 0.5 : 0,
                       duration: Movimiento.medio,
-                      child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
+                      child: Icon(Symbols.expand_more_rounded, color: p.textoSecundario),
                     ),
                   ],
                 ),
@@ -1531,7 +1531,7 @@ class _TarjetaPreArmadoState extends State<_TarjetaPreArmado> {
                             ),
                           ],
                           const SizedBox(height: 14),
-                          FilledButton.icon(onPressed: widget.alUsar, icon: const Icon(Icons.check_rounded), label: const Text('Usar este curso')),
+                          FilledButton.icon(onPressed: widget.alUsar, icon: const Icon(Symbols.check_rounded), label: const Text('Usar este curso')),
                           const SizedBox(height: 4),
                           Text(
                             'Después eliges las fechas y puedes cambiar lo que quieras.',

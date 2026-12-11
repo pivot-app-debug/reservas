@@ -4,6 +4,7 @@ import '../core/asistente.dart';
 import '../core/campo_busqueda.dart';
 import '../core/esqueleto.dart';
 import '../core/tema.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Paso "¿Dónde será?" de los asistentes (Victor, 2026-11-20): el mismo en
 /// Nuevo evento y en Social o fiesta. Buscador, los lugares de la liga (uno
@@ -93,7 +94,7 @@ class _ListaLugaresState extends State<ListaLugares> {
           const SizedBox(height: 12),
         ],
         OpcionAsistente(
-          icono: Icons.add_location_alt_outlined,
+          icono: Symbols.add_location_alt_rounded,
           titulo: 'Agregar un lugar',
           texto: 'Un lugar que todavía no está en la lista. La ubicación en el mapa es opcional.',
           activa: false,
@@ -108,7 +109,7 @@ class _ListaLugaresState extends State<ListaLugares> {
         // repetirlo arriba como «Editar …» (Victor, 2026-12-05).
         for (final v in [...lista.where(esElegido), ...lista.where((v) => !esElegido(v))]) ...[
           OpcionAsistente(
-            icono: ListaLugares.tieneMapa(v) ? Icons.place_outlined : Icons.location_off_outlined,
+            icono: ListaLugares.tieneMapa(v) ? Symbols.place_rounded : Symbols.location_off_rounded,
             titulo: '${v['lugar']}',
             texto: ListaLugares.tieneMapa(v) ? 'Con ubicación en el mapa' : 'Sin ubicación todavía',
             activa: esElegido(v),

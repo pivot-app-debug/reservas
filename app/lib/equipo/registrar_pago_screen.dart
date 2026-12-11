@@ -10,6 +10,7 @@ import 'equipo_modelos.dart';
 import 'inventario_screen.dart' show tieneEquipoPropio;
 import '../core/movimiento.dart';
 import '../core/vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Registrar un pago a mano (Victor, 2026-11-21). Subsección (antes era un
 /// panel que tardaba en abrir): se abre al instante y carga precios y clases
@@ -141,7 +142,7 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Etiqueta(
-                  icono: saldo > 0 ? Icons.savings_outlined : Icons.account_balance_wallet_outlined,
+                  icono: saldo > 0 ? Symbols.savings_rounded : Symbols.account_balance_wallet_rounded,
                   texto: saldo > 0 ? 'Tiene ${Moneda.s}${saldo.toStringAsFixed(2)} a favor' : 'Debe ${Moneda.s}${(-saldo).toStringAsFixed(2)}',
                 ),
               ),

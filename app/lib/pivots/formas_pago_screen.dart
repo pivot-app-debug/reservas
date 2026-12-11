@@ -11,6 +11,7 @@ import 'categorias_screen.dart' show elegirYSubirLogo;
 import '../core/vidrio.dart';
 import '../equipo/equipo_modelos.dart' show Integrante;
 import '../equipo/equipo_repo.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Logo de un medio de pago (o su ícono sobre su color de énfasis).
 class LogoMedio extends StatelessWidget {
@@ -99,11 +100,11 @@ class _FormasPagoScreenState extends State<FormasPagoScreen> {
                         ListTile(
                           title: Text(x.nombreMostrar),
                           subtitle: Text('+${_numero(x)}'),
-                          trailing: _numero(x) == _whatsapp.text.trim() ? const Icon(Icons.check_rounded) : null,
+                          trailing: _numero(x) == _whatsapp.text.trim() ? const Icon(Symbols.check_rounded) : null,
                           onTap: () => Navigator.pop(d, _numero(x)),
                         ),
                       ListTile(
-                        leading: const Icon(Icons.dialpad_rounded),
+                        leading: const Icon(Symbols.dialpad_rounded),
                         title: const Text('Escribir un número'),
                         subtitle: const Text('Para alguien sin WhatsApp en su perfil'),
                         onTap: () => set(() => aMano = true),
@@ -245,7 +246,7 @@ class _FormasPagoScreenState extends State<FormasPagoScreen> {
                                 index: i,
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                                  child: Icon(Icons.drag_indicator_rounded, color: p.textoSecundario),
+                                  child: Icon(Symbols.drag_indicator_rounded, color: p.textoSecundario),
                                 ),
                               ),
                             ],
@@ -263,17 +264,17 @@ class _FormasPagoScreenState extends State<FormasPagoScreen> {
               borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
               clipBehavior: Clip.antiAlias,
               child: ListTile(
-                leading: Icon(Icons.chat_outlined, color: p.marcaTexto),
+                leading: Icon(Symbols.chat_rounded, color: p.marcaTexto),
                 title: const Text('Comprobantes por WhatsApp'),
                 subtitle: Text(_whatsapp.text.trim().isEmpty ? 'Nadie todavía' : _nombreWhatsapp()),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(Symbols.chevron_right_rounded),
                 onTap: _ocupado ? null : _elegirWhatsapp,
               ),
             ),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(tooltip: 'Agregar medio de pago', onPressed: _ocupado ? null : _editar, child: const Icon(Icons.add_rounded)),
+      floatingActionButton: FloatingActionButton(tooltip: 'Agregar medio de pago', onPressed: _ocupado ? null : _editar, child: const Icon(Symbols.add_rounded)),
     );
   }
 }
@@ -409,7 +410,7 @@ class _MedioScreenState extends State<_MedioScreen> {
         scrolledUnderElevation: 0,
         flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: Text(widget.medio == null ? 'Nuevo medio de pago' : 'Editar medio', style: const TextStyle(fontWeight: FontWeight.w700)),
-        actions: [if (widget.medio != null) IconButton(tooltip: 'Quitar', onPressed: _borrar, icon: const Icon(Icons.delete_outline_rounded))],
+        actions: [if (widget.medio != null) IconButton(tooltip: 'Quitar', onPressed: _borrar, icon: const Icon(Symbols.delete_outline_rounded))],
       ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 100 + MediaQuery.paddingOf(context).bottom),
@@ -436,7 +437,7 @@ class _MedioScreenState extends State<_MedioScreen> {
                             shape: BoxShape.circle,
                             border: Border.all(color: p.fondo, width: 2),
                           ),
-                          child: Icon(Icons.photo_camera_outlined, size: 16, color: p.sobreMarca),
+                          child: Icon(Symbols.photo_camera_rounded, size: 16, color: p.sobreMarca),
                         ),
                       ),
                     ],
@@ -485,7 +486,7 @@ class _MedioScreenState extends State<_MedioScreen> {
                       shape: BoxShape.circle,
                       border: Border.all(color: _m['color'] == e.key ? p.texto : Colors.transparent, width: 3),
                     ),
-                    child: _m['color'] == e.key ? const Icon(Icons.check_rounded, color: PivotPaleta.sobreSeccion, size: 20) : null,
+                    child: _m['color'] == e.key ? const Icon(Symbols.check_rounded, color: PivotPaleta.sobreSeccion, size: 20) : null,
                   ),
                 ),
             ],
@@ -522,12 +523,12 @@ class _MedioScreenState extends State<_MedioScreen> {
                             Row(
                               children: [
                                 Expanded(child: _tipoDato(e)),
-                                IconButton(tooltip: 'Quitar', onPressed: () => setState(() => _datos.removeAt(i)), icon: const Icon(Icons.close_rounded)),
+                                IconButton(tooltip: 'Quitar', onPressed: () => setState(() => _datos.removeAt(i)), icon: const Icon(Symbols.close_rounded)),
                                 ReorderableDragStartListener(
                                   index: i,
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(horizontal: 6),
-                                    child: Icon(Icons.drag_indicator_rounded, color: p.textoSecundario),
+                                    child: Icon(Symbols.drag_indicator_rounded, color: p.textoSecundario),
                                   ),
                                 ),
                               ],
@@ -559,7 +560,7 @@ class _MedioScreenState extends State<_MedioScreen> {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: () => setState(() => _datos.add((TextEditingController(text: _tiposDato.first), TextEditingController()))),
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(Symbols.add_rounded),
                 label: const Text('Agregar dato'),
               ),
             ),
@@ -598,7 +599,7 @@ class _MedioScreenState extends State<_MedioScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.of(context).pop(_resultado),
-        icon: const Icon(Icons.check_rounded),
+        icon: const Icon(Symbols.check_rounded),
         label: const Text('Guardar'),
       ),
     );

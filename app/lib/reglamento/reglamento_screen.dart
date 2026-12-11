@@ -14,6 +14,7 @@ import '../sesion/sesion.dart';
 import 'reglamento_datos.dart';
 import 'reglamento_progreso.dart';
 import 'reglamento_texto.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Reglamento de roller derby en Progreso (Victor, 2026-11-28): buscador,
 /// accesos rápidos, las partes del documento, glosario, faltas con su señal,
@@ -43,13 +44,13 @@ void abrirParte(BuildContext context, Sesion s, ParteReglamento p) {
 }
 
 const _iconos = <String, IconData>{
-  'reglas': Icons.menu_book_rounded,
-  'casos': Icons.lightbulb_rounded,
-  'senales': Icons.front_hand_rounded,
-  'procedimientos': Icons.rule_rounded,
-  'riesgos': Icons.health_and_safety_rounded,
-  'nso': Icons.school_rounded,
-  'glosario': Icons.sort_by_alpha_rounded,
+  'reglas': Symbols.menu_book_rounded,
+  'casos': Symbols.lightbulb_rounded,
+  'senales': Symbols.front_hand_rounded,
+  'procedimientos': Symbols.rule_rounded,
+  'riesgos': Symbols.health_and_safety_rounded,
+  'nso': Symbols.school_rounded,
+  'glosario': Symbols.sort_by_alpha_rounded,
 };
 
 const _orden = ['reglas', 'casos', 'senales', 'glosario', 'procedimientos', 'nso', 'riesgos'];
@@ -140,7 +141,7 @@ class TarjetaReglamento extends StatelessWidget {
                     width: 52,
                     height: 52,
                     decoration: BoxDecoration(color: PivotPaleta.sobreNoche.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(16)),
-                    child: const Icon(Icons.menu_book_rounded, color: PivotPaleta.estrella, size: 28),
+                    child: const Icon(Symbols.menu_book_rounded, color: PivotPaleta.estrella, size: 28),
                   ),
                   const SizedBox(width: 14),
                   const Expanded(
@@ -159,7 +160,7 @@ class TarjetaReglamento extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right_rounded, color: PivotPaleta.sobreNoche),
+                  const Icon(Symbols.chevron_right_rounded, color: PivotPaleta.sobreNoche),
                 ],
               ),
             ),
@@ -267,13 +268,13 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
     final s = widget.sesion;
     final rapidos = <(String, IconData, VoidCallback)>[
       if (r.secciones.containsKey('reglas:resumen'))
-        ('Lo esencial', Icons.bolt_rounded, () => SubAjustes.abrir(context, SeccionReglamentoScreen(sesion: s, id: 'reglas:resumen'))),
-      ('Faltas y señales', Icons.front_hand_rounded, () => SubAjustes.abrir(context, FaltasScreen(sesion: s))),
+        ('Lo esencial', Symbols.bolt_rounded, () => SubAjustes.abrir(context, SeccionReglamentoScreen(sesion: s, id: 'reglas:resumen'))),
+      ('Faltas y señales', Symbols.front_hand_rounded, () => SubAjustes.abrir(context, FaltasScreen(sesion: s))),
       for (final (num, nombre, icono) in const [
-        ('2.2.2', 'Jammer líder', Icons.star_rounded),
-        ('2.3', 'El pack', Icons.groups_rounded),
-        ('3', 'Puntuación', Icons.scoreboard_rounded),
-        ('1.1', 'Tiempos', Icons.timer_rounded),
+        ('2.2.2', 'Jammer líder', Symbols.star_rounded),
+        ('2.3', 'El pack', Symbols.groups_rounded),
+        ('3', 'Puntuación', Symbols.scoreboard_rounded),
+        ('1.1', 'Tiempos', Symbols.timer_rounded),
       ])
         if (r.secciones.containsKey('reglas:$num')) (nombre, icono, () => SubAjustes.abrir(context, SeccionReglamentoScreen(sesion: s, id: 'reglas:$num'))),
     ];
@@ -306,10 +307,10 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
             return Card(
               margin: const EdgeInsets.only(bottom: 12),
               child: ListTile(
-                leading: Icon(Icons.bookmark_rounded, color: p.marcaTexto),
+                leading: Icon(Symbols.bookmark_rounded, color: p.marcaTexto),
                 title: const Text('Seguir leyendo', style: TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(sec.completo, maxLines: 1, overflow: TextOverflow.ellipsis),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(Symbols.chevron_right_rounded),
                 onTap: () => SubAjustes.abrir(context, SeccionReglamentoScreen(sesion: s, id: sec.id)),
               ),
             );
@@ -382,7 +383,7 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
                     children: [
                       for (final sec in lista)
                         ListTile(
-                          leading: Icon(Icons.bookmark_rounded, color: p.marcaTexto),
+                          leading: Icon(Symbols.bookmark_rounded, color: p.marcaTexto),
                           title: Text(sec.completo),
                           subtitle: Text(_nombreParte(r.parte(sec.parte)!)),
                           onTap: () => SubAjustes.abrir(context, SeccionReglamentoScreen(sesion: s, id: sec.id)),
@@ -422,7 +423,7 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              Icon(Icons.new_releases_rounded, color: p.marcaTexto, size: 30),
+              Icon(Symbols.new_releases_rounded, color: p.marcaTexto, size: 30),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -444,7 +445,7 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: p.sobreSuave),
+              Icon(Symbols.chevron_right_rounded, color: p.sobreSuave),
             ],
           ),
         ),
@@ -514,7 +515,7 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                const Icon(Icons.quiz_rounded, color: blanco, size: 30),
+                const Icon(Symbols.quiz_rounded, color: blanco, size: 30),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -531,7 +532,7 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded, color: blanco),
+                const Icon(Symbols.chevron_right_rounded, color: blanco),
               ],
             ),
           ),
@@ -554,7 +555,7 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
         contentPadding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
         leading: CircleAvatar(
           backgroundColor: p.suave,
-          child: Icon(_iconos[parte.id] ?? Icons.article_rounded, color: p.marcaTexto),
+          child: Icon(_iconos[parte.id] ?? Symbols.article_rounded, color: p.marcaTexto),
         ),
         title: Text(_nombreParte(parte), style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(detalle),
@@ -570,7 +571,7 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
                   style: TextStyle(fontSize: 11.5, color: p.sobreSuave, fontWeight: FontWeight.w600),
                 ),
               ),
-            const Icon(Icons.chevron_right_rounded),
+            const Icon(Symbols.chevron_right_rounded),
           ],
         ),
         onTap: () => abrirParte(context, widget.sesion, parte),
@@ -649,7 +650,7 @@ class _TarjetaAvance extends StatelessWidget {
                     'Ver el detalle',
                     style: TextStyle(fontWeight: FontWeight.w700, color: p.marcaTexto),
                   ),
-                  Icon(Icons.chevron_right_rounded, color: p.marcaTexto),
+                  Icon(Symbols.chevron_right_rounded, color: p.marcaTexto),
                 ],
               ),
             ],
@@ -727,7 +728,7 @@ class _Recordatorio extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(Icons.notifications_active_rounded, color: p.marcaTexto, size: 22),
+                  Icon(Symbols.notifications_active_rounded, color: p.marcaTexto, size: 22),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -745,9 +746,9 @@ class _Recordatorio extends StatelessWidget {
                   onPressed: accion,
                   iconAlignment: IconAlignment.end,
                   icon: Icon(switch (paso.tipo) {
-                    PasoSiguienteTipo.leer => Icons.menu_book_rounded,
-                    PasoSiguienteTipo.prueba => Icons.quiz_rounded,
-                    PasoSiguienteTipo.repasar => Icons.refresh_rounded,
+                    PasoSiguienteTipo.leer => Symbols.menu_book_rounded,
+                    PasoSiguienteTipo.prueba => Symbols.quiz_rounded,
+                    PasoSiguienteTipo.repasar => Symbols.refresh_rounded,
                   }),
                   label: Text(switch (paso.tipo) {
                     PasoSiguienteTipo.leer => 'Leer',
@@ -825,7 +826,7 @@ class _Logros extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
         child: Row(
           children: [
-            Icon(Icons.emoji_events_rounded, color: p.marcaTexto, size: 30),
+            Icon(Symbols.emoji_events_rounded, color: p.marcaTexto, size: 30),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -999,7 +1000,7 @@ class ResultadosReglamento extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 8),
             child: switch (x) {
               Termino g => ListTile(
-                leading: Icon(Icons.sort_by_alpha_rounded, color: p.marcaTexto),
+                leading: Icon(Symbols.sort_by_alpha_rounded, color: p.marcaTexto),
                 title: Text(g.t, style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(g.en.isEmpty ? 'Glosario' : 'Glosario · ${g.en}'),
                 onTap: () => verTermino(context, g, (e) => abrirEnlaceReglamento(context, sesion, e)),
@@ -1011,13 +1012,13 @@ class ResultadosReglamento extends StatelessWidget {
                 onTap: () => SubAjustes.abrir(context, FaltasScreen(sesion: sesion, enfocar: f.codigo)),
               ),
               Caso c => ListTile(
-                leading: Icon(Icons.lightbulb_rounded, color: p.marcaTexto),
+                leading: Icon(Symbols.lightbulb_rounded, color: p.marcaTexto),
                 title: Text('Escenario ${c.id}', style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(_sinMarcas(c.texto), maxLines: 2, overflow: TextOverflow.ellipsis),
                 onTap: () => SubAjustes.abrir(context, CasosScreen(sesion: sesion, titulo: 'Escenario ${c.id}', casos: [c], abiertos: true)),
               ),
               Regla s => ListTile(
-                leading: Icon(_iconos[s.parte] ?? Icons.article_rounded, color: p.marcaTexto),
+                leading: Icon(_iconos[s.parte] ?? Symbols.article_rounded, color: p.marcaTexto),
                 title: Text(s.completo, style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(_extracto(s.md, consulta).ifEmpty(_nombreParte(r.parte(s.parte)!)), maxLines: 2, overflow: TextOverflow.ellipsis),
                 onTap: () => SubAjustes.abrir(context, SeccionReglamentoScreen(sesion: sesion, id: s.id)),
@@ -1102,10 +1103,10 @@ class ParteReglamentoScreen extends StatelessWidget {
                 Card(
                   margin: const EdgeInsets.only(bottom: 12),
                   child: ListTile(
-                    leading: Icon(Icons.front_hand_rounded, color: p.marcaTexto),
+                    leading: Icon(Symbols.front_hand_rounded, color: p.marcaTexto),
                     title: const Text('Faltas: código y señal', style: TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text('${r.faltas.length} faltas, cada una con su regla'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: const Icon(Symbols.chevron_right_rounded),
                     onTap: () => SubAjustes.abrir(context, FaltasScreen(sesion: sesion)),
                   ),
                 ),
@@ -1137,7 +1138,7 @@ class ParteReglamentoScreen extends StatelessWidget {
                         if (s.parte == 'reglas' && ReglamentoRepo.reglasNuevas.contains(s.num)) const PastillaNuevo(),
                       ],
                     ),
-                    trailing: Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+                    trailing: Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
                     onTap: () => SubAjustes.abrir(context, SeccionReglamentoScreen(sesion: sesion, id: s.id)),
                   ),
             ],
@@ -1216,7 +1217,7 @@ class _SeccionReglamentoScreenState extends State<SeccionReglamentoScreen> {
                   tooltip: favs.contains(_id) ? 'Quitar de guardadas' : 'Guardar',
                   icon: AnimatedSwitcher(
                     duration: Movimiento.corto,
-                    child: Icon(favs.contains(_id) ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, key: ValueKey(favs.contains(_id))),
+                    child: Icon(favs.contains(_id) ? Symbols.bookmark_rounded : Symbols.bookmark_border_rounded, key: ValueKey(favs.contains(_id))),
                   ),
                   onPressed: () => ReglamentoRepo.alternarFavorito(_id),
                 ),
@@ -1261,7 +1262,7 @@ class _SeccionReglamentoScreenState extends State<SeccionReglamentoScreen> {
                         leading: _CodigoFalta(f.codigo),
                         title: Text(_capital(f.nombre), style: const TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: Text(f.en),
-                        trailing: const Icon(Icons.chevron_right_rounded),
+                        trailing: const Icon(Symbols.chevron_right_rounded),
                         onTap: () => SubAjustes.abrir(context, FaltasScreen(sesion: s, enfocar: f.codigo)),
                       ),
                     ),
@@ -1274,7 +1275,7 @@ class _SeccionReglamentoScreenState extends State<SeccionReglamentoScreen> {
                         for (final h in hijas)
                           ListTile(
                             title: Text(h.completo, style: const TextStyle(fontWeight: FontWeight.w600)),
-                            trailing: Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+                            trailing: Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
                             onTap: () => _ir(h.id),
                           ),
                       ],
@@ -1286,7 +1287,7 @@ class _SeccionReglamentoScreenState extends State<SeccionReglamentoScreen> {
                   Card(
                     color: p.suave,
                     child: ListTile(
-                      leading: Icon(Icons.lightbulb_rounded, color: p.sobreSuave),
+                      leading: Icon(Symbols.lightbulb_rounded, color: p.sobreSuave),
                       title: Text(
                         casos.length == 1 ? 'Ver 1 ejemplo del libro de casos' : 'Ver ${casos.length} ejemplos del libro de casos',
                         style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave),
@@ -1294,7 +1295,7 @@ class _SeccionReglamentoScreenState extends State<SeccionReglamentoScreen> {
                       trailing: AnimatedRotation(
                         turns: _casos ? 0.5 : 0,
                         duration: Movimiento.medio,
-                        child: Icon(Icons.expand_more_rounded, color: p.sobreSuave),
+                        child: Icon(Symbols.expand_more_rounded, color: p.sobreSuave),
                       ),
                       onTap: () => setState(() => _casos = !_casos),
                     ),
@@ -1320,7 +1321,7 @@ class _SeccionReglamentoScreenState extends State<SeccionReglamentoScreen> {
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: () => _ir(anterior.id),
-                          icon: const Icon(Icons.chevron_left_rounded),
+                          icon: const Icon(Symbols.chevron_left_rounded),
                           label: Text(anterior.num.isEmpty ? 'Anterior' : anterior.num, overflow: TextOverflow.ellipsis),
                         ),
                       ),
@@ -1330,7 +1331,7 @@ class _SeccionReglamentoScreenState extends State<SeccionReglamentoScreen> {
                         child: FilledButton.icon(
                           onPressed: () => _ir(siguiente.id),
                           iconAlignment: IconAlignment.end,
-                          icon: const Icon(Icons.chevron_right_rounded),
+                          icon: const Icon(Symbols.chevron_right_rounded),
                           label: Text(siguiente.num.isEmpty ? 'Siguiente' : siguiente.num, overflow: TextOverflow.ellipsis),
                         ),
                       ),
@@ -1398,7 +1399,7 @@ class _CapituloLeidoState extends State<_CapituloLeido> {
                   AnimatedSwitcher(
                     duration: Movimiento.corto,
                     child: Icon(
-                      leido ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                      leido ? Symbols.check_circle_rounded : Symbols.radio_button_unchecked_rounded,
                       key: ValueKey(leido),
                       color: leido ? p.marcaTexto : p.textoSecundario,
                     ),
@@ -1486,7 +1487,7 @@ class _TarjetaCasoState extends State<TarjetaCaso> {
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(
                         onPressed: () => setState(() => _abierto = true),
-                        icon: const Icon(Icons.visibility_rounded),
+                        icon: const Icon(Symbols.visibility_rounded),
                         label: const Text('Ver resultado'),
                       ),
                     )
@@ -1501,7 +1502,7 @@ class _TarjetaCasoState extends State<TarjetaCaso> {
                             alignment: Alignment.centerLeft,
                             child: TextButton.icon(
                               onPressed: () => SubAjustes.abrir(context, SeccionReglamentoScreen(sesion: widget.sesion, id: regla.id)),
-                              icon: const Icon(Icons.menu_book_rounded),
+                              icon: const Icon(Symbols.menu_book_rounded),
                               label: Text('Ir a la regla ${regla.num}'),
                             ),
                           ),
@@ -1582,7 +1583,7 @@ class CasosIndiceScreen extends StatelessWidget {
                               '${r.casosPorSeccion[num]!.length}',
                               style: TextStyle(color: p.textoSecundario, fontWeight: FontWeight.w700),
                             ),
-                            Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+                            Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
                           ],
                         ),
                         onTap: () => SubAjustes.abrir(
@@ -1773,7 +1774,7 @@ class FaltasScreen extends StatelessWidget {
                         if (r.reglaPorNumero(f.seccion) case final regla?)
                           TextButton.icon(
                             onPressed: () => SubAjustes.abrir(context, SeccionReglamentoScreen(sesion: sesion, id: regla.id)),
-                            icon: const Icon(Icons.menu_book_rounded),
+                            icon: const Icon(Symbols.menu_book_rounded),
                             label: Text('Regla ${regla.num}', overflow: TextOverflow.ellipsis),
                           ),
                       ],
@@ -1999,7 +2000,7 @@ class _AprenderReglamentoScreenState extends State<AprenderReglamentoScreen> {
                 else if (!_visto)
                   FilledButton.icon(
                     onPressed: () => setState(() => _visto = true),
-                    icon: const Icon(Icons.visibility_rounded),
+                    icon: const Icon(Symbols.visibility_rounded),
                     label: const Text('¿Qué pasa? Ver la respuesta'),
                   ),
                 AnimatedSize(
@@ -2017,7 +2018,7 @@ class _AprenderReglamentoScreenState extends State<AprenderReglamentoScreen> {
                                 child: Row(
                                   children: [
                                     Icon(
-                                      _eleccion == tipo ? Icons.check_circle_rounded : Icons.cancel_rounded,
+                                      _eleccion == tipo ? Symbols.check_circle_rounded : Symbols.cancel_rounded,
                                       color: _eleccion == tipo ? p.marcaTexto : p.textoSecundario,
                                     ),
                                     const SizedBox(width: 8),
@@ -2030,7 +2031,7 @@ class _AprenderReglamentoScreenState extends State<AprenderReglamentoScreen> {
                             FilledButton.icon(
                               onPressed: () => _siguiente(r),
                               iconAlignment: IconAlignment.end,
-                              icon: const Icon(Icons.arrow_forward_rounded),
+                              icon: const Icon(Symbols.arrow_forward_rounded),
                               label: Text(_esRepaso && _total >= _meta ? 'Terminar el repaso' : 'Otro escenario'),
                             ),
                           ],
@@ -2060,7 +2061,7 @@ class _AprenderReglamentoScreenState extends State<AprenderReglamentoScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(Icons.emoji_events_rounded, color: p.marcaTexto, size: 44),
+                Icon(Symbols.emoji_events_rounded, color: p.marcaTexto, size: 44),
                 const SizedBox(height: 10),
                 Text(
                   'Repaso de ${rol.nombre} listo',
@@ -2077,7 +2078,7 @@ class _AprenderReglamentoScreenState extends State<AprenderReglamentoScreen> {
                 ),
                 const SizedBox(height: 16),
                 if (_total > 0) ...[
-                  FilledButton.icon(onPressed: () => _reiniciar(r), icon: const Icon(Icons.refresh_rounded), label: const Text('Otro repaso')),
+                  FilledButton.icon(onPressed: () => _reiniciar(r), icon: const Icon(Symbols.refresh_rounded), label: const Text('Otro repaso')),
                   const SizedBox(height: 8),
                 ],
                 OutlinedButton(onPressed: () => Navigator.of(context).maybePop(), child: const Text('Listo')),
@@ -2232,7 +2233,7 @@ class TarjetaCambio extends StatelessWidget {
             if (conBoton && regla != null)
               TextButton.icon(
                 onPressed: () => SubAjustes.abrir(context, SeccionReglamentoScreen(sesion: sesion, id: regla.id)),
-                icon: const Icon(Icons.menu_book_rounded),
+                icon: const Icon(Symbols.menu_book_rounded),
                 label: Text(traducido ? 'Ver la regla ${regla.num} en español' : 'Ver la regla ${regla.num}'),
               ),
           ],

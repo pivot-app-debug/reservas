@@ -11,6 +11,7 @@ import 'iconos_marca.dart';
 import 'pagos.dart';
 import 'periodos_sin_cobro.dart';
 import 'moneda.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Ajustes de la liga (`getConfigLiga`, Victor 2026-11-13): canal para
 /// escribir a las personas, cómo se resuelven los pedidos de Pivots, país,
@@ -195,7 +196,7 @@ class ConfigLiga extends ChangeNotifier {
   static IconData iconoDe(String c) => switch (c) {
     'telegram' => IconosMarca.telegram,
     'signal' => IconosMarca.signal,
-    'telefono' => Icons.call_outlined,
+    'telefono' => Symbols.call_rounded,
     _ => IconosMarca.whatsapp,
   };
   IconData get icono => iconoDe(canal);
@@ -236,13 +237,13 @@ class MedioPago {
   ];
 
   static const tipos = {
-    'billetera': ('Billetera virtual', Icons.account_balance_wallet_outlined),
-    'banco': ('Cuenta bancaria', Icons.account_balance_outlined),
-    'efectivo': ('Efectivo', Icons.payments_outlined),
-    'enlace': ('Enlace de pago', Icons.link_rounded),
-    'otro': ('Otro', Icons.more_horiz_rounded),
+    'billetera': ('Billetera virtual', Symbols.account_balance_wallet_rounded),
+    'banco': ('Cuenta bancaria', Symbols.account_balance_rounded),
+    'efectivo': ('Efectivo', Symbols.payments_rounded),
+    'enlace': ('Enlace de pago', Symbols.link_rounded),
+    'otro': ('Otro', Symbols.more_horiz_rounded),
   };
-  IconData get icono => tipos[tipo]?.$2 ?? Icons.payments_outlined;
+  IconData get icono => tipos[tipo]?.$2 ?? Symbols.payments_rounded;
   String get nombreTipo => tipos[tipo]?.$1 ?? 'Otro';
 
   /// Los del club antes de configurar nada.

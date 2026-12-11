@@ -10,6 +10,7 @@ import '../pivots/formas_pago_screen.dart';
 import '../pivots/vencimiento_screen.dart';
 import '../sesion/sesion.dart';
 import 'planes_screen.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Tesorería → Cobros (Victor, 2026-11-14): todo lo que se cobra en un solo
 /// lugar. Cada modalidad dice a quién aplica (hoy fijo, como en la web; se
@@ -135,7 +136,7 @@ class _CobrosScreenState extends State<CobrosScreen> {
                   id: 'formas',
                   resaltado: _resaltado,
                   child: FilaAjuste(
-                    icono: Icons.credit_card_rounded,
+                    icono: Symbols.credit_card_rounded,
                     seccion: 'cuota',
                     titulo: 'Formas de pago',
                     valor: c.mediosActivos.isEmpty ? 'Sin medios de pago' : c.mediosActivos.map((m) => m.nombre).join(' · '),
@@ -146,7 +147,7 @@ class _CobrosScreenState extends State<CobrosScreen> {
                   id: 'planes',
                   resaltado: _resaltado,
                   child: FilaAjuste(
-                    icono: Icons.inventory_outlined,
+                    icono: Symbols.inventory_rounded,
                     seccion: 'cuota',
                     titulo: 'Planes de pago',
                     valor: 'Paquetes de meses o clases con precio propio',
@@ -158,7 +159,7 @@ class _CobrosScreenState extends State<CobrosScreen> {
                   id: 'vencimiento',
                   resaltado: _resaltado,
                   child: FilaAjuste(
-                    icono: Icons.event_busy_outlined,
+                    icono: Symbols.event_busy_rounded,
                     seccion: 'cuota',
                     titulo: 'Fecha límite de pago',
                     valor: textoVencimiento(c),

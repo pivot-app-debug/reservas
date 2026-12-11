@@ -11,6 +11,7 @@ import '../core/vidrio.dart';
 import '../sesion/sesion.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// "Ligas en Pivot" (Victor, 2026-11-17): directorio para Pivots con la
 /// información básica de cada liga y lo que cada una decide mostrar
@@ -79,10 +80,10 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(switch (e.key) {
-                    'correo' => Icons.mail_outline_rounded,
-                    'telefono' => Icons.phone_outlined,
-                    'instagram' => Icons.camera_alt_outlined,
-                    _ => Icons.public_rounded,
+                    'correo' => Symbols.mail_outline_rounded,
+                    'telefono' => Symbols.phone_rounded,
+                    'instagram' => Symbols.camera_alt_rounded,
+                    _ => Symbols.public_rounded,
                   }),
                   title: Text('${e.value}'),
                   onTap: () {
@@ -99,7 +100,7 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
               for (final x in comunidad)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.groups_outlined),
+                  leading: const Icon(Symbols.groups_rounded),
                   title: Text('${x['nombre'] ?? x['red']}'),
                   onTap: () => launchUrl(Uri.parse('${x['url']}'), mode: LaunchMode.externalApplication),
                 ),
@@ -109,7 +110,7 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
                 const SizedBox(height: 10),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                  icon: const Icon(Icons.group_add_outlined),
+                  icon: const Icon(Symbols.group_add_rounded),
                   label: const Text('Pedir entrar'),
                   onPressed: () {
                     final msj = Uri.encodeComponent(
@@ -157,13 +158,13 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
                       borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                       clipBehavior: Clip.antiAlias,
                       child: ListTile(
-                        leading: Icon(Icons.storefront_outlined, color: p.sobreSuave),
+                        leading: Icon(Symbols.storefront_rounded, color: p.sobreSuave),
                         title: Text(
                           'Tu liga en el directorio',
                           style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave),
                         ),
                         subtitle: Text('Qué ven las otras ligas: contacto y comunidad', style: TextStyle(color: p.sobreSuave)),
-                        trailing: Icon(Icons.chevron_right_rounded, color: p.sobreSuave),
+                        trailing: Icon(Symbols.chevron_right_rounded, color: p.sobreSuave),
                         onTap: () async {
                           await Navigator.of(context).push(MaterialPageRoute(builder: (_) => MiLigaDirectorioScreen(sesion: widget.sesion)));
                           _cargar();
@@ -183,11 +184,11 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
                       leading: CircleAvatar(
                         backgroundColor: p.suave,
                         backgroundImage: '${x['logo'] ?? ''}'.isNotEmpty ? NetworkImage('${x['logo']}') : null,
-                        child: '${x['logo'] ?? ''}'.isNotEmpty ? null : Icon(Icons.shield_outlined, color: p.sobreSuave),
+                        child: '${x['logo'] ?? ''}'.isNotEmpty ? null : Icon(Symbols.shield_rounded, color: p.sobreSuave),
                       ),
                       title: Text('${x['nombre']}${x['mia'] == true ? ' (tu liga)' : ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Text(['Roller derby', x['ciudad'], x['pais']].where((v) => '${v ?? ''}'.isNotEmpty).join(' · ')),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                      trailing: const Icon(Symbols.chevron_right_rounded),
                       onTap: () => _ver(x),
                     ),
                 ],
@@ -542,7 +543,7 @@ class _PrimerosPasosState extends State<PrimerosPasos> {
                       contentPadding: EdgeInsets.zero,
                       dense: true,
                       leading: Icon(
-                        _hechos.contains(x.$1) ? Icons.check_circle_rounded : x.$2,
+                        _hechos.contains(x.$1) ? Symbols.check_circle_rounded : x.$2,
                         color: _hechos.contains(x.$1) ? p.marcaTexto : p.textoSecundario,
                       ),
                       title: Text(x.$3, style: TextStyle(fontSize: 15, decoration: _hechos.contains(x.$1) ? TextDecoration.lineThrough : null)),
@@ -596,7 +597,7 @@ class _FilasDirectorioState extends State<FilasDirectorio> {
   Widget build(BuildContext context) => GrupoAjustes(
     filas: [
       FilaAjuste(
-        icono: Icons.travel_explore_rounded,
+        icono: Symbols.travel_explore_rounded,
         seccion: 'liga',
         titulo: 'Ligas en Pivot',
         valor: 'Otras ligas, su contacto y lo que muestra la tuya',
@@ -604,7 +605,7 @@ class _FilasDirectorioState extends State<FilasDirectorio> {
       ),
       if (_duenx)
         FilaAjuste(
-          icono: Icons.insights_rounded,
+          icono: Symbols.insights_rounded,
           seccion: 'liga',
           titulo: 'Panel de Pivot',
           valor: 'Todas las ligas creadas',

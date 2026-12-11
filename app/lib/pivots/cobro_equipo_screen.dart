@@ -12,6 +12,7 @@ import '../equipo/equipo_modelos.dart';
 import '../equipo/equipo_repo.dart';
 import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Cómo paga cada equipo (Victor, 2026-11-15): por mes, por clase, elige,
 /// según su equipamiento o sin cobro, y precio propio opcional.
@@ -380,7 +381,7 @@ class _ReservasReglasScreenState extends State<ReservasReglasScreen> {
           Text('Para quien reserva y paga cada clase. Quien paga por mes no reserva.', style: TextStyle(fontSize: 15, height: 1.4, color: p.texto)),
           const SizedBox(height: 14),
           _SeccionRegla(
-            icono: Icons.groups_outlined,
+            icono: Symbols.groups_rounded,
             titulo: 'A qué equipos afecta',
             ejemplo: 'Se cambia en Cobros de cada equipo.',
             child: AnimatedSize(
@@ -399,14 +400,14 @@ class _ReservasReglasScreenState extends State<ReservasReglasScreen> {
                                 contentPadding: EdgeInsets.zero,
                                 dense: true,
                                 leading: Icon(
-                                  afecta ? Icons.check_circle_rounded : Icons.remove_circle_outline_rounded,
+                                  afecta ? Symbols.check_circle_rounded : Symbols.remove_circle_outline_rounded,
                                   color: afecta ? p.marcaTexto : p.textoSecundario,
                                 ),
                                 title: Text(e, style: const TextStyle(fontWeight: FontWeight.w600)),
                                 subtitle: Text(
                                   afecta ? 'Reserva por clase (${modosCobro[modo]?.$1.toLowerCase()})' : 'No reserva: ${modosCobro[modo]?.$1.toLowerCase()}',
                                 ),
-                                trailing: const Icon(Icons.chevron_right_rounded),
+                                trailing: const Icon(Symbols.chevron_right_rounded),
                                 onTap: () async {
                                   await Navigator.of(context).push(
                                     MaterialPageRoute<void>(
@@ -423,7 +424,7 @@ class _ReservasReglasScreenState extends State<ReservasReglasScreen> {
             ),
           ),
           _SeccionRegla(
-            icono: Icons.event_available_outlined,
+            icono: Symbols.event_available_rounded,
             titulo: 'Clases que se pueden reservar',
             ejemplo:
                 'Al reservar se ven las próximas $_visibles clases. Con dos clases por semana, se puede reservar con unas ${(_visibles / 2).ceil()} semanas de anticipación.',
@@ -436,7 +437,7 @@ class _ReservasReglasScreenState extends State<ReservasReglasScreen> {
             ),
           ),
           _SeccionRegla(
-            icono: Icons.lock_clock_outlined,
+            icono: Symbols.lock_clock_rounded,
             titulo: 'Cierre de reservas',
             interruptor: _conCierre,
             alCambiar: (v) => setState(() => (_conCierre = v, _cierra = v && _cierra == 0 ? 2 : _cierra)),
@@ -454,7 +455,7 @@ class _ReservasReglasScreenState extends State<ReservasReglasScreen> {
                 : null,
           ),
           _SeccionRegla(
-            icono: Icons.hourglass_bottom_rounded,
+            icono: Symbols.hourglass_bottom_rounded,
             titulo: 'Reserva sin aprobar',
             ejemplo:
                 'Si alguien reserva la clase del lunes de 19:00 a 21:00 y un Pivot no aprueba su pago, la reserva se cierra ${_despuesDe21(_sinAprobar)}. '
@@ -529,7 +530,7 @@ class _ClaseBienvenidaScreenState extends State<ClaseBienvenidaScreen> {
           Text('Una clase sin pagar para quien recién se inscribe, para que pruebe.', style: TextStyle(fontSize: 15, height: 1.4, color: p.texto)),
           const SizedBox(height: 14),
           _SeccionRegla(
-            icono: Icons.local_activity_outlined,
+            icono: Symbols.local_activity_rounded,
             titulo: 'Dar clase gratis al inscribirse',
             interruptor: _activa,
             alCambiar: (v) => setState(() => _activa = v),
@@ -539,7 +540,7 @@ class _ClaseBienvenidaScreenState extends State<ClaseBienvenidaScreen> {
           ),
           if (_activa)
             _SeccionRegla(
-              icono: Icons.undo_rounded,
+              icono: Symbols.undo_rounded,
               titulo: 'Vuelve si cancela',
               interruptor: _vuelve,
               alCambiar: (v) => setState(() => _vuelve = v),
@@ -628,11 +629,11 @@ class _SeccionRegla extends StatelessWidget {
 /// Estados (Victor, 2026-11-15): qué hace cada uno. Lesionadx siempre exime
 /// de la cuota; Ausente nunca congela. Los nuevos se pueden apagar.
 const estadosEditables = <String, (IconData, String)>{
-  'Lesionadx': (Icons.healing_rounded, 'Lesión. Lesionadx siempre deja de pagar la cuota mientras dure.'),
-  'De viaje': (Icons.flight_takeoff_rounded, 'Con fecha de salida y de regreso.'),
-  'Enfermedad': (Icons.sick_outlined, 'El equipo solo ve "Fuera por un tiempo"; el motivo solo lo ven los Pivots.'),
-  'Situación personal': (Icons.support_outlined, 'Situación personal o fuerza mayor. El equipo no ve el motivo.'),
-  'Otro': (Icons.more_horiz_rounded, 'Otro motivo. El equipo no ve el motivo.'),
+  'Lesionadx': (Symbols.healing_rounded, 'Lesión. Lesionadx siempre deja de pagar la cuota mientras dure.'),
+  'De viaje': (Symbols.flight_takeoff_rounded, 'Con fecha de salida y de regreso.'),
+  'Enfermedad': (Symbols.sick_rounded, 'El equipo solo ve "Fuera por un tiempo"; el motivo solo lo ven los Pivots.'),
+  'Situación personal': (Symbols.support_rounded, 'Situación personal o fuerza mayor. El equipo no ve el motivo.'),
+  'Otro': (Symbols.more_horiz_rounded, 'Otro motivo. El equipo no ve el motivo.'),
 };
 const _estadosNuevos = ['Enfermedad', 'Situación personal', 'Otro'];
 
@@ -719,10 +720,10 @@ class _EstadosScreenState extends State<EstadosScreen> {
               borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
               clipBehavior: Clip.antiAlias,
               child: ListTile(
-                leading: Icon(Icons.hourglass_empty_rounded, color: p.marcaTexto),
+                leading: Icon(Symbols.hourglass_empty_rounded, color: p.marcaTexto),
                 title: const Text('Inactividad', style: TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text('Pasa a Inactivx tras ${ConfigLiga.diasInactividad} días sin venir a ningún evento'),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(Symbols.chevron_right_rounded),
                 onTap: () => numeroLiga(context, c, 'Pasa a Inactivx después de', 'inactividadDias', ConfigLiga.diasInactividad, 7, 365, 'días sin venir'),
               ),
             ),
@@ -767,7 +768,7 @@ class _EstadosScreenState extends State<EstadosScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (nuevo) Switch(value: activo, onChanged: (v) => _cambiar(e, 'activo', v)),
-                  if (activo) AnimatedRotation(turns: abierto ? 0.5 : 0, duration: Movimiento.corto, child: const Icon(Icons.expand_more_rounded)),
+                  if (activo) AnimatedRotation(turns: abierto ? 0.5 : 0, duration: Movimiento.corto, child: const Icon(Symbols.expand_more_rounded)),
                 ],
               ),
               onTap: activo ? () => setState(() => abierto ? _abiertos.remove(e) : _abiertos.add(e)) : null,
@@ -886,7 +887,7 @@ class _TiposEventoScreenState extends State<TiposEventoScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              IconButton.filledTonal(onPressed: _agregar, icon: const Icon(Icons.add_rounded)),
+              IconButton.filledTonal(onPressed: _agregar, icon: const Icon(Symbols.add_rounded)),
             ],
           ),
           Text('Quitar un tipo no cambia los eventos que ya lo usan.', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),

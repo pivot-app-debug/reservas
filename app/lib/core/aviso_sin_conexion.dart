@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../eventos/eventos_repo.dart';
 import 'tema.dart';
 import 'movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Franja sobre la barra de navegación cuando no hay señal o quedan cambios
 /// guardados en el teléfono por subir. Aparece y se va deslizándose.
@@ -35,7 +36,7 @@ class AvisoSinConexion extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       child: Row(
                         children: [
-                          Icon(sin ? Icons.cloud_off_rounded : Icons.cloud_upload_outlined, size: 18, color: p.sobreSuave),
+                          Icon(sin ? Symbols.cloud_off_rounded : Symbols.cloud_upload_rounded, size: 18, color: p.sobreSuave),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(

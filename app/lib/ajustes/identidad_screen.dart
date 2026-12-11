@@ -12,6 +12,7 @@ import '../sesion/sesion.dart';
 import 'campos.dart';
 import 'componentes.dart';
 import '../core/vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Identidad y dirección (Victor, 2026-11-07): tu documento como una
 /// credencial y tu dirección con mapa (OpenStreetMap). Ubicar el pin llena
@@ -145,25 +146,25 @@ class _IdentidadScreenState extends State<IdentidadScreen> {
             GrupoAjustes(
               filas: [
                 FilaAjuste(
-                  icono: Icons.person_outline_rounded,
+                  icono: Symbols.person_outline_rounded,
                   titulo: 'Nombre legal',
                   valor: valorDe(s, 'nombreLegal'),
                   alTocar: () => editarCampo(context, s, 'nombreLegal', 'Nombre legal', ayuda: 'Como aparece en tu documento.', maxLength: 100),
                 ),
                 FilaAjuste(
-                  icono: Icons.badge_outlined,
+                  icono: Symbols.badge_rounded,
                   titulo: 'Tipo de documento',
                   valor: valorDe(s, 'tipoDocumento'),
                   alTocar: () => elegirCampo(context, s, 'tipoDocumento', 'Tipo de documento', const ['Cédula', 'DNI', 'Pasaporte'], otro: true),
                 ),
                 FilaAjuste(
-                  icono: Icons.numbers_rounded,
+                  icono: Symbols.numbers_rounded,
                   titulo: 'Número de documento',
                   valor: valorDe(s, 'numeroDocumento'),
                   alTocar: () => editarCampo(context, s, 'numeroDocumento', 'Número de documento', maxLength: 30),
                 ),
                 FilaAjuste(
-                  icono: Icons.public_rounded,
+                  icono: Symbols.public_rounded,
                   titulo: 'País de emisión',
                   valor: pais == null ? valorDe(s, 'paisExpedicion') : pais.nombre,
                   alTocar: () async {
@@ -187,11 +188,11 @@ class _IdentidadScreenState extends State<IdentidadScreen> {
               cabecera: _VistaMapa(punto: _punto, cargando: _buscandoPunto, alTocar: _abrirMapa),
               filas: [
                 for (final (campo, icono, titulo, max) in const [
-                  ('callePrincipal', Icons.signpost_outlined, 'Calle principal', 80),
-                  ('numeracion', Icons.pin_outlined, 'Numeración', 20),
-                  ('calleSecundaria', Icons.alt_route_rounded, 'Calle secundaria', 80),
-                  ('sector', Icons.holiday_village_outlined, 'Sector o barrio', 80),
-                  ('canton', Icons.location_city_outlined, 'Ciudad', 80),
+                  ('callePrincipal', Symbols.signpost_rounded, 'Calle principal', 80),
+                  ('numeracion', Symbols.pin_rounded, 'Numeración', 20),
+                  ('calleSecundaria', Symbols.alt_route_rounded, 'Calle secundaria', 80),
+                  ('sector', Symbols.holiday_village_rounded, 'Sector o barrio', 80),
+                  ('canton', Symbols.location_city_rounded, 'Ciudad', 80),
                 ])
                   FilaAjuste(
                     icono: icono,
@@ -290,7 +291,7 @@ class _VistaMapa extends StatelessWidget {
                           width: 40,
                           height: 40,
                           alignment: Alignment.topCenter,
-                          child: Icon(Icons.location_on_rounded, size: 40, color: p.marca),
+                          child: Icon(Symbols.location_on_rounded, size: 40, color: p.marca),
                         ),
                       ],
                     ),
@@ -311,7 +312,7 @@ class _VistaMapa extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.edit_location_alt_outlined, size: 18, color: p.marcaTexto),
+                      Icon(Symbols.edit_location_alt_rounded, size: 18, color: p.marcaTexto),
                       const SizedBox(width: 6),
                       Text(
                         punto == null ? 'Ubicar en el mapa' : 'Mover el pin',

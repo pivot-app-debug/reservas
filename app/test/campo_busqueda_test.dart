@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:coach/core/campo_busqueda.dart';
 import 'package:coach/core/tema.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// El buscador compartido mide siempre lo mismo y la × borra (Victor, 2026-12-09).
 void main() {
@@ -35,18 +36,18 @@ void main() {
     await tester.pumpWidget(
       app(CampoBusqueda(controller: c, hint: 'Buscar', onChanged: cambios.add, onLimpiar: () => limpiezas++)),
     );
-    expect(find.byIcon(Icons.close_rounded), findsNothing);
+    expect(find.byIcon(Symbols.close_rounded), findsNothing);
     // El texto y la lupa quedan centrados en los 52 de alto.
     expect((tester.getCenter(find.text('Buscar')).dy - tester.getCenter(find.byType(CampoBusqueda)).dy).abs(), lessThan(1.5));
-    expect((tester.getCenter(find.byIcon(Icons.search_rounded)).dy - tester.getCenter(find.byType(CampoBusqueda)).dy).abs(), lessThan(1.5));
+    expect((tester.getCenter(find.byIcon(Symbols.search_rounded)).dy - tester.getCenter(find.byType(CampoBusqueda)).dy).abs(), lessThan(1.5));
     await tester.enterText(find.byType(TextField), 'hola');
     await tester.pump();
-    expect(find.byIcon(Icons.close_rounded), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    expect(find.byIcon(Symbols.close_rounded), findsOneWidget);
+    await tester.tap(find.byIcon(Symbols.close_rounded));
     await tester.pump();
     expect(c.text, isEmpty);
     expect(cambios.last, isEmpty);
     expect(limpiezas, 1);
-    expect(find.byIcon(Icons.close_rounded), findsNothing);
+    expect(find.byIcon(Symbols.close_rounded), findsNothing);
   });
 }

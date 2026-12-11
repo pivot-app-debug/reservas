@@ -16,6 +16,8 @@ import '../core/monedas_mundo.dart';
 import '../core/movimiento.dart';
 import '../core/vidrio.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import '../core/fondo_pivot.dart';
 
 /// Editores de los ajustes de la liga, compartidos por Mi Liga, Reglas,
 /// Cobros y los ajustes de cada equipo (Victor, 2026-11-14).
@@ -71,7 +73,7 @@ Future<void> elegirZonaLiga(BuildContext context, ConfigLiga c) async {
                   itemCount: l.length,
                   itemBuilder: (_, i) => ListTile(
                     title: Text(l[i].value),
-                    trailing: l[i].key == c.zonaHoraria ? Icon(Icons.check_rounded, color: h.pivot.marcaTexto) : null,
+                    trailing: l[i].key == c.zonaHoraria ? Icon(Symbols.check_rounded, color: h.pivot.marcaTexto) : null,
                     onTap: () => Navigator.of(h).pop(l[i].key),
                   ),
                 ),
@@ -105,7 +107,7 @@ Future<void> elegirLiga(BuildContext context, ConfigLiga c, String titulo, Map<S
             ListTile(
               leading: clave == 'canal' ? Icon(ConfigLiga.iconoDe(e.key)) : null,
               title: Text(e.value),
-              trailing: e.key == actual ? Icon(Icons.check_rounded, color: h.pivot.marcaTexto) : null,
+              trailing: e.key == actual ? Icon(Symbols.check_rounded, color: h.pivot.marcaTexto) : null,
               onTap: () => Navigator.of(h).pop(e.key),
             ),
           const SizedBox(height: 8),
@@ -439,7 +441,7 @@ Future<void> elegirMonedaLiga(BuildContext context, ConfigLiga c) async {
                   itemBuilder: (_, i) {
                     if (i == l.length) {
                       return ListTile(
-                        leading: const Icon(Icons.edit_outlined),
+                        leading: const Icon(Symbols.edit_rounded),
                         title: Text('Usar "$q" como símbolo'),
                         onTap: () => Navigator.of(h).pop((q, '')),
                       );
@@ -457,7 +459,7 @@ Future<void> elegirMonedaLiga(BuildContext context, ConfigLiga c) async {
                       ),
                       title: Text(nombre),
                       subtitle: Text(cod),
-                      trailing: elegida ? Icon(Icons.check_rounded, color: h.pivot.marcaTexto) : null,
+                      trailing: elegida ? Icon(Symbols.check_rounded, color: h.pivot.marcaTexto) : null,
                       onTap: () => Navigator.of(h).pop((simbolo, cod)),
                     );
                   },
@@ -494,7 +496,7 @@ Future<bool?> abrirSubseccion(
     PageRouteBuilder(
       transitionDuration: Movimiento.largo,
       reverseTransitionDuration: Movimiento.medio,
-      pageBuilder: (_, _, _) => StatefulBuilder(
+      pageBuilder: (_, _, _) => FondoPivot(child: StatefulBuilder(
         builder: (h, set) => Scaffold(
           appBar: AppBar(
             backgroundColor: Colors.transparent,
@@ -519,7 +521,7 @@ Future<bool?> abrirSubseccion(
             ),
           ),
         ),
-      ),
+      )),
       transitionsBuilder: (_, a, _, child) {
         final c = CurvedAnimation(parent: a, curve: Movimiento.curva);
         return FadeTransition(

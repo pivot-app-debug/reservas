@@ -9,6 +9,7 @@ import '../sesion/sesion.dart';
 import 'componentes.dart' show SubAjustes;
 import '../core/movimiento.dart';
 import '../core/vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Mis ligas (varias ligas por cuenta, Victor 2026-12-04): tus ligas, la
 /// actual marcada; tocar otra entra a esa liga sin cerrar sesión. Cada liga
@@ -86,9 +87,9 @@ class _MisLigasScreenState extends State<MisLigasScreen> {
                       texto:
                           'Con una misma cuenta puedes estar en hasta 3 ligas. En cada una tienes tu propia ficha: equipo, cuota, roles, puntos y asistencia.',
                       pasos: [
-                        (Icons.swap_horiz_rounded, 'Toca una liga para entrar en ella, sin cerrar sesión.'),
-                        (Icons.notifications_outlined, 'Te llegan los avisos de todas tus ligas.'),
-                        (Icons.group_add_outlined, 'Para sumarte a otra liga usa su enlace de inscripción o búscala en "Ligas en Pivot".'),
+                        (Symbols.swap_horiz_rounded, 'Toca una liga para entrar en ella, sin cerrar sesión.'),
+                        (Symbols.notifications_rounded, 'Te llegan los avisos de todas tus ligas.'),
+                        (Symbols.group_add_rounded, 'Para sumarte a otra liga usa su enlace de inscripción o búscala en "Ligas en Pivot".'),
                       ],
                     ),
                     for (final x in l)
@@ -104,10 +105,10 @@ class _MisLigasScreenState extends State<MisLigasScreen> {
                             title: Text('${x['nombre']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                             subtitle: Text([if ('${x['ciudad'] ?? ''}'.isNotEmpty) '${x['ciudad']}', 'Tu usuario: @${x['usuario']}'].join(' · ')),
                             trailing: x['actual'] == true
-                                ? Icon(Icons.check_circle_rounded, color: p.marcaTexto)
+                                ? Icon(Symbols.check_circle_rounded, color: p.marcaTexto)
                                 : (_cambiando == '${x['id']}'
                                       ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
-                                      : const Icon(Icons.chevron_right_rounded)),
+                                      : const Icon(Symbols.chevron_right_rounded)),
                             onTap: x['actual'] == true || _cambiando != null ? null : () => _entrar(x),
                           ),
                         ),
@@ -117,7 +118,7 @@ class _MisLigasScreenState extends State<MisLigasScreen> {
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                         onPressed: () => SubAjustes.abrir(context, DirectorioLigasScreen(sesion: widget.sesion)),
-                        icon: const Icon(Icons.travel_explore_rounded),
+                        icon: const Icon(Symbols.travel_explore_rounded),
                         label: const Text('Buscar otra liga en Pivot'),
                       )
                     else

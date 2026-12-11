@@ -13,6 +13,7 @@ import 'tareas_repo.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 enum ModoTarea { crear, editar, duplicar, proponer }
 
@@ -247,7 +248,7 @@ class _CrearTareaScreenState extends State<CrearTareaScreen> {
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
         children: [
           OpcionAsistente(
-            icono: Icons.event_available_rounded,
+            icono: Symbols.event_available_rounded,
             titulo: 'Una vez',
             texto: 'Con su propia fecha límite.',
             activa: _recurrente == false,
@@ -257,7 +258,7 @@ class _CrearTareaScreenState extends State<CrearTareaScreen> {
             },
           ),
           OpcionAsistente(
-            icono: Icons.event_repeat_rounded,
+            icono: Symbols.event_repeat_rounded,
             titulo: 'Recurrente',
             texto: 'Se repite sola cada cierto tiempo: tú eliges cada cuánto.',
             activa: _recurrente == true,
@@ -347,9 +348,9 @@ class _CrearTareaScreenState extends State<CrearTareaScreen> {
         children: [
           GrupoAjustes(
             filas: [
-              FilaAjuste(icono: Icons.title_rounded, titulo: 'Título', valor: _titulo.text.trim(), alTocar: () => _saltar(_Paso.titulo)),
+              FilaAjuste(icono: Symbols.title_rounded, titulo: 'Título', valor: _titulo.text.trim(), alTocar: () => _saltar(_Paso.titulo)),
               if (_notas.text.trim().isNotEmpty)
-                FilaAjuste(icono: Icons.notes_rounded, titulo: 'Detalles', valor: _notas.text.trim(), alTocar: () => _saltar(_Paso.titulo)),
+                FilaAjuste(icono: Symbols.notes_rounded, titulo: 'Detalles', valor: _notas.text.trim(), alTocar: () => _saltar(_Paso.titulo)),
               FilaAjuste(
                 icono: AreaTarea.de(AreaTarea.separar(AreaTarea.unir(_areas)).first).icono,
                 titulo: _areas.length > 1 ? 'Áreas' : 'Área',
@@ -358,28 +359,28 @@ class _CrearTareaScreenState extends State<CrearTareaScreen> {
               ),
               if (_pasos.contains(_Paso.tipo))
                 FilaAjuste(
-                  icono: Icons.repeat_rounded,
+                  icono: Symbols.repeat_rounded,
                   titulo: 'Se hace',
                   valor: _recurrente == true ? '${textoFrecuencia(_unidad, _cadaN)} · desde el ${Fechas.corta(_inicio)}' : 'Una vez',
                   alTocar: () => _saltar(_Paso.tipo),
                 ),
               if (_admin)
                 FilaAjuste(
-                  icono: Icons.stars_rounded,
+                  icono: Symbols.stars_rounded,
                   titulo: 'Puntos y cupos',
                   valor: '${textoPuntos(_puntos)} · ${_cupos == 1 ? '1 cupo' : '$_cupos cupos'}',
                   alTocar: () => _saltar(_Paso.puntos),
                 ),
               if (_pasos.contains(_Paso.fecha))
                 FilaAjuste(
-                  icono: Icons.event_rounded,
+                  icono: Symbols.event_rounded,
                   titulo: 'Fecha límite',
                   valor: _fecha == null ? '' : Fechas.corta(_fecha!),
                   alTocar: () => _saltar(_Paso.fecha),
                 ),
               if (_pasos.contains(_Paso.personas))
                 FilaAjuste(
-                  icono: Icons.group_rounded,
+                  icono: Symbols.group_rounded,
                   titulo: 'Asignada a',
                   valor: _personas.isEmpty ? 'Libre en el tablero' : _nombres(),
                   alTocar: () => _saltar(_Paso.personas),
@@ -466,10 +467,10 @@ class _CrearTareaScreenState extends State<CrearTareaScreen> {
         const SizedBox(height: 4),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: Icon(Icons.event_rounded, color: p.marcaTexto),
+          leading: Icon(Symbols.event_rounded, color: p.marcaTexto),
           title: Text('${Fechas.dia(_inicio)} ${Fechas.corta(_inicio)}'),
           subtitle: Text(_unidad == 'mes' ? 'Después, el día ${_inicio.day} de cada vez.' : 'Después, contando desde ese día.'),
-          trailing: const Icon(Icons.edit_calendar_rounded),
+          trailing: const Icon(Symbols.edit_calendar_rounded),
           onTap: () async {
             final d = await showDatePicker(
               context: context,
@@ -526,7 +527,7 @@ class _CrearTareaScreenState extends State<CrearTareaScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      IconButton.filledTonal(onPressed: n > 1 ? () => refrescar(() => n--) : null, icon: const Icon(Icons.remove_rounded)),
+                      IconButton.filledTonal(onPressed: n > 1 ? () => refrescar(() => n--) : null, icon: const Icon(Symbols.remove_rounded)),
                       SizedBox(
                         width: 64,
                         child: Text(
@@ -535,7 +536,7 @@ class _CrearTareaScreenState extends State<CrearTareaScreen> {
                           style: Theme.of(hoja).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
                         ),
                       ),
-                      IconButton.filledTonal(onPressed: n < maximo ? () => refrescar(() => n++) : null, icon: const Icon(Icons.add_rounded)),
+                      IconButton.filledTonal(onPressed: n < maximo ? () => refrescar(() => n++) : null, icon: const Icon(Symbols.add_rounded)),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -579,7 +580,7 @@ class _CrearTareaScreenState extends State<CrearTareaScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    IconButton.filledTonal(onPressed: n > 1 ? () => refrescar(() => n--) : null, icon: const Icon(Icons.remove_rounded)),
+                    IconButton.filledTonal(onPressed: n > 1 ? () => refrescar(() => n--) : null, icon: const Icon(Symbols.remove_rounded)),
                     SizedBox(
                       width: 64,
                       child: Text(
@@ -588,7 +589,7 @@ class _CrearTareaScreenState extends State<CrearTareaScreen> {
                         style: Theme.of(hoja).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
                       ),
                     ),
-                    IconButton.filledTonal(onPressed: n < 365 ? () => refrescar(() => n++) : null, icon: const Icon(Icons.add_rounded)),
+                    IconButton.filledTonal(onPressed: n < 365 ? () => refrescar(() => n++) : null, icon: const Icon(Symbols.add_rounded)),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -665,7 +666,7 @@ class _OpcionArea extends StatelessWidget {
                     child: ScaleTransition(scale: a, child: c),
                   ),
                   child: Icon(
-                    activa ? Icons.check_circle_rounded : Icons.circle_outlined,
+                    activa ? Symbols.check_circle_rounded : Symbols.circle_rounded,
                     key: ValueKey(activa),
                     color: activa ? p.marcaTexto : p.textoSecundario,
                   ),
@@ -708,7 +709,7 @@ class _Contador extends StatelessWidget {
               ],
             ),
           ),
-          IconButton.outlined(onPressed: valor > min ? () => alCambiar(valor - 1) : null, icon: const Icon(Icons.remove_rounded)),
+          IconButton.outlined(onPressed: valor > min ? () => alCambiar(valor - 1) : null, icon: const Icon(Symbols.remove_rounded)),
           SizedBox(
             width: 48,
             child: AnimatedSwitcher(
@@ -725,7 +726,7 @@ class _Contador extends StatelessWidget {
               ),
             ),
           ),
-          IconButton.outlined(onPressed: valor < max ? () => alCambiar(valor + 1) : null, icon: const Icon(Icons.add_rounded)),
+          IconButton.outlined(onPressed: valor < max ? () => alCambiar(valor + 1) : null, icon: const Icon(Symbols.add_rounded)),
         ],
       ),
     );

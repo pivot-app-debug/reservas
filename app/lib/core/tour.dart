@@ -38,12 +38,22 @@ class ClavesTour {
   static final ligaInventario = GlobalKey(debugLabel: 'tour-liga-inventario');
   static final ligaAjustes = GlobalKey(debugLabel: 'tour-liga-ajustes');
 
-  /// La primera pestaña (Eventos) de la barra inferior.
-  static Rect primeraPestana(Rect barra) => Rect.fromLTWH(barra.left, barra.top, barra.width / destinos, barra.height);
+  /// Cada botón de la barra flotante (tienen anchos distintos: la sección
+  /// activa muestra su nombre), para recortar justo el que se explica.
+  static final items = List.generate(8, (i) => GlobalKey(debugLabel: 'tour-pestana-$i'));
+
+  /// La primera pestaña (Calendario) de la barra inferior.
+  static Rect primeraPestana(Rect barra) => pestana(0)(barra);
 
   /// La pestaña número [i] (desde 0) de la barra inferior.
-  static Rect Function(Rect) pestana(int i) =>
-      (barra) => Rect.fromLTWH(barra.left + barra.width / destinos * i, barra.top, barra.width / destinos, barra.height);
+  static Rect Function(Rect) pestana(int i) => (barra) {
+    final caja = i < items.length ? items[i].currentContext?.findRenderObject() : null;
+    if (caja is RenderBox && caja.hasSize && caja.attached) {
+      final o = caja.localToGlobal(Offset.zero);
+      return (o & caja.size).inflate(4);
+    }
+    return Rect.fromLTWH(barra.left + barra.width / destinos * i, barra.top, barra.width / destinos, barra.height);
+  };
 }
 
 /// Tour guiado de primera vez, como el de la web (`_evTourIniciarConPasos()`):

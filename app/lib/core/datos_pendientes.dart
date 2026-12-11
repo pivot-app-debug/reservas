@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../sesion/sesion.dart';
 import 'tema.dart';
 import 'hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Un grupo de datos del perfil que falta completar.
 class DatoPendiente {
@@ -34,32 +35,32 @@ class DatosPendientes {
     bool algunoVacio(List<String> campos) => campos.any((c) => _vacio(d[c]));
     return [
       if (algunoVacio(['emerg1Nombre', 'emerg1Telefono']))
-        const DatoPendiente('contactos', Icons.contact_phone_outlined, 'Contacto de emergencia', 'A quién avisar si te pasa algo en un entrenamiento.'),
+        const DatoPendiente('contactos', Symbols.contact_phone_rounded, 'Contacto de emergencia', 'A quién avisar si te pasa algo en un entrenamiento.'),
       if (algunoVacio(['atencionMedica', 'alergias', 'medicamentos']))
         const DatoPendiente(
           'salud',
-          Icons.medical_information_outlined,
+          Symbols.medical_information_rounded,
           'Ficha de salud',
           'Tu seguro, alergias, enfermedades y medicamentos, por si necesitas atención.',
         ),
       if (_vacio(d['fechaNacimiento']))
-        const DatoPendiente('privacidad', Icons.cake_outlined, 'Fecha de nacimiento', 'Para tu ficha y, si quieres, para saludarte en tu cumpleaños.'),
+        const DatoPendiente('privacidad', Symbols.cake_rounded, 'Fecha de nacimiento', 'Para tu ficha y, si quieres, para saludarte en tu cumpleaños.'),
       if (d['permisosConfigurados'] != true)
-        const DatoPendiente('privacidad', Icons.lock_outline_rounded, 'Opciones de privacidad', 'Qué datos tuyos ve el resto del equipo.'),
+        const DatoPendiente('privacidad', Symbols.lock_outline_rounded, 'Opciones de privacidad', 'Qué datos tuyos ve el resto del equipo.'),
       if (algunoVacio(['nombreLegal', 'tipoDocumento', 'numeroDocumento']))
-        const DatoPendiente('identidad', Icons.badge_outlined, 'Identidad legal', 'Nombre y documento, necesarios para un seguro o una emergencia.'),
+        const DatoPendiente('identidad', Symbols.badge_rounded, 'Identidad legal', 'Nombre y documento, necesarios para un seguro o una emergencia.'),
       if (algunoVacio(['callePrincipal', 'sector', 'canton']))
-        const DatoPendiente('identidad', Icons.home_outlined, 'Dirección', 'Dónde vives, por si hay que acompañarte o avisar.'),
+        const DatoPendiente('identidad', Symbols.home_rounded, 'Dirección', 'Dónde vives, por si hay que acompañarte o avisar.'),
       // Datos básicos que ve el resto del equipo (Victor, 2026-11-07).
       if (_vacio(d['fotoPerfil']))
-        const DatoPendiente('foto', Icons.add_a_photo_outlined, 'Foto de perfil', 'Para que el equipo te reconozca en la lista y en los eventos.'),
-      if (_vacio(d['telefono'])) const DatoPendiente('datos', Icons.phone_outlined, 'Teléfono', 'Para que el equipo pueda escribirte o llamarte.'),
-      if (_vacio(d['nombreDerby'])) DatoPendiente('datos', Icons.sports_rounded, Deporte.apodo, 'Cómo te conoce el equipo.'),
+        const DatoPendiente('foto', Symbols.add_a_photo_rounded, 'Foto de perfil', 'Para que el equipo te reconozca en la lista y en los eventos.'),
+      if (_vacio(d['telefono'])) const DatoPendiente('datos', Symbols.phone_rounded, 'Teléfono', 'Para que el equipo pueda escribirte o llamarte.'),
+      if (_vacio(d['nombreDerby'])) DatoPendiente('datos', Symbols.sports_rounded, Deporte.apodo, 'Cómo te conoce el equipo.'),
       if (_vacio(d['pronombres']))
-        const DatoPendiente('datos', Icons.record_voice_over_outlined, 'Pronombres', 'Para que el equipo se dirija a ti como prefieres.'),
+        const DatoPendiente('datos', Symbols.record_voice_over_rounded, 'Pronombres', 'Para que el equipo se dirija a ti como prefieres.'),
       // Solo si el servidor mandó `roles` (versiones viejas no lo mandan).
       if (d.containsKey('roles') && _vacio(d['roles'] is List ? (d['roles'] as List).join(',') : d['roles']))
-        DatoPendiente('datos', Icons.shield_outlined, 'Roles en el equipo', '${Deporte.ejemplosRoles} para armar mejor los entrenamientos.'),
+        DatoPendiente('datos', Symbols.shield_rounded, 'Roles en el equipo', '${Deporte.ejemplosRoles} para armar mejor los entrenamientos.'),
     ];
   }
 
@@ -96,7 +97,7 @@ class _HojaDatos extends StatelessWidget {
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           children: [
-            Icon(Icons.person_pin_outlined, size: 44, color: p.marcaTexto),
+            Icon(Symbols.person_pin_rounded, size: 44, color: p.marcaTexto),
             const SizedBox(height: 10),
             Text(
               'Completa tu perfil',
@@ -137,7 +138,7 @@ class _HojaDatos extends StatelessWidget {
                               ],
                             ),
                           ),
-                          Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+                          Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
                         ],
                       ),
                     ),

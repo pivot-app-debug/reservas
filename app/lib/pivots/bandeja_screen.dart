@@ -38,6 +38,7 @@ import '../core/moneda.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Bandeja de Pivots (etapa 3, Victor 2026-11-12): todo lo que espera una
 /// decisión, agrupado. Aprobar o rechazar quita la tarjeta con una
@@ -219,7 +220,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
                   for (final o in ops)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.event_rounded, color: p.marcaTexto),
+                      leading: Icon(Symbols.event_rounded, color: p.marcaTexto),
                       title: Text(_fechaClase(o)),
                       subtitle: Text([o['tipo'], o['donde']].where((v) => '${v ?? ''}'.isNotEmpty).join(' · ')),
                       onTap: () => Navigator.of(h).pop('${o['idEvento']}'),
@@ -274,16 +275,16 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
   }
 
   static const _grupos = [
-    (TipoPedido.reserva, 'Pagos y reservas', Icons.receipt_long_rounded),
-    (TipoPedido.rectificacion, 'Rectificaciones de asistencia', Icons.fact_check_outlined),
-    (TipoPedido.excepcion, 'Excepciones de cuota', Icons.volunteer_activism_outlined),
-    (TipoPedido.lesion, 'Cambios de estado', Icons.healing_outlined),
-    (TipoPedido.tarea, 'Tareas por validar', Icons.task_alt_rounded),
-    (TipoPedido.prestamo, 'Equipamiento', Icons.content_paste_rounded),
-    (TipoPedido.equipo, 'Cambios de equipo', Icons.swap_vert_rounded),
-    (TipoPedido.revisionEquipo, 'Revisión de cambios de equipo', Icons.rate_review_outlined),
-    (TipoPedido.coach, 'Pedidos para sumarse al equipo técnico', Icons.sports_rounded),
-    (TipoPedido.social, 'Social o fiesta por aprobar', Icons.celebration_outlined),
+    (TipoPedido.reserva, 'Pagos y reservas', Symbols.receipt_long_rounded),
+    (TipoPedido.rectificacion, 'Rectificaciones de asistencia', Symbols.fact_check_rounded),
+    (TipoPedido.excepcion, 'Excepciones de cuota', Symbols.volunteer_activism_rounded),
+    (TipoPedido.lesion, 'Cambios de estado', Symbols.healing_rounded),
+    (TipoPedido.tarea, 'Tareas por validar', Symbols.task_alt_rounded),
+    (TipoPedido.prestamo, 'Equipamiento', Symbols.content_paste_rounded),
+    (TipoPedido.equipo, 'Cambios de equipo', Symbols.swap_vert_rounded),
+    (TipoPedido.revisionEquipo, 'Revisión de cambios de equipo', Symbols.rate_review_rounded),
+    (TipoPedido.coach, 'Pedidos para sumarse al equipo técnico', Symbols.sports_rounded),
+    (TipoPedido.social, 'Social o fiesta por aprobar', Symbols.celebration_rounded),
   ];
 
   Future<void> _resolver(Pedido p, bool aprobar) async {
@@ -533,7 +534,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
           // Del equipo va siempre arriba de todo (Victor, 2026-11-20).
           final delEquipo = <Widget>[];
           if (repo.novedades.isNotEmpty) {
-            delEquipo.add(_Encabezado(titulo: 'Del equipo', icono: Icons.campaign_outlined, cantidad: repo.novedades.length));
+            delEquipo.add(_Encabezado(titulo: 'Del equipo', icono: Symbols.campaign_rounded, cantidad: repo.novedades.length));
             for (final n in repo.novedades.take(30)) {
               final c = BandejaRepo.claveNovedad(n);
               final sale = _novSaliendo.contains(c);
@@ -568,7 +569,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
           }
           // Lo de cada persona: sus pedidos y lo que la app recomienda.
           if (repo.misPedidos.isNotEmpty) {
-            hijos.add(_Encabezado(titulo: 'Tus pedidos', icono: Icons.send_rounded, cantidad: repo.misPedidos.length));
+            hijos.add(_Encabezado(titulo: 'Tus pedidos', icono: Symbols.send_rounded, cantidad: repo.misPedidos.length));
             for (final x in repo.misPedidos.take(20)) {
               hijos.add(
                 _TarjetaMiPedido(
@@ -585,7 +586,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
             }
           }
           if (repo.recomendaciones.isNotEmpty) {
-            hijos.add(_Encabezado(titulo: 'Te recomendamos', icono: Icons.lightbulb_outline_rounded, cantidad: repo.recomendaciones.length));
+            hijos.add(_Encabezado(titulo: 'Te recomendamos', icono: Symbols.lightbulb_outline_rounded, cantidad: repo.recomendaciones.length));
             for (final r in repo.recomendaciones) {
               hijos.add(_TarjetaRecomendacion(r: r, alTocar: () => _abrirRecomendacion(r)));
             }
@@ -595,7 +596,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
           // Para coaches, lo que falta evaluar vive en Entrenamiento (Victor, 2026-11-26).
           // Pagos sin terminar: quién salió a pagar o dejó la suscripción a medias.
           if (repo.sinTerminar.isNotEmpty) {
-            pagos.add(_Encabezado(titulo: 'Pagos sin terminar', icono: Icons.hourglass_bottom_rounded, cantidad: repo.sinTerminar.length));
+            pagos.add(_Encabezado(titulo: 'Pagos sin terminar', icono: Symbols.hourglass_bottom_rounded, cantidad: repo.sinTerminar.length));
             // Qué significa (QA Victor, 2026-12-04).
             pagos.add(
               const BannerAyuda(
@@ -603,12 +604,12 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
                 titulo: '¿Qué son los pagos sin terminar?',
                 texto: 'Personas que empezaron a pagar una clase o una cuota y no terminaron. Es solo informativo: no hay nada que aprobar.',
                 pasos: [
-                  (Icons.hourglass_bottom_rounded, '"Dejó la suscripción a medias": eligió una clase o un mes para pagar y salió sin elegir cómo pagar.'),
+                  (Symbols.hourglass_bottom_rounded, '"Dejó la suscripción a medias": eligió una clase o un mes para pagar y salió sin elegir cómo pagar.'),
                   (
-                    Icons.receipt_long_outlined,
+                    Symbols.receipt_long_rounded,
                     '"Salió a pagar y falta el comprobante": fue a pagar (por ejemplo con DeUna) y no subió el comprobante. Puede que no haya pagado o que le falte subirlo.',
                   ),
-                  (Icons.close_rounded, 'Puedes quitarlo con la X. Igual desaparece solo a los 7 días.'),
+                  (Symbols.close_rounded, 'Puedes quitarlo con la X. Igual desaparece solo a los 7 días.'),
                 ],
               ),
             );
@@ -632,7 +633,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
                     // Se puede quitar, como los avisos del equipo (Victor, 2026-11-28).
                     trailing: IconButton(
                       tooltip: 'Quitar',
-                      icon: Icon(Icons.close_rounded, size: 20, color: context.pivot.textoSecundario),
+                      icon: Icon(Symbols.close_rounded, size: 20, color: context.pivot.textoSecundario),
                       onPressed: () => repo.descartarSinTerminar(x),
                     ),
                   ),
@@ -648,7 +649,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
             if (!repo.sesion.esCoach) TarjetasPorEvaluar(sesion: repo.sesion),
           ];
           if (_vigentes.isNotEmpty) {
-            hijos.add(_Encabezado(titulo: 'Excepciones vigentes', icono: Icons.event_repeat_rounded, cantidad: _vigentes.length));
+            hijos.add(_Encabezado(titulo: 'Excepciones vigentes', icono: Symbols.event_repeat_rounded, cantidad: _vigentes.length));
             hijos.add(
               SizedBox(
                 height: 150,
@@ -682,7 +683,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
                           widget.encabezado!,
                         ] else ...[
                           const SizedBox(height: 120),
-                          Icon(Icons.inbox_rounded, size: 56, color: p.textoSecundario),
+                          Icon(Symbols.inbox_rounded, size: 56, color: p.textoSecundario),
                           const SizedBox(height: 12),
                           Text(
                             'No hay nada pendiente',
@@ -918,7 +919,7 @@ class _TarjetaPedido extends StatelessWidget {
                     final pedir = _faltaComprobante(pedido)
                         ? TextButton.icon(
                             onPressed: alPedirComprobante,
-                            icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                            icon: const Icon(Symbols.receipt_long_rounded, size: 18),
                             label: Text(_esperando(pedido) == null ? 'Pedir comprobante (24 h)' : 'Recordar comprobante'),
                           )
                         : null;
@@ -1230,7 +1231,7 @@ class _Comprobante extends StatelessWidget {
                     height: 120,
                     width: 90,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => SizedBox(height: 120, width: 90, child: Icon(Icons.broken_image_outlined, color: p.textoSecundario)),
+                    errorBuilder: (_, _, _) => SizedBox(height: 120, width: 90, child: Icon(Symbols.broken_image_rounded, color: p.textoSecundario)),
                   ),
                   Positioned(
                     left: 0,
@@ -1262,7 +1263,7 @@ class _Comprobante extends StatelessWidget {
       padding: const EdgeInsets.only(top: 8, left: 52),
       child: Row(
         children: [
-          Icon(Icons.receipt_long_outlined, size: 18, color: p.marcaTexto),
+          Icon(Symbols.receipt_long_rounded, size: 18, color: p.marcaTexto),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
@@ -1291,12 +1292,12 @@ class _TarjetaMiPedido extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pivot;
     final (icono, texto) = switch (x.estado) {
-      'aprobada' => (Icons.check_circle_rounded, 'Aprobado'),
-      'rechazada' => (Icons.cancel_outlined, 'No aprobado'),
-      'vencida' => (Icons.history_rounded, 'Venció'),
-      'cancelada' => (Icons.block_rounded, 'Cancelado'),
-      _ when x.m['comprobanteLimite'] != null => (Icons.receipt_long_outlined, 'Esperando comprobante'),
-      _ => (Icons.hourglass_top_rounded, 'Pendiente'),
+      'aprobada' => (Symbols.check_circle_rounded, 'Aprobado'),
+      'rechazada' => (Symbols.cancel_rounded, 'No aprobado'),
+      'vencida' => (Symbols.history_rounded, 'Venció'),
+      'cancelada' => (Symbols.block_rounded, 'Cancelado'),
+      _ when x.m['comprobanteLimite'] != null => (Symbols.receipt_long_rounded, 'Esperando comprobante'),
+      _ => (Symbols.hourglass_top_rounded, 'Pendiente'),
     };
     final cancelable = x.estado == 'pendiente' && const {'reserva', 'rectificacion', 'excepcion', 'prestamo', 'lesion'}.contains(x.tipo);
     return Padding(
@@ -1328,7 +1329,7 @@ class _TarjetaMiPedido extends StatelessWidget {
                           padding: const EdgeInsets.only(top: 6),
                           child: FilledButton.tonalIcon(
                             onPressed: alSubir,
-                            icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
+                            icon: const Icon(Symbols.add_photo_alternate_rounded, size: 18),
                             label: const Text('Subir comprobante'),
                           ),
                         ),
@@ -1340,13 +1341,13 @@ class _TarjetaMiPedido extends StatelessWidget {
                               TextButton.icon(
                                 style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
                                 onPressed: alEditar,
-                                icon: const Icon(Icons.edit_outlined, size: 18),
+                                icon: const Icon(Symbols.edit_rounded, size: 18),
                                 label: Text(x.m['editable'] == 'clase' ? 'Cambiar clase' : 'Editar motivo'),
                               ),
                             TextButton.icon(
                               style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
                               onPressed: alCancelar,
-                              icon: const Icon(Icons.close_rounded, size: 18),
+                              icon: const Icon(Symbols.close_rounded, size: 18),
                               label: const Text('Cancelar solicitud'),
                             ),
                           ],
@@ -1376,9 +1377,9 @@ class _TarjetaNovedad extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pivot;
     final icono = switch (n['tipo']) {
-      'cumple' => Icons.cake_outlined,
-      'comunicado' => Icons.campaign_outlined,
-      _ => '${n['titulo']}'.contains('no asistirá') ? Icons.event_busy_outlined : Icons.event_available_outlined,
+      'cumple' => Symbols.cake_rounded,
+      'comunicado' => Symbols.campaign_rounded,
+      _ => '${n['titulo']}'.contains('no asistirá') ? Symbols.event_busy_rounded : Symbols.event_available_rounded,
     };
     // Ícono en degradado como en Tareas (Victor, 2026-11-22).
     final (degradado, sobre) = PivotPaleta.seccion(switch (n['tipo']) {
@@ -1405,7 +1406,7 @@ class _TarjetaNovedad extends StatelessWidget {
               ? null
               : IconButton(
                   tooltip: 'Descartar aviso',
-                  icon: Icon(Icons.close_rounded, size: 20, color: p.textoSecundario),
+                  icon: Icon(Symbols.close_rounded, size: 20, color: p.textoSecundario),
                   onPressed: alDescartar,
                 ),
           onTap: alTocar,
@@ -1448,7 +1449,7 @@ class _TarjetaRecomendacion extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right_rounded, color: p.sobreSuave),
+                Icon(Symbols.chevron_right_rounded, color: p.sobreSuave),
               ],
             ),
           ),
@@ -1533,7 +1534,7 @@ class _MotivoRechazoScreenState extends State<MotivoRechazoScreen> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(
-                    motivo == e ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                    motivo == e ? Symbols.radio_button_checked_rounded : Symbols.radio_button_unchecked_rounded,
                     color: motivo == e ? pal.marcaTexto : pal.textoSecundario,
                   ),
                   title: Text(e == 'otro' ? 'Otro motivo' : e),

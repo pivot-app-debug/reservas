@@ -24,6 +24,7 @@ import '../core/config_liga.dart';
 import 'recompensas_screen.dart' show textoRecompensa, RecompensasPagoScreen;
 import '../equipo/equipo_repo.dart';
 import '../liga/perfil_liga.dart' show PerfilLigaScreen;
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Reglas de la liga en tarjetas (Victor, 2026-12-04; claude/reglas-en-tarjetas.md):
 /// seis temas en frases completas. El servidor (`reglasLiga`) arma los textos:
@@ -418,7 +419,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
           ),
           for (final (v, t, d, elegida) in ops)
             ListTile(
-              leading: Icon(elegida ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: h.pivot.marcaTexto),
+              leading: Icon(elegida ? Symbols.radio_button_checked_rounded : Symbols.radio_button_unchecked_rounded, color: h.pivot.marcaTexto),
               title: Text(t),
               subtitle: d == null ? null : Text(d),
               onTap: () => Navigator.of(h).pop(v),
@@ -439,7 +440,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
           Widget fila(String etiqueta, int v, int min, int max, void Function(int) f) => Row(
             children: [
               Expanded(child: Text(etiqueta)),
-              IconButton(onPressed: v > min ? () => set(() => f(v - 1)) : null, icon: const Icon(Icons.remove_rounded)),
+              IconButton(onPressed: v > min ? () => set(() => f(v - 1)) : null, icon: const Icon(Symbols.remove_rounded)),
               SizedBox(
                 width: 32,
                 child: Text(
@@ -448,7 +449,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                 ),
               ),
-              IconButton(onPressed: v < max ? () => set(() => f(v + 1)) : null, icon: const Icon(Icons.add_rounded)),
+              IconButton(onPressed: v < max ? () => set(() => f(v + 1)) : null, icon: const Icon(Symbols.add_rounded)),
             ],
           );
           return AlertDialog(
@@ -657,7 +658,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                       padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
                       child: Text('¿A qué equipo se lo cambias?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                     ),
-                    for (final n in nombres) ListTile(leading: const Icon(Icons.groups_outlined), title: Text(n), onTap: () => Navigator.pop(h, n)),
+                    for (final n in nombres) ListTile(leading: const Icon(Symbols.groups_rounded), title: Text(n), onTap: () => Navigator.pop(h, n)),
                     const SizedBox(height: 8),
                   ],
                 ),
@@ -685,15 +686,15 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     switch (clave) {
       case 'vencimiento':
         final op = await elegir(const [
-          ('montos', 'Cuánto cuesta la cuota (Finanzas)', Icons.payments_outlined),
-          ('fecha', 'Fecha límite y recargo', Icons.event_busy_outlined),
+          ('montos', 'Cuánto cuesta la cuota (Finanzas)', Symbols.payments_rounded),
+          ('fecha', 'Fecha límite y recargo', Symbols.event_busy_rounded),
         ]);
         if (op == 'montos') await abrir(CobrosScreen(sesion: s));
         if (op == 'fecha') await abrir(VencimientoScreen(config: c));
       case 'reservas':
         final op = await elegir(const [
-          ('montos', 'Cuánto cuesta cada clase (Finanzas)', Icons.payments_outlined),
-          ('reservas', 'Cómo se reservan las clases', Icons.event_available_outlined),
+          ('montos', 'Cuánto cuesta cada clase (Finanzas)', Symbols.payments_rounded),
+          ('reservas', 'Cómo se reservan las clases', Symbols.event_available_rounded),
         ]);
         if (op == 'montos') await abrir(CobrosScreen(sesion: s));
         if (op == 'reservas') await abrir(ReservasReglasScreen(config: c));
@@ -723,13 +724,13 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.emoji_events_outlined),
+              leading: const Icon(Symbols.emoji_events_rounded),
               title: const Text('Una recompensa'),
               subtitle: const Text('Puntos, clases o descuentos por asistir'),
               onTap: () => Navigator.pop(h, 'recompensaNueva'),
             ),
-            ListTile(leading: const Icon(Icons.money_off_rounded), title: const Text('Meses o periodos sin cobro'), onTap: () => Navigator.pop(h, 'sinCobro')),
-            ListTile(leading: const Icon(Icons.groups_outlined), title: const Text('Requisitos de un equipo'), onTap: () => Navigator.pop(h, 'equipos')),
+            ListTile(leading: const Icon(Symbols.money_off_rounded), title: const Text('Meses o periodos sin cobro'), onTap: () => Navigator.pop(h, 'sinCobro')),
+            ListTile(leading: const Icon(Symbols.groups_rounded), title: const Text('Requisitos de un equipo'), onTap: () => Navigator.pop(h, 'equipos')),
           ],
         ),
       ),
@@ -769,13 +770,13 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(leading: const Icon(Icons.tune_rounded), title: const Text('Cambiar esta regla'), onTap: () => Navigator.pop(h, -1)),
+            ListTile(leading: const Icon(Symbols.tune_rounded), title: const Text('Cambiar esta regla'), onTap: () => Navigator.pop(h, -1)),
             for (final (i, q) in quitar.indexed)
-              ListTile(leading: const Icon(Icons.remove_circle_outline_rounded), title: Text(q.$1), onTap: () => Navigator.pop(h, i)),
+              ListTile(leading: const Icon(Symbols.remove_circle_outline_rounded), title: Text(q.$1), onTap: () => Navigator.pop(h, i)),
             if (quitar.isEmpty)
               ListTile(
                 enabled: false,
-                leading: const Icon(Icons.info_outline_rounded),
+                leading: const Icon(Symbols.info_rounded),
                 title: const Text('Esta regla no se puede quitar'),
                 subtitle: Text('$titulo es parte de cómo funciona la liga. Se puede cambiar, no quitar.'),
               ),
@@ -809,22 +810,22 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   }
 
   static IconData _icono(String id) => switch (id) {
-    'cuota' => Icons.payments_outlined,
-    'clases' => Icons.confirmation_number_outlined,
-    'puntos' => Icons.star_outline_rounded,
-    'equipos' => Icons.groups_outlined,
-    'premios' => Icons.emoji_events_outlined,
-    'deuda' => Icons.lock_clock_outlined,
-    'sinCobro' => Icons.money_off_rounded,
-    'cupon' => Icons.local_activity_outlined,
-    'racha' => Icons.local_fire_department_outlined,
-    'tolerancia' => Icons.timer_outlined,
-    'rectificaciones' => Icons.fact_check_outlined,
-    'minimo' => Icons.groups_2_outlined,
-    'privacidad' => Icons.visibility_outlined,
-    'tecnico' => Icons.sports_rounded,
-    'cuentas' => Icons.account_balance_wallet_outlined,
-    _ => Icons.flight_takeoff_rounded,
+    'cuota' => Symbols.payments_rounded,
+    'clases' => Symbols.confirmation_number_rounded,
+    'puntos' => Symbols.star_outline_rounded,
+    'equipos' => Symbols.groups_rounded,
+    'premios' => Symbols.emoji_events_rounded,
+    'deuda' => Symbols.lock_clock_rounded,
+    'sinCobro' => Symbols.money_off_rounded,
+    'cupon' => Symbols.local_activity_rounded,
+    'racha' => Symbols.local_fire_department_rounded,
+    'tolerancia' => Symbols.timer_rounded,
+    'rectificaciones' => Symbols.fact_check_rounded,
+    'minimo' => Symbols.groups_2_rounded,
+    'privacidad' => Symbols.visibility_rounded,
+    'tecnico' => Symbols.sports_rounded,
+    'cuentas' => Symbols.account_balance_wallet_rounded,
+    _ => Symbols.flight_takeoff_rounded,
   };
 
   List<String> _lineas(Object? v) => [for (final x in (v as List? ?? const [])) '$x'];
@@ -899,13 +900,13 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                       AnimatedRotation(
                         turns: abierta ? 0.5 : 0,
                         duration: Movimiento.medio,
-                        child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
+                        child: Icon(Symbols.expand_more_rounded, color: p.textoSecundario),
                       ),
                       // Tres puntos para cambiar o quitar la regla (Victor, 2026-12-06).
                       if (_gestiona && cambiar == null)
                         IconButton(
                           tooltip: 'Opciones de la regla',
-                          icon: Icon(Icons.more_vert_rounded, color: p.textoSecundario),
+                          icon: Icon(Symbols.more_vert_rounded, color: p.textoSecundario),
                           onPressed: () => _opcionesRegla(id, '${t['titulo']}'),
                         ),
                     ],
@@ -946,7 +947,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                                               alignment: Alignment.centerLeft,
                                             ),
                                             onPressed: () => SubAjustes.abrir<void>(context, AnticipadaScreen(repo: EventosRepo(s))),
-                                            icon: const Icon(Icons.event_available_outlined, size: 18),
+                                            icon: const Icon(Symbols.event_available_rounded, size: 18),
                                             label: const Text('Crea una asistencia anticipada'),
                                           ),
                                         )
@@ -960,7 +961,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                                     child: TextButton.icon(
                                       // Lleva al ajuste exacto y lo resalta (Victor, 2026-12-05).
                                       onPressed: cambiar ?? () => _irAjuste(_ajustePorTarjeta[id] ?? ''),
-                                      icon: const Icon(Icons.edit_outlined),
+                                      icon: const Icon(Symbols.edit_rounded),
                                       label: const Text('Cambiar'),
                                     ),
                                   ),
@@ -1079,7 +1080,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                   leading: Icon(_icono('${t['id']}'), color: p.marcaTexto),
                   title: Text('${t['titulo']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(_lineas(t['regla']).join(' '), maxLines: 2, overflow: TextOverflow.ellipsis),
-                  trailing: const Icon(Icons.chevron_right_rounded),
+                  trailing: const Icon(Symbols.chevron_right_rounded),
                   onTap: () {
                     final id = '${t['id']}';
                     _cerrarBusqueda();
@@ -1124,7 +1125,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                     ],
                   ),
                   subtitle: Text(e.texto, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  trailing: const Icon(Icons.chevron_right_rounded),
+                  trailing: const Icon(Symbols.chevron_right_rounded),
                   onTap: () {
                     _cerrarBusqueda();
                     setState(() {
@@ -1146,10 +1147,10 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
             borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
             clipBehavior: Clip.antiAlias,
             child: ListTile(
-              leading: Icon(Icons.event_repeat_rounded, color: p.marcaTexto),
+              leading: Icon(Symbols.event_repeat_rounded, color: p.marcaTexto),
               title: const Text('Cuándo se aplican los cambios de equipo', style: TextStyle(fontWeight: FontWeight.w700)),
               subtitle: const Text('Revisar antes o Automático'),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: const Icon(Symbols.chevron_right_rounded),
               onTap: () async {
                 _cerrarBusqueda();
                 setState(() => _corteAbierto = true);
@@ -1176,7 +1177,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       },
       child: Scaffold(
         floatingActionButton: _gestiona && _t != null && !buscandoActivo
-            ? FloatingActionButton.extended(onPressed: _crearRegla, icon: const Icon(Icons.add_rounded), label: const Text('Crear regla'))
+            ? FloatingActionButton.extended(onPressed: _crearRegla, icon: const Icon(Symbols.add_rounded), label: const Text('Crear regla'))
             : null,
         appBar: AppBar(
           // Vidrio como el resto de las barras (Victor, 2026-12-09).
@@ -1186,7 +1187,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
           flexibleSpace: const Vidrio(child: SizedBox.expand()),
           toolbarHeight: 64,
           titleSpacing: _buscando ? null : 12,
-          leading: _buscando ? IconButton(tooltip: 'Cerrar búsqueda', icon: const Icon(Icons.arrow_back_rounded), onPressed: _cerrarBusqueda) : null,
+          leading: _buscando ? IconButton(tooltip: 'Cerrar búsqueda', icon: const Icon(Symbols.arrow_back_rounded), onPressed: _cerrarBusqueda) : null,
           title: AnimatedSwitcher(
             duration: Movimiento.corto,
             child: _buscando
@@ -1211,21 +1212,21 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
             if (_buscando && _busca.isNotEmpty)
               IconButton(
                 tooltip: 'Borrar texto',
-                icon: const Icon(Icons.close_rounded),
+                icon: const Icon(Symbols.close_rounded),
                 onPressed: () => setState(() {
                   _buscador.clear();
                   _busca = '';
                 }),
               )
             else if (!_buscando && l != null)
-              IconButton(tooltip: 'Buscar', icon: const Icon(Icons.search_rounded), onPressed: _abrirBusqueda),
+              IconButton(tooltip: 'Buscar', icon: const Icon(Symbols.search_rounded), onPressed: _abrirBusqueda),
             // La lupa y el historial quedan en la barra; el equipo y los tipos
             // de regla viven en el control «Estás viendo» del cuerpo
             // (Victor, 2026-12-10).
             if (_gestiona) ...[
               IconButton(
                 tooltip: 'Historial de cambios',
-                icon: const Icon(Icons.history_rounded),
+                icon: const Icon(Symbols.history_rounded),
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => HistorialAjustesScreen(sesion: s))),
               ),
             ],
@@ -1329,7 +1330,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                         padding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
                         child: Row(
                           children: [
-                            Icon(Icons.lightbulb_outline_rounded, color: p.sobreSuave),
+                            Icon(Symbols.lightbulb_outline_rounded, color: p.sobreSuave),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
@@ -1340,11 +1341,11 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                             AnimatedRotation(
                               turns: abierta ? 0.5 : 0,
                               duration: Movimiento.medio,
-                              child: Icon(Icons.expand_more_rounded, color: p.sobreSuave),
+                              child: Icon(Symbols.expand_more_rounded, color: p.sobreSuave),
                             ),
                             IconButton(
                               tooltip: 'Descartar',
-                              icon: Icon(Icons.close_rounded, color: p.sobreSuave),
+                              icon: Icon(Symbols.close_rounded, color: p.sobreSuave),
                               onPressed: () => _descartar(texto),
                             ),
                           ],
@@ -1401,7 +1402,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       resumen: _resumenTipos,
       logo: equipoActual?['logo'] as String?,
       nombreLogo: elegido,
-      icono: esEquipo ? Icons.groups_rounded : Icons.public_rounded,
+      icono: esEquipo ? Symbols.groups_rounded : Symbols.public_rounded,
     );
   }
 
@@ -1540,11 +1541,11 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
               // El mismo ícono de filtros que el resto de la app (Victor,
               // 2026-12-10): aquí se elige el equipo y los tipos de regla.
               chico
-                  ? Icon(Icons.chevron_right_rounded, size: 20, color: p.marcaTexto)
+                  ? Icon(Symbols.chevron_right_rounded, size: 20, color: p.marcaTexto)
                   : Badge(
                       isLabelVisible: _filtros.isNotEmpty,
                       smallSize: 8,
-                      child: Icon(Icons.tune_rounded, size: 24, color: p.sobreSuave),
+                      child: Icon(Symbols.tune_rounded, size: 24, color: p.sobreSuave),
                     ),
             ],
           ),
@@ -1575,7 +1576,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(activa ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, size: 20, color: activa ? p.marcaTexto : p.textoSecundario),
+            Icon(activa ? Symbols.radio_button_checked_rounded : Symbols.radio_button_unchecked_rounded, size: 20, color: activa ? p.marcaTexto : p.textoSecundario),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -1608,7 +1609,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
             children: [
               Row(
                 children: [
-                  Icon(Icons.event_repeat_rounded, color: p.marcaTexto),
+                  Icon(Symbols.event_repeat_rounded, color: p.marcaTexto),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -1619,7 +1620,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                   AnimatedRotation(
                     turns: _corteAbierto ? 0.5 : 0,
                     duration: Movimiento.medio,
-                    child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
+                    child: Icon(Symbols.expand_more_rounded, color: p.textoSecundario),
                   ),
                 ],
               ),
@@ -1674,7 +1675,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                             }
                             _cargarCorte();
                           },
-                          icon: const Icon(Icons.edit_outlined),
+                          icon: const Icon(Symbols.edit_rounded),
                           label: const Text('Cambiar'),
                         ),
                       ),
@@ -1736,9 +1737,9 @@ class _HojaVistaReglasState extends State<_HojaVistaReglas> {
                 padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
                 child: Text('REGLAS DE', style: PivotEstilos.tituloSeccion(p)),
               ),
-              _opcion(equipo: '__liga__', titulo: 'Reglas de la liga', icono: Icons.public_rounded),
+              _opcion(equipo: '__liga__', titulo: 'Reglas de la liga', icono: Symbols.public_rounded),
               for (final e in widget.equipos)
-                _opcion(equipo: '${e['nombre']}', titulo: 'Reglas de ${e['nombre']}', logo: e['logo'] as String?, icono: Icons.groups_rounded),
+                _opcion(equipo: '${e['nombre']}', titulo: 'Reglas de ${e['nombre']}', logo: e['logo'] as String?, icono: Symbols.groups_rounded),
               const SizedBox(height: 16),
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
@@ -1799,7 +1800,7 @@ class _HojaVistaReglasState extends State<_HojaVistaReglas> {
                     style: TextStyle(fontWeight: FontWeight.w700, color: elegido ? p.sobreSuave : p.texto),
                   ),
                 ),
-                if (elegido) Icon(Icons.check_rounded, size: 20, color: p.marcaTexto) else const SizedBox(width: 20),
+                if (elegido) Icon(Symbols.check_rounded, size: 20, color: p.marcaTexto) else const SizedBox(width: 20),
               ],
             ),
           ),

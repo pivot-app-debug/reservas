@@ -32,12 +32,13 @@ import '../core/moneda.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 IconData _iconoCuenta(String t) => switch (t) {
-  'efectivo' => Icons.payments_outlined,
-  'deuna' => Icons.account_balance_wallet_outlined,
-  'banco' => Icons.account_balance_outlined,
-  _ => Icons.savings_outlined,
+  'efectivo' => Symbols.payments_rounded,
+  'deuna' => Symbols.account_balance_wallet_rounded,
+  'banco' => Symbols.account_balance_rounded,
+  _ => Symbols.savings_rounded,
 };
 
 void _aviso(BuildContext context, String t) => ScaffoldMessenger.of(context)
@@ -209,15 +210,15 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.balance_rounded),
+              leading: const Icon(Symbols.balance_rounded),
               title: const Text('Conciliar'),
               subtitle: const Text('Comparar con el saldo real'),
               onTap: () => Navigator.of(h).pop('c'),
             ),
-            ListTile(leading: const Icon(Icons.list_alt_rounded), title: const Text('Ver movimientos'), onTap: () => Navigator.of(h).pop('m')),
-            ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('Editar cuenta'), onTap: () => Navigator.of(h).pop('e')),
+            ListTile(leading: const Icon(Symbols.list_alt_rounded), title: const Text('Ver movimientos'), onTap: () => Navigator.of(h).pop('m')),
+            ListTile(leading: const Icon(Symbols.edit_rounded), title: const Text('Editar cuenta'), onTap: () => Navigator.of(h).pop('e')),
             ListTile(
-              leading: const Icon(Icons.delete_outline_rounded),
+              leading: const Icon(Symbols.delete_outline_rounded),
               title: const Text('Borrar cuenta'),
               subtitle: const Text('Si tiene movimientos, se archiva y el historial queda'),
               onTap: () => Navigator.of(h).pop('b'),
@@ -347,7 +348,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
             Expanded(
               child: FilledButton.tonalIcon(
                 onPressed: () => _registrar('ingreso'),
-                icon: const Icon(Icons.add_circle_outline_rounded),
+                icon: const Icon(Symbols.add_circle_outline_rounded),
                 label: const Text('Ingreso'),
               ),
             ),
@@ -355,7 +356,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
             Expanded(
               child: FilledButton.tonalIcon(
                 onPressed: () => _registrar('egreso'),
-                icon: const Icon(Icons.remove_circle_outline_rounded),
+                icon: const Icon(Symbols.remove_circle_outline_rounded),
                 label: const Text('Gasto'),
               ),
             ),
@@ -364,9 +365,9 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
         const SizedBox(height: 8),
         Row(
           children: [
-            chico(Icons.shopping_bag_outlined, 'Usé del equipo', () => _plataDelEquipo(devolver: false)),
+            chico(Symbols.shopping_bag_rounded, 'Usé del equipo', () => _plataDelEquipo(devolver: false)),
             const SizedBox(width: 10),
-            chico(Icons.undo_rounded, 'Devolví al equipo', () => _plataDelEquipo(devolver: true)),
+            chico(Symbols.undo_rounded, 'Devolví al equipo', () => _plataDelEquipo(devolver: true)),
           ],
         ),
       ],
@@ -414,7 +415,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(l.isEmpty ? Icons.person_add_alt_rounded : Icons.people_alt_outlined, color: p.marcaTexto),
+                    Icon(l.isEmpty ? Symbols.person_add_alt_rounded : Symbols.people_alt_rounded, color: p.marcaTexto),
                     const SizedBox(height: 8),
                     Text(
                       l.isEmpty ? 'Nadie debe. Registrar un saldo' : 'Ver todas',
@@ -498,7 +499,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
     final p = context.pivot;
     return [
       const SizedBox(height: 40),
-      Icon(Icons.account_balance_wallet_outlined, size: 56, color: p.marcaTexto),
+      Icon(Symbols.account_balance_wallet_rounded, size: 56, color: p.marcaTexto),
       const SizedBox(height: 12),
       Text(
         'Empieza creando las cuentas de la liga',
@@ -513,7 +514,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
       ),
       const SizedBox(height: 20),
       Center(
-        child: FilledButton.icon(onPressed: () => _cuenta(), icon: const Icon(Icons.add_rounded), label: const Text('Crear cuenta')),
+        child: FilledButton.icon(onPressed: () => _cuenta(), icon: const Icon(Symbols.add_rounded), label: const Text('Crear cuenta')),
       ),
     ];
   }
@@ -533,10 +534,10 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Card(
                   child: ListTile(
-                    leading: Icon(Icons.lock_clock_outlined, color: p.marcaTexto),
+                    leading: Icon(Symbols.lock_clock_rounded, color: p.marcaTexto),
                     title: Text('Cerrar las cuentas de $anioCierre', style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: const Text('Revisa el año en cuatro pasos y ciérralo. Tienes todo enero.'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: const Icon(Symbols.chevron_right_rounded),
                     onTap: () async {
                       await SubAjustes.abrir<void>(context, CierreAnualScreen(repo: repo, anio: anioCierre));
                       await _cargar();
@@ -569,7 +570,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () => _abrir(MovimientosScreen(repo: repo, cuentas: _todas)),
-                icon: const Icon(Icons.list_alt_rounded, size: 18),
+                icon: const Icon(Symbols.list_alt_rounded, size: 18),
                 label: const Text('Ver movimientos'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: PivotPaleta.sobreSeccion,
@@ -633,7 +634,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
                             alignment: Alignment.centerRight,
                             child: TextButton.icon(
                               onPressed: () => _registrar('transferencia', desde: '${c['id']}'),
-                              icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                              icon: const Icon(Symbols.swap_horiz_rounded, size: 18),
                               label: const Text('Transferir'),
                               style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 6)),
                             ),
@@ -682,7 +683,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
         resaltado: _resaltado,
         child: _fila(
           context,
-          Icons.payments_outlined,
+          Symbols.payments_rounded,
           'Cobros',
           'Mensualidad, valor por clase, formas de pago y fecha límite',
           () => _abrir(CobrosScreen(sesion: widget.sesion)),
@@ -693,7 +694,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
         resaltado: _resaltado,
         child: _fila(
           context,
-          Icons.receipt_long_outlined,
+          Symbols.receipt_long_rounded,
           'Registro de pago de cuotas',
           'Quién pagó, cuánto, cuándo y con qué medio',
           () => _abrir(CuotasMesScreen(repo: repo)),
@@ -704,7 +705,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
         resaltado: _resaltado,
         child: _fila(
           context,
-          Icons.sports_rounded,
+          Symbols.sports_rounded,
           'Pago al equipo técnico',
           'Regla de la liga y de cada equipo, y lo que se le debe a cada persona del equipo técnico',
           () => _abrir(PagoCoachesScreen(sesion: widget.sesion)),
@@ -716,7 +717,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
         resaltado: _resaltado,
         child: _fila(
           context,
-          Icons.account_balance_outlined,
+          Symbols.account_balance_rounded,
           'Cobros del banco',
           'Cobros de mantenimiento del banco, recurrentes o de una vez',
           () => _abrir(
@@ -735,14 +736,14 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
         resaltado: _resaltado,
         child: _fila(
           context,
-          Icons.fact_check_outlined,
+          Symbols.fact_check_rounded,
           'Revisar cuentas',
           'Pagos sin registrar, duplicados y deudas con Asistiré',
           () => _abrir(RevisionTesoreriaScreen(repo: repo)),
         ),
       ),
       if (_todas.any((c) => c['archivada'] == true))
-        _fila(context, Icons.inventory_outlined, 'Cuentas archivadas', '${_todas.where((c) => c['archivada'] == true).length} con su historial', _archivadas),
+        _fila(context, Symbols.inventory_rounded, 'Cuentas archivadas', '${_todas.where((c) => c['archivada'] == true).length} con su historial', _archivadas),
       Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Material(
@@ -750,7 +751,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
           clipBehavior: Clip.antiAlias,
           child: SwitchListTile(
-            secondary: Icon(Icons.visibility_outlined, color: p.marcaTexto),
+            secondary: Icon(Symbols.visibility_rounded, color: p.marcaTexto),
             title: const Text('Transparencia', style: TextStyle(fontWeight: FontWeight.w600)),
             subtitle: const Text(
               'Al activarla, todo el equipo puede ver los movimientos de la liga. Los datos personales ligados a personas nunca se muestran; esos solo los ven Pivots.',
@@ -782,7 +783,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.contador)),
-                child: Icon(Icons.add_rounded, color: sobre),
+                child: Icon(Symbols.add_rounded, color: sobre),
               ),
               const Spacer(),
               Text(
@@ -809,7 +810,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
           leading: Icon(i, color: p.marcaTexto),
           title: Text(t, style: const TextStyle(fontWeight: FontWeight.w600)),
           subtitle: Text(s),
-          trailing: const Icon(Icons.chevron_right_rounded),
+          trailing: const Icon(Symbols.chevron_right_rounded),
           onTap: f,
         ),
       ),
@@ -849,7 +850,7 @@ class FilaMovimiento extends StatelessWidget {
       leading: CircleAvatar(
         backgroundColor: p.suave,
         child: Icon(
-          tipo == 'ingreso' ? Icons.south_west_rounded : (tipo == 'egreso' ? Icons.north_east_rounded : Icons.swap_horiz_rounded),
+          tipo == 'ingreso' ? Symbols.south_west_rounded : (tipo == 'egreso' ? Symbols.north_east_rounded : Symbols.swap_horiz_rounded),
           color: p.sobreSuave,
           size: 20,
         ),
@@ -898,13 +899,13 @@ Future<void> detalleMovimiento(
             ),
           ),
           ListTile(
-            leading: const Icon(Icons.edit_outlined),
+            leading: const Icon(Symbols.edit_rounded),
             title: const Text('Corregir'),
             subtitle: const Text('Se anula y se registra de nuevo'),
             onTap: () => Navigator.of(h).pop('c'),
           ),
           ListTile(
-            leading: const Icon(Icons.block_rounded),
+            leading: const Icon(Symbols.block_rounded),
             title: const Text('Anular'),
             subtitle: const Text('Queda en el historial, no cuenta en los saldos'),
             onTap: () => Navigator.of(h).pop('a'),
@@ -1123,7 +1124,7 @@ class _MovimientoScreenState extends State<MovimientoScreen> {
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.event_rounded),
+                leading: const Icon(Symbols.event_rounded),
                 title: Text(Fechas.corta(_fecha)),
                 onTap: () async {
                   final f = await showDatePicker(context: context, firstDate: DateTime(2020), lastDate: Fechas.hoy(), initialDate: _fecha);
@@ -1133,13 +1134,13 @@ class _MovimientoScreenState extends State<MovimientoScreen> {
               if (widget.tipo != 'transferencia')
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.person_outline_rounded),
+                  leading: const Icon(Symbols.person_outline_rounded),
                   title: Text(_personaNombre ?? 'Persona (opcional)'),
                   trailing: _persona == null
                       ? null
                       : IconButton(
                           tooltip: 'Quitar',
-                          icon: const Icon(Icons.close_rounded),
+                          icon: const Icon(Symbols.close_rounded),
                           onPressed: () => setState(() {
                             _persona = null;
                             _personaNombre = null;
@@ -1322,7 +1323,7 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
           children: [
             for (final e in opciones.entries) ListTile(title: Text(e.key), onTap: () => Navigator.of(s).pop(e.value)),
             ListTile(title: const Text('Todas las fechas'), onTap: () => Navigator.of(s).pop('todo')),
-            ListTile(title: const Text('Elegir fechas'), trailing: const Icon(Icons.date_range_rounded), onTap: () => Navigator.of(s).pop('elegir')),
+            ListTile(title: const Text('Elegir fechas'), trailing: const Icon(Symbols.date_range_rounded), onTap: () => Navigator.of(s).pop('elegir')),
             const SizedBox(height: 8),
           ],
         ),
@@ -1373,7 +1374,7 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
         scrolledUnderElevation: 0,
         flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: const Text('Movimientos', style: TextStyle(fontWeight: FontWeight.w700)),
-        actions: [IconButton(tooltip: 'Exportar a Excel', onPressed: _exportar, icon: const Icon(Icons.file_download_outlined))],
+        actions: [IconButton(tooltip: 'Exportar a Excel', onPressed: _exportar, icon: const Icon(Symbols.file_download_rounded))],
       ),
       body: Column(
         children: [
@@ -1387,16 +1388,16 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
                 // Orden (Victor, 2026-11-18): fechas, cuenta, persona, cuotas y el resto.
                 children: [
-                  ActionChip(avatar: const Icon(Icons.date_range_rounded, size: 18), label: Text(_textoRango()), onPressed: _elegirRango),
+                  ActionChip(avatar: const Icon(Symbols.date_range_rounded, size: 18), label: Text(_textoRango()), onPressed: _elegirRango),
                   const SizedBox(width: 8),
                   ActionChip(
-                    avatar: const Icon(Icons.account_balance_wallet_outlined, size: 18),
+                    avatar: const Icon(Symbols.account_balance_wallet_rounded, size: 18),
                     label: Text(nombreCuenta ?? 'Todas las cuentas'),
                     onPressed: () => _elegir('Cuenta', {null: 'Todas', for (final c in widget.cuentas) c['id'] as String: '${c['nombre']}'}, (v) => _cuenta = v),
                   ),
                   const SizedBox(width: 8),
                   InputChip(
-                    avatar: const Icon(Icons.person_outline_rounded, size: 18),
+                    avatar: const Icon(Symbols.person_outline_rounded, size: 18),
                     label: Text(_personaNombre ?? 'Cualquier persona'),
                     onDeleted: _persona == null
                         ? null
@@ -1447,7 +1448,7 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
                   ),
                   if (_hayFiltros) ...[
                     const SizedBox(width: 8),
-                    ActionChip(avatar: const Icon(Icons.filter_alt_off_outlined, size: 18), label: const Text('Quitar filtros'), onPressed: _limpiar),
+                    ActionChip(avatar: const Icon(Symbols.filter_alt_off_rounded, size: 18), label: const Text('Quitar filtros'), onPressed: _limpiar),
                   ],
                 ],
               ),
@@ -1505,7 +1506,7 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
                           Center(
                             child: TextButton.icon(
                               onPressed: () => setState(() => _visibles += _porPagina),
-                              icon: const Icon(Icons.expand_more_rounded),
+                              icon: const Icon(Symbols.expand_more_rounded),
                               label: Text('Ver más (${movs.length - _visibles})'),
                             ),
                           ),
@@ -1513,7 +1514,7 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
                         Center(
                           child: OutlinedButton.icon(
                             onPressed: _exportar,
-                            icon: const Icon(Icons.file_download_outlined, size: 18),
+                            icon: const Icon(Symbols.file_download_rounded, size: 18),
                             label: Text('Exportar a Excel · ${movs.length} ${movs.length == 1 ? 'movimiento' : 'movimientos'}'),
                           ),
                         ),
@@ -1615,7 +1616,7 @@ class _SaldosScreenState extends State<SaldosScreen> {
           final x = await elegirPersona(context, widget.repo.sesion, titulo: '¿De quién es el saldo?');
           if (x != null) await _abrir(x.username, x.nombreMostrar);
         },
-        child: const Icon(Icons.add_rounded),
+        child: const Icon(Symbols.add_rounded),
       ),
     );
   }
@@ -1650,12 +1651,12 @@ class _SaldoPersonaScreenState extends State<SaldoPersonaScreen> {
   }
 
   static const _tipos = {
-    'cargo': ('Debe al equipo', 'Ej. merch que se llevó sin pagar.', Icons.call_made_rounded),
-    'prestamo': ('Préstamo del equipo', 'El equipo le prestó dinero: sale de una cuenta.', Icons.handshake_outlined),
-    'abono': ('Paga lo que debe', 'Entra a una cuenta y baja su deuda.', Icons.call_received_rounded),
-    'a_favor': ('Tiene a favor', 'Ej. pagó de más o puso dinero por el equipo.', Icons.savings_outlined),
+    'cargo': ('Debe al equipo', 'Ej. merch que se llevó sin pagar.', Symbols.call_made_rounded),
+    'prestamo': ('Préstamo del equipo', 'El equipo le prestó dinero: sale de una cuenta.', Symbols.handshake_rounded),
+    'abono': ('Paga lo que debe', 'Entra a una cuenta y baja su deuda.', Symbols.call_received_rounded),
+    'a_favor': ('Tiene a favor', 'Ej. pagó de más o puso dinero por el equipo.', Symbols.savings_rounded),
     // Victor, 2026-11-21.
-    'devolucion': ('Devolverle su saldo a favor', 'Sale de una cuenta. Escribe el motivo.', Icons.undo_rounded),
+    'devolucion': ('Devolverle su saldo a favor', 'Sale de una cuenta. Escribe el motivo.', Symbols.undo_rounded),
   };
 
   Future<void> _registrar() async {
@@ -1737,7 +1738,7 @@ class _SaldoPersonaScreenState extends State<SaldoPersonaScreen> {
                 if (movs.isNotEmpty) Text('Mantén presionado un movimiento para anularlo.', style: TextStyle(fontSize: 12, color: p.textoSecundario)),
               ],
             ),
-      floatingActionButton: FloatingActionButton(tooltip: 'Registrar', onPressed: _registrar, child: const Icon(Icons.add_rounded)),
+      floatingActionButton: FloatingActionButton(tooltip: 'Registrar', onPressed: _registrar, child: const Icon(Symbols.add_rounded)),
     );
   }
 }
@@ -1803,9 +1804,9 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
         builder: (d, set) => AlertDialog(
           title: Row(
             children: [
-              IconButton(tooltip: 'Año anterior', onPressed: () => set(() => anio--), icon: const Icon(Icons.chevron_left_rounded)),
+              IconButton(tooltip: 'Año anterior', onPressed: () => set(() => anio--), icon: const Icon(Symbols.chevron_left_rounded)),
               Expanded(child: Text('$anio', textAlign: TextAlign.center)),
-              IconButton(tooltip: 'Año siguiente', onPressed: () => set(() => anio++), icon: const Icon(Icons.chevron_right_rounded)),
+              IconButton(tooltip: 'Año siguiente', onPressed: () => set(() => anio++), icon: const Icon(Symbols.chevron_right_rounded)),
             ],
           ),
           content: SizedBox(
@@ -1879,7 +1880,7 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
             padding: EdgeInsets.fromLTRB(8, 4 + altoBarra(context), 8, 0),
             child: Row(
               children: [
-                IconButton(tooltip: 'Mes anterior', onPressed: () => _mover(-1), icon: const Icon(Icons.chevron_left_rounded)),
+                IconButton(tooltip: 'Mes anterior', onPressed: () => _mover(-1), icon: const Icon(Symbols.chevron_left_rounded)),
                 // Tocar el mes abre un selector de mes y año (Victor, 2026-12-05).
                 Expanded(
                   child: InkWell(
@@ -1894,13 +1895,13 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
                             '${Fechas.mes(_mes)[0].toUpperCase()}${Fechas.mes(_mes).substring(1)} ${_mes.year}',
                             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                           ),
-                          const Icon(Icons.arrow_drop_down_rounded),
+                          const Icon(Symbols.arrow_drop_down_rounded),
                         ],
                       ),
                     ),
                   ),
                 ),
-                IconButton(tooltip: 'Mes siguiente', onPressed: () => _mover(1), icon: const Icon(Icons.chevron_right_rounded)),
+                IconButton(tooltip: 'Mes siguiente', onPressed: () => _mover(1), icon: const Icon(Symbols.chevron_right_rounded)),
               ],
             ),
           ),
@@ -1933,7 +1934,7 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
                                 padding: const EdgeInsets.all(16),
                                 child: Row(
                                   children: [
-                                    Icon(Icons.schedule_rounded, color: p.marcaTexto),
+                                    Icon(Symbols.schedule_rounded, color: p.marcaTexto),
                                     const SizedBox(width: 12),
                                     Expanded(
                                       child: Column(
@@ -2029,7 +2030,7 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
       child: TextButton.icon(
         style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 32), visualDensity: VisualDensity.compact),
         onPressed: () => _verComprobante(context, url),
-        icon: const Icon(Icons.receipt_long_outlined, size: 18),
+        icon: const Icon(Symbols.receipt_long_rounded, size: 18),
         label: const Text('Ver comprobante'),
       ),
     );
@@ -2278,10 +2279,10 @@ class _FondosViajeScreenState extends State<FondosViajeScreen> {
                   borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                   clipBehavior: Clip.antiAlias,
                   child: ListTile(
-                    leading: Icon(Icons.pie_chart_outline_rounded, color: p.marcaTexto),
+                    leading: Icon(Symbols.pie_chart_outline_rounded, color: p.marcaTexto),
                     title: const Text('Reparto por defecto', style: TextStyle(fontWeight: FontWeight.w600)),
                     subtitle: Text(textoTramos(ConfigLiga.de(widget.repo.sesion).repartoViaje)),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: const Icon(Symbols.chevron_right_rounded),
                     onTap: () async {
                       await SubAjustes.abrir<void>(context, RepartoViajeScreen(config: ConfigLiga.de(widget.repo.sesion)));
                       if (mounted) setState(() {});
@@ -2300,18 +2301,18 @@ class _FondosViajeScreenState extends State<FondosViajeScreen> {
                 for (final f in l)
                   Card(
                     child: ListTile(
-                      leading: Icon(Icons.flight_takeoff_rounded, color: p.marcaTexto),
+                      leading: Icon(Symbols.flight_takeoff_rounded, color: p.marcaTexto),
                       title: Text('${f['nombre']}', style: const TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: Text(
                         '${plata((f['monto'] as num?) ?? 0)} · asistencia del ${_corta('${f['ventana_desde']}')} al ${_corta('${f['ventana_hasta']}')}',
                       ),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                      trailing: const Icon(Symbols.chevron_right_rounded),
                       onTap: () => _editar(f),
                     ),
                   ),
               ],
             ),
-      floatingActionButton: FloatingActionButton(tooltip: 'Nuevo viaje', onPressed: _editar, child: const Icon(Icons.add_rounded)),
+      floatingActionButton: FloatingActionButton(tooltip: 'Nuevo viaje', onPressed: _editar, child: const Icon(Symbols.add_rounded)),
     );
   }
 }
@@ -2406,7 +2407,7 @@ class _FondoScreenState extends State<_FondoScreen> {
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.date_range_rounded),
+            leading: const Icon(Symbols.date_range_rounded),
             title: Text('Asistencia del ${Fechas.corta(_desde)} al ${Fechas.corta(_hasta)}'),
             onTap: () async {
               final r = await showDateRangePicker(
@@ -2429,7 +2430,7 @@ class _FondoScreenState extends State<_FondoScreen> {
           const SizedBox(height: 8),
           EditorTramos(tramos: _tramos, alCambiar: (t) => setState(() => _tramos = t)),
           const SizedBox(height: 8),
-          FilledButton.tonalIcon(onPressed: _previsualizar, icon: const Icon(Icons.visibility_outlined), label: const Text('Ver reparto')),
+          FilledButton.tonalIcon(onPressed: _previsualizar, icon: const Icon(Symbols.visibility_rounded), label: const Text('Ver reparto')),
           const SizedBox(height: 12),
           if (v != null) ...[
             Text(
@@ -2452,7 +2453,7 @@ class _FondoScreenState extends State<_FondoScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _ocupado ? null : _guardar,
-        icon: const Icon(Icons.check_rounded),
+        icon: const Icon(Symbols.check_rounded),
         label: const Text('Guardar'),
       ),
     );
@@ -2531,7 +2532,7 @@ class EditorTramos extends StatelessWidget {
                 if (tramos.length > 1)
                   IconButton(
                     tooltip: 'Quitar',
-                    icon: Icon(Icons.close_rounded, color: p.textoSecundario),
+                    icon: Icon(Symbols.close_rounded, color: p.textoSecundario),
                     onPressed: () => alCambiar([
                       for (final (j, x) in tramos.indexed)
                         if (j != i) x,
@@ -2550,7 +2551,7 @@ class EditorTramos extends StatelessWidget {
                     {'min': 0, 'pct': 0},
                   ]),
                 ),
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(Symbols.add_rounded),
                 label: const Text('Agregar regla'),
               ),
             const Spacer(),
@@ -2746,7 +2747,7 @@ class _CuentaEdicionScreenState extends State<CuentaEdicionScreen> {
                 contentPadding: EdgeInsets.zero,
                 title: Text('Desde el ${Fechas.corta(fecha)}'),
                 subtitle: const Text('Los movimientos se cuentan desde esa fecha.'),
-                trailing: const Icon(Icons.edit_calendar_outlined),
+                trailing: const Icon(Symbols.edit_calendar_rounded),
                 onTap: () async {
                   final f = await showDatePicker(context: context, firstDate: DateTime(2020), lastDate: Fechas.hoy(), initialDate: fecha);
                   if (f != null) setState(() => fecha = f);
@@ -2898,7 +2899,7 @@ class _PlataDelEquipoScreenState extends State<PlataDelEquipoScreen> {
                       },
                     ),
                   ActionChip(
-                    avatar: const Icon(Icons.person_add_alt_rounded, size: 18),
+                    avatar: const Icon(Symbols.person_add_alt_rounded, size: 18),
                     label: Text(gente.isEmpty ? '¿Quién?' : 'Agregar'),
                     onPressed: () async {
                       final x = await elegirPersona(context, widget.repo.sesion);
@@ -2935,12 +2936,12 @@ class _PlataDelEquipoScreenState extends State<PlataDelEquipoScreen> {
                       ? Card(
                           key: const ValueKey('elegido'),
                           child: ListTile(
-                            leading: const Icon(Icons.check_circle_rounded),
+                            leading: const Icon(Symbols.check_circle_rounded),
                             title: Text('Devuelve: ${_elegido!['concepto']}'),
                             subtitle: Text('${_corta('${_elegido!['fecha']}')} · ${plata((_elegido!['monto'] as num?) ?? 0)}'),
                             trailing: IconButton(
                               tooltip: 'Quitar',
-                              icon: const Icon(Icons.close_rounded),
+                              icon: const Icon(Symbols.close_rounded),
                               onPressed: () => setState(() {
                                 _elegido = null;
                                 concepto.text = 'Devolución';
@@ -3033,11 +3034,11 @@ class _RegistrarSaldoScreenState extends State<RegistrarSaldoScreen> {
   }
 
   final _tipos = {
-    'cargo': ('Cargo', 'Queda como deuda', Icons.add_circle_outline),
-    'abono': ('Abono', 'Baja lo que debe', Icons.remove_circle_outline),
-    'prestamo': ('Préstamo', 'Sale de una cuenta del equipo', Icons.payment_rounded),
-    'devolucion': ('Devolución', 'Entra a una cuenta del equipo', Icons.undo_rounded),
-    'a_favor': ('A favor', 'Crédito a favor de la persona', Icons.card_giftcard_rounded),
+    'cargo': ('Cargo', 'Queda como deuda', Symbols.add_circle_outline_rounded),
+    'abono': ('Abono', 'Baja lo que debe', Symbols.remove_circle_outline_rounded),
+    'prestamo': ('Préstamo', 'Sale de una cuenta del equipo', Symbols.payment_rounded),
+    'devolucion': ('Devolución', 'Entra a una cuenta del equipo', Symbols.undo_rounded),
+    'a_favor': ('A favor', 'Crédito a favor de la persona', Symbols.card_giftcard_rounded),
   };
 
   bool get mueveDinero => tipo == 'prestamo' || tipo == 'abono' || tipo == 'devolucion';
@@ -3092,7 +3093,7 @@ class _RegistrarSaldoScreenState extends State<RegistrarSaldoScreen> {
                   title: Text(e.value.$1),
                   subtitle: Text(e.value.$2),
                   leading: Icon(e.value.$3),
-                  trailing: tipo == e.key ? const Icon(Icons.check_rounded) : null,
+                  trailing: tipo == e.key ? const Icon(Symbols.check_rounded) : null,
                 ),
               const SizedBox(height: 8),
               TextField(

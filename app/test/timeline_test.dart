@@ -7,6 +7,7 @@ import 'package:coach/sesion/sesion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 void main() {
   testWidgets('calendario se abre, se cierra arrastrando y los filtros se guardan', (t) async {
@@ -21,7 +22,7 @@ void main() {
     );
     await t.pump(const Duration(seconds: 1));
     // Abrir tocando el mes.
-    await t.tap(find.byIcon(Icons.keyboard_arrow_down_rounded));
+    await t.tap(find.byIcon(Symbols.keyboard_arrow_down_rounded));
     await t.pumpAndSettle();
     expect(find.byType(PanelCalendario), findsOneWidget);
     // Tocar un día deja el panel abierto.
@@ -33,7 +34,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(PanelCalendario), findsNothing);
     // Con el panel abierto, scrollear el timeline lo cierra.
-    await t.tap(find.byIcon(Icons.keyboard_arrow_down_rounded));
+    await t.tap(find.byIcon(Symbols.keyboard_arrow_down_rounded));
     await t.pumpAndSettle();
     expect(find.byType(PanelCalendario), findsOneWidget);
     // Arrastrar el timeline hacia arriba cierra el calendario (se mueven juntos).
@@ -43,16 +44,16 @@ void main() {
     // El filtro guardado se cargó: la lupa tiene el punto.
     expect(find.byType(Badge), findsWidgets);
     // Barra nueva (2026-11-20): campana, Filtros y Buscar; sin Tareas, Cursos ni ⋯.
-    expect(find.byIcon(Icons.more_vert_rounded), findsNothing);
-    expect(find.byIcon(Icons.checklist_rounded), findsNothing);
-    expect(find.byIcon(Icons.tune_rounded), findsOneWidget);
+    expect(find.byIcon(Symbols.more_vert_rounded), findsNothing);
+    expect(find.byIcon(Symbols.checklist_rounded), findsNothing);
+    expect(find.byIcon(Symbols.tune_rounded), findsOneWidget);
     // Atrás con el buscador abierto lo cierra (no sale de la app).
-    await t.tap(find.byIcon(Icons.search_rounded));
+    await t.tap(find.byIcon(Symbols.search_rounded));
     await t.pumpAndSettle();
-    expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+    expect(find.byIcon(Symbols.arrow_back_rounded), findsOneWidget);
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
-    expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
+    expect(find.byIcon(Symbols.arrow_back_rounded), findsNothing);
     expect(find.byType(TimelineScreen), findsOneWidget);
     senal.disparar();
     await t.pumpAndSettle();

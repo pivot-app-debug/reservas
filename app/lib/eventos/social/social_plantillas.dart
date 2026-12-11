@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Plantillas y piezas del "Social o fiesta" (Victor, 2026-11-20; NAVIQUINDE.md,
 /// "Segunda versión"). Una plantilla solo preselecciona piezas y trae
@@ -8,16 +9,16 @@ import 'package:flutter/material.dart';
 /// `piezasModulo` se guardan como columnas (amigo_secreto, regalo_robado,
 /// comida, invitados); el resto va en `social_eventos.piezas`.
 enum Pieza {
-  comida('Qué lleva cada quien', 'Comida, bebida y cosas para la fiesta: cada quien se anota con lo que lleva y todxs ven qué falta', Icons.restaurant_rounded),
-  playlist('Playlist colaborativa', 'Un enlace de Spotify u otra app para que todxs sumen canciones', Icons.queue_music_rounded),
-  amigoSecreto('Amigo secreto', 'Se sortea a quién le regala cada persona; cada quien deja pistas y regalos que le gustaría recibir', Icons.redeem_rounded),
-  regaloRobado('Regalo robado', 'Tope, recordatorio y reglas del juego', Icons.card_giftcard_rounded),
-  dress('Dress code o disfraces', 'Cómo venir vestidxs', Icons.checkroom_rounded),
+  comida('Qué lleva cada quien', 'Comida, bebida y cosas para la fiesta: cada quien se anota con lo que lleva y todxs ven qué falta', Symbols.restaurant_rounded),
+  playlist('Playlist colaborativa', 'Un enlace de Spotify u otra app para que todxs sumen canciones', Symbols.queue_music_rounded),
+  amigoSecreto('Amigo secreto', 'Se sortea a quién le regala cada persona; cada quien deja pistas y regalos que le gustaría recibir', Symbols.redeem_rounded),
+  regaloRobado('Regalo robado', 'Tope, recordatorio y reglas del juego', Symbols.card_giftcard_rounded),
+  dress('Dress code o disfraces', 'Cómo venir vestidxs', Symbols.checkroom_rounded),
   // Ya no se elige: pasó a ser secciones de "¿Qué llevamos?" (Victor, 2026-11-20).
-  traer('Lista de qué traer', 'Cosas que hacen falta; cada quien se anota', Icons.checklist_rtl_rounded),
-  homenaje('Homenaje', 'Mensajes de todxs y regalo entre todxs para alguien', Icons.favorite_border_rounded),
-  premios('Premios o reconocimientos', 'Lista de premios y a quién', Icons.emoji_events_outlined),
-  invitados('+1 con enlace', 'Cada persona puede sumar invitadxs, que entran sin cuenta', Icons.person_add_alt_1_outlined);
+  traer('Lista de qué traer', 'Cosas que hacen falta; cada quien se anota', Symbols.checklist_rtl_rounded),
+  homenaje('Homenaje', 'Mensajes de todxs y regalo entre todxs para alguien', Symbols.favorite_border_rounded),
+  premios('Premios o reconocimientos', 'Lista de premios y a quién', Symbols.emoji_events_rounded),
+  invitados('+1 con enlace', 'Cada persona puede sumar invitadxs, que entran sin cuenta', Symbols.person_add_rounded);
 
   const Pieza(this.titulo, this.texto, this.icono);
   final String titulo, texto;
@@ -74,7 +75,7 @@ const kPlantillas = [
     'fiesta',
     'Fiesta',
     'Para celebrar porque sí',
-    Icons.celebration_outlined,
+    Symbols.celebration_rounded,
     Sugerencias(
       piezas: {Pieza.comida, Pieza.playlist, Pieza.invitados},
       nombre: 'Fiesta de la liga',
@@ -82,12 +83,12 @@ const kPlantillas = [
       playlist: 'Música para bailar',
     ),
   ),
-  Plantilla('festividad', 'Festividad de temporada', 'Navidad, Año nuevo, Halloween, Pascua u otra', Icons.event_available_outlined, Sugerencias()),
+  Plantilla('festividad', 'Festividad de temporada', 'Navidad, Año nuevo, Halloween, Pascua u otra', Symbols.event_available_rounded, Sugerencias()),
   Plantilla(
     'cumpleanos',
     'Cumpleaños',
     'Con homenaje y, si quieres, sorpresa',
-    Icons.cake_outlined,
+    Symbols.cake_rounded,
     Sugerencias(
       piezas: {Pieza.comida, Pieza.playlist, Pieza.homenaje},
       nombre: 'Cumpleaños',
@@ -100,7 +101,7 @@ const kPlantillas = [
     'aniversario',
     'Aniversario de la liga',
     'Para celebrar otro año juntxs',
-    Icons.military_tech_outlined,
+    Symbols.military_tech_rounded,
     Sugerencias(
       piezas: {Pieza.comida, Pieza.playlist, Pieza.premios, Pieza.invitados},
       nombre: 'Aniversario de la liga',
@@ -113,10 +114,10 @@ const kPlantillas = [
     'despedida',
     'Despedida o bienvenida',
     'Para alguien que se va o que llega',
-    Icons.waving_hand_outlined,
+    Symbols.waving_hand_rounded,
     Sugerencias(piezas: {Pieza.comida, Pieza.homenaje}, nombre: 'Despedida', traer: ['Fotos juntxs', 'Tarjeta para firmar'], sorpresa: true),
   ),
-  Plantilla('personalizado', 'Personalizado', 'Eliges todo desde cero', Icons.extension_outlined, Sugerencias(comida: [])),
+  Plantilla('personalizado', 'Personalizado', 'Eliges todo desde cero', Symbols.extension_rounded, Sugerencias(comida: [])),
 ];
 
 class Festividad {
@@ -129,7 +130,7 @@ class Festividad {
 const kFestividades = [
   Festividad(
     'Navidad',
-    Icons.park_outlined,
+    Symbols.park_rounded,
     Sugerencias(
       piezas: {Pieza.comida, Pieza.amigoSecreto, Pieza.regaloRobado, Pieza.invitados},
       nombre: 'Fiesta de Navidad',
@@ -147,7 +148,7 @@ const kFestividades = [
   ),
   Festividad(
     'Año nuevo',
-    Icons.auto_awesome_outlined,
+    Symbols.auto_awesome_rounded,
     Sugerencias(
       piezas: {Pieza.comida, Pieza.playlist, Pieza.dress, Pieza.invitados},
       nombre: 'Fiesta de Año nuevo',
@@ -164,7 +165,7 @@ const kFestividades = [
   ),
   Festividad(
     'Halloween',
-    Icons.dark_mode_outlined,
+    Symbols.dark_mode_rounded,
     Sugerencias(
       piezas: {Pieza.dress, Pieza.comida, Pieza.playlist, Pieza.premios, Pieza.invitados},
       nombre: 'Fiesta de Halloween',
@@ -177,7 +178,7 @@ const kFestividades = [
   ),
   Festividad(
     'Pascua',
-    Icons.egg_outlined,
+    Symbols.egg_rounded,
     Sugerencias(
       piezas: {Pieza.comida, Pieza.traer},
       nombre: 'Pascua',
@@ -234,28 +235,28 @@ final kReglasRegaloRobado = reglasRegaloRobado();
 /// la manda el servidor (`socialIcono`): la que eligió quien organiza para una
 /// festividad propia, o la de la festividad o la plantilla.
 const kIconosSocial = <String, IconData>{
-  'fiesta': Icons.celebration_rounded,
-  'navidad': Icons.park_rounded,
-  'anio_nuevo': Icons.auto_awesome_rounded,
-  'halloween': Icons.dark_mode_rounded,
-  'pascua': Icons.egg_rounded,
-  'cumple': Icons.cake_rounded,
-  'aniversario': Icons.emoji_events_rounded,
-  'despedida': Icons.waving_hand_rounded,
-  'regalo': Icons.card_giftcard_rounded,
-  'musica': Icons.music_note_rounded,
-  'baile': Icons.nightlife_rounded,
-  'comida': Icons.restaurant_rounded,
-  'bebida': Icons.local_bar_rounded,
-  'flor': Icons.local_florist_rounded,
-  'corazon': Icons.favorite_rounded,
-  'estrella': Icons.star_rounded,
-  'sol': Icons.wb_sunny_rounded,
-  'nieve': Icons.ac_unit_rounded,
-  'mascara': Icons.theater_comedy_rounded,
-  'bandera': Icons.flag_rounded,
-  'deporte': Icons.sports_rounded,
-  'viaje': Icons.luggage_rounded,
+  'fiesta': Symbols.celebration_rounded,
+  'navidad': Symbols.park_rounded,
+  'anio_nuevo': Symbols.auto_awesome_rounded,
+  'halloween': Symbols.dark_mode_rounded,
+  'pascua': Symbols.egg_rounded,
+  'cumple': Symbols.cake_rounded,
+  'aniversario': Symbols.emoji_events_rounded,
+  'despedida': Symbols.waving_hand_rounded,
+  'regalo': Symbols.card_giftcard_rounded,
+  'musica': Symbols.music_note_rounded,
+  'baile': Symbols.nightlife_rounded,
+  'comida': Symbols.restaurant_rounded,
+  'bebida': Symbols.local_bar_rounded,
+  'flor': Symbols.local_florist_rounded,
+  'corazon': Symbols.favorite_rounded,
+  'estrella': Symbols.star_rounded,
+  'sol': Symbols.wb_sunny_rounded,
+  'nieve': Symbols.ac_unit_rounded,
+  'mascara': Symbols.theater_comedy_rounded,
+  'bandera': Symbols.flag_rounded,
+  'deporte': Symbols.sports_rounded,
+  'viaje': Symbols.luggage_rounded,
 };
 
-IconData iconoSocial(String? clave) => kIconosSocial[clave] ?? Icons.celebration_rounded;
+IconData iconoSocial(String? clave) => kIconosSocial[clave] ?? Symbols.celebration_rounded;

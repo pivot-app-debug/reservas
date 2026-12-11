@@ -10,6 +10,7 @@ import 'social_repo.dart';
 import 'social_widgets.dart';
 import '../../core/movimiento.dart';
 import '../../core/vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 // ─── Vista de una fiesta (Victor, 2026-11-21) ──────────────────────────────
 // Cards con lo importante para ti; el detalle completo de cada cosa se abre en
@@ -233,9 +234,9 @@ extension on _CardPieza {
                     // En una sola línea: las cards son compactas y de alto fijo (2026-12-03).
                     Row(
                       children: [
-                        if (estado != null) Flexible(child: _pill(estado!, estadoActivo ? Icons.check_rounded : Icons.remove_rounded)),
+                        if (estado != null) Flexible(child: _pill(estado!, estadoActivo ? Symbols.check_rounded : Symbols.remove_rounded)),
                         if (estado != null && destacado != null) const SizedBox(width: 6),
-                        if (destacado != null) Flexible(child: _pill(destacado!, Icons.sell_outlined)),
+                        if (destacado != null) Flexible(child: _pill(destacado!, Symbols.sell_rounded)),
                       ],
                     ),
                     const Spacer(),
@@ -289,8 +290,8 @@ class MisPistasTarjeta extends StatelessWidget {
     final pf = estado.perfil;
     final deseos = [...pf.wishlist]..sort((a, b) => (b.favorito ? 1 : 0) - (a.favorito ? 1 : 0));
     final chips = [
-      for (final d in deseos) (d.favorito ? Icons.favorite_rounded : Icons.redeem_rounded, d.texto),
-      for (final g in pf.gustos) (Icons.auto_awesome_rounded, g),
+      for (final d in deseos) (d.favorito ? Symbols.favorite_rounded : Symbols.redeem_rounded, d.texto),
+      for (final g in pf.gustos) (Symbols.auto_awesome_rounded, g),
     ];
     final (g, _, _, _) = PivotPaleta.festivo('');
     return Padding(
@@ -304,7 +305,7 @@ class MisPistasTarjeta extends StatelessWidget {
             onTap: alTocar,
             child: Stack(
               children: [
-                Positioned(right: -10, top: -16, child: Icon(Icons.card_giftcard_rounded, size: 110, color: t.withValues(alpha: 0.12))),
+                Positioned(right: -10, top: -16, child: Icon(Symbols.card_giftcard_rounded, size: 110, color: t.withValues(alpha: 0.12))),
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
@@ -312,7 +313,7 @@ class MisPistasTarjeta extends StatelessWidget {
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.redeem_rounded, color: t),
+                          Icon(Symbols.redeem_rounded, color: t),
                           SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -320,7 +321,7 @@ class MisPistasTarjeta extends StatelessWidget {
                               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: t),
                             ),
                           ),
-                          Icon(Icons.chevron_right_rounded, color: t),
+                          Icon(Symbols.chevron_right_rounded, color: t),
                         ],
                       ),
                       const SizedBox(height: 10),
@@ -437,7 +438,7 @@ class QueLlevaResumen extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const IconoTarjetaSocial(icono: Icons.restaurant_rounded),
+                    const IconoTarjetaSocial(icono: Symbols.restaurant_rounded),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -447,7 +448,7 @@ class QueLlevaResumen extends StatelessWidget {
                         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.texto),
                       ),
                     ),
-                    Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+                    Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
                   ],
                 ),
                 // La pastilla en su propia línea para que no apriete el título (Victor, 2026-12-04).
@@ -530,7 +531,7 @@ class QueLlevaResumen extends StatelessWidget {
                                         ],
                                       ),
                                     ),
-                                    Icon(Icons.add_circle_outline_rounded, size: 20, color: p.marcaTexto),
+                                    Icon(Symbols.add_circle_outline_rounded, size: 20, color: p.marcaTexto),
                                   ],
                                 ),
                               ),
@@ -617,9 +618,9 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
               'No. Tu parte y lo que falta son sugerencias: Pivot las calcula según cuántas personas asisten y sus dietas, '
               'para que alcance. Puedes llevar menos o más: completar el 100 % no es obligatorio.',
           pasos: [
-            (Icons.groups_outlined, 'Si se suma o se baja alguien, las cantidades sugeridas se ajustan solas.'),
-            (Icons.restaurant_outlined, 'Las dietas y alergias de quienes van (sin nombres) cambian lo que se sugiere llevar.'),
-            (Icons.volunteer_activism_outlined, 'Lo importante es coordinar para que no falte nada ni sobre demasiado.'),
+            (Symbols.groups_rounded, 'Si se suma o se baja alguien, las cantidades sugeridas se ajustan solas.'),
+            (Symbols.restaurant_rounded, 'Las dietas y alergias de quienes van (sin nombres) cambian lo que se sugiere llevar.'),
+            (Symbols.volunteer_activism_rounded, 'Lo importante es coordinar para que no falte nada ni sobre demasiado.'),
           ],
         ),
         const SizedBox(height: 16),
@@ -707,7 +708,7 @@ class ActividadesSocial extends StatelessWidget {
       if (e.modulo('regaloRobado'))
         _CardPieza(
           gradiente: PivotPaleta.festivo('navidad').$1,
-          icono: Icons.card_giftcard_rounded,
+          icono: Symbols.card_giftcard_rounded,
           titulo: 'Regalo robado',
           estado: e.asiste ? (e.participaRobado ? 'Participas' : 'No participas') : null,
           estadoActivo: e.participaRobado,
@@ -721,7 +722,7 @@ class ActividadesSocial extends StatelessWidget {
         // Con el nombre de la playlist cuando se conoce (Victor, 2026-12-05).
         _CardPieza(
           gradiente: PivotPaleta.degradadoNoche,
-          icono: Icons.queue_music_rounded,
+          icono: Symbols.queue_music_rounded,
           titulo: nombrePlaylist == null ? 'Playlist' : 'Playlist $nombrePlaylist',
           texto: '${e.playlist!['link'] ?? ''}'.isEmpty ? 'Sin enlace todavía.' : 'Agrega tus canciones.',
           alTocar: () => alAbrir('playlist'),
@@ -729,7 +730,7 @@ class ActividadesSocial extends StatelessWidget {
       if (e.dress != null)
         _CardPieza(
           gradiente: PivotPaleta.degradadoIdentidad,
-          icono: Icons.checkroom_rounded,
+          icono: Symbols.checkroom_rounded,
           titulo: 'Dress code',
           texto: '${e.dress!['texto'] ?? ''}'.trim().isEmpty ? 'Ven como quieras.' : '${e.dress!['texto']}'.trim(),
           alTocar: () => alAbrir('dress'),
@@ -737,7 +738,7 @@ class ActividadesSocial extends StatelessWidget {
       if (e.premios != null)
         _CardPieza(
           gradiente: PivotPaleta.festivo('anio_nuevo').$1,
-          icono: Icons.emoji_events_outlined,
+          icono: Symbols.emoji_events_rounded,
           titulo: 'Premios',
           texto: e.premios!.isEmpty ? 'Por definir.' : '${e.premios!.length} ${e.premios!.length == 1 ? 'premio' : 'premios'}',
           alTocar: () => alAbrir('premios'),
@@ -809,7 +810,7 @@ class PendientesFiesta extends StatelessWidget {
         e.cierre != null &&
         !Fechas.hoy().isBefore(e.cierre!))
       (
-        Icons.shuffle_rounded,
+        Symbols.shuffle_rounded,
         Fechas.hoy().isAtSameMomentAs(e.cierre!)
             ? 'Hoy es el último día para inscribirse al amigo secreto. Cierra la inscripción y haz el sorteo.'
             : 'Ya pasó la fecha de inscripción del amigo secreto. Cierra la inscripción y haz el sorteo.',
@@ -817,12 +818,12 @@ class PendientesFiesta extends StatelessWidget {
         'sortear',
       ),
     if (e.asiste && e.modulo('amigoSecreto') && !e.participaAmigo && e.inscripcionAbierta && !e.sorteado)
-      (Icons.redeem_rounded, 'No participas del amigo secreto. ¿Quieres participar?', 'Participar', 'amigo'),
+      (Symbols.redeem_rounded, 'No participas del amigo secreto. ¿Quieres participar?', 'Participar', 'amigo'),
     if (e.asiste && e.modulo('amigoSecreto') && e.participaAmigo && e.perfil.vacio)
-      (Icons.list_alt_rounded, 'No completaste tus pistas. ¿Las completas?', 'Completar', 'deseos'),
+      (Symbols.list_alt_rounded, 'No completaste tus pistas. ¿Las completas?', 'Completar', 'deseos'),
     if (e.asiste && e.modulo('comida') && e.seccionesParte.isNotEmpty && e.miParte < 1)
       (
-        Icons.restaurant_rounded,
+        Symbols.restaurant_rounded,
         e.miParte <= 0 ? 'Aún no pusiste qué llevarás al evento.' : 'Te falta completar lo que llevas.',
         e.miParte <= 0 ? 'Anotar' : 'Completar',
         'comida',
@@ -930,7 +931,7 @@ class _FilaPieza extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+              Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
             ],
           ),
         ),

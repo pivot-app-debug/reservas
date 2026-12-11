@@ -8,6 +8,7 @@ import '../core/xlsx.dart';
 import 'tesoreria_repo.dart';
 import '../core/movimiento.dart';
 import '../core/vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Cierre anual de cuentas (Victor, 2026-11-27). En enero, cualquier Pivot de
 /// Finanzas revisa el año anterior en cuatro pasos y lo cierra con candado:
@@ -158,7 +159,7 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
     key: const ValueKey('cerrado'),
     padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
     children: [
-      Icon(Icons.lock_outline_rounded, size: 48, color: p.marcaTexto),
+      Icon(Symbols.lock_outline_rounded, size: 48, color: p.marcaTexto),
       const SizedBox(height: 8),
       Text(
         'Las cuentas de ${widget.anio} están cerradas',
@@ -168,7 +169,7 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
       const SizedBox(height: 16),
       ..._resumen(p),
       const SizedBox(height: 16),
-      OutlinedButton.icon(onPressed: _exportar, icon: const Icon(Icons.download_rounded), label: const Text('Descargar Excel')),
+      OutlinedButton.icon(onPressed: _exportar, icon: const Icon(Symbols.download_rounded), label: const Text('Descargar Excel')),
     ],
   );
 
@@ -223,7 +224,7 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
                 _ => [
                   ..._resumen(p),
                   const SizedBox(height: 12),
-                  OutlinedButton.icon(onPressed: _exportar, icon: const Icon(Icons.download_rounded), label: const Text('Descargar Excel')),
+                  OutlinedButton.icon(onPressed: _exportar, icon: const Icon(Symbols.download_rounded), label: const Text('Descargar Excel')),
                 ],
               },
             ),
@@ -240,7 +241,7 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
                 ultimo
                     ? FilledButton.icon(
                         onPressed: _cerrando ? null : _cerrar,
-                        icon: const Icon(Icons.lock_outline_rounded),
+                        icon: const Icon(Symbols.lock_outline_rounded),
                         label: Text('Cerrar ${widget.anio}'),
                       )
                     : FilledButton(onPressed: () => setState(() => _paso++), child: const Text('Siguiente')),
@@ -280,7 +281,7 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
       for (final c in cuentas)
         _fila(
           p,
-          c['conciliada'] == true ? Icons.check_circle_outline_rounded : Icons.error_outline_rounded,
+          c['conciliada'] == true ? Symbols.check_circle_outline_rounded : Symbols.error_outline_rounded,
           '${c['nombre']}',
           plata((c['saldo'] as num?) ?? 0),
           sub: c['conciliada'] == true ? 'Conciliada · saldo al 31 de diciembre' : 'Sin conciliar · saldo al 31 de diciembre',
@@ -297,7 +298,7 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
             ? 'No se le debe nada al equipo técnico.'
             : 'Esto es lo que todavía se le debe al equipo técnico. Si no se paga antes de cerrar, la deuda pasa a ${widget.anio + 1}.',
       ),
-      for (final x in l) _fila(p, Icons.sports_rounded, '${x['nombre']}', plata((x['monto'] as num?) ?? 0)),
+      for (final x in l) _fila(p, Symbols.sports_rounded, '${x['nombre']}', plata((x['monto'] as num?) ?? 0)),
     ];
   }
 
@@ -306,8 +307,8 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
     return [
       _texto(p, 'Los saldos de cada persona no se borran: pasan tal cual a ${widget.anio + 1}.'),
       if (deben.isEmpty && aFavor.isEmpty) _texto(p, 'Nadie tiene saldo pendiente.'),
-      for (final x in deben) _fila(p, Icons.trending_down_rounded, '${x['nombre']}', plata(((x['saldo'] as num?) ?? 0).abs()), sub: 'Debe'),
-      for (final x in aFavor) _fila(p, Icons.trending_up_rounded, '${x['nombre']}', plata((x['saldo'] as num?) ?? 0), sub: 'Tiene a favor'),
+      for (final x in deben) _fila(p, Symbols.trending_down_rounded, '${x['nombre']}', plata(((x['saldo'] as num?) ?? 0).abs()), sub: 'Debe'),
+      for (final x in aFavor) _fila(p, Symbols.trending_up_rounded, '${x['nombre']}', plata((x['saldo'] as num?) ?? 0), sub: 'Tiene a favor'),
     ];
   }
 
@@ -315,10 +316,10 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
     final r = _res;
     num n(String k) => (r[k] as num?) ?? 0;
     return [
-      _fila(p, Icons.south_west_rounded, 'Ingresos', plata(n('ingresos'))),
-      _fila(p, Icons.north_east_rounded, 'Gastos', plata(n('egresos'))),
-      _fila(p, Icons.equalizer_rounded, 'Resultado del año', plata(n('resultado'))),
-      _fila(p, Icons.account_balance_wallet_outlined, 'Saldo al 31 de diciembre', plata(n('saldoFinal'))),
+      _fila(p, Symbols.south_west_rounded, 'Ingresos', plata(n('ingresos'))),
+      _fila(p, Symbols.north_east_rounded, 'Gastos', plata(n('egresos'))),
+      _fila(p, Symbols.equalizer_rounded, 'Resultado del año', plata(n('resultado'))),
+      _fila(p, Symbols.account_balance_wallet_rounded, 'Saldo al 31 de diciembre', plata(n('saldoFinal'))),
       _texto(p, 'Si las cuentas de la liga son visibles para todo el equipo, este resumen también lo será (solo totales, sin datos de personas).'),
     ];
   }

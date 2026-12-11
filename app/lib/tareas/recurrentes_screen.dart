@@ -10,6 +10,7 @@ import '../equipo/equipo_repo.dart';
 import '../pivots/editores_liga.dart' show abrirSubseccion;
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Tareas recurrentes (Pivots) como tarjetas que se deslizan de lado dentro
 /// de Tareas (Victor, 2026-11-13: no como subsección). Tocar una la edita,
@@ -42,10 +43,10 @@ class _RecurrentesScreenState extends State<RecurrentesScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ListTile(leading: const Icon(Icons.edit_rounded), title: const Text('Editar'), onTap: () => Navigator.pop(c, 'editar')),
+            ListTile(leading: const Icon(Symbols.edit_rounded), title: const Text('Editar'), onTap: () => Navigator.pop(c, 'editar')),
             // Personas fijas (Victor, 2026-11-26).
             ListTile(
-              leading: const Icon(Icons.person_pin_outlined),
+              leading: const Icon(Symbols.person_pin_rounded),
               title: const Text('Personas fijas'),
               subtitle: Text(
                 r.personasFijas.isEmpty
@@ -55,14 +56,14 @@ class _RecurrentesScreenState extends State<RecurrentesScreen> {
               onTap: () => Navigator.pop(c, 'fijas'),
             ),
             ListTile(
-              leading: CirculoPausa(icono: r.pausada ? Icons.play_arrow_rounded : Icons.pause_rounded),
+              leading: CirculoPausa(icono: r.pausada ? Symbols.play_arrow_rounded : Symbols.pause_rounded),
               title: Text(r.pausada ? 'Reanudar' : 'Pausar'),
               // Reanudar sin subtítulo (Victor, QA 2026-11-18).
               subtitle: r.pausada ? null : const Text('Deja de crearse hasta que la reanudes.'),
               onTap: () => Navigator.pop(c, r.pausada ? 'activa' : 'pausada'),
             ),
             ListTile(
-              leading: Icon(Icons.stop_circle_outlined, color: context.pivot.marcaTexto),
+              leading: Icon(Symbols.stop_circle_rounded, color: context.pivot.marcaTexto),
               title: Text('Terminar', style: TextStyle(color: context.pivot.marcaTexto)),
               subtitle: const Text('La tarea se dará por terminada y no volverá a aparecer'),
               onTap: () => Navigator.pop(c, 'terminada'),
@@ -203,7 +204,7 @@ class _RecurrentesScreenState extends State<RecurrentesScreen> {
                     AnimatedRotation(
                       turns: _abierta ? 0.5 : 0,
                       duration: Movimiento.corto,
-                      child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
+                      child: Icon(Symbols.expand_more_rounded, color: p.textoSecundario),
                     ),
                   ],
                 ),

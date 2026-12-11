@@ -9,6 +9,7 @@ import '../widgets_comunes.dart';
 import 'social_repo.dart';
 import 'social_widgets.dart';
 import '../../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Piezas nuevas del "Social o fiesta" (Victor, 2026-11-20): encabezado,
 /// playlist, dress code, qué traer, homenaje (mensajes y regalo entre todxs),
@@ -47,7 +48,7 @@ class EncabezadoSocial extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.visibility_off_outlined, size: 20, color: p.marcaTexto),
+                Icon(Symbols.visibility_off_rounded, size: 20, color: p.marcaTexto),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -115,7 +116,7 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
     void compartir() => SharePlus.instance.share(ShareParams(text: '¡Agrega tus canciones a la playlist de la fiesta! $link'));
     // En la barra solo el lápiz; agregar, escuchar, compartir e info van junto
     // a la portada, en una cabecera fija que se achica al bajar (Victor, 2026-12-06).
-    final barra = widget.alEditar == null ? null : IconButton(tooltip: 'Editar', icon: const Icon(Icons.edit_outlined), onPressed: widget.alEditar);
+    final barra = widget.alEditar == null ? null : IconButton(tooltip: 'Editar', icon: const Icon(Symbols.edit_rounded), onPressed: widget.alEditar);
     final marco = SinMarcoSocial.marco(context);
     if (subseccion && marco?.cabecera != null && link.isNotEmpty) {
       Widget cabecera(bool compacta) {
@@ -134,11 +135,11 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
                   height: tam,
                   color: p.suave,
                   child: portada.isEmpty
-                      ? Icon(Icons.queue_music_rounded, color: p.sobreSuave)
+                      ? Icon(Symbols.queue_music_rounded, color: p.sobreSuave)
                       : Image.network(
                           portada,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Icon(Icons.queue_music_rounded, color: p.sobreSuave),
+                          errorBuilder: (_, _, _) => Icon(Symbols.queue_music_rounded, color: p.sobreSuave),
                         ),
                 ),
               ),
@@ -158,9 +159,9 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
                   ],
                 ),
               ),
-              IconButton(tooltip: 'Agregar canciones', icon: const Icon(Icons.playlist_add_rounded), onPressed: () => _abrir(context, link)),
-              IconButton(tooltip: escuchar, icon: const Icon(Icons.play_circle_outline_rounded), onPressed: () => _abrir(context, link)),
-              IconButton(tooltip: 'Compartir', icon: const Icon(Icons.ios_share_rounded), onPressed: compartir),
+              IconButton(tooltip: 'Agregar canciones', icon: const Icon(Symbols.playlist_add_rounded), onPressed: () => _abrir(context, link)),
+              IconButton(tooltip: escuchar, icon: const Icon(Symbols.play_circle_rounded), onPressed: () => _abrir(context, link)),
+              IconButton(tooltip: 'Compartir', icon: const Icon(Symbols.ios_share_rounded), onPressed: compartir),
             ],
           ),
         );
@@ -171,10 +172,10 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
     final notaTexto = nota.isEmpty ? null : Text(nota, style: TextStyle(height: 1.4, color: p.texto));
     return TarjetaSocial(
       titulo: v?['nombre'] == null ? 'Playlist colaborativa' : 'Playlist ${v!['nombre']}',
-      icono: Icons.queue_music_rounded,
+      icono: Symbols.queue_music_rounded,
       accion: subseccion
           ? barra
-          : (widget.alEditar == null ? null : IconButton(tooltip: 'Editar', icon: const Icon(Icons.edit_outlined), onPressed: widget.alEditar)),
+          : (widget.alEditar == null ? null : IconButton(tooltip: 'Editar', icon: const Icon(Symbols.edit_rounded), onPressed: widget.alEditar)),
       children: [
         if (!subseccion) ?notaTexto,
         if (link.isEmpty)
@@ -234,7 +235,7 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Icon(Icons.info_outline_rounded, size: 18, color: p.sobreSuave),
+                                Icon(Symbols.info_rounded, size: 18, color: p.sobreSuave),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
@@ -302,7 +303,7 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
               padding: const EdgeInsets.only(top: 10),
               child: FilledButton.icon(
                 onPressed: () => _abrir(context, link),
-                icon: const Icon(Icons.playlist_add_rounded),
+                icon: const Icon(Symbols.playlist_add_rounded),
                 label: const Text('Agregar canciones'),
               ),
             ),
@@ -310,11 +311,11 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(onPressed: () => _abrir(context, link), icon: const Icon(Icons.play_arrow_rounded), label: Text(escuchar)),
+                  child: OutlinedButton.icon(onPressed: () => _abrir(context, link), icon: const Icon(Symbols.play_arrow_rounded), label: Text(escuchar)),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: OutlinedButton.icon(onPressed: compartir, icon: const Icon(Icons.ios_share_rounded), label: const Text('Compartir')),
+                  child: OutlinedButton.icon(onPressed: compartir, icon: const Icon(Symbols.ios_share_rounded), label: const Text('Compartir')),
                 ),
               ],
             ),
@@ -354,8 +355,8 @@ class DressTarjeta extends StatelessWidget {
     final p = context.pivot;
     return TarjetaSocial(
       titulo: 'Dress code',
-      icono: Icons.checkroom_rounded,
-      accion: alEditar == null ? null : IconButton(tooltip: 'Editar', icon: const Icon(Icons.edit_outlined), onPressed: alEditar),
+      icono: Symbols.checkroom_rounded,
+      accion: alEditar == null ? null : IconButton(tooltip: 'Editar', icon: const Icon(Symbols.edit_rounded), onPressed: alEditar),
       children: [Text(texto.isEmpty ? 'Ven como quieras.' : texto, style: TextStyle(color: p.texto))],
     );
   }
@@ -413,7 +414,7 @@ class TraerTarjeta extends StatelessWidget {
     final items = estado.traer;
     return TarjetaSocial(
       titulo: 'Qué traer',
-      icono: Icons.checklist_rtl_rounded,
+      icono: Symbols.checklist_rtl_rounded,
       children: [
         if (!estado.asiste) Text('Confirma tu asistencia para anotarte.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
         if (items.isEmpty) Text('La lista está vacía por ahora.', style: TextStyle(color: p.textoSecundario)),
@@ -447,7 +448,7 @@ class TraerTarjeta extends StatelessWidget {
                         IconButton(
                           visualDensity: VisualDensity.compact,
                           tooltip: 'Quitar',
-                          icon: const Icon(Icons.close_rounded, size: 18),
+                          icon: const Icon(Symbols.close_rounded, size: 18),
                           onPressed: () => _quitar(context, '${a['id']}'),
                         ),
                     ],
@@ -455,12 +456,12 @@ class TraerTarjeta extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: it['completo'] == true
-                      ? Etiqueta(texto: 'Completado', icono: Icons.check_circle_rounded)
+                      ? Etiqueta(texto: 'Completado', icono: Symbols.check_circle_rounded)
                       : (it['personas'] as List? ?? const []).any((a) => a is Map && a['mio'] == true)
                       ? const SizedBox.shrink()
                       : TextButton.icon(
                           onPressed: estado.asiste ? () => _anotar(context, it) : null,
-                          icon: const Icon(Icons.add_rounded),
+                          icon: const Icon(Symbols.add_rounded),
                           label: const Text('Lo llevo'),
                         ),
                 ),
@@ -481,14 +482,14 @@ class PremiosTarjeta extends StatelessWidget {
     final p = context.pivot;
     return TarjetaSocial(
       titulo: 'Premios y reconocimientos',
-      icono: Icons.emoji_events_outlined,
+      icono: Symbols.emoji_events_rounded,
       children: [
         if (lista.isEmpty) Text('Todavía no hay premios.', style: TextStyle(color: p.textoSecundario)),
         for (final x in lista)
           ListTile(
             contentPadding: EdgeInsets.zero,
             dense: true,
-            leading: Icon(Icons.star_outline_rounded, color: p.marcaTexto),
+            leading: Icon(Symbols.star_outline_rounded, color: p.marcaTexto),
             title: Text('${x['premio']}'),
             subtitle: Text('${x['para'] ?? ''}'.isEmpty ? 'Por decidir' : '${x['para']}'),
           ),
@@ -594,7 +595,7 @@ class HomenajeTarjeta extends StatelessWidget {
     final regalo = h['regalo'] is Map ? Map<String, dynamic>.from(h['regalo'] as Map) : null;
     return TarjetaSocial(
       titulo: 'Homenaje',
-      icono: Icons.favorite_border_rounded,
+      icono: Symbols.favorite_border_rounded,
       children: [
         Text('Para ${personas.map((x) => x['nombre']).join(', ')}.', style: TextStyle(color: p.texto)),
         if (h['mensajes'] == true) ...[
@@ -610,18 +611,18 @@ class HomenajeTarjeta extends StatelessWidget {
           for (final x in personas)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(mios.containsKey(x['username']) ? Icons.mark_email_read_outlined : Icons.edit_note_rounded, color: p.marcaTexto),
+              leading: Icon(mios.containsKey(x['username']) ? Symbols.mark_email_read_rounded : Symbols.edit_note_rounded, color: p.marcaTexto),
               title: Text('${x['nombre']}'),
               subtitle: Text(
                 '${conteo[x['username']] ?? 0} ${(conteo[x['username']] ?? 0) == 1 ? 'mensaje' : 'mensajes'}${mios.containsKey(x['username']) ? ' · ya escribiste el tuyo' : ''}',
               ),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: const Icon(Symbols.chevron_right_rounded),
               onTap: () => _escribir(context, x, '${mios[x['username']] ?? ''}'),
             ),
           if (alLiberar != null && h['liberados'] != true)
             Align(
               alignment: Alignment.centerLeft,
-              child: TextButton.icon(onPressed: alLiberar, icon: const Icon(Icons.lock_open_rounded), label: const Text('Liberar los mensajes ahora')),
+              child: TextButton.icon(onPressed: alLiberar, icon: const Icon(Symbols.lock_open_rounded), label: const Text('Liberar los mensajes ahora')),
             ),
         ],
         if (regalo != null) ...[
@@ -670,7 +671,7 @@ class HomenajeTarjeta extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
                   onPressed: () => _aportar(context, mio?['monto'] as num?, falta),
-                  icon: Icon(mio == null ? Icons.add_rounded : Icons.edit_outlined),
+                  icon: Icon(mio == null ? Symbols.add_rounded : Symbols.edit_rounded),
                   label: Text(mio == null ? 'Aporto' : 'Cambiar mi aporte'),
                 ),
               );
@@ -692,7 +693,7 @@ class ParaTiTarjeta extends StatelessWidget {
     final p = context.pivot;
     return TarjetaSocial(
       titulo: 'Mensajes para ti',
-      icono: Icons.favorite_rounded,
+      icono: Symbols.favorite_rounded,
       children: [
         if (mensajes.isEmpty) Text('Todavía no hay mensajes.', style: TextStyle(color: p.textoSecundario)),
         for (final m in mensajes)

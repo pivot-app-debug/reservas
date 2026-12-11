@@ -18,6 +18,7 @@ import '../finanzas/tesoreria_screen.dart' show elegirPersona;
 import '../sesion/sesion.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Avisos de los Pivots al equipo (Victor, 2026-11-14; antes en Mi Liga web):
 /// ahora o programados, a todo el equipo o a algunas personas. Llegan por la
@@ -116,7 +117,7 @@ class _AvisosScreenState extends State<AvisosScreen> {
                       ChoiceChip(showCheckmark: false, label: const Text('Todo el equipo'), selected: gente.isEmpty, onSelected: (_) => set(gente.clear)),
                       for (final x in gente) InputChip(label: Text(x.nombreMostrar), onDeleted: () => set(() => gente.remove(x))),
                       ActionChip(
-                        avatar: const Icon(Icons.person_add_alt_rounded, size: 18),
+                        avatar: const Icon(Symbols.person_add_alt_rounded, size: 18),
                         label: Text(gente.isEmpty ? 'Elegir personas' : 'Agregar'),
                         onPressed: () async {
                           final x = await elegirPersona(h, s, titulo: '¿A quién le llega?');
@@ -276,7 +277,7 @@ class _AvisosScreenState extends State<AvisosScreen> {
                   ],
                 ),
               ),
-              if (programado) IconButton(tooltip: 'Cancelar aviso', onPressed: () => _cancelar(a), icon: const Icon(Icons.close_rounded)),
+              if (programado) IconButton(tooltip: 'Cancelar aviso', onPressed: () => _cancelar(a), icon: const Icon(Symbols.close_rounded)),
             ],
           ),
         ),
@@ -325,10 +326,10 @@ class _AvisosScreenState extends State<AvisosScreen> {
                         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                         clipBehavior: Clip.antiAlias,
                         child: ListTile(
-                          leading: Icon(Icons.notifications_active_outlined, color: p.marcaTexto),
+                          leading: Icon(Symbols.notifications_active_rounded, color: p.marcaTexto),
                           title: const Text('Quién recibe avisos', style: TextStyle(fontWeight: FontWeight.w600)),
                           subtitle: const Text('Notificaciones activas o apagadas de cada persona'),
-                          trailing: const Icon(Icons.chevron_right_rounded),
+                          trailing: const Icon(Symbols.chevron_right_rounded),
                           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EstadoAvisosScreen(sesion: s))),
                         ),
                       ),
@@ -345,7 +346,7 @@ class _AvisosScreenState extends State<AvisosScreen> {
                 ),
               ),
       ),
-      floatingActionButton: FloatingActionButton.extended(onPressed: _nuevo, icon: const Icon(Icons.edit_rounded), label: const Text('Nuevo aviso')),
+      floatingActionButton: FloatingActionButton.extended(onPressed: _nuevo, icon: const Icon(Symbols.edit_rounded), label: const Text('Nuevo aviso')),
     );
   }
 }
@@ -420,7 +421,7 @@ class _EstadoAvisosScreenState extends State<EstadoAvisosScreen> {
                       title: Text('${x['nombreDerby']}'),
                       subtitle: Text(_estado(x).$2),
                       trailing: Icon(
-                        _estado(x).$1 ? Icons.notifications_active_rounded : Icons.notifications_off_outlined,
+                        _estado(x).$1 ? Symbols.notifications_active_rounded : Symbols.notifications_off_rounded,
                         color: _estado(x).$1 ? p.textoSecundario : p.marcaTexto,
                       ),
                     ),

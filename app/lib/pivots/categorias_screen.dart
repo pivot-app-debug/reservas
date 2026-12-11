@@ -47,6 +47,7 @@ import 'vencimiento_screen.dart' show VencimientoScreen;
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
 import '../reservas/reservas_repo.dart' show ReservasRepo, TipoReserva;
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Persona con clases y puntos por mes calendario (`adminDatosCategorias`):
 /// índice 0 = mes en curso, 1 = último mes cerrado… hasta 12.
@@ -371,7 +372,7 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
                     for (final (i, t) in l.indexed) _tarjeta(context, i, t),
                     // Personal de liga (Victor, 2026-11-27): sin equipo, con su propio enlace.
                     _Fila(
-                      icono: Icons.badge_outlined,
+                      icono: Symbols.badge_rounded,
                       titulo: 'Personal de liga',
                       texto: 'Bench, coaches, NSO y SO que no juegan · invitar',
                       alTocar: () => SubAjustes.abrir<void>(context, PersonalLigaScreen(sesion: s)),
@@ -381,7 +382,7 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
                 ),
               ),
       ),
-      floatingActionButton: l == null ? null : FloatingActionButton(tooltip: 'Nuevo equipo', onPressed: _nuevo, child: const Icon(Icons.add_rounded)),
+      floatingActionButton: l == null ? null : FloatingActionButton(tooltip: 'Nuevo equipo', onPressed: _nuevo, child: const Icon(Symbols.add_rounded)),
     );
   }
 
@@ -424,7 +425,7 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+                Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
               ],
             ),
           ),
@@ -532,7 +533,7 @@ class _Fila extends StatelessWidget {
                             AnimatedRotation(
                               turns: abierta ? 0.5 : 0,
                               duration: Movimiento.medio,
-                              child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
+                              child: Icon(Symbols.expand_more_rounded, color: p.textoSecundario),
                             ),
                           ],
                         ),
@@ -564,7 +565,7 @@ class _Fila extends StatelessWidget {
                                   alignment: Alignment.centerLeft,
                                   child: Padding(
                                     padding: const EdgeInsets.only(top: 8),
-                                    child: final_ ?? TextButton.icon(onPressed: alTocar, icon: const Icon(Icons.edit_outlined), label: const Text('Cambiar')),
+                                    child: final_ ?? TextButton.icon(onPressed: alTocar, icon: const Icon(Symbols.edit_rounded), label: const Text('Cambiar')),
                                   ),
                                 ),
                             ],
@@ -590,7 +591,7 @@ class _Fila extends StatelessWidget {
           leading: Icon(icono, color: p.marcaTexto),
           title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w600)),
           subtitle: Text(texto),
-          trailing: final_ ?? (alTocar == null ? null : const Icon(Icons.chevron_right_rounded)),
+          trailing: final_ ?? (alTocar == null ? null : const Icon(Symbols.chevron_right_rounded)),
           onTap: alTocar,
         ),
       ),
@@ -626,7 +627,7 @@ class _Nota extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline_rounded, size: 20, color: p.sobreSuave),
+          Icon(Symbols.info_rounded, size: 20, color: p.sobreSuave),
           const SizedBox(width: 10),
           Expanded(
             child: Text(texto, style: TextStyle(fontSize: 13.5, height: 1.35, color: p.sobreSuave)),
@@ -673,10 +674,10 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
   String? _error;
 
   static const _grupos = {
-    'equipos': ('Equipos', Icons.groups_outlined),
-    'puntos': ('Puntos y reglas', Icons.rule_rounded),
-    'tesoreria': ('Finanzas', Icons.account_balance_wallet_outlined),
-    'liga': ('Liga', Icons.stadium_outlined),
+    'equipos': ('Equipos', Symbols.groups_rounded),
+    'puntos': ('Puntos y reglas', Symbols.rule_rounded),
+    'tesoreria': ('Finanzas', Symbols.account_balance_wallet_rounded),
+    'liga': ('Liga', Symbols.stadium_rounded),
   };
 
   static String _grupoDe(String clave) => switch (clave) {
@@ -878,7 +879,7 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
             ListTile(title: const Text('Últimos 6 meses'), onTap: () => Navigator.of(s).pop('6m')),
             for (final a in anios) ListTile(title: Text('Año $a'), onTap: () => Navigator.of(s).pop('anio:$a')),
             ListTile(title: const Text('Todo'), onTap: () => Navigator.of(s).pop('todo')),
-            ListTile(title: const Text('Elegir fechas'), trailing: const Icon(Icons.date_range_rounded), onTap: () => Navigator.of(s).pop('rango')),
+            ListTile(title: const Text('Elegir fechas'), trailing: const Icon(Symbols.date_range_rounded), onTap: () => Navigator.of(s).pop('rango')),
           ],
         ),
       ),
@@ -950,7 +951,7 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                 children: [
-                  ActionChip(avatar: const Icon(Icons.date_range_rounded, size: 18), label: Text(_textoPeriodo), onPressed: _elegirPeriodo),
+                  ActionChip(avatar: const Icon(Symbols.date_range_rounded, size: 18), label: Text(_textoPeriodo), onPressed: _elegirPeriodo),
                   const SizedBox(width: 8),
                   for (final e in _grupos.entries) ...[
                     FilterChip(
@@ -996,7 +997,7 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
                                       ? CircleAvatar(
                                           radius: 20,
                                           backgroundColor: p.suave,
-                                          child: Icon(Icons.bolt_rounded, color: p.sobreSuave),
+                                          child: Icon(Symbols.bolt_rounded, color: p.sobreSuave),
                                         )
                                       : AvatarPersona(nombre: '${h['por']}', foto: '${h['foto'] ?? ''}', tamano: 40),
                                   const SizedBox(width: 12),
@@ -1412,17 +1413,17 @@ class _EquipoScreenState extends State<_EquipoScreen> {
         titulo: 'Cómo se sube o baja de $_nombre',
         texto: 'Así se entra, se sigue y se sale de $_nombre según sus reglas.',
         pasos: [
-          (Icons.verified_outlined, 'Para seguir en $_nombre: ${r.texto}.'),
-          (Icons.trending_up_rounded, 'Para subir desde $_nombreDebajo: cumplirlo ${r.textoSubir.replaceAll(' cumpliéndolo', '')}.'),
+          (Symbols.verified_rounded, 'Para seguir en $_nombre: ${r.texto}.'),
+          (Symbols.trending_up_rounded, 'Para subir desde $_nombreDebajo: cumplirlo ${r.textoSubir.replaceAll(' cumpliéndolo', '')}.'),
           (
-            Icons.trending_down_rounded,
+            Symbols.trending_down_rounded,
             r.gracia == 0
                 ? 'Si se deja de cumplir, se baja a $_nombreDebajo en el siguiente cálculo.'
                 : 'Si se deja de cumplir, hay ${textoPlazo(r.gracia, r.graciaUnidad)} para ponerse al día; si no, se baja a $_nombreDebajo.',
           ),
-          if (propio.isNotEmpty) (Icons.roller_skating_outlined, 'Equipamiento: hay que tener propio $propio.'),
-          if (curso.isNotEmpty) (Icons.school_outlined, 'Curso: hay que tener aprobado $curso.'),
-          (Icons.event_repeat_rounded, 'Los cambios de equipo se aplican en la fecha que fija la liga.'),
+          if (propio.isNotEmpty) (Symbols.roller_skating_rounded, 'Equipamiento: hay que tener propio $propio.'),
+          if (curso.isNotEmpty) (Symbols.school_rounded, 'Curso: hay que tener aprobado $curso.'),
+          (Symbols.event_repeat_rounded, 'Los cambios de equipo se aplican en la fecha que fija la liga.'),
         ],
       ),
     );
@@ -1469,7 +1470,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
             if (porMes) ...[
               if (conGracia)
                 (
-                  Icons.redeem_outlined,
+                  Symbols.redeem_rounded,
                   g == null
                       ? 'Clase de gracia: este equipo no la usa.'
                       : g == 0
@@ -1477,11 +1478,11 @@ class _EquipoScreenState extends State<_EquipoScreen> {
                       : 'Clase de gracia: cada mes tienes $g ${g == 1 ? 'entrenamiento' : 'entrenamientos'} en ${g == 1 ? 'el' : 'los'} que no se te pide pagar. Después, pagar la cuota es obligatorio para marcar Asistiré.',
                 ),
               (
-                Icons.event_busy_outlined,
+                Symbols.event_busy_rounded,
                 dia > 0 ? 'Fecha límite: la cuota del mes se paga hasta el día $dia.' : 'Fecha límite: la cuota no tiene una fecha límite fija.',
               ),
             ],
-            (Icons.receipt_long_outlined, 'Cada pago queda registrado. Puedes verlo en Calendario, en Actividad, Pagos y suscripciones.'),
+            (Symbols.receipt_long_rounded, 'Cada pago queda registrado. Puedes verlo en Calendario, en Actividad, Pagos y suscripciones.'),
           ],
         ),
         if (porMes && recompensa['activa'] != false && textoPremioPago.isNotEmpty)
@@ -1491,7 +1492,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
             texto: 'Si pagas la cuota del mes hasta el día $dia recibes $textoPremioPago. Se da solo cuando se aprueba el pago.',
           ),
         _Fila(
-          icono: Icons.payments_outlined,
+          icono: Symbols.payments_rounded,
           clave: 'Cobros',
           titulo: q ? '¿Cómo se paga en $_nombre?' : 'Cobros',
           texto: textoCobroEquipo(c, _nombre),
@@ -1500,7 +1501,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
         ),
         if (conGracia)
           _Fila(
-            icono: Icons.redeem_outlined,
+            icono: Symbols.redeem_rounded,
             clave: 'Clases de gracia',
             titulo: q ? '¿Se puede entrenar sin haber pagado el mes?' : 'Clases de gracia',
             texto: q
@@ -1521,7 +1522,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
         // Pago a coaches por equipo (Victor, 2026-11-26).
         if (!widget.soloLectura && s.tieneArea('finanzas'))
           _Fila(
-            icono: Icons.sports_rounded,
+            icono: Symbols.sports_rounded,
             clave: 'Pago al equipo técnico',
             titulo: q ? '¿Cuánto recibe el equipo técnico?' : 'Pago al equipo técnico',
             // Sin cobro no hay de dónde sacar un porcentaje (Victor, 2026-12-10).
@@ -1534,7 +1535,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
         // Reglas propias del equipo (Victor, 2026-11-17): fecha límite y recompensa.
         if (porMes) ...[
           _Fila(
-            icono: Icons.event_busy_outlined,
+            icono: Symbols.event_busy_rounded,
             clave: 'Fecha límite de pago',
             titulo: q ? '¿Tiene su propia fecha límite de pago?' : 'Fecha límite de pago',
             texto: () {
@@ -1556,7 +1557,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
             ], () => VencimientoScreen(config: ConfigEquipo(c, _nombre))),
           ),
           _Fila(
-            icono: Icons.workspace_premium_outlined,
+            icono: Symbols.workspace_premium_rounded,
             clave: 'Recompensa por pagar a tiempo',
             titulo: q ? '¿Hay premio por pagar a tiempo?' : 'Recompensa por pagar a tiempo',
             texto: () {
@@ -1581,7 +1582,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
         const _Seccion('EQUIPAMIENTO'),
         if (!_piso)
           _Fila(
-            icono: Icons.roller_skating_outlined,
+            icono: Symbols.roller_skating_rounded,
             clave: 'Equipamiento propio',
             titulo: q ? '¿Pide equipamiento propio?' : 'Equipamiento propio',
             texto: q
@@ -1599,7 +1600,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
         // Requisito "tener aprobado tal curso" (Victor, 2026-11-26).
         if (!_piso)
           _Fila(
-            icono: Icons.school_outlined,
+            icono: Symbols.school_rounded,
             clave: 'Curso aprobado',
             titulo: q ? '¿Pide tener un curso aprobado?' : 'Curso aprobado',
             texto: '${(t['requisitos'] as Map?)?['cursoId'] ?? ''}'.isEmpty
@@ -1620,7 +1621,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
         // siempre para poder crearla (Victor, 2026-12-10).
         if (_hayPrestamo || (!q && !widget.soloLectura))
           _Fila(
-            icono: Icons.handshake_outlined,
+            icono: Symbols.handshake_rounded,
             clave: 'Préstamo de equipamiento',
             titulo: q ? '¿Cuándo se puede pedir equipamiento de la liga?' : 'Préstamo de equipamiento',
             texto: q ? 'Según las reglas de préstamo del Inventario.' : 'Cuándo puede pedir equipamiento de la liga',
@@ -1638,9 +1639,9 @@ class _EquipoScreenState extends State<_EquipoScreen> {
             titulo: 'Cómo se ganan puntos en $_nombre',
             texto: 'En $_nombre se suman puntos por venir a entrenar y por hacer tareas.',
             pasos: [
-              (Icons.event_available_outlined, 'Asistencia: ${textoPuntosVersion((pe['actual'] as Map?) ?? const {})}.'),
+              (Symbols.event_available_rounded, 'Asistencia: ${textoPuntosVersion((pe['actual'] as Map?) ?? const {})}.'),
               // Las tareas suman en cualquier equipo (QA 2026-11-27).
-              (Icons.task_alt_rounded, 'Tareas: cada tarea terminada y aprobada suma los puntos que indica.'),
+              (Symbols.task_alt_rounded, 'Tareas: cada tarea terminada y aprobada suma los puntos que indica.'),
             ],
           ),
         if (_premios.isNotEmpty)
@@ -1651,13 +1652,13 @@ class _EquipoScreenState extends State<_EquipoScreen> {
             pasos: [
               for (final x in _premios)
                 (
-                  Icons.local_fire_department_outlined,
+                  Symbols.local_fire_department_rounded,
                   '${x['nombre']}: por ${x['condicionTexto']}, ${x['premioTexto']}${x['deLaLiga'] == true ? ' (de toda la liga)' : ''}.',
                 ),
             ],
           ),
         _Fila(
-          icono: Icons.star_outline_rounded,
+          icono: Symbols.star_outline_rounded,
           clave: 'Puntos por asistencia',
           titulo: q ? '¿Venir a entrenar suma puntos?' : 'Puntos por asistencia',
           texto: () {
@@ -1678,7 +1679,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
           },
         ),
         _Fila(
-          icono: Icons.event_available_outlined,
+          icono: Symbols.event_available_rounded,
           clave: 'Qué cuenta como clase',
           titulo: q ? '¿Qué cuenta como clase?' : 'Qué cuenta como clase',
           texto: _rl == null
@@ -1700,22 +1701,22 @@ class _EquipoScreenState extends State<_EquipoScreen> {
             texto: 'Quienes están en $_nombre participan de los fondos de viaje: cuando la liga viaja a un torneo, aporta parte del costo según sus reglas.',
           ),
         _Fila(
-          icono: Icons.rule_folder_outlined,
+          icono: Symbols.rule_folder_rounded,
           titulo: 'Reglas de la liga',
           texto: 'Cobros, asistencia, puntos, equipamiento y privacidad · cada equipo puede cambiar sus pagos',
           alTocar: () => abrir(ReglasLigaScreen(sesion: s)),
         ),
         if (s.tieneArea('finanzas'))
           _Fila(
-            icono: Icons.flight_takeoff_rounded,
+            icono: Symbols.flight_takeoff_rounded,
             titulo: 'Fondos de viaje',
             texto: 'Cuánto se da para viajar y cómo se reparte',
             alTocar: () => abrir(FondosViajeScreen(repo: TesoreriaRepo(s))),
           ),
 
         for (final (id, icono, titulo, texto) in const [
-          ('corte', Icons.event_repeat_rounded, 'Cuándo se aplican los cambios', 'Cuándo se sube o baja de equipo'),
-          ('historial', Icons.history_rounded, 'Historial de cambios', 'Últimos 6 meses'),
+          ('corte', Symbols.event_repeat_rounded, 'Cuándo se aplican los cambios', 'Cuándo se sube o baja de equipo'),
+          ('historial', Symbols.history_rounded, 'Historial de cambios', 'Últimos 6 meses'),
         ])
           _Fila(
             icono: icono,
@@ -1761,7 +1762,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
               ListTile(
                 title: Text(t),
                 subtitle: Text(sub),
-                trailing: op == propia ? Icon(Icons.check_rounded, color: h.pivot.marcaTexto) : null,
+                trailing: op == propia ? Icon(Symbols.check_rounded, color: h.pivot.marcaTexto) : null,
                 onTap: () => Navigator.of(h).pop(op),
               ),
             const SizedBox(height: 8),
@@ -2074,7 +2075,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
             children: [
               if (!_piso) ...[
                 _Fila(
-                  icono: Icons.verified_outlined,
+                  icono: Symbols.verified_rounded,
                   clave: 'qué pide',
                   titulo: '¿Qué pide para seguir en $_nombre?',
                   texto: 'Pide ${r.texto}.',
@@ -2088,7 +2089,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
                             : 'No estás en $_nombre (estás en ${miEquipo.isEmpty ? 'otro equipo' : miEquipo}), así que esta regla no te aplica hoy.'),
                 ),
                 _Fila(
-                  icono: Icons.trending_up_rounded,
+                  icono: Symbols.trending_up_rounded,
                   clave: 'cómo se sube',
                   titulo: '¿Cómo se sube desde $_nombreDebajo?',
                   texto: '${r.textoSubir}.',
@@ -2096,7 +2097,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
                   tuCaso: _tuCasoSubir(r),
                 ),
                 _Fila(
-                  icono: Icons.trending_down_rounded,
+                  icono: Symbols.trending_down_rounded,
                   clave: 'cuándo se baja',
                   titulo: '¿Cuándo se baja?',
                   texto: '${r.textoBajar}.',
@@ -2170,7 +2171,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.person_add_alt_1_rounded, color: PivotPaleta.sobreSeccion),
+                          Icon(Symbols.person_add_rounded, color: PivotPaleta.sobreSeccion),
                           SizedBox(width: 8),
                           Text(
                             'Invita al equipo',
@@ -2187,7 +2188,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
                             child: FilledButton.icon(
                               style: FilledButton.styleFrom(backgroundColor: PivotPaleta.sobreSeccion, foregroundColor: p.marcaTexto),
                               onPressed: () => SharePlus.instance.share(ShareParams(text: 'Únete a $_nombre en Pivot: $_enlace')),
-                              icon: const Icon(Icons.share_rounded),
+                              icon: const Icon(Symbols.share_rounded),
                               label: const Text('Compartir'),
                             ),
                           ),
@@ -2202,7 +2203,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
                                 await Clipboard.setData(ClipboardData(text: _enlace));
                                 _aviso('Enlace copiado');
                               },
-                              icon: const Icon(Icons.copy_rounded),
+                              icon: const Icon(Symbols.content_copy_rounded),
                               label: const Text('Copiar'),
                             ),
                           ),
@@ -2217,9 +2218,9 @@ class _EquipoScreenState extends State<_EquipoScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (!_piso) ...[
-                      _Fila(icono: Icons.verified_outlined, titulo: 'Mantenerse en el equipo', texto: 'Pide ${r.texto}.', alTocar: null),
-                      _Fila(icono: Icons.trending_up_rounded, titulo: 'Ascenso al equipo', texto: 'Desde $_nombreDebajo: ${r.textoSubir}.', alTocar: null),
-                      _Fila(icono: Icons.trending_down_rounded, titulo: 'Descenso del equipo', texto: '${r.textoBajar}.', alTocar: null),
+                      _Fila(icono: Symbols.verified_rounded, titulo: 'Mantenerse en el equipo', texto: 'Pide ${r.texto}.', alTocar: null),
+                      _Fila(icono: Symbols.trending_up_rounded, titulo: 'Ascenso al equipo', texto: 'Desde $_nombreDebajo: ${r.textoSubir}.', alTocar: null),
+                      _Fila(icono: Symbols.trending_down_rounded, titulo: 'Descenso del equipo', texto: '${r.textoBajar}.', alTocar: null),
                     ],
                     ..._reglasDelEquipo(context),
                   ],
@@ -2239,7 +2240,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
                         child: CircleAvatar(
                           radius: 15,
                           backgroundColor: p.marca,
-                          child: Icon(Icons.edit_rounded, size: 16, color: p.sobreMarca),
+                          child: Icon(Symbols.edit_rounded, size: 16, color: p.sobreMarca),
                         ),
                       ),
                     ],
@@ -2254,22 +2255,22 @@ class _EquipoScreenState extends State<_EquipoScreen> {
                 ),
               const SizedBox(height: 16),
               _bannerSubir(),
-              _Fila(icono: Icons.badge_outlined, titulo: 'Nombre del equipo', texto: _nombre, alTocar: _renombrar),
+              _Fila(icono: Symbols.badge_rounded, titulo: 'Nombre del equipo', texto: _nombre, alTocar: _renombrar),
               if (!_piso) ...[
                 if (otros.length > 1)
                   _Fila(
-                    icono: Icons.swap_vert_rounded,
+                    icono: Symbols.swap_vert_rounded,
                     titulo: 'Orden',
                     texto: 'Puesto ${pos + 1} de ${otros.length} (el de arriba es el más exigente)',
                     alTocar: null,
                     final_: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        IconButton(tooltip: 'Más arriba', onPressed: pos > 0 ? () => _mover(-1) : null, icon: const Icon(Icons.arrow_upward_rounded)),
+                        IconButton(tooltip: 'Más arriba', onPressed: pos > 0 ? () => _mover(-1) : null, icon: const Icon(Symbols.arrow_upward_rounded)),
                         IconButton(
                           tooltip: 'Más abajo',
                           onPressed: pos < otros.length - 1 ? () => _mover(1) : null,
-                          icon: const Icon(Icons.arrow_downward_rounded),
+                          icon: const Icon(Symbols.arrow_downward_rounded),
                         ),
                       ],
                     ),
@@ -2277,7 +2278,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
               ],
               // Las reglas del equipo viven en Reglas de la liga (Victor, 2026-12-06).
               _Fila(
-                icono: Icons.rule_rounded,
+                icono: Symbols.rule_rounded,
                 titulo: 'Reglas de $_nombre',
                 texto: 'Cobros, gracia, puntos, equipamiento y cómo se sube o baja',
                 alTocar: () async {
@@ -2288,7 +2289,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
               if (!_piso) ...[
                 const SizedBox(height: 16),
                 Center(
-                  child: TextButton.icon(onPressed: _borrar, icon: const Icon(Icons.delete_outline_rounded), label: Text('Borrar $_nombre')),
+                  child: TextButton.icon(onPressed: _borrar, icon: const Icon(Symbols.delete_outline_rounded), label: Text('Borrar $_nombre')),
                 ),
               ],
             ],
@@ -2467,11 +2468,11 @@ class _NuevoEquipoAsistenteState extends State<_NuevoEquipoAsistente> {
             for (final e in modosCobro.entries)
               OpcionAsistente(
                 icono: switch (e.key) {
-                  'mes' => Icons.calendar_month_outlined,
-                  'clase' => Icons.confirmation_number_outlined,
-                  'elige' => Icons.alt_route_rounded,
-                  'sin_cobro' => Icons.money_off_rounded,
-                  _ => Icons.roller_skating_outlined,
+                  'mes' => Symbols.calendar_month_rounded,
+                  'clase' => Symbols.confirmation_number_rounded,
+                  'elige' => Symbols.alt_route_rounded,
+                  'sin_cobro' => Symbols.money_off_rounded,
+                  _ => Symbols.roller_skating_rounded,
                 },
                 titulo: e.value.$1,
                 texto: e.value.$2,
@@ -2484,10 +2485,10 @@ class _NuevoEquipoAsistenteState extends State<_NuevoEquipoAsistente> {
           padding: const EdgeInsets.all(16),
           children: [
             for (final (m, icono, titulo, texto) in const [
-              ('clases', Icons.event_available_rounded, 'Solo clases', 'Un mínimo de clases asistidas.'),
-              ('puntos', Icons.star_outline_rounded, 'Solo puntos', 'Un mínimo de puntos.'),
-              ('o', Icons.alt_route_rounded, 'Clases o puntos', 'Basta con uno de los dos.'),
-              ('y', Icons.join_inner_rounded, 'Clases y puntos', 'Hay que cumplir los dos.'),
+              ('clases', Symbols.event_available_rounded, 'Solo clases', 'Un mínimo de clases asistidas.'),
+              ('puntos', Symbols.star_outline_rounded, 'Solo puntos', 'Un mínimo de puntos.'),
+              ('o', Symbols.alt_route_rounded, 'Clases o puntos', 'Basta con uno de los dos.'),
+              ('y', Symbols.join_inner_rounded, 'Clases y puntos', 'Hay que cumplir los dos.'),
             ])
               OpcionAsistente(icono: icono, titulo: titulo, texto: texto, activa: _r.modo == m, alTocar: () => _modo(m)),
           ],
@@ -2668,10 +2669,10 @@ class _MantenerAsistenteState extends State<_MantenerAsistente> {
           padding: const EdgeInsets.all(16),
           children: [
             for (final (m, icono, titulo, texto) in const [
-              ('clases', Icons.event_available_rounded, 'Solo clases', 'Un mínimo de clases asistidas.'),
-              ('puntos', Icons.star_outline_rounded, 'Solo puntos', 'Un mínimo de puntos.'),
-              ('o', Icons.alt_route_rounded, 'Clases o puntos', 'Basta con cumplir uno de los dos.'),
-              ('y', Icons.join_inner_rounded, 'Clases y puntos', 'Hay que cumplir los dos.'),
+              ('clases', Symbols.event_available_rounded, 'Solo clases', 'Un mínimo de clases asistidas.'),
+              ('puntos', Symbols.star_outline_rounded, 'Solo puntos', 'Un mínimo de puntos.'),
+              ('o', Symbols.alt_route_rounded, 'Clases o puntos', 'Basta con cumplir uno de los dos.'),
+              ('y', Symbols.join_inner_rounded, 'Clases y puntos', 'Hay que cumplir los dos.'),
             ])
               OpcionAsistente(icono: icono, titulo: titulo, texto: texto, activa: _r.modo == m, alTocar: () => _modo(m)),
           ],
@@ -2696,14 +2697,14 @@ class _MantenerAsistenteState extends State<_MantenerAsistente> {
             SelectorNumero(valor: _r.puntos, min: 1, max: 500, etiqueta: 'puntos', alCambiar: (v) => setState(() => _r.puntos = v.toInt())),
             const SizedBox(height: 8),
             OpcionAsistente(
-              icono: Icons.task_alt_rounded,
+              icono: Symbols.task_alt_rounded,
               titulo: 'Solo puntos por tareas',
               texto: 'No cuentan los de asistencia ni racha.',
               activa: _r.fuente == 'tareas',
               alTocar: () => setState(() => _r.fuente = 'tareas'),
             ),
             OpcionAsistente(
-              icono: Icons.stars_rounded,
+              icono: Symbols.stars_rounded,
               titulo: 'Todos los puntos',
               texto: 'Asistencia, tareas y racha.',
               activa: _r.fuente == 'todos',
@@ -2851,7 +2852,7 @@ class _Impacto extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.lightbulb_outline_rounded, size: 20, color: p.sobreSuave),
+                    Icon(Symbols.lightbulb_outline_rounded, size: 20, color: p.sobreSuave),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -3469,9 +3470,9 @@ Future<Map<String, dynamic>?> editarCorteEquipos(
           'revisar',
           'Revisar antes',
           'Los cambios llegan a Notificaciones antes del día de corte para aprobarlos o dejarlos como están.',
-          Icons.fact_check_outlined,
+          Symbols.fact_check_rounded,
         ),
-        ('auto', 'Automático', 'Se aplican solos, sin revisión.', Icons.bolt_rounded),
+        ('auto', 'Automático', 'Se aplican solos, sin revisión.', Symbols.bolt_rounded),
       ])
         OpcionAsistente(icono: i, titulo: t, texto: d, activa: modo == k, alTocar: () => set(() => modo = k)),
       if (modo == 'revisar') ...[
@@ -3510,7 +3511,7 @@ Future<Map<String, dynamic>?> editarCorteEquipos(
       if (eq.isNotEmpty) ...[
         const SizedBox(height: 12),
         OpcionAsistente(
-          icono: Icons.link_rounded,
+          icono: Symbols.link_rounded,
           titulo: 'Usar la de la liga',
           texto: 'Quita la configuración propia de $eq. Vuelve a regir la de toda la liga.',
           activa: heredar,
@@ -3590,10 +3591,10 @@ Future<bool> editarPuntosEquipo(BuildContext context, Sesion s, String equipo) a
       const SizedBox(height: 12),
       ListTile(
         contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.event_rounded),
+        leading: const Icon(Symbols.event_rounded),
         title: Text('Empieza el ${Fechas.corta(desde)}'),
         subtitle: const Text('Desde mañana o después.'),
-        trailing: const Icon(Icons.edit_calendar_outlined),
+        trailing: const Icon(Symbols.edit_calendar_rounded),
         onTap: () async {
           final f = await showDatePicker(context: context, firstDate: manana, lastDate: manana.add(const Duration(days: 730)), initialDate: desde);
           if (f != null) set(() => desde = f);
@@ -3798,11 +3799,11 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       for (final (icono, texto) in const [
-        (Icons.money_off_rounded, 'No paga cuota mensual ni por clase.'),
-        (Icons.groups_outlined, 'No está en ningún equipo ni en los cambios de equipo.'),
-        (Icons.event_available_outlined, 'Puede confirmar su asistencia a los entrenamientos.'),
-        (Icons.sports_rounded, 'Si elige Bench o Coach, pide sumarse al equipo técnico.'),
-        (Icons.attach_money, 'Si gana puntos o recibe fondos de viaje se define en Reglas de la liga.'),
+        (Symbols.money_off_rounded, 'No paga cuota mensual ni por clase.'),
+        (Symbols.groups_rounded, 'No está en ningún equipo ni en los cambios de equipo.'),
+        (Symbols.event_available_rounded, 'Puede confirmar su asistencia a los entrenamientos.'),
+        (Symbols.sports_rounded, 'Si elige Bench o Coach, pide sumarse al equipo técnico.'),
+        (Symbols.attach_money_rounded, 'Si gana puntos o recibe fondos de viaje se define en Reglas de la liga.'),
       ])
         Padding(
           padding: const EdgeInsets.only(top: 6),
@@ -3847,7 +3848,7 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
         decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.grande)),
         child: Column(
           children: [
-            const IconoRecuadro(icono: Icons.badge_outlined, seccion: 'organizacion'),
+            const IconoRecuadro(icono: Symbols.badge_rounded, seccion: 'organizacion'),
             const SizedBox(height: 14),
             Text(
               vacio ? 'Todavía no hay personal de liga' : 'Enlace de invitación',
@@ -3871,7 +3872,7 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
               width: double.infinity,
               child: FilledButton.icon(
                 onPressed: () => SharePlus.instance.share(ShareParams(text: 'Únete a la liga en Pivot como Personal de liga: $_enlace')),
-                icon: const Icon(Icons.share_rounded),
+                icon: const Icon(Symbols.share_rounded),
                 label: const Text('Invitar a tu liga'),
               ),
             ),
@@ -3886,7 +3887,7 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
                 await Clipboard.setData(ClipboardData(text: _enlace));
                 if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enlace copiado')));
               },
-              icon: const Icon(Icons.copy_rounded),
+              icon: const Icon(Symbols.content_copy_rounded),
               label: const Text('Copiar enlace'),
             ),
             // La otra forma de sumar: sin enlace, a alguien que ya está en la
@@ -3896,7 +3897,7 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: _invitar,
-                icon: const Icon(Icons.person_add_alt_1_rounded),
+                icon: const Icon(Symbols.person_add_rounded),
                 label: const Text('Invitar a alguien de la liga'),
               ),
             ),
@@ -3907,7 +3908,7 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
               style: TextStyle(fontSize: 12.5, height: 1.35, color: p.textoSecundario),
             ),
             const SizedBox(height: 2),
-            TextButton.icon(onPressed: _nuevo, icon: const Icon(Icons.refresh_rounded), label: const Text('Crear un enlace nuevo')),
+            TextButton.icon(onPressed: _nuevo, icon: const Icon(Symbols.refresh_rounded), label: const Text('Crear un enlace nuevo')),
           ],
         ),
       ),
@@ -3918,11 +3919,11 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
           titulo: '¿Quién es Personal de liga?',
           texto: 'Personas que acompañan a la liga sin ser jugadores en algún equipo de la liga.',
           pasos: [
-            (Icons.money_off_rounded, 'No paga cuota mensual ni por clase.'),
-            (Icons.groups_outlined, 'No está en ningún equipo ni en los cambios de equipo.'),
-            (Icons.event_available_outlined, 'Puede confirmar su asistencia a los entrenamientos.'),
-            (Icons.sports_rounded, 'Si elige Bench o Coach, pide sumarse al equipo técnico.'),
-            (Icons.attach_money, 'Si gana puntos o recibe fondos de viaje se define en Reglas de la liga.'),
+            (Symbols.money_off_rounded, 'No paga cuota mensual ni por clase.'),
+            (Symbols.groups_rounded, 'No está en ningún equipo ni en los cambios de equipo.'),
+            (Symbols.event_available_rounded, 'Puede confirmar su asistencia a los entrenamientos.'),
+            (Symbols.sports_rounded, 'Si elige Bench o Coach, pide sumarse al equipo técnico.'),
+            (Symbols.attach_money_rounded, 'Si gana puntos o recibe fondos de viaje se define en Reglas de la liga.'),
           ],
         ),
       ],
@@ -4034,7 +4035,7 @@ class _InvitarPersonalScreenState extends State<_InvitarPersonalScreen> {
                         trailing: _cambiando == x.username
                             ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
                             : Icon(
-                                x.personalLiga ? Icons.check_circle_rounded : Icons.add_circle_outline_rounded,
+                                x.personalLiga ? Symbols.check_circle_rounded : Symbols.add_circle_outline_rounded,
                                 color: x.personalLiga ? p.marcaTexto : p.textoSecundario,
                               ),
                         onTap: () => _cambiar(x),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/tema.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Ícono de Notificaciones (antes Bandeja; Victor, 2026-11-16: siempre
 /// campana). Campana normal; con novedades
@@ -67,7 +68,7 @@ class _IconoBandejaState extends State<IconoBandeja> with SingleTickerProviderSt
                         final ang = t < 0.4 ? math.sin(t / 0.4 * math.pi * 4) * 0.35 * (1 - t / 0.4) : 0.0;
                         return Transform.rotate(angle: ang, alignment: Alignment.topCenter, child: hijo);
                       },
-                      child: const Icon(Icons.notifications_rounded),
+                      child: const Icon(Symbols.notifications_rounded),
                     ),
                   ),
                   Positioned(
@@ -91,7 +92,7 @@ class _IconoBandejaState extends State<IconoBandeja> with SingleTickerProviderSt
               isLabelVisible: widget.pendientes > 0,
               backgroundColor: p.marca,
               label: Text('${widget.pendientes}'),
-              child: const Icon(Icons.notifications_none_rounded),
+              child: const Icon(Symbols.notifications_none_rounded),
             ),
     );
   }

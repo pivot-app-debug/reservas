@@ -21,6 +21,7 @@ import '../sesion/sesion.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Un enlace de la comunidad (grupo de WhatsApp, Instagram…).
 class EnlaceComunidad {
@@ -38,9 +39,9 @@ class EnlaceComunidad {
     'discord': ('Discord', IconosMarca.discord),
     'tiktok': ('TikTok', IconosMarca.tiktok),
     'youtube': ('YouTube', IconosMarca.youtube),
-    'web': ('Sitio web', Icons.public_rounded),
-    'correo': ('Correo', Icons.mail_outline_rounded),
-    'otro': ('Otro', Icons.link_rounded),
+    'web': ('Sitio web', Symbols.public_rounded),
+    'correo': ('Correo', Symbols.mail_outline_rounded),
+    'otro': ('Otro', Symbols.link_rounded),
   };
   IconData get icono => (redes[red] ?? redes['otro']!).$2;
   String get nombreRed => (redes[red] ?? redes['otro']!).$1;
@@ -222,9 +223,9 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
                 ],
               ),
             ),
-            ListTile(leading: const Icon(Icons.open_in_new_rounded), title: Text(e.accion), onTap: () => Navigator.of(hoja).pop('abrir')),
-            ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('Editar'), onTap: () => Navigator.of(hoja).pop('editar')),
-            ListTile(leading: const Icon(Icons.delete_outline_rounded), title: const Text('Eliminar'), onTap: () => Navigator.of(hoja).pop('eliminar')),
+            ListTile(leading: const Icon(Symbols.open_in_new_rounded), title: Text(e.accion), onTap: () => Navigator.of(hoja).pop('abrir')),
+            ListTile(leading: const Icon(Symbols.edit_rounded), title: const Text('Editar'), onTap: () => Navigator.of(hoja).pop('editar')),
+            ListTile(leading: const Icon(Symbols.delete_outline_rounded), title: const Text('Eliminar'), onTap: () => Navigator.of(hoja).pop('eliminar')),
             const SizedBox(height: 8),
           ],
         ),
@@ -310,14 +311,14 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
                       ? IconButton(
                           tooltip: 'Agregar un grupo o red',
                           onPressed: _guardando ? null : () => _editar(),
-                          icon: Icon(Icons.add_rounded, color: p.marcaTexto),
+                          icon: Icon(Symbols.add_rounded, color: p.marcaTexto),
                         )
                       : null,
                 ),
                 if (n == 0)
                   repo.esPivot
                       ? TarjetaCrear(
-                          icono: Icons.groups_2_outlined,
+                          icono: Symbols.groups_2_rounded,
                           titulo: 'Todavía no hay grupos ni redes',
                           texto: 'Agrega los grupos y redes de la liga para que todo el equipo los encuentre aquí.',
                           boton: 'Agregar un grupo o red',
@@ -390,10 +391,10 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
                         if (repo.sesion.tieneArea('liga')) ...[
                           Divider(height: 1, indent: 56, color: p.suave),
                           ListTile(
-                            leading: Icon(Icons.campaign_outlined, color: p.marcaTexto),
+                            leading: Icon(Symbols.campaign_rounded, color: p.marcaTexto),
                             title: const Text('Avisos al equipo'),
                             subtitle: const Text('Enviar ahora o programar'),
-                            trailing: const Icon(Icons.chevron_right_rounded),
+                            trailing: const Icon(Symbols.chevron_right_rounded),
                             onTap: () => SubAjustes.abrir<void>(context, AvisosScreen(sesion: repo.sesion)),
                           ),
                         ],
@@ -427,7 +428,7 @@ class _FilaCanal extends StatelessWidget {
         leading: Icon(c.icono, color: context.pivot.marcaTexto),
         title: const Text('Canal de comunicación'),
         subtitle: Text(c.nombreCanal),
-        trailing: const Icon(Icons.chevron_right_rounded),
+        trailing: const Icon(Symbols.chevron_right_rounded),
         onTap: () => elegirLiga(
           context,
           c,

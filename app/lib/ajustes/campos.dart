@@ -11,6 +11,7 @@ import '../equipo/equipo_repo.dart';
 import '../sesion/sesion.dart';
 import 'componentes.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Pantallas de datos propios de Ajustes. Cada fila abre una hoja y guarda
 /// ese campo solo (`actualizarDatosPersona`); la fila se actualiza al toque.
@@ -150,7 +151,7 @@ class _HojaPaisState extends State<_HojaPais> {
                           leading: BanderaPais(pais: x, alto: 20),
                           title: Text(x.nombre),
                           subtitle: Text(widget.conPrefijo ? '+${x.prefijo} · ${x.codigo}' : x.codigo3),
-                          trailing: x == widget.actual ? Icon(Icons.check_rounded, color: p.marcaTexto) : null,
+                          trailing: x == widget.actual ? Icon(Symbols.check_rounded, color: p.marcaTexto) : null,
                           onTap: () => Navigator.of(context).pop(x),
                         );
                       },
@@ -224,7 +225,7 @@ class _HojaTelefonoState extends State<_HojaTelefono> {
                       '+${_pais.prefijo}',
                       style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave),
                     ),
-                    Icon(Icons.arrow_drop_down_rounded, color: p.sobreSuave),
+                    Icon(Symbols.arrow_drop_down_rounded, color: p.sobreSuave),
                   ],
                 ),
               ),

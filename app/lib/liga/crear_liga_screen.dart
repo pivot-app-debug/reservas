@@ -23,6 +23,7 @@ import 'crear_liga_widgets.dart';
 import 'perfil_liga.dart';
 import '../core/asistente.dart' show EncabezadoPasos;
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Asistente para crear una liga (Victor, 2026-11-17; rehecho 2026-12-03):
 /// cuenta (Google o correo con código), lo básico, Rápido o Paso a paso,
@@ -760,7 +761,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
                   padding: const EdgeInsets.fromLTRB(4, 4, 8, 0),
                   child: Row(
                     children: [
-                      IconButton(tooltip: 'Atrás', icon: const Icon(Icons.arrow_back_rounded), onPressed: _ocupado ? null : _atras),
+                      IconButton(tooltip: 'Atrás', icon: const Icon(Symbols.arrow_back_rounded), onPressed: _ocupado ? null : _atras),
                       Expanded(
                         child: Text(
                           'Crea tu liga',
@@ -911,7 +912,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.info_outline_rounded, color: p.sobreSuave),
+              Icon(Symbols.info_rounded, color: p.sobreSuave),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -931,7 +932,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
           child: const Text('Entrar con esa cuenta'),
         ),
         const SizedBox(height: 10),
-        _botonSecundario('Usar otro correo', _otroCorreo, icono: Icons.alternate_email_rounded),
+        _botonSecundario('Usar otro correo', _otroCorreo, icono: Symbols.alternate_email_rounded),
       ];
     }
     if (_cuentaLista) {
@@ -946,7 +947,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
           color: p.tarjeta,
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
           child: ListTile(
-            leading: Icon(Icons.verified_rounded, color: p.marcaTexto),
+            leading: Icon(Symbols.verified_rounded, color: p.marcaTexto),
             title: Text(_email.isEmpty ? 'Cuenta de Google' : _email, style: const TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text(_idToken != null ? 'Con Google' : 'Correo verificado'),
           ),
@@ -958,7 +959,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
           child: const Text('Siguiente'),
         ),
         const SizedBox(height: 10),
-        _botonSecundario('Usar otro correo', _otroCorreo, icono: Icons.alternate_email_rounded),
+        _botonSecundario('Usar otro correo', _otroCorreo, icono: Symbols.alternate_email_rounded),
       ];
     }
     return [
@@ -971,7 +972,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         FilledButton.icon(
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
           onPressed: _ocupado ? null : _conGoogle,
-          icon: const Icon(Icons.account_circle_outlined),
+          icon: const Icon(Symbols.account_circle_rounded),
           label: const Text('Continuar con Google'),
         ),
       const SizedBox(height: 18),
@@ -1022,10 +1023,10 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         _botonSecundario(
           _reenviarEn > 0 ? 'Reenviar código en $_reenviarEn s' : 'Reenviar código',
           _ocupado || _reenviarEn > 0 ? null : () => _enviarCodigo(reenvio: true),
-          icono: Icons.refresh_rounded,
+          icono: Symbols.refresh_rounded,
         ),
         const SizedBox(height: 10),
-        _botonSecundario('Usar otro correo', _ocupado ? null : _otroCorreo, icono: Icons.alternate_email_rounded),
+        _botonSecundario('Usar otro correo', _ocupado ? null : _otroCorreo, icono: Symbols.alternate_email_rounded),
       ]),
     ];
   }
@@ -1073,7 +1074,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
           }
         },
         child: InputDecorator(
-          decoration: const InputDecoration(labelText: 'País', suffixIcon: Icon(Icons.expand_more_rounded)),
+          decoration: const InputDecoration(labelText: 'País', suffixIcon: Icon(Symbols.expand_more_rounded)),
           child: Row(
             children: [
               BanderaPais(pais: pais, alto: 18),
@@ -1095,9 +1096,9 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         titulo: 'Moneda $_monedaCodigo · Hora de ${etiquetaZona(_zona)}',
         texto: 'Se eligen solas según el país de tu liga.',
         pasos: [
-          (Icons.payments_outlined, 'Moneda: $monedaNombre ($simbolo). Es la que se usa en el pago mensual, las clases y los demás pagos.'),
-          (Icons.schedule_rounded, 'Hora: ${zonaLarga(_zona)}. Con ella se ven los entrenamientos y los avisos.'),
-          (Icons.settings_outlined, 'Puedes cambiarlas cuando quieras en Ajustes de la liga.'),
+          (Symbols.payments_rounded, 'Moneda: $monedaNombre ($simbolo). Es la que se usa en el pago mensual, las clases y los demás pagos.'),
+          (Symbols.schedule_rounded, 'Hora: ${zonaLarga(_zona)}. Con ella se ven los entrenamientos y los avisos.'),
+          (Symbols.settings_rounded, 'Puedes cambiarlas cuando quieras en Ajustes de la liga.'),
         ],
       ),
     ];
@@ -1108,18 +1109,18 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   List<Widget> _pasoModo() => [
     _titulo('Configuración', 'Empieza con lo básico o deja todo listo ahora. Todo se puede cambiar después.'),
     TarjetaCamino(
-      icono: Icons.bolt_rounded,
+      icono: Symbols.bolt_rounded,
       titulo: 'Rápido',
       texto: 'Tu liga quedará lista en pocos pasos y con ciertos valores por defecto. Cuando quieras, desde Ajustes podrás cambiar o agregar configuraciones que se adapten a tu liga.',
       pasos: '2 pasos más: el resumen y tu perfil',
       queSeCrea: [
-        (Icons.groups_outlined, 'Un equipo, "Equipo principal", donde entra la gente nueva.'),
-        (Icons.money_off_rounded, 'Sin pago mensual ni clases sueltas, y sin formas de pago.'),
-        (Icons.event_busy_outlined, 'Sin entrenamientos: los creas después en el calendario.'),
-        (Icons.badge_outlined, 'Los roles de siempre: Jammer, Blocker, Pivot, equipo técnico, SO y NSO.'),
-        (Icons.star_outline_rounded, 'Asistencia con puntos (1 por asistencia) y premios apagados.'),
-        (Icons.swap_vert_rounded, 'Los cambios de equipo los revisa un Pivot.'),
-        (Icons.login_rounded, 'Se entra con Google o con un código por correo.'),
+        (Symbols.groups_rounded, 'Un equipo, "Equipo principal", donde entra la gente nueva.'),
+        (Symbols.money_off_rounded, 'Sin pago mensual ni clases sueltas, y sin formas de pago.'),
+        (Symbols.event_busy_rounded, 'Sin entrenamientos: los creas después en el calendario.'),
+        (Symbols.badge_rounded, 'Los roles de siempre: Jammer, Blocker, Pivot, equipo técnico, SO y NSO.'),
+        (Symbols.star_outline_rounded, 'Asistencia con puntos (1 por asistencia) y premios apagados.'),
+        (Symbols.swap_vert_rounded, 'Los cambios de equipo los revisa un Pivot.'),
+        (Symbols.login_rounded, 'Se entra con Google o con un código por correo.'),
       ],
       alElegir: () {
         setState(() => _avanzado = false);
@@ -1127,21 +1128,21 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       },
     ),
     TarjetaCamino(
-      icono: Icons.tune_rounded,
+      icono: Symbols.tune_rounded,
       titulo: 'Paso a paso',
       texto: 'Haz que Pivot se ajuste a tu liga hasta el último detalle.',
       pasos: '9 preguntas cortas, más el resumen y tu perfil',
       queSeCrea: [
-        (Icons.groups_outlined, 'Equipos y a cuál entra la gente nueva.'),
-        (Icons.payments_outlined, 'Pago mensual, vencimiento y recargo.'),
-        (Icons.confirmation_number_outlined, 'Clases sueltas.'),
-        (Icons.account_balance_outlined, 'Formas de pago.'),
-        (Icons.event_repeat_rounded, 'Horarios de entrenamiento.'),
-        (Icons.star_outline_rounded, 'Puntos por asistencia y cambios de equipo.'),
-        (Icons.badge_outlined, 'Roles de jugadores y del personal de liga.'),
-        (Icons.tune_rounded, 'Equipo técnico, cuentas de la liga y pago mensual del personal.'),
-        (Icons.emoji_events_outlined, 'Premios.'),
-        (Icons.skip_next_rounded, 'Puedes saltar cualquier pregunta o terminar cuando quieras.'),
+        (Symbols.groups_rounded, 'Equipos y a cuál entra la gente nueva.'),
+        (Symbols.payments_rounded, 'Pago mensual, vencimiento y recargo.'),
+        (Symbols.confirmation_number_rounded, 'Clases sueltas.'),
+        (Symbols.account_balance_rounded, 'Formas de pago.'),
+        (Symbols.event_repeat_rounded, 'Horarios de entrenamiento.'),
+        (Symbols.star_outline_rounded, 'Puntos por asistencia y cambios de equipo.'),
+        (Symbols.badge_rounded, 'Roles de jugadores y del personal de liga.'),
+        (Symbols.tune_rounded, 'Equipo técnico, cuentas de la liga y pago mensual del personal.'),
+        (Symbols.emoji_events_rounded, 'Premios.'),
+        (Symbols.skip_next_rounded, 'Puedes saltar cualquier pregunta o terminar cuando quieras.'),
       ],
       alElegir: () {
         setState(() => _avanzado = true);
@@ -1176,7 +1177,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
                     final e = _equipos.removeAt(i);
                     WidgetsBinding.instance.addPostFrameCallback((_) => e.dispose());
                   }),
-                  icon: const Icon(Icons.close_rounded),
+                  icon: const Icon(Symbols.close_rounded),
                 ),
             ],
           ),
@@ -1186,7 +1187,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: () => setState(() => _equipos.add(_Equipo(_sigId++))),
-            icon: const Icon(Icons.add_rounded),
+            icon: const Icon(Symbols.add_rounded),
             label: const Text('Agregar equipo'),
           ),
         ),
@@ -1195,7 +1196,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         const PreguntaPaso('¿A qué equipo entra la gente nueva?'),
         for (final e in conNombre)
           OpcionGrande(
-            icono: Icons.login_rounded,
+            icono: Symbols.login_rounded,
             titulo: e.nombre.text.trim(),
             elegida: e.id == _nuevxsId || (!conNombre.any((x) => x.id == _nuevxsId) && e == conNombre.first),
             alTocar: () => setState(() => _nuevxsId = e.id),
@@ -1213,8 +1214,8 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       ..._siNo(
         _cobra,
         (v) => _cobra = v,
-        si: (Icons.payments_outlined, 'Sí, hay pago mensual', null),
-        no: (Icons.money_off_rounded, 'No hay pago mensual', null),
+        si: (Symbols.payments_rounded, 'Sí, hay pago mensual', null),
+        no: (Symbols.money_off_rounded, 'No hay pago mensual', null),
       ),
       _abrir(_cobra == true, [
         const SizedBox(height: 6),
@@ -1238,7 +1239,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         Contador(etiqueta: 'Vence el día', valor: _vence, min: 1, max: 28, alCambiar: (v) => setState(() => _vence = v)),
         Text('de cada mes', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
         const PreguntaPaso('¿Hay recargo por pagar tarde?'),
-        ..._siNo(_recargo, (v) => _recargo = v, si: (Icons.more_time_rounded, 'Sí, hay recargo', null), no: (Icons.check_rounded, 'No hay recargo', null)),
+        ..._siNo(_recargo, (v) => _recargo = v, si: (Symbols.more_time_rounded, 'Sí, hay recargo', null), no: (Symbols.check_rounded, 'No hay recargo', null)),
         _abrir(_recargo == true, [
           const SizedBox(height: 6),
           SegmentedButton<String>(
@@ -1263,8 +1264,8 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     ..._siNo(
       _vendeClase,
       (v) => _vendeClase = v,
-      si: (Icons.confirmation_number_outlined, 'Sí, se puede pagar por clase', null),
-      no: (Icons.block_rounded, 'No, solo con el pago mensual', null),
+      si: (Symbols.confirmation_number_rounded, 'Sí, se puede pagar por clase', null),
+      no: (Symbols.block_rounded, 'No, solo con el pago mensual', null),
     ),
     _abrir(_vendeClase == true, [const SizedBox(height: 6), _montoCampo(_precioClase, 'Precio por clase')]),
   ];
@@ -1281,9 +1282,9 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
             borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
             child: ListTile(
               leading: Icon(switch (_medios[i]['tipo']) {
-                'efectivo' => Icons.payments_outlined,
-                'billetera' => Icons.account_balance_wallet_outlined,
-                _ => Icons.account_balance_outlined,
+                'efectivo' => Symbols.payments_rounded,
+                'billetera' => Symbols.account_balance_wallet_rounded,
+                _ => Symbols.account_balance_rounded,
               }, color: p.marcaTexto),
               title: Text('${_medios[i]['nombre']}', style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(switch (_medios[i]['tipo']) {
@@ -1291,7 +1292,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
                 'billetera' => 'Billetera virtual',
                 _ => 'Transferencia bancaria',
               }),
-              trailing: IconButton(tooltip: 'Quitar', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _medios.removeAt(i))),
+              trailing: IconButton(tooltip: 'Quitar', icon: const Icon(Symbols.close_rounded), onPressed: () => setState(() => _medios.removeAt(i))),
             ),
           ),
         ),
@@ -1301,14 +1302,14 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         runSpacing: 8,
         children: [
           ActionChip(
-            avatar: const Icon(Icons.add_rounded, size: 18),
+            avatar: const Icon(Symbols.add_rounded, size: 18),
             label: const Text('Transferencia bancaria'),
             onPressed: () => _nuevoMedio('transferencia'),
           ),
-          ActionChip(avatar: const Icon(Icons.add_rounded, size: 18), label: const Text('Billetera virtual'), onPressed: () => _nuevoMedio('billetera')),
+          ActionChip(avatar: const Icon(Symbols.add_rounded, size: 18), label: const Text('Billetera virtual'), onPressed: () => _nuevoMedio('billetera')),
           if (!_medios.any((m) => m['tipo'] == 'efectivo'))
             ActionChip(
-              avatar: const Icon(Icons.add_rounded, size: 18),
+              avatar: const Icon(Symbols.add_rounded, size: 18),
               label: const Text('Efectivo'),
               onPressed: () => setState(() => _medios.add({'tipo': 'efectivo', 'nombre': 'Efectivo'})),
             ),
@@ -1323,16 +1324,16 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       titulo: '¿Cómo se arman?',
       texto: 'Con el mismo asistente del calendario, apenas se cree tu liga.',
       pasos: [
-        (Icons.place_outlined, 'Lugar con su ubicación en el mapa.'),
-        (Icons.event_repeat_rounded, 'Días de la semana y horario.'),
-        (Icons.confirmation_number_outlined, 'Si se reserva lugar antes de ir.'),
+        (Symbols.place_rounded, 'Lugar con su ubicación en el mapa.'),
+        (Symbols.event_repeat_rounded, 'Días de la semana y horario.'),
+        (Symbols.confirmation_number_rounded, 'Si se reserva lugar antes de ir.'),
       ],
     ),
     ..._siNo(
       _armarEntrenamientos,
       (v) => _armarEntrenamientos = v,
-      si: (Icons.event_available_outlined, 'Armarlos al terminar', 'Se abre el asistente apenas se cree la liga.'),
-      no: (Icons.schedule_rounded, 'Los creo después', 'Desde el calendario, con el botón +.'),
+      si: (Symbols.event_available_rounded, 'Armarlos al terminar', 'Se abre el asistente apenas se cree la liga.'),
+      no: (Symbols.schedule_rounded, 'Los creo después', 'Desde el calendario, con el botón +.'),
     ),
   ];
 
@@ -1348,15 +1349,15 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       ..._siNo(
         _usaPuntos,
         (v) => _usaPuntos = v,
-        si: (Icons.star_outline_rounded, 'Sí, usamos puntos', null),
-        no: (Icons.remove_circle_outline_rounded, 'No usamos puntos', null),
+        si: (Symbols.star_outline_rounded, 'Sí, usamos puntos', null),
+        no: (Symbols.remove_circle_outline_rounded, 'No usamos puntos', null),
       ),
       _abrir(_usaPuntos == true, [
         const SizedBox(height: 4),
         Contador(etiqueta: 'Puntos por asistencia', valor: _puntosAsistencia, min: 1, max: 10, alCambiar: (v) => setState(() => _puntosAsistencia = v)),
         const PreguntaPaso('¿Y si alguien llega tarde?'),
         for (final (v, t) in [('igual', 'Suma los mismos puntos'), ('mitad', 'Suma la mitad'), ('nada', 'No suma puntos')])
-          OpcionGrande(icono: Icons.schedule_rounded, titulo: t, elegida: _tarde == v, alTocar: () => setState(() => _tarde = v)),
+          OpcionGrande(icono: Symbols.schedule_rounded, titulo: t, elegida: _tarde == v, alTocar: () => setState(() => _tarde = v)),
       ]),
       const SizedBox(height: 10),
       const PreguntaPaso(
@@ -1367,8 +1368,8 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         ..._siNo(
           _cambiosEquipo,
           (v) => _cambiosEquipo = v,
-          si: (Icons.swap_vert_rounded, 'Sí, cambian según su asistencia', null),
-          no: (Icons.lock_outline_rounded, 'No, cada quien se queda en su equipo', null),
+          si: (Symbols.swap_vert_rounded, 'Sí, cambian según su asistencia', null),
+          no: (Symbols.lock_outline_rounded, 'No, cada quien se queda en su equipo', null),
         )
       else
         Text(
@@ -1400,7 +1401,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
           for (final r in _rolesPersonal)
             FilterChip(label: Text(r), selected: _personal.contains(r), onSelected: (v) => setState(() => v ? _personal.add(r) : _personal.remove(r))),
           for (final r in _otrosRoles) InputChip(label: Text(r), onDeleted: () => setState(() => _otrosRoles.remove(r))),
-          ActionChip(avatar: const Icon(Icons.add_rounded, size: 18), label: const Text('Otro'), onPressed: _nuevoRol),
+          ActionChip(avatar: const Icon(Symbols.add_rounded, size: 18), label: const Text('Otro'), onPressed: _nuevoRol),
         ],
       ),
     ];
@@ -1452,7 +1453,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     return [
       _titulo('Premios', 'Pequeños empujones para que la gente pague y venga. Elige por qué se premia y qué se recibe.'),
       OpcionGrande(
-        icono: Icons.event_available_outlined,
+        icono: Symbols.event_available_rounded,
         titulo: 'Pagar a tiempo',
         detalle: cobra ? 'Al hacer el pago mensual hasta el día $_vence.' : 'Solo si hay pago mensual.',
         elegida: cobra && _premioPagoActivo,
@@ -1461,7 +1462,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       ),
       _abrir(cobra && _premioPagoActivo, [_editorPremio(_premioPago)]),
       OpcionGrande(
-        icono: Icons.calendar_month_outlined,
+        icono: Symbols.calendar_month_rounded,
         titulo: 'Asistencia completa del mes',
         detalle: 'Venir a todos los entrenamientos del mes.',
         elegida: _premioMesActivo,
@@ -1469,7 +1470,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       ),
       _abrir(_premioMesActivo, [_editorPremio(_premioMes, conMensualidad: cobra)]),
       OpcionGrande(
-        icono: Icons.local_fire_department_outlined,
+        icono: Symbols.local_fire_department_rounded,
         titulo: 'Racha de asistencias',
         detalle: 'Venir $_racha veces seguidas.',
         elegida: _premioRachaActivo,
@@ -1483,7 +1484,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         _editorPremio(_premioRacha, conMensualidad: cobra),
       ]),
       OpcionGrande(
-        icono: Icons.task_alt_rounded,
+        icono: Symbols.task_alt_rounded,
         titulo: 'Tareas cumplidas',
         detalle: 'Cumplir $_tareasMes ${_tareasMes == 1 ? 'tarea' : 'tareas'} en el mes (aprobadas por un Pivot).',
         elegida: _premioTareasActivo,
@@ -1615,10 +1616,10 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         titulo: 'Al crear tu cuenta serás Pivot de tu liga',
         texto: 'Pivot es quien organiza la liga en la app, con todos los permisos.',
         pasos: [
-          (Icons.tune_rounded, 'Configura pagos, reglas, equipos y entrenamientos.'),
-          (Icons.fact_check_outlined, 'Aprueba pagos, inscripciones y cambios de equipo.'),
-          (Icons.group_add_outlined, 'Suma más Pivots y reparte las áreas: finanzas, asistencia, equipamiento…'),
-          (Icons.person_outline_rounded, 'También es parte de la liga: tiene su perfil, sus roles y su asistencia.'),
+          (Symbols.tune_rounded, 'Configura pagos, reglas, equipos y entrenamientos.'),
+          (Symbols.fact_check_rounded, 'Aprueba pagos, inscripciones y cambios de equipo.'),
+          (Symbols.group_add_rounded, 'Suma más Pivots y reparte las áreas: finanzas, asistencia, equipamiento…'),
+          (Symbols.person_outline_rounded, 'También es parte de la liga: tiene su perfil, sus roles y su asistencia.'),
         ],
       ),
       TextField(
@@ -1649,7 +1650,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
         clipBehavior: Clip.antiAlias,
         child: ListTile(
-          leading: Icon(Icons.cake_outlined, color: _faltaNacimiento && _nacimiento == null ? p.marcaTexto : null),
+          leading: Icon(Symbols.cake_rounded, color: _faltaNacimiento && _nacimiento == null ? p.marcaTexto : null),
           title: Text(
             _nacimiento == null ? 'Fecha de nacimiento' : '${_nacimiento!.day}/${_nacimiento!.month}/${_nacimiento!.year}',
             style: const TextStyle(fontWeight: FontWeight.w700),
@@ -1658,7 +1659,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
             'Obligatoria. Pivot es para mayores de 18 años.',
             style: TextStyle(color: _faltaNacimiento && _nacimiento == null ? p.marcaTexto : null),
           ),
-          trailing: const Icon(Icons.edit_calendar_outlined),
+          trailing: const Icon(Symbols.edit_calendar_rounded),
           onTap: () async {
             final hoy = DateTime.now();
             final d = await showDatePicker(
@@ -1679,14 +1680,14 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       const SizedBox(height: 14),
       const PreguntaPaso('¿Cómo quieres tu perfil?', detalle: 'Lo que no completes ahora lo puedes agregar después en Mi perfil.'),
       OpcionGrande(
-        icono: Icons.bolt_rounded,
+        icono: Symbols.bolt_rounded,
         titulo: 'Solo lo básico',
         detalle: 'Nombre, fecha de nacimiento, pronombres y roles. Lo justo para empezar.',
         elegida: !_perfilCompleto,
         alTocar: () => setState(() => _perfilCompleto = false),
       ),
       OpcionGrande(
-        icono: Icons.assignment_ind_outlined,
+        icono: Symbols.assignment_ind_rounded,
         titulo: 'Perfil completo',
         detalle: 'Además, apenas entres: salud, contacto de emergencia y equipamiento.',
         elegida: _perfilCompleto,
@@ -1820,19 +1821,19 @@ class _BienvenidaPivotState extends State<_BienvenidaPivot> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     final tarjetas = <(IconData, String, String)>[
-      (Icons.celebration_rounded, '¡${widget.liga} ya está en Pivot!', 'Ahora eres Pivot: organizas la liga en la app, con todos los permisos.'),
+      (Symbols.celebration_rounded, '¡${widget.liga} ya está en Pivot!', 'Ahora eres Pivot: organizas la liga en la app, con todos los permisos.'),
       (
-        Icons.settings_rounded,
+        Symbols.settings_rounded,
         'Todo se cambia en Ajustes de la liga',
         'En Liga, con "Más sobre la liga", están los ajustes, los pagos, las reglas y los datos de la liga. El equipo técnico está en Progreso.',
       ),
       (
-        Icons.qr_code_2_rounded,
+        Symbols.qr_code_2_rounded,
         'Invita a tu gente',
         'En Liga, en Equipos, con "Gestionar" en cada equipo, tienes el enlace y el código QR de inscripción de cada equipo para compartirlo.',
       ),
       (
-        Icons.group_add_rounded,
+        Symbols.group_add_rounded,
         'No lo hagas sin ayuda',
         'Suma más Pivots en Liga, en Equipos y luego Pivots, y reparte las áreas: finanzas, asistencia, equipamiento…',
       ),

@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'tema.dart';
 import 'movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Banner de explicación arriba de cada sección (Victor, 2026-11-20): qué es,
 /// cómo funciona y, si hace falta, un botón para empezar. Se puede colapsar
@@ -94,7 +95,7 @@ class _BannerAyudaState extends State<BannerAyuda> {
               padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
               child: Row(
                 children: [
-                  Icon(Icons.info_outline_rounded, size: 20, color: p.sobreSuave),
+                  Icon(Symbols.info_rounded, size: 20, color: p.sobreSuave),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -105,14 +106,14 @@ class _BannerAyudaState extends State<BannerAyuda> {
                   if (widget.clave != null)
                     IconButton(
                       tooltip: 'Ocultar',
-                      icon: const Icon(Icons.visibility_off_rounded, size: 20),
+                      icon: const Icon(Symbols.visibility_off_rounded, size: 20),
                       onPressed: _ocultar,
                       color: p.sobreSuave.withValues(alpha: 0.6),
                     ),
                   AnimatedRotation(
                     turns: _abierto ? 0.5 : 0,
                     duration: Movimiento.corto,
-                    child: Icon(Icons.expand_more_rounded, color: p.sobreSuave),
+                    child: Icon(Symbols.expand_more_rounded, color: p.sobreSuave),
                   ),
                 ],
               ),
@@ -151,7 +152,7 @@ class _BannerAyudaState extends State<BannerAyuda> {
                             width: double.infinity,
                             child: OutlinedButton.icon(
                               onPressed: _ocultar,
-                              icon: const Icon(Icons.visibility_off_rounded, size: 18),
+                              icon: const Icon(Symbols.visibility_off_rounded, size: 18),
                               label: const Text('Ocultar tarjeta informativa'),
                             ),
                           ),

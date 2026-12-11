@@ -58,14 +58,20 @@ class _VidrioState extends State<Vidrio> {
     return ClipRect(
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: PivotVidrio.desenfoque, sigmaY: PivotVidrio.desenfoque, tileMode: TileMode.mirror),
-        child: ColoredBox(
-          color: PivotVidrio.plano(p),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(end: vidrio ? 0 : 1),
-            duration: Movimiento.corto,
-            child: widget.child,
-            builder: (context, a, hijo) => ColoredBox(color: p.fondo.withValues(alpha: a), child: hijo),
-          ),
+        // Estilo expresivo (2026-12-10): en reposo la barra es transparente y
+        // se ve el fondo con brillo; cuando el contenido pasa por detrás
+        // aparece el vidrio (translúcido y desenfocado).
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: vidrio ? 1 : 0),
+          duration: Movimiento.corto,
+          child: widget.child,
+          builder: (context, a, hijo) {
+            final plano = PivotVidrio.plano(p);
+            return ColoredBox(
+              color: plano.withValues(alpha: plano.a * a),
+              child: hijo,
+            );
+          },
         ),
       ),
     );

@@ -18,6 +18,7 @@ import 'widgets_comunes.dart' show Etiqueta;
 import '../core/movimiento.dart';
 import '../core/vidrio.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Encuentros, parte 3 (Victor, 2026-11-28; solo roller derby): lo que
 /// organiza la liga en un evento «Partido» o «Torneo». Lo gestionan los
@@ -40,9 +41,9 @@ class AyudaEncuentro extends StatelessWidget {
       titulo: '¿Cómo se arma un partido o un torneo?',
       texto: 'Primero creas el evento en el calendario; después, en el evento, se organiza todo lo demás.',
       pasos: [
-        (Icons.event_rounded, 'Elige "Partido" para un 1 vs 1 o "Torneo" para un triangular o un torneo, con su día, hora y lugar.'),
-        (Icons.how_to_reg_rounded, 'En un partido de tu equipo, el equipo técnico abre la postulación y arma el roster.'),
-        (Icons.emoji_events_rounded, 'Un Pivot toca "Organizar" en el evento: equipos, horario de partidos, oficiales, tareas, equipamiento y caja.'),
+        (Symbols.event_rounded, 'Elige "Partido" para un 1 vs 1 o "Torneo" para un triangular o un torneo, con su día, hora y lugar.'),
+        (Symbols.how_to_reg_rounded, 'En un partido de tu equipo, el equipo técnico abre la postulación y arma el roster.'),
+        (Symbols.emoji_events_rounded, 'Un Pivot toca "Organizar" en el evento: equipos, horario de partidos, oficiales, tareas, equipamiento y caja.'),
       ],
     ),
     'que' => const BannerAyuda(
@@ -50,11 +51,11 @@ class AyudaEncuentro extends StatelessWidget {
       titulo: '¿Qué es un encuentro?',
       texto: 'Lo que organiza la liga en un evento "Partido" o "Torneo": un partido 1 vs 1, un triangular o un torneo. Lo gestionan los Pivots.',
       pasos: [
-        (Icons.groups_rounded, 'Equipos: los de la liga y los invitados de fuera, con su inscripción.'),
-        (Icons.schedule_rounded, 'Partidos: los cruces salen solos y el horario se corre si hay atrasos.'),
-        (Icons.sports_rounded, 'Oficiales: SO y NSO con su rol, para cada partido o para todo el día.'),
-        (Icons.checklist_rounded, 'Logística: tareas para la liga y la lista de equipamiento técnico.'),
-        (Icons.point_of_sale_rounded, 'Caja: las ventas del día, que al cerrarse pasan a Finanzas con el nombre del evento.'),
+        (Symbols.groups_rounded, 'Equipos: los de la liga y los invitados de fuera, con su inscripción.'),
+        (Symbols.schedule_rounded, 'Partidos: los cruces salen solos y el horario se corre si hay atrasos.'),
+        (Symbols.sports_rounded, 'Oficiales: SO y NSO con su rol, para cada partido o para todo el día.'),
+        (Symbols.checklist_rounded, 'Logística: tareas para la liga y la lista de equipamiento técnico.'),
+        (Symbols.point_of_sale_rounded, 'Caja: las ventas del día, que al cerrarse pasan a Finanzas con el nombre del evento.'),
       ],
     ),
     'equipos' => const BannerAyuda(
@@ -62,8 +63,8 @@ class AyudaEncuentro extends StatelessWidget {
       titulo: '¿Cómo se cargan los equipos?',
       texto: 'Agrega cada equipo que juega: los de la liga y los de otras ligas.',
       pasos: [
-        (Icons.mail_outline_rounded, '"Invitado" mientras no confirma; "Inscrito" cuando confirma; "Pagó la inscripción" cuando pagó.'),
-        (Icons.auto_awesome_rounded, 'Solo los equipos inscritos o que pagaron entran al "Armar partidos".'),
+        (Symbols.mail_outline_rounded, '"Invitado" mientras no confirma; "Inscrito" cuando confirma; "Pagó la inscripción" cuando pagó.'),
+        (Symbols.auto_awesome_rounded, 'Solo los equipos inscritos o que pagaron entran al "Armar partidos".'),
       ],
     ),
     'oficiales' => const BannerAyuda(
@@ -71,9 +72,9 @@ class AyudaEncuentro extends StatelessWidget {
       titulo: '¿Cómo se suman oficiales?',
       texto: 'Las personas que arbitran (SO) y las que llevan el marcador, las faltas y la caja de penalizaciones (NSO).',
       pasos: [
-        (Icons.person_search_rounded, 'Elige a alguien de la liga (le llega un aviso) o escribe el nombre de alguien de fuera.'),
-        (Icons.badge_rounded, 'Ponle su rol (Head Referee, JR, PLT, SK, SBO…) y si es para un partido o para todo el encuentro.'),
-        (Icons.check_circle_outline_rounded, 'Marca "Confirmó" cuando te confirme.'),
+        (Symbols.person_search_rounded, 'Elige a alguien de la liga (le llega un aviso) o escribe el nombre de alguien de fuera.'),
+        (Symbols.badge_rounded, 'Ponle su rol (Head Referee, JR, PLT, SK, SBO…) y si es para un partido o para todo el encuentro.'),
+        (Symbols.check_circle_outline_rounded, 'Marca "Confirmó" cuando te confirme.'),
       ],
     ),
     'logistica' => const BannerAyuda(
@@ -81,9 +82,9 @@ class AyudaEncuentro extends StatelessWidget {
       titulo: '¿Cómo se organiza la logística?',
       texto: 'Lo que hay que hacer y llevar para el día del evento.',
       pasos: [
-        (Icons.task_alt_rounded, 'Las tareas aparecen en Tareas para que la liga las tome y sumen puntos.'),
+        (Symbols.task_alt_rounded, 'Las tareas aparecen en Tareas para que la liga las tome y sumen puntos.'),
         (
-          Icons.inventory_2_rounded,
+          Symbols.inventory_2_rounded,
           'En equipamiento anota lo técnico (computadoras, marcador, transmisión, cables) y quién lo lleva; márcalo cuando esté listo.',
         ),
       ],
@@ -93,9 +94,9 @@ class AyudaEncuentro extends StatelessWidget {
       titulo: '¿Cómo se invita a otras ligas?',
       texto: 'Hay dos formas, según si la liga usa Pivot o no.',
       pasos: [
-        (Icons.diversity_3_rounded, 'Si usa Pivot: elígela de la lista. A sus Pivots les llega el aviso, aceptan desde su app y ven el horario en vivo.'),
-        (Icons.link_rounded, 'Si no usa Pivot: abre la inscripción con enlace y compártelo. Se inscriben desde una página web y te llega el aviso.'),
-        (Icons.how_to_reg_rounded, 'Los equipos que aceptan o se inscriben quedan como "Inscrito" y entran al "Armar partidos".'),
+        (Symbols.diversity_3_rounded, 'Si usa Pivot: elígela de la lista. A sus Pivots les llega el aviso, aceptan desde su app y ven el horario en vivo.'),
+        (Symbols.link_rounded, 'Si no usa Pivot: abre la inscripción con enlace y compártelo. Se inscriben desde una página web y te llega el aviso.'),
+        (Symbols.how_to_reg_rounded, 'Los equipos que aceptan o se inscriben quedan como "Inscrito" y entran al "Armar partidos".'),
       ],
     ),
     _ => const BannerAyuda(
@@ -103,10 +104,10 @@ class AyudaEncuentro extends StatelessWidget {
       titulo: '¿Cómo funciona la caja?',
       texto: 'Aquí se anota cada venta del día: entradas, inscripciones, buffet, merch u otras.',
       pasos: [
-        (Icons.person_add_alt_rounded, 'Un Pivot elige quiénes manejan la caja; esas personas ven solo sus propias ventas.'),
-        (Icons.add_card_rounded, 'En cada venta: el concepto, el monto y si fue en efectivo o a qué cuenta de la liga.'),
-        (Icons.cancel_outlined, 'Si te equivocas, anula la venta: queda tachada y no pasa a Finanzas.'),
-        (Icons.lock_rounded, 'Al final, un Pivot cierra la caja y los ingresos pasan a Finanzas con la etiqueta del evento.'),
+        (Symbols.person_add_alt_rounded, 'Un Pivot elige quiénes manejan la caja; esas personas ven solo sus propias ventas.'),
+        (Symbols.add_card_rounded, 'En cada venta: el concepto, el monto y si fue en efectivo o a qué cuenta de la liga.'),
+        (Symbols.cancel_rounded, 'Si te equivocas, anula la venta: queda tachada y no pasa a Finanzas.'),
+        (Symbols.lock_rounded, 'Al final, un Pivot cierra la caja y los ingresos pasan a Finanzas con la etiqueta del evento.'),
       ],
     ),
   };
@@ -232,7 +233,7 @@ class _EncuentroEnEventoState extends State<EncuentroEnEvento> {
                       children: [
                         const AyudaEncuentro('que'),
                         TarjetaCrear(
-                          icono: Icons.emoji_events_rounded,
+                          icono: Symbols.emoji_events_rounded,
                           titulo: 'Organiza el encuentro',
                           texto: 'Equipos, horario de partidos, oficiales, tareas, equipamiento y la caja del evento.',
                           boton: 'Organizar',
@@ -255,7 +256,7 @@ class _EncuentroEnEventoState extends State<EncuentroEnEvento> {
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.emoji_events_rounded, color: p.marcaTexto),
+                            Icon(Symbols.emoji_events_rounded, color: p.marcaTexto),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
@@ -272,14 +273,14 @@ class _EncuentroEnEventoState extends State<EncuentroEnEvento> {
                         Row(
                           children: [
                             Expanded(
-                              child: OutlinedButton.icon(onPressed: _abrir, icon: const Icon(Icons.schedule_rounded), label: const Text('Ver el encuentro')),
+                              child: OutlinedButton.icon(onPressed: _abrir, icon: const Icon(Symbols.schedule_rounded), label: const Text('Ver el encuentro')),
                             ),
                             if (d.puedoCaja && d.caja?['cerrada'] != true) ...[
                               const SizedBox(width: 10),
                               Expanded(
                                 child: FilledButton.tonalIcon(
                                   onPressed: () => _abrir(4),
-                                  icon: const Icon(Icons.point_of_sale_rounded),
+                                  icon: const Icon(Symbols.point_of_sale_rounded),
                                   label: const Text('Caja'),
                                 ),
                               ),
@@ -420,15 +421,15 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
               titulo: '¿Cómo funciona el horario?',
               texto: 'Cada partido ocupa un bloque (duración más descanso) desde la hora de inicio.',
               pasos: [
-                (Icons.playlist_add_check_rounded, 'Inscribe los equipos y toca "Armar partidos": los cruces salen solos según el formato.'),
-                (Icons.play_arrow_rounded, 'El día del evento toca "Empezar" y "Terminar" en cada partido.'),
-                (Icons.update_rounded, 'Si un partido se atrasa, los siguientes se corren solos y todos ven el horario nuevo.'),
+                (Symbols.playlist_add_check_rounded, 'Inscribe los equipos y toca "Armar partidos": los cruces salen solos según el formato.'),
+                (Symbols.play_arrow_rounded, 'El día del evento toca "Empezar" y "Terminar" en cada partido.'),
+                (Symbols.update_rounded, 'Si un partido se atrasa, los siguientes se corren solos y todos ven el horario nuevo.'),
               ],
             ),
           Card(
             margin: EdgeInsets.zero,
             child: ListTile(
-              leading: Icon(Icons.event_rounded, color: p.marcaTexto),
+              leading: Icon(Symbols.event_rounded, color: p.marcaTexto),
               title: Text(_formatos[d.formato] ?? d.formato, style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(
                 [
@@ -437,7 +438,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
                   'Partidos de ${d.e['duracion_min']} min y ${d.e['descanso_min']} min de descanso',
                 ].join(' · '),
               ),
-              trailing: d.puedeGestionar ? const Icon(Icons.edit_rounded) : null,
+              trailing: d.puedeGestionar ? const Icon(Symbols.edit_rounded) : null,
               onTap: d.puedeGestionar ? () => _editarDatos(d) : null,
             ),
           ),
@@ -460,7 +461,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
                   Expanded(
                     child: FilledButton.icon(
                       onPressed: () => _hacer('armarPartidos', const {}, ok: 'Partidos armados.'),
-                      icon: const Icon(Icons.auto_awesome_rounded),
+                      icon: const Icon(Symbols.auto_awesome_rounded),
                       label: Text(d.partidos.isEmpty ? 'Armar partidos' : 'Volver a armar'),
                     ),
                   ),
@@ -468,7 +469,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => _editarPartido(d, null),
-                    icon: const Icon(Icons.add_rounded),
+                    icon: const Icon(Symbols.add_rounded),
                     label: const Text('Agregar partido'),
                   ),
                 ),
@@ -537,7 +538,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: () => _abrirMarcador(x),
-                icon: const Icon(Icons.scoreboard_rounded),
+                icon: const Icon(Symbols.scoreboard_rounded),
                 label: Text((x['marcador_partidos'] as List?)?.isNotEmpty == true ? 'Marcador' : 'Abrir el marcador'),
               ),
             ),
@@ -547,10 +548,10 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
                 child: estado == 'pendiente'
                     ? TextButton.icon(
                         onPressed: () => _hacer('partido', {'id': x['id'], 'paso': 'empezar'}),
-                        icon: const Icon(Icons.play_arrow_rounded),
+                        icon: const Icon(Symbols.play_arrow_rounded),
                         label: const Text('Empezar'),
                       )
-                    : FilledButton.icon(onPressed: () => _terminar(d, x), icon: const Icon(Icons.flag_rounded), label: const Text('Terminar')),
+                    : FilledButton.icon(onPressed: () => _terminar(d, x), icon: const Icon(Symbols.flag_rounded), label: const Text('Terminar')),
               ),
           ],
         ),
@@ -716,7 +717,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Hora de inicio'),
                   subtitle: Text(inicio == null ? 'Sin definir' : '${Fechas.corta(inicio!)} a las ${Fechas.hora(inicio!)}'),
-                  trailing: const Icon(Icons.schedule_rounded),
+                  trailing: const Icon(Symbols.schedule_rounded),
                   onTap: () async {
                     final base = inicio ?? DateTime.now();
                     final h = await showTimePicker(context: c, initialTime: TimeOfDay.fromDateTime(base));
@@ -762,9 +763,9 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
     trailing: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconButton(onPressed: menos, icon: const Icon(Icons.remove_rounded)),
+        IconButton(onPressed: menos, icon: const Icon(Symbols.remove_rounded)),
         Text(valor, style: const TextStyle(fontWeight: FontWeight.w800)),
-        IconButton(onPressed: mas, icon: const Icon(Icons.add_rounded)),
+        IconButton(onPressed: mas, icon: const Icon(Symbols.add_rounded)),
       ],
     ),
   );
@@ -783,7 +784,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
             child: ListTile(
               leading: CircleAvatar(
                 backgroundColor: p.suave,
-                child: Icon(e['propio'] == true ? Icons.home_rounded : Icons.groups_rounded, color: p.sobreSuave),
+                child: Icon(e['propio'] == true ? Symbols.home_rounded : Symbols.groups_rounded, color: p.sobreSuave),
               ),
               title: Text('${e['nombre']}', style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(
@@ -796,7 +797,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
                   if (d.puedeGestionar && '${e['contacto'] ?? ''}'.isNotEmpty) '${e['contacto']}',
                 ].where((x) => x.isNotEmpty).join(' · '),
               ),
-              trailing: d.puedeGestionar ? const Icon(Icons.edit_rounded) : null,
+              trailing: d.puedeGestionar ? const Icon(Symbols.edit_rounded) : null,
               onTap: d.puedeGestionar ? () => _editarEquipo(d, e) : null,
             ),
           ),
@@ -808,7 +809,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
           ),
         if (d.puedeGestionar) ...[
           const SizedBox(height: 8),
-          OutlinedButton.icon(onPressed: () => _editarEquipo(d, null), icon: const Icon(Icons.add_rounded), label: const Text('Agregar equipo')),
+          OutlinedButton.icon(onPressed: () => _editarEquipo(d, null), icon: const Icon(Symbols.add_rounded), label: const Text('Agregar equipo')),
           const SizedBox(height: 22),
           Text('INVITAR A OTRAS LIGAS', style: _titulo(p)),
           const SizedBox(height: 8),
@@ -816,10 +817,10 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
           Card(
             margin: const EdgeInsets.only(bottom: 8),
             child: ListTile(
-              leading: Icon(Icons.diversity_3_rounded, color: p.marcaTexto),
+              leading: Icon(Symbols.diversity_3_rounded, color: p.marcaTexto),
               title: const Text('Invitar a una liga que usa Pivot', style: TextStyle(fontWeight: FontWeight.w700)),
               subtitle: const Text('Les llega el aviso y aceptan desde su app'),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: const Icon(Symbols.chevron_right_rounded),
               onTap: () => _invitarLiga(d),
             ),
           ),
@@ -828,9 +829,9 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
               contentPadding: const EdgeInsets.only(left: 12),
               dense: true,
               leading: Icon(switch ('${i['estado']}') {
-                'aceptada' => Icons.check_circle_rounded,
-                'rechazada' => Icons.cancel_rounded,
-                _ => Icons.schedule_send_rounded,
+                'aceptada' => Symbols.check_circle_rounded,
+                'rechazada' => Symbols.cancel_rounded,
+                _ => Symbols.schedule_send_rounded,
               }, color: p.marcaTexto),
               title: Text('${i['liga']}'),
               subtitle: Text(switch ('${i['estado']}') {
@@ -840,14 +841,14 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
               }),
               trailing: IconButton(
                 tooltip: 'Quitar invitación',
-                icon: const Icon(Icons.close_rounded),
+                icon: const Icon(Symbols.close_rounded),
                 onPressed: () => _hacer('quitarInvitacion', {'id': i['id']}),
               ),
             ),
           Card(
             margin: const EdgeInsets.only(top: 8),
             child: SwitchListTile(
-              secondary: Icon(Icons.link_rounded, color: p.marcaTexto),
+              secondary: Icon(Symbols.link_rounded, color: p.marcaTexto),
               title: const Text('Inscripción con enlace', style: TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(
                 d.e['inscripcion_abierta'] == true
@@ -876,7 +877,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
                       await Clipboard.setData(ClipboardData(text: d.enlace!));
                       if (mounted) _avisar(context, 'Enlace copiado: compártelo con las ligas.');
                     },
-                    icon: const Icon(Icons.copy_rounded),
+                    icon: const Icon(Symbols.content_copy_rounded),
                     label: const Text('Copiar'),
                   ),
                 ],
@@ -946,7 +947,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
                         enabled: !ya.contains(l['id']),
                         leading: CircleAvatar(
                           backgroundImage: '${l['logo'] ?? ''}'.isEmpty ? null : NetworkImage('${l['logo']}'),
-                          child: '${l['logo'] ?? ''}'.isEmpty ? const Icon(Icons.groups_rounded) : null,
+                          child: '${l['logo'] ?? ''}'.isEmpty ? const Icon(Symbols.groups_rounded) : null,
                         ),
                         title: Text('${l['nombre']}'),
                         subtitle: Text(ya.contains(l['id']) ? 'Ya invitada' : [l['ciudad'], l['pais']].where((x) => '${x ?? ''}'.isNotEmpty).join(', ')),
@@ -1083,7 +1084,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
                     if (o['username'] == null && '${o['contacto'] ?? ''}'.isNotEmpty && d.puedeGestionar) '${o['contacto']}',
                   ].where((x) => x.isNotEmpty).join(' · '),
                 ),
-                trailing: d.puedeGestionar ? const Icon(Icons.edit_rounded) : null,
+                trailing: d.puedeGestionar ? const Icon(Symbols.edit_rounded) : null,
                 onTap: d.puedeGestionar ? () => _editarOficial(d, o) : null,
               ),
             ),
@@ -1099,7 +1100,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
           ),
         if (d.puedeGestionar) ...[
           const SizedBox(height: 8),
-          OutlinedButton.icon(onPressed: () => _editarOficial(d, null), icon: const Icon(Icons.add_rounded), label: const Text('Agregar oficial')),
+          OutlinedButton.icon(onPressed: () => _editarOficial(d, null), icon: const Icon(Symbols.add_rounded), label: const Text('Agregar oficial')),
         ],
       ],
     );
@@ -1126,7 +1127,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
                     final x = await elegirPersona(c, s, titulo: '¿Quién de la liga?');
                     if (x != null) set(() => (username = x.username, nombre.text = x.nombreMostrar));
                   },
-                  icon: const Icon(Icons.person_search_rounded),
+                  icon: const Icon(Symbols.person_search_rounded),
                   label: Text(username == null ? 'Elegir de la liga' : 'De la liga: ${nombre.text}'),
                 ),
                 const SizedBox(height: 10),
@@ -1196,13 +1197,13 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
         Row(
           children: [
             Expanded(child: Text('TAREAS', style: _titulo(p))),
-            if (d.puedeGestionar) TextButton.icon(onPressed: _nuevaTarea, icon: const Icon(Icons.add_rounded), label: const Text('Agregar')),
+            if (d.puedeGestionar) TextButton.icon(onPressed: _nuevaTarea, icon: const Icon(Symbols.add_rounded), label: const Text('Agregar')),
           ],
         ),
         for (final t in d.tareas)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon('${t['estado']}' == 'archivada' ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: p.marcaTexto),
+            leading: Icon('${t['estado']}' == 'archivada' ? Symbols.check_circle_rounded : Symbols.radio_button_unchecked_rounded, color: p.marcaTexto),
             title: Text('${t['titulo']}'),
             subtitle: Text(switch ('${t['estado']}') {
               'no_iniciada' => 'Nadie la tomó todavía',
@@ -1216,7 +1217,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
         Row(
           children: [
             Expanded(child: Text('EQUIPAMIENTO TÉCNICO', style: _titulo(p))),
-            if (d.puedeGestionar) TextButton.icon(onPressed: () => _nuevoEquipamiento(), icon: const Icon(Icons.add_rounded), label: const Text('Agregar')),
+            if (d.puedeGestionar) TextButton.icon(onPressed: () => _nuevoEquipamiento(), icon: const Icon(Symbols.add_rounded), label: const Text('Agregar')),
           ],
         ),
         for (final x in d.equipamiento)
@@ -1227,7 +1228,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
             title: Text('${x['cantidad'] != 1 ? '${x['cantidad']} × ' : ''}${x['nombre']}'),
             subtitle: '${x['responsable'] ?? ''}'.isEmpty ? null : Text('Lo lleva: ${x['responsable']}'),
             secondary: d.puedeGestionar
-                ? IconButton(tooltip: 'Quitar', icon: const Icon(Icons.close_rounded), onPressed: () => _hacer('equipamiento', {'id': x['id'], 'quitar': true}))
+                ? IconButton(tooltip: 'Quitar', icon: const Icon(Symbols.close_rounded), onPressed: () => _hacer('equipamiento', {'id': x['id'], 'quitar': true}))
                 : null,
           ),
         if (d.equipamiento.isEmpty)
@@ -1321,7 +1322,7 @@ class CajaEncuentro extends StatelessWidget {
       backgroundColor: Colors.transparent,
       floatingActionButton: cerrada
           ? null
-          : FloatingActionButton.extended(onPressed: () => _vender(context, cuentas), icon: const Icon(Icons.add_rounded), label: const Text('Anotar venta')),
+          : FloatingActionButton.extended(onPressed: () => _vender(context, cuentas), icon: const Icon(Symbols.add_rounded), label: const Text('Anotar venta')),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 12, 16, 100 + MediaQuery.paddingOf(context).bottom),
         children: [
@@ -1374,7 +1375,7 @@ class CajaEncuentro extends StatelessWidget {
                   ),
                 if (!cerrada)
                   ActionChip(
-                    avatar: const Icon(Icons.add_rounded, size: 18),
+                    avatar: const Icon(Symbols.add_rounded, size: 18),
                     label: const Text('Agregar'),
                     onPressed: () async {
                       final x = await elegirPersona(context, sesion, titulo: '¿Quién maneja la caja?');
@@ -1410,7 +1411,7 @@ class CajaEncuentro extends StatelessWidget {
                 children: [
                   Text(plata((v['monto'] as num?) ?? num.parse('${v['monto']}')), style: const TextStyle(fontWeight: FontWeight.w800)),
                   if (!cerrada && v['anulada_en'] == null)
-                    IconButton(tooltip: 'Anular', icon: const Icon(Icons.close_rounded), onPressed: () => _anular(context, v)),
+                    IconButton(tooltip: 'Anular', icon: const Icon(Symbols.close_rounded), onPressed: () => _anular(context, v)),
                 ],
               ),
             ),
@@ -1420,7 +1421,7 @@ class CajaEncuentro extends StatelessWidget {
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
               onPressed: () => _cerrar(context, cuentas, porCuenta),
-              icon: const Icon(Icons.lock_rounded),
+              icon: const Icon(Symbols.lock_rounded),
               label: const Text('Cerrar la caja y pasar a Finanzas'),
             ),
           ],
@@ -1584,7 +1585,7 @@ class _TarjetaInvitacionesTorneoState extends State<TarjetaInvitacionesTorneo> {
               margin: const EdgeInsets.only(bottom: 10),
               color: pendientes > 0 ? p.suave : null,
               child: ListTile(
-                leading: Icon(Icons.emoji_events_rounded, color: pendientes > 0 ? p.sobreSuave : p.marcaTexto),
+                leading: Icon(Symbols.emoji_events_rounded, color: pendientes > 0 ? p.sobreSuave : p.marcaTexto),
                 title: Text(
                   'Torneos de otras ligas',
                   style: TextStyle(fontWeight: FontWeight.w700, color: pendientes > 0 ? p.sobreSuave : p.texto),
@@ -1593,7 +1594,7 @@ class _TarjetaInvitacionesTorneoState extends State<TarjetaInvitacionesTorneo> {
                   pendientes > 0 ? '$pendientes ${pendientes == 1 ? 'invitación' : 'invitaciones'} por responder' : 'Horarios de los torneos a los que van',
                   style: TextStyle(color: pendientes > 0 ? p.sobreSuave : p.textoSecundario),
                 ),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(Symbols.chevron_right_rounded),
                 onTap: () async {
                   await SubAjustes.abrir<void>(context, InvitacionesTorneoScreen(sesion: widget.sesion));
                   await _cargar();
@@ -1793,7 +1794,7 @@ class _InvitacionesTorneoScreenState extends State<InvitacionesTorneoScreen> {
                 ],
               )
             else
-              Etiqueta(texto: 'Aceptaron', icono: Icons.check_circle_rounded),
+              Etiqueta(texto: 'Aceptaron', icono: Symbols.check_circle_rounded),
           ],
         ),
       ),

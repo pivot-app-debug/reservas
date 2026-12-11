@@ -6,6 +6,7 @@ import '../core/fechas.dart';
 import '../core/periodos_sin_cobro.dart';
 import '../sesion/sesion.dart';
 import 'modelos.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Asistencia anticipada: reglas que marcan solas tus entrenamientos futuros.
 /// Misma tabla y lógica que la web (`_evAnt*` en js/eventos.js):
@@ -37,15 +38,15 @@ class MotivoAusencia {
   final String ayuda;
 
   static const todos = [
-    MotivoAusencia('De viaje', 'De viaje', Icons.flight_rounded, 'Tu equipo no cambia durante el viaje.'),
-    MotivoAusencia('Lesionadx', 'Lesionadx', Icons.personal_injury_outlined, 'Tu equipo no cambia mientras dure la lesión.'),
-    MotivoAusencia('Inactivx', 'Ausente', Icons.event_busy_outlined, 'No entrenaré por un tiempo porque me dedicaré a otra cosa.'),
-    MotivoAusencia('Enfermedad', 'Enfermedad', Icons.sick_outlined, 'El equipo solo ve que no vendrás por un tiempo.'),
-    MotivoAusencia('Situación personal o fuerza mayor', 'Situación personal', Icons.support_outlined, 'El equipo no ve el motivo.'),
-    MotivoAusencia('Otro', 'Otro', Icons.more_horiz_rounded, 'El equipo no ve el motivo.'),
+    MotivoAusencia('De viaje', 'De viaje', Symbols.flight_rounded, 'Tu equipo no cambia durante el viaje.'),
+    MotivoAusencia('Lesionadx', 'Lesionadx', Symbols.personal_injury_rounded, 'Tu equipo no cambia mientras dure la lesión.'),
+    MotivoAusencia('Inactivx', 'Ausente', Symbols.event_busy_rounded, 'No entrenaré por un tiempo porque me dedicaré a otra cosa.'),
+    MotivoAusencia('Enfermedad', 'Enfermedad', Symbols.sick_rounded, 'El equipo solo ve que no vendrás por un tiempo.'),
+    MotivoAusencia('Situación personal o fuerza mayor', 'Situación personal', Symbols.support_rounded, 'El equipo no ve el motivo.'),
+    MotivoAusencia('Otro', 'Otro', Symbols.more_horiz_rounded, 'El equipo no ve el motivo.'),
     // Solo ciertos días u horarios (Victor, 2026-11-17): el único motivo que
     // pregunta a qué entrenamientos aplica; no cambia tu estado.
-    MotivoAusencia('Tengo algo en ese horario', '', Icons.schedule_rounded, 'Trabajo, estudios u otra actividad en ciertos días u horas. Tu estado no cambia.'),
+    MotivoAusencia('Tengo algo en ese horario', '', Symbols.schedule_rounded, 'Trabajo, estudios u otra actividad en ciertos días u horas. Tu estado no cambia.'),
   ];
 
   /// Los motivos de ausencia (viaje, lesión…) aplican a todo; solo el de

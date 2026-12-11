@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/pronombres.dart';
 import '../core/config_liga.dart';
 import '../core/fechas.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Una persona del equipo tal como la devuelve `getEquipo` (Edge Function).
 class Integrante {
@@ -162,35 +163,35 @@ class DatoFila {
 List<DatoFila> datosRelevantes(Integrante p, DateTime hoy, {String periodo = 'este mes'}) {
   if (p.deViaje) {
     final h = p.viajeHasta;
-    return [DatoFila(Icons.flight_takeoff_rounded, h == null ? 'De viaje' : 'De viaje hasta el ${h.day}/${h.month}', fijo: true)];
+    return [DatoFila(Symbols.flight_takeoff_rounded, h == null ? 'De viaje' : 'De viaje hasta el ${h.day}/${h.month}', fijo: true)];
   }
-  if (p.lesionadx) return [DatoFila(Icons.healing_rounded, conPronombres('Lesionadx', p.pronombres), fijo: true)];
-  if (p.fueraConMotivo) return const [DatoFila(Icons.event_busy_rounded, 'Fuera por un tiempo', fijo: true)];
-  final res = <DatoFila>[if (p.personalLiga) DatoFila(Icons.badge_outlined, p.etiquetaPersonal)];
+  if (p.lesionadx) return [DatoFila(Symbols.healing_rounded, conPronombres('Lesionadx', p.pronombres), fijo: true)];
+  if (p.fueraConMotivo) return const [DatoFila(Symbols.event_busy_rounded, 'Fuera por un tiempo', fijo: true)];
+  final res = <DatoFila>[if (p.personalLiga) DatoFila(Symbols.badge_rounded, p.etiquetaPersonal)];
   String enDias(int d) => d == 0 ? 'hoy' : (d == 1 ? 'mañana' : 'en $d días');
   final c = p.proximoCumple(hoy);
   if (c != null) {
     final d = Fechas.diasEntre(hoy, c);
-    if (d <= 7) res.add(DatoFila(Icons.cake_outlined, d == 0 ? '¡Cumple hoy!' : 'Cumple ${enDias(d)}'));
+    if (d <= 7) res.add(DatoFila(Symbols.cake_rounded, d == 0 ? '¡Cumple hoy!' : 'Cumple ${enDias(d)}'));
   }
   final a = p.proximoAniversario(hoy);
   if (a != null) {
     final d = Fechas.diasEntre(hoy, a);
     final n = p.aniosEnEquipo(a)!;
-    if (d <= 7) res.add(DatoFila(Icons.celebration_outlined, '$n ${n == 1 ? 'año' : 'años'} en el equipo ${enDias(d)}'));
+    if (d <= 7) res.add(DatoFila(Symbols.celebration_rounded, '$n ${n == 1 ? 'año' : 'años'} en el equipo ${enDias(d)}'));
   }
   final ingreso = p.fechaIngreso;
   if (ingreso != null && !ingreso.isAfter(hoy) && Fechas.diasEntre(ingreso, hoy) < 30) {
-    res.add(const DatoFila(Icons.waving_hand_outlined, 'Nuevo en el equipo'));
+    res.add(const DatoFila(Symbols.waving_hand_rounded, 'Nuevo en el equipo'));
   }
   final pct = p.asistenciaPct;
   if (pct != null && pct >= 80) {
     final flecha = p.tendencia == 'sube' ? ' ↑' : (p.tendencia == 'baja' ? ' ↓' : '');
     // Con el mes (Victor, 2026-11-12): "100% de asistencia en noviembre".
-    res.add(DatoFila(Icons.event_available_outlined, '$pct% de asistencia ${periodo == 'este mes' ? 'en ${Fechas.mes(hoy)}' : periodo}$flecha'));
+    res.add(DatoFila(Symbols.event_available_rounded, '$pct% de asistencia ${periodo == 'este mes' ? 'en ${Fechas.mes(hoy)}' : periodo}$flecha'));
   }
-  if (p.puntos >= 5) res.add(DatoFila(Icons.star_outline_rounded, '${_num(p.puntos)} pts $periodo'));
-  if (p.racha >= 2) res.add(DatoFila(Icons.local_fire_department_outlined, 'Racha de ${p.racha} meses'));
+  if (p.puntos >= 5) res.add(DatoFila(Symbols.star_outline_rounded, '${_num(p.puntos)} pts $periodo'));
+  if (p.racha >= 2) res.add(DatoFila(Symbols.local_fire_department_rounded, 'Racha de ${p.racha} meses'));
   return res.take(3).toList();
 }
 

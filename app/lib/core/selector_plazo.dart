@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'tema.dart';
 import 'movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Unidades de plazo que guarda el servidor (Victor, 2026-11-13: "que lo
 /// defina libremente el Pivot… este y cualquier tipo de ajuste").
@@ -46,7 +47,7 @@ class SelectorPlazo extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            IconButton.filledTonal(onPressed: valor > min ? () => alCambiar(valor - 1, unidad) : null, icon: const Icon(Icons.remove_rounded)),
+            IconButton.filledTonal(onPressed: valor > min ? () => alCambiar(valor - 1, unidad) : null, icon: const Icon(Symbols.remove_rounded)),
             SizedBox(
               width: 110,
               child: Column(
@@ -63,7 +64,7 @@ class SelectorPlazo extends StatelessWidget {
                 ],
               ),
             ),
-            IconButton.filledTonal(onPressed: valor < max ? () => alCambiar(valor + 1, unidad) : null, icon: const Icon(Icons.add_rounded)),
+            IconButton.filledTonal(onPressed: valor < max ? () => alCambiar(valor + 1, unidad) : null, icon: const Icon(Symbols.add_rounded)),
           ],
         ),
         if (unidades.length > 1) ...[
@@ -103,7 +104,7 @@ class SelectorNumero extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        IconButton.filledTonal(onPressed: valor - paso >= min ? () => alCambiar(valor - paso) : null, icon: const Icon(Icons.remove_rounded)),
+        IconButton.filledTonal(onPressed: valor - paso >= min ? () => alCambiar(valor - paso) : null, icon: const Icon(Symbols.remove_rounded)),
         SizedBox(
           width: 110,
           child: Column(
@@ -120,7 +121,7 @@ class SelectorNumero extends StatelessWidget {
             ],
           ),
         ),
-        IconButton.filledTonal(onPressed: valor + paso <= max ? () => alCambiar(valor + paso) : null, icon: const Icon(Icons.add_rounded)),
+        IconButton.filledTonal(onPressed: valor + paso <= max ? () => alCambiar(valor + paso) : null, icon: const Icon(Symbols.add_rounded)),
       ],
     );
   }

@@ -20,22 +20,23 @@ import '../core/vidrio.dart';
 import 'editores_liga.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Áreas que puede tener un Pivot (Victor, 2026-11-13). El servidor bloquea
 /// cada acción según su área (`AREA_DE_ACCION`) y filtra la Bandeja y los avisos.
 const areasPivot = {
-  'finanzas': ('Finanzas', 'Pagos, cuotas, excepciones de cuota, reservas y la sección Finanzas.', Icons.account_balance_wallet_outlined),
-  'asistencia': ('Asistencia y eventos', 'Tomar lista, rectificaciones, cancelar eventos y lugares.', Icons.event_available_outlined),
-  'equipo': ('Personas y equipos', 'Estados, equipos y puntos, roles, viajes y temporadas de descanso.', Icons.groups_outlined),
-  'salud': ('Salud y emergencias', 'Ficha de emergencia y lesiones. Información confidencial.', Icons.health_and_safety_outlined),
-  'inventario': ('Inventario', 'Listas, préstamos, botiquín y reglas de préstamo.', Icons.inventory_2_outlined),
-  'tareas': ('Tareas', 'Crear, validar y repartir tareas.', Icons.task_alt_outlined),
-  'liga': ('Liga y Pivots', 'Ajustes de la liga, comunicación, avisos a todo el equipo y quién es Pivot.', Icons.shield_outlined),
+  'finanzas': ('Finanzas', 'Pagos, cuotas, excepciones de cuota, reservas y la sección Finanzas.', Symbols.account_balance_wallet_rounded),
+  'asistencia': ('Asistencia y eventos', 'Tomar lista, rectificaciones, cancelar eventos y lugares.', Symbols.event_available_rounded),
+  'equipo': ('Personas y equipos', 'Estados, equipos y puntos, roles, viajes y temporadas de descanso.', Symbols.groups_rounded),
+  'salud': ('Salud y emergencias', 'Ficha de emergencia y lesiones. Información confidencial.', Symbols.health_and_safety_rounded),
+  'inventario': ('Inventario', 'Listas, préstamos, botiquín y reglas de préstamo.', Symbols.inventory_2_rounded),
+  'tareas': ('Tareas', 'Crear, validar y repartir tareas.', Symbols.task_alt_rounded),
+  'liga': ('Liga y Pivots', 'Ajustes de la liga, comunicación, avisos a todo el equipo y quién es Pivot.', Symbols.shield_rounded),
   // Victor, 2026-11-20. Con solo esta área no ve las demás herramientas de Pivot.
   'sociales': (
     'Fiestas y eventos sociales',
     'Crear y organizar fiestas y eventos sociales. Con solo esta área, no ve las demás herramientas de Pivot.',
-    Icons.celebration_outlined,
+    Symbols.celebration_rounded,
   ),
 };
 
@@ -264,7 +265,7 @@ class _PivotsScreenState extends State<PivotsScreen> {
                                 leading: AvatarPersona(nombre: x.nombre, foto: x.foto, tamano: 40),
                                 title: Text(x.yo ? '${x.nombre} (tú)' : x.nombre, style: const TextStyle(fontWeight: FontWeight.w600)),
                                 subtitle: Text(x.principal ? 'Pivot principal · todas las áreas' : textoAreas(x.areas)),
-                                trailing: const Icon(Icons.chevron_right_rounded),
+                                trailing: const Icon(Symbols.chevron_right_rounded),
                                 onTap: () => _editar(x),
                               ),
                             ),
@@ -281,7 +282,7 @@ class _PivotsScreenState extends State<PivotsScreen> {
                                   filas: [
                                     // Interruptor con ⓘ en vez de hoja (Victor, 2026-11-15).
                                     FilaAjuste(
-                                      icono: Icons.verified_user_outlined,
+                                      icono: Symbols.verified_user_rounded,
                                       seccion: 'roles',
                                       titulo: 'Aprobación de solicitudes',
                                       valor: aprueba ? null : 'Apagado: se aprueban solos',
@@ -290,7 +291,7 @@ class _PivotsScreenState extends State<PivotsScreen> {
                                         children: [
                                           IconButton(
                                             tooltip: 'Qué significa',
-                                            icon: const Icon(Icons.info_outline_rounded),
+                                            icon: const Icon(Symbols.info_rounded),
                                             onPressed: () => showDialog<void>(
                                               context: context,
                                               builder: (d) => AlertDialog(
@@ -317,7 +318,7 @@ class _PivotsScreenState extends State<PivotsScreen> {
                     ),
             ),
       floatingActionButton: _puedeEditar && l != null
-          ? FloatingActionButton(tooltip: 'Nombrar Pivot', onPressed: _nombrar, child: const Icon(Icons.add_rounded))
+          ? FloatingActionButton(tooltip: 'Nombrar Pivot', onPressed: _nombrar, child: const Icon(Symbols.add_rounded))
           : null,
     );
   }

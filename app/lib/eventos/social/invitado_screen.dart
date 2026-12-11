@@ -14,6 +14,7 @@ import 'social_repo.dart';
 import 'social_widgets.dart';
 import '../../core/movimiento.dart';
 import '../../core/vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Pantalla de unx invitadx +1 que entra con su enlace (`?social=<token>`)
 /// sin crear cuenta: datos del evento, su amigo secreto (ruleta y ficha),
@@ -71,7 +72,7 @@ class _InvitadoSocialScreenState extends State<InvitadoSocialScreen> {
     final liga = '${ev['liga'] ?? ''}';
     return TarjetaSocial(
       titulo: '¡Hola, ${e.yo['nombre'] ?? ''}!',
-      icono: Icons.celebration_outlined,
+      icono: Symbols.celebration_rounded,
       children: [
         Text(
           '${anfitrion.isEmpty ? 'Te invitaron' : '$anfitrion te invitó'} a ${e.titulo.isEmpty ? 'un evento' : '"${e.titulo}"'}${liga.isEmpty ? '' : ' de $liga'}.',
@@ -81,7 +82,7 @@ class _InvitadoSocialScreenState extends State<InvitadoSocialScreen> {
         if (fecha != null)
           Row(
             children: [
-              Icon(Icons.event_outlined, size: 18, color: p.textoSecundario),
+              Icon(Symbols.event_rounded, size: 18, color: p.textoSecundario),
               const SizedBox(width: 8),
               Expanded(child: Text('${Fechas.encabezado(fecha)}${hora.isEmpty ? '' : ' · $hora'}')),
             ],
@@ -90,7 +91,7 @@ class _InvitadoSocialScreenState extends State<InvitadoSocialScreen> {
           const SizedBox(height: 6),
           Row(
             children: [
-              Icon(Icons.place_outlined, size: 18, color: p.textoSecundario),
+              Icon(Symbols.place_rounded, size: 18, color: p.textoSecundario),
               const SizedBox(width: 8),
               Expanded(child: Text('${ev['lugar']}')),
               if (mapa.startsWith('http'))
@@ -162,10 +163,10 @@ class _InvitadoSocialScreenState extends State<InvitadoSocialScreen> {
                 titulo: '¿Cómo funciona tu invitación?',
                 texto: 'Aquí tienes todo lo de la fiesta en un solo lugar. No necesitas crear una cuenta.',
                 pasos: [
-                  (Icons.event_available_outlined, 'Arriba ves la fecha, el lugar y cómo llegar.'),
-                  if (e.modulo('comida')) (Icons.restaurant_outlined, 'En "Qué lleva cada quien" eliges qué vas a llevar.'),
-                  if (e.modulo('amigoSecreto') || e.modulo('regaloRobado')) (Icons.redeem_outlined, 'En los juegos de regalos ves tu parte y el presupuesto.'),
-                  (Icons.refresh_rounded, 'Desliza hacia abajo para ver los cambios más recientes.'),
+                  (Symbols.event_available_rounded, 'Arriba ves la fecha, el lugar y cómo llegar.'),
+                  if (e.modulo('comida')) (Symbols.restaurant_rounded, 'En "Qué lleva cada quien" eliges qué vas a llevar.'),
+                  if (e.modulo('amigoSecreto') || e.modulo('regaloRobado')) (Symbols.redeem_rounded, 'En los juegos de regalos ves tu parte y el presupuesto.'),
+                  (Symbols.refresh_rounded, 'Desliza hacia abajo para ver los cambios más recientes.'),
                 ],
               ),
             ),
@@ -241,7 +242,7 @@ class _PedirNombreState extends State<_PedirNombre> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Icon(Icons.celebration_rounded, size: 56, color: p.marcaTexto),
+        Icon(Symbols.celebration_rounded, size: 56, color: p.marcaTexto),
         const SizedBox(height: 16),
         Text(
           '${anfitrion.isEmpty ? 'Te invitaron' : '$anfitrion te invitó'} a ${e.titulo.isEmpty ? 'un evento' : '"${e.titulo}"'}',

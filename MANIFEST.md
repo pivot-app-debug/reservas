@@ -5,6 +5,17 @@
 Referencia del estado actual de la arquitectura. El historial de cambios vive en `CHANGELOG.md` — este archivo describe solo cómo es el proyecto hoy.
 
 
+
+## Estilo expresivo, tanda 1: la base (2026-12-11)
+
+- Íconos: todo `Icons.*` pasó a `Symbols.*_rounded` (material_symbols_icons), en app y tests (script en contorno; lo activo con `fill: 1`). `iconTheme` con `fill: 0, weight: 500`.
+- `core/fondo_pivot.dart` (`FondoPivot`): fondo de cada pantalla con brillos que se mueven (`Movimiento.derivaFondo`), se corren con el scroll y se reacomodan con `Navegacion.pestanaActual` (`Movimiento.cambioFondo`). Lo agrega `TransicionConBarra` (espacio_barra.dart) y las rutas con `PageRouteBuilder` (reserva, amigo secreto, ruleta, editores de liga, emergencia, avisos obligatorios). `scaffoldBackgroundColor` y `appBarTheme.backgroundColor` transparentes. En tests queda quieto (`FondoPivot.moverse = false` en test/flutter_test_config.dart).
+- `core/barra_flotante.dart` (`BarraFlotante`) reemplaza a la `NavigationBar` de `inicio_shell.dart` (misma lógica de `onDestinationSelected`, ahora `alElegir`). El tour recorta cada botón con `ClavesTour.items` (tour.dart).
+- `tema.dart`: `PivotExpresivo` (vidrio, tinte, sombra, activo, secundaria, tarjetaDestacada, brillos del fondo); `PivotRadios.tarjeta` 24, `chip` 999, `grande` 28; tarjeta y navegación oscuras cálidas; pestañas como pills; `SegmentedButton`, chips y FAB en el estilo nuevo; hojas y diálogos con el color de navegación.
+- `core/vidrio.dart`: la barra de arriba es transparente en reposo y vidrio cálido (`PivotVidrio.plano`) cuando el contenido pasa por detrás.
+- `CampoBusqueda`: redondo y en rojo sutil.
+- Falta (tanda 2): barras de arriba con pills flotantes por pantalla (Calendario como el mockup, Liga, Progreso), grupo conectado con esquinas de 16 por dentro, hoja de abajo de vidrio, asistentes, Tareas y los pendientes del doc.
+
 ## Liga de prueba QA (2026-12-11)
 
 - Liga `0a000000-0000-4000-8000-0000000000aa` (slug `liga-prueba-qa`, `visible=false`), creada por SQL imitando `crearLiga`: equipos `Equipo Mes` (mes, $20, 1 clase de gracia) y `Equipo Clase` (clase, $5, equipo inicial), venue «Cancha de prueba» (lun, mié, sáb 19–21), `formas_pago` de prueba y `pago_coaches` al 25 %. Cuentas QA Pivot, QA Finanzas, QA Coach, QA Mes, QA Clase y QA Personal (correos `@example.com`, entran con usuario y contraseña; la contraseña y los códigos están en el doc de QA, pestaña «Liga de prueba QA»).

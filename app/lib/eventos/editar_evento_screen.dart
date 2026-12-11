@@ -12,6 +12,7 @@ import 'nuevo_lugar_screen.dart';
 import 'selector_fechas.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 enum _Paso { cambios, alcance }
 
@@ -185,7 +186,7 @@ class _EditarEventoScreenState extends State<EditarEventoScreen> {
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  Icon(Icons.place_outlined, color: p.marcaTexto),
+                  Icon(Symbols.place_rounded, color: p.marcaTexto),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Text(
@@ -253,14 +254,14 @@ class _EditarEventoScreenState extends State<EditarEventoScreen> {
           ),
         ),
         OpcionAsistente(
-          icono: Icons.event_outlined,
+          icono: Symbols.event_rounded,
           titulo: 'Solo este evento',
           texto: Fechas.encabezado(_ev.fecha),
           activa: _alcance == AlcanceEdicion.individual,
           alTocar: () => setState(() => _alcance = AlcanceEdicion.individual),
         ),
         OpcionAsistente(
-          icono: Icons.date_range_rounded,
+          icono: Symbols.date_range_rounded,
           titulo: 'Un período',
           texto: 'Desde este evento hasta la fecha que elijas',
           activa: _alcance == AlcanceEdicion.periodo,
@@ -286,7 +287,7 @@ class _EditarEventoScreenState extends State<EditarEventoScreen> {
               : const SizedBox(width: double.infinity),
         ),
         OpcionAsistente(
-          icono: Icons.all_inclusive_rounded,
+          icono: Symbols.all_inclusive_rounded,
           titulo: 'Desde este en adelante',
           texto: 'Cambia también la regla del lugar para los próximos',
           activa: _alcance == AlcanceEdicion.desdeAqui,
@@ -406,7 +407,7 @@ class _HojaLugaresState extends State<_HojaLugares> {
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                           child: Row(
                             children: [
-                              Icon(Icons.place_outlined, color: n == widget.actual ? p.sobreSuave : p.marcaTexto),
+                              Icon(Symbols.place_rounded, color: n == widget.actual ? p.sobreSuave : p.marcaTexto),
                               const SizedBox(width: 14),
                               Expanded(
                                 child: Text(
@@ -414,7 +415,7 @@ class _HojaLugaresState extends State<_HojaLugares> {
                                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: n == widget.actual ? p.sobreSuave : p.texto),
                                 ),
                               ),
-                              if (n == widget.actual) Icon(Icons.check_rounded, color: p.sobreSuave),
+                              if (n == widget.actual) Icon(Symbols.check_rounded, color: p.sobreSuave),
                             ],
                           ),
                         ),
@@ -455,7 +456,7 @@ class _HojaLugaresState extends State<_HojaLugares> {
                     final nuevo = await widget.alAgregar(context);
                     if (nuevo != null && nuevo.isNotEmpty) nav.pop(nuevo);
                   },
-                  icon: const Icon(Icons.add_location_alt_outlined),
+                  icon: const Icon(Symbols.add_location_alt_rounded),
                   label: const Text('Agregar lugar'),
                 ),
               ],

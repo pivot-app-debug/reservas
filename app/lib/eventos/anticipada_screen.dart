@@ -13,6 +13,7 @@ import 'selector_fechas.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Asistencia anticipada: lista de reglas. Crear o editar abre el asistente
 /// por pasos (mismo marco que el resto de la app, pedido 2026-11-06).
@@ -140,7 +141,7 @@ class _AnticipadaScreenState extends State<AnticipadaScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.event_repeat_rounded, size: 56, color: p.marcaTexto),
+              Icon(Symbols.event_repeat_rounded, size: 56, color: p.marcaTexto),
               const SizedBox(height: 16),
               Text('Responde una sola vez', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
@@ -185,7 +186,7 @@ class _AnticipadaScreenState extends State<AnticipadaScreen> {
       ),
       body: AnimatedSwitcher(duration: Movimiento.medio, child: cuerpo),
       floatingActionButton: (visibles?.isNotEmpty ?? false)
-          ? FloatingActionButton.extended(onPressed: () => _abrirAsistente(null), icon: const Icon(Icons.add_rounded), label: const Text('Nueva'))
+          ? FloatingActionButton.extended(onPressed: () => _abrirAsistente(null), icon: const Icon(Symbols.add_rounded), label: const Text('Nueva'))
           : null,
     );
   }
@@ -514,14 +515,14 @@ class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
       padding: const EdgeInsets.all(16),
       children: [
         OpcionAsistente(
-          icono: Icons.event_available_rounded,
+          icono: Symbols.event_available_rounded,
           titulo: 'Todos los entrenamientos',
           texto: 'Sin importar el día, el lugar ni la hora.',
           activa: !_soloAlgunos,
           alTocar: () => setState(() => _soloAlgunos = false),
         ),
         OpcionAsistente(
-          icono: Icons.filter_alt_outlined,
+          icono: Symbols.filter_alt_rounded,
           titulo: 'Solo algunos',
           texto: 'Ciertos días, lugares u horarios.',
           activa: _soloAlgunos,
@@ -562,7 +563,7 @@ class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
                 AnimatedSwitcher(
                   duration: Movimiento.corto,
                   child: Icon(
-                    activa ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                    activa ? Symbols.check_box_rounded : Symbols.check_box_outline_blank_rounded,
                     key: ValueKey(activa),
                     color: activa ? p.sobreSuave : p.textoSecundario,
                   ),
@@ -576,9 +577,9 @@ class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        opcion(Icons.calendar_view_week_rounded, 'Por días', 'Ej. solo los lunes', _porDias, () => _porDias = !_porDias),
-        opcion(Icons.place_outlined, 'Por lugares', 'Ej. solo en un lugar', _porLugares, () => _porLugares = !_porLugares),
-        opcion(Icons.schedule_rounded, 'Por horario', 'Ej. si empieza entre 10:00 y 19:00', _porHorario, () => _porHorario = !_porHorario),
+        opcion(Symbols.calendar_view_week_rounded, 'Por días', 'Ej. solo los lunes', _porDias, () => _porDias = !_porDias),
+        opcion(Symbols.place_rounded, 'Por lugares', 'Ej. solo en un lugar', _porLugares, () => _porLugares = !_porLugares),
+        opcion(Symbols.schedule_rounded, 'Por horario', 'Ej. si empieza entre 10:00 y 19:00', _porHorario, () => _porHorario = !_porHorario),
       ],
     );
   }
@@ -758,7 +759,7 @@ class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
       padding: const EdgeInsets.all(16),
       children: [
         OpcionAsistente(
-          icono: Icons.check_circle_outline_rounded,
+          icono: Symbols.check_circle_outline_rounded,
           titulo: 'Asistiré',
           texto: puedeAsistir ? 'Voy a ir a los entrenamientos' : 'Necesitas tu cuota al día o una clase reservada',
           activa: _estado == EstadoRsvp.asistire,
@@ -775,14 +776,14 @@ class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
           },
         ),
         OpcionAsistente(
-          icono: Icons.cancel_outlined,
+          icono: Symbols.cancel_rounded,
           titulo: 'No asistiré',
           texto: 'No voy a poder ir',
           activa: _estado == EstadoRsvp.noAsistire,
           alTocar: () => elegir(EstadoRsvp.noAsistire),
         ),
         OpcionAsistente(
-          icono: Icons.radio_button_checked_rounded,
+          icono: Symbols.radio_button_checked_rounded,
           titulo: 'No jugador',
           texto: 'Voy, pero sin jugar',
           activa: _estado == EstadoRsvp.noJugador,
@@ -823,14 +824,14 @@ class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
       padding: const EdgeInsets.all(16),
       children: [
         OpcionAsistente(
-          icono: Icons.calendar_view_month_rounded,
+          icono: Symbols.calendar_view_month_rounded,
           titulo: 'Por meses',
           texto: 'Uno o varios de los próximos 12 meses',
           activa: _tipo == TipoRango.meses,
           alTocar: () => elegir(TipoRango.meses),
         ),
         OpcionAsistente(
-          icono: Icons.date_range_rounded,
+          icono: Symbols.date_range_rounded,
           titulo: 'Por período',
           texto: 'Entre dos fechas',
           activa: _tipo == TipoRango.periodo,
@@ -838,7 +839,7 @@ class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
         ),
         if (!_restringe)
           OpcionAsistente(
-            icono: Icons.all_inclusive_rounded,
+            icono: Symbols.all_inclusive_rounded,
             titulo: 'Indefinido',
             texto: 'Desde una fecha, sin fin',
             activa: _tipo == TipoRango.indefinido,
@@ -952,9 +953,9 @@ class TarjetaRegla extends StatelessWidget {
     final p = context.pivot;
     final terminada = vigencia == VigenciaRegla.termino;
     final (IconData icono, Color fondo, Color frente) = switch (regla.estado) {
-      EstadoRsvp.asistire => (Icons.check_circle_rounded, p.suave, p.sobreSuave),
-      EstadoRsvp.noAsistire => (MotivoAusencia.de(regla.motivo)?.icono ?? Icons.cancel_rounded, p.apagadoFondo, p.texto),
-      EstadoRsvp.noJugador => (Icons.radio_button_checked_rounded, p.apagadoFondo, p.texto),
+      EstadoRsvp.asistire => (Symbols.check_circle_rounded, p.suave, p.sobreSuave),
+      EstadoRsvp.noAsistire => (MotivoAusencia.de(regla.motivo)?.icono ?? Symbols.cancel_rounded, p.apagadoFondo, p.texto),
+      EstadoRsvp.noJugador => (Symbols.radio_button_checked_rounded, p.apagadoFondo, p.texto),
     };
     final (String textoVig, Color colorVig) = switch (vigencia) {
       VigenciaRegla.activa => ('Activa', p.marcaTexto),
@@ -1007,16 +1008,16 @@ class TarjetaRegla extends StatelessWidget {
                       PopupMenuButton<String>(
                         tooltip: 'Opciones',
                         enabled: !ocupado,
-                        icon: Icon(Icons.more_vert_rounded, color: p.textoSecundario),
+                        icon: Icon(Symbols.more_vert_rounded, color: p.textoSecundario),
                         onSelected: (v) => v == 'editar' ? alEditar() : alEliminar(),
                         itemBuilder: (c) => const [
                           PopupMenuItem(
                             value: 'editar',
-                            child: ListTile(leading: Icon(Icons.edit_outlined), title: Text('Editar'), contentPadding: EdgeInsets.zero),
+                            child: ListTile(leading: Icon(Symbols.edit_rounded), title: Text('Editar'), contentPadding: EdgeInsets.zero),
                           ),
                           PopupMenuItem(
                             value: 'eliminar',
-                            child: ListTile(leading: Icon(Icons.delete_outline_rounded), title: Text('Eliminar'), contentPadding: EdgeInsets.zero),
+                            child: ListTile(leading: Icon(Symbols.delete_outline_rounded), title: Text('Eliminar'), contentPadding: EdgeInsets.zero),
                           ),
                         ],
                       ),

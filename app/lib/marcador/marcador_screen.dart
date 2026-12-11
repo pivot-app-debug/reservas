@@ -18,6 +18,7 @@ import 'statsbook.dart';
 import 'sync.dart';
 import '../core/vidrio.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Marcador oficial (parte 5, Victor 2026-11-28; solo roller derby): pantalla
 /// grande, mesa de control (relojes, tiempos muertos, puntos, lead), faltas y
@@ -83,12 +84,12 @@ class _MarcadorScreenState extends State<MarcadorScreen> {
                     titulo: '¿Cómo se usa el marcador?',
                     texto: 'Cada oficial abre su pantalla en su teléfono o computadora; todo se sincroniza en segundos.',
                     pasos: [
-                      (Icons.tv_rounded, 'Pantalla: para proyectar en grande. Cualquiera de la liga la puede abrir.'),
-                      (Icons.timer_rounded, 'Mesa: relojes, jams, tiempos muertos, puntos y lead (SBO y Scorekeepers).'),
-                      (Icons.groups_2_rounded, 'Line-ups: jammer, pivot y blockers de cada jam; se cargan durante el line-up para el jam que viene.'),
-                      (Icons.front_hand_rounded, 'Faltas: el número de la persona y el código (Penalty Tracker).'),
-                      (Icons.event_seat_rounded, 'Caja: quién entra y sale de la caja de penalizaciones, con su tiempo.'),
-                      (Icons.undo_rounded, 'Si te equivocas, "Deshacer" anula tu última acción sin borrar nada.'),
+                      (Symbols.tv_rounded, 'Pantalla: para proyectar en grande. Cualquiera de la liga la puede abrir.'),
+                      (Symbols.timer_rounded, 'Mesa: relojes, jams, tiempos muertos, puntos y lead (SBO y Scorekeepers).'),
+                      (Symbols.groups_2_rounded, 'Line-ups: jammer, pivot y blockers de cada jam; se cargan durante el line-up para el jam que viene.'),
+                      (Symbols.front_hand_rounded, 'Faltas: el número de la persona y el código (Penalty Tracker).'),
+                      (Symbols.event_seat_rounded, 'Caja: quién entra y sale de la caja de penalizaciones, con su tiempo.'),
+                      (Symbols.undo_rounded, 'Si te equivocas, "Deshacer" anula tu última acción sin borrar nada.'),
                     ],
                   ),
                   _Reloj(
@@ -96,14 +97,14 @@ class _MarcadorScreenState extends State<MarcadorScreen> {
                     builder: (_) => MiniMarcador(s: _s),
                   ),
                   const SizedBox(height: 16),
-                  _rol(p, Icons.tv_rounded, 'Pantalla', 'Para proyectar', () => _abrir(PantallaMarcador(sync: _s))),
+                  _rol(p, Symbols.tv_rounded, 'Pantalla', 'Para proyectar', () => _abrir(PantallaMarcador(sync: _s))),
                   if (_s.puedeAnotar) ...[
-                    _rol(p, Icons.timer_rounded, 'Mesa', 'Relojes, jams, tiempos muertos, puntos y lead', () => _abrir(MesaMarcador(sync: _s))),
-                    _rol(p, Icons.groups_2_rounded, 'Line-ups', 'Quién entra en cada jam (Line-up Tracker)', () => _abrir(LineupsMarcador(sync: _s))),
-                    _rol(p, Icons.front_hand_rounded, 'Faltas', 'Penalty Tracker', () => _abrir(FaltasMarcador(sync: _s))),
-                    _rol(p, Icons.event_seat_rounded, 'Caja', 'Penalty Box', () => _abrir(CajaMarcador(sync: _s))),
-                    _rol(p, Icons.groups_rounded, 'Equipos y rosters', 'Nombres y números de cada equipo', () => _abrir(RostersMarcador(sync: _s))),
-                    _rol(p, Icons.table_view_rounded, 'Statsbook', 'El Excel de WFTDA lleno con el partido', () => _abrir(StatsbookMarcador(sync: _s))),
+                    _rol(p, Symbols.timer_rounded, 'Mesa', 'Relojes, jams, tiempos muertos, puntos y lead', () => _abrir(MesaMarcador(sync: _s))),
+                    _rol(p, Symbols.groups_2_rounded, 'Line-ups', 'Quién entra en cada jam (Line-up Tracker)', () => _abrir(LineupsMarcador(sync: _s))),
+                    _rol(p, Symbols.front_hand_rounded, 'Faltas', 'Penalty Tracker', () => _abrir(FaltasMarcador(sync: _s))),
+                    _rol(p, Symbols.event_seat_rounded, 'Caja', 'Penalty Box', () => _abrir(CajaMarcador(sync: _s))),
+                    _rol(p, Symbols.groups_rounded, 'Equipos y rosters', 'Nombres y números de cada equipo', () => _abrir(RostersMarcador(sync: _s))),
+                    _rol(p, Symbols.table_view_rounded, 'Statsbook', 'El Excel de WFTDA lleno con el partido', () => _abrir(StatsbookMarcador(sync: _s))),
                   ] else
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
@@ -126,7 +127,7 @@ class _MarcadorScreenState extends State<MarcadorScreen> {
       ),
       title: Text(t, style: const TextStyle(fontWeight: FontWeight.w700)),
       subtitle: Text(sub),
-      trailing: const Icon(Icons.chevron_right_rounded),
+      trailing: const Icon(Symbols.chevron_right_rounded),
       onTap: f,
     ),
   );
@@ -278,7 +279,7 @@ class PantallaMarcador extends StatelessWidget {
                         left: 4,
                         child: IconButton(
                           tooltip: 'Salir',
-                          icon: const Icon(Icons.close_rounded, color: PivotPaleta.sobreNocheSecundario),
+                          icon: const Icon(Symbols.close_rounded, color: PivotPaleta.sobreNocheSecundario),
                           onPressed: () => Navigator.of(context).pop(),
                         ),
                       ),
@@ -440,7 +441,7 @@ class _MesaMarcadorState extends State<MesaMarcador> {
             listenable: s,
             builder: (_, _) => TextButton.icon(
               onPressed: s.ultimaPropia == null ? null : () => s.deshacer(),
-              icon: const Icon(Icons.undo_rounded),
+              icon: const Icon(Symbols.undo_rounded),
               label: const Text('Deshacer'),
             ),
           ),
@@ -472,12 +473,12 @@ class _MesaMarcadorState extends State<MesaMarcador> {
                 child: enJuego
                     ? FilledButton.icon(
                         onPressed: () => _anotar('jam_fin', {'motivo': 'llamado'}),
-                        icon: const Icon(Icons.stop_rounded, size: 30),
+                        icon: const Icon(Symbols.stop_rounded, size: 30),
                         label: const Text('Terminar jam', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                       )
                     : FilledButton.icon(
                         onPressed: e.fase == Fase.fin ? null : () => _anotar('jam_inicio'),
-                        icon: const Icon(Icons.play_arrow_rounded, size: 30),
+                        icon: const Icon(Symbols.play_arrow_rounded, size: 30),
                         label: Text(
                           e.fase == Fase.antes || e.fase == Fase.intermedio ? 'Empezar periodo ${e.periodo + 1}' : 'Empezar jam ${e.jam + 1}',
                           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
@@ -490,7 +491,7 @@ class _MesaMarcadorState extends State<MesaMarcador> {
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                   onPressed: () => _anotar('tiempo_fin'),
-                  icon: const Icon(Icons.play_circle_outline_rounded),
+                  icon: const Icon(Symbols.play_circle_rounded),
                   label: const Text('Terminar tiempo muerto'),
                 )
               else if (e.fase != Fase.fin && e.periodo > 0)
@@ -798,7 +799,7 @@ class _FaltasMarcadorState extends State<FaltasMarcador> {
             listenable: s,
             builder: (_, _) => TextButton.icon(
               onPressed: s.ultimaPropia == null ? null : () => s.deshacer(),
-              icon: const Icon(Icons.undo_rounded),
+              icon: const Icon(Symbols.undo_rounded),
               label: const Text('Deshacer'),
             ),
           ),
@@ -881,7 +882,7 @@ class _CajaMarcadorState extends State<CajaMarcador> {
             listenable: s,
             builder: (_, _) => TextButton.icon(
               onPressed: s.ultimaPropia == null ? null : () => s.deshacer(),
-              icon: const Icon(Icons.undo_rounded),
+              icon: const Icon(Symbols.undo_rounded),
               label: const Text('Deshacer'),
             ),
           ),
@@ -1019,7 +1020,7 @@ class _RostersMarcadorState extends State<RostersMarcador> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _guardando ? null : _guardar,
-        icon: const Icon(Icons.check_rounded),
+        icon: const Icon(Symbols.check_rounded),
         label: const Text('Guardar'),
       ),
       body: ListView(
@@ -1048,12 +1049,12 @@ class _RostersMarcadorState extends State<RostersMarcador> {
                       decoration: const InputDecoration(labelText: 'Nombre'),
                     ),
                   ),
-                  IconButton(tooltip: 'Quitar', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _rosters[i].removeAt(k))),
+                  IconButton(tooltip: 'Quitar', icon: const Icon(Symbols.close_rounded), onPressed: () => setState(() => _rosters[i].removeAt(k))),
                 ],
               ),
             TextButton.icon(
               onPressed: _rosters[i].length >= 30 ? null : () => setState(() => _rosters[i].add((TextEditingController(), TextEditingController(), null))),
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(Symbols.add_rounded),
               label: const Text('Agregar a alguien'),
             ),
             Divider(color: p.bordeSuave, height: 32),
@@ -1122,7 +1123,7 @@ class _LineupsMarcadorState extends State<LineupsMarcador> {
             listenable: s,
             builder: (_, _) => TextButton.icon(
               onPressed: s.ultimaPropia == null ? null : () => s.deshacer(),
-              icon: const Icon(Icons.undo_rounded),
+              icon: const Icon(Symbols.undo_rounded),
               label: const Text('Deshacer'),
             ),
           ),
@@ -1199,7 +1200,7 @@ class _LineupsMarcadorState extends State<LineupsMarcador> {
               FilledButton.icon(
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                 onPressed: _jammer == null && _blockers.isEmpty ? null : _guardar,
-                icon: const Icon(Icons.check_rounded),
+                icon: const Icon(Symbols.check_rounded),
                 label: const Text('Anotar line-up'),
               ),
             ],
@@ -1265,7 +1266,7 @@ class RedLocalMarcador extends StatelessWidget {
         final hijos = <Widget>[
           Row(
             children: [
-              Icon(Icons.wifi_tethering_rounded, color: p.sobreSuave),
+              Icon(Symbols.wifi_tethering_rounded, color: p.sobreSuave),
               const SizedBox(width: 8),
               const Expanded(
                 child: Text('Sin internet en el lugar', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -1443,16 +1444,16 @@ class _StatsbookMarcadorState extends State<StatsbookMarcador> {
                   titulo: '¿Cómo se arma el statsbook?',
                   texto: 'Pivot llena el Excel oficial de WFTDA con lo que se anotó en el marcador, igual que el marcador de CRG.',
                   pasos: [
-                    (Icons.download_rounded, 'Descarga el statsbook en blanco desde resources.wftda.org/stats (carta o A4, sin abrirlo en Google Sheets).'),
-                    (Icons.upload_file_rounded, 'Súbelo aquí una sola vez: queda guardado en este dispositivo para todos los partidos.'),
-                    (Icons.table_view_rounded, 'Al terminar el partido, toca "Armar el statsbook" y envíalo a los equipos o guárdalo.'),
-                    (Icons.fact_check_rounded, 'Revísalo en Excel antes de mandarlo a WFTDA: completa oficiales, firmas y lo que el marcador no anota.'),
+                    (Symbols.download_rounded, 'Descarga el statsbook en blanco desde resources.wftda.org/stats (carta o A4, sin abrirlo en Google Sheets).'),
+                    (Symbols.upload_file_rounded, 'Súbelo aquí una sola vez: queda guardado en este dispositivo para todos los partidos.'),
+                    (Symbols.table_view_rounded, 'Al terminar el partido, toca "Armar el statsbook" y envíalo a los equipos o guárdalo.'),
+                    (Symbols.fact_check_rounded, 'Revísalo en Excel antes de mandarlo a WFTDA: completa oficiales, firmas y lo que el marcador no anota.'),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Card(
                   child: ListTile(
-                    leading: Icon(_plantilla == null ? Icons.upload_file_rounded : Icons.check_circle_rounded, color: p.sobreSuave),
+                    leading: Icon(_plantilla == null ? Symbols.upload_file_rounded : Symbols.check_circle_rounded, color: p.sobreSuave),
                     title: Text(_plantilla == null ? 'Sube la plantilla en blanco' : 'Plantilla lista'),
                     subtitle: Text(_plantilla == null ? 'El statsbook de WFTDA, en .xlsx' : (_nombre.isEmpty ? 'Guardada en este dispositivo' : _nombre)),
                     trailing: TextButton(onPressed: _subir, child: Text(_plantilla == null ? 'Subir' : 'Cambiar')),
@@ -1464,7 +1465,7 @@ class _StatsbookMarcadorState extends State<StatsbookMarcador> {
                   onPressed: _plantilla == null || _armando ? null : _armar,
                   icon: _armando
                       ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.table_view_rounded),
+                      : const Icon(Symbols.table_view_rounded),
                   label: const Text('Armar el statsbook'),
                 ),
                 const SizedBox(height: 16),

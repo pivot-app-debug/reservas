@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../sesion/sesion.dart';
 import 'tema.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Ventana al abrir la app después de un cambio de equipo (Victor,
 /// 2026-11-16): a qué equipo pasa y por qué, con sus números. Si sube, en
@@ -32,7 +33,7 @@ Future<void> mostrarAvisoCambioEquipo(BuildContext context, Sesion s) async {
     context: context,
     barrierDismissible: false,
     builder: (d) => AlertDialog(
-      icon: Icon(sube ? Icons.celebration_rounded : Icons.swap_vert_rounded, size: 40, color: p.marcaTexto),
+      icon: Icon(sube ? Symbols.celebration_rounded : Symbols.swap_vert_rounded, size: 40, color: p.marcaTexto),
       title: Text(sube ? '¡Subiste a $hacia!' : 'Pasaste a $hacia'),
       content: Text(
         [

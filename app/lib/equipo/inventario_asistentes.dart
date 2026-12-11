@@ -11,6 +11,7 @@ import 'equipo_repo.dart';
 import 'inventario_modelos.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 String _enLista(List<String> l) => l.length <= 1 ? l.join() : '${l.sublist(0, l.length - 1).join(', ')} y ${l.last}';
 
@@ -26,7 +27,7 @@ class Contador extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconButton(tooltip: 'Menos', onPressed: valor > min ? () => alCambiar(valor - 1) : null, icon: const Icon(Icons.remove_circle_outline_rounded)),
+        IconButton(tooltip: 'Menos', onPressed: valor > min ? () => alCambiar(valor - 1) : null, icon: const Icon(Symbols.remove_circle_outline_rounded)),
         SizedBox(
           width: 34,
           child: Text(
@@ -35,7 +36,7 @@ class Contador extends StatelessWidget {
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.texto),
           ),
         ),
-        IconButton(tooltip: 'Más', onPressed: valor < max ? () => alCambiar(valor + 1) : null, icon: const Icon(Icons.add_circle_outline_rounded)),
+        IconButton(tooltip: 'Más', onPressed: valor < max ? () => alCambiar(valor + 1) : null, icon: const Icon(Symbols.add_circle_outline_rounded)),
       ],
     );
   }
@@ -110,7 +111,7 @@ class EditorRenglones extends StatelessWidget {
                         renglones.removeAt(i);
                         alCambiar();
                       },
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const Icon(Symbols.close_rounded),
                     ),
                   ],
                 ),
@@ -119,7 +120,7 @@ class EditorRenglones extends StatelessWidget {
                     spacing: 8,
                     children: [
                       ActionChip(
-                        avatar: const Icon(Icons.event_outlined, size: 18),
+                        avatar: const Icon(Symbols.event_rounded, size: 18),
                         label: Text(r.vence == null ? 'Sin vencimiento' : 'Vence ${Fechas.corta(r.vence!)}'),
                         onPressed: () async {
                           final hoy = Fechas.hoy();
@@ -136,7 +137,7 @@ class EditorRenglones extends StatelessWidget {
                         },
                       ),
                       ActionChip(
-                        avatar: const Icon(Icons.low_priority_rounded, size: 18),
+                        avatar: const Icon(Symbols.low_priority_rounded, size: 18),
                         label: Text(r.minimo == null ? 'Sin mínimo' : 'Avisar con ${r.minimo} o menos'),
                         onPressed: () {
                           r.minimo = r.minimo == null ? 1 : (r.minimo! >= 10 ? null : r.minimo! + 1);
@@ -153,7 +154,7 @@ class EditorRenglones extends StatelessWidget {
             renglones.add(RenglonInventario());
             alCambiar();
           },
-          icon: const Icon(Icons.add_rounded),
+          icon: const Icon(Symbols.add_rounded),
           label: Text(botiquin ? 'Agregar al botiquín' : 'Agregar'),
         ),
       ],
@@ -306,7 +307,7 @@ class _NuevaListaAsistenteState extends State<NuevaListaAsistente> {
           padding: const EdgeInsets.all(16),
           children: [
             OpcionAsistente(
-              icono: Icons.straighten_rounded,
+              icono: Symbols.straighten_rounded,
               titulo: 'Con talla',
               texto: 'Ej. patines: cuántos hay de cada talla.',
               activa: _tipo == 'tallas',
@@ -316,7 +317,7 @@ class _NuevaListaAsistenteState extends State<NuevaListaAsistente> {
               }),
             ),
             OpcionAsistente(
-              icono: Icons.dashboard_customize_outlined,
+              icono: Symbols.dashboard_customize_rounded,
               titulo: 'Sets completos',
               texto: 'Ej. protecciones: cada set trae casco, coderas, rodilleras…',
               activa: _tipo == 'set',
@@ -426,7 +427,7 @@ class _NuevaListaAsistenteState extends State<NuevaListaAsistente> {
               title: Text('Talla ${t.$1}', style: const TextStyle(fontWeight: FontWeight.w600)),
               trailing: Contador(valor: t.$2, alCambiar: (v) => setState(() => v == 0 ? _tallas.removeAt(i) : _tallas[i] = (t.$1, v))),
             ),
-          TextButton.icon(onPressed: _agregarTalla, icon: const Icon(Icons.add_rounded), label: const Text('Agregar talla')),
+          TextButton.icon(onPressed: _agregarTalla, icon: const Icon(Symbols.add_rounded), label: const Text('Agregar talla')),
         ],
       );
     }
@@ -450,12 +451,12 @@ class _NuevaListaAsistenteState extends State<NuevaListaAsistente> {
                 IconButton(
                   tooltip: 'Quitar',
                   onPressed: _piezas.length > 1 ? () => setState(() => _piezas.removeAt(i)) : null,
-                  icon: const Icon(Icons.close_rounded),
+                  icon: const Icon(Symbols.close_rounded),
                 ),
               ],
             ),
           ),
-        TextButton.icon(onPressed: () => setState(() => _piezas.add(Pieza('', 1))), icon: const Icon(Icons.add_rounded), label: const Text('Agregar pieza')),
+        TextButton.icon(onPressed: () => setState(() => _piezas.add(Pieza('', 1))), icon: const Icon(Symbols.add_rounded), label: const Text('Agregar pieza')),
         const SizedBox(height: 16),
         Row(
           children: [
@@ -512,7 +513,7 @@ Future<Map<String, Object?>?> elegirPlazoPrestamo(
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: OpcionAsistente(
-                      icono: v == 'dia' ? Icons.today_rounded : (v == 'fecha' ? Icons.event_rounded : Icons.all_inclusive_rounded),
+                      icono: v == 'dia' ? Symbols.today_rounded : (v == 'fecha' ? Symbols.event_rounded : Symbols.all_inclusive_rounded),
                       titulo: t,
                       texto: d,
                       activa: pl == v,
@@ -524,7 +525,7 @@ Future<Map<String, Object?>?> elegirPlazoPrestamo(
                   alignment: Alignment.topCenter,
                   child: switch (pl) {
                     'fecha' => OutlinedButton.icon(
-                      icon: const Icon(Icons.event_outlined),
+                      icon: const Icon(Symbols.event_rounded),
                       label: Text('Hasta el ${Fechas.corta(h)}'),
                       onPressed: () async {
                         final f = await showDatePicker(
@@ -795,7 +796,7 @@ class _PrestamoAsistenteState extends State<PrestamoAsistente> {
                         x.nombreMostrar,
                         style: TextStyle(fontWeight: FontWeight.w600, color: sel ? p.sobreSuave : p.texto),
                       ),
-                      trailing: sel ? Icon(Icons.check_rounded, color: p.sobreSuave) : null,
+                      trailing: sel ? Icon(Symbols.check_rounded, color: p.sobreSuave) : null,
                       onTap: () => _elegirYSeguir(() => _persona = x),
                     );
                   },
@@ -857,14 +858,14 @@ class _PrestamoAsistenteState extends State<PrestamoAsistente> {
         padding: const EdgeInsets.all(16),
         children: [
           OpcionAsistente(
-            icono: Icons.dashboard_customize_outlined,
+            icono: Symbols.dashboard_customize_rounded,
             titulo: 'Set completo',
             texto: _enLista(l.piezas.map((x) => '${x.cantidad} ${x.nombre.toLowerCase()}').toList()),
             activa: _setCompleto,
             alTocar: () => setState(() => _setCompleto = true),
           ),
           OpcionAsistente(
-            icono: Icons.checklist_rounded,
+            icono: Symbols.checklist_rounded,
             titulo: 'Algunas piezas',
             texto: 'Elige cuáles y cuántas.',
             activa: !_setCompleto,
@@ -970,14 +971,14 @@ class _PrestamoAsistenteState extends State<PrestamoAsistente> {
       padding: const EdgeInsets.all(16),
       children: [
         OpcionAsistente(
-          icono: Icons.timelapse_rounded,
+          icono: Symbols.timelapse_rounded,
           titulo: 'Temporal',
           texto: 'Lo devuelve después. Cada 7 días se pregunta si aún lo tiene.',
           activa: _permanente == false,
           alTocar: () => setState(() => _permanente = false),
         ),
         OpcionAsistente(
-          icono: Icons.all_inclusive_rounded,
+          icono: Symbols.all_inclusive_rounded,
           titulo: 'Permanente',
           texto: 'Lo tiene siempre (ej. trae los conos a cada entrenamiento). Sin recordatorios.',
           activa: _permanente == true,
@@ -1002,10 +1003,10 @@ class _PrestamoAsistenteState extends State<PrestamoAsistente> {
     padding: const EdgeInsets.all(16),
     children: [
       for (final (m, icono) in const [
-        ('Se me rompió', Icons.build_circle_outlined),
-        ('Lo estoy limpiando o reparando', Icons.local_laundry_service_outlined),
-        ('Me lo robaron o lo perdí', Icons.report_gmailerrorred_outlined),
-        ('Otro motivo', Icons.more_horiz_rounded),
+        ('Se me rompió', Symbols.build_circle_rounded),
+        ('Lo estoy limpiando o reparando', Symbols.local_laundry_service_rounded),
+        ('Me lo robaron o lo perdí', Symbols.report_gmailerrorred_rounded),
+        ('Otro motivo', Symbols.more_horiz_rounded),
       ])
         OpcionAsistente(icono: icono, titulo: m, texto: '', activa: _motivo == m, alTocar: () => setState(() => _motivo = m)),
     ],

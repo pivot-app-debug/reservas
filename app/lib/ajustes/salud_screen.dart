@@ -13,6 +13,7 @@ import 'campos.dart';
 import 'componentes.dart';
 import 'contacto_screen.dart';
 import '../eventos/widgets_comunes.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Salud y emergencia (antes "Contactos de emergencia" + "Ficha de salud",
 /// Victor 2026-11-07). Arriba, tu ficha de emergencia de un vistazo, como la
@@ -62,20 +63,20 @@ class SaludEmergenciaScreen extends StatelessWidget {
             filas: [
               if (privado) ...[
                 FilaAjuste(
-                  icono: Icons.health_and_safety_outlined,
+                  icono: Symbols.health_and_safety_rounded,
                   titulo: 'Seguro privado',
                   valor: valorDe(s, 'seguro'),
                   alTocar: () => elegirCampo(context, s, 'seguro', 'Seguro privado', _seguros, otro: true),
                 ),
                 FilaAjuste(
-                  icono: Icons.support_agent_outlined,
+                  icono: Symbols.support_agent_rounded,
                   titulo: 'Contacto del seguro',
                   valor: valorDe(s, 'seguroContacto'),
                   alTocar: () => editarCampo(context, s, 'seguroContacto', 'Contacto del seguro', ayuda: 'Teléfono o correo para emergencias.'),
                 ),
               ],
               FilaAjuste(
-                icono: Icons.history_rounded,
+                icono: Symbols.history_rounded,
                 titulo: 'Antecedentes',
                 valor: vacioComo(s, 'antecedentes', 'Ninguno'),
                 alTocar: () => elegirCampo(context, s, 'antecedentes', 'Antecedentes médicos', _antecedentes, multi: true, otro: true),
@@ -88,7 +89,7 @@ class SaludEmergenciaScreen extends StatelessWidget {
           _Restricciones(
             sesion: s,
             dieta: FilaAjuste(
-              icono: Icons.restaurant_outlined,
+              icono: Symbols.restaurant_rounded,
               titulo: 'Dieta',
               valor: vacioComo(s, 'dieta', 'Sin dieta especial'),
               alTocar: () => elegirCampo(context, s, 'dieta', 'Dieta', _dietas, otro: true),
@@ -176,10 +177,10 @@ class _FichaRapida extends StatelessWidget {
     final atencion = valorDe(s, 'atencionMedica');
     final seguro = valorDe(s, 'seguro');
     final datos = [
-      ('alergias', Icons.coronavirus_outlined, 'Alergias', corto(SaludEmergenciaScreen._alergias(s), 'Sin completar')),
-      ('medicamentos', Icons.medication_outlined, 'Medicamentos', corto(SaludEmergenciaScreen._medicamentos(s), 'Sin completar')),
-      ('enfermedad', Icons.monitor_heart_outlined, 'Enfermedades', corto(vacioComo(s, 'enfermedad', 'Ninguna'), 'Sin completar')),
-      ('atencion', Icons.local_hospital_outlined, 'Atención', corto(seguro.isNotEmpty ? seguro : atencion.split(' (').first, 'Sin completar')),
+      ('alergias', Symbols.coronavirus_rounded, 'Alergias', corto(SaludEmergenciaScreen._alergias(s), 'Sin completar')),
+      ('medicamentos', Symbols.medication_rounded, 'Medicamentos', corto(SaludEmergenciaScreen._medicamentos(s), 'Sin completar')),
+      ('enfermedad', Symbols.monitor_heart_rounded, 'Enfermedades', corto(vacioComo(s, 'enfermedad', 'Ninguna'), 'Sin completar')),
+      ('atencion', Symbols.local_hospital_rounded, 'Atención', corto(seguro.isNotEmpty ? seguro : atencion.split(' (').first, 'Sin completar')),
     ];
     return Container(
       padding: const EdgeInsets.all(16),
@@ -189,7 +190,7 @@ class _FichaRapida extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.emergency_rounded, color: sobre, size: 22),
+              const Icon(Symbols.emergency_rounded, color: sobre, size: 22),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -326,7 +327,7 @@ class _TarjetaContacto extends StatelessWidget {
               if (!vacio && completo.isNotEmpty) ...[
                 IconButton(
                   tooltip: 'Llamar',
-                  icon: Icon(Icons.call_rounded, color: p.marcaTexto),
+                  icon: Icon(Symbols.call_rounded, color: p.marcaTexto),
                   onPressed: () => launchUrl(Uri.parse('tel:+$completo')),
                 ),
                 IconButton(
@@ -337,7 +338,7 @@ class _TarjetaContacto extends StatelessWidget {
               ] else
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+                  child: Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
                 ),
             ],
           ),
@@ -395,7 +396,7 @@ class _Restricciones extends StatelessWidget {
           filas: [
             dieta,
             FilaAjuste(
-              icono: Icons.no_food_outlined,
+              icono: Symbols.no_food_rounded,
               titulo: 'Restricciones alimentarias',
               valor: lista.isEmpty ? 'Ninguna' : lista.join(', '),
               alTocar: () async {

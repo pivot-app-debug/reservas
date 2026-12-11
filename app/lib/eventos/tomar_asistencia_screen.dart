@@ -10,6 +10,7 @@ import 'widgets_comunes.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// "Tomar asistencia" (solo admins, desde que el evento empieza). Mismo
 /// comportamiento que la subpantalla de la web (`_evAbrirMarcarAsistencia()`):
@@ -291,7 +292,7 @@ class _AvisoTolerancia extends StatelessWidget {
         decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 4)),
         child: Row(
           children: [
-            Icon(Icons.schedule_rounded, size: 18, color: p.sobreSuave),
+            Icon(Symbols.schedule_rounded, size: 18, color: p.sobreSuave),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

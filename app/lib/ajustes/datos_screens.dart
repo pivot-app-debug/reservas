@@ -20,6 +20,7 @@ import '../pivots/buscador_liga.dart' show Resaltable;
 import 'componentes.dart';
 import '../core/vidrio.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 // ─── Mis datos ───────────────────────────────────────────────────────────
 
@@ -54,7 +55,7 @@ class MiPerfilEditable extends StatelessWidget {
                   id: 'Foto de perfil',
                   resaltado: resaltadoPerfil,
                   child: FilaAjuste(
-                    icono: Icons.add_a_photo_rounded,
+                    icono: Symbols.add_a_photo_rounded,
                     seccion: 'foto',
                     titulo: 'Foto de perfil',
                     valor: s.fotoPerfil.isEmpty ? 'Agrega una foto' : 'Toca para cambiarla',
@@ -64,14 +65,14 @@ class MiPerfilEditable extends StatelessWidget {
                   ),
                 ),
                 FilaAjuste(
-                  icono: Icons.badge_outlined,
+                  icono: Symbols.badge_rounded,
                   seccion: 'nombre',
                   titulo: Deporte.apodo,
                   valor: valorDe(s, 'nombreDerby'),
                   alTocar: () => editarCampo(context, s, 'nombreDerby', Deporte.apodo, maxLength: 40),
                 ),
                 FilaAjuste(
-                  icono: Icons.tag_rounded,
+                  icono: Symbols.tag_rounded,
                   seccion: 'numero',
                   titulo: Deporte.numero,
                   valor: valorDe(s, 'numeroDerby'),
@@ -81,7 +82,7 @@ class MiPerfilEditable extends StatelessWidget {
                   id: 'Pronombres',
                   resaltado: resaltadoPerfil,
                   child: FilaAjuste(
-                    icono: Icons.record_voice_over_outlined,
+                    icono: Symbols.record_voice_over_rounded,
                     seccion: 'pronombres',
                     titulo: 'Pronombres',
                     valor: valorDe(s, 'pronombres'),
@@ -100,7 +101,7 @@ class MiPerfilEditable extends StatelessWidget {
                             if ('$r' != 'No definido') '$r',
                         ];
                     return FilaAjuste(
-                      icono: Icons.shield_outlined,
+                      icono: Symbols.shield_rounded,
                       seccion: 'roles',
                       titulo: 'Roles en el equipo',
                       valor: roles.map(nombreRol).join(', '),
@@ -134,7 +135,7 @@ class MiPerfilEditable extends StatelessWidget {
                   id: 'Teléfono',
                   resaltado: resaltadoPerfil,
                   child: FilaAjuste(
-                    icono: Icons.phone_outlined,
+                    icono: Symbols.phone_rounded,
                     seccion: 'telefono',
                     titulo: 'Teléfono',
                     valor: Paises.telefono(valorDe(s, 'prefijo'), tel),
@@ -145,7 +146,7 @@ class MiPerfilEditable extends StatelessWidget {
                   id: 'Entraste al equipo',
                   resaltado: resaltadoPerfil,
                   child: FilaAjuste(
-                    icono: Icons.event_outlined,
+                    icono: Symbols.event_rounded,
                     seccion: 'ingreso',
                     titulo: 'Entraste al equipo',
                     valor: fechaLarga(s.datos['fechaIngreso']),
@@ -362,10 +363,10 @@ class _EquipamientoScreenState extends State<EquipamientoScreen> {
                       borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                       child: ListTile(
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-                        leading: Icon(Icons.volunteer_activism_outlined, color: p.marcaTexto),
+                        leading: Icon(Symbols.volunteer_activism_rounded, color: p.marcaTexto),
                         title: const Text('¿Necesitas equipamiento por un tiempo?', style: TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: const Text('Si se te rompió o lo estás lavando, pídelo: un Pivot decide por cuánto tiempo y no cambias de equipo.'),
-                        trailing: const Icon(Icons.chevron_right_rounded),
+                        trailing: const Icon(Symbols.chevron_right_rounded),
                         onTap: _pedirUso,
                       ),
                     ),

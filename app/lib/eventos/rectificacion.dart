@@ -7,6 +7,7 @@ import 'eventos_repo.dart';
 import 'modelos.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Rectificaciones (Victor, 2026-11-12): en un evento pasado con la lista
 /// tomada, "¿Es correcto?" deja pedir a los Pivots que corrijan tu
@@ -55,9 +56,9 @@ class BotonRectificacion extends StatelessWidget {
               ),
             ),
             for (final (estado, icono) in const [
-              ('A tiempo', Icons.check_circle_rounded),
-              ('Tarde', Icons.schedule_rounded),
-              ('Sin registrar', Icons.cancel_outlined),
+              ('A tiempo', Symbols.check_circle_rounded),
+              ('Tarde', Symbols.schedule_rounded),
+              ('Sin registrar', Symbols.cancel_rounded),
             ])
               if (estado != actual) ListTile(leading: Icon(icono), title: Text(_texto(estado)), onTap: () => Navigator.of(hoja).pop(estado)),
             const SizedBox(height: 8),
@@ -150,12 +151,12 @@ class _SegmentoAccion extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (info) ...[Icon(Icons.info_outline_rounded, size: 14, color: p.marcaTexto), const SizedBox(width: 3)],
+        if (info) ...[Icon(Symbols.info_rounded, size: 14, color: p.marcaTexto), const SizedBox(width: 3)],
         Text(
           texto,
           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.marcaTexto),
         ),
-        Icon(Icons.chevron_right_rounded, size: 16, color: p.marcaTexto),
+        Icon(Symbols.chevron_right_rounded, size: 16, color: p.marcaTexto),
       ],
     );
   }

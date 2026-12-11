@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'recargar_web.dart';
 import 'tema.dart';
 import 'movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Actualización obligatoria (pedido explícito 2026-11-06): si hay una
 /// versión más nueva, la app no se puede usar hasta actualizar.
@@ -369,7 +370,7 @@ class _VersionAppState extends State<VersionApp> {
           Text(_texto, style: TextStyle(fontSize: 12, color: p.textoSecundario)),
           TextButton.icon(
             onPressed: _buscando ? null : _buscar,
-            icon: _buscando ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.system_update_rounded),
+            icon: _buscando ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Symbols.system_update_rounded),
             label: const Text('Buscar actualización'),
           ),
         ],

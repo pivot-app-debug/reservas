@@ -6,6 +6,7 @@ import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
 import 'tesoreria_repo.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Revisar cuentas (auditoría de Finanzas, 2026-11-26): lo que no cuadra en
 /// Tesorería. Solo lee (`adminTesoreria` acción 'salud'); cada caso explica
@@ -118,7 +119,7 @@ class _RevisionTesoreriaScreenState extends State<RevisionTesoreriaScreen> {
                       decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
                       child: Column(
                         children: [
-                          Icon(Icons.verified_outlined, size: 44, color: p.marcaTexto),
+                          Icon(Symbols.verified_rounded, size: 44, color: p.marcaTexto),
                           const SizedBox(height: 12),
                           Text(
                             'Todo cuadra',

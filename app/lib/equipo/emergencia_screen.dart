@@ -17,6 +17,8 @@ import '../eventos/widgets_comunes.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import '../core/fondo_pivot.dart';
 
 /// Ficha de emergencia (solo admins, Victor 2026-11-07): de acceso rápido
 /// desde la fila de Equipo o la ficha de la persona. Arriba, a quién llamar
@@ -38,9 +40,9 @@ class EmergenciaScreen extends StatefulWidget {
       PageRouteBuilder(
         transitionDuration: Movimiento.medio,
         reverseTransitionDuration: Movimiento.corto,
-        pageBuilder: (_, _, _) => EspacioBarraAbajo(
+        pageBuilder: (_, _, _) => FondoPivot(child: EspacioBarraAbajo(
           child: EmergenciaScreen(repo: repo, persona: p),
-        ),
+        )),
         transitionsBuilder: (_, a, _, child) => FadeTransition(
           opacity: a,
           child: SlideTransition(
@@ -216,7 +218,7 @@ class _EmergenciaScreenState extends State<EmergenciaScreen> {
         const SizedBox(height: 12),
         _botonGrande(
           p,
-          icono: Icons.health_and_safety_rounded,
+          icono: Symbols.health_and_safety_rounded,
           titulo: _v('seguro'),
           subtitulo: telSeguro != null ? 'Seguro privado · $telSeguro' : 'Seguro privado',
           alTocar: telSeguro != null ? () => _llamar(telSeguro) : null,
@@ -226,7 +228,7 @@ class _EmergenciaScreenState extends State<EmergenciaScreen> {
         const SizedBox(height: 12),
         _botonGrande(
           p,
-          icono: Icons.local_hospital_rounded,
+          icono: Symbols.local_hospital_rounded,
           titulo: atencion,
           subtitulo: 'Se atiende aquí · $telAtencion',
           alTocar: () => _llamar(telAtencion),
@@ -235,11 +237,11 @@ class _EmergenciaScreenState extends State<EmergenciaScreen> {
       if (contactos.isNotEmpty) ...[_subtitulo(p, 'Contactos de emergencia'), ...contactos],
       if (medica.isNotEmpty) ...[
         _subtitulo(p, 'Información médica'),
-        _tarjeta(p, 'salud', Icons.medical_information_rounded, [for (final (e, v) in medica) _fila(p, e, v)]),
+        _tarjeta(p, 'salud', Symbols.medical_information_rounded, [for (final (e, v) in medica) _fila(p, e, v)]),
       ],
       if (identidad.isNotEmpty) ...[
         _subtitulo(p, 'Identidad'),
-        _tarjeta(p, 'identidad', Icons.badge_rounded, [for (final (e, v) in identidad) _fila(p, e, v)]),
+        _tarjeta(p, 'identidad', Symbols.badge_rounded, [for (final (e, v) in identidad) _fila(p, e, v)]),
       ],
     ];
   }
@@ -270,7 +272,7 @@ class _EmergenciaScreenState extends State<EmergenciaScreen> {
                         padding: const EdgeInsets.only(top: 4),
                         child: Row(
                           children: [
-                            Icon(Icons.warning_amber_rounded, size: 18, color: p.marcaTexto),
+                            Icon(Symbols.warning_amber_rounded, size: 18, color: p.marcaTexto),
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(
@@ -305,7 +307,7 @@ class _EmergenciaScreenState extends State<EmergenciaScreen> {
                   width: 52,
                   height: 52,
                   decoration: BoxDecoration(color: PivotPaleta.sobreSeccion.withValues(alpha: 0.18), shape: BoxShape.circle),
-                  child: const Icon(Icons.call_rounded, size: 30, color: PivotPaleta.sobreSeccion),
+                  child: const Icon(Symbols.call_rounded, size: 30, color: PivotPaleta.sobreSeccion),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -363,7 +365,7 @@ class _EmergenciaScreenState extends State<EmergenciaScreen> {
                   ],
                 ),
               ),
-              if (alTocar != null) Icon(Icons.call_rounded, color: p.marcaTexto),
+              if (alTocar != null) Icon(Symbols.call_rounded, color: p.marcaTexto),
             ],
           ),
         ),
@@ -416,7 +418,7 @@ class _EmergenciaScreenState extends State<EmergenciaScreen> {
                     textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                   ),
                   onPressed: () => _llamar(pre.isEmpty ? tel : '+$pre${tel.startsWith('0') ? tel.substring(1) : tel}'),
-                  icon: const Icon(Icons.call_rounded),
+                  icon: const Icon(Symbols.call_rounded),
                   label: const Text('Llamar'),
                 ),
               ),
@@ -499,7 +501,7 @@ class PildoraEmergencia extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.emergency_rounded, size: 16, color: pal.sobreMarca),
+              Icon(Symbols.emergency_rounded, size: 16, color: pal.sobreMarca),
               const SizedBox(width: 5),
               Text(
                 'Emergencia',

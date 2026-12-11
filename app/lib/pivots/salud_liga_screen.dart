@@ -6,6 +6,7 @@ import '../core/api.dart';
 import '../core/config_liga.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Salud y seguros de la liga (Victor, 2026-11-14): pantalla propia en vez
 /// de hoja inferior. Dos listas con nombre y teléfono de emergencias; el
@@ -113,7 +114,7 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
           child: Row(
             children: [
               Expanded(child: Text(titulo, style: PivotEstilos.tituloSeccion(p))),
-              TextButton.icon(onPressed: () => _editar(lista), icon: const Icon(Icons.add_rounded, size: 18), label: const Text('Agregar')),
+              TextButton.icon(onPressed: () => _editar(lista), icon: const Icon(Symbols.add_rounded, size: 18), label: const Text('Agregar')),
             ],
           ),
         ),
@@ -145,7 +146,7 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
                     ? Text('Sin teléfono de emergencias', style: TextStyle(color: p.textoSecundario))
                     : Row(
                         children: [
-                          Icon(Icons.phone_rounded, size: 14, color: p.marcaTexto),
+                          Icon(Symbols.phone_rounded, size: 14, color: p.marcaTexto),
                           const SizedBox(width: 4),
                           Text(
                             _tels[x]!,
@@ -153,7 +154,7 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
                           ),
                         ],
                       ),
-                trailing: const Icon(Icons.edit_outlined),
+                trailing: const Icon(Symbols.edit_rounded),
                 onTap: () => _editar(lista, actual: x),
               ),
             ),
@@ -178,8 +179,8 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 24 + MediaQuery.paddingOf(context).bottom),
         children: [
-          _seccion(context, 'SISTEMAS DE ATENCIÓN', 'Salud pública o seguridad social del país.', _atencion, Icons.local_hospital_outlined),
-          _seccion(context, 'SEGUROS PRIVADOS', 'Aparecen cuando alguien elige "Seguro Privado".', _seguros, Icons.shield_outlined),
+          _seccion(context, 'SISTEMAS DE ATENCIÓN', 'Salud pública o seguridad social del país.', _atencion, Symbols.local_hospital_rounded),
+          _seccion(context, 'SEGUROS PRIVADOS', 'Aparecen cuando alguien elige "Seguro Privado".', _seguros, Symbols.shield_rounded),
           const SizedBox(height: 8),
           Text('Quitar una opción no cambia lo que ya eligió cada persona.', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
         ],

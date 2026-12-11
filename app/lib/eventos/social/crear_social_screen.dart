@@ -18,6 +18,7 @@ import 'social_plantillas.dart';
 import 'social_repo.dart';
 import 'social_widgets.dart';
 import '../../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 // Nombre, lugar, día y horario en pasos separados, como Nuevo evento (Victor, 2026-11-20).
 enum _P { plantilla, nombre, lugar, fecha, hora, invitados, piezas, config, homenaje, encargados, resumen }
@@ -604,7 +605,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        for (final f in [...kFestividades.map((f) => (f.nombre, f.icono)), ('Otra', Icons.edit_outlined)])
+                        for (final f in [...kFestividades.map((f) => (f.nombre, f.icono)), ('Otra', Symbols.edit_rounded)])
                           ChoiceChip(
                             avatar: Icon(f.$2, size: 18, color: p.marcaTexto),
                             label: Text(f.$1),
@@ -755,7 +756,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
       child: ListTile(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
         tileColor: p.tarjeta,
-        leading: Icon(Icons.schedule_rounded, color: p.marcaTexto),
+        leading: Icon(Symbols.schedule_rounded, color: p.marcaTexto),
         title: Text(etiqueta),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
@@ -764,7 +765,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
               valor,
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: p.texto),
             ),
-            if (alQuitar != null) IconButton(tooltip: 'Quitar', icon: const Icon(Icons.close_rounded, size: 18), onPressed: alQuitar),
+            if (alQuitar != null) IconButton(tooltip: 'Quitar', icon: const Icon(Symbols.close_rounded, size: 18), onPressed: alQuitar),
           ],
         ),
         onTap: alTocar,
@@ -817,10 +818,10 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
   Widget _pasoInvitados(BuildContext context) {
     final eq = _equipo;
     final opciones = [
-      ('equipo', Icons.groups_2_outlined, 'Mi equipo', (eq?.miEquipo ?? '').isEmpty ? 'No tienes equipo asignado' : eq!.miEquipo!),
-      ('equipos', Icons.diversity_3_outlined, 'Varios equipos', 'Eliges cuáles'),
-      ('liga', Icons.public_rounded, 'Toda la liga', 'Todas las personas de la liga'),
-      ('personas', Icons.person_search_outlined, 'Personas sueltas', 'Eliges una por una'),
+      ('equipo', Symbols.groups_2_rounded, 'Mi equipo', (eq?.miEquipo ?? '').isEmpty ? 'No tienes equipo asignado' : eq!.miEquipo!),
+      ('equipos', Symbols.diversity_3_rounded, 'Varios equipos', 'Eliges cuáles'),
+      ('liga', Symbols.public_rounded, 'Toda la liga', 'Todas las personas de la liga'),
+      ('personas', Symbols.person_search_rounded, 'Personas sueltas', 'Eliges una por una'),
     ];
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -883,7 +884,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
               ),
           ],
         ),
-        TextButton.icon(onPressed: alElegir, icon: const Icon(Icons.person_add_alt_rounded), label: Text(sel.isEmpty ? 'Elegir' : 'Cambiar')),
+        TextButton.icon(onPressed: alElegir, icon: const Icon(Symbols.person_add_alt_rounded), label: Text(sel.isEmpty ? 'Elegir' : 'Cambiar')),
       ],
     );
   }
@@ -1041,7 +1042,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
     decoration: InputDecoration(labelText: etiqueta, prefixText: Moneda.s),
   );
 
-  Widget _quitar(VoidCallback f) => IconButton(tooltip: 'Quitar', icon: const Icon(Icons.close_rounded), onPressed: f);
+  Widget _quitar(VoidCallback f) => IconButton(tooltip: 'Quitar', icon: const Icon(Symbols.close_rounded), onPressed: f);
 
   Widget _pasoConfig(BuildContext context) {
     final p = context.pivot;
@@ -1142,11 +1143,11 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
           children: [
             for (final sc in s.comida.where((x) => !_cats.any((c) => c.nombre.text.trim().toLowerCase() == x.nombre.toLowerCase())))
               ActionChip(
-                avatar: const Icon(Icons.add_rounded, size: 16),
+                avatar: const Icon(Symbols.add_rounded, size: 16),
                 label: Text(sc.nombre),
                 onPressed: () => setState(() => _cats.add(_Cat(nombre: sc.nombre, unidad: sc.unidad, porPersona: sc.porPersona))),
               ),
-            ActionChip(avatar: const Icon(Icons.add_rounded, size: 16), label: const Text('Otra sección'), onPressed: () => setState(() => _cats.add(_Cat()))),
+            ActionChip(avatar: const Icon(Symbols.add_rounded, size: 16), label: const Text('Otra sección'), onPressed: () => setState(() => _cats.add(_Cat()))),
           ],
         ),
       ]);
@@ -1173,7 +1174,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
         _numero(_topeAmigo, 'Tope del regalo (opcional)'),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.event_busy_outlined),
+          leading: const Icon(Symbols.event_busy_rounded),
           title: const Text('Cierre de la inscripción'),
           subtitle: Text(
             '${cierre == null ? 'Elige primero la fecha' : Fechas.corta(cierre)} · hasta 1 día antes del evento. Quien se suma después no entra al amigo secreto.'
@@ -1196,13 +1197,13 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
         for (final (i, (a, b)) in _noTocar.indexed)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.block_rounded),
+            leading: const Icon(Symbols.block_rounded),
             title: Text('${_nombres({a})} y ${_nombres({b})}'),
             trailing: _quitar(() => setState(() => _noTocar.removeAt(i))),
           ),
         Align(
           alignment: Alignment.centerLeft,
-          child: TextButton.icon(onPressed: _agregarNoTocar, icon: const Icon(Icons.add_rounded), label: const Text('Agregar personas que no se pueden tocar')),
+          child: TextButton.icon(onPressed: _agregarNoTocar, icon: const Icon(Symbols.add_rounded), label: const Text('Agregar personas que no se pueden tocar')),
         ),
       ]);
     }
@@ -1260,7 +1261,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: () => setState(() => _reglas.text = reglasRegaloRobado(robosMax: _robosMax, devolver: _devolver, turnoFinal: _turnoFinal)),
-            icon: const Icon(Icons.restore_rounded),
+            icon: const Icon(Symbols.restore_rounded),
             label: const Text('Usar la plantilla de reglas para editarla'),
           ),
         ),
@@ -1321,7 +1322,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
           ),
         Align(
           alignment: Alignment.centerLeft,
-          child: TextButton.icon(onPressed: () => setState(() => _traer.add(_Item())), icon: const Icon(Icons.add_rounded), label: const Text('Agregar')),
+          child: TextButton.icon(onPressed: () => setState(() => _traer.add(_Item())), icon: const Icon(Symbols.add_rounded), label: const Text('Agregar')),
         ),
       ]);
     }
@@ -1358,7 +1359,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: () => setState(() => _premios.add(_Premio())),
-            icon: const Icon(Icons.add_rounded),
+            icon: const Icon(Symbols.add_rounded),
             label: const Text('Agregar premio'),
           ),
         ),
@@ -1455,7 +1456,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
                           ),
                           ListTile(
                             contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Icons.shopping_bag_outlined),
+                            leading: const Icon(Symbols.shopping_bag_rounded),
                             title: const Text('Quién compra'),
                             subtitle: Text(_regaloCompra == null ? 'Sin elegir' : (eq?.nombreDe(_regaloCompra!) ?? _regaloCompra!)),
                             onTap: () async {
@@ -1475,7 +1476,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
         const Divider(height: 32),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          secondary: Icon(Icons.visibility_off_outlined, color: _sorpresa ? p.marcaTexto : p.textoSecundario),
+          secondary: Icon(Symbols.visibility_off_rounded, color: _sorpresa ? p.marcaTexto : p.textoSecundario),
           title: const Text('Es sorpresa'),
           subtitle: const Text('Las personas homenajeadas y quienes no deben enterarse lo ven como un evento normal, con un nombre neutro.'),
           value: _sorpresa,
@@ -1533,12 +1534,12 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
 
   static const _permisosPorDefecto = {'fecha', 'amigo', 'comida', 'extras', 'invitados'};
   static const _areas = [
-    ('fecha', 'Fecha, hora y lugar', Icons.event_outlined),
-    ('amigo', 'Amigo secreto y regalo robado', Icons.redeem_rounded),
-    ('comida', 'Comida y qué traer', Icons.restaurant_rounded),
-    ('extras', 'Playlist, dress code y premios', Icons.music_note_rounded),
-    ('invitados', 'Invitadxs', Icons.person_add_alt_rounded),
-    ('homenaje', 'Homenaje y sorpresa', Icons.favorite_border_rounded),
+    ('fecha', 'Fecha, hora y lugar', Symbols.event_rounded),
+    ('amigo', 'Amigo secreto y regalo robado', Symbols.redeem_rounded),
+    ('comida', 'Comida y qué traer', Symbols.restaurant_rounded),
+    ('extras', 'Playlist, dress code y premios', Symbols.music_note_rounded),
+    ('invitados', 'Invitadxs', Symbols.person_add_alt_rounded),
+    ('homenaje', 'Homenaje y sorpresa', Symbols.favorite_border_rounded),
   ];
 
   Widget _pasoEncargados(BuildContext context) {
@@ -1637,7 +1638,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
       leading: Icon(icono, color: abre(paso) ? p.marcaTexto : p.textoSecundario),
       title: Text(titulo),
       subtitle: Text(texto.isEmpty ? '—' : texto),
-      trailing: Icon(abre(paso) ? Icons.edit_outlined : Icons.lock_outline_rounded, size: 18, color: p.textoSecundario),
+      trailing: Icon(abre(paso) ? Symbols.edit_rounded : Symbols.lock_outline_rounded, size: 18, color: p.textoSecundario),
       onTap: abre(paso) ? () => _ir(paso) : () => avisarSocial(context, 'Esto lo cambia quien creó el evento.'),
     );
     final hora = [if (_inicia != null) _hhmm(_inicia!), if (_termina != null) _hhmm(_termina!)].join(' – ');
@@ -1654,30 +1655,30 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
               style: TextStyle(color: p.sobreSuave),
             ),
           ),
-        fila(_P.plantilla, Icons.extension_outlined, 'Qué vas a armar', _textoPlantilla),
-        fila(_P.nombre, Icons.edit_note_rounded, 'Nombre', _nombre.text.trim()),
-        fila(_P.fecha, Icons.event_outlined, 'Día', _fecha == null ? '' : '${Fechas.dia(_fecha!)} ${Fechas.corta(_fecha!)}'),
-        fila(_P.hora, Icons.schedule_rounded, 'Horario', hora),
+        fila(_P.plantilla, Symbols.extension_rounded, 'Qué vas a armar', _textoPlantilla),
+        fila(_P.nombre, Symbols.edit_note_rounded, 'Nombre', _nombre.text.trim()),
+        fila(_P.fecha, Symbols.event_rounded, 'Día', _fecha == null ? '' : '${Fechas.dia(_fecha!)} ${Fechas.corta(_fecha!)}'),
+        fila(_P.hora, Symbols.schedule_rounded, 'Horario', hora),
         fila(
           _P.lugar,
-          Icons.place_outlined,
+          Symbols.place_rounded,
           'Lugar',
           [_lugar.text.trim(), if (_lugar.text.trim().isNotEmpty && _mapa.text.trim().isEmpty) 'sin ubicación en el mapa'].join(' · '),
         ),
-        fila(_P.invitados, Icons.groups_outlined, 'Invitadxs', _textoPara),
+        fila(_P.invitados, Symbols.groups_rounded, 'Invitadxs', _textoPara),
         fila(
           _P.piezas,
-          Icons.widgets_outlined,
+          Symbols.widgets_rounded,
           'Qué tendrá',
           [
             for (final pz in Pieza.values)
               if (_piezas.contains(pz)) pz.titulo,
           ].join(', '),
         ),
-        fila(_P.config, Icons.tune_rounded, 'Configuración', 'Comida, topes, reglas, playlist y más'),
+        fila(_P.config, Symbols.tune_rounded, 'Configuración', 'Comida, topes, reglas, playlist y más'),
         fila(
           _P.homenaje,
-          Icons.favorite_border_rounded,
+          Symbols.favorite_border_rounded,
           'Homenaje y sorpresa',
           [
             if (_homenajeados.isNotEmpty) 'Para ${_nombres(_homenajeados)}',
@@ -1687,7 +1688,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
             if (_homenajeados.isEmpty && !_sorpresa) 'Sin homenaje ni sorpresa',
           ].join('\n'),
         ),
-        fila(_P.encargados, Icons.manage_accounts_outlined, 'Organizan', _nombres(_encargados)),
+        fila(_P.encargados, Symbols.manage_accounts_rounded, 'Organizan', _nombres(_encargados)),
       ],
     );
   }

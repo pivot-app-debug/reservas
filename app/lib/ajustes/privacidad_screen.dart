@@ -5,6 +5,7 @@ import '../sesion/sesion.dart';
 import 'ajustes_screen.dart';
 import 'campos.dart';
 import 'componentes.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 // ─── Privacidad ──────────────────────────────────────────────────────────
 
@@ -42,7 +43,7 @@ class PrivacidadScreen extends StatelessWidget {
           GrupoAjustes(
             filas: [
               FilaAjuste(
-                icono: Icons.cake_outlined,
+                icono: Symbols.cake_rounded,
                 titulo: 'Fecha de nacimiento',
                 valor: fechaLarga(fecha),
                 alTocar: () async {
@@ -64,7 +65,7 @@ class PrivacidadScreen extends StatelessWidget {
           GrupoAjustes(
             filas: [
               FilaAjuste(
-                icono: Icons.celebration_outlined,
+                icono: Symbols.celebration_rounded,
                 titulo: 'Mi cumpleaños',
                 valor: 'Aparece en la línea de tiempo y en Liga',
                 derecha: Switch(
@@ -73,7 +74,7 @@ class PrivacidadScreen extends StatelessWidget {
                 ),
               ),
               FilaAjuste(
-                icono: Icons.hourglass_empty_rounded,
+                icono: Symbols.hourglass_empty_rounded,
                 titulo: 'Mi edad',
                 valor: 'Se muestra junto a tu cumpleaños',
                 derecha: Switch(

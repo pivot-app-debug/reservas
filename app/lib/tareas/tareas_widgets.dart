@@ -5,6 +5,7 @@ import '../core/tema.dart';
 import '../eventos/widgets_comunes.dart' show AvatarPersona, TextoDeslizante;
 import 'tareas_modelos.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Piezas comunes de las tarjetas de tareas (home, disponibles, recurrentes,
 /// archivadas y carrusel): avatares, íconos de áreas y pill de puntos.
@@ -338,7 +339,7 @@ class TarjetaTareaLista extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       child: FilledButton.tonalIcon(
                         onPressed: alTomar,
-                        icon: const Icon(Icons.add_task_rounded, size: 18),
+                        icon: const Icon(Symbols.add_task_rounded, size: 18),
                         label: const Text('Toma esta tarea'),
                       ),
                     ),
@@ -354,7 +355,7 @@ class TarjetaTareaLista extends StatelessWidget {
 
 /// Indicador de recurrente pausada: ícono dentro de un círculo rojo de la app.
 class CirculoPausa extends StatelessWidget {
-  const CirculoPausa({super.key, this.icono = Icons.pause_rounded, this.tamano = 28});
+  const CirculoPausa({super.key, this.icono = Symbols.pause_rounded, this.tamano = 28});
   final IconData icono;
   final double tamano;
 

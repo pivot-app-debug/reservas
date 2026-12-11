@@ -15,6 +15,11 @@ abstract final class Movimiento {
   static const largo = Duration(milliseconds: 300);
 
   /// Curva de toda la app.
+  /// Brillos del fondo (FondoPivot): ida y vuelta lenta, y el deslizamiento
+  /// al cambiar de sección.
+  static const derivaFondo = Duration(seconds: 18);
+  static const cambioFondo = Duration(milliseconds: 900);
+
   static const curva = Curves.easeOutCubic;
 
   /// Curva de salida (lo que se va).

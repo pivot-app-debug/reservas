@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'tema.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Título de cada bloque en Novedades y listas parecidas (Victor, 2026-11-20:
 /// mismo estilo y jerarquía en todo): ícono, nombre y, si hay, cuántos.
@@ -95,7 +96,7 @@ class TarjetaCrear extends StatelessWidget {
             style: TextStyle(color: p.textoSecundario),
           ),
           const SizedBox(height: 16),
-          FilledButton.icon(onPressed: alTocar, icon: const Icon(Icons.add_rounded), label: Text(boton)),
+          FilledButton.icon(onPressed: alTocar, icon: const Icon(Symbols.add_rounded), label: Text(boton)),
         ],
       ),
     );
@@ -127,7 +128,7 @@ class BotonCrear extends StatelessWidget {
           ? TextButton.icon(
               style: TextButton.styleFrom(minimumSize: const Size(0, 40), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
               onPressed: alTocar,
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(Symbols.add_rounded),
               label: Text(texto),
             )
           : OutlinedButton.icon(
@@ -138,7 +139,7 @@ class BotonCrear extends StatelessWidget {
                     )
                   : null,
               onPressed: alTocar,
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(Symbols.add_rounded),
               label: Text(texto),
             ),
     );

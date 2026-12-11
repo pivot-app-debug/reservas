@@ -8,6 +8,7 @@ import '../equipo/equipo_repo.dart';
 import '../equipo/estadisticas.dart';
 import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import '../sesion/sesion.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// ¿Quien mira puede ver el modo «La liga»? (Victor, 2026-12-09).
 /// - Jugador sin rol: no.
@@ -180,7 +181,7 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text('Ver mis estadísticas completas', style: TextStyle(fontWeight: FontWeight.w700, color: pal.marcaTexto)),
-                Icon(Icons.chevron_right_rounded, size: 20, color: pal.marcaTexto),
+                Icon(Symbols.chevron_right_rounded, size: 20, color: pal.marcaTexto),
               ],
             ),
           ),
@@ -298,7 +299,7 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
               ],
             ),
             const SizedBox(width: 2),
-            Icon(Icons.chevron_right_rounded, size: 18, color: pal.textoSecundario),
+            Icon(Symbols.chevron_right_rounded, size: 18, color: pal.textoSecundario),
           ],
         ),
       ),

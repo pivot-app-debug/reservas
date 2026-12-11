@@ -14,6 +14,7 @@ import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Un evento con asistencia tomada y cómo le fue a la persona.
 class _Ev {
@@ -356,7 +357,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
             for (final x in d.anios)
               ListTile(
                 title: Text('$x'),
-                trailing: x == _anio ? Icon(Icons.check_rounded, color: c.pivot.marcaTexto) : null,
+                trailing: x == _anio ? Icon(Symbols.check_rounded, color: c.pivot.marcaTexto) : null,
                 onTap: () => Navigator.of(c).pop(x),
               ),
           ],
@@ -433,27 +434,27 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
         final txt = dif == 0
             ? '$tramo $tu a $fue ${fue == 1 ? 'clase' : 'clases'}, igual que en esas fechas de $mesAntes.'
             : '$tramo $tu a $fue ${fue == 1 ? 'clase' : 'clases'}: ${dif.abs()} ${dif > 0 ? 'más' : 'menos'} que en esas mismas fechas de $mesAntes.';
-        out.add((dif >= 0 ? Icons.trending_up_rounded : Icons.event_note_rounded, txt));
+        out.add((dif >= 0 ? Symbols.trending_up_rounded : Symbols.event_note_rounded, txt));
       } else {
         final fueAntes = antes.where((e) => e.fue).length;
         final dif = fue - fueAntes;
         if (dif != 0) {
           out.add((
-            dif > 0 ? Icons.trending_up_rounded : Icons.event_note_rounded,
+            dif > 0 ? Symbols.trending_up_rounded : Symbols.event_note_rounded,
             'En $mes $tu a $fue ${fue == 1 ? 'clase' : 'clases'}, ${dif.abs()} ${dif > 0 ? 'más' : 'menos'} que en $mesAntes.',
           ));
         }
       }
       final p = _pct(ahora), pa = _pct(antes);
       if (p != null && pa != null && p != pa) {
-        out.add((Icons.percent_rounded, 'La asistencia pasó de $pa% en $mesAntes a $p% en $mes.'));
+        out.add((Symbols.percent_rounded, 'La asistencia pasó de $pa% en $mesAntes a $p% en $mes.'));
       }
     }
     // Puntualidad.
     final tarde = ahora.where((e) => e.estado == 'Tarde').length;
     if (fue >= 2) {
       out.add((
-        Icons.schedule_rounded,
+        Symbols.schedule_rounded,
         tarde == 0
             ? '${_yo ? 'Llegaste' : 'Llegó'} a horario a todas las clases de $mes.'
             : '${_yo ? 'Llegaste' : 'Llegó'} a horario a ${fue - tarde} de $fue clases.',
@@ -467,7 +468,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
         if (!e.fue) break;
         seguidas++;
       }
-      if (seguidas >= 3) out.add((Icons.local_fire_department_rounded, '${_yo ? 'Fuiste' : 'Fue'} a las últimas $seguidas clases seguidas.'));
+      if (seguidas >= 3) out.add((Symbols.local_fire_department_rounded, '${_yo ? 'Fuiste' : 'Fue'} a las últimas $seguidas clases seguidas.'));
     }
     // Promedio de su Equipo (solo el mes en curso, con la lista ya cargada).
     final p = _pct(ahora);
@@ -480,7 +481,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
       if (pares.length >= 3) {
         final prom = (pares.reduce((a, b) => a + b) / pares.length).round();
         out.add((
-          Icons.groups_rounded,
+          Symbols.groups_rounded,
           p > prom + 5
               ? 'Por encima del promedio de ${yo.categoria} este mes ($prom%).'
               : p < prom - 5
@@ -710,7 +711,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
                           '$_anio',
                           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: pal.sobreSuave),
                         ),
-                        if (puedeCambiarAnio) ...[const SizedBox(width: 2), Icon(Icons.expand_more_rounded, size: 18, color: pal.sobreSuave)],
+                        if (puedeCambiarAnio) ...[const SizedBox(width: 2), Icon(Symbols.expand_more_rounded, size: 18, color: pal.sobreSuave)],
                       ],
                     ),
                   ),
@@ -1140,7 +1141,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
     final pal = context.pivot;
     final titulo = Row(
       children: [
-        Icon(Icons.workspace_premium_outlined, size: 20, color: pal.marcaTexto),
+        Icon(Symbols.workspace_premium_rounded, size: 20, color: pal.marcaTexto),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -1200,7 +1201,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(todos ? Icons.check_circle_outline_rounded : Icons.swap_horiz_rounded, size: 18, color: pal.marcaTexto),
+              Icon(todos ? Symbols.check_circle_outline_rounded : Symbols.swap_horiz_rounded, size: 18, color: pal.marcaTexto),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(textoMeses, style: TextStyle(fontSize: 13.5, height: 1.3, color: pal.texto)),
@@ -1315,7 +1316,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
   Widget _nota(String texto) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Icon(Icons.info_outline_rounded, size: 16, color: context.pivot.textoSecundario),
+      Icon(Symbols.info_rounded, size: 16, color: context.pivot.textoSecundario),
       const SizedBox(width: 8),
       Expanded(
         child: Text(texto, style: TextStyle(fontSize: 12.5, height: 1.3, color: context.pivot.textoSecundario)),
@@ -1326,13 +1327,13 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
   IconData _iconoCambio(_Anio d, Map<String, dynamic> c) {
     final desde = '${c['desde'] ?? ''}'.trim();
     final hasta = '${c['hasta'] ?? ''}'.trim();
-    if (desde.isEmpty || hasta.isEmpty) return Icons.swap_horiz_rounded;
+    if (desde.isEmpty || hasta.isEmpty) return Symbols.swap_horiz_rounded;
     final sube = d.subeDe(desde, hasta);
     return sube == true
-        ? Icons.trending_up_rounded
+        ? Symbols.trending_up_rounded
         : sube == false
-        ? Icons.trending_down_rounded
-        : Icons.swap_horiz_rounded;
+        ? Symbols.trending_down_rounded
+        : Symbols.swap_horiz_rounded;
   }
 
   String _textoCambio(_Anio d, Map<String, dynamic> c) {
@@ -1379,7 +1380,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
                 final mejor = x['mejor'] as num?;
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.timer_outlined, color: pal.marcaTexto),
+                  leading: Icon(Symbols.timer_rounded, color: pal.marcaTexto),
                   title: Text('${x['nombre']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(
                     [
@@ -1405,7 +1406,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.cloud_off_rounded, size: 36, color: pal.textoSecundario),
+            Icon(Symbols.cloud_off_rounded, size: 36, color: pal.textoSecundario),
             const SizedBox(height: 12),
             Text(
               texto,
@@ -1511,10 +1512,10 @@ class _ProgresoCategoria extends StatelessWidget {
     final lineas = <(IconData, String)>[];
 
     if (progreso['modo'] != 'auto') {
-      lineas.add((Icons.push_pin_outlined, 'Un Pivot fijó ${yo ? 'tu' : 'su'} equipo en $cat; no cambia solo.'));
+      lineas.add((Symbols.push_pin_rounded, 'Un Pivot fijó ${yo ? 'tu' : 'su'} equipo en $cat; no cambia solo.'));
     } else if (progreso['estado'] == 'Lesionadx' || progreso['estado'] == 'De viaje') {
       lineas.add((
-        Icons.pause_circle_outline_rounded,
+        Symbols.pause_circle_outline_rounded,
         'Mientras esté como ${progreso['estado'] == 'Lesionadx' ? conPronombres('lesionadx', progreso['pronombres']) : 'de viaje'}, el equipo no cambia.',
       ));
     } else if (meta != null) {
@@ -1528,7 +1529,7 @@ class _ProgresoCategoria extends StatelessWidget {
       if (esPiso) {
         final n = (progreso['mesesSeguidos'] as num?)?.toInt() ?? 0, m = (meta['mesesAscenso'] as num).toInt();
         lineas.add((
-          Icons.trending_up_rounded,
+          Symbols.trending_up_rounded,
           cumpleAntes
               ? '${yo ? 'Llevas' : 'Lleva'} $n de $m meses seguidos cumpliendo lo de ${meta['nombre']} para subir.'
               : 'Para subir a ${meta['nombre']} hacen falta $m meses seguidos cumpliendo $min.',
@@ -1537,23 +1538,23 @@ class _ProgresoCategoria extends StatelessWidget {
         // Lo que decide: el período cerrado.
         final g = (meta['gracia'] as num?)?.toInt() ?? 0;
         lineas.add((
-          Icons.flag_outlined,
+          Symbols.flag_rounded,
           '${yo ? 'No estás llegando' : 'No está llegando'} a los mínimos de $min. '
               '${g > 0 ? 'Si ${yo ? 'sigues' : 'sigue'} así $g ${_unidad(meta['graciaUnidad'], g)}, ${yo ? 'bajarás' : 'bajará'} a ${debajo?['nombre'] ?? 'otro equipo'}.' : 'Al cierre ${yo ? 'bajarás' : 'bajará'} a ${debajo?['nombre'] ?? 'otro equipo'}.'}',
         ));
       } else if (cumpleAhora) {
-        lineas.add((Icons.verified_rounded, '${yo ? 'Ya cumples' : 'Ya cumple'} con $cat este mes. ¡Bien!'));
+        lineas.add((Symbols.verified_rounded, '${yo ? 'Ya cumples' : 'Ya cumple'} con $cat este mes. ¡Bien!'));
       }
     }
     if (verPrivado && progreso['usaEquipo'] == true && progreso['modo'] == 'auto') {
-      lineas.add((Icons.inventory_2_outlined, 'Mientras use equipamiento del equipo, queda en el equipo inicial.'));
+      lineas.add((Symbols.inventory_2_rounded, 'Mientras use equipamiento del equipo, queda en el equipo inicial.'));
     }
 
     return _Caja(
       logo: actual?['logo'] as String?,
       titulo: Row(
         children: [
-          Icon(Icons.workspace_premium_outlined, size: 20, color: pal.marcaTexto),
+          Icon(Symbols.workspace_premium_rounded, size: 20, color: pal.marcaTexto),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -1742,7 +1743,7 @@ class _Stat extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 11.5, height: 1.2, color: p.textoSecundario),
               ),
-              if (alTocar != null) Icon(Icons.expand_more_rounded, size: 16, color: p.textoSecundario),
+              if (alTocar != null) Icon(Symbols.expand_more_rounded, size: 16, color: p.textoSecundario),
             ],
           ),
         ),

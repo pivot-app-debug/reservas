@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/iconos_marca.dart';
 import '../../equipo/comunidad_screen.dart';
 import '../../sesion/sesion.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Apps de mensajería de la liga (Victor, 2026-11-20): las que tiene como
 /// comunidad en Equipo (WhatsApp, Telegram, Signal). Si la liga no usa
@@ -39,6 +40,6 @@ List<(String, IconData, Uri)> canalesPara(String digitos, List<String> redes, {S
         'telegram' => ('Telegram', IconosMarca.telegram, Uri.parse('https://t.me/+$digitos')),
         _ => ('Signal', IconosMarca.signal, Uri.parse('https://signal.me/#p/+$digitos')),
       },
-    ('Mensaje de texto', Icons.sms_outlined, Uri.parse('sms:+$digitos${t.isEmpty ? '' : '?body=$t'}')),
+    ('Mensaje de texto', Symbols.sms_rounded, Uri.parse('sms:+$digitos${t.isEmpty ? '' : '?body=$t'}')),
   ];
 }

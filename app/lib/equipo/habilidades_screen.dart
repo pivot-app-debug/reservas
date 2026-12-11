@@ -17,6 +17,7 @@ import '../core/vidrio.dart';
 import '../sesion/sesion.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Habilidades en Equipo (Victor, 2026-11-19): salieron de Coach. Una sola
 /// sección con dos vistas: "Personas" (buscador con filtros por nivel, equipo
@@ -538,9 +539,9 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('Cambiar el nombre'), onTap: () => Navigator.pop(h, 'renombrar')),
+            ListTile(leading: const Icon(Symbols.edit_rounded), title: const Text('Cambiar el nombre'), onTap: () => Navigator.pop(h, 'renombrar')),
             if (NivelesCoach.lista.length > 1)
-              ListTile(leading: const Icon(Icons.delete_outline_rounded), title: const Text('Borrar este grupo'), onTap: () => Navigator.pop(h, 'borrar')),
+              ListTile(leading: const Icon(Symbols.delete_outline_rounded), title: const Text('Borrar este grupo'), onTap: () => Navigator.pop(h, 'borrar')),
           ],
         ),
       ),
@@ -577,9 +578,9 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                 child: Text('${h['nombre']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               ),
             ),
-            ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('Cambiar el nombre'), onTap: () => Navigator.pop(hoja, 'renombrar')),
+            ListTile(leading: const Icon(Symbols.edit_rounded), title: const Text('Cambiar el nombre'), onTap: () => Navigator.pop(hoja, 'renombrar')),
             ListTile(
-              leading: const Icon(Icons.groups_2_outlined),
+              leading: const Icon(Symbols.groups_2_rounded),
               title: const Text('Roles'),
               subtitle: Text(roles.isEmpty ? 'La ve todo el equipo' : roles.join(' · ')),
               onTap: () => Navigator.pop(hoja, 'roles'),
@@ -607,8 +608,8 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('Cambiar el nombre'), onTap: () => Navigator.pop(h, 'renombrar')),
-            ListTile(leading: const Icon(Icons.delete_outline_rounded), title: const Text('Borrar este subgrupo'), onTap: () => Navigator.pop(h, 'borrar')),
+            ListTile(leading: const Icon(Symbols.edit_rounded), title: const Text('Cambiar el nombre'), onTap: () => Navigator.pop(h, 'renombrar')),
+            ListTile(leading: const Icon(Symbols.delete_outline_rounded), title: const Text('Borrar este subgrupo'), onTap: () => Navigator.pop(h, 'borrar')),
           ],
         ),
       ),
@@ -652,7 +653,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
           key: const ValueKey('fallo'),
           margin: const EdgeInsets.symmetric(vertical: 4),
           child: ListTile(
-            leading: Icon(Icons.cloud_off_rounded, color: p.textoSecundario),
+            leading: Icon(Symbols.cloud_off_rounded, color: p.textoSecundario),
             title: const Text('No se pudieron cargar las habilidades'),
             subtitle: const Text('Revisa la conexión y vuelve a intentarlo.'),
             trailing: TextButton(onPressed: _cargar, child: const Text('Reintentar')),
@@ -689,7 +690,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
               tooltip: 'Opciones',
               visualDensity: VisualDensity.compact,
               onPressed: () => _menuHabilidad(h),
-              icon: const Icon(Icons.more_horiz_rounded, size: 20),
+              icon: const Icon(Symbols.more_horiz_rounded, size: 20),
             ),
             // Desde los puntitos se ordena dentro del subgrupo: las demás se
             // corren mientras arrastras (Victor, 2026-12-07).
@@ -697,7 +698,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
               index: indice,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Icon(Icons.drag_indicator_rounded, size: 20, color: p.textoSecundario),
+                child: Icon(Symbols.drag_indicator_rounded, size: 20, color: p.textoSecundario),
               ),
             ),
           ],
@@ -758,7 +759,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                             AnimatedRotation(
                               turns: colapsado ? 0 : 0.5,
                               duration: Movimiento.corto,
-                              child: Icon(Icons.expand_more_rounded, size: 20, color: p.textoSecundario),
+                              child: Icon(Symbols.expand_more_rounded, size: 20, color: p.textoSecundario),
                             ),
                           ],
                         ),
@@ -769,13 +770,13 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                     tooltip: 'Añadir habilidad',
                     visualDensity: VisualDensity.compact,
                     onPressed: () => _escribir(clave),
-                    icon: const Icon(Icons.add_rounded, size: 20),
+                    icon: const Icon(Symbols.add_rounded, size: 20),
                   ),
                   IconButton(
                     tooltip: habs.isEmpty ? 'Quitar' : 'Opciones',
                     visualDensity: VisualDensity.compact,
                     onPressed: () => _menuSubgrupo(nivel, sub, habs.length),
-                    icon: Icon(habs.isEmpty ? Icons.close_rounded : Icons.more_horiz_rounded, size: 20),
+                    icon: Icon(habs.isEmpty ? Symbols.close_rounded : Symbols.more_horiz_rounded, size: 20),
                   ),
                 ],
               ),
@@ -837,24 +838,24 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
               tooltip: 'Subir',
               visualDensity: VisualDensity.compact,
               onPressed: idx == 0 || _ocupado ? null : () => _moverNivel(idx, -1),
-              icon: const Icon(Icons.keyboard_arrow_up_rounded),
+              icon: const Icon(Symbols.keyboard_arrow_up_rounded),
             ),
             IconButton(
               tooltip: 'Bajar',
               visualDensity: VisualDensity.compact,
               onPressed: idx == niveles.length - 1 || _ocupado ? null : () => _moverNivel(idx, 1),
-              icon: const Icon(Icons.keyboard_arrow_down_rounded),
+              icon: const Icon(Symbols.keyboard_arrow_down_rounded),
             ),
             IconButton(
               tooltip: 'Más opciones',
               visualDensity: VisualDensity.compact,
               onPressed: () => _menuNivel(nv, n),
-              icon: const Icon(Icons.more_vert_rounded),
+              icon: const Icon(Symbols.more_vert_rounded),
             ),
             AnimatedRotation(
               turns: abierto ? 0.5 : 0,
               duration: Movimiento.medio,
-              child: Icon(Icons.expand_more_rounded, color: abierto ? p.marcaTexto : p.textoSecundario),
+              child: Icon(Symbols.expand_more_rounded, color: abierto ? p.marcaTexto : p.textoSecundario),
             ),
             const SizedBox(width: 8),
           ],
@@ -972,19 +973,19 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                         tooltip: 'Subir',
                         visualDensity: VisualDensity.compact,
                         onPressed: idx == 0 || _ocupado ? null : () => _moverNivel(idx, -1),
-                        icon: const Icon(Icons.keyboard_arrow_up_rounded),
+                        icon: const Icon(Symbols.keyboard_arrow_up_rounded),
                       ),
                       IconButton(
                         tooltip: 'Bajar',
                         visualDensity: VisualDensity.compact,
                         onPressed: idx == niveles.length - 1 || _ocupado ? null : () => _moverNivel(idx, 1),
-                        icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                        icon: const Icon(Symbols.keyboard_arrow_down_rounded),
                       ),
                       IconButton(
                         tooltip: 'Más opciones',
                         visualDensity: VisualDensity.compact,
                         onPressed: () => _menuNivel(nv, n),
-                        icon: const Icon(Icons.more_vert_rounded),
+                        icon: const Icon(Symbols.more_vert_rounded),
                       ),
                     ],
                   ),
@@ -1443,11 +1444,11 @@ class _NivelesScreenState extends State<NivelesScreen> {
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        IconButton(tooltip: 'Subir', onPressed: _ocupado || i == 0 ? null : () => _mover(i, -1), icon: const Icon(Icons.arrow_upward_rounded)),
+                        IconButton(tooltip: 'Subir', onPressed: _ocupado || i == 0 ? null : () => _mover(i, -1), icon: const Icon(Symbols.arrow_upward_rounded)),
                         IconButton(
                           tooltip: 'Bajar',
                           onPressed: _ocupado || i == l.length - 1 ? null : () => _mover(i, 1),
-                          icon: const Icon(Icons.arrow_downward_rounded),
+                          icon: const Icon(Symbols.arrow_downward_rounded),
                         ),
                       ],
                     ),
@@ -1456,7 +1457,7 @@ class _NivelesScreenState extends State<NivelesScreen> {
               ),
             Align(
               alignment: Alignment.centerLeft,
-              child: TextButton.icon(onPressed: _ocupado ? null : () => _editar(), icon: const Icon(Icons.add_rounded), label: const Text('Agregar nivel')),
+              child: TextButton.icon(onPressed: _ocupado ? null : () => _editar(), icon: const Icon(Symbols.add_rounded), label: const Text('Agregar nivel')),
             ),
           ],
         ),
@@ -1504,7 +1505,7 @@ class _EditarNivelScreenState extends State<_EditarNivelScreen> {
             const SizedBox(height: 16),
             TextButton.icon(
               onPressed: () => Navigator.of(context).pop({'quitar': true}),
-              icon: const Icon(Icons.delete_outline_rounded),
+              icon: const Icon(Symbols.delete_outline_rounded),
               label: const Text('Quitar este nivel (solo si no tiene habilidades)'),
             ),
           ],

@@ -18,6 +18,7 @@ import 'salud_liga_screen.dart';
 import 'categorias_screen.dart';
 import 'pivots_screen.dart';
 import '../liga/perfil_liga.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Mi perfil → Ajustes de la liga (solo Pivots, Victor 2026-11-13): un solo
 /// lugar para lo que configura la liga. Los roles se editan desde la hoja de
@@ -127,11 +128,11 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                 PrimerosPasos(
                   pasos: [
                     if (_pivot)
-                      ('invitar', Icons.qr_code_2_rounded, 'Invita a tu gente con el enlace de cada equipo', () => _abrir(CategoriasScreen(sesion: sesion))),
+                      ('invitar', Symbols.qr_code_2_rounded, 'Invita a tu gente con el enlace de cada equipo', () => _abrir(CategoriasScreen(sesion: sesion))),
                     if (_pivot)
-                      ('perfil', Icons.quiz_outlined, 'Responde el perfil de la liga para ajustar Pivot', () => _abrir(PerfilLigaScreen(sesion: sesion))),
-                    ('reglas', Icons.rule_rounded, 'Revisa las reglas de la liga: cuota, asistencia y estados', () => _abrir(ReglasLigaScreen(sesion: sesion))),
-                    ('pivots', Icons.group_add_rounded, 'Suma otro Pivot y reparte las áreas', () => _abrir(PivotsScreen(sesion: sesion))),
+                      ('perfil', Symbols.quiz_rounded, 'Responde el perfil de la liga para ajustar Pivot', () => _abrir(PerfilLigaScreen(sesion: sesion))),
+                    ('reglas', Symbols.rule_rounded, 'Revisa las reglas de la liga: cuota, asistencia y estados', () => _abrir(ReglasLigaScreen(sesion: sesion))),
+                    ('pivots', Symbols.group_add_rounded, 'Suma otro Pivot y reparte las áreas', () => _abrir(PivotsScreen(sesion: sesion))),
                   ],
                 ),
                 // Equipos, Pivots, Coaches, Personas archivadas y Avisos viven en
@@ -148,7 +149,7 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                       id: 'salud',
                       resaltado: _resaltado,
                       child: FilaAjuste(
-                        icono: Icons.health_and_safety_outlined,
+                        icono: Symbols.health_and_safety_rounded,
                         seccion: 'salud',
                         titulo: 'Salud y seguros',
                         valor: '${c.atencionMedica.length} opciones de atención · ${c.segurosPrivados.length} seguros privados',
@@ -159,7 +160,7 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                       id: 'pais',
                       resaltado: _resaltado,
                       child: FilaAjuste(
-                        icono: Icons.flag_outlined,
+                        icono: Symbols.flag_rounded,
                         seccion: 'identidad',
                         titulo: 'País',
                         valor: Paises.porCodigo(c.pais).nombre,
@@ -173,7 +174,7 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                       id: 'zona',
                       resaltado: _resaltado,
                       child: FilaAjuste(
-                        icono: Icons.schedule_rounded,
+                        icono: Symbols.schedule_rounded,
                         seccion: 'identidad',
                         titulo: 'Zona horaria',
                         valor: zonasHorarias[c.zonaHoraria] ?? zonas[c.zonaHoraria] ?? c.zonaHoraria,
@@ -184,7 +185,7 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                       id: 'moneda',
                       resaltado: _resaltado,
                       child: FilaAjuste(
-                        icono: Icons.payments_outlined,
+                        icono: Symbols.payments_rounded,
                         seccion: 'identidad',
                         titulo: 'Moneda',
                         valor: textoMonedaLiga(c),

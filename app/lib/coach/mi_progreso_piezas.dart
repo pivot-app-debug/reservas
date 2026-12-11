@@ -9,6 +9,7 @@ import '../equipo/equipo_repo.dart';
 import '../sesion/sesion.dart';
 import 'niveles_coach.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Piezas de Mi progreso (Victor, 2026-12-05, mockup de la tanda 2): la curva
 /// de los últimos meses, por qué avanzas lento y cada grupo con lo que falta.
@@ -343,7 +344,7 @@ class _GrupoFichaState extends State<GrupoFicha> {
                         AnimatedRotation(
                           turns: _logradas ? 0.5 : 0,
                           duration: Movimiento.medio,
-                          child: Icon(Icons.expand_more_rounded, color: p.marcaTexto),
+                          child: Icon(Symbols.expand_more_rounded, color: p.marcaTexto),
                         ),
                       ],
                     ),
@@ -434,7 +435,7 @@ class EnLoQueTrabajas extends StatelessWidget {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip + 2)),
-                        child: Icon(grupos.isEmpty ? Icons.military_tech_rounded : Icons.trending_up_rounded, color: sobre),
+                        child: Icon(grupos.isEmpty ? Symbols.military_tech_rounded : Symbols.trending_up_rounded, color: sobre),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -466,7 +467,7 @@ class EnLoQueTrabajas extends StatelessWidget {
                       AnimatedRotation(
                         turns: abierto ? 0.5 : 0,
                         duration: Movimiento.medio,
-                        child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
+                        child: Icon(Symbols.expand_more_rounded, color: p.textoSecundario),
                       ),
                   ],
                 ),
@@ -612,7 +613,7 @@ class TarjetaUltimo extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+              Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
             ],
           ),
         ),
@@ -681,7 +682,7 @@ class _CursosDePersonaState extends State<CursosDePersona> {
                               width: 44,
                               height: 44,
                               decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip + 2)),
-                              child: Icon(c['resultado'] == 'aprobado' ? Icons.workspace_premium_rounded : Icons.school_rounded, color: sobre),
+                              child: Icon(c['resultado'] == 'aprobado' ? Symbols.workspace_premium_rounded : Symbols.school_rounded, color: sobre),
                             ),
                             const SizedBox(width: 12),
                             Expanded(

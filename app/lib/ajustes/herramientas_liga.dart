@@ -6,6 +6,7 @@ import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'componentes.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Funciones que cada liga activa o desactiva (Victor, 2026-11-19): Finanzas
 /// y Coach salieron de la barra de abajo y viven en Ajustes → Herramientas de
@@ -89,7 +90,7 @@ class GrupoHerramientasLiga extends StatelessWidget {
           pie: 'Si la liga no las usa, se ocultan para todo el mundo.',
           filas: [
             FilaAjuste(
-              icono: Icons.account_balance_wallet_rounded,
+              icono: Symbols.account_balance_wallet_rounded,
               seccion: 'recaudacion',
               titulo: 'Finanzas',
               valor: finanzas ? 'Activada' : 'Desactivada',
@@ -97,7 +98,7 @@ class GrupoHerramientasLiga extends StatelessWidget {
               derecha: Switch(value: finanzas, onChanged: (v) => FuncionesLiga.cambiar(context, sesion, 'finanzasActiva', v)),
             ),
             FilaAjuste(
-              icono: Icons.trending_up_rounded,
+              icono: Symbols.trending_up_rounded,
               seccion: 'entrenamientos',
               titulo: 'Progreso',
               valor: coach ? 'Activado' : 'Desactivado',

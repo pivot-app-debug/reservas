@@ -34,6 +34,7 @@ import '../reservas/reservas_repo.dart' show ReservasRepo, TipoReserva;
 import '../pivots/buscador_liga.dart' show BuscadorLigaScreen, EntradaAjuste, entradasPerfil;
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Pestaña Ajustes (rediseño de Victor, 2026-11-07/08): como en la web, solo
 /// ajustes de la app, de seguridad y de emergencia; lo que ve el resto del
@@ -169,7 +170,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
                   children: [
                     // Las mismas medidas que CampoBusqueda (Victor, 2026-12-10).
                     const SizedBox(width: 12),
-                    Icon(Icons.search_rounded, size: 22, color: context.pivot.textoSecundario),
+                    Icon(Symbols.search_rounded, size: 22, color: context.pivot.textoSecundario),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text('Buscar en Mi perfil', style: TextStyle(fontSize: 15, color: context.pivot.textoSecundario)),
@@ -211,7 +212,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
                 filas: [
                   if (pagos)
                     FilaAjuste(
-                      icono: Icons.receipt_long_rounded,
+                      icono: Symbols.receipt_long_rounded,
                       seccion: 'reservas',
                       titulo: 'Mis pagos y reservas',
                       valor: debe ? 'Tienes la cuota pendiente' : 'Recibos, reservas y cuota',
@@ -220,7 +221,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
                     ),
                   if (conFicha && pagaCuota)
                     FilaAjuste(
-                      icono: Icons.volunteer_activism_rounded,
+                      icono: Symbols.volunteer_activism_rounded,
                       seccion: 'cuota',
                       titulo: 'Excepción de cuota',
                       valor: 'Tus excepciones y solicitudes',
@@ -232,7 +233,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
                   // queda como pedido para un Pivot en Notificaciones.
                   if (conFicha)
                     FilaAjuste(
-                      icono: Icons.event_busy_rounded,
+                      icono: Symbols.event_busy_rounded,
                       seccion: 'salud',
                       titulo: 'Avisar que estarás fuera',
                       valor: 'Viaje, enfermedad, lesión u otro motivo',
@@ -242,7 +243,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
                   // equipamiento o la roja de emergencia, y lo que tienes de la liga.
                   if (conFicha && _reglaPrestamo != null)
                     FilaAjuste(
-                      icono: Icons.roller_skating_rounded,
+                      icono: Symbols.roller_skating_rounded,
                       seccion: 'equipamiento',
                       titulo: 'Equipamiento',
                       valor: MiEquipamientoScreen.hayPendiente() ? 'Tienes algo que devolver a la liga' : 'Tu equipamiento y lo que tienes de la liga',
@@ -256,7 +257,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
                   // Cuentas de la liga, si Finanzas las hace visibles (2026-11-27).
                   if (transparenciaActiva.value)
                     FilaAjuste(
-                      icono: Icons.account_balance_wallet_outlined,
+                      icono: Symbols.account_balance_wallet_rounded,
                       seccion: 'recaudacion',
                       titulo: 'Cuentas de la liga',
                       valor: 'Totales por mes y cierres de año',
@@ -268,7 +269,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
                 GrupoAjustes(
                   filas: [
                     FilaAjuste(
-                      icono: Icons.emergency_rounded,
+                      icono: Symbols.emergency_rounded,
                       seccion: 'salud',
                       titulo: 'Salud y emergencia',
                       valor: 'Contactos, seguro y ficha médica',
@@ -276,7 +277,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
                       alTocar: () => SubAjustes.abrir(context, SaludEmergenciaScreen(sesion: sesion)),
                     ),
                     FilaAjuste(
-                      icono: Icons.badge_rounded,
+                      icono: Symbols.badge_rounded,
                       seccion: 'identidad',
                       titulo: 'Identidad y dirección',
                       valor: 'Documento y dónde vives',
@@ -290,7 +291,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
                 filas: [
                   if (conFicha)
                     FilaAjuste(
-                      icono: Icons.lock_rounded,
+                      icono: Symbols.lock_rounded,
                       seccion: 'privacidad',
                       titulo: 'Privacidad',
                       valor: 'Qué ve el resto del equipo',
@@ -299,7 +300,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
                     ),
                   if (conFicha)
                     FilaAjuste(
-                      icono: Icons.notifications_rounded,
+                      icono: Symbols.notifications_rounded,
                       seccion: 'notificaciones',
                       titulo: 'Notificaciones',
                       valor: 'Qué avisos recibes',
@@ -308,7 +309,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
                   // Dejar de ser entrenadorx está solo en Entreno (Victor, 2026-11-27).
                   if (conFicha && sesion.coachEstado != 'aprobado') FilaSerCoach(sesion: sesion),
                   FilaAjuste(
-                    icono: Icons.manage_accounts_rounded,
+                    icono: Symbols.manage_accounts_rounded,
                     seccion: 'cuenta',
                     titulo: 'Cuenta y acceso',
                     valor: 'Usuario, contraseña, cerrar sesión',
@@ -316,7 +317,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
                     alTocar: () => SubAjustes.abrir(context, CuentaScreen(sesion: sesion)),
                   ),
                   FilaAjuste(
-                    icono: Icons.forum_outlined,
+                    icono: Symbols.forum_rounded,
                     seccion: 'cuenta',
                     titulo: 'Enviar comentarios',
                     valor: 'Un error, una idea o una duda',
@@ -364,11 +365,11 @@ Future<void> cambiarFoto(BuildContext context, Sesion sesion) async {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('Elegir de la galería'), onTap: () => Navigator.of(c).pop('galeria')),
-          ListTile(leading: const Icon(Icons.photo_camera_outlined), title: const Text('Tomar una foto'), onTap: () => Navigator.of(c).pop('camara')),
+          ListTile(leading: const Icon(Symbols.photo_library_rounded), title: const Text('Elegir de la galería'), onTap: () => Navigator.of(c).pop('galeria')),
+          ListTile(leading: const Icon(Symbols.photo_camera_rounded), title: const Text('Tomar una foto'), onTap: () => Navigator.of(c).pop('camara')),
           if (tiene)
             ListTile(
-              leading: Icon(Icons.delete_outline_rounded, color: c.pivot.marcaTexto),
+              leading: Icon(Symbols.delete_outline_rounded, color: c.pivot.marcaTexto),
               title: Text('Quitar foto', style: TextStyle(color: c.pivot.marcaTexto)),
               onTap: () => Navigator.of(c).pop('quitar'),
             ),

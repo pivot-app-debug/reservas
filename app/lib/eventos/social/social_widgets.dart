@@ -23,6 +23,8 @@ import 'social_vista.dart' show estadosSociales, versionSocial;
 import '../../core/movimiento.dart';
 import '../../core/vidrio.dart';
 import '../../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import '../../core/fondo_pivot.dart';
 
 /// Piezas del evento Social que comparten la cuenta del equipo (detalle del
 /// evento) y lx invitadx +1 sin cuenta (InvitadoSocialScreen).
@@ -137,7 +139,7 @@ class BannerTopeRegalo extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(color: t.withValues(alpha: 0.2), shape: BoxShape.circle),
-            child: const Icon(Icons.redeem_rounded, color: t),
+            child: const Icon(Symbols.redeem_rounded, color: t),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -236,7 +238,7 @@ class _DetallesSocialState extends State<DetallesSocial> {
                     AnimatedRotation(
                       turns: _abiertas.contains(titulo) ? 0.5 : 0,
                       duration: Movimiento.corto,
-                      child: Icon(Icons.expand_more_rounded, color: p.textoSecundario),
+                      child: Icon(Symbols.expand_more_rounded, color: p.textoSecundario),
                     ),
                   ],
                 ),
@@ -344,7 +346,7 @@ Future<void> preguntarParticipacion(BuildContext context, SocialRepo repo, Estad
               if (amigo)
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  secondary: const Icon(Icons.redeem_rounded),
+                  secondary: const Icon(Symbols.redeem_rounded),
                   title: const Text('Participo del amigo secreto'),
                   value: siAmigo,
                   onChanged: (v) => set(() => siAmigo = v),
@@ -352,7 +354,7 @@ Future<void> preguntarParticipacion(BuildContext context, SocialRepo repo, Estad
               if (robado)
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  secondary: const Icon(Icons.card_giftcard_rounded),
+                  secondary: const Icon(Symbols.card_giftcard_rounded),
                   title: const Text('Juego al regalo robado'),
                   value: siRobado,
                   onChanged: (v) => set(() => siRobado = v),
@@ -503,14 +505,14 @@ class FichaAmigoVista extends StatelessWidget {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     dense: true,
-                    leading: Icon(Icons.card_giftcard_rounded, color: p.textoSecundario),
+                    leading: Icon(Symbols.card_giftcard_rounded, color: p.textoSecundario),
                     title: Text(d.texto, style: TextStyle(color: p.texto)),
                     subtitle: d.nota.isEmpty ? null : Text(d.nota),
                     trailing: d.link.isEmpty
                         ? null
                         : IconButton(
                             tooltip: 'Abrir enlace',
-                            icon: const Icon(Icons.open_in_new_rounded),
+                            icon: const Icon(Symbols.open_in_new_rounded),
                             onPressed: () => launchUrl(Uri.parse(d.link), mode: LaunchMode.externalApplication),
                           ),
                   ),
@@ -523,7 +525,7 @@ class FichaAmigoVista extends StatelessWidget {
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: () => launchUrl(Uri.parse(l), mode: LaunchMode.externalApplication),
-              icon: const Icon(Icons.open_in_new_rounded),
+              icon: const Icon(Symbols.open_in_new_rounded),
               label: Text(i == 0 ? 'Ver su lista en otra app' : 'Ver su lista ${i + 1}'),
             ),
           ],
@@ -599,18 +601,18 @@ class _AmigoSecretoTarjetaState extends State<AmigoSecretoTarjeta> {
       final cierre0 = e.cierre;
       return TarjetaSocial(
         titulo: 'Organizar el amigo secreto',
-        icono: Icons.tune_rounded,
+        icono: Symbols.tune_rounded,
         children: [
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.payments_outlined, color: p.marcaTexto),
+            leading: Icon(Symbols.payments_rounded, color: p.marcaTexto),
             title: const Text('Tope del regalo'),
             subtitle: Text(e.topeAmigo == null ? 'Sin tope' : montoSocial(e.topeAmigo, widget.simbolo)),
             trailing: TextButton(onPressed: () => EditarTarjetas(context, widget.repo, e, widget.alCambiar).amigo(), child: const Text('Cambiar')),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.event_busy_outlined, color: p.marcaTexto),
+            leading: Icon(Symbols.event_busy_rounded, color: p.marcaTexto),
             title: const Text('Cierre de la inscripción'),
             subtitle: Text(e.sorteado ? 'El sorteo ya se hizo.' : (cierre0 == null ? 'Sin fecha' : '${Fechas.dia(cierre0)} ${Fechas.corta(cierre0)}')),
             trailing: e.sorteado
@@ -659,7 +661,7 @@ class _AmigoSecretoTarjetaState extends State<AmigoSecretoTarjeta> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.info_outline_rounded, size: 20, color: p.marcaTexto),
+                Icon(Symbols.info_rounded, size: 20, color: p.marcaTexto),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -689,7 +691,7 @@ class _AmigoSecretoTarjetaState extends State<AmigoSecretoTarjeta> {
                 FilledButton.icon(
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                   onPressed: _girar,
-                  icon: const Icon(Icons.casino_outlined),
+                  icon: const Icon(Symbols.casino_rounded),
                   label: const Text('Girar mi ruleta'),
                 ),
               ],
@@ -751,7 +753,7 @@ class _AmigoSecretoTarjetaState extends State<AmigoSecretoTarjeta> {
         // Fuera del sorteo, las pistas y la wishlist quedan deshabilitadas.
         enabled: !fuera,
         contentPadding: EdgeInsets.zero,
-        leading: Icon(Icons.lightbulb_outline_rounded, color: fuera ? p.textoSecundario : p.marcaTexto),
+        leading: Icon(Symbols.lightbulb_outline_rounded, color: fuera ? p.textoSecundario : p.marcaTexto),
         title: Text(
           'Mis pistas',
           style: TextStyle(color: p.texto, fontWeight: FontWeight.w600),
@@ -763,13 +765,13 @@ class _AmigoSecretoTarjetaState extends State<AmigoSecretoTarjeta> {
               ? 'Cuéntale a tu amigo secreto qué te gusta'
               : '${pf.gustos.length + pf.sobreMi.length + pf.noRegalar.length} pistas · ${pf.wishlist.length} regalos que te gustaría recibir',
         ),
-        trailing: const Icon(Icons.chevron_right_rounded),
+        trailing: const Icon(Symbols.chevron_right_rounded),
         onTap: fuera ? null : _pistas,
       ),
     );
     return TarjetaSocial(
       titulo: 'Amigo secreto',
-      icono: Icons.redeem_rounded,
+      icono: Symbols.redeem_rounded,
       estado: e.asiste ? (e.participaAmigo ? 'Participas' : 'No participas') : null,
       estadoActivo: e.participaAmigo,
       // Lápiz (Victor, 2026-11-20): quien organiza edita la tarjeta (y su participación);
@@ -848,7 +850,7 @@ class _RuletaScreenState extends State<RuletaScreen> with SingleTickerProviderSt
         scrolledUnderElevation: 0,
         flexibleSpace: const Vidrio(child: SizedBox.expand()),
         title: const Text('Tu amigo secreto'),
-        leading: IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.of(context).pop(_ficha)),
+        leading: IconButton(icon: const Icon(Symbols.close_rounded), onPressed: () => Navigator.of(context).pop(_ficha)),
       ),
       body: SafeArea(
         child: ListView(
@@ -912,7 +914,7 @@ class _RuletaScreenState extends State<RuletaScreen> with SingleTickerProviderSt
                       key: const ValueKey('ruleta'),
                       children: [
                         const SizedBox(height: 12),
-                        Icon(Icons.arrow_drop_down_rounded, size: 56, color: p.texto),
+                        Icon(Symbols.arrow_drop_down_rounded, size: 56, color: p.texto),
                         AspectRatio(
                           aspectRatio: 1,
                           child: AnimatedBuilder(
@@ -937,7 +939,7 @@ class _RuletaScreenState extends State<RuletaScreen> with SingleTickerProviderSt
                         FilledButton.icon(
                           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                           onPressed: _girando ? null : _girar,
-                          icon: const Icon(Icons.casino_outlined),
+                          icon: const Icon(Symbols.casino_rounded),
                           label: Text(_girando ? 'Girando…' : 'Girar'),
                         ),
                       ],
@@ -1138,19 +1140,19 @@ class ComidaTarjeta extends StatelessWidget {
   // Cosas: sin límite, hasta N o 1 cada X personas.
 
   static const _sugeridas = <(String, String, IconData)>[
-    ('Platos salados', 'comida', Icons.dinner_dining_outlined),
-    ('Acompañantes', 'comida', Icons.rice_bowl_outlined),
-    ('Postres', 'comida', Icons.cake_outlined),
-    ('Snacks', 'comida', Icons.cookie_outlined),
-    ('Pan', 'comida', Icons.bakery_dining_outlined),
-    ('Bebidas', 'bebida', Icons.local_drink_outlined),
-    ('Alcohol', 'bebida', Icons.wine_bar_outlined),
-    ('Jugos', 'bebida', Icons.emoji_food_beverage_outlined),
-    ('Hielo', 'cosas', Icons.ac_unit_rounded),
-    ('Vasos y platos', 'cosas', Icons.local_cafe_outlined),
-    ('Cubiertos', 'cosas', Icons.restaurant_rounded),
-    ('Servilletas', 'cosas', Icons.layers_outlined),
-    ('Adornos', 'cosas', Icons.celebration_outlined),
+    ('Platos salados', 'comida', Symbols.dinner_dining_rounded),
+    ('Acompañantes', 'comida', Symbols.rice_bowl_rounded),
+    ('Postres', 'comida', Symbols.cake_rounded),
+    ('Snacks', 'comida', Symbols.cookie_rounded),
+    ('Pan', 'comida', Symbols.bakery_dining_rounded),
+    ('Bebidas', 'bebida', Symbols.local_drink_rounded),
+    ('Alcohol', 'bebida', Symbols.wine_bar_rounded),
+    ('Jugos', 'bebida', Symbols.emoji_food_beverage_rounded),
+    ('Hielo', 'cosas', Symbols.ac_unit_rounded),
+    ('Vasos y platos', 'cosas', Symbols.local_cafe_rounded),
+    ('Cubiertos', 'cosas', Symbols.restaurant_rounded),
+    ('Servilletas', 'cosas', Symbols.layers_rounded),
+    ('Adornos', 'cosas', Symbols.celebration_rounded),
   ];
 
   /// "+": sugiere lo que todavía no está; o una sección propia.
@@ -1182,8 +1184,8 @@ class ComidaTarjeta extends StatelessWidget {
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
-                onPressed: () => Navigator.pop(h, ('', '', Icons.add_rounded)),
-                icon: const Icon(Icons.add_rounded),
+                onPressed: () => Navigator.pop(h, ('', '', Symbols.add_rounded)),
+                icon: const Icon(Symbols.add_rounded),
                 label: const Text('Otra sección'),
               ),
             ],
@@ -1297,9 +1299,9 @@ class ComidaTarjeta extends StatelessWidget {
               child: SegmentedButton<String>(
                 showSelectedIcon: false,
                 segments: const [
-                  ButtonSegment(value: 'comida', label: Text('Comida'), icon: Icon(Icons.restaurant_rounded)),
-                  ButtonSegment(value: 'bebida', label: Text('Bebida'), icon: Icon(Icons.local_drink_outlined)),
-                  ButtonSegment(value: 'cosas', label: Text('Cosas'), icon: Icon(Icons.inventory_2_outlined)),
+                  ButtonSegment(value: 'comida', label: Text('Comida'), icon: Icon(Symbols.restaurant_rounded)),
+                  ButtonSegment(value: 'bebida', label: Text('Bebida'), icon: Icon(Symbols.local_drink_rounded)),
+                  ButtonSegment(value: 'cosas', label: Text('Cosas'), icon: Icon(Symbols.inventory_2_rounded)),
                 ],
                 selected: {tipo},
                 onSelectionChanged: (x) => set(() => tipo = x.first),
@@ -1507,15 +1509,15 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
     if (t.vista == 'resto') return _vistaResto(context, p);
     return TarjetaSocial(
       titulo: 'Qué llevar',
-      icono: Icons.restaurant_rounded,
+      icono: Symbols.restaurant_rounded,
       // Quien organiza edita con el botón flotante «Editar» de la pestaña Falta
       // (Victor, 2026-12-05); fuera de la subsección siguen los íconos.
       accion: admin && !SinMarcoSocial.de(context)
           ? Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                IconButton(tooltip: 'Cuánto come y toma cada persona', icon: const Icon(Icons.edit_outlined), onPressed: () => t._consumo(context)),
-                IconButton(tooltip: 'Agregar sección', icon: const Icon(Icons.add_rounded), onPressed: () => t._agregar(context)),
+                IconButton(tooltip: 'Cuánto come y toma cada persona', icon: const Icon(Symbols.edit_rounded), onPressed: () => t._consumo(context)),
+                IconButton(tooltip: 'Agregar sección', icon: const Icon(Symbols.add_rounded), onPressed: () => t._agregar(context)),
               ],
             )
           : null,
@@ -1527,12 +1529,12 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         ListTile(
-                          leading: const Icon(Icons.tune_rounded),
+                          leading: const Icon(Symbols.tune_rounded),
                           title: const Text('Editar las porciones'),
                           subtitle: const Text('Cuánto come y toma cada persona'),
                           onTap: () => Navigator.pop(h, 'porciones'),
                         ),
-                        ListTile(leading: const Icon(Icons.add_rounded), title: const Text('Agregar una sección'), onTap: () => Navigator.pop(h, 'seccion')),
+                        ListTile(leading: const Icon(Symbols.add_rounded), title: const Text('Agregar una sección'), onTap: () => Navigator.pop(h, 'seccion')),
                       ],
                     ),
                   ),
@@ -1541,7 +1543,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                 if (op == 'porciones') t._consumo(context);
                 if (op == 'seccion') t._agregar(context);
               },
-              icon: const Icon(Icons.edit_outlined),
+              icon: const Icon(Symbols.edit_rounded),
               label: const Text('Editar'),
             )
           : null,
@@ -1568,7 +1570,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.warning_amber_rounded, size: 20, color: p.sobreSuave),
+                Icon(Symbols.warning_amber_rounded, size: 20, color: p.sobreSuave),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -1604,7 +1606,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                     IconButton(
                       visualDensity: VisualDensity.compact,
                       tooltip: 'Quitar',
-                      icon: Icon(Icons.close_rounded, size: 18, color: p.sobreSuave),
+                      icon: Icon(Symbols.close_rounded, size: 18, color: p.sobreSuave),
                       onPressed: () => t._quitar(context, '${a['id']}'),
                     ),
                   ],
@@ -1634,7 +1636,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
           if (faltan.isNotEmpty)
             _grupo(
               p,
-              icono: Icons.error_outline_rounded,
+              icono: Symbols.error_outline_rounded,
               titulo: 'Sugerido: falta para el evento (${faltan.length})',
               color: p.marcaTexto,
               abierto: _verFaltan,
@@ -1644,7 +1646,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
           if (resto.isNotEmpty)
             _grupo(
               p,
-              icono: Icons.add_circle_outline_rounded,
+              icono: Symbols.add_circle_outline_rounded,
               titulo: 'Abiertas (${resto.length})',
               color: p.textoSecundario,
               abierto: _verResto,
@@ -1654,7 +1656,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
           if (completas.isNotEmpty)
             _grupo(
               p,
-              icono: Icons.check_circle_rounded,
+              icono: Symbols.check_circle_rounded,
               titulo: 'Completadas (${completas.length})',
               color: p.textoSecundario,
               abierto: _verCompletadas,
@@ -1738,7 +1740,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                       ],
                     ),
                   ),
-                  IconButton(tooltip: 'Quitar', icon: const Icon(Icons.close_rounded), onPressed: () => t._quitar(context, '${a['id']}')),
+                  IconButton(tooltip: 'Quitar', icon: const Icon(Symbols.close_rounded), onPressed: () => t._quitar(context, '${a['id']}')),
                 ],
               ),
             ),
@@ -1747,7 +1749,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
             onPressed: t.alAgregar,
-            icon: const Icon(Icons.add_rounded),
+            icon: const Icon(Symbols.add_rounded),
             label: const Text('Agregar algo'),
           ),
         ],
@@ -1909,7 +1911,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
               AnimatedRotation(
                 turns: abierto ? 0.5 : 0,
                 duration: Movimiento.corto,
-                child: Icon(Icons.expand_more_rounded, color: color),
+                child: Icon(Symbols.expand_more_rounded, color: color),
               ),
             ],
           ),
@@ -1937,9 +1939,9 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
     final pideConCupo = c.dieta ? '$pide · por la dieta de quienes van' : (c.limite > 0 ? '$pide · Cupo: ${cantidadSocial(c.limite)}' : pide);
     // Un solo indicador a la derecha.
     final Widget indicador = c.cerrada
-        ? Icon(Icons.check_circle_rounded, size: 22, color: p.marcaTexto)
+        ? Icon(Symbols.check_circle_rounded, size: 22, color: p.marcaTexto)
         : c.falta
-        ? Etiqueta(texto: 'Hace falta', icono: Icons.priority_high_rounded)
+        ? Etiqueta(texto: 'Hace falta', icono: Symbols.priority_high_rounded)
         : teFalta
         ? Text(
             'Te ${(c.porPersona - c.mias).ceil() == 1 ? 'falta 1' : 'faltan ${(c.porPersona - c.mias).ceil()}'}',
@@ -2039,7 +2041,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                   if (!c.llena)
                     IconButton(
                       tooltip: c.cerrada ? 'Llevar más' : 'Me anoto',
-                      icon: Icon(Icons.add_circle_outline_rounded, color: _e.asiste ? p.marcaTexto : p.textoSecundario),
+                      icon: Icon(Symbols.add_circle_outline_rounded, color: _e.asiste ? p.marcaTexto : p.textoSecundario),
                       onPressed: _e.asiste ? () => t._anotar(context, c) : null,
                     ),
                   if (admin)
@@ -2114,7 +2116,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                             children: [
                               for (final s in ideas)
                                 ActionChip(
-                                  avatar: const Icon(Icons.add_rounded, size: 16),
+                                  avatar: const Icon(Symbols.add_rounded, size: 16),
                                   label: Text(s),
                                   onPressed: _e.asiste ? () => t._anotar(context, c, sugerencia: s) : null,
                                 ),
@@ -2203,7 +2205,7 @@ class RegaloRobadoTarjeta extends StatelessWidget {
           ],
           FilledButton.icon(
             onPressed: activo ? () => _jugar(context) : null,
-            icon: const Icon(Icons.casino_rounded),
+            icon: const Icon(Symbols.casino_rounded),
             label: const Text('Jugar al regalo robado'),
           ),
           const SizedBox(height: 6),
@@ -2222,7 +2224,7 @@ class RegaloRobadoTarjeta extends StatelessWidget {
     final p = context.pivot;
     return TarjetaSocial(
       titulo: 'Regalo robado',
-      icono: Icons.card_giftcard_rounded,
+      icono: Symbols.card_giftcard_rounded,
       estado: estado.asiste ? (estado.participaRobado ? 'Participas' : 'No participas') : null,
       estadoActivo: estado.participaRobado,
       accion: repo != null && estado.puedeArea('amigo')
@@ -2320,8 +2322,8 @@ class ACargoTarjeta extends StatelessWidget {
     final p = context.pivot;
     return TarjetaSocial(
       titulo: 'Organizan',
-      icono: Icons.support_agent_rounded,
-      accion: alEditar == null ? null : IconButton(tooltip: 'Cambiar responsables', icon: const Icon(Icons.edit_outlined), onPressed: alEditar),
+      icono: Symbols.support_agent_rounded,
+      accion: alEditar == null ? null : IconButton(tooltip: 'Cambiar responsables', icon: const Icon(Symbols.edit_rounded), onPressed: alEditar),
       children: [
         for (final x in personas)
           Builder(
@@ -2350,11 +2352,11 @@ class ACargoTarjeta extends StatelessWidget {
                               onPressed: () => launchUrl(uri, mode: LaunchMode.externalApplication),
                             ),
                           if (completo.isNotEmpty)
-                            IconButton(tooltip: 'Llamar', icon: const Icon(Icons.call_rounded), onPressed: () => launchUrl(Uri.parse('tel:+$completo'))),
+                            IconButton(tooltip: 'Llamar', icon: const Icon(Symbols.call_rounded), onPressed: () => launchUrl(Uri.parse('tel:+$completo'))),
                           if (completo.isEmpty && email.contains('@'))
                             IconButton(
                               tooltip: 'Correo',
-                              icon: const Icon(Icons.mail_outline_rounded),
+                              icon: const Icon(Symbols.mail_outline_rounded),
                               onPressed: () => launchUrl(Uri(scheme: 'mailto', path: email)),
                             ),
                         ],
@@ -2366,7 +2368,7 @@ class ACargoTarjeta extends StatelessWidget {
         if (grupos.isNotEmpty) ...[
           const SizedBox(height: 8),
           OutlinedButton.icon(
-            icon: const Icon(Icons.forum_outlined),
+            icon: const Icon(Symbols.forum_rounded),
             label: Text(grupos.length == 1 ? grupos.first.$1 : 'Grupos de WhatsApp'),
             onPressed: () async {
               if (grupos.length == 1) {
@@ -2378,7 +2380,7 @@ class ACargoTarjeta extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       for (final (nombre, url) in grupos)
-                        ListTile(leading: const Icon(Icons.forum_outlined), title: Text(nombre), onTap: () => Navigator.pop(h, url)),
+                        ListTile(leading: const Icon(Symbols.forum_rounded), title: Text(nombre), onTap: () => Navigator.pop(h, url)),
                     ],
                   ),
                 ),
@@ -2410,7 +2412,7 @@ class _Contador extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      IconButton.outlined(tooltip: 'Menos', icon: const Icon(Icons.remove_rounded), onPressed: () => _mover(-1)),
+      IconButton.outlined(tooltip: 'Menos', icon: const Icon(Symbols.remove_rounded), onPressed: () => _mover(-1)),
       const SizedBox(width: 8),
       Expanded(
         child: TextField(
@@ -2422,7 +2424,7 @@ class _Contador extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 8),
-      IconButton.outlined(tooltip: 'Más', icon: const Icon(Icons.add_rounded), onPressed: () => _mover(1)),
+      IconButton.outlined(tooltip: 'Más', icon: const Icon(Symbols.add_rounded), onPressed: () => _mover(1)),
     ],
   );
 }
@@ -2472,7 +2474,7 @@ class _TuParte extends StatelessWidget {
                     ),
                   ),
                   if (lista)
-                    Icon(Icons.check_circle_rounded, size: 20, color: p.marcaTexto)
+                    Icon(Symbols.check_circle_rounded, size: 20, color: p.marcaTexto)
                   else if (v != null)
                     Text(
                       '${(v * 100).round()} %',
@@ -2482,7 +2484,7 @@ class _TuParte extends StatelessWidget {
                   AnimatedRotation(
                     turns: abierta ? 0.5 : 0,
                     duration: Movimiento.corto,
-                    child: Icon(Icons.expand_more_rounded, color: p.sobreSuave),
+                    child: Icon(Symbols.expand_more_rounded, color: p.sobreSuave),
                   ),
                 ],
               ),
@@ -2571,7 +2573,7 @@ class OjoAmigo extends StatelessWidget {
       icon: AnimatedSwitcher(
         duration: Movimiento.medio,
         transitionBuilder: Movimiento.fundido,
-        child: Icon(v ? Icons.visibility_outlined : Icons.visibility_off_outlined, key: ValueKey(v), color: color),
+        child: Icon(v ? Symbols.visibility_rounded : Symbols.visibility_off_rounded, key: ValueKey(v), color: color),
       ),
     ),
   );
@@ -2596,7 +2598,7 @@ Future<void> abrirAmigoDetalle(
       transitionDuration: Movimiento.largo,
       reverseTransitionDuration: Movimiento.medio,
       pageBuilder: (_, _, _) =>
-          _AmigoDetalleScreen(ficha: ficha, visible: visible, tope: tope, simbolo: simbolo, idEvento: idEvento, repo: repo, alCambiar: alCambiar),
+          FondoPivot(child: _AmigoDetalleScreen(ficha: ficha, visible: visible, tope: tope, simbolo: simbolo, idEvento: idEvento, repo: repo, alCambiar: alCambiar)),
       transitionsBuilder: (_, a, _, h) => FadeTransition(
         opacity: a,
         child: SlideTransition(
@@ -2686,7 +2688,7 @@ class AmigoSecretoUnaTarjeta extends StatelessWidget {
                         key: const ValueKey('no'),
                         radius: 22,
                         backgroundColor: t.withValues(alpha: 0.18),
-                        child: const Icon(Icons.redeem_rounded, color: t),
+                        child: const Icon(Symbols.redeem_rounded, color: t),
                       ),
               ),
               const SizedBox(width: 12),
@@ -2720,7 +2722,7 @@ class AmigoSecretoUnaTarjeta extends StatelessWidget {
         return Row(
           key: const ValueKey('girar'),
           children: [
-            const Icon(Icons.casino_outlined, color: t, size: 30),
+            const Icon(Symbols.casino_rounded, color: t, size: 30),
             const SizedBox(width: 12),
             const Expanded(
               child: Text('Tu ruleta está lista. Gírala para descubrir a quién le regalas.', style: TextStyle(height: 1.35, color: t)),
@@ -2752,7 +2754,7 @@ class AmigoSecretoUnaTarjeta extends StatelessWidget {
             onTap: tocar,
             child: Stack(
               children: [
-                Positioned(right: -10, top: -16, child: Icon(Icons.redeem_rounded, size: 110, color: t.withValues(alpha: 0.12))),
+                Positioned(right: -10, top: -16, child: Icon(Symbols.redeem_rounded, size: 110, color: t.withValues(alpha: 0.12))),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
                   child: Column(
@@ -2760,7 +2762,7 @@ class AmigoSecretoUnaTarjeta extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.redeem_rounded, color: t),
+                          const Icon(Symbols.redeem_rounded, color: t),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -2780,13 +2782,13 @@ class AmigoSecretoUnaTarjeta extends StatelessWidget {
                           if (alGestionar != null)
                             IconButton(
                               tooltip: 'Organizar el amigo secreto',
-                              icon: const Icon(Icons.tune_rounded, color: t),
+                              icon: const Icon(Symbols.tune_rounded, color: t),
                               onPressed: alGestionar,
                             )
                           else
                             const Padding(
                               padding: EdgeInsets.all(8),
-                              child: Icon(Icons.chevron_right_rounded, color: t),
+                              child: Icon(Symbols.chevron_right_rounded, color: t),
                             ),
                         ],
                       ),
@@ -2865,7 +2867,7 @@ class AmigoAsignadoTarjeta extends StatelessWidget {
                             key: const ValueKey('no'),
                             radius: 22,
                             backgroundColor: p.suave,
-                            child: Icon(Icons.redeem_rounded, color: p.sobreSuave),
+                            child: Icon(Symbols.redeem_rounded, color: p.sobreSuave),
                           ),
                   ),
                   const SizedBox(width: 12),
@@ -2952,7 +2954,7 @@ class _AmigoDetalleScreen extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.visibility_off_outlined, size: 44, color: p.textoSecundario),
+                        Icon(Symbols.visibility_off_rounded, size: 44, color: p.textoSecundario),
                         const SizedBox(height: 12),
                         Text(
                           'El nombre y las pistas están ocultos. Toca el ojo para verlos.',
@@ -2981,9 +2983,9 @@ Future<void> girarRuletaAmigo(
     PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 350),
       reverseTransitionDuration: Movimiento.medio,
-      pageBuilder: (_, _, _) => EspacioBarraAbajo(
+      pageBuilder: (_, _, _) => FondoPivot(child: EspacioBarraAbajo(
         child: RuletaScreen(repo: repo, tope: estado.topeAmigo, simbolo: simbolo),
-      ),
+      )),
       transitionsBuilder: (_, a, _, child) => FadeTransition(
         opacity: a,
         child: SlideTransition(
@@ -3030,7 +3032,7 @@ class GirarRuletaTarjeta extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 child: Row(
                   children: [
-                    const Icon(Icons.casino_outlined, color: t, size: 32),
+                    const Icon(Symbols.casino_rounded, color: t, size: 32),
                     const SizedBox(width: 12),
                     const Expanded(
                       child: Column(
@@ -3169,7 +3171,7 @@ class _PreguntasAmigoTarjetaState extends State<PreguntasAmigoTarjeta> {
               alignment: Alignment.centerLeft,
               child: FilledButton.icon(
                 onPressed: _ocupado ? null : _preguntar,
-                icon: const Icon(Icons.help_outline_rounded),
+                icon: const Icon(Symbols.help_outline_rounded),
                 label: const Text('Hacer una pregunta'),
               ),
             ),
@@ -3260,7 +3262,7 @@ class PreguntaAmigoTarjeta extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.redeem_rounded, color: p.marcaTexto),
+              Icon(Symbols.redeem_rounded, color: p.marcaTexto),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(

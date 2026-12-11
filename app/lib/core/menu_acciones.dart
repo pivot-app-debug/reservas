@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'tema.dart';
 import 'movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Una opción del menú del "+".
 class AccionMenu {
@@ -113,7 +114,7 @@ class _MenuAccionesState extends State<MenuAcciones> {
                 onPressed: () => Navigator.of(context).pop(),
                 child: RotationTransition(
                   turns: Tween(begin: 0.0, end: 0.125).animate(CurvedAnimation(parent: ruta, curve: Movimiento.curva)),
-                  child: const Icon(Icons.add_rounded),
+                  child: const Icon(Symbols.add_rounded),
                 ),
               ),
             ],

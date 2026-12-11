@@ -12,6 +12,7 @@ import 'estadisticas_coach.dart';
 import 'mi_estimado.dart';
 import '../core/movimiento.dart';
 import '../core/vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Equipo técnico en Entreno (Victor, 2026-11-27): antes era un botón de la
 /// barra. Un carrusel con cada persona del equipo técnico y los equipos que
@@ -172,7 +173,7 @@ class _EquipoTecnicoSeccionState extends State<EquipoTecnicoSeccion> {
                                   width: 52,
                                   height: 52,
                                   decoration: BoxDecoration(gradient: degradado, shape: BoxShape.circle),
-                                  child: Icon(Icons.add_rounded, color: sobre, size: 28),
+                                  child: Icon(Symbols.add_rounded, color: sobre, size: 28),
                                 ),
                                 const SizedBox(height: 10),
                                 Text(
@@ -308,30 +309,30 @@ class _PersonaTecnicaScreenState extends State<_PersonaTecnicaScreen> {
           const SizedBox(height: 16),
           // Lo que lleva este mes, solo si eres tú (antes en Mi perfil).
           if (propio && s.esCoach) ...[MiEstimado(sesion: s), const SizedBox(height: 12)],
-          if (!pendiente) fila(Icons.groups_outlined, 'Equipos', equipos.isEmpty ? 'Todos los equipos' : equipos.join(', ')),
+          if (!pendiente) fila(Symbols.groups_rounded, 'Equipos', equipos.isEmpty ? 'Todos los equipos' : equipos.join(', ')),
           // Rendimiento como coach (Victor, 2026-12-06).
           if (!pendiente) EstadisticasCoach(sesion: s, username: '${c['username']}'),
           // Sin «Funciones» (Victor, 2026-11-28): los roles ya se ven en Liga.
           const SizedBox(height: 16),
           if (pendiente && widget.pivot)
-            FilledButton.icon(onPressed: _ocupado ? null : () => _hacer('aprobar'), icon: const Icon(Icons.check_rounded), label: const Text('Aprobar')),
+            FilledButton.icon(onPressed: _ocupado ? null : () => _hacer('aprobar'), icon: const Icon(Symbols.check_rounded), label: const Text('Aprobar')),
           if (!pendiente)
             OutlinedButton.icon(
               onPressed: _ocupado ? null : () => _hacer('equipos'),
-              icon: const Icon(Icons.groups_outlined),
+              icon: const Icon(Symbols.groups_rounded),
               label: const Text('Cambiar equipos'),
             ),
           const SizedBox(height: 8),
           if (propio && !pendiente)
             TextButton.icon(
               onPressed: _ocupado ? null : () => _hacer('dejar', salir: true),
-              icon: Icon(Icons.logout_rounded, color: p.marcaTexto),
+              icon: Icon(Symbols.logout_rounded, color: p.marcaTexto),
               label: Text('Dejar el equipo técnico', style: TextStyle(color: p.marcaTexto)),
             )
           else if (widget.pivot)
             TextButton.icon(
               onPressed: _ocupado ? null : () => _hacer(pendiente ? 'rechazar' : 'quitar', salir: true),
-              icon: Icon(Icons.person_remove_outlined, color: p.marcaTexto),
+              icon: Icon(Symbols.person_remove_rounded, color: p.marcaTexto),
               label: Text(pendiente ? 'Rechazar el pedido' : 'Quitar del equipo técnico', style: TextStyle(color: p.marcaTexto)),
             ),
         ],

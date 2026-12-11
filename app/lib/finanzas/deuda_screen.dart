@@ -8,6 +8,7 @@ import '../eventos/eventos_repo.dart';
 import '../reservas/reserva_screen.dart';
 import '../reservas/reservas_repo.dart';
 import '../core/movimiento.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Pantalla de pago cuando alguien le debe al equipo (Victor, 2026-11-26).
 /// Solo si la liga eligió "Pantalla de pago al abrir la app" (reglas →
@@ -88,7 +89,7 @@ class _PantallaDeudaState extends State<PantallaDeuda> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 32, 20, 24),
             children: [
-              Icon(Icons.account_balance_wallet_outlined, size: 56, color: p.marcaTexto),
+              Icon(Symbols.account_balance_wallet_rounded, size: 56, color: p.marcaTexto),
               const SizedBox(height: 16),
               Text(
                 'Tienes un pago pendiente',
@@ -125,7 +126,7 @@ class _PantallaDeudaState extends State<PantallaDeuda> {
               FilledButton.icon(
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                 onPressed: _cargando ? null : () => _pagar(items.firstWhere((x) => x['tipo'] == 'cuota', orElse: () => items.first)),
-                icon: const Icon(Icons.payments_outlined),
+                icon: const Icon(Symbols.payments_rounded),
                 label: Text(soloSaldo ? 'Pagar junto con mi próxima cuota' : 'Pagar ahora'),
               ),
               if (soloSaldo)
@@ -141,7 +142,7 @@ class _PantallaDeudaState extends State<PantallaDeuda> {
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                 onPressed: _cargando ? null : _revisar,
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const Icon(Symbols.refresh_rounded),
                 label: const Text('Ya pagué: revisar de nuevo'),
               ),
               const SizedBox(height: 8),
@@ -149,7 +150,7 @@ class _PantallaDeudaState extends State<PantallaDeuda> {
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ExcepcionScreen(sesion: widget.repo.sesion))),
-                icon: const Icon(Icons.volunteer_activism_outlined),
+                icon: const Icon(Symbols.volunteer_activism_rounded),
                 label: const Text('No puedo pagar: pedir una excepción'),
               ),
               const SizedBox(height: 8),

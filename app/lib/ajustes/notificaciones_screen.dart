@@ -9,6 +9,7 @@ import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Ajustes → Notificaciones: interruptor general y uno por tipo, generados
 /// desde el catálogo del servidor (`getCatalogoNotificaciones`). Guardado
@@ -144,10 +145,10 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
         clipBehavior: Clip.antiAlias,
         child: ListTile(
-          leading: Icon(Icons.schedule_rounded, color: p.marcaTexto),
+          leading: Icon(Symbols.schedule_rounded, color: p.marcaTexto),
           title: const Text('Resumen antes de cada evento', style: TextStyle(fontWeight: FontWeight.w700)),
           subtitle: Text('Quiénes vienen y qué equipamiento llevar · ${_horasTexto[_horas] ?? '1 hora antes'}'),
-          trailing: const Icon(Icons.unfold_more_rounded),
+          trailing: const Icon(Symbols.unfold_more_rounded),
           onTap: () async {
             final v = await abrirHoja<int>(context, builder: (h) => SafeArea(
                 child: Column(
@@ -159,7 +160,7 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
                     ),
                     for (final e in _horasTexto.entries)
                       ListTile(
-                        leading: Icon(e.key == _horas ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: p.marcaTexto),
+                        leading: Icon(e.key == _horas ? Symbols.radio_button_checked_rounded : Symbols.radio_button_unchecked_rounded, color: p.marcaTexto),
                         title: Text(e.value),
                         onTap: () => Navigator.of(h).pop(e.key),
                       ),
@@ -180,12 +181,12 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
 
   static IconData _iconoCategoria(String c) {
     final x = c.toLowerCase();
-    if (x.contains('evento') || x.contains('entren')) return Icons.event_rounded;
-    if (x.contains('tarea')) return Icons.task_alt_rounded;
-    if (x.contains('finanz') || x.contains('pago') || x.contains('cuota') || x.contains('reserva')) return Icons.payments_outlined;
-    if (x.contains('equipo') || x.contains('cumple')) return Icons.groups_rounded;
-    if (x.contains('admin')) return Icons.admin_panel_settings_outlined;
-    return Icons.notifications_none_rounded;
+    if (x.contains('evento') || x.contains('entren')) return Symbols.event_rounded;
+    if (x.contains('tarea')) return Symbols.task_alt_rounded;
+    if (x.contains('finanz') || x.contains('pago') || x.contains('cuota') || x.contains('reserva')) return Symbols.payments_rounded;
+    if (x.contains('equipo') || x.contains('cumple')) return Symbols.groups_rounded;
+    if (x.contains('admin')) return Symbols.admin_panel_settings_rounded;
+    return Symbols.notifications_none_rounded;
   }
 
   @override
@@ -263,7 +264,7 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
                         contentPadding: const EdgeInsets.fromLTRB(18, 10, 12, 10),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.grande)),
                         secondary: Icon(
-                          _activas ? Icons.notifications_active_rounded : Icons.notifications_off_outlined,
+                          _activas ? Symbols.notifications_active_rounded : Symbols.notifications_off_rounded,
                           color: _activas ? PivotPaleta.sobreSeccion : p.textoSecundario,
                         ),
                         title: Text(
@@ -377,7 +378,7 @@ class _CategoriaState extends State<_Categoria> {
                       AnimatedRotation(
                         turns: _abierta ? 0.5 : 0,
                         duration: Movimiento.medio,
-                        child: Icon(Icons.expand_more_rounded, size: 20, color: p.marcaTexto),
+                        child: Icon(Symbols.expand_more_rounded, size: 20, color: p.marcaTexto),
                       ),
                     ],
                   ),

@@ -7,6 +7,7 @@ import '../sesion/sesion.dart';
 import 'tesoreria_repo.dart' show categoriasTesoreria, plata;
 import '../core/movimiento.dart';
 import '../core/vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 const _meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
@@ -154,7 +155,7 @@ class _TransparenciaScreenState extends State<TransparenciaScreen> {
           _tarjeta([
             Row(
               children: [
-                Icon(Icons.lock_outline_rounded, size: 18, color: p.marcaTexto),
+                Icon(Symbols.lock_outline_rounded, size: 18, color: p.marcaTexto),
                 const SizedBox(width: 6),
                 Text(
                   '${c['anio']}',

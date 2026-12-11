@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'tema.dart';
 import 'movimiento.dart';
 import 'vidrio.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Marco único para todos los asistentes por pasos de la app (crear evento,
 /// temporada de descanso, nuevo lugar, asistencia anticipada…), pedido
@@ -69,7 +70,7 @@ class Asistente extends StatelessWidget {
             tooltip: indice == 0 ? 'Cerrar' : 'Atrás',
             icon: AnimatedSwitcher(
               duration: Movimiento.corto,
-              child: Icon(indice == 0 ? Icons.close_rounded : Icons.arrow_back_rounded, key: ValueKey(indice == 0)),
+              child: Icon(indice == 0 ? Symbols.close_rounded : Symbols.arrow_back_rounded, key: ValueKey(indice == 0)),
             ),
             onPressed: indice == 0 ? () => Navigator.of(context).maybePop() : alAtras,
           ),
@@ -201,7 +202,7 @@ class OpcionAsistente extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Icon(Icons.chevron_right_rounded, color: p.textoSecundario),
+                    Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
                   ],
                 ),
               ),
