@@ -1,3 +1,5 @@
+> **Primero lee `AGENTS.md` en la raíz del repo**: tiene las reglas al día (11/12/2026), el glosario de cómo escribe Victor y los errores que no hay que repetir. Si algo de este archivo lo contradice, vale AGENTS.md.
+
 # Reglas del proyecto Pivot — Antigravity
 
 ## Quién es Victor

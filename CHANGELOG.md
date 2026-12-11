@@ -2,6 +2,9 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-11
+- AGENTS.md: guía para los agentes de código (DeepSeek, Kilo, Antigravity, Claude Code) con el glosario de cómo escribe Victor, cómo trabajar cada nota, qué revisar antes de decir que algo está hecho y los errores que ya pasaron. Las reglas de Kilo y Antigravity apuntan a ella.
+
 ## 2026-12-10 noche
 - Personal de liga: en Reglas de la liga se elige si suma puntos y si recibe fondos de viaje; en la ficha de cada persona, Recibe fondos de viaje. Todo rige desde el día en que se cambia.
 - Estadísticas: cada cambio de equipo dice por qué (para los cambios desde ahora).

@@ -8,6 +8,9 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 App de gestión de un equipo de patinaje/derby (Mirlxs): reservas de clases/mensualidades, calendario de eventos con asistencia (RSVP + rollcall real), sección Equipo (roster con favoritos/grupos por rol, perfil de detalle con stats y termómetro Quindes/Mirlxs), perfil/equipamiento de cada miembro, tareas del club y panel admin ("Mi Liga"). SPA en `index.html` sobre Supabase (Postgres + Edge Function), con 2 mini-SPA hermanas standalone (`inscripcion/`, `registro-express/`) para altas nuevas. Backend único: la Edge Function `api` de Supabase. Apps Script (GAS), Google Sheets y Railway son sistemas obsoletos y ya no queda ninguna conexión con ellos (2026-11-07): una acción que el servidor no conoce responde "Acción desconocida" (400).
 
+## Agentes de código
+- `AGENTS.md` (2026-12-11) es la guía para cualquier agente: reglas, glosario de las notas de Victor, checklist de terminado y errores conocidos. `.kilocode/rules/` y `.gemini/rules/` apuntan a ella.
+
 ## Reglas del proyecto (Victor, 2026-11-07)
 - Railway, Google Sheets y Apps Script (GAS) son sistemas viejos y obsoletos: si aparecen restos en el código, se borran o se descartan. **Hecho el 2026-11-07:** se quitó `forwardToGAS`/`GAS_URL`; `adminCancelarEvento` (marca `Evento Cancelado` + `es_excepcion`) y `actualizarProtecReserva` pasaron a la Edge Function; se eliminaron `guardarNotaPago`, `enviarResumenReservas` (web y app) y "cambiar nombre de usuario" (`cambiarNombreUsuario`, nunca funcionó; la fila de Equipo ya no es editable). Las menciones a GAS que quedan en comentarios o en el CHANGELOG son historia.
 - Sin pronombres femeninos ni en la app ni en los chats: todo neutro, de preferencia sin pronombres (por ejemplo "admins", no "las admins").
