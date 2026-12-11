@@ -7,6 +7,20 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Cobros: arreglos a–j aprobados por Victor (2026-12-11)
+
+Todo rige desde el 11/12 y no cambia cobros, reservas ni exenciones ya hechos.
+- a) Columna `equipo.exenta_cuota_pivot` (migración `20261211120000_exencion_cuota_pivot.sql`, aplicada): la exención que pone un Pivot se guarda aparte. `_exentaSinEstado(fila)` la conserva (y la de Personal de liga) al volver a Activx o cambiar de estado (`_camposSalidaEstado`, `_camposEntradaEstado`, `adminSetEstadoMiembro`, `autodeclararEstado`, `adminActualizarEstadoViaje`, reactivación por Asistiré, `adminPersonalLiga`). `adminSetExentaCuota` la guarda.
+- b) Acción `getMiCuotaMeses` (estado de cada mes del mes pasado a 5 adelante según `_estadosCuotaMes`, más pagos a mano en `pagos`). `Cuota` (`eventos/anticipada.dart`) recibe `mesesServidor` y `pagosManuales`: `cubreMes`, `mesPagado`, `alDia`, `asistireHabilitado` ven el pago en efectivo que registró un Pivot.
+- c) `_recordatoriosCuota` y Cuotas del mes (`adminTesoreria`, `cuotasMes`) deciden por el modo del equipo (`_usaEquipoLiga`, `_puedePagarMes`, `_CAMPOS_COBRO_PERSONA`), ya no por `paga_cuota`.
+- d) Tu caso de Cuota, Clases y Premios (`reglasLiga`) con el modo, fecha límite, recargo y recompensa del equipo (`_reglasDeEquipo`).
+- e) `getPreciosClases` manda la fecha límite, gracia y recargo del equipo.
+- f) `guardarReserva` valida cómo cobra el equipo (sin cobro, mensualidad en equipo por clase o según equipamiento con el de la liga, clase suelta en equipo por mes); una mensualidad nunca gasta la clase gratis, la clase a favor ni el crédito de un plan.
+- g) `getCuponDisponible` ya no anula clases gratis ya dadas al apagar la de bienvenida.
+- h) `_recompensaPago(equipo)`: sin clase gratis por pagar a tiempo si el equipo no cobra por clase (también `_sinClaseGratis` en `categorias_screen.dart`).
+- i) `_deudaVinoSinReserva` no cobra a coaches aprobados (`coaches.estado = 'aprobado'`).
+- j) `reglas_liga.personalPremios` (periodos; por defecto hasta el 11/12): `_recompensasRacha` y `_recompensasMes` la respetan; interruptor «Recibe premios de racha y del mes» en la tarjeta Personal de liga de Reglas de la liga (`personalPremiosActivo`).
+
 ## Estilo expresivo, tanda 2c: grupos conectados (2026-12-11)
 
 - `GrupoAjustes` (`ajustes/componentes.dart`): cada fila (y la `cabecera`) es su propia pieza `Material` con `p.tarjeta`, separadas 3 px, esquinas de afuera `PivotRadios.tarjeta` y de adentro `PivotRadios.interior` (8). Ya no hay `Divider` entre filas. Cambia Mi perfil, Ajustes de la liga y todo lo que usa `GrupoAjustes`.
