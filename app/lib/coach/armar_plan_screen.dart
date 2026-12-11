@@ -6,7 +6,7 @@ import '../core/fechas.dart';
 import '../core/banner_ayuda.dart';
 import '../core/asistente.dart';
 import '../core/tema.dart';
-import '../core/vidrio.dart' show altoBarra;
+import '../core/vidrio.dart' show aireArriba;
 import '../equipo/equipo_repo.dart';
 import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import 'niveles_coach.dart';
@@ -16,6 +16,8 @@ import 'coach_screen.dart';
 import '../core/movimiento.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/espacio_barra.dart';
 
 /// Armar el plan de un entrenamiento en pasos (Victor, 2026-11-26: antes era
 /// un bottom sheet enorme). 1) qué entrenamiento, 2) para quién (toda la
@@ -255,7 +257,7 @@ class _ElegirPersonasPlanState extends State<_ElegirPersonasPlan> {
       body: _repo.personas == null
           ? const Esqueleto(forma: FormaEsqueleto.lista)
           : ListView(
-              padding: EdgeInsets.fromLTRB(16, 12 + altoBarra(context), 16, 120 + MediaQuery.paddingOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
               children: [
                 CampoBusqueda(controller: _busca, hint: 'Buscar persona', onChanged: (_) => setState(() {})),
                 const SizedBox(height: 8),
@@ -278,15 +280,12 @@ class _ElegirPersonasPlanState extends State<_ElegirPersonasPlan> {
                   ),
               ],
             ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
-            onPressed: _elegidas.isEmpty ? null : () => Navigator.of(context).pop(_elegidas.toList()),
-            child: Text(
-              _elegidas.isEmpty ? 'Elige al menos una persona' : (_elegidas.length == 1 ? 'Seguir con 1 persona' : 'Seguir con ${_elegidas.length} personas'),
-            ),
+      bottomNavigationBar: BarraAbajo(
+        child: FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
+          onPressed: _elegidas.isEmpty ? null : () => Navigator.of(context).pop(_elegidas.toList()),
+          child: Text(
+            _elegidas.isEmpty ? 'Elige al menos una persona' : (_elegidas.length == 1 ? 'Seguir con 1 persona' : 'Seguir con ${_elegidas.length} personas'),
           ),
         ),
       ),

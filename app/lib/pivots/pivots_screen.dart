@@ -25,6 +25,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/espacio_barra.dart';
 
 /// Áreas que puede tener un Pivot (Victor, 2026-11-13). El servidor bloquea
 /// cada acción según su área (`AREA_DE_ACCION`) y filtra la Bandeja y los avisos.
@@ -247,7 +248,7 @@ class _PivotsScreenState extends State<PivotsScreen> {
                       key: const ValueKey('l'),
                       onRefresh: _cargar,
                       child: ListView(
-                        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+                        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                         children: [
                           // El desplegable de Pivots vive aquí (Victor, 2026-11-26).
                           const Padding(
@@ -547,7 +548,7 @@ class _PivotDetalleScreenState extends State<_PivotDetalleScreen> {
         title: Text(x.nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           Center(
             child: AvatarPersona(nombre: x.nombre, foto: x.foto, tamano: 72),

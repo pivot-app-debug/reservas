@@ -26,7 +26,7 @@ import '../liga/perfil_liga.dart' show PerfilLigaScreen;
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
-import '../core/vidrio.dart' show altoBarra;
+import '../core/vidrio.dart' show aireArriba;
 import '../core/dialogo.dart';
 
 /// Reglas de la liga en tarjetas (Victor, 2026-12-04; claude/reglas-en-tarjetas.md):
@@ -992,7 +992,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     }
     return ListView(
       key: const ValueKey('resultados'),
-      padding: EdgeInsets.fromLTRB(16, 12 + altoBarra(context), 16, 80),
+      padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 80),
       children: [
         if (_viendoGuardado) ...[const AvisoGuardado(), const SizedBox(height: 10)],
         if (todasLiga.isNotEmpty) ...[
@@ -1141,7 +1141,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                     // Skeleton en vez de la rueda de carga (Victor, 2026-12-05);
                     // también mientras no se sabe de qué equipo son las reglas
                     // al entrar desde la ficha de un equipo (Victor, 2026-12-10).
-                    ? Esqueleto(forma: FormaEsqueleto.tarjetas, key: const ValueKey('c'), arriba: 8 + altoBarra(context))
+                    ? Esqueleto(forma: FormaEsqueleto.tarjetas, key: const ValueKey('c'), arriba: aireArriba(context))
                     : Center(
                         key: const ValueKey('e'),
                         child: Padding(
@@ -1164,7 +1164,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
 
   Widget _listaLigaCuerpo(BuildContext context, List<Map<String, dynamic>> l) => RefreshIndicator(
     onRefresh: _cargar,
-    child: ListView(padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32), children: [_filtrosDebajo(context), ..._contenidoLiga(context, l)]),
+    child: ListView(padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32), children: [_filtrosDebajo(context), ..._contenidoLiga(context, l)]),
   );
 
   /// Tarjetas de las reglas de la liga y sus accesos, sin el ListView propio:
@@ -1290,7 +1290,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
 
     return ListView(
       controller: _scrollEquipos,
-      padding: EdgeInsets.fromLTRB(16, 12 + altoBarra(context), 16, 96),
+      padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 96),
       children: [
         _filtrosDebajo(context),
         if (elegido == '__liga__')

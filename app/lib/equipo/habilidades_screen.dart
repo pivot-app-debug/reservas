@@ -22,6 +22,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/espacio_barra.dart';
 
 /// Habilidades en Equipo (Victor, 2026-11-19): salieron de Coach. Una sola
 /// sección con dos vistas: "Personas" (buscador con filtros por nivel, equipo
@@ -226,8 +227,15 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     if (!pasado) {
       final ro = _kFinGrupo.currentContext?.findRenderObject();
       if (ro is RenderBox && ro.attached) {
-        // El final del grupo ya subió hasta los encabezados fijos.
-        pasado = ro.localToGlobal(Offset.zero).dy < (widget.arribaVisible ?? 0) + 70;
+        // El final del grupo ya subió hasta los encabezados fijos, o se llegó
+        // al final de la lista con el final del grupo a la vista (el último
+        // grupo nunca sube tanto: por eso nunca decía «Añadir grupo», Victor
+        // 2026-12-11 noche).
+        final y = ro.localToGlobal(Offset.zero).dy;
+        final pos = _posicion;
+        final alFinal = pos != null && pos.hasContentDimensions && pos.pixels > 0 && pos.pixels >= pos.maxScrollExtent - 4;
+        final alto = MediaQuery.sizeOf(context).height;
+        pasado = y < (widget.arribaVisible ?? 0) + 70 || (alFinal && y < alto);
       }
     }
     final escribiendo = _escribiendo == 'nivel' || (nivel != null && _escribiendo == 'sub:$nivel');
@@ -538,7 +546,15 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
       textInputAction: TextInputAction.done,
       onEditingComplete: () {}, // no suelta el teclado al guardar
       onSubmitted: (_) => _enviar(),
-      decoration: InputDecoration(hintText: pista, isDense: true),
+      // Tocar fuera con el campo vacío lo cierra; con texto, lo guarda (al
+      // salir del campo). La × cancela sin guardar (Victor, 2026-12-11 noche:
+      // si tocabas Añadir por error no había forma de cancelar).
+      onTapOutside: (_) => _foco.unfocus(),
+      decoration: InputDecoration(
+        hintText: pista,
+        isDense: true,
+        suffixIcon: IconButton(tooltip: 'Cancelar', icon: const Icon(Symbols.close_rounded), onPressed: () => _escribir(null)),
+      ),
     ),
   );
 
@@ -889,7 +905,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
       }
 
       final encabezado = Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 4, 10),
+        padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
         child: Row(
           children: [
             Expanded(
@@ -1145,7 +1161,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     // Sin texto de introducción ni botones de guardar: se escribe y listo (Victor, 2026-12-05).
     Widget lista(List<Widget> hijos) => widget.embebida
         ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: hijos)
-        : ListView(padding: EdgeInsets.fromLTRB(16, altoBarra(context) + 8, 16, 96 + MediaQuery.paddingOf(context).bottom), children: hijos);
+        : ListView(padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)), children: hijos);
     return lista([
       for (final (i, nv) in niveles.indexed) nivelCard(i, nv),
       AnimatedSize(
@@ -1405,7 +1421,7 @@ class _RolesHabilidadScreenState extends State<RolesHabilidadScreen> {
       extendBodyBehindAppBar: true,
       appBar: barraCoach('Roles de la habilidad'),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 12 + altoBarra(context), 16, 120 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           Text(
             widget.nombre,
@@ -1423,13 +1439,10 @@ class _RolesHabilidadScreenState extends State<RolesHabilidadScreen> {
             SelectorRolesHabilidad(catalogo: widget.catalogo, elegidos: _roles, alCambiar: (r, si) => setState(() => si ? _roles.add(r) : _roles.remove(r))),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton(onPressed: () => Navigator.of(context).pop(_roles.toList()), child: const Text('Guardar')),
-          ),
+      bottomNavigationBar: BarraAbajo(
+        child: SizedBox(
+          width: double.infinity,
+          child: FilledButton(onPressed: () => Navigator.of(context).pop(_roles.toList()), child: const Text('Guardar')),
         ),
       ),
     );
@@ -1503,7 +1516,7 @@ class _NivelesScreenState extends State<NivelesScreen> {
         extendBodyBehindAppBar: true,
         appBar: barraCoach('Niveles'),
         body: ListView(
-          padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
           children: [
             Text(
               'Se completan en orden. Cuando alguien completa un nivel, lo ve como logro en Mi progreso, le llega un aviso y esas habilidades dejan de mostrarse (se pueden abrir). Lo ya evaluado no se borra.',
@@ -1573,7 +1586,7 @@ class _EditarNivelScreenState extends State<_EditarNivelScreen> {
       extendBodyBehindAppBar: true,
       appBar: barraCoach(widget.nivel == null ? 'Nuevo nivel' : 'Editar nivel'),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 12 + altoBarra(context), 16, 120 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           TextField(
             controller: _nombre,
@@ -1595,14 +1608,11 @@ class _EditarNivelScreenState extends State<_EditarNivelScreen> {
           ],
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-            onPressed: _nombre.text.trim().isEmpty ? null : () => Navigator.of(context).pop({'nombre': _nombre.text.trim()}),
-            child: const Text('Guardar'),
-          ),
+      bottomNavigationBar: BarraAbajo(
+        child: FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          onPressed: _nombre.text.trim().isEmpty ? null : () => Navigator.of(context).pop({'nombre': _nombre.text.trim()}),
+          child: const Text('Guardar'),
         ),
       ),
     );
@@ -1627,12 +1637,15 @@ class _EncabezadoGrupo extends SliverPersistentHeaderDelegate {
   double get maxExtent => alto + abajo;
 
   @override
-  // Sin franja de fondo (Victor, 2026-12-11): solo la tarjeta flota; lo que
-  // pasa por detrás se ve desenfocado a través de ella.
+  // Fijo: tapa con la copia del fondo (definición global, `MascaraFija`).
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => MascaraFija(
-    activo: overlapsContent || shrinkOffset > 0,
-    // Va pegado a su grupo: sin fundido que sombree los subgrupos.
-    fundido: 0,
+    // Siempre: la copia del fondo es igual al fondo, así que no se nota
+    // cuando no hay nada detrás (antes no se activaba al quedar fijo debajo
+    // de otro fijo y asomaba el contenido).
+    activo: true,
+    // El desvanecido va en el aire bajo la tarjeta (sin sombrear los
+    // subgrupos): lo de atrás no asoma ni se corta de golpe.
+    fundido: abajo,
     child: Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, abajo),
       child: SizedBox(height: alto, child: hijo),

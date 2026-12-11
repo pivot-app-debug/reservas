@@ -1199,7 +1199,7 @@ class _ReservaExitoScreenState extends State<ReservaExitoScreen> with WidgetsBin
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(automaticallyImplyLeading: false),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(24, 8 + altoBarra(context), 24, 32 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(24, aireArriba(context), 24, 32 + MediaQuery.paddingOf(context).bottom),
         children: [
           TweenAnimationBuilder<double>(
             tween: Tween(begin: 0.6, end: 1),

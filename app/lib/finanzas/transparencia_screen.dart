@@ -11,6 +11,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/vidrio.dart';
+import '../core/espacio_barra.dart';
 
 const _meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
@@ -83,10 +84,7 @@ class _TransparenciaScreenState extends State<TransparenciaScreen> {
             : RefreshIndicator(
                 key: const ValueKey('l'),
                 onRefresh: _cargar,
-                child: ListView(
-                  padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
-                  children: _contenido(p, r),
-                ),
+                child: ListView(padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)), children: _contenido(p, r)),
               ),
       ),
     );

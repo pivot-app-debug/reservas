@@ -599,6 +599,24 @@ ThemeData construirTema(Brightness brillo) {
       showDragHandle: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(PivotRadios.grande))),
     ),
+    // Calendarios de Material (elegir fecha o rango): el inicio y el fin en
+    // rojo Pivot y el rango en rojo sutil (Victor, 2026-12-11 noche). El rango
+    // con forma de pill continuo es `SelectorFechas` (eventos/selector_fechas.dart).
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: PivotExpresivo.hoja(p).colors.first,
+      surfaceTintColor: const Color(0x00000000),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.grande)),
+      dayShape: const WidgetStatePropertyAll(CircleBorder()),
+      rangeSelectionBackgroundColor: PivotExpresivo.activo(p),
+      rangePickerBackgroundColor: p.fondo,
+      rangePickerSurfaceTintColor: const Color(0x00000000),
+      todayBorder: BorderSide.none,
+      todayForegroundColor: WidgetStatePropertyAll(p.marcaTexto),
+      dayBackgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.marca : null),
+      dayForegroundColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? p.sobreMarca : (s.contains(WidgetState.disabled) ? p.apagado : p.texto),
+      ),
+    ),
     // Ventanas como las hojas de abajo (Victor, 2026-12-11): vidrio cálido
     // con desenfoque detrás (`mostrarDialogo` en core/dialogo.dart pone el
     // desenfoque y el reflejo) y radio grande.
@@ -710,6 +728,30 @@ class _BordesDifuminadosState extends State<BordesDifuminados> {
         child: widget.child,
       ),
     ),
+  );
+}
+
+/// Desvanece el borde de arriba de algo que se desliza bajo un título fijo
+/// (pasos de un asistente, la lista de lugares): sin corte duro ni borde
+/// sólido entre el título y la lista (Victor, 2026-12-11 noche).
+class FundidoArriba extends StatelessWidget {
+  const FundidoArriba({super.key, required this.child, this.alto = 16});
+  final Widget child;
+  final double alto;
+
+  @override
+  Widget build(BuildContext context) => ShaderMask(
+    blendMode: BlendMode.dstIn,
+    shaderCallback: (r) {
+      final h = r.height <= 0 ? 0.0 : (alto / r.height).clamp(0.0, 1.0);
+      return LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: const [Color(0x00000000), Color(0xFF000000), Color(0xFF000000)],
+        stops: [0, h, 1],
+      ).createShader(r);
+    },
+    child: child,
   );
 }
 

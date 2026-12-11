@@ -183,7 +183,7 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
     final filtradas = l.where(_pasa).toList();
     return ListView(
       key: const ValueKey('l'),
-      padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
       children: [
         if (l.isEmpty)
           Padding(

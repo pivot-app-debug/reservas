@@ -192,7 +192,7 @@ class SubAjustes extends StatelessWidget {
       ),
       // Aire de abajo para que el contenido pase por detrás de la barra
       // inferior de la app (Victor, 2026-12-11).
-      body: ListView(padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom), children: hijos),
+      body: ListView(padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)), children: hijos),
     );
   }
 }
@@ -456,8 +456,14 @@ class HojaBase extends StatelessWidget {
             children: [
               // Como los asistentes (Victor, 2026-12-11): título grande y
               // botón principal redondo de 56.
-              Text(titulo, style: tituloFormulario(context)),
-              if (ayuda != null) ...[const SizedBox(height: 8), Text(ayuda!, style: TextStyle(fontSize: 14.5, height: 1.4, color: p.textoSecundario))],
+              // En un formulario de pantalla completa el título va en su pill,
+              // al lado de la × (Victor, 2026-12-11 noche: quedaba pegado
+              // debajo de la ×). En una hoja, grande como siempre.
+              if (!_TituloEnBarra.publicar(context, titulo)) Text(titulo, style: tituloFormulario(context)),
+              if (ayuda != null) ...[
+                if (!_TituloEnBarra.hay(context)) const SizedBox(height: 8),
+                Text(ayuda!, style: TextStyle(fontSize: 14.5, height: 1.4, color: p.textoSecundario)),
+              ],
               const SizedBox(height: 18),
               child,
               if (accion != null) ...[
@@ -517,13 +523,57 @@ Future<T?> abrirFormulario<T>(BuildContext context, {required WidgetBuilder buil
   return Navigator.of(context, rootNavigator: true).push<T>(RutaPivot<T>(fullscreenDialog: true, builder: (_) => _Formulario(builder: builder)));
 }
 
-class _Formulario extends StatelessWidget {
+/// El título de un [HojaBase] abierto con [abrirFormulario]: lo muestra la
+/// barra de arriba, en su pill al lado de la × (como `BarraPivot` con
+/// `TituloFlotante`).
+class _TituloEnBarra extends InheritedWidget {
+  const _TituloEnBarra({required this.titulo, required super.child});
+  final ValueNotifier<String?> titulo;
+
+  static bool hay(BuildContext context) => context.getInheritedWidgetOfExactType<_TituloEnBarra>() != null;
+
+  /// Pasa [t] a la barra. Devuelve false si no hay barra que lo muestre.
+  static bool publicar(BuildContext context, String t) {
+    final w = context.getInheritedWidgetOfExactType<_TituloEnBarra>();
+    if (w == null) return false;
+    if (w.titulo.value != t) WidgetsBinding.instance.addPostFrameCallback((_) => w.titulo.value = t);
+    return true;
+  }
+
+  @override
+  bool updateShouldNotify(_TituloEnBarra o) => o.titulo != titulo;
+}
+
+class _Formulario extends StatefulWidget {
   const _Formulario({required this.builder});
   final WidgetBuilder builder;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: const BarraPivot(),
+  State<_Formulario> createState() => _FormularioState();
+}
+
+class _FormularioState extends State<_Formulario> {
+  final _titulo = ValueNotifier<String?>(null);
+
+  @override
+  void dispose() {
+    _titulo.dispose();
+    super.dispose();
+  }
+
+  WidgetBuilder get builder => widget.builder;
+
+  @override
+  Widget build(BuildContext context) => _TituloEnBarra(titulo: _titulo, child: _cuerpo(context));
+
+  Widget _cuerpo(BuildContext context) => Scaffold(
+    appBar: PreferredSize(
+      preferredSize: const Size.fromHeight(BarraPivot.alto),
+      child: ValueListenableBuilder<String?>(
+        valueListenable: _titulo,
+        builder: (context, t, _) => BarraPivot(title: t == null ? null : Text(t)),
+      ),
+    ),
     // El contenido (HojaBase) ya sube con el teclado; si el Scaffold también
     // lo hace, se suma dos veces el espacio.
     resizeToAvoidBottomInset: false,
@@ -531,7 +581,7 @@ class _Formulario extends StatelessWidget {
     body: SafeArea(
       top: false,
       child: SingleChildScrollView(
-        padding: EdgeInsets.only(top: altoBarra(context) + 8),
+        padding: EdgeInsets.only(top: aireArriba(context)),
         child: Builder(builder: builder),
       ),
     ),

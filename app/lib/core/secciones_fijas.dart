@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import 'desplegable.dart';
+import 'espacio_barra.dart';
 import 'fondo_pivot.dart';
 import 'flotante.dart';
 import 'movimiento.dart';
@@ -123,7 +124,7 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             // Espacio fijo de la barra: los encabezados se apilan debajo.
-            SliverPersistentHeader(pinned: true, delegate: _Espacio(widget.margenArriba)),
+            SliverPersistentHeader(pinned: true, delegate: EspacioFijo(widget.margenArriba, conFijos: i >= 0)),
             if (widget.arriba.isNotEmpty)
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
@@ -143,7 +144,7 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                 sliver: SliverToBoxAdapter(child: _Aparecer(child: abiertaSec.hijo)),
               ),
-            SliverToBoxAdapter(child: SizedBox(height: abajo.length * paso + 96 + finPantalla + (widget.flotante == null ? 0 : 64))),
+            SliverToBoxAdapter(child: SizedBox(height: abajo.length * paso + aireAbajo(context) + (widget.flotante == null ? 0 : 64))),
           ],
         );
         return Stack(
@@ -193,22 +194,6 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
   }
 }
 
-class _Espacio extends SliverPersistentHeaderDelegate {
-  _Espacio(this.alto);
-  final double alto;
-
-  @override
-  double get minExtent => alto;
-  @override
-  double get maxExtent => alto;
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => const SizedBox.expand();
-
-  @override
-  bool shouldRebuild(_Espacio old) => old.alto != alto;
-}
-
 class _Encabezado extends SliverPersistentHeaderDelegate {
   _Encabezado({required this.tarjeta, required this.abierta, required this.clave});
   final Widget tarjeta;
@@ -225,8 +210,12 @@ class _Encabezado extends SliverPersistentHeaderDelegate {
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => MascaraFija(
     key: clave,
-    activo: overlapsContent || shrinkOffset > 0,
-    fundido: abierta ? 4 : 10,
+    // Siempre: la copia del fondo es igual al fondo, así que no se nota
+    // cuando no hay nada detrás (antes no se activaba al quedar fijo debajo
+    // de otro fijo y asomaba el contenido).
+    activo: true,
+    // El desvanecido va en el aire bajo la tarjeta.
+    fundido: abierta ? SeccionesFijas.aireAbierta : SeccionesFijas.aireCerrada,
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: SizedBox(

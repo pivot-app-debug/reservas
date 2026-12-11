@@ -22,6 +22,8 @@ import '../liga/perfil_liga.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../core/espacio_barra.dart';
+
 /// Mi perfil → Ajustes de la liga (solo Pivots, Victor 2026-11-13): un solo
 /// lugar para lo que configura la liga. Los roles se editan desde la hoja de
 /// "Roles en el equipo" (botón "Agregar o editar roles").
@@ -95,7 +97,7 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
   Widget build(BuildContext context) {
     final c = ConfigLiga.de(sesion);
     final pestana = widget.pestana;
-    final arriba = widget.embebida ? 8 + altoBarra(context) : MediaQuery.paddingOf(context).top + BarraPivot.alto;
+    final arriba = widget.embebida ? aireArriba(context) : MediaQuery.paddingOf(context).top + BarraPivot.alto;
     return Scaffold(
       // Estilo expresivo (2026-12-11): barra flotante, sin franja.
       extendBodyBehindAppBar: true,
@@ -125,7 +127,7 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
           onRefresh: _cargarInicio,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(16, arriba, 16, 96 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(16, arriba, 16, aireAbajo(context)),
             // Todo construido: el buscador puede llevar a cualquier fila.
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

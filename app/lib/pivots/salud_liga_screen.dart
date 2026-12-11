@@ -10,6 +10,7 @@ import '../core/vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
+import '../core/espacio_barra.dart';
 
 /// Salud y seguros de la liga (Victor, 2026-11-14): pantalla propia en vez
 /// de hoja inferior. Dos listas con nombre y teléfono de emergencias; el
@@ -176,7 +177,7 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
         ocupado: _guardando,
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           _seccion(context, 'SISTEMAS DE ATENCIÓN', 'Salud pública o seguridad social del país.', _atencion, Symbols.local_hospital_rounded),
           _seccion(context, 'SEGUROS PRIVADOS', 'Aparecen cuando alguien elige "Seguro Privado".', _seguros, Symbols.shield_rounded),

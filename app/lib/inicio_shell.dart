@@ -433,10 +433,10 @@ class _IconoHoy extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = IconTheme.of(context);
     final p = context.pivot;
-    // Lleno con el color del ícono (sobre la barra roja: blanco con el
-    // número rojo; en la pill activa: rojo con el número blanco).
-    final trazo = tema.color ?? p.texto;
-    final color = relleno ? (trazo == p.marca ? p.sobreMarca : p.marca) : trazo;
+    // Hoy: siempre rojo Pivot con el número en blanco (Victor, 2026-12-11
+    // noche: con el color del ícono quedaba un rojo oscuro).
+    final trazo = relleno ? p.marca : (tema.color ?? p.texto);
+    final color = relleno ? p.sobreMarca : trazo;
     return SizedBox(
       width: 24,
       height: 24,

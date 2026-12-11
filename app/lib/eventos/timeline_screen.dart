@@ -5,8 +5,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-import 'dart:ui' show ImageFilter;
-
 import 'social/ruletas_pendientes.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
@@ -17,12 +15,14 @@ import 'package:flutter/rendering.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/banner_ayuda.dart';
 import '../core/campo_busqueda.dart';
 import '../core/flotante.dart';
 import '../core/hoja_vidrio.dart';
 import '../core/fechas.dart';
 import '../core/reloj.dart';
 import '../core/navegacion.dart';
+import '../core/fondo_pivot.dart';
 import '../core/tema.dart';
 import '../core/tour.dart';
 import '../reservas/gestionar_reserva.dart';
@@ -58,6 +58,7 @@ import '../core/dialogo.dart';
 import '../core/tabs_flotantes.dart';
 import '../core/tarjeta_viva.dart';
 import '../core/vidrio.dart' show AltoCabecera;
+import '../core/espacio_barra.dart';
 
 /// Timeline de Eventos (maqueta aprobada + pedido 2026-11-06):
 /// - Barra: "Noviembre ⌄" despliega el calendario del mes hacia abajo (como
@@ -123,8 +124,11 @@ enum _Vista { todo, eventos, tareas }
 
 /// Una fila del timeline: fecha (solo en la primera del día), punto y contenido.
 class _Fila {
-  _Fila({required this.dia, this.mostrarFecha = false, this.item, this.ahora = false, this.semana, this.vacioHoy = false});
+  _Fila({required this.dia, this.mostrarFecha = false, this.item, this.ahora = false, this.semana, this.vacioHoy = false, this.fin = false});
   final DateTime dia;
+
+  /// Tarjeta del final: hasta aquí llegan los eventos cargados.
+  final bool fin;
   final bool mostrarFecha;
   final _Item? item;
   final bool ahora;
@@ -565,6 +569,10 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
         filas.add(_Fila(dia: dia, mostrarFecha: primera, ahora: true, vacioHoy: sinMas));
       }
     }
+    // Al final, si hay eventos que se repiten (los entrenamientos se generan
+    // solos), una tarjeta que dice que los nuevos aparecen solos (Victor,
+    // 2026-12-11 noche).
+    if (!_hayFiltros && dias.isNotEmpty && repo.eventos.any((e) => e.tipo == 'Entrenamiento')) filas.add(_Fila(dia: dias.last, fin: true));
     return filas;
   }
 
@@ -662,8 +670,9 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
         decoration: const BoxDecoration(),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(PivotRadios.grande),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: PivotVidrio.desenfoque, sigmaY: PivotVidrio.desenfoque, tileMode: TileMode.mirror),
+          // Sin desenfoque: detrás va la copia del fondo (no hay nada que ver).
+          child: ColoredBox(
+            color: Colors.transparent,
             child: DecoratedBox(
               decoration: BoxDecoration(gradient: PivotExpresivo.tarjetaVidrio(p)),
               child: SizedBox(
@@ -959,6 +968,23 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                                         child: v <= 0 ? hijo! : _desvanecerArriba(context, v, hijo!),
                                       ),
                                     ),
+                                    // Detrás del calendario no se ve nada (Victor, 2026-12-11
+                                    // noche): una copia del fondo tapa desde arriba hasta el
+                                    // final de la tarjeta y se desvanece en el aire de abajo.
+                                    if (panel != null && v > 0)
+                                      Positioned(
+                                        left: 0,
+                                        right: 0,
+                                        top: 0,
+                                        height: _altoCabecera + _margenPanelArriba + (_altoMedido ?? _altoPanelEstimado) * v + _aireBajoPanel,
+                                        child: Opacity(
+                                          opacity: (v * 4).clamp(0.0, 1.0),
+                                          child: FondoCopia(
+                                            solido: _altoCabecera + _margenPanelArriba + (_altoMedido ?? _altoPanelEstimado) * v,
+                                            fundido: _aireBajoPanel,
+                                          ),
+                                        ),
+                                      ),
                                     if (panel != null) Positioned(left: 0, right: 0, top: _altoCabecera, child: _tarjetaCalendario(context, v, panel)),
                                   ],
                                 );
@@ -1398,7 +1424,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
           initialScrollIndex: _filas.isEmpty ? 0 : _indiceDeDia(_diaArriba ?? Fechas.hoy()),
           initialAlignment: _alineacion(_filas.isEmpty ? 0 : _indiceDeDia(_diaArriba ?? Fechas.hoy())),
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(8, 4 + _altoCabecera, 16, 96 + MediaQuery.paddingOf(context).bottom + (_calMontado ? _altoPanel : 0)),
+          padding: EdgeInsets.fromLTRB(8, 4 + _altoCabecera, 16, aireAbajo(context) + (_calMontado ? _altoPanel : 0)),
           itemCount: _filas.length,
           itemBuilder: (context, i) => _fila(context, _filas[i]),
         ),
@@ -1419,6 +1445,15 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
 
   Widget _fila(BuildContext context, _Fila f) {
     final p = context.pivot;
+    if (f.fin) {
+      return const Padding(
+        padding: EdgeInsets.fromLTRB(8, 8, 0, 8),
+        child: BannerAyuda(
+          titulo: 'Hasta aquí llegan los eventos',
+          texto: 'Los nuevos aparecen solos con el tiempo: los entrenamientos y los eventos que se repiten se agregan cada semana.',
+        ),
+      );
+    }
     final esHoy = f.dia == Fechas.hoy();
     final Widget contenido;
     Widget? punto;

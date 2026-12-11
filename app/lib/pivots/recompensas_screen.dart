@@ -13,6 +13,7 @@ import '../core/movimiento.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
+import '../core/espacio_barra.dart';
 
 /// "a" y "b" / "a, b y c".
 String _unir(List<String> p) => p.length > 1 ? '${p.sublist(0, p.length - 1).join(', ')} y ${p.last}' : (p.isEmpty ? '' : p.first);
@@ -113,7 +114,7 @@ class _RecompensasPagoScreenState extends State<RecompensasPagoScreen> {
         title: const Text('Pagar a tiempo', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           // Lo que antes eran tres párrafos sueltos, en una sola tarjeta
           // informativa arriba (Victor, 2026-12-11).

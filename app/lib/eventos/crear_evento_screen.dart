@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/asistente.dart';
+import '../core/banner_ayuda.dart';
 
 import '../core/fechas.dart';
 import '../core/tema.dart';
@@ -421,7 +422,9 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
     _Paso.frecuencia => null,
     _Paso.fecha => _recurrente == true ? 'Desde esta fecha se cuenta la frecuencia.' : null,
     _Paso.hora => null,
-    _Paso.descanso => 'Sin entrenamientos entre esas fechas: los eventos que ya existen se eliminan y se avisa al equipo. Los cursos se pausan y siguen después del descanso (se avisa a quienes están inscritxs).',
+    // Corto, sin repetir el título (Victor, 2026-12-11 noche); el detalle va
+    // en la tarjeta informativa del paso.
+    _Paso.descanso => 'Periodos sin entrenamientos según las fechas que elijas',
   };
 
   @override
@@ -463,6 +466,17 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        // Explicación en una tarjeta que no se oculta (asistentes, Victor
+        // 2026-12-11 noche).
+        const BannerAyuda(
+          titulo: '¿Qué pasa con lo que ya está?',
+          texto: 'Durante la temporada no hay entrenamientos.',
+          pasos: [
+            (Symbols.event_busy_rounded, 'Los eventos que ya existen en esas fechas se eliminan y se avisa al equipo.'),
+            (Symbols.pause_circle_rounded, 'Los cursos se pausan y siguen después del descanso. Se avisa a quienes están inscritxs.'),
+          ],
+        ),
+        const SizedBox(height: 12),
         TextField(
           controller: _nombreDescanso,
           maxLength: 40,

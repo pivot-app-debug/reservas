@@ -30,6 +30,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/espacio_barra.dart';
 
 /// Ficha de una persona del equipo (web: `_eqRenderPerfil()`): encabezado,
 /// acciones (WhatsApp, llamar, favorito y, para admins, Emergencia), datos de
@@ -145,7 +146,7 @@ class _FichaState extends State<_Ficha> {
             return false;
           },
           child: ListView(
-            padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
             children: [
               // Ficha como Ajustes (Victor, 2026-11-17, opción A): lo esencial
               // centrado, acciones redondas, roles deslizables y filas.
@@ -1020,7 +1021,7 @@ class _ExternasScreenState extends State<_ExternasScreen> {
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: EdgeInsets.fromLTRB(20, 8 + altoBarra(context), 20, 96 + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(20, aireArriba(context), 20, aireAbajo(context)),
           children: [
             Text(
               'Entrenamientos de ${widget.p.nombreMostrar} fuera de la liga. Borrar una le resta los puntos de ese mes.',
@@ -1145,7 +1146,7 @@ class _NoPagaMesScreen extends StatelessWidget {
             }
             final estados = f.data ?? const {};
             return ListView(
-              padding: EdgeInsets.fromLTRB(20, 8 + altoBarra(context), 20, 96 + MediaQuery.paddingOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(20, aireArriba(context), 20, aireAbajo(context)),
               children: [
                 Text('¿Qué mes no paga ${p.nombreMostrar}?', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),

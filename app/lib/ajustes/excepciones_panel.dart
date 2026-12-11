@@ -16,6 +16,7 @@ import '../core/movimiento.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
+import '../core/espacio_barra.dart';
 
 /// Panel "Excepción de cuota" (Victor, 2026-11-08): antes de pedir una, se ve
 /// lo que ya hay. Arriba, cómo queda la cuota de este mes; después lo vigente
@@ -355,7 +356,7 @@ class _HistorialScreen extends StatelessWidget {
         title: const Text('Historial', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           if (resueltas.isNotEmpty)
             GrupoAjustes(

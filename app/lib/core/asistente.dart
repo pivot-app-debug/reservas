@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import 'fondo_pivot.dart';
 import 'tema.dart';
+import 'espacio_barra.dart';
 import 'movimiento.dart';
 import 'flotante.dart';
 import 'vidrio.dart';
@@ -90,7 +91,7 @@ class Asistente extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
-                  padding: EdgeInsets.fromLTRB(20, 8 + altoBarra(context), 20, 4),
+                  padding: EdgeInsets.fromLTRB(20, aireArriba(context), 20, 4),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -105,7 +106,9 @@ class Asistente extends StatelessWidget {
                     ],
                   ),
                 ),
-                Expanded(child: cuerpo),
+                // El paso se desliza bajo el título con un fundido, sin corte
+                // duro (Victor, 2026-12-11 noche).
+                Expanded(child: FundidoArriba(child: cuerpo)),
               ],
             ),
           ),
@@ -115,40 +118,37 @@ class Asistente extends StatelessWidget {
           curve: Movimiento.curva,
           child: textoBoton == null
               ? const SizedBox(width: double.infinity)
-              : SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        FilledButton(
-                          style: EstiloBoton.principal,
-                          onPressed: ocupado ? null : alContinuar,
-                          child: AnimatedSwitcher(
-                            duration: Movimiento.corto,
-                            child: ocupado
-                                ? SizedBox(
-                                    key: const ValueKey('ocupado'),
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(strokeWidth: 2.5, color: p.sobreMarca),
-                                  )
-                                : Text(textoBoton!, key: ValueKey(textoBoton)),
-                          ),
+              : BarraAbajo(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      FilledButton(
+                        style: EstiloBoton.principal,
+                        onPressed: ocupado ? null : alContinuar,
+                        child: AnimatedSwitcher(
+                          duration: Movimiento.corto,
+                          child: ocupado
+                              ? SizedBox(
+                                  key: const ValueKey('ocupado'),
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(strokeWidth: 2.5, color: p.sobreMarca),
+                                )
+                              : Text(textoBoton!, key: ValueKey(textoBoton)),
                         ),
-                        AnimatedSize(
-                          duration: Movimiento.medio,
-                          curve: Movimiento.curva,
-                          child: alSaltar == null
-                              ? const SizedBox(width: double.infinity)
-                              : Padding(
-                                  padding: const EdgeInsets.only(top: 4),
-                                  child: TextButton(onPressed: ocupado ? null : alSaltar, child: Text(textoSaltar)),
-                                ),
-                        ),
-                      ],
-                    ),
+                      ),
+                      AnimatedSize(
+                        duration: Movimiento.medio,
+                        curve: Movimiento.curva,
+                        child: alSaltar == null
+                            ? const SizedBox(width: double.infinity)
+                            : Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: TextButton(onPressed: ocupado ? null : alSaltar, child: Text(textoSaltar)),
+                              ),
+                      ),
+                    ],
                   ),
                 ),
         ),

@@ -8,6 +8,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/espacio_barra.dart';
 
 /// Roles del equipo (Victor, 2026-11-12): catálogo de la liga con los del
 /// deporte precargados. Solo Pivots. Renombrar cambia el nombre en todas las
@@ -98,7 +99,7 @@ class _RolesScreenState extends State<RolesScreen> {
         builder: (context, _) {
           final roles = repo.roles;
           return ReorderableListView.builder(
-            padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
             header: Padding(
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
               child: Text(

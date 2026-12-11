@@ -37,16 +37,38 @@ class BarraFlotante extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             // Rojo sutil sólido como los pills de arriba (Victor, 2026-12-11
             // noche: el rojo entero cansaba); la elegida en su pill.
-            child: PillFlotante(
-              alto: alto,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  for (var i = 0; i < destinos.length; i++)
-                    _Item(key: i < ClavesTour.items.length ? ClavesTour.items[i] : null, destino: destinos[i], activo: i == indice, alTocar: () => alElegir(i)),
-                ],
-              ),
+            // Deslizar el dedo a los lados sobre la barra cambia de sección,
+            // siguiendo al dedo (Victor, 2026-12-11 noche).
+            child: LayoutBuilder(
+              builder: (context, c) {
+                void seguir(double x) {
+                  if (destinos.isEmpty) return;
+                  final i = ((x - 10) / ((c.maxWidth - 20) / destinos.length)).floor().clamp(0, destinos.length - 1);
+                  if (i != indice) alElegir(i);
+                }
+
+                return GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onHorizontalDragStart: (d) => seguir(d.localPosition.dx),
+                  onHorizontalDragUpdate: (d) => seguir(d.localPosition.dx),
+                  child: PillFlotante(
+                    alto: alto,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        for (var i = 0; i < destinos.length; i++)
+                          _Item(
+                            key: i < ClavesTour.items.length ? ClavesTour.items[i] : null,
+                            destino: destinos[i],
+                            activo: i == indice,
+                            alTocar: () => alElegir(i),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ),

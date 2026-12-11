@@ -7,15 +7,21 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
-<<<<<<< Updated upstream
-## Arreglos del QA de DeepSeek, bloque 2 (2026-12-11, noche)
+## Navegación global, tanda 3 (2026-12-11, noche)
 
-- QA-027 (`index.ts`): `_mapaRequiereReservaPorLugar` devuelve `{ porVenue, porLugar }` y `_requiereReserva(mapa, idEvento, lugar)` decide por el venue del evento (`_venueDeEvento`, el id va en «EV-<venue>-<fecha>»); por lugar, requiere reserva si algún venue de ese lugar la pide. Un curso o fiesta en el lugar de los entrenamientos ya no los esconde de Reservar ni de Inventario.
-- QA-028: `_esIdEvento(fecha)` acepta «ev_» (viejos) y «EV-» (nuevos) en `guardarReserva` y `_reservaActiva`. La reserva mensual mal guardada de QA Mes (liga de prueba) quedó anulada con motivo.
-- QA-029: migración `20261209140000_cancelar_evento_motivo.sql` aplicada (columnas `motivo_cancelacion` y `sugerido_cancelar_en`).
-- QA-030: el trigger `fn_proteger_asistencia_excepcion` impide pasar `es_excepcion` de true a false (devuelve la fila vieja). `adminReactivarEvento` ya no lo intenta: deja `es_excepcion` en true (el cron no lo pisa) y pone `estado = 'Próximo'`; comprueba con `.select` que la fila cambió.
-- QA-031: `marcarAsistenciaUsuario` rechaza responder en un evento «Evento Cancelado» o «Eliminado» (con `origenAuto` lo omite en silencio).
-=======
+Definiciones globales de navegación (DISENO.md, sección 10; test `test/navegacion_global_test.dart` en subsección dentro de pestaña, asistente, secciones fijas y formulario).
+- **Abajo** (`core/espacio_barra.dart`): `EspacioBarraAbajo` ya no encoge las pantallas abiertas dentro de una pestaña (el contenido se cortaba en el borde de la barra: detalle de eventos, fiestas, Reglamento); ahora pasan por detrás y la barra tapa con su `FondoCopia`. `aireAbajo(context)` = `padding.bottom` + 72 reemplaza los 48 `96/100/120 + MediaQuery.paddingOf(context).bottom`. `BarraAbajo`: botón fijo en `bottomNavigationBar` sin fondo propio (tapa con `FondoCopia` y se desvanece 28 px sobre el contenido); la usan `Asistente`, `BotonGuardarCambios`, gestionar reserva, armar plan, prueba en vivo, habilidades (×2), identidad y datos.
+- **Arriba** (`core/vidrio.dart`): `aireArriba(context)` = `altoBarra` + `aireBajoBarra` (12) reemplaza los `0/4/6/8/12 + altoBarra(context)` en 61 archivos (16 y 20 pasaron a `aireArriba + 4/8`). `altoBarra` sin Scaffold con barra usa `BarraPivot.alto` (72), no 56 (el contenido quedaba 16 px pegado a los botones).
+- **Fijos** (`core/flotante.dart`): `MascaraFija` pinta `FondoCopia` (antes `p.fondo` plano al 94 %), siempre activa, con el desvanecido dentro del aire bajo la tarjeta y un píxel de más arriba (costura entre fijos). `EspacioFijo` (delegate público) reemplaza `_Espacio` de `SeccionesFijas` y `_EspacioPills` de Contenidos. Contenidos: los fijos de abajo con `FondoCopia` (sin el degradado plano ni `VidrioTarjeta`).
+- **Formularios** (`ajustes/componentes.dart`): `HojaBase` dentro de `abrirFormulario` manda su título a la barra (`_TituloEnBarra`, `_FormularioState` con `ValueNotifier`); queda en su pill al lado de la ×.
+- **Asistentes**: el paso va en `FundidoArriba` (tema.dart) bajo el título. Crear evento: el lugar elegido queda fijo arriba (`ListaLugares`, `cabecera` + `FundidoArriba`); Temporada de descanso con la ayuda «Periodos sin entrenamientos según las fechas que elijas» y una `BannerAyuda` sin clave con qué pasa con eventos y cursos.
+- **Calendario** (`timeline_screen.dart`): detrás del panel abierto, `FondoCopia` hasta el final de la tarjeta (sin desenfoque). Al final del timeline, con entrenamientos, la tarjeta «Hasta aquí llegan los eventos» (`_Fila.fin`, `BannerAyuda` sin clave). Ícono de hoy en la nav (`inicio_shell._IconoHoy`): `p.marca` con el número en `p.sobreMarca`. Sin conexión las fiestas y sociales se guardan con sus datos (`EventosRepo._traer`; de una sorpresa no se guarda `socialTitulo`). `_traer` avisa en el cuadro siguiente si se llama mientras se arma la pantalla.
+- **Aviso sin conexión** (`core/aviso_sin_conexion.dart`): pill flotante (`StadiumBorder`, `informativa`) sobre la barra, con fundido y deslizamiento.
+- **Barra de abajo** (`core/barra_flotante.dart`): deslizar a los lados cambia de sección siguiendo al dedo.
+- **Tareas** (`tareas_screen.dart`): Baúl, Archivadas y Recurrentes solo si tienen algo. En Filtros, con más de 8 personas, «Elegir personas» abre `elegirVariasPersonas` (core/selector_personas.dart, formulario con buscador y casillas).
+- **Habilidades** (`habilidades_screen.dart`): «Añadir grupo» también al llegar al final de la lista con el final del grupo a la vista (`_avisarAnadir`; el último grupo nunca subía hasta los fijos). Test `test/habilidades_flotante_test.dart`. El campo rápido se cancela con la × o tocando fuera (`onTapOutside`).
+- **Rango de fechas**: `SelectorFechas` pinta un pill continuo (inicio y fin en `p.marca`, el medio en `activo`, redondeado al empezar y terminar cada semana); `datePickerTheme` en `tema.dart` para los calendarios de Material.
+
 ## Pulir nuevo diseño, tanda 3 (2026-12-11, noche)
 - **Novedades** (`actividad/actividad_screen.dart`): la tarjeta «¿Qué hay en Novedades?» deja 12 px hasta la sección (`BannerAyuda.margenAbajo`, nuevo y opcional) y `EncabezadoSeccion(arriba: 0)`. Test en `test/actividad_test.dart`.
 - **Detalle de un evento** (`eventos/detalle_screen.dart`): «Armar plan» en la barra es solo ícono, redondo (`_BotonArmarPlanBarra implements AccionRedonda`, tooltip «Armar plan») y la pantalla decide si va con `_puedeArmarPlan`. La fecha y el nombre del pill usan `TextoDeslizante`, así la fecha completa se lee entera también en las fiestas.
@@ -24,7 +30,14 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 - **Fechas con desenfoque**: `core/dialogo.dart` tiene `elegirFecha`, `elegirRangoFechas` y `elegirHoraSistema` (nombre distinto del `elegirHora` de ruedas de `core/selector_hora.dart` para no chocar), que envuelven las ventanas de Flutter en `DialogoVidrio`. 23 llamadas reemplazadas; quedan sin reemplazar las tres de archivos vedados (`tareas_screen.dart`, `crear_liga_screen.dart`, `excepcion_screen.dart`).
 - **Sin conexión**: `LogoEquipo` usa `cached_network_image` (la misma caché que las fotos de perfil) y `EquipoRepo.precargarImagenes` precalienta los logos; `reglasLiga` y `getReglasLiga` están en `_lecturasGuardadas` (14 días), Reglas las muestra guardadas y avisa con «Sin conexión · viendo lo último guardado» (`AvisoGuardado` en `core/aviso_sin_conexion.dart`). Test `test/reglas_guardadas_test.dart`.
 - **Fondos de viaje** (`finanzas/tesoreria_screen.dart`): «Nuevo viaje» y «Reparto por defecto» explican todo desde `BannerAyuda` (`reglas_viaje_nuevo`, `reglas_viaje_reparto`); montos, fechas y el resumen quedan como dato.
->>>>>>> Stashed changes
+
+## Arreglos del QA de DeepSeek, bloque 2 (2026-12-11, noche)
+
+- QA-027 (`index.ts`): `_mapaRequiereReservaPorLugar` devuelve `{ porVenue, porLugar }` y `_requiereReserva(mapa, idEvento, lugar)` decide por el venue del evento (`_venueDeEvento`, el id va en «EV-<venue>-<fecha>»); por lugar, requiere reserva si algún venue de ese lugar la pide. Un curso o fiesta en el lugar de los entrenamientos ya no los esconde de Reservar ni de Inventario.
+- QA-028: `_esIdEvento(fecha)` acepta «ev_» (viejos) y «EV-» (nuevos) en `guardarReserva` y `_reservaActiva`. La reserva mensual mal guardada de QA Mes (liga de prueba) quedó anulada con motivo.
+- QA-029: migración `20261209140000_cancelar_evento_motivo.sql` aplicada (columnas `motivo_cancelacion` y `sugerido_cancelar_en`).
+- QA-030: el trigger `fn_proteger_asistencia_excepcion` impide pasar `es_excepcion` de true a false (devuelve la fila vieja). `adminReactivarEvento` ya no lo intenta: deja `es_excepcion` en true (el cron no lo pisa) y pone `estado = 'Próximo'`; comprueba con `.select` que la fila cambió.
+- QA-031: `marcarAsistenciaUsuario` rechaza responder en un evento «Evento Cancelado» o «Eliminado» (con `origenAuto` lo omite en silencio).
 
 ## Pulir nuevo diseño, tanda 2 (2026-12-11, noche)
 

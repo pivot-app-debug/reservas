@@ -152,7 +152,7 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
             ? (_error == null ? const Esqueleto(key: ValueKey('c')) : Center(key: const ValueKey('e'), child: Text(_error!)))
             : ListView(
                 key: const ValueKey('l'),
-                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   if (widget.sesion.esAdmin)
                     Material(
@@ -278,7 +278,7 @@ class _MiLigaDirectorioScreenState extends State<MiLigaDirectorioScreen> {
       body: v == null
           ? const Esqueleto(forma: FormaEsqueleto.ajustes)
           : ListView(
-              padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
               children: [
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -364,7 +364,7 @@ class _PanelPivotScreenState extends State<PanelPivotScreen> {
       body: l == null
           ? (_error == null ? const Esqueleto() : Center(child: Text(_error!)))
           : ListView(
-              padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
               children: [
                 // Números arriba y cada liga en su tarjeta (Victor, 2026-12-05).
                 Builder(

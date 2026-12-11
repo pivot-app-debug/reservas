@@ -13,6 +13,7 @@ import '../core/hoja_vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
+import '../core/espacio_barra.dart';
 
 /// Ajustes → Notificaciones: interruptor general y uno por tipo, generados
 /// desde el catálogo del servidor (`getCatalogoNotificaciones`). Guardado
@@ -247,7 +248,7 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
             ? const Esqueleto(forma: FormaEsqueleto.ajustes, key: ValueKey('cargando'))
             : ListView(
                 key: const ValueKey('lista'),
-                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                 children: [
                   // Interruptor general, grande, con el degradado de la marca
                   // (el amarillo no se leía en modo oscuro).

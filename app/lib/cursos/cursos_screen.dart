@@ -384,7 +384,7 @@ class _CursosAbiertosScreenState extends State<CursosAbiertosScreen> {
                   : Center(key: const ValueKey('e'), child: Text(_error!)))
             : ListView(
                 key: const ValueKey('l'),
-                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 24 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 24 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   const QueEsUnCurso(persona: true),
                   const SizedBox(height: 14),
@@ -678,7 +678,7 @@ class _CursosScreenState extends State<CursosScreen> {
             ? (_error == null ? const Esqueleto(key: ValueKey('c')) : Center(key: const ValueKey('e'), child: Text(_error!)))
             : ListView(
                 key: const ValueKey('l'),
-                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                 children: [
                   const QueEsUnCurso(),
                   const SizedBox(height: 14),
@@ -975,7 +975,7 @@ class _DetalleCursoState extends State<_DetalleCurso> {
         ],
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 24 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 24 + MediaQuery.paddingOf(context).bottom),
         children: [
           GrupoConectado<String>(
             showSelectedIcon: false,

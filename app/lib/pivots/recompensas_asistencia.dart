@@ -17,6 +17,7 @@ import '../core/movimiento.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/dialogo.dart';
+import '../core/espacio_barra.dart';
 
 /// Recompensas automáticas (Victor, 2026-11-15): reglas que un Pivot arma
 /// para premiar la asistencia. Se otorgan solas y avisan a la persona.
@@ -522,10 +523,7 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
       adelante: _adelante,
       alAtras: () => _paso == 0 ? Navigator.of(context).maybePop() : _ir(-1),
       acciones: [if (widget.regla?.id != null) IconButton(tooltip: 'Borrar', icon: const Icon(Symbols.delete_outline_rounded), onPressed: _borrar)],
-      cuerpo: ListView(
-        padding: EdgeInsets.fromLTRB(16, 12, 16, 96 + MediaQuery.paddingOf(context).bottom),
-        children: [_ayuda(), const SizedBox(height: 4), _contenido()],
-      ),
+      cuerpo: ListView(padding: EdgeInsets.fromLTRB(16, 12, 16, aireAbajo(context)), children: [_ayuda(), const SizedBox(height: 4), _contenido()]),
       textoBoton: ultimo ? 'Guardar' : 'Siguiente',
       alContinuar: !_pasoListo ? null : (ultimo ? _guardar : () => _ir(1)),
       ocupado: _guardando,

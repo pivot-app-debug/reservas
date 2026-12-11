@@ -198,7 +198,7 @@ class _RegaloRobadoJuegoScreenState extends State<RegaloRobadoJuegoScreen> {
               child: KeyedSubtree(
                 key: ValueKey(j['fase']),
                 child: ListView(
-                  padding: EdgeInsets.fromLTRB(16, 12 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
+                  padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
                   children: switch (j['fase']) {
                     'pila' => _pila(p, j),
                     'orden' => _orden(p, j),

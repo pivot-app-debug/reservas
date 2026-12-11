@@ -542,7 +542,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
       ];
       cuerpo = ListView(
         key: const ValueKey('l'),
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
         children: [
           // Las pills de mes y de año también cambian con fundido (Victor,
           // 2026-12-10: el cambio se trababa).

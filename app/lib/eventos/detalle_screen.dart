@@ -52,6 +52,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/espacio_barra.dart';
 
 /// Grupos de asistencia del detalle (mismo orden que la web).
 enum _Grupo { asisten, noAsisten, noJugador, sinRespuesta }
@@ -533,7 +534,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
             // y otros atajos de la fiesta no hacían nada si la parte de la
             // fiesta todavía no se había dibujado (estaba más abajo).
             scrollCacheExtent: const ScrollCacheExtent.pixels(100000),
-            padding: EdgeInsets.fromLTRB(0, 20 + altoBarra(context), 0, 96 + MediaQuery.paddingOf(context).bottom), // barra de 68
+            padding: EdgeInsets.fromLTRB(0, aireArriba(context) + 8, 0, aireAbajo(context)), // barra de 68
             children: [
               // Por qué se canceló (Victor, 2026-12-09): el motivo se ve al abrir.
               if (ev.cancelado && textoMotivoCancelacion(ev.motivoCancelacion).isNotEmpty)

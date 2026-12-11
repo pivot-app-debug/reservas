@@ -849,7 +849,7 @@ class _RuletaScreenState extends State<RuletaScreen> with SingleTickerProviderSt
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: EdgeInsets.fromLTRB(24, 8 + altoBarra(context), 24, 24 + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(24, aireArriba(context), 24, 24 + MediaQuery.paddingOf(context).bottom),
           children: [
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 500),
@@ -2912,7 +2912,7 @@ class _AmigoDetalleScreen extends StatelessWidget {
           child: v
               ? ListView(
                   key: const ValueKey('si'),
-                  padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+                  padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                   children: [
                     FichaAmigoVista(ficha: ficha, tope: tope, simbolo: simbolo),
                     // Preguntas anónimas (Victor, 2026-12-06), al día con el evento.

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'tema.dart';
 import 'movimiento.dart';
+import 'flotante.dart' show BarraPivot;
 
 /// Fondo de vidrio para barras: desenfoca lo que pasa por detrás.
 class Vidrio extends StatefulWidget {
@@ -120,8 +121,20 @@ double altoBarra(BuildContext context) {
     if (real != null) return real;
     s = Scaffold.maybeOf(s.context);
   }
-  return MediaQueryData.fromView(View.of(context)).viewPadding.top + kToolbarHeight;
+  // Sin un Scaffold con barra arriba (por ejemplo desde el `build` de una
+  // pantalla, antes de su propio Scaffold): la barra de Pivot mide
+  // `BarraPivot.alto` (72), no 56 como la de Material. Con 56 el contenido
+  // quedaba 16 px pegado a los botones (Victor, 2026-12-11 noche).
+  return MediaQueryData.fromView(View.of(context)).viewPadding.top + BarraPivot.alto;
 }
+
+/// Aire entre la barra de arriba y el contenido (Victor, 2026-12-11 noche:
+/// títulos y textos quedaban pegados a la barra).
+const aireBajoBarra = 12.0;
+
+/// Dónde empieza el contenido de una pantalla con barra arriba: el alto de la
+/// barra más [aireBajoBarra]. Úsalo como padding de arriba del primer scroll.
+double aireArriba(BuildContext context) => altoBarra(context) + aireBajoBarra;
 
 /// Alto de la cabecera flotante bajo la que va una sección embebida (ver
 /// [altoBarra]).

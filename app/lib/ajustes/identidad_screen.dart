@@ -16,6 +16,7 @@ import '../core/vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
+import '../core/espacio_barra.dart';
 
 /// Identidad y dirección (Victor, 2026-11-07): tu documento como una
 /// credencial y tu dirección con mapa (OpenStreetMap). Ubicar el pin llena
@@ -356,7 +357,7 @@ class _MapaDireccionState extends State<_MapaDireccion> {
         title: const Text('Tu dirección', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: Padding(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         child: SelectorUbicacion(
           inicial: widget.inicial,
           pais: widget.pais,
@@ -364,14 +365,11 @@ class _MapaDireccionState extends State<_MapaDireccion> {
           alCambiar: (p) => _centro = p,
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-            onPressed: () => Navigator.of(context).pop(_centro),
-            child: const Text('Usar esta ubicación'),
-          ),
+      bottomNavigationBar: BarraAbajo(
+        child: FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          onPressed: () => Navigator.of(context).pop(_centro),
+          child: const Text('Usar esta ubicación'),
         ),
       ),
     );

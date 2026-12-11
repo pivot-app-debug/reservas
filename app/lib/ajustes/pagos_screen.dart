@@ -20,6 +20,7 @@ import '../core/hoja_vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
+import '../core/espacio_barra.dart';
 
 /// "Mis pagos y reservas" (Victor, 2026-11-08): reemplaza a "Mis reservas".
 /// Solo aparece en Ajustes si la persona tiene algo que mostrar (reservas,
@@ -96,7 +97,7 @@ class _PagosScreenState extends State<PagosScreen> {
     }
     return ListView(
       key: const ValueKey('lista'),
-      padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
       children: [
         // Cómo funcionan los pagos (Victor, 2026-11-20).
         BannerAyuda(

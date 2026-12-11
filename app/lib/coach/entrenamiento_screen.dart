@@ -28,6 +28,7 @@ import '../core/hoja_vidrio.dart';
 import '../core/tabs_flotantes.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/espacio_barra.dart';
 
 /// Entreno en la barra de abajo (Victor, 2026-11-26; rediseño del
 /// 2026-11-27, mockups A y B): Mi progreso manda, arriba y grande; después
@@ -471,7 +472,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
           child: ListView(
             // Sin barra superior (Victor, 2026-12-10): el contenido arranca
             // debajo de la barra de estado.
-            padding: EdgeInsets.fromLTRB(16, 8 + MediaQuery.paddingOf(context).top, 16, 96 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(16, 8 + MediaQuery.paddingOf(context).top, 16, aireAbajo(context)),
             children: [
               // Estadísticas arriba del Resumen también para los jugadores, que
               // no pasan por CoachScreen: sin esto se quedaban sin verlas

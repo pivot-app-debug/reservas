@@ -14,6 +14,7 @@ import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/asistente.dart';
 import '../core/vidrio.dart';
+import '../core/espacio_barra.dart';
 
 /// Cierre anual de cuentas (Victor, 2026-11-27). En enero, cualquier Pivot de
 /// Finanzas revisa el año anterior en cuatro pasos y lo cierra con candado:
@@ -172,7 +173,7 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
 
   Widget _vistaCerrada(BuildContext context, PivotPaleta p) => ListView(
     key: const ValueKey('cerrado'),
-    padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+    padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
     children: [
       Icon(Symbols.lock_outline_rounded, size: 48, color: p.marcaTexto),
       const SizedBox(height: 8),

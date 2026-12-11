@@ -137,7 +137,7 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: EdgeInsets.fromLTRB(20, 8 + altoBarra(context), 20, 24 + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(20, aireArriba(context), 20, 24 + MediaQuery.paddingOf(context).bottom),
           children: [
             if (saldo != 0)
               Padding(

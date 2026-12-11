@@ -433,10 +433,14 @@ class VidrioTarjeta extends StatelessWidget {
   }
 }
 
-/// Máscara de un encabezado fijo (Victor, 2026-12-11 tarde): lo que pasa por
-/// detrás de los encabezados apilados no debe asomar entre ellos ni cortarse
-/// con un borde duro. Pinta el color de la página casi opaco y se desvanece
-/// en el borde de abajo. Con [activo] en false no pinta nada.
+/// Máscara de un encabezado fijo (definición global, Victor 2026-12-11
+/// noche): lo que pasa por detrás de los encabezados apilados no asoma entre
+/// ellos ni por debajo. Pinta una copia exacta del fondo de la pantalla
+/// (`FondoCopia`, con sus brillos y en el mismo lugar, así no se nota una
+/// franja de otro tono) y se desvanece en sus últimos [fundido] píxeles (el
+/// aire bajo la tarjeta): nunca pinta fuera de su lugar, así no tapa el
+/// encabezado fijo que sigue. Con [activo] en false no pinta nada (el
+/// encabezado todavía no está fijo).
 class MascaraFija extends StatelessWidget {
   const MascaraFija({super.key, required this.child, this.activo = true, this.fundido = 14});
   final Widget child;
@@ -447,32 +451,22 @@ class MascaraFija extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final f = context.pivot.fondo;
     return Stack(
       clipBehavior: Clip.none,
       fit: StackFit.passthrough,
       children: [
-        Positioned.fill(
-          bottom: -fundido,
-          child: IgnorePointer(
-            child: AnimatedOpacity(
-              opacity: activo ? 1 : 0,
-              duration: Movimiento.corto,
-              child: LayoutBuilder(
-                builder: (_, c) {
-                  final corte = c.maxHeight <= 0 ? 1.0 : ((c.maxHeight - fundido) / c.maxHeight).clamp(0.0, 1.0);
-                  return DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [f.withValues(alpha: 0.94), f.withValues(alpha: 0.94), f.withValues(alpha: 0)],
-                        stops: [0, corte, 1],
-                      ),
-                    ),
-                  );
-                },
-              ),
+        // Un píxel más arriba: tapa la costura con el fijo de arriba cuando
+        // la posición cae entre píxeles (se veía una línea del contenido).
+        Positioned(
+          left: 0,
+          right: 0,
+          top: -1,
+          bottom: 0,
+          child: AnimatedOpacity(
+            opacity: activo ? 1 : 0,
+            duration: Movimiento.corto,
+            child: LayoutBuilder(
+              builder: (_, c) => FondoCopia(solido: (c.maxHeight - fundido).clamp(0.0, double.infinity), fundido: fundido),
             ),
           ),
         ),
@@ -480,6 +474,43 @@ class MascaraFija extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Espacio fijo arriba de una lista con encabezados fijos (lo que ocupa la
+/// barra de arriba). Tapa lo que pasa por detrás con la copia del fondo: del
+/// todo si hay encabezados fijos debajo ([conFijos]) y, si no, se desvanece
+/// en su borde de abajo. Lo usan `SeccionesFijas` y Progreso › Contenidos.
+class EspacioFijo extends SliverPersistentHeaderDelegate {
+  EspacioFijo(this.alto, {this.conFijos = false});
+  final double alto;
+  final bool conFijos;
+
+  static const fundido = 16.0;
+
+  @override
+  double get minExtent => alto;
+  @override
+  double get maxExtent => alto;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => conFijos
+      // Un píxel de más abajo, por la costura con el primer fijo.
+      ? Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: alto + 1,
+              child: FondoCopia(solido: alto + 1, fundido: 0),
+            ),
+          ],
+        )
+      : FondoCopia(solido: (alto - fundido).clamp(0.0, alto), fundido: fundido);
+
+  @override
+  bool shouldRebuild(EspacioFijo old) => old.alto != alto || old.conFijos != conFijos;
 }
 
 /// Marca un botón de la barra de arriba que es solo un ícono, para que vaya

@@ -149,7 +149,7 @@ class CosasParaLlevarScreen extends StatelessWidget {
             );
           }
           return ListView(
-            padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
             children: [
               for (final (ev, cosas) in l) ...[
                 Padding(

@@ -14,6 +14,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/espacio_barra.dart';
 
 /// Cobros del banco (Victor, 2026-11-26): mantenimiento, notificaciones SMS y
 /// otras comisiones que el banco descuenta solo. Cada mes (o cada año) la app
@@ -202,7 +203,7 @@ class _CobrosProgramadosScreenState extends State<CobrosProgramadosScreen> {
       body: l == null
           ? const Esqueleto(forma: FormaEsqueleto.lista)
           : ListView(
-              padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
               children: [
                 const BannerAyuda(
                   clave: 'cobros_banco',

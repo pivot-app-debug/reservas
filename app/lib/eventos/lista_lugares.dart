@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../core/asistente.dart';
 import '../core/campo_busqueda.dart';
 import '../core/esqueleto.dart';
+import '../core/movimiento.dart';
 import '../core/tema.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Paso "¿Dónde será?" de los asistentes (Victor, 2026-11-20): el mismo en
@@ -82,54 +84,89 @@ class _ListaLugaresState extends State<ListaLugares> {
       ..sort((a, b) => '${a['lugar']}'.toLowerCase().compareTo('${b['lugar']}'.toLowerCase()));
     final elegido = widget.elegido?.trim().toLowerCase();
     bool esElegido(Map<String, dynamic> v) => elegido != null && elegido.isNotEmpty && elegido == '${v['lugar']}'.trim().toLowerCase();
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (porNombre.length > 5) ...[
-          CampoBusqueda(
-            controller: _buscar,
-            hint: 'Buscar lugar',
-            onChanged: (v) => setState(() => _busqueda = v),
-          ),
-          const SizedBox(height: 12),
-        ],
-        OpcionAsistente(
-          icono: Symbols.add_location_alt_rounded,
-          titulo: 'Agregar un lugar',
-          texto: 'Un lugar que todavía no está en la lista. La ubicación en el mapa es opcional.',
-          activa: false,
-          alTocar: widget.alAgregar,
-        ),
-        if (lista.isEmpty && q.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text('Ningún lugar coincide con la búsqueda.', style: TextStyle(color: p.textoSecundario)),
-          ),
-        // El elegido va primero y pregunta si sus datos están bien, en vez de
-        // repetirlo arriba como «Editar …» (Victor, 2026-12-05).
-        for (final v in [...lista.where(esElegido), ...lista.where((v) => !esElegido(v))]) ...[
-          OpcionAsistente(
-            icono: ListaLugares.tieneMapa(v) ? Symbols.place_rounded : Symbols.location_off_rounded,
-            titulo: '${v['lugar']}',
-            texto: ListaLugares.tieneMapa(v) ? 'Con ubicación en el mapa' : 'Sin ubicación todavía',
-            activa: esElegido(v),
-            alTocar: () => widget.alElegir(v),
-          ),
-          if (esElegido(v) && widget.alEditarElegido != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(ListaLugares.tieneMapa(v) ? '¿Los datos están bien?' : 'Le falta la ubicación en el mapa.', style: TextStyle(color: p.textoSecundario)),
-                  if (ListaLugares.tieneMapa(v)) OutlinedButton(onPressed: () => widget.alElegir(v), child: const Text('Sí, están bien')),
-                  FilledButton.tonal(onPressed: widget.alEditarElegido, child: Text(ListaLugares.tieneMapa(v) ? 'Corregir' : 'Agregar ubicación')),
-                ],
+    // El elegido queda fijo arriba, para no perderlo de vista al buscar o
+    // bajar por la lista (Victor, 2026-12-11 noche); la lista sigue debajo con
+    // un fundido, sin borde.
+    final fijo = porNombre.values.where(esElegido).firstOrNull;
+    final resto = [
+      for (final v in lista)
+        if (!esElegido(v)) v,
+    ];
+    Widget opcion(Map<String, dynamic> v) => OpcionAsistente(
+      icono: ListaLugares.tieneMapa(v) ? Symbols.place_rounded : Symbols.location_off_rounded,
+      titulo: '${v['lugar']}',
+      texto: ListaLugares.tieneMapa(v) ? 'Con ubicación en el mapa' : 'Sin ubicación todavía',
+      activa: esElegido(v),
+      alTocar: () => widget.alElegir(v),
+    );
+    final cabecera = AnimatedSize(
+      duration: Movimiento.medio,
+      curve: Movimiento.curva,
+      alignment: Alignment.topCenter,
+      child: AnimatedSwitcher(
+        duration: Movimiento.medio,
+        transitionBuilder: Movimiento.plegable,
+        child: fijo == null
+            ? const SizedBox(key: ValueKey('sin'), width: double.infinity)
+            : Padding(
+                key: ValueKey('fijo-${fijo['lugar']}'),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    opcion(fijo),
+                    if (widget.alEditarElegido != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              ListaLugares.tieneMapa(fijo) ? '¿Los datos están bien?' : 'Le falta la ubicación en el mapa.',
+                              style: TextStyle(color: p.textoSecundario),
+                            ),
+                            if (ListaLugares.tieneMapa(fijo)) OutlinedButton(onPressed: () => widget.alElegir(fijo), child: const Text('Sí, están bien')),
+                            FilledButton.tonal(onPressed: widget.alEditarElegido, child: Text(ListaLugares.tieneMapa(fijo) ? 'Corregir' : 'Agregar ubicación')),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
               ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        cabecera,
+        Expanded(
+          child: FundidoArriba(
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                if (porNombre.length > 5) ...[
+                  CampoBusqueda(controller: _buscar, hint: 'Buscar lugar', onChanged: (v) => setState(() => _busqueda = v)),
+                  const SizedBox(height: 12),
+                ],
+                OpcionAsistente(
+                  icono: Symbols.add_location_alt_rounded,
+                  titulo: 'Agregar un lugar',
+                  texto: 'Un lugar que todavía no está en la lista. La ubicación en el mapa es opcional.',
+                  activa: false,
+                  alTocar: widget.alAgregar,
+                ),
+                if (lista.isEmpty && q.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text('Ningún lugar coincide con la búsqueda.', style: TextStyle(color: p.textoSecundario)),
+                  ),
+                for (final v in resto) opcion(v),
+              ],
             ),
-        ],
+          ),
+        ),
       ],
     );
   }

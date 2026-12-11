@@ -3,14 +3,19 @@
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
 ## 2026-12-11
-<<<<<<< Updated upstream
-- **Arreglos del QA (calendario y reservas):** un curso o una fiesta en la misma cancha ya no esconde las clases para reservar; reservar una clase suelta funciona con los eventos nuevos (antes se guardaba como si fuera un mes); el motivo de cancelación se guarda; Reactivar evento ahora sí lo reactiva (antes decía que sí pero seguía cancelado); nadie puede marcar Asistiré en un evento cancelado.
-=======
+- **Navegación igual en toda la app:** las pantallas que se abren dentro de una pestaña (detalle de eventos, fiestas, Reglamento y todas las demás) ya no se cortan con un borde sólido arriba de la barra de abajo: el contenido pasa por detrás, como en el inicio de cada sección. Los botones fijos (Guardar, Siguiente) ya no tienen un color sólido debajo. Los títulos tienen aire bajo la barra de arriba. Los formularios con la × llevan el título en su pill al lado. Los encabezados fijos (Tareas, Contenidos, Habilidades) ya no dejan ver nada entre ellos ni debajo de la barra, y sin degradados de otro tono.
+- **Calendario:** detrás del calendario abierto ya no se ve nada; el día de hoy en la barra va en rojo Pivot con el número blanco; sin conexión se ven las fiestas y sociales; al final, «Hasta aquí llegan los eventos».
+- **Sin conexión:** el aviso es un pill flotante sobre la barra, que aparece y se va con animación.
+- **Barra de abajo:** deslizar el dedo a los lados cambia de sección.
+- **Tareas:** Baúl (y Archivadas y Recurrentes) solo aparecen si tienen algo; en Filtros, con muchas personas, se eligen con buscador (una o varias).
+- **Habilidades:** el botón flotante ahora sí cambia a «Añadir grupo» al pasar el último grupo; si tocas Añadir por error, la × o tocar fuera lo cancela.
+- **Rango de fechas:** se pinta como un pill continuo del inicio al fin.
+- **Crear evento:** el lugar elegido queda fijo arriba y la lista se desvanece bajo el título (sin borde); Temporada de descanso con textos más cortos y la explicación en una tarjeta.
 - **Ajustes chicos:** Novedades deja 12 px hasta la sección; en el detalle de un evento, «Armar plan» es un botón redondo y la fecha se lee completa (se desliza si no entra); en Qué llevar ya no aparece «El resto lleva» al cambiar de pestaña; los lápices de las fiestas son redondos.
 - **Fecha, rango y hora con el fondo desenfocado:** las ventanas de calendario y de hora usan el mismo vidrio que el resto de las ventanas.
 - **Sin conexión:** los logos de los equipos y las reglas se ven con lo último guardado, y avisa «Sin conexión · viendo lo último guardado».
 - **Fondos de viaje:** «Nuevo viaje» y «Reparto por defecto» explican todo desde una tarjeta desplegable arriba.
->>>>>>> Stashed changes
+- **Arreglos del QA (calendario y reservas):** un curso o una fiesta en la misma cancha ya no esconde las clases para reservar; reservar una clase suelta funciona con los eventos nuevos (antes se guardaba como si fuera un mes); el motivo de cancelación se guarda; Reactivar evento ahora sí lo reactiva (antes decía que sí pero seguía cancelado); nadie puede marcar Asistiré en un evento cancelado.
 - **Tarjetas en las últimas subsecciones de Reglas:** clases de gracia, puntos por asistencia, qué cuenta como clase, pago al equipo técnico y fondos de viaje ya explican todo desde una tarjeta desplegable arriba, con la pregunta y los pasos; los montos y las fechas siguen a la vista.
 - **Qué llevar sin la barrita:** al lado de «Falta» aparecía un pill vacío que no hacía nada; era la barra de arriba armando el pill aunque la pantalla no tuviera acción.
 - **Tareas sin números:** cada parte (Para tomar, Tus tareas, En curso, Baúl, Archivadas…) es un desplegable que se abre y se cierra como en Contenidos; las que no tienen nada no aparecen. Crear o proponer tarea flota encima.

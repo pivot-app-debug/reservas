@@ -4,12 +4,17 @@ import 'fondo_pivot.dart';
 import 'movimiento.dart';
 import 'tema.dart';
 
-/// Subsecciones dentro de una pestaña (Victor, 2026-11-22: en la ficha de
-/// emergencia lo último quedaba tapado por la barra de abajo y parecía que no
-/// se podía bajar más). La barra de vidrio va encima del contenido; en la
-/// pantalla principal de cada pestaña eso está bien, pero en las que se abren
-/// encima el final de la lista quedaba debajo. Aquí esas pantallas terminan
-/// justo arriba de la barra.
+/// Pantallas que se abren dentro de una pestaña (Victor, 2026-12-11 noche,
+/// definición global de navegación): el contenido llega hasta el borde de la
+/// pantalla y pasa por detrás de la barra de abajo, igual que en la pantalla
+/// principal de cada pestaña. La barra tapa con su copia del fondo
+/// (`FondoCopia`) y no queda un corte sólido. `MediaQuery.padding.bottom`
+/// sigue diciendo cuánto mide la barra: lo usan [aireAbajo], `SafeArea` y el
+/// botón flotante para quedar encima.
+///
+/// Antes (hasta el 11/12) esta pieza encogía la pantalla hasta el borde de
+/// arriba de la barra, y por eso el contenido se cortaba de golpe ahí
+/// (detalle de eventos, fiestas, Reglamento).
 class EspacioBarraAbajo extends StatelessWidget {
   const EspacioBarraAbajo({super.key, this.route, required this.child});
 
@@ -17,23 +22,17 @@ class EspacioBarraAbajo extends StatelessWidget {
   final ModalRoute<dynamic>? route;
   final Widget child;
 
+  // Siempre el mismo árbol: con el teclado abierto la pantalla no se vuelve a
+  // crear ni pierde su estado (bug, Victor 2026-11-27: un medio de pago nuevo
+  // no se guardaba).
   @override
-  Widget build(BuildContext context) {
-    final r = route ?? ModalRoute.of(context);
-    if (r == null || r.isFirst) return child;
-    final raiz = Navigator.maybeOf(context, rootNavigator: true);
-    if (raiz == null || r.navigator == raiz) return child;
-    // Siempre el mismo árbol (Padding + removePadding), aunque el alto sea 0:
-    // con el teclado abierto el alto pasa a 0 y, si aquí se devolvía `child`
-    // solo, la pantalla se volvía a crear y perdía su estado (bug, Victor
-    // 2026-11-27: un medio de pago nuevo no se guardaba).
-    final abajo = MediaQuery.paddingOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.only(bottom: abajo),
-      child: MediaQuery.removePadding(context: context, removeBottom: true, child: child),
-    );
-  }
+  Widget build(BuildContext context) => KeyedSubtree(child: child);
 }
+
+/// Aire al final de una lista para que lo último quede encima de la barra de
+/// abajo (o del botón fijo de la pantalla) y del botón flotante. Úsalo como
+/// padding de abajo de todo scroll de pantalla.
+double aireAbajo(BuildContext context) => MediaQuery.paddingOf(context).bottom + 72;
 
 /// La transición de siempre, con [EspacioBarraAbajo] para cada pantalla.
 class TransicionConBarra extends PageTransitionsBuilder {
@@ -141,5 +140,40 @@ class RutaPivot<T> extends PageRoute<T> {
     child: FondoPivot(
       child: EspacioBarraAbajo(route: this, child: child),
     ),
+  );
+}
+
+/// Botón fijo abajo de una pantalla (Guardar, Siguiente, Confirmar…). Va en
+/// `Scaffold.bottomNavigationBar` (Victor, 2026-12-11 noche: definición global
+/// de navegación). No tiene fondo propio: una copia del fondo de la pantalla
+/// (`FondoCopia`) tapa desde el borde de abajo hasta el borde de arriba de la
+/// barra y se desvanece [fundido] píxeles más arriba, sobre el contenido. Así
+/// no queda un corte sólido ni una franja de otro color.
+class BarraAbajo extends StatelessWidget {
+  const BarraAbajo({super.key, required this.child, this.padding = const EdgeInsets.fromLTRB(16, 8, 16, 12)});
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  /// Alto del desvanecido sobre el contenido.
+  static const fundido = 28.0;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      Positioned(
+        left: 0,
+        right: 0,
+        top: -fundido,
+        bottom: 0,
+        child: LayoutBuilder(
+          builder: (context, c) => FondoCopia(desdeAbajo: true, solido: c.maxHeight - fundido, fundido: fundido),
+        ),
+      ),
+      SafeArea(
+        top: false,
+        child: Padding(padding: padding, child: child),
+      ),
+    ],
   );
 }

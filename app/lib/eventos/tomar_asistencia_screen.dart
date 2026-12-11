@@ -126,7 +126,7 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
           body: Column(
             children: [
               Padding(
-                padding: EdgeInsets.fromLTRB(16, 4 + altoBarra(context), 16, 8),
+                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 8),
                 child: CampoBusqueda(controller: _buscar, hint: 'Buscar persona', onChanged: (v) => setState(() => _busqueda = v)),
               ),
               _AvisoTolerancia(ev: ev, minutos: ConfigLiga.de(widget.repo.sesion).toleranciaMin),

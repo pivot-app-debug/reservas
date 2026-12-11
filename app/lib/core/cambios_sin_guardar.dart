@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'espacio_barra.dart';
 import 'movimiento.dart';
 import 'tema.dart';
 import 'dialogo.dart';
@@ -25,23 +26,20 @@ class BotonGuardarCambios extends StatelessWidget {
       alignment: Alignment.bottomCenter,
       child: !hayCambios && !guardando
           ? const SizedBox(width: double.infinity)
-          : SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: 1),
-                  duration: Movimiento.medio,
-                  curve: Movimiento.curva,
-                  builder: (_, v, hijo) => Opacity(
-                    opacity: v,
-                    child: Transform.translate(offset: Offset(0, 12 * (1 - v)), child: hijo),
-                  ),
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                    onPressed: guardando ? null : alGuardar,
-                    child: guardando ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: p.sobreMarca)) : Text(texto),
-                  ),
+          : BarraAbajo(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: Movimiento.medio,
+                curve: Movimiento.curva,
+                builder: (_, v, hijo) => Opacity(
+                  opacity: v,
+                  child: Transform.translate(offset: Offset(0, 12 * (1 - v)), child: hijo),
+                ),
+                child: FilledButton(
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                  onPressed: guardando ? null : alGuardar,
+                  child: guardando ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: p.sobreMarca)) : Text(texto),
                 ),
               ),
             ),

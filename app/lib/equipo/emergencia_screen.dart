@@ -132,7 +132,7 @@ class _EmergenciaScreenState extends State<EmergenciaScreen> {
               )
             : ListView(
                 key: ValueKey(_f == null ? 'cargando' : 'ficha'),
-                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   _cabecera(p),
                   const SizedBox(height: 16),

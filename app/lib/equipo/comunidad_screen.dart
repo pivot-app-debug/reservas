@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/encabezado_seccion.dart' show TarjetaCrear;
 import '../liga/directorio_screen.dart' show FilasDirectorio;
 
-import '../core/vidrio.dart' show altoBarra;
+import '../core/vidrio.dart' show altoBarra, aireArriba;
 
 import '../core/config_liga.dart';
 import '../pivots/editores_liga.dart';
@@ -26,6 +26,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/espacio_barra.dart';
 
 /// Un enlace de la comunidad (grupo de WhatsApp, Instagram…).
 class EnlaceComunidad {
@@ -303,7 +304,7 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
             );
             cuerpo = ListView(
               key: const ValueKey('lista'),
-              padding: EdgeInsets.fromLTRB(16, (widget.embebida ? 0 : 8) + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(16, widget.embebida ? altoBarra(context) : aireArriba(context), 16, aireAbajo(context)),
               children: [
                 titulo(
                   'COMUNIDADES',

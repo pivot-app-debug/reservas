@@ -10,6 +10,7 @@ import 'tesoreria_repo.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
+import '../core/espacio_barra.dart';
 
 /// Revisar cuentas (auditoría de Finanzas, 2026-11-26): lo que no cuadra en
 /// Tesorería. Solo lee (`adminTesoreria` acción 'salud'); cada caso explica
@@ -104,7 +105,7 @@ class _RevisionTesoreriaScreenState extends State<RevisionTesoreriaScreen> {
           : RefreshIndicator(
               onRefresh: _cargar,
               child: ListView(
-                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                 children: [
                   // Qué es y cuándo usarlo, y un estado vacío con forma (Victor, 2026-12-05).
                   const BannerAyuda(

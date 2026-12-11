@@ -19,6 +19,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/espacio_barra.dart';
 
 /// Planes de pago (Victor, 2026-11-16): N meses o N clases con precio
 /// propio, para todos, algunos equipos o algunas personas. Quitar un plan lo
@@ -226,7 +227,7 @@ class _PlanesScreenState extends State<PlanesScreen> {
             ? (_error == null ? const Esqueleto(key: ValueKey('c')) : Center(key: const ValueKey('e'), child: Text(_error!)))
             : ListView(
                 key: const ValueKey('l'),
-                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                 children: [
                   const BannerAyuda(
                     clave: 'ayuda_planes_pago',
@@ -340,7 +341,7 @@ class _EditorPlanState extends State<_EditorPlan> {
         title: Text(widget.plan == null ? 'Nuevo plan' : 'Editar plan', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           TextField(
             controller: _nombre,

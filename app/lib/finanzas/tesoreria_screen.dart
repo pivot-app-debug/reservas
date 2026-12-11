@@ -38,6 +38,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/espacio_barra.dart';
 
 IconData _iconoCuenta(String t) => switch (t) {
   'efectivo' => Symbols.payments_rounded,
@@ -487,7 +488,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
                 key: const ValueKey('l'),
                 onRefresh: _cargar,
                 child: ListView(
-                  padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+                  padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                   children: _cuentas.isEmpty ? _vacio(context) : _contenido(context, r, p),
                 ),
               ),
@@ -1379,7 +1380,7 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
       ),
       body: Column(
         children: [
-          SizedBox(height: altoBarra(context)),
+          SizedBox(height: aireArriba(context)),
           SizedBox(
             height: 48,
             // Se desvanece en los bordes en vez de cortarse (Victor, 2026-12-09).
@@ -1582,7 +1583,7 @@ class _SaldosScreenState extends State<SaldosScreen> {
       body: l == null
           ? const Esqueleto(forma: FormaEsqueleto.lista)
           : ListView(
-              padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
               children: [
                 Text(
                   'Préstamos, merch o pagos de más: aparte de la cuota. Al cobrar la cuota se avisa y se elige cómo aplicarlo.',
@@ -1680,7 +1681,7 @@ class _SaldoPersonaScreenState extends State<SaldoPersonaScreen> {
       body: r == null
           ? const Esqueleto(forma: FormaEsqueleto.lista)
           : ListView(
-              padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
               children: [
                 Center(
                   child: Text(
@@ -1865,7 +1866,7 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
       body: Column(
         children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(8, 4 + altoBarra(context), 8, 0),
+            padding: EdgeInsets.fromLTRB(8, aireArriba(context), 8, 0),
             child: Row(
               children: [
                 IconButton(tooltip: 'Mes anterior', onPressed: () => _mover(-1), icon: const Icon(Symbols.chevron_left_rounded)),
@@ -2223,7 +2224,7 @@ class _FondosViajeScreenState extends State<FondosViajeScreen> {
       body: l == null
           ? const Esqueleto(forma: FormaEsqueleto.lista)
           : ListView(
-              padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
               children: [
                 // Una sola tarjeta informativa arriba, en vez del párrafo
                 // suelto (Victor, 2026-12-11).
@@ -2374,7 +2375,7 @@ class _FondoScreenState extends State<_FondoScreen> {
         title: Text(widget.fondo == null ? 'Nuevo viaje' : 'Viaje', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 100 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           // Una sola tarjeta informativa arriba, en vez de explicar cada
           // control dentro del formulario (Victor, 2026-12-11).
@@ -2601,7 +2602,7 @@ class _RepartoViajeScreenState extends State<RepartoViajeScreen> {
         title: const Text('Reparto por defecto', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           // Una sola tarjeta informativa arriba, en vez del párrafo suelto
           // (Victor, 2026-12-11).

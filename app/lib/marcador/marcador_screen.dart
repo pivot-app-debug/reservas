@@ -24,6 +24,7 @@ import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/vidrio.dart';
+import '../core/espacio_barra.dart';
 
 /// Marcador oficial (parte 5, Victor 2026-11-28; solo roller derby): pantalla
 /// grande, mesa de control (relojes, tiempos muertos, puntos, lead), faltas y
@@ -79,7 +80,7 @@ class _MarcadorScreenState extends State<MarcadorScreen> {
                       ],
                     ))
             : ListView(
-                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                 children: [
                   const BannerAyuda(
                     clave: 'ayuda.marcador',
@@ -462,7 +463,7 @@ class _MesaMarcadorState extends State<MesaMarcador> {
           }
           final enJuego = e.fase == Fase.jam;
           return ListView(
-            padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
             children: [
               MiniMarcador(s: s),
               const SizedBox(height: 12),
@@ -809,7 +810,7 @@ class _FaltasMarcadorState extends State<FaltasMarcador> {
           final e = s.estado;
           final numeros = _numeros(s, _eq);
           return ListView(
-            padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
             children: [
               _SelectorEquipo(s: s, valor: _eq, alCambiar: (v) => setState(() => _eq = v)),
               const SizedBox(height: 6),
@@ -890,7 +891,7 @@ class _CajaMarcadorState extends State<CajaMarcador> {
           final ahora = s.ahora;
           final sentados = e.caja.where((c) => c.equipo == _eq).toList();
           return ListView(
-            padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
             children: [
               _SelectorEquipo(s: s, valor: _eq, alCambiar: (v) => setState(() => _eq = v)),
               const SizedBox(height: 12),
@@ -1015,7 +1016,7 @@ class _RostersMarcadorState extends State<RostersMarcador> {
         label: const Text('Guardar'),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 100 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           for (final i in [0, 1]) ...[
             TextField(
@@ -1150,7 +1151,7 @@ class _LineupsMarcadorState extends State<LineupsMarcador> {
           );
           final proximoJam = e.fase == Fase.antes || e.fase == Fase.intermedio ? 1 : e.jam + 1;
           return ListView(
-            padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 100 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
             children: [
               _SelectorEquipo(s: s, valor: _eq, alCambiar: (v) => setState(() => _eq = v)),
               const SizedBox(height: 8),
@@ -1422,7 +1423,7 @@ class _StatsbookMarcadorState extends State<StatsbookMarcador> {
       body: _cargando
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
               children: [
                 const BannerAyuda(
                   clave: 'ayuda.statsbook',

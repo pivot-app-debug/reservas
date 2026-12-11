@@ -23,6 +23,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/espacio_barra.dart';
 
 /// Avisos de los Pivots al equipo (Victor, 2026-11-14; antes en Mi Liga web):
 /// ahora o programados, a todo el equipo o a algunas personas. Llegan por la
@@ -313,7 +314,7 @@ class _AvisosScreenState extends State<AvisosScreen> {
                 key: const ValueKey('l'),
                 onRefresh: _cargar,
                 child: ListView(
-                  padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+                  padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                   children: [
                     Text(
                       'Un mensaje para todo el equipo o para algunas personas, ahora o a una hora elegida. Llega por la app y por la web.',
@@ -403,7 +404,7 @@ class _EstadoAvisosScreenState extends State<EstadoAvisosScreen> {
                   : Center(key: const ValueKey('e'), child: Text(_error!))
             : ListView(
                 key: const ValueKey('l'),
-                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                 children: [
                   Text(
                     '$llegan de ${ordenadas.length} personas reciben las notificaciones. Arriba, a quienes no les llegan.',

@@ -15,6 +15,7 @@ import 'planes_screen.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
+import '../core/espacio_barra.dart';
 
 /// Tesorería → Cobros (Victor, 2026-11-14): todo lo que se cobra en un solo
 /// lugar. Cada modalidad dice a quién aplica (hoy fijo, como en la web; se
@@ -105,7 +106,7 @@ class _CobrosScreenState extends State<CobrosScreen> {
       body: ListenableBuilder(
         listenable: c,
         builder: (context, _) => ListView(
-          padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
           children: [
             // Una sola tarjeta informativa arriba (Victor, 2026-12-11): dónde
             // se cambia cada cobro, sin repetir los montos.

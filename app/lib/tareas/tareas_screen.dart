@@ -4,6 +4,7 @@ import '../ajustes/componentes.dart';
 import '../core/api.dart' show ApiException;
 import '../core/banner_ayuda.dart';
 import '../core/campo_busqueda.dart';
+import '../core/selector_personas.dart';
 import '../core/hoja_vidrio.dart';
 import '../core/encabezado_seccion.dart';
 import '../core/esqueleto.dart';
@@ -315,19 +316,22 @@ class TareasScreenState extends State<TareasScreen> {
       if (mias > 0) SeccionFija(id: 'mias', titulo: 'Tus tareas', cantidad: mias, hijo: _contenido(_VistaTareas.mias)),
       if (sugeridas > 0) SeccionFija(id: 'sugeridas', titulo: 'Sugeridas para ti', cantidad: sugeridas, hijo: _contenido(_VistaTareas.sugeridas)),
       if (enCurso > 0) SeccionFija(id: 'encurso', titulo: 'En curso con otras personas', cantidad: enCurso, hijo: _contenido(_VistaTareas.sinCupos)),
-      SeccionFija(
-        id: 'baul',
-        titulo: 'Baúl',
-        cantidad: baul,
-        info: (
-          '¿Qué es el baúl?',
-          'Las tareas que vencieron sin terminarse en los últimos 3 meses. Al rescatar una tienes el mismo plazo que tenía, contado desde hoy.',
+      // Como el resto, solo si tiene algo (Victor, 2026-12-11 noche).
+      if (baul > 0)
+        SeccionFija(
+          id: 'baul',
+          titulo: 'Baúl',
+          cantidad: baul,
+          info: (
+            '¿Qué es el baúl?',
+            'Las tareas que vencieron sin terminarse en los últimos 3 meses. Al rescatar una tienes el mismo plazo que tenía, contado desde hoy.',
+          ),
+          hijo: _contenido(_VistaTareas.baul),
         ),
-        hijo: _contenido(_VistaTareas.baul),
-      ),
       // Archivadas: todas a la vista al abrirla (Victor, notas del doc).
-      if (repo.esAdmin) SeccionFija(id: 'archivadas', titulo: 'Archivadas', cantidad: _archivadas.length, hijo: _contenido(_VistaTareas.archivadas)),
-      if (repo.esAdmin)
+      if (repo.esAdmin && _archivadas.isNotEmpty)
+        SeccionFija(id: 'archivadas', titulo: 'Archivadas', cantidad: _archivadas.length, hijo: _contenido(_VistaTareas.archivadas)),
+      if (repo.esAdmin && _recurrentes.isNotEmpty)
         SeccionFija(
           id: 'recurrentes',
           titulo: 'Recurrentes',
@@ -341,7 +345,7 @@ class TareasScreenState extends State<TareasScreen> {
     final ids = secciones.map((x) => x.id).toSet();
     if (!_abiertaElegida || (_abierta.value.isNotEmpty && !ids.contains(_abierta.value))) {
       _abiertaElegida = true;
-      final primera = secciones.first.id == 'baul' ? '' : secciones.first.id;
+      final primera = secciones.isEmpty || const {'baul', 'archivadas', 'recurrentes'}.contains(secciones.first.id) ? '' : secciones.first.id;
       if (_abierta.value != primera) WidgetsBinding.instance.addPostFrameCallback((_) => _abierta.value = primera);
     }
     final hayAlgo = paraTomar + mias + sugeridas + enCurso > 0;
@@ -607,6 +611,37 @@ class TareasScreenState extends State<TareasScreen> {
                 titulo('Persona', Symbols.person_outline_rounded),
                 if (op.personas.isEmpty)
                   Text('Nadie tiene tareas en esta vista.', style: TextStyle(color: p.textoSecundario))
+                // Con muchas personas, un selector con buscador para elegir
+                // una o varias (Victor, 2026-12-11 noche).
+                else if (op.personas.length > 8)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      FilterChip(
+                        avatar: const Icon(Symbols.person_search_rounded, size: 18),
+                        label: Text(
+                          _personasFiltro.isEmpty
+                              ? 'Elegir personas'
+                              : _personasFiltro.length == 1
+                              ? (op.personas[_personasFiltro.first] ?? '1 persona')
+                              : '${_personasFiltro.length} personas',
+                        ),
+                        selected: _personasFiltro.isNotEmpty,
+                        showCheckmark: false,
+                        onSelected: (_) async {
+                          final r = await elegirVariasPersonas(hoja, opciones: op.personas, elegidas: _personasFiltro, titulo: 'Filtrar por persona');
+                          if (r == null) return;
+                          cambiar(() {
+                            _personasFiltro
+                              ..clear()
+                              ..addAll(r);
+                          });
+                        },
+                        onDeleted: _personasFiltro.isEmpty ? null : () => cambiar(_personasFiltro.clear),
+                      ),
+                    ],
+                  )
                 else
                   Wrap(
                     spacing: 8,

@@ -18,6 +18,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/vidrio.dart';
+import '../core/espacio_barra.dart';
 
 /// Reglamento de roller derby en Progreso (Victor, 2026-11-28): buscador,
 /// accesos rápidos, las partes del documento, glosario, faltas con su señal,
@@ -247,7 +248,7 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
       ),
       body: _ConDatos(
         builder: (context, r) => ListView(
-          padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
           children: [
             AnimatedSwitcher(
               duration: Movimiento.medio,
@@ -924,7 +925,7 @@ class _AvanceReglamentoScreenState extends State<AvanceReglamentoScreen> {
         sesion: widget.sesion,
         reglamento: widget.reglamento,
         builder: (context, _, progresos) => ListView(
-          padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
           children: [
             Card(
               child: Padding(
@@ -1085,7 +1086,7 @@ class ParteReglamentoScreen extends StatelessWidget {
           final secs = r.seccionesDe(parte.id);
           final minimo = secs.isEmpty ? 1 : secs.map((x) => x.nivel).reduce(min);
           return ListView(
-            padding: EdgeInsets.fromLTRB(16, 4 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
             children: [
               if (parte.id == 'senales')
                 Card(
@@ -1214,7 +1215,7 @@ class _SeccionReglamentoScreenState extends State<SeccionReglamentoScreen> {
             child: ListView(
               key: ValueKey(_id),
               controller: _scroll,
-              padding: EdgeInsets.fromLTRB(18, 6 + altoBarra(context), 18, 96 + MediaQuery.paddingOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(18, aireArriba(context), 18, aireAbajo(context)),
               children: [
                 if (sec.num.isNotEmpty)
                   Row(
@@ -1544,7 +1545,7 @@ class CasosIndiceScreen extends StatelessWidget {
         builder: (context, r) {
           final grupos = r.casosPorSeccion.keys.toList();
           return ListView(
-            padding: EdgeInsets.fromLTRB(16, 4 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
             children: [
               Padding(
                 padding: const EdgeInsets.only(bottom: 10, left: 2, right: 2),
@@ -1600,7 +1601,7 @@ class CasosScreen extends StatelessWidget {
         title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [for (final c in casos) TarjetaCaso(sesion: sesion, caso: c, abierto: abiertos)],
       ),
     );
@@ -1643,7 +1644,7 @@ class _GlosarioScreenState extends State<GlosarioScreen> {
           ]..sort((a, b) => Reglamento.normalizar(a.t).compareTo(Reglamento.normalizar(b.t)));
           String? letra;
           return ListView(
-            padding: EdgeInsets.fromLTRB(16, 4 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
             children: [
               CampoBusqueda(controller: _buscar, hint: 'Buscar un término (también en inglés)', onChanged: (v) => setState(() => _q = v)),
               const SizedBox(height: 8),
@@ -1703,7 +1704,7 @@ class FaltasScreen extends StatelessWidget {
               if (f.codigo != enfocar) f,
           ];
           return ListView(
-            padding: EdgeInsets.fromLTRB(16, 4 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
             children: [
               for (final f in lista)
                 Card(
@@ -1930,7 +1931,7 @@ class _AprenderReglamentoScreenState extends State<AprenderReglamentoScreen> {
             ),
             child: ListView(
               key: ValueKey(c.id),
-              padding: EdgeInsets.fromLTRB(16, 4 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
               children: [
                 if (_esRepaso)
                   Padding(
@@ -2020,7 +2021,7 @@ class _AprenderReglamentoScreenState extends State<AprenderReglamentoScreen> {
     if (rol == null) return const SizedBox.shrink();
     final perfecto = _total > 0 && _bien == _total;
     return ListView(
-      padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
       children: [
         Card(
           child: Padding(
@@ -2098,7 +2099,7 @@ class CambiosReglamentoScreen extends StatelessWidget {
         title: const Text('Qué cambió', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 4 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           Text(
             'WFTDA publicó la ${v.nombre} el ${Fechas.corta(v.fecha)}: ${v.total} ${v.total == 1 ? 'cambio' : 'cambios'}.',

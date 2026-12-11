@@ -421,7 +421,7 @@ class _PerfilLigaScreenState extends State<PerfilLigaScreen> {
                 ? const Esqueleto(arriba: 8)
                 : ListView(
                     key: const ValueKey('l'),
-                    padding: EdgeInsets.fromLTRB(20, 8 + altoBarra(context), 20, 32),
+                    padding: EdgeInsets.fromLTRB(20, aireArriba(context), 20, 32),
                     children: [
                       // Sin el desplegable «¿Para qué sirve?» (Victor, 2026-12-05).
                       ...preguntas,

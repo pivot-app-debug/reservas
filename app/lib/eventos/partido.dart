@@ -21,6 +21,7 @@ import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/vidrio.dart';
+import '../core/espacio_barra.dart';
 
 /// Partidos del equipo, parte 1 (Victor, 2026-11-28; solo roller derby): en un
 /// evento «Partido» cada persona se postula hasta la fecha límite y el equipo
@@ -523,7 +524,7 @@ class _ConfigPartidoScreenState extends State<ConfigPartidoScreen> {
         title: Text(nuevo ? 'Abrir la postulación' : 'Datos del partido', style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 100 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           const ComoFuncionaPartido(),
           TextField(
@@ -664,7 +665,7 @@ class _RosterPartidoScreenState extends State<RosterPartidoScreen> {
         body: d == null
             ? const Center(child: CircularProgressIndicator())
             : ListView(
-                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 100 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                 children: [
                   Text('Marca a quienes juegan y elige sus posiciones. El roster se ve recién cuando lo anuncias.', style: TextStyle(color: p.textoSecundario)),
                   const SizedBox(height: 10),

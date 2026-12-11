@@ -126,37 +126,67 @@ class _SelectorFechasState extends State<SelectorFechas> {
     final d = widget.desde, h = widget.hasta;
     final extremo = (d != null && dia == d) || (h != null && dia == h);
     final enRango = d != null && h != null && dia.isAfter(d) && dia.isBefore(h);
+    // Rango como un pill continuo (Victor, 2026-12-11 noche): el inicio y el
+    // fin en rojo Pivot y, uniéndolos, un pill de rojo sutil sin cortes. El
+    // pill se redondea al empezar y al terminar el rango y en los bordes de
+    // cada semana (lunes y domingo, primero y último del mes).
+    final conRango = d != null && h != null && h.isAfter(d) && !dia.isBefore(d) && !dia.isAfter(h);
+    final ultimoMes = DateTime(dia.year, dia.month + 1, 0).day;
+    final abreIzq = conRango && (dia == d || dia.weekday == DateTime.monday || dia.day == 1);
+    final cierraDer = conRango && (dia == h || dia.weekday == DateTime.sunday || dia.day == ultimoMes);
     final esHoy = dia == hoy;
+    const circulo = 36.0;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
-      child: AnimatedContainer(
-        duration: Movimiento.corto,
-        decoration: BoxDecoration(color: enRango ? PivotExpresivo.activo(p) : null),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: off ? null : () => _tocar(dia),
-          child: Center(
-            child: AnimatedContainer(
-              duration: Movimiento.corto,
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                // Hoy en la superficie secundaria, sin aro rojo (estilo expresivo).
-                color: extremo ? p.marca : (esHoy && !enRango ? PivotExpresivo.secundaria(p) : null),
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                '${dia.day}',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: extremo || esHoy ? FontWeight.w700 : FontWeight.w500,
-                  color: extremo ? p.sobreMarca : (off ? p.apagado : (enRango ? PivotExpresivo.sobreActivo(p) : (esHoy ? p.marcaTexto : p.texto))),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final borde = ((c.maxWidth - circulo) / 2).clamp(0.0, c.maxWidth);
+          const r = Radius.circular(circulo / 2);
+          return Stack(
+            alignment: Alignment.center,
+            children: [
+              // El pill del rango, de la mitad del inicio a la mitad del fin.
+              Positioned(
+                left: abreIzq ? borde : 0,
+                right: cierraDer ? borde : 0,
+                height: circulo,
+                child: AnimatedOpacity(
+                  duration: Movimiento.corto,
+                  opacity: conRango ? 1 : 0,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: PivotExpresivo.activo(p),
+                      borderRadius: BorderRadius.horizontal(left: abreIzq ? r : Radius.zero, right: cierraDer ? r : Radius.zero),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-        ),
+              InkWell(
+                customBorder: const CircleBorder(),
+                onTap: off ? null : () => _tocar(dia),
+                child: AnimatedContainer(
+                  duration: Movimiento.corto,
+                  width: circulo,
+                  height: circulo,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    // Hoy en la superficie secundaria, sin aro rojo (estilo expresivo).
+                    color: extremo ? p.marca : (esHoy && !conRango ? PivotExpresivo.secundaria(p) : null),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    '${dia.day}',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: extremo || esHoy ? FontWeight.w700 : FontWeight.w500,
+                      color: extremo ? p.sobreMarca : (off ? p.apagado : (enRango ? PivotExpresivo.sobreActivo(p) : (esHoy ? p.marcaTexto : p.texto))),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

@@ -16,6 +16,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/espacio_barra.dart';
 
 /// Meses y periodos sin cobro (Victor, 2026-11-20), en Reglas de la liga → Pagos.
 /// Para toda la liga o algunos equipos. Se guarda la lista completa en
@@ -49,7 +50,7 @@ class PeriodosSinCobroScreen extends StatelessWidget {
           final vigentes = todos.where((x) => !x.terminado).toList();
           final pasados = todos.where((x) => x.terminado).toList();
           return ListView(
-            padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
             children: [
               // Una sola tarjeta informativa arriba, en vez del párrafo suelto
               // (Victor, 2026-12-11).
@@ -261,7 +262,7 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
         title: Text(_orig == null ? 'Nuevo sin cobro' : 'Editar sin cobro', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           // Una sola tarjeta informativa arriba, en vez de párrafos sueltos
           // (Victor, 2026-12-11).

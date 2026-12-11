@@ -31,6 +31,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/espacio_barra.dart';
 
 /// Inventario del equipo (Victor, 2026-11-13): listas personalizables
 /// (con tallas, sets de piezas, unidades o insumos), quién tiene qué
@@ -309,7 +310,7 @@ class _InventarioScreenState extends State<InventarioScreen> {
         key: const ValueKey('lista'),
         onRefresh: _cargar,
         child: ListView(
-          padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
           children: [
             // Desplegable informativo (Victor, QA 2026-11-26).
             _ayuda(),
@@ -904,7 +905,7 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
         ],
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           // Foto de la lista (Victor, 2026-11-16).
           if (l.foto.isNotEmpty)
@@ -1370,7 +1371,7 @@ class _ReglasPrestamoScreenState extends State<ReglasPrestamoScreen> {
               ? (_error != null ? Center(child: Text(_error!)) : const Esqueleto(forma: FormaEsqueleto.ajustes))
               : ListView(
                   key: const ValueKey('l'),
-                  padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+                  padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
@@ -1577,7 +1578,7 @@ class _MiEquipamientoScreenState extends State<MiEquipamientoScreen> {
             ? const Esqueleto(key: ValueKey('c'), forma: FormaEsqueleto.tarjetas)
             : ListView(
                 key: const ValueKey('l'),
-                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   TuEquipamiento(
                     sesion: widget.sesion,

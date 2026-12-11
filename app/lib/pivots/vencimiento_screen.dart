@@ -16,6 +16,8 @@ import '../core/asistente.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../core/espacio_barra.dart';
+
 /// Fecha límite de pago de la cuota (Victor, 2026-11-15): se elige el día
 /// en un calendario (sin + y -), y el mes de ejemplo se arma con ese día:
 /// el punto extra, los avisos y el recargo siguen la fecha límite, igual
@@ -198,7 +200,7 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
           ? _guardar
           : null,
       cuerpo: ListView(
-        padding: EdgeInsets.fromLTRB(20, 16, 20, 96 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(20, 16, 20, aireAbajo(context)),
         children: ultimo
             ? [
                 _ayuda(premio),

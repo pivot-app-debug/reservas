@@ -7,7 +7,7 @@ import '../core/api.dart';
 import '../core/campo_busqueda.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
-import '../core/vidrio.dart' show altoBarra;
+import '../core/vidrio.dart' show aireArriba;
 import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import '../sesion/sesion.dart';
 import 'coach_screen.dart' show barraCoach, errorCoach;
@@ -16,6 +16,7 @@ import '../core/movimiento.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/dialogo.dart';
+import '../core/espacio_barra.dart';
 
 /// Prueba en vivo (Victor, 2026-11-26, etapa 3 de Entrenamiento): con
 /// temporizador. Si más es mejor (ej. vueltas en 5 minutos), cuenta hacia
@@ -228,45 +229,42 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
           duration: Movimiento.largo,
           child: KeyedSubtree(key: ValueKey(_fase == _Fase.preparar), child: _fase == _Fase.preparar ? _preparar(context) : _enCurso(context)),
         ),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: switch (_fase) {
-              _Fase.preparar => FilledButton.icon(
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                onPressed: _participan.isEmpty ? null : _comenzar,
-                icon: const Icon(Symbols.play_arrow_rounded),
-                label: const Text('Comenzar'),
-              ),
-              _Fase.corriendo => Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                      onPressed: _pausar,
-                      icon: Icon(_reloj.isRunning ? Symbols.pause_rounded : Symbols.play_arrow_rounded),
-                      label: Text(_reloj.isRunning ? 'Pausar' : 'Seguir'),
-                    ),
+        bottomNavigationBar: BarraAbajo(
+          child: switch (_fase) {
+            _Fase.preparar => FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              onPressed: _participan.isEmpty ? null : _comenzar,
+              icon: const Icon(Symbols.play_arrow_rounded),
+              label: const Text('Comenzar'),
+            ),
+            _Fase.corriendo => Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                    onPressed: _pausar,
+                    icon: Icon(_reloj.isRunning ? Symbols.pause_rounded : Symbols.play_arrow_rounded),
+                    label: Text(_reloj.isRunning ? 'Pausar' : 'Seguir'),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                      onPressed: _terminar,
-                      icon: const Icon(Symbols.stop_rounded),
-                      label: const Text('Terminar'),
-                    ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                    onPressed: _terminar,
+                    icon: const Icon(Symbols.stop_rounded),
+                    label: const Text('Terminar'),
                   ),
-                ],
-              ),
-              _Fase.terminada => FilledButton.icon(
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                onPressed: _valores.isEmpty || _guardando ? null : _guardar,
-                icon: _guardando ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Symbols.save_rounded),
-                label: Text(_valores.length == 1 ? 'Guardar 1 resultado' : 'Guardar ${_valores.length} resultados'),
-              ),
-            },
-          ),
+                ),
+              ],
+            ),
+            _Fase.terminada => FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              onPressed: _valores.isEmpty || _guardando ? null : _guardar,
+              icon: _guardando ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Symbols.save_rounded),
+              label: Text(_valores.length == 1 ? 'Guardar 1 resultado' : 'Guardar ${_valores.length} resultados'),
+            ),
+          },
         ),
       ),
     );
@@ -275,7 +273,7 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
   Widget _preparar(BuildContext context) {
     final p = context.pivot;
     return ListView(
-      padding: EdgeInsets.fromLTRB(16, 12 + altoBarra(context), 16, 24),
+      padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 24),
       children: [
         Text(
           _mas
@@ -338,7 +336,7 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
     final personas = _personas.where((j) => _participan.contains('${j['username']}')).toList();
     final reloj = _mas ? _queda : _transcurrido;
     return ListView(
-      padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 24),
+      padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 24),
       children: [
         Center(
           child: Text(

@@ -127,3 +127,25 @@ Las formas y tamaños están en el tema: 48 de alto, letra de 14,5 en negrita. N
 | Animaciones | `Movimiento` |
 | Transición entre pantallas | `pageTransitionsTheme` y `SubAjustes.abrir` |
 | Asistentes | `Movimiento.pasoAsistente` y el encabezado de pasos |
+
+## 10. Navegación: definiciones globales (desde el 11/12/2026, noche)
+
+Pedido de Victor: que la navegación se arme igual en toda la app y no «programada distinto» en cada sección. Toda pantalla nueva o cambiada sigue estas reglas; si algo no encaja, se cambia la pieza de `core/`, no la pantalla. Lo comprueba `test/navegacion_global_test.dart`.
+
+**Regla de fondo:** nada tapa con un color plano. Todo lo que tapa contenido (barras, encabezados fijos, botones fijos, el calendario abierto) pinta `FondoCopia` (`core/fondo_pivot.dart`): una copia exacta del fondo de la pantalla, con sus brillos y en el mismo lugar, que se desvanece en su borde. Así no hay franjas de otro tono ni cortes duros.
+
+| Pantalla con… | Cómo se arma | Piezas |
+|---|---|---|
+| Barra arriba | `Scaffold(extendBodyBehindAppBar: true, appBar: BarraPivot(...))`. El primer scroll lleva `padding.top = aireArriba(context)`: el alto de la barra más `aireBajoBarra` (12). Nunca `8 + altoBarra(context)` ni números sueltos. La barra tapa con `FondoCopia` hasta la mitad de los botones y se desvanece hasta su borde. | `BarraPivot`, `TituloFlotante` (core/flotante.dart); `altoBarra`, `aireArriba`, `aireBajoBarra` (core/vidrio.dart) |
+| Barra abajo (la de la app) | Todas las pantallas llegan hasta el borde de abajo y pasan por detrás de la barra, también las que se abren dentro de una pestaña (`EspacioBarraAbajo` ya no las encoge). `MediaQuery.padding.bottom` dice cuánto mide la barra: el último scroll lleva `padding.bottom = aireAbajo(context)` (la barra más 72, el lugar del botón flotante). Nunca `96 + MediaQuery.paddingOf(context).bottom`. | `BarraFlotante` (core/barra_flotante.dart), `EspacioBarraAbajo`, `aireAbajo` (core/espacio_barra.dart) |
+| Botón fijo abajo (Guardar, Siguiente, Confirmar) | En `Scaffold.bottomNavigationBar`, siempre dentro de `BarraAbajo`. No tiene fondo propio: tapa con `FondoCopia` desde el borde hasta su borde de arriba y se desvanece 28 px sobre el contenido. Nada de `SafeArea` + `Padding` sueltos ni `Container` de color. `BotonGuardarCambios` y `Asistente` ya la usan. | `BarraAbajo` (core/espacio_barra.dart) |
+| Secciones fijas (desplegables que se apilan arriba, como Contenidos o Tareas) | `SeccionesFijas` + `SeccionFija`. El espacio de la barra es `EspacioFijo` (tapa del todo si hay encabezados fijos debajo; si no, se desvanece); cada encabezado fijo va en `MascaraFija` (copia del fondo siempre activa, el desvanecido solo en el aire bajo la tarjeta, un píxel de más arriba para la costura). Los de abajo, sobre la barra con `FondoCopia`. Progreso › Contenidos y los grupos de Habilidades usan las mismas piezas. | `SeccionesFijas` (core/secciones_fijas.dart), `EspacioFijo`, `MascaraFija` (core/flotante.dart) |
+| Botón flotante (FAB) | El del `Scaffold` (queda solo sobre la barra porque `padding.bottom` la incluye) o, en secciones fijas, el `flotante` de `SeccionesFijas`. La lista deja `aireAbajo` para que no tape lo último. | `floatingActionButtonTheme` |
+| Asistente | `Asistente` (core/asistente.dart): cabecera flotante, el paso desliza bajo el título con `FundidoArriba` (sin borde sólido), botón en `BarraAbajo`. Lo que necesita explicación va en una `BannerAyuda` **sin** `clave` (no se puede ocultar). Títulos cortos, sin repetir el del asistente. | `Asistente`, `CabeceraAsistente`, `FundidoArriba` (core/tema.dart) |
+| Formulario con la × | `abrirFormulario` + `HojaBase`: el título va en su pill al lado de la × (`BarraPivot` con `TituloFlotante`), no grande debajo. En una hoja de abajo (sin teclado) el título sigue grande. | `abrirFormulario`, `HojaBase` (ajustes/componentes.dart) |
+| Aviso sin conexión | Un pill flotante sobre la barra de abajo, que aparece y se va con fundido y deslizamiento. Nunca una banda de todo el ancho. | `AvisoSinConexion` (core/aviso_sin_conexion.dart) |
+| Calendario abierto | Detrás del panel, `FondoCopia` hasta el final de la tarjeta (no se ve nada de atrás). | `timeline_screen._tarjetaCalendario` |
+
+Gestos: deslizar a los lados sobre la barra de abajo cambia de sección siguiendo al dedo (`BarraFlotante`); deslizar a los lados en Calendario, Liga y Progreso cambia de pestaña.
+
+Rangos de fechas: `SelectorFechas` (eventos/selector_fechas.dart) pinta un pill continuo de rojo sutil del inicio al fin, con el inicio y el fin en rojo Pivot y los bordes redondeados en cada semana; los calendarios de Material siguen `datePickerTheme` (tema.dart).

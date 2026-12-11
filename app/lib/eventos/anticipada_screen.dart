@@ -18,6 +18,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/espacio_barra.dart';
 
 /// Asistencia anticipada: lista de reglas. Crear o editar abre el asistente
 /// por pasos (mismo marco que el resto de la app, pedido 2026-11-06).
@@ -165,7 +166,7 @@ class _AnticipadaScreenState extends State<AnticipadaScreen> {
       final orden = visibles..sort((x, y) => _vigencia(x).index.compareTo(_vigencia(y).index));
       cuerpo = ListView(
         key: const ValueKey('lista'),
-        padding: EdgeInsets.fromLTRB(16, 4 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),

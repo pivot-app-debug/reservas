@@ -9,7 +9,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/campo_busqueda.dart';
 import '../core/flotante.dart';
-import '../core/vidrio.dart' show altoBarra;
+import '../core/vidrio.dart' show aireArriba;
 
 /// Buscador de Mi Liga (Victor, 2026-11-13), como el de ajustes de Android:
 /// encuentra cualquier ajuste, aunque esté dentro de una subsección, lleva
@@ -281,7 +281,7 @@ class _BuscadorLigaScreenState extends State<BuscadorLigaScreen> {
               )
             : ListView(
                 key: const ValueKey('l'),
-                padding: EdgeInsets.only(top: 8 + altoBarra(context)),
+                padding: EdgeInsets.only(top: aireArriba(context)),
                 children: [
                   for (final e in r)
                     ListTile(

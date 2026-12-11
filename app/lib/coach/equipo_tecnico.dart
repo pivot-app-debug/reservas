@@ -286,7 +286,7 @@ class _PersonaTecnicaScreenState extends State<_PersonaTecnicaScreen> {
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(title: const Text('Equipo técnico')),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
         children: [
           Center(
             child: AvatarPersona(nombre: '${c['nombre']}', foto: '${c['foto'] ?? ''}', tamano: 88),
@@ -355,7 +355,7 @@ class EquipoTecnicoScreen extends StatelessWidget {
     extendBodyBehindAppBar: true,
     appBar: BarraPivot(title: const Text('Equipo técnico')),
     body: ListView(
-      padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
       children: [EquipoTecnicoSeccion(sesion: sesion, abrirUsuario: abrirUsuario)],
     ),
   );

@@ -44,7 +44,8 @@ import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/asistente.dart';
-import '../core/espacio_barra.dart' show RutaPivot;
+import '../core/espacio_barra.dart' show RutaPivot, aireAbajo;
+import '../core/fondo_pivot.dart';
 
 /// Coach (Victor, 2026-11-16; rediseño 2026-11-19): portada con atajos
 /// (en Ajustes → Herramientas de la liga), ficha deportiva, plan y evaluación
@@ -211,9 +212,13 @@ class _EncabezadoFijo extends SliverPersistentHeaderDelegate {
         // Máscara (Victor, 2026-12-11 tarde): con el encabezado fijo, lo que
         // pasa por detrás no asoma entre las tarjetas ni se corta de golpe.
         MascaraFija(
-          activo: overlapsContent || shrinkOffset > 0,
-          // Fundido corto: no sombrea la primera línea de lo que sigue.
-          fundido: abierta ? 0 : 10,
+          // Siempre: la copia del fondo es igual al fondo, así que no se nota
+          // cuando no hay nada detrás (antes no se activaba al quedar fijo debajo
+          // de otro fijo y asomaba el contenido).
+          activo: true,
+          // El desvanecido va en el aire bajo la tarjeta (no tapa el
+          // encabezado que sigue ni sombrea la primera línea).
+          fundido: _abajo,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: SizedBox(
@@ -236,28 +241,6 @@ class _EncabezadoFijo extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(_EncabezadoFijo old) => true;
-}
-
-/// Espacio fijo del alto de la barra de pills de Progreso: el contenido pasa
-/// por detrás y se desvanece (sin borde duro).
-class _EspacioPills extends SliverPersistentHeaderDelegate {
-  _EspacioPills(this.alto);
-  final double alto;
-
-  @override
-  double get minExtent => alto;
-  @override
-  double get maxExtent => alto;
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>
-      // Sin máscara propia (Victor, 2026-12-11 noche): la barra ya tapa lo de
-      // atrás hasta la mitad de las pills y se desvanece; otra máscara aquí
-      // sombreaba el título de Habilidades.
-      const SizedBox.expand();
-
-  @override
-  bool shouldRebuild(_EspacioPills old) => old.alto != alto;
 }
 
 class CoachScreen extends StatefulWidget {
@@ -468,16 +451,12 @@ class _CoachScreenState extends State<CoachScreen> {
   /// Con qué empieza cada pestaña: sin barra superior, la barra de vidrio con
   /// las pills que vive en la pantalla de afuera, más el aire (Victor,
   /// 2026-12-10).
-  double _arribaLista(BuildContext context) => widget.pestanas ? arribaContenidoProgreso(context) : altoBarra(context) + 8;
+  double _arribaLista(BuildContext context) => widget.pestanas ? arribaContenidoProgreso(context) : aireArriba(context);
 
   Widget _lista(BuildContext context, List<Widget> hijos, {Key? key, ScrollController? scroll}) => RefreshIndicator(
     key: key,
     onRefresh: _cargar,
-    child: ListView(
-      controller: scroll,
-      padding: EdgeInsets.fromLTRB(16, _arribaLista(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
-      children: hijos,
-    ),
+    child: ListView(controller: scroll, padding: EdgeInsets.fromLTRB(16, _arribaLista(context), 16, aireAbajo(context)), children: hijos),
   );
 
   /// Pestaña Contenidos (Victor, 2026-12-10): Reglamento arriba y las
@@ -536,7 +515,7 @@ class _CoachScreenState extends State<CoachScreen> {
                   key: const PageStorageKey('contenidos'),
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
-                    SliverPersistentHeader(pinned: true, delegate: _EspacioPills(bordeBarraPills(context))),
+                    SliverPersistentHeader(pinned: true, delegate: EspacioFijo(bordeBarraPills(context), conFijos: iAbierta >= 0)),
                     // Aire entre la barra de vidrio y el contenido (Victor,
                     // 2026-12-10).
                     SliverToBoxAdapter(child: SizedBox(height: aireBajoPillsProgreso)),
@@ -565,7 +544,7 @@ class _CoachScreenState extends State<CoachScreen> {
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                           sliver: SliverToBoxAdapter(child: _Aparecer(child: abiertaSec.hijo)),
                         ),
-                    SliverToBoxAdapter(child: SizedBox(height: altoAbajo + 96 + finPantalla)),
+                    SliverToBoxAdapter(child: SizedBox(height: altoAbajo + aireAbajo(context))),
                   ],
                 ),
               ),
@@ -581,84 +560,74 @@ class _CoachScreenState extends State<CoachScreen> {
                   duration: Movimiento.medio,
                   curve: Movimiento.curva,
                   alignment: Alignment.bottomCenter,
-                  // Sin franja sólida (Victor, 2026-12-11): el contenido se
-                  // desvanece detrás de las tarjetas fijas (como abajo en el
-                  // mockup), así no se lee entre una y otra.
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          context.pivot.fondo.withValues(alpha: 0),
-                          context.pivot.fondo.withValues(alpha: 0.92),
-                          context.pivot.fondo.withValues(alpha: 0.96),
-                        ],
-                        stops: const [0, 0.3, 1],
-                      ),
-                    ),
-                    padding: EdgeInsets.fromLTRB(16, 8, 16, finPantalla),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // «Añadir subgrupo» del grupo de habilidades abierto,
-                        // siempre a la vista (Victor, 2026-12-11 tarde).
-                        ValueListenableBuilder<(String, String, VoidCallback)?>(
-                          valueListenable: HabilidadesEnLinea.anadirFlotante,
-                          builder: (context, accion, _) => AnimatedSwitcher(
-                            duration: Movimiento.medio,
-                            transitionBuilder: Movimiento.plegable,
-                            child: accion == null || abiertaSec?.id != 'habilidades'
-                                ? const SizedBox(key: ValueKey('sin'), width: double.infinity)
-                                : Padding(
-                                    key: ValueKey(accion.$1),
-                                    padding: const EdgeInsets.only(bottom: 8),
-                                    child: Align(
-                                      alignment: Alignment.centerRight,
-                                      child: PillFlotante(
-                                        color: PivotExpresivo.activo(context.pivot),
-                                        alto: 48,
-                                        child: TextButton.icon(
-                                          style: TextButton.styleFrom(
-                                            foregroundColor: PivotExpresivo.sobreActivo(context.pivot),
-                                            minimumSize: const Size(0, 48),
-                                            padding: const EdgeInsets.symmetric(horizontal: 18),
-                                            shape: const StadiumBorder(),
+                  // Detrás de las tarjetas fijas, la copia del fondo (definición
+                  // global, como `SeccionesFijas`): no se lee nada entre una y
+                  // otra ni hay un degradado de otro tono.
+                  child: Stack(
+                    children: [
+                      if (abajo.isNotEmpty) Positioned.fill(child: FondoCopia(desdeAbajo: true, solido: altoAbajo + finPantalla, fundido: 24)),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(16, 8, 16, finPantalla),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // «Añadir subgrupo» del grupo de habilidades abierto,
+                            // siempre a la vista (Victor, 2026-12-11 tarde).
+                            ValueListenableBuilder<(String, String, VoidCallback)?>(
+                              valueListenable: HabilidadesEnLinea.anadirFlotante,
+                              builder: (context, accion, _) => AnimatedSwitcher(
+                                duration: Movimiento.medio,
+                                transitionBuilder: Movimiento.plegable,
+                                child: accion == null || abiertaSec?.id != 'habilidades'
+                                    ? const SizedBox(key: ValueKey('sin'), width: double.infinity)
+                                    : Padding(
+                                        key: ValueKey(accion.$1),
+                                        padding: const EdgeInsets.only(bottom: 8),
+                                        child: Align(
+                                          alignment: Alignment.centerRight,
+                                          child: PillFlotante(
+                                            color: PivotExpresivo.activo(context.pivot),
+                                            alto: 48,
+                                            child: TextButton.icon(
+                                              style: TextButton.styleFrom(
+                                                foregroundColor: PivotExpresivo.sobreActivo(context.pivot),
+                                                minimumSize: const Size(0, 48),
+                                                padding: const EdgeInsets.symmetric(horizontal: 18),
+                                                shape: const StadiumBorder(),
+                                              ),
+                                              onPressed: accion.$3,
+                                              icon: const Icon(Symbols.add_rounded),
+                                              label: Text(accion.$2),
+                                            ),
                                           ),
-                                          onPressed: accion.$3,
-                                          icon: const Icon(Symbols.add_rounded),
-                                          label: Text(accion.$2),
                                         ),
                                       ),
-                                    ),
-                                  ),
-                          ),
-                        ),
-                        for (final sec in abajo)
-                          SizedBox(
-                            key: ValueKey('abajo-${sec.id}'),
-                            height: altoTarjetaContenidos + 8,
-                            child: OverflowBox(
-                              alignment: Alignment.topCenter,
-                              minHeight: 0,
-                              maxHeight: double.infinity,
-                              child: VidrioTarjeta(
-                                alto: altoTarjetaContenidos,
-                                child: SeccionDesplegable(
-                                  grupo: contenidosAbierto,
-                                  id: sec.id,
-                                  titulo: sec.titulo,
-                                  cantidad: sec.cantidad,
-                                  info: sec.info,
-                                  cerrable: true,
-                                  hijo: const SizedBox.shrink(),
-                                ),
                               ),
                             ),
-                          ),
-                      ],
-                    ),
+                            for (final sec in abajo)
+                              SizedBox(
+                                key: ValueKey('abajo-${sec.id}'),
+                                height: altoTarjetaContenidos + 8,
+                                child: OverflowBox(
+                                  alignment: Alignment.topCenter,
+                                  minHeight: 0,
+                                  maxHeight: double.infinity,
+                                  child: SeccionDesplegable(
+                                    grupo: contenidosAbierto,
+                                    id: sec.id,
+                                    titulo: sec.titulo,
+                                    cantidad: sec.cantidad,
+                                    info: sec.info,
+                                    cerrable: true,
+                                    hijo: const SizedBox.shrink(),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -1395,7 +1364,7 @@ class PruebasCoachScreen extends StatelessWidget {
     extendBodyBehindAppBar: true,
     appBar: barraCoach('Pruebas'),
     body: ListView(
-      padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
       children: [_PruebasCoach(sesion: sesion, jugadorxs: jugadorxs, nueva: nueva)],
     ),
   );
@@ -1530,7 +1499,7 @@ class _PlanEventoScreenState extends State<PlanEventoScreen> {
         ],
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
         children: [
           Text(
             '${e.tipo} · ${Fechas.dia(e.fecha)} ${Fechas.corta(e.fecha)} · ${e.horaInicio}',
@@ -2145,9 +2114,9 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                 // 2026-12-10).
                 padding: EdgeInsets.fromLTRB(
                   16,
-                  (widget.embebida ? arribaContenidoProgreso(context) + widget.altoSuperior : 8 + altoBarra(context) + widget.altoSuperior),
+                  (widget.embebida ? arribaContenidoProgreso(context) + widget.altoSuperior : aireArriba(context) + widget.altoSuperior),
                   16,
-                  96 + MediaQuery.paddingOf(context).bottom,
+                  aireAbajo(context),
                 ),
                 children: [
                   // Estadísticas arriba del Resumen (Victor, 2026-12-09): la
@@ -2583,7 +2552,7 @@ class _CoachesScreenState extends State<CoachesScreen> {
       body: l == null
           ? const Esqueleto()
           : ListView(
-              padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
               children: [
                 Text(
                   'El equipo técnico ve a la gente de sus equipos (sin datos de salud), sigue su progreso, arma el plan de cada evento y toma asistencia.',
@@ -3118,7 +3087,7 @@ class _TuFeedbackState extends State<_TuFeedback> {
                           extendBodyBehindAppBar: true,
                           appBar: BarraPivot(title: const Text('Historial de feedback')),
                           body: ListView(
-                            padding: EdgeInsets.fromLTRB(16, 16 + altoBarra(context), 16, 16),
+                            padding: EdgeInsets.fromLTRB(16, aireArriba(context) + 4, 16, 16),
                             children: [for (final t in widget.feedback) _TarjetaTema(t: t)],
                           ),
                         ),
@@ -3858,7 +3827,7 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
                   // Progreso: una rayita por persona. Arranca debajo de la
                   // barra (Victor, 2026-12-11).
                   Padding(
-                    padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 8),
+                    padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 8),
                     child: Row(
                       children: [
                         for (var k = 0; k < _personas.length; k++)
@@ -4432,7 +4401,7 @@ class _HistorialNotas extends StatelessWidget {
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(title: const Text('Notas')),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 16 + altoBarra(context), 16, 16),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context) + 4, 16, 16),
         children: [
           for (final n in notas)
             Container(
@@ -4492,7 +4461,7 @@ class _TodosLosLogros extends StatelessWidget {
       extendBodyBehindAppBar: true,
       appBar: barraCoach('Logros completados'),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32),
         children: [
           for (final e in entradas)
             Padding(
@@ -4625,7 +4594,7 @@ class _PorRol extends StatelessWidget {
                             extendBodyBehindAppBar: true,
                             appBar: BarraPivot(title: const Text('Historial por rol')),
                             body: ListView(
-                              padding: EdgeInsets.fromLTRB(16, 16 + altoBarra(context), 16, 16),
+                              padding: EdgeInsets.fromLTRB(16, aireArriba(context) + 4, 16, 16),
                               children: [
                                 for (final x in logradas)
                                   ListTile(

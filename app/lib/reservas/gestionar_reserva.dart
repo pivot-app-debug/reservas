@@ -17,6 +17,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/espacio_barra.dart';
 
 /// "Cancelar o reagendar" una reserva (web: `abrirGestionar()` y su hoja
 /// `#sheet-gestionar`): primero las dos opciones; cancelar pide
@@ -503,7 +504,7 @@ class _ReagendarScreenState extends State<ReagendarScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(20, 4 + altoBarra(context), 20, 8),
+            padding: EdgeInsets.fromLTRB(20, aireArriba(context), 20, 8),
             child: Text('Ahora: ${_res.titulo}', style: TextStyle(color: p.textoSecundario)),
           ),
           Expanded(
@@ -511,16 +512,13 @@ class _ReagendarScreenState extends State<ReagendarScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-            onPressed: !_hayEleccion || _guardando ? null : _confirmar,
-            child: _guardando
-                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
-                : Text(_res.mensual ? 'Confirmar nuevo mes' : 'Confirmar nueva fecha'),
-          ),
+      bottomNavigationBar: BarraAbajo(
+        child: FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          onPressed: !_hayEleccion || _guardando ? null : _confirmar,
+          child: _guardando
+              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+              : Text(_res.mensual ? 'Confirmar nuevo mes' : 'Confirmar nueva fecha'),
         ),
       ),
     );
@@ -602,7 +600,7 @@ class _MisReservasScreenState extends State<MisReservasScreen> {
                   )
                 : ListView(
                     key: const ValueKey('lista'),
-                    padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 24 + MediaQuery.paddingOf(context).bottom),
+                    padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 24 + MediaQuery.paddingOf(context).bottom),
                     children: [for (final r in lista) _tarjeta(context, r)],
                   );
           }

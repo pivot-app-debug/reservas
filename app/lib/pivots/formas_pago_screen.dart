@@ -16,6 +16,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/espacio_barra.dart';
 
 /// Logo de un medio de pago (o su ícono sobre su color de énfasis).
 class LogoMedio extends StatelessWidget {
@@ -178,7 +179,7 @@ class _FormasPagoScreenState extends State<FormasPagoScreen> {
       body: AbsorbPointer(
         absorbing: _ocupado,
         child: ListView(
-          padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 100 + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
@@ -411,7 +412,7 @@ class _MedioScreenState extends State<_MedioScreen> {
         actions: [if (widget.medio != null) IconButton(tooltip: 'Quitar', onPressed: _borrar, icon: const Icon(Symbols.delete_outline_rounded))],
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 100 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           Center(
             child: Column(

@@ -12,6 +12,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../core/flotante.dart';
 import '../../core/dialogo.dart';
 import '../../core/vidrio.dart';
+import '../../core/espacio_barra.dart';
 
 /// Pistas sobre mí y wishlist (como Drawnames). Quedan guardadas para el año
 /// siguiente; se pueden actualizar cuando quieras.
@@ -173,7 +174,7 @@ class _PistasScreenState extends State<PistasScreen> {
         ),
         bottomNavigationBar: BotonGuardarCambios(hayCambios: _cambios, guardando: _guardando, alGuardar: _guardar, texto: 'Guardar mis pistas'),
         body: ListView(
-          padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
           children: [
             seccion(
               'gustos',

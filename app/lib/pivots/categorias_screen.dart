@@ -53,6 +53,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/espacio_barra.dart';
 
 /// Persona con clases y puntos por mes calendario (`adminDatosCategorias`):
 /// índice 0 = mes en curso, 1 = último mes cerrado… hasta 12.
@@ -377,7 +378,7 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
                 key: const ValueKey('l'),
                 onRefresh: _cargar,
                 child: ListView(
-                  padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+                  padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                   children: [
                     _Seccion('EQUIPOS'),
                     for (final (i, t) in l.indexed) _tarjeta(context, i, t),
@@ -937,7 +938,7 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
       body: Column(
         children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(16, 4 + altoBarra(context), 16, 4),
+            padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 4),
             // Buscador compartido (Victor, 2026-12-09).
             child: CampoBusqueda(
               controller: _ctlHistorial,
@@ -2176,7 +2177,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
       body: AbsorbPointer(
         absorbing: _ocupado,
         child: ListView(
-          padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
           children: _filtrar(context, [
             if (widget.soloLectura) ...[
               Center(
@@ -2960,7 +2961,7 @@ class _AjustesEquipoScreenState extends State<AjustesEquipoScreen> {
         body: _error != null
             ? Center(child: Text(_error!))
             : l == null
-            ? Esqueleto(forma: FormaEsqueleto.ajustes, arriba: 8 + altoBarra(context))
+            ? Esqueleto(forma: FormaEsqueleto.ajustes, arriba: aireArriba(context))
             : const Center(child: Text('Ese equipo ya no existe.')),
       );
     }
@@ -3165,7 +3166,7 @@ class _VerEquipoScreenState extends State<VerEquipoScreen> {
         body: _error != null
             ? Center(child: Text(_error!))
             : l == null
-            ? Esqueleto(forma: FormaEsqueleto.ajustes, arriba: 8 + altoBarra(context))
+            ? Esqueleto(forma: FormaEsqueleto.ajustes, arriba: aireArriba(context))
             : const Center(child: Text('Ese equipo ya no existe.')),
       );
     }
@@ -3219,7 +3220,7 @@ class _NuevoEquipoScreenState extends State<NuevoEquipoScreen> {
       return Scaffold(
         extendBodyBehindAppBar: true,
         appBar: BarraPivot(title: const Text('Nuevo equipo')),
-        body: _error != null ? Center(child: Text(_error!)) : Esqueleto(forma: FormaEsqueleto.ajustes, arriba: 8 + altoBarra(context)),
+        body: _error != null ? Center(child: Text(_error!)) : Esqueleto(forma: FormaEsqueleto.ajustes, arriba: aireArriba(context)),
       );
     }
     return _NuevoEquipoAsistente(sesion: widget.sesion, inicial: i, gente: _gente);
@@ -3824,9 +3825,9 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
         duration: Movimiento.medio,
         child: _codigo == null
             ? (_error == null
-                  ? Esqueleto(forma: FormaEsqueleto.tarjetas, key: const ValueKey('c'), arriba: 8 + altoBarra(context))
+                  ? Esqueleto(forma: FormaEsqueleto.tarjetas, key: const ValueKey('c'), arriba: aireArriba(context))
                   : Center(key: const ValueKey('e'), child: Text(_error!)))
-            : ListView(key: const ValueKey('l'), padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 32), children: _contenido(p)),
+            : ListView(key: const ValueKey('l'), padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32), children: _contenido(p)),
       ),
     );
   }
@@ -4028,7 +4029,7 @@ class _InvitarPersonalScreenState extends State<_InvitarPersonalScreen> {
         listenable: _repo,
         builder: (context, _) {
           final personas = _repo.personas;
-          if (personas == null) return Esqueleto(forma: FormaEsqueleto.lista, arriba: 8 + altoBarra(context));
+          if (personas == null) return Esqueleto(forma: FormaEsqueleto.lista, arriba: aireArriba(context));
           final q = BuscadorEquipo.normalizar(_q);
           final gente =
               [
@@ -4042,7 +4043,7 @@ class _InvitarPersonalScreenState extends State<_InvitarPersonalScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: EdgeInsets.fromLTRB(16, 12 + altoBarra(context), 16, 4),
+                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 4),
                 child: Text(
                   'Suma a alguien que ya está en la liga. Pasa a Personal de liga: sin cuota ni puntos.',
                   style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario),

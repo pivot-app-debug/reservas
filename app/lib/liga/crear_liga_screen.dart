@@ -782,7 +782,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
           child: Column(
             children: [
               Padding(
-                padding: EdgeInsets.fromLTRB(20, 8 + altoBarra(context), 8, 0),
+                padding: EdgeInsets.fromLTRB(20, aireArriba(context), 8, 0),
                 child: Row(
                   children: [
                     Expanded(

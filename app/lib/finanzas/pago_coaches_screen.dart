@@ -16,6 +16,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
+import '../core/espacio_barra.dart';
 
 /// Pago a coaches (Victor, 2026-11-26): regla editable de la liga y por
 /// equipo, y el cálculo del año mes por mes. Todo lo calcula el servidor
@@ -317,7 +318,7 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
           : AbsorbPointer(
               absorbing: _ocupado,
               child: ListView(
-                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                 children: [
                   // Una sola tarjeta informativa arriba, con título en
                   // pregunta (Victor, 2026-12-11).
@@ -545,7 +546,7 @@ class _EstadisticasPago extends StatelessWidget {
         title: const Text('Estadísticas', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           Text('PARA EL EQUIPO TÉCNICO, MES A MES', style: PivotEstilos.tituloSeccion(p)),
           const SizedBox(height: 10),

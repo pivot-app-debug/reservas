@@ -19,6 +19,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/esqueleto.dart';
+import '../core/espacio_barra.dart';
 
 /// Cómo paga cada equipo (Victor, 2026-11-15): por mes, por clase, elige,
 /// según su equipamiento o sin cobro, y precio propio opcional.
@@ -166,7 +167,7 @@ class _CobroEquipoScreenState extends State<CobroEquipoScreen> {
         title: const Text('Cobros', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           // Una sola tarjeta informativa arriba, en vez de párrafos sueltos
           // (Victor, 2026-12-11).
@@ -378,7 +379,7 @@ class _ReservasReglasScreenState extends State<ReservasReglasScreen> {
         title: const Text('Reservas por clase', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           // Una sola tarjeta informativa arriba, en vez de párrafos sueltos
           // (Victor, 2026-12-11).
@@ -536,7 +537,7 @@ class _ClaseBienvenidaScreenState extends State<ClaseBienvenidaScreen> {
         title: const Text('Clase gratis de bienvenida', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           // Una sola tarjeta informativa arriba, en vez de párrafos sueltos
           // (Victor, 2026-12-11).
@@ -727,7 +728,7 @@ class _EstadosScreenState extends State<EstadosScreen> {
       body: ListenableBuilder(
         listenable: c,
         builder: (context, _) => ListView(
-          padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
           children: [
             // Una sola tarjeta informativa arriba, en vez de párrafos sueltos
             // (Victor, 2026-12-11).
@@ -879,7 +880,7 @@ class _TiposEventoScreenState extends State<TiposEventoScreen> {
         title: const Text('Tipos de evento', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           // Una sola tarjeta informativa arriba, en vez de párrafos sueltos
           // (Victor, 2026-12-11).

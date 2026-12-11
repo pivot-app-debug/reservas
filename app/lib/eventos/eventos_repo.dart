@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/config_liga.dart';
@@ -286,7 +287,13 @@ class EventosRepo extends ChangeNotifier {
   Future<void> _traer(DateTime desde, DateTime hasta, {required bool reemplazar}) async {
     cargando = true;
     error = null;
-    notifyListeners();
+    // Si se llama mientras se arma la pantalla (initState del Calendario),
+    // se avisa en el cuadro siguiente: avisar en medio del armado rompe.
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) => notifyListeners());
+    } else {
+      notifyListeners();
+    }
     try {
       final d = Fechas.iso(desde), h = Fechas.iso(hasta);
       unawaited(cola.cargar());
@@ -312,11 +319,13 @@ class EventosRepo extends ChangeNotifier {
       cumples = (resultados[1]['cumpleanos'] as List? ?? const []).map((c) => Cumple.desdeJson(c as Map<String, dynamic>)).toList();
       sinConexion = false;
       cola.hayConexion();
-      // Copia para abrir la app sin señal (eventos y cumpleaños públicos;
-      // nada sensible: del Social o fiesta no se guarda el nombre ni la sorpresa).
+      // Copia para abrir la app sin señal (eventos y cumpleaños públicos).
+      // Las fiestas y sociales también, para que se vean sin conexión
+      // (Victor, 2026-12-11 noche); de una fiesta sorpresa solo queda lo
+      // que ya ve esta persona (el servidor esconde el nombre real).
       final paraCache = [
         for (final e in (resultados[0]['eventos'] as List? ?? const []))
-          if (e is Map) ({...e}..removeWhere((k, _) => '$k'.startsWith('social'))),
+          if (e is Map) ({...e}..removeWhere((k, _) => k == 'socialTitulo' && e['socialSorpresa'] != null)),
       ];
       unawaited(
         SharedPreferences.getInstance().then(

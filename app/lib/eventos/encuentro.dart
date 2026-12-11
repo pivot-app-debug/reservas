@@ -24,6 +24,7 @@ import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/vidrio.dart';
+import '../core/espacio_barra.dart';
 
 /// Encuentros, parte 3 (Victor, 2026-11-28; solo roller derby): lo que
 /// organiza la liga en un evento «Partido» o «Torneo». Lo gestionan los
@@ -1335,7 +1336,7 @@ class CajaEncuentro extends StatelessWidget {
           ? null
           : FloatingActionButton.extended(onPressed: () => _vender(context, cuentas), icon: const Icon(Symbols.add_rounded), label: const Text('Anotar venta')),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 12 + altoBarra(context), 16, 100 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           const AyudaEncuentro('caja'),
           Container(
@@ -1724,7 +1725,7 @@ class _InvitacionesTorneoScreenState extends State<InvitacionesTorneoScreen> {
           : RefreshIndicator(
               onRefresh: _cargar,
               child: ListView(
-                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                 children: [
                   if (l.isEmpty)
                     Padding(
