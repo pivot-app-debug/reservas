@@ -5,6 +5,7 @@ import '../../ajustes/componentes.dart' show abrirFormulario;
 import '../../core/api.dart';
 import '../../core/asistente.dart';
 import '../../core/campo_busqueda.dart';
+import '../../core/dialogo.dart';
 import '../../core/fechas.dart';
 import '../../core/moneda.dart';
 import '../../core/selector_hora.dart';
@@ -1017,7 +1018,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
     }
     final elegido = _cierreElegido;
     final actual = elegido == null || elegido.isBefore(hoy) ? limite : elegido;
-    final f = await showDatePicker(context: context, firstDate: hoy, lastDate: limite, initialDate: actual);
+    final f = await elegirFecha(context: context, firstDate: hoy, lastDate: limite, initialDate: actual);
     if (f != null) setState(() => _cierre = f);
   }
 

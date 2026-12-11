@@ -1128,7 +1128,7 @@ class _MovimientoScreenState extends State<MovimientoScreen> {
                 leading: const Icon(Symbols.event_rounded),
                 title: Text(Fechas.corta(_fecha)),
                 onTap: () async {
-                  final f = await showDatePicker(context: context, firstDate: DateTime(2020), lastDate: Fechas.hoy(), initialDate: _fecha);
+                  final f = await elegirFecha(context: context, firstDate: DateTime(2020), lastDate: Fechas.hoy(), initialDate: _fecha);
                   if (f != null) setState(() => _fecha = f);
                 },
               ),
@@ -1336,7 +1336,7 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
     if (v == 'todo') {
       _rango = null;
     } else if (v == 'elegir') {
-      final r = await showDateRangePicker(context: context, firstDate: DateTime(2020), lastDate: h, initialDateRange: _rango);
+      final r = await elegirRangoFechas(context: context, firstDate: DateTime(2020), lastDate: h, initialDateRange: _rango);
       if (r == null) return;
       _rango = r;
     } else {
@@ -2376,6 +2376,19 @@ class _FondoScreenState extends State<_FondoScreen> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 100 + MediaQuery.paddingOf(context).bottom),
         children: [
+          // Una sola tarjeta informativa arriba, en vez de explicar cada
+          // control dentro del formulario (Victor, 2026-12-11).
+          const BannerAyuda(
+            clave: 'reglas_viaje_nuevo',
+            titulo: '¿Cómo se reparte el fondo de un viaje?',
+            texto: 'Eliges el monto y las fechas de asistencia, y el fondo se reparte entre las personas según su % de asistencia.',
+            pasos: [
+              (Symbols.percent_rounded, 'Cada tramo dice: quien asistió al X % o más recibe Y % del fondo.'),
+              (Symbols.groups_rounded, 'Cada parte se divide en partes iguales entre quienes caen en ese rango, hasta la regla de arriba.'),
+              (Symbols.account_balance_wallet_rounded, 'Lo que no se reparte queda en la cuenta.'),
+              (Symbols.visibility_rounded, 'Con Ver reparto ves cuánto le toca a cada persona antes de guardar.'),
+            ],
+          ),
           TextField(
             controller: _nombre,
             textCapitalization: TextCapitalization.sentences,
@@ -2393,7 +2406,7 @@ class _FondoScreenState extends State<_FondoScreen> {
             leading: const Icon(Symbols.date_range_rounded),
             title: Text('Asistencia del ${Fechas.corta(_desde)} al ${Fechas.corta(_hasta)}'),
             onTap: () async {
-              final r = await showDateRangePicker(
+              final r = await elegirRangoFechas(
                 context: context,
                 firstDate: DateTime(2020),
                 lastDate: Fechas.hoy(),
@@ -2544,10 +2557,6 @@ class EditorTramos extends StatelessWidget {
             ),
           ],
         ),
-        Text(
-          'Cada parte se divide en partes iguales entre quienes caen en ese rango (hasta la regla de arriba). Lo que no se reparte queda en la cuenta.',
-          style: TextStyle(fontSize: 12.5, height: 1.4, color: p.textoSecundario),
-        ),
       ],
     );
   }
@@ -2585,7 +2594,6 @@ class _RepartoViajeScreenState extends State<RepartoViajeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pivot;
     final suma = _tramos.fold<num>(0, (s, t) => s + (t['pct'] ?? 0));
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -2595,11 +2603,19 @@ class _RepartoViajeScreenState extends State<RepartoViajeScreen> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
         children: [
-          Text(
-            'Con estas reglas empieza cada viaje nuevo; en cada viaje se pueden cambiar. Los viajes ya guardados no cambian.',
-            style: TextStyle(fontSize: 15, height: 1.4, color: p.texto),
+          // Una sola tarjeta informativa arriba, en vez del párrafo suelto
+          // (Victor, 2026-12-11).
+          const BannerAyuda(
+            clave: 'reglas_viaje_reparto',
+            titulo: '¿Cómo se reparte el fondo por defecto?',
+            texto: 'Con estas reglas empieza cada viaje nuevo; en cada viaje se pueden cambiar.',
+            pasos: [
+              (Symbols.percent_rounded, 'Quien asistió al X % o más recibe Y % del fondo.'),
+              (Symbols.groups_rounded, 'Cada parte se divide en partes iguales entre quienes caen en ese rango, hasta la regla de arriba.'),
+              (Symbols.account_balance_wallet_rounded, 'Lo que no se reparte queda en la cuenta.'),
+              (Symbols.history_rounded, 'Los viajes ya guardados no cambian.'),
+            ],
           ),
-          const SizedBox(height: 16),
           EditorTramos(tramos: _tramos, alCambiar: (t) => setState(() => _tramos = t)),
           const SizedBox(height: 20),
           FilledButton(onPressed: _guardando || suma > 100 ? null : _guardar, child: Text(_guardando ? 'Guardando…' : 'Guardar')),
@@ -2724,7 +2740,7 @@ class _CuentaEdicionScreenState extends State<CuentaEdicionScreen> {
                 subtitle: const Text('Los movimientos se cuentan desde esa fecha.'),
                 trailing: const Icon(Symbols.edit_calendar_rounded),
                 onTap: () async {
-                  final f = await showDatePicker(context: context, firstDate: DateTime(2020), lastDate: Fechas.hoy(), initialDate: fecha);
+                  final f = await elegirFecha(context: context, firstDate: DateTime(2020), lastDate: Fechas.hoy(), initialDate: fecha);
                   if (f != null) setState(() => fecha = f);
                 },
               ),

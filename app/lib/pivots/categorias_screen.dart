@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../finanzas/pago_coaches_screen.dart';
@@ -238,7 +239,17 @@ class LogoEquipo extends StatelessWidget {
       child: SizedBox(
         width: tamano,
         height: tamano,
-        child: u.isNotEmpty ? Image.network(u, fit: BoxFit.cover, errorBuilder: (_, _, _) => _inicial(p)) : _inicial(p),
+        // Guardado en el teléfono como las fotos de perfil: se ve también sin
+        // conexión (Victor, 2026-12-11).
+        child: u.isNotEmpty
+            ? CachedNetworkImage(
+                imageUrl: u,
+                fit: BoxFit.cover,
+                placeholder: (_, _) => _inicial(p),
+                errorWidget: (_, _, _) => _inicial(p),
+                fadeInDuration: const Duration(milliseconds: 150),
+              )
+            : _inicial(p),
       ),
     );
   }
@@ -883,7 +894,7 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
     );
     if (v == null || !mounted) return;
     if (v == 'rango') {
-      final r = await showDateRangePicker(context: context, firstDate: DateTime(_desdeAnio), lastDate: Fechas.hoy(), initialDateRange: _rango);
+      final r = await elegirRangoFechas(context: context, firstDate: DateTime(_desdeAnio), lastDate: Fechas.hoy(), initialDateRange: _rango);
       if (r == null) return;
       _rango = r;
     }
@@ -3621,7 +3632,7 @@ Future<bool> editarPuntosEquipo(BuildContext context, Sesion s, String equipo) a
         subtitle: const Text('Desde mañana o después.'),
         trailing: const Icon(Symbols.edit_calendar_rounded),
         onTap: () async {
-          final f = await showDatePicker(context: context, firstDate: manana, lastDate: manana.add(const Duration(days: 730)), initialDate: desde);
+          final f = await elegirFecha(context: context, firstDate: manana, lastDate: manana.add(const Duration(days: 730)), initialDate: desde);
           if (f != null) set(() => desde = f);
         },
       ),

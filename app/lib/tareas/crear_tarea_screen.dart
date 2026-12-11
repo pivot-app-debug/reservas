@@ -4,6 +4,7 @@ import '../ajustes/componentes.dart';
 import '../core/api.dart';
 import '../core/asistente.dart';
 import '../core/campo_busqueda.dart';
+import '../core/dialogo.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../equipo/equipo_repo.dart';
@@ -475,12 +476,7 @@ class _CrearTareaScreenState extends State<CrearTareaScreen> {
           subtitle: Text(_unidad == 'mes' ? 'Después, el día ${_inicio.day} de cada vez.' : 'Después, contando desde ese día.'),
           trailing: const Icon(Symbols.edit_calendar_rounded),
           onTap: () async {
-            final d = await showDatePicker(
-              context: context,
-              initialDate: _inicio,
-              firstDate: Fechas.hoy(),
-              lastDate: Fechas.hoy().add(const Duration(days: 365)),
-            );
+            final d = await elegirFecha(context: context, initialDate: _inicio, firstDate: Fechas.hoy(), lastDate: Fechas.hoy().add(const Duration(days: 365)));
             if (d != null) setState(() => _inicio = d);
           },
         ),

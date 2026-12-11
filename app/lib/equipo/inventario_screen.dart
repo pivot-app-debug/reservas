@@ -1250,7 +1250,7 @@ class _ReglasPrestamoScreenState extends State<ReglasPrestamoScreen> {
                         selected: fechas != null,
                         onSelected: (_) async {
                           final hoy = Fechas.hoy();
-                          final f = await showDateRangePicker(
+                          final f = await elegirRangoFechas(
                             context: h,
                             firstDate: hoy.subtract(const Duration(days: 365)),
                             lastDate: hoy.add(const Duration(days: 730)),

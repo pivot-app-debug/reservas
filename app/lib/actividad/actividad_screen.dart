@@ -213,6 +213,9 @@ class _ActividadScreenState extends State<ActividadScreen> {
                 clave: 'ayuda.novedades',
                 titulo: '¿Qué hay en Novedades?',
                 texto: 'Lo que viene en los próximos días (eventos, cumpleaños y fiestas), tus tareas, los cursos nuevos y tus notificaciones.',
+                // 12 px hasta la sección de abajo, como en Tareas y Contenidos
+                // (Victor, 2026-12-11: la tarjeta quedaba muy lejos).
+                margenAbajo: 12,
                 pasos: [
                   (Symbols.event_rounded, 'Toca un evento para ver quiénes van y responder si vas.'),
                   (Symbols.checklist_rounded, 'Tus tareas y las que hay para tomar están también en la pestaña Tareas.'),
@@ -324,7 +327,8 @@ class _SeccionEventos extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            EncabezadoSeccion(titulo: 'Próximos 7 días', icono: Symbols.event_rounded, cantidad: semana.isEmpty ? null : semana.length),
+            // Pegado a la tarjeta informativa de arriba (Victor, 2026-12-11).
+            EncabezadoSeccion(titulo: 'Próximos 7 días', icono: Symbols.event_rounded, cantidad: semana.isEmpty ? null : semana.length, arriba: 0),
             if (semana.isEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),

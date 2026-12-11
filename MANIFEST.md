@@ -7,6 +7,7 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+<<<<<<< Updated upstream
 ## Arreglos del QA de DeepSeek, bloque 2 (2026-12-11, noche)
 
 - QA-027 (`index.ts`): `_mapaRequiereReservaPorLugar` devuelve `{ porVenue, porLugar }` y `_requiereReserva(mapa, idEvento, lugar)` decide por el venue del evento (`_venueDeEvento`, el id va en «EV-<venue>-<fecha>»); por lugar, requiere reserva si algún venue de ese lugar la pide. Un curso o fiesta en el lugar de los entrenamientos ya no los esconde de Reservar ni de Inventario.
@@ -14,6 +15,16 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 - QA-029: migración `20261209140000_cancelar_evento_motivo.sql` aplicada (columnas `motivo_cancelacion` y `sugerido_cancelar_en`).
 - QA-030: el trigger `fn_proteger_asistencia_excepcion` impide pasar `es_excepcion` de true a false (devuelve la fila vieja). `adminReactivarEvento` ya no lo intenta: deja `es_excepcion` en true (el cron no lo pisa) y pone `estado = 'Próximo'`; comprueba con `.select` que la fila cambió.
 - QA-031: `marcarAsistenciaUsuario` rechaza responder en un evento «Evento Cancelado» o «Eliminado» (con `origenAuto` lo omite en silencio).
+=======
+## Pulir nuevo diseño, tanda 3 (2026-12-11, noche)
+- **Novedades** (`actividad/actividad_screen.dart`): la tarjeta «¿Qué hay en Novedades?» deja 12 px hasta la sección (`BannerAyuda.margenAbajo`, nuevo y opcional) y `EncabezadoSeccion(arriba: 0)`. Test en `test/actividad_test.dart`.
+- **Detalle de un evento** (`eventos/detalle_screen.dart`): «Armar plan» en la barra es solo ícono, redondo (`_BotonArmarPlanBarra implements AccionRedonda`, tooltip «Armar plan») y la pantalla decide si va con `_puedeArmarPlan`. La fecha y el nombre del pill usan `TextoDeslizante`, así la fecha completa se lee entera también en las fiestas.
+- **Qué llevar** (`eventos/social/social_vista.dart`): el destello de «El resto lleva» al pasar de «Yo llevo» a «Falta» era el `round()` de `TabController.animation` marcando la pestaña del medio; ahora usa `TabController.index`. Test en `test/que_lleva_barra_test.dart`.
+- **Botones redondos en fiestas** (`eventos/social/`): `botonRedondoSocial` (44×44, `CircleBorder`), el lápiz de Regalo robado y de las demás tarjetas ya no queda en una caja de 48×32, y `AccionBarraSocial implements AccionRedonda` deja la acción de la barra en un círculo de 58.
+- **Fechas con desenfoque**: `core/dialogo.dart` tiene `elegirFecha`, `elegirRangoFechas` y `elegirHoraSistema` (nombre distinto del `elegirHora` de ruedas de `core/selector_hora.dart` para no chocar), que envuelven las ventanas de Flutter en `DialogoVidrio`. 23 llamadas reemplazadas; quedan sin reemplazar las tres de archivos vedados (`tareas_screen.dart`, `crear_liga_screen.dart`, `excepcion_screen.dart`).
+- **Sin conexión**: `LogoEquipo` usa `cached_network_image` (la misma caché que las fotos de perfil) y `EquipoRepo.precargarImagenes` precalienta los logos; `reglasLiga` y `getReglasLiga` están en `_lecturasGuardadas` (14 días), Reglas las muestra guardadas y avisa con «Sin conexión · viendo lo último guardado» (`AvisoGuardado` en `core/aviso_sin_conexion.dart`). Test `test/reglas_guardadas_test.dart`.
+- **Fondos de viaje** (`finanzas/tesoreria_screen.dart`): «Nuevo viaje» y «Reparto por defecto» explican todo desde `BannerAyuda` (`reglas_viaje_nuevo`, `reglas_viaje_reparto`); montos, fechas y el resumen quedan como dato.
+>>>>>>> Stashed changes
 
 ## Pulir nuevo diseño, tanda 2 (2026-12-11, noche)
 

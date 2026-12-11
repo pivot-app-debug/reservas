@@ -431,7 +431,7 @@ Future<DateTime?> _elegirLimite(BuildContext context, Evento ev, DateTime? actua
   final hoy = DateTime.now();
   var base = actual ?? DateTime(ev.fecha.year, ev.fecha.month, ev.fecha.day - 3, 23, 59);
   if (base.isBefore(hoy)) base = DateTime(hoy.year, hoy.month, hoy.day, 23, 59);
-  final dia = await showDatePicker(
+  final dia = await elegirFecha(
     context: context,
     initialDate: base.isAfter(ev.fecha) ? ev.fecha : base,
     firstDate: DateTime(hoy.year, hoy.month, hoy.day),
@@ -439,7 +439,7 @@ Future<DateTime?> _elegirLimite(BuildContext context, Evento ev, DateTime? actua
     helpText: 'Hasta cuándo pueden postularse',
   );
   if (dia == null || !context.mounted) return null;
-  final hora = await showTimePicker(
+  final hora = await elegirHoraSistema(
     context: context,
     initialTime: TimeOfDay(hour: base.hour, minute: base.minute),
     helpText: 'Hora límite',

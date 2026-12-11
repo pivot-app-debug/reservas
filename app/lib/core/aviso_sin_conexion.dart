@@ -96,3 +96,34 @@ class AvisoSinConexion extends StatelessWidget {
     );
   }
 }
+
+/// El mismo aviso de la franja de abajo («viendo lo último guardado») para las
+/// pantallas que la tapan, como Reglas, que se abre por encima de la app
+/// (Victor, 2026-12-11).
+class AvisoGuardado extends StatelessWidget {
+  const AvisoGuardado({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Material(
+      color: p.suave,
+      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          children: [
+            Icon(Symbols.cloud_off_rounded, size: 18, color: p.sobreSuave),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Sin conexión · viendo lo último guardado',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.sobreSuave),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

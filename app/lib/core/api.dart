@@ -65,6 +65,9 @@ class Api {
   static const _lecturasGuardadas = {
     'socialGet', 'socialEquipo', 'socialSinRespuesta', //
     'getCoach', 'getFichaDeportiva', 'getPlanEvento', 'getHabilidades', 'getCursos', 'getTiers', 'coachPruebas', 'coachFeedbackEvento',
+    // Reglas de la liga: se ven sin conexión con la última respuesta guardada
+    // (Victor, 2026-12-11). No son datos sensibles.
+    'reglasLiga', 'getReglasLiga',
   };
 
   /// Escrituras que, sin red, quedan en la cola y se suben solas después.

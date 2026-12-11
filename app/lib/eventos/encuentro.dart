@@ -727,7 +727,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
                   trailing: const Icon(Symbols.schedule_rounded),
                   onTap: () async {
                     final base = inicio ?? DateTime.now();
-                    final h = await showTimePicker(context: c, initialTime: TimeOfDay.fromDateTime(base));
+                    final h = await elegirHoraSistema(context: c, initialTime: TimeOfDay.fromDateTime(base));
                     if (h != null) set(() => inicio = DateTime(base.year, base.month, base.day, h.hour, h.minute));
                   },
                 ),

@@ -119,7 +119,7 @@ class _CobrosProgramadosScreenState extends State<CobrosProgramadosScreen> {
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                 onPressed: () async {
-                  final d = await showDatePicker(
+                  final d = await elegirFecha(
                     context: h,
                     initialDate: desde,
                     firstDate: DateTime(2020),

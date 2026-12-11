@@ -111,6 +111,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
 
   @override
   void dispose() {
+    PlanEnEvento.version.removeListener(_alCambiarPlan);
     final antes = _diaAntes;
     WidgetsBinding.instance.addPostFrameCallback((_) => Navegacion.diaEvento.value = antes);
     super.dispose();
@@ -124,12 +125,41 @@ class _DetalleScreenState extends State<DetalleScreen> {
     if (dia != null) WidgetsBinding.instance.addPostFrameCallback((_) => Navegacion.diaEvento.value = dia);
     if (repo.porId(widget.eventoId) == null) repo.cargar(forzar: true);
     _cargarSinRespuesta();
+    // Armar plan en la barra: aquí se decide si el botón va o no, así cuando no
+    // va la barra no arma un pill vacío (Victor, 2026-12-11).
+    _planBarra = PlanEnEvento.cache[widget.eventoId];
+    PlanEnEvento.version.addListener(_alCambiarPlan);
     // Qué llevar (Pivots): pill con lo que reservó cada persona.
     if (_esAdmin) {
       repo.queLlevar().then((m) {
         if (mounted) setState(() => _llevar = m[widget.eventoId] ?? const {});
       });
     }
+  }
+
+  /// Plan del evento tal como lo tiene la barra (para saber si mostrar el
+  /// botón Armar plan).
+  Map<String, dynamic>? _planBarra;
+  bool _planBarraPedido = false;
+
+  void _alCambiarPlan() {
+    if (mounted) setState(() => _planBarra = PlanEnEvento.cache[widget.eventoId]);
+  }
+
+  /// Trae el plan una vez, sin esperar a la tarjeta del cuerpo (Victor, 2026-12-11).
+  Future<void> _pedirPlanBarra() async {
+    _planBarraPedido = true;
+    try {
+      final r = await PlanEnEvento.precargar(repo.sesion, widget.eventoId);
+      if (mounted && r != null) setState(() => _planBarra = r);
+    } catch (_) {}
+  }
+
+  /// Un Pivot del equipo técnico sin plan todavía (el botón lo pone la barra).
+  bool get _puedeArmarPlan {
+    final r = _planBarra;
+    if (r == null || r['esCoach'] != true) return false;
+    return (r['planes'] as List? ?? const []).isEmpty;
   }
 
   Map<String, String> _llevar = const {};
@@ -423,6 +453,12 @@ class _DetalleScreenState extends State<DetalleScreen> {
           });
         }
         _tour(ev);
+        // El plan del evento se pide una sola vez, para saber si va el botón
+        // Armar plan en la barra (Victor, 2026-12-11).
+        if (!_planBarraPedido && ev.tipo != kTipoSocial) {
+          _planBarraPedido = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) => _pedirPlanBarra());
+        }
         return Scaffold(
           extendBodyBehindAppBar: true,
           appBar: BarraPivot(
@@ -435,8 +471,9 @@ class _DetalleScreenState extends State<DetalleScreen> {
                   padding: const EdgeInsets.only(right: 16),
                   child: Etiqueta(texto: textoEstadoEvento(ev), apagada: true),
                 ),
-              // Armar plan en la barra superior a la derecha (Victor, 2026-12-08).
-              if (ev.tipo != kTipoSocial && !ev.cancelado && !ev.finalizado) _BotonArmarPlanBarra(sesion: repo.sesion, evento: ev),
+              // Armar plan en la barra superior a la derecha (Victor, 2026-12-08):
+              // solo el ícono, redondo, y solo si falta el plan (Victor, 2026-12-11).
+              if (ev.tipo != kTipoSocial && !ev.cancelado && !ev.finalizado && _puedeArmarPlan) _BotonArmarPlanBarra(sesion: repo.sesion, evento: ev),
               // Fiesta (Victor, 2026-11-21): cuánto falta y Dudas y preguntas en la barra.
               if (ev.tipo == kTipoSocial && !ev.cancelado && !ev.yaEmpezo)
                 // Ocupa todo el pill de la barra, sin otro pill adentro, para
@@ -575,28 +612,30 @@ class _DetalleScreenState extends State<DetalleScreen> {
   }
 
   /// Fecha y tipo del evento, fijos en la barra superior (pedido 2026-11-06).
+  /// La fecha y el nombre se deslizan si no entran, en vez de cortarse
+  /// (Victor, 2026-12-11: en las fiestas la fecha se cortaba).
   Widget _titulo(BuildContext context, Evento ev) {
     final p = context.pivot;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          Fechas.encabezado(ev.fecha),
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.marcaTexto),
+        TextoDeslizante(
+          texto: Fechas.encabezado(ev.fecha),
+          estilo: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.marcaTexto),
+          alineacion: TextAlign.left,
         ),
         const SizedBox(height: 2),
-        Text(
-          ev.titulo,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
+        TextoDeslizante(
+          texto: ev.titulo,
+          estilo: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.3,
             decoration: ev.cancelado ? TextDecoration.lineThrough : null,
             color: ev.cancelado ? p.apagado : p.texto,
           ),
+          alineacion: TextAlign.left,
         ),
       ],
     );
@@ -1683,66 +1722,22 @@ class _BotonAcceso extends StatelessWidget {
   }
 }
 
-/// Botón "Armar plan" en la barra superior derecha del detalle de evento (Victor, 2026-12-08).
-class _BotonArmarPlanBarra extends StatefulWidget {
+/// Botón Armar plan en la barra superior derecha del detalle de evento (Victor,
+/// 2026-12-08). Solo el ícono, en un círculo como la lupa de Liga (Victor,
+/// 2026-12-11): implementa [AccionRedonda] para que la barra lo ponga redondo.
+class _BotonArmarPlanBarra extends StatelessWidget implements AccionRedonda {
   const _BotonArmarPlanBarra({required this.sesion, required this.evento});
   final Sesion sesion;
   final Evento evento;
 
-  @override
-  State<_BotonArmarPlanBarra> createState() => _BotonArmarPlanBarraState();
-}
-
-class _BotonArmarPlanBarraState extends State<_BotonArmarPlanBarra> {
-  late Map<String, dynamic>? _r = PlanEnEvento.cache[widget.evento.id];
-
-  @override
-  void initState() {
-    super.initState();
-    PlanEnEvento.version.addListener(_sync);
-    _cargar();
-  }
-
-  @override
-  void dispose() {
-    PlanEnEvento.version.removeListener(_sync);
-    super.dispose();
-  }
-
-  void _sync() {
-    if (mounted) setState(() => _r = PlanEnEvento.cache[widget.evento.id]);
-  }
-
-  Future<void> _cargar() async {
-    try {
-      final r = await PlanEnEvento.precargar(widget.sesion, widget.evento.id);
-      if (mounted && r != null) setState(() => _r = r);
-    } catch (_) {}
-  }
-
-  Future<void> _armar() async {
-    final ok = await SubAjustes.abrir<bool>(context, ArmarPlanScreen(sesion: widget.sesion, entrenamientos: [widget.evento], inicial: widget.evento));
+  Future<void> _armar(BuildContext context) async {
+    final ok = await SubAjustes.abrir<bool>(context, ArmarPlanScreen(sesion: sesion, entrenamientos: [evento], inicial: evento));
     if (ok == true) {
-      await PlanEnEvento.precargar(widget.sesion, widget.evento.id, forzar: true);
+      await PlanEnEvento.precargar(sesion, evento.id, forzar: true);
       PlanEnEvento.version.value++;
-      if (mounted) setState(() => _r = PlanEnEvento.cache[widget.evento.id]);
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    final p = context.pivot;
-    final esCoach = _r?['esCoach'] == true;
-    final planes = (_r?['planes'] as List?) ?? const [];
-    if (_r == null || !esCoach || planes.isNotEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: TextButton.icon(
-        style: TextButton.styleFrom(foregroundColor: p.marcaTexto, padding: const EdgeInsets.symmetric(horizontal: 10), minimumSize: const Size(0, 40)),
-        onPressed: _armar,
-        icon: const Icon(Symbols.assignment_rounded, size: 19),
-        label: const Text('Armar plan', style: TextStyle(fontWeight: FontWeight.w700)),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => IconButton(tooltip: 'Armar plan', icon: const Icon(Symbols.assignment_rounded), onPressed: () => _armar(context));
 }

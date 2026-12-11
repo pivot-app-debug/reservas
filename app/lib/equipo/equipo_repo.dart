@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart' show NetworkImage;
 import 'package:flutter/widgets.dart' show BuildContext, precacheImage;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -201,8 +200,8 @@ class EquipoRepo extends ChangeNotifier {
   /// Deja en caché las fotos de las personas y los logos de los equipos para
   /// que no aparezcan en gris ni un instante al abrir Liga (Victor,
   /// 2026-12-10). Se llama al cargar el repo, en el inicio de sesión, nunca al
-  /// entrar a Liga. Los logos son `Image.network` (`LogoEquipo`) y los avatares
-  /// `cached_network_image` (`AvatarPersona`): cada uno con su proveedor.
+  /// entrar a Liga. Fotos y logos usan `cached_network_image` (guardado en el
+  /// teléfono, se ven sin conexión: Victor, 2026-12-11).
   Future<void> precargarImagenes(BuildContext context) async {
     final fotos = <String>{
       for (final p in personas ?? const <Integrante>[])
@@ -215,7 +214,7 @@ class EquipoRepo extends ChangeNotifier {
     if ((fotos.isEmpty && logos.isEmpty) || !context.mounted) return;
     await Future.wait([
       for (final u in fotos) precacheImage(CachedNetworkImageProvider(u), context, onError: (_, _) {}),
-      for (final u in logos) precacheImage(NetworkImage(u), context, onError: (_, _) {}),
+      for (final u in logos) precacheImage(CachedNetworkImageProvider(u), context, onError: (_, _) {}),
     ]);
   }
 

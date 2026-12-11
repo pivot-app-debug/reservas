@@ -34,3 +34,104 @@ class DialogoVidrio extends StatelessWidget {
     ],
   );
 }
+
+/// Ventanas propias de Flutter con el mismo desenfoque (Victor, 2026-12-11):
+/// fecha, rango de fechas y hora. Se llaman igual que las de Flutter, con los
+/// mismos nombres de parámetros que usa la app.
+Future<DateTime?> elegirFecha({
+  required BuildContext context,
+  required DateTime initialDate,
+  required DateTime firstDate,
+  required DateTime lastDate,
+  DatePickerEntryMode initialEntryMode = DatePickerEntryMode.calendar,
+  SelectableDayPredicate? selectableDayPredicate,
+  String? helpText,
+  String? cancelText,
+  String? confirmText,
+  String? errorFormatText,
+  String? errorInvalidText,
+  String? fieldHintText,
+  String? fieldLabelText,
+  Locale? locale,
+  bool useRootNavigator = true,
+}) => showDatePicker(
+  context: context,
+  initialDate: initialDate,
+  firstDate: firstDate,
+  lastDate: lastDate,
+  initialEntryMode: initialEntryMode,
+  selectableDayPredicate: selectableDayPredicate,
+  helpText: helpText,
+  cancelText: cancelText,
+  confirmText: confirmText,
+  errorFormatText: errorFormatText,
+  errorInvalidText: errorInvalidText,
+  fieldHintText: fieldHintText,
+  fieldLabelText: fieldLabelText,
+  locale: locale,
+  useRootNavigator: useRootNavigator,
+  builder: (c, hijo) => DialogoVidrio(child: hijo ?? const SizedBox.shrink()),
+);
+
+Future<DateTimeRange?> elegirRangoFechas({
+  required BuildContext context,
+  DateTimeRange? initialDateRange,
+  required DateTime firstDate,
+  required DateTime lastDate,
+  DatePickerEntryMode initialEntryMode = DatePickerEntryMode.calendar,
+  String? helpText,
+  String? cancelText,
+  String? confirmText,
+  String? saveText,
+  String? errorFormatText,
+  String? errorInvalidText,
+  String? errorInvalidRangeText,
+  String? fieldStartHintText,
+  String? fieldEndHintText,
+  String? fieldStartLabelText,
+  String? fieldEndLabelText,
+  Locale? locale,
+  bool useRootNavigator = true,
+}) => showDateRangePicker(
+  context: context,
+  initialDateRange: initialDateRange,
+  firstDate: firstDate,
+  lastDate: lastDate,
+  initialEntryMode: initialEntryMode,
+  helpText: helpText,
+  cancelText: cancelText,
+  confirmText: confirmText,
+  saveText: saveText,
+  errorFormatText: errorFormatText,
+  errorInvalidText: errorInvalidText,
+  errorInvalidRangeText: errorInvalidRangeText,
+  fieldStartHintText: fieldStartHintText,
+  fieldEndHintText: fieldEndHintText,
+  fieldStartLabelText: fieldStartLabelText,
+  fieldEndLabelText: fieldEndLabelText,
+  locale: locale,
+  useRootNavigator: useRootNavigator,
+  builder: (c, hijo) => DialogoVidrio(child: hijo ?? const SizedBox.shrink()),
+);
+
+/// Hora con el reloj del sistema y el mismo desenfoque. Se llama distinto del
+/// elegirHora de ruedas de core/selector_hora.dart para no chocar
+/// (Victor, 2026-12-11).
+Future<TimeOfDay?> elegirHoraSistema({
+  required BuildContext context,
+  required TimeOfDay initialTime,
+  String? helpText,
+  String? cancelText,
+  String? confirmText,
+  TimePickerEntryMode initialEntryMode = TimePickerEntryMode.dial,
+  bool useRootNavigator = true,
+}) => showTimePicker(
+  context: context,
+  initialTime: initialTime,
+  helpText: helpText,
+  cancelText: cancelText,
+  confirmText: confirmText,
+  initialEntryMode: initialEntryMode,
+  useRootNavigator: useRootNavigator,
+  builder: (c, hijo) => DialogoVidrio(child: hijo ?? const SizedBox.shrink()),
+);

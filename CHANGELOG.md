@@ -3,7 +3,14 @@
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
 ## 2026-12-11
+<<<<<<< Updated upstream
 - **Arreglos del QA (calendario y reservas):** un curso o una fiesta en la misma cancha ya no esconde las clases para reservar; reservar una clase suelta funciona con los eventos nuevos (antes se guardaba como si fuera un mes); el motivo de cancelación se guarda; Reactivar evento ahora sí lo reactiva (antes decía que sí pero seguía cancelado); nadie puede marcar Asistiré en un evento cancelado.
+=======
+- **Ajustes chicos:** Novedades deja 12 px hasta la sección; en el detalle de un evento, «Armar plan» es un botón redondo y la fecha se lee completa (se desliza si no entra); en Qué llevar ya no aparece «El resto lleva» al cambiar de pestaña; los lápices de las fiestas son redondos.
+- **Fecha, rango y hora con el fondo desenfocado:** las ventanas de calendario y de hora usan el mismo vidrio que el resto de las ventanas.
+- **Sin conexión:** los logos de los equipos y las reglas se ven con lo último guardado, y avisa «Sin conexión · viendo lo último guardado».
+- **Fondos de viaje:** «Nuevo viaje» y «Reparto por defecto» explican todo desde una tarjeta desplegable arriba.
+>>>>>>> Stashed changes
 - **Tarjetas en las últimas subsecciones de Reglas:** clases de gracia, puntos por asistencia, qué cuenta como clase, pago al equipo técnico y fondos de viaje ya explican todo desde una tarjeta desplegable arriba, con la pregunta y los pasos; los montos y las fechas siguen a la vista.
 - **Qué llevar sin la barrita:** al lado de «Falta» aparecía un pill vacío que no hacía nada; era la barra de arriba armando el pill aunque la pantalla no tuviera acción.
 - **Tareas sin números:** cada parte (Para tomar, Tus tareas, En curso, Baúl, Archivadas…) es un desplegable que se abre y se cierra como en Contenidos; las que no tienen nada no aparecen. Crear o proponer tarea flota encima.

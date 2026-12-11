@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../ajustes/componentes.dart' show SubAjustes;
 import '../core/api.dart';
+import '../core/aviso_sin_conexion.dart';
 import '../core/banner_ayuda.dart';
 import '../core/esqueleto.dart';
 import '../core/tema.dart';
@@ -110,6 +111,11 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
 
   bool _gestiona = false;
   String? _error;
+
+  /// Se mostraron las reglas guardadas porque no había conexión (Victor,
+  /// 2026-12-11): arriba se avisa «viendo lo último guardado», como la franja
+  /// del calendario (esta pantalla se abre encima y la tapa).
+  bool _viendoGuardado = false;
   final _abiertas = <String>{};
 
   /// Tipos de regla que se están viendo (Victor, 2026-12-10): vacío = todos.
@@ -133,25 +139,35 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   }
 
   Future<void> _cargarCorte() async {
+    // Cada consulta por separado: sin conexión, «Cuándo se aplican» sale de la
+    // última copia guardada de las reglas aunque el caso propio no llegue
+    // (Victor, 2026-12-11).
+    final r = await Future.wait([
+      _intentar(s.api.post('miCasoEquipo', const {})),
+      if (s.adminToken != null) _intentar(s.api.get('getReglasLiga', {'adminToken': s.adminToken})) else Future.value(const <String, dynamic>{}),
+    ]);
+    if (!mounted) return;
+    setState(() {
+      if (r[0]['exito'] == true) _miCaso = Map<String, dynamic>.from(r[0]);
+      final c = r[1]['corte'];
+      if (c is Map) _corte = Map<String, dynamic>.from(c);
+      final porEquipo = r[1]['cortePorEquipo'];
+      if (porEquipo is Map) {
+        _cortePorEquipo = {
+          for (final e in porEquipo.entries)
+            if (e.value is Map) '${e.key}': Map<String, dynamic>.from(e.value as Map),
+        };
+      }
+    });
+  }
+
+  /// Una lectura que, si falla (por ejemplo, sin conexión), devuelve vacío.
+  Future<Map<String, dynamic>> _intentar(Future<Map<String, dynamic>> f) async {
     try {
-      final r = await Future.wait([
-        s.api.post('miCasoEquipo', const {}),
-        if (s.adminToken != null) s.api.get('getReglasLiga', {'adminToken': s.adminToken}) else Future.value(const <String, dynamic>{}),
-      ]);
-      if (!mounted) return;
-      setState(() {
-        if (r[0]['exito'] == true) _miCaso = Map<String, dynamic>.from(r[0]);
-        final c = r[1]['corte'];
-        if (c is Map) _corte = Map<String, dynamic>.from(c);
-        final porEquipo = r[1]['cortePorEquipo'];
-        if (porEquipo is Map) {
-          _cortePorEquipo = {
-            for (final e in porEquipo.entries)
-              if (e.value is Map) '${e.key}': Map<String, dynamic>.from(e.value as Map),
-          };
-        }
-      });
-    } catch (_) {}
+      return await f;
+    } catch (_) {
+      return const {};
+    }
   }
 
   /// Pago al equipo técnico (solo con acceso a Finanzas), para su tarjeta.
@@ -516,7 +532,9 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
 
   Future<void> _cargar() async {
     try {
-      final r = await s.api.post('reglasLiga', {'adminToken': ?s.adminToken});
+      // Lectura guardada en el teléfono (Victor, 2026-12-11): sin conexión se
+      // muestra la última respuesta de las reglas y se avisa arriba.
+      final r = await s.api.get('reglasLiga', {if (s.adminToken != null) 'adminToken': s.adminToken});
       if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudieron cargar las reglas.'}');
       if (!mounted) return;
       setState(() {
@@ -525,6 +543,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         _usadas = [for (final x in (r['usadas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
         _mesPasado = '${r['mesPasado'] ?? ''}';
         _error = null;
+        _viendoGuardado = s.api.usoGuardado.value;
       });
       final pedido = widget.resaltar;
       if (pedido != null && _equipoSel == '__liga__') {
@@ -975,6 +994,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       key: const ValueKey('resultados'),
       padding: EdgeInsets.fromLTRB(16, 12 + altoBarra(context), 16, 80),
       children: [
+        if (_viendoGuardado) ...[const AvisoGuardado(), const SizedBox(height: 10)],
         if (todasLiga.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
@@ -1224,6 +1244,9 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Sin conexión: se está viendo la última respuesta guardada de las
+          // reglas (Victor, 2026-12-11).
+          if (_viendoGuardado) ...[const AvisoGuardado(), const SizedBox(height: 10)],
           // Con un solo equipo, el equipo es la liga: sin elegir de quién son
           // las reglas, se ven todas juntas (Victor, preguntas del doc).
           if (_gestiona && _equipos.length > 1) ...[

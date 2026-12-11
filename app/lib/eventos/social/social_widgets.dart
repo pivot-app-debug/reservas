@@ -87,7 +87,13 @@ class TarjetaSocial extends StatelessWidget {
                     child: Etiqueta(texto: estado!, apagada: !estadoActivo),
                   ),
                 ],
-                if (accion != null) SizedBox(height: 32, child: Center(child: accion)),
+                // El lápiz en un cuadro cuadrado, así se ve redondo y no
+                // ovalado (Victor, 2026-12-11).
+                if (accion != null)
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                    child: Center(child: accion),
+                  ),
               ],
             ),
           ),
@@ -273,6 +279,21 @@ String montoSocial(num? n, [String? simbolo]) {
   final s = (simbolo == null || simbolo.isEmpty) ? Moneda.s : simbolo;
   return '$s${n == n.roundToDouble() ? n.toInt() : n.toStringAsFixed(2)}';
 }
+
+/// Botón de solo ícono en un círculo, con el mismo ancho y alto (Victor,
+/// 2026-12-11: el lápiz de las tarjetas se veía ovalado). Va en la cabecera de
+/// las tarjetas y en las barras de las subsecciones de la fiesta.
+Widget botonRedondoSocial({required IconData icono, required VoidCallback? alTocar, String? tooltip, double tam = 44}) => IconButton(
+  tooltip: tooltip,
+  onPressed: alTocar,
+  icon: Icon(icono),
+  style: IconButton.styleFrom(
+    shape: const CircleBorder(),
+    minimumSize: Size.square(tam),
+    padding: EdgeInsets.zero,
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  ),
+);
 
 String cantidadSocial(num n) => n == n.roundToDouble() ? '${n.toInt()}' : n.toStringAsFixed(1);
 
@@ -1487,8 +1508,8 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
           ? Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                IconButton(tooltip: 'Cuánto come y toma cada persona', icon: const Icon(Symbols.edit_rounded), onPressed: () => t._consumo(context)),
-                IconButton(tooltip: 'Agregar sección', icon: const Icon(Symbols.add_rounded), onPressed: () => t._agregar(context)),
+                botonRedondoSocial(icono: Symbols.edit_rounded, alTocar: () => t._consumo(context), tooltip: 'Cuánto come y toma cada persona'),
+                botonRedondoSocial(icono: Symbols.add_rounded, alTocar: () => t._agregar(context), tooltip: 'Agregar sección'),
               ],
             )
           : null,
@@ -2291,7 +2312,7 @@ class ACargoTarjeta extends StatelessWidget {
     return TarjetaSocial(
       titulo: 'Organizan',
       icono: Symbols.support_agent_rounded,
-      accion: alEditar == null ? null : IconButton(tooltip: 'Cambiar responsables', icon: const Icon(Symbols.edit_rounded), onPressed: alEditar),
+      accion: alEditar == null ? null : botonRedondoSocial(icono: Symbols.edit_rounded, alTocar: alEditar, tooltip: 'Cambiar responsables'),
       children: [
         for (final x in personas)
           Builder(

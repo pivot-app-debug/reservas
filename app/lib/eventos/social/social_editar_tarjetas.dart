@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../core/dialogo.dart';
 import '../../core/fechas.dart';
 import '../../core/tema.dart';
 import 'social_plantillas.dart';
 import 'social_repo.dart';
 import 'social_widgets.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../../core/grupo_conectado.dart';
 
 /// Editar una tarjeta del evento desde la tarjeta misma (Victor, 2026-11-20),
@@ -17,8 +20,8 @@ class EditarTarjetas {
   final EstadoSocial estado;
   final VoidCallback alCambiar;
 
-  /// Botón de lápiz para la esquina de la tarjeta.
-  static Widget boton(VoidCallback alTocar) => IconButton(tooltip: 'Editar', icon: const Icon(Symbols.edit_rounded), onPressed: alTocar);
+  /// Botón de lápiz para la esquina de la tarjeta (redondo, Victor 2026-12-11).
+  static Widget boton(VoidCallback alTocar) => botonRedondoSocial(icono: Symbols.edit_rounded, alTocar: alTocar, tooltip: 'Editar');
 
   static num? _num(TextEditingController c) => num.tryParse(c.text.trim().replaceAll(',', '.'));
   static String _n(num? n) => n == null ? '' : cantidadSocial(n);
@@ -106,7 +109,7 @@ class EditarTarjetas {
               final hoy = Fechas.hoy();
               final ultimo = evento == null ? hoy.add(const Duration(days: 365)) : evento.subtract(const Duration(days: 1));
               if (ultimo.isBefore(hoy)) return;
-              final f = await showDatePicker(
+              final f = await elegirFecha(
                 context: d,
                 firstDate: hoy,
                 lastDate: ultimo,

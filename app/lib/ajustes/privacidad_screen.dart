@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../core/dialogo.dart';
 import '../core/fechas.dart';
 import '../sesion/sesion.dart';
 import 'ajustes_screen.dart';
 import 'campos.dart';
 import 'componentes.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 // ─── Privacidad ──────────────────────────────────────────────────────────
@@ -49,7 +51,7 @@ class PrivacidadScreen extends StatelessWidget {
                 alTocar: () async {
                   final hoy = Fechas.hoy();
                   final limite = DateTime(hoy.year - edadMinima, hoy.month, hoy.day);
-                  final f = await showDatePicker(
+                  final f = await elegirFecha(
                     context: context,
                     firstDate: DateTime(1940),
                     lastDate: limite,

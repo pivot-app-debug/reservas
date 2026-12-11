@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/campo_busqueda.dart';
+import '../core/dialogo.dart';
 import '../core/fechas.dart';
 import '../core/paises.dart';
 import '../core/tema.dart';
@@ -251,7 +252,7 @@ class _HojaTelefonoState extends State<_HojaTelefono> {
 Future<void> elegirFechaCampo(BuildContext context, Sesion s, String campo, {required String ayuda, DateTime? desde, DateTime? hasta}) async {
   final hoy = Fechas.hoy();
   final actual = Fechas.desdeIso(s.datos[campo]);
-  final f = await showDatePicker(
+  final f = await elegirFecha(
     context: context,
     firstDate: desde ?? DateTime(1950),
     lastDate: hasta ?? hoy,

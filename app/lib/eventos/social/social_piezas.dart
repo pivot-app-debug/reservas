@@ -119,7 +119,7 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
     void compartir() => SharePlus.instance.share(ShareParams(text: '¡Agrega tus canciones a la playlist de la fiesta! $link'));
     // En la barra solo el lápiz; agregar, escuchar, compartir e info van junto
     // a la portada, en una cabecera fija que se achica al bajar (Victor, 2026-12-06).
-    final barra = widget.alEditar == null ? null : IconButton(tooltip: 'Editar', icon: const Icon(Symbols.edit_rounded), onPressed: widget.alEditar);
+    final barra = widget.alEditar == null ? null : botonRedondoSocial(icono: Symbols.edit_rounded, alTocar: widget.alEditar, tooltip: 'Editar');
     final marco = SinMarcoSocial.marco(context);
     if (subseccion && marco?.cabecera != null && link.isNotEmpty) {
       Widget cabecera(bool compacta) {
@@ -182,7 +182,7 @@ class _PlaylistTarjetaState extends State<PlaylistTarjeta> {
       icono: Symbols.queue_music_rounded,
       accion: subseccion
           ? barra
-          : (widget.alEditar == null ? null : IconButton(tooltip: 'Editar', icon: const Icon(Symbols.edit_rounded), onPressed: widget.alEditar)),
+          : (widget.alEditar == null ? null : botonRedondoSocial(icono: Symbols.edit_rounded, alTocar: widget.alEditar, tooltip: 'Editar')),
       children: [
         if (!subseccion) ?notaTexto,
         if (link.isEmpty)
@@ -363,7 +363,7 @@ class DressTarjeta extends StatelessWidget {
     return TarjetaSocial(
       titulo: 'Dress code',
       icono: Symbols.checkroom_rounded,
-      accion: alEditar == null ? null : IconButton(tooltip: 'Editar', icon: const Icon(Symbols.edit_rounded), onPressed: alEditar),
+      accion: alEditar == null ? null : botonRedondoSocial(icono: Symbols.edit_rounded, alTocar: alEditar, tooltip: 'Editar'),
       children: [Text(texto.isEmpty ? 'Ven como quieras.' : texto, style: TextStyle(color: p.texto))],
     );
   }

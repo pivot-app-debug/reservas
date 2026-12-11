@@ -201,7 +201,7 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
 
   Future<void> _elegirRango() async {
     final inicio = _rango?.start.isBefore(_hoy) == true ? _rango!.start : _hoy;
-    final r = await showDateRangePicker(
+    final r = await elegirRangoFechas(
       context: context,
       firstDate: DateTime(inicio.year, inicio.month - 2),
       lastDate: DateTime(_hoy.year + 1, _hoy.month, _hoy.day),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../ajustes/componentes.dart';
 import '../core/api.dart';
 import '../core/banner_ayuda.dart';
+import '../core/dialogo.dart';
 import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
@@ -271,7 +272,7 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
   Future<void> _desdeCoach(String username, String nombre) async {
     final coaches = Map<String, dynamic>.from(_regla['coaches'] as Map? ?? const {});
     final actual = DateTime.tryParse('${(coaches[username] as Map?)?['desde'] ?? ''}') ?? DateTime.now();
-    final d = await showDatePicker(
+    final d = await elegirFecha(
       context: context,
       initialDate: actual,
       firstDate: DateTime(2020),

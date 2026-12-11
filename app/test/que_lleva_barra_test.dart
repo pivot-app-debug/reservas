@@ -14,7 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// armado vacío porque esta subsección no tiene lápiz en la barra.
 void main() {
   /// Estado mínimo de una fiesta con Qué llevar.
-  EstadoSocial estado() => EstadoSocial({
+  EstadoSocial estadoDePrueba() => EstadoSocial({
     'yo': {'asiste': true},
     'conteo': {'total': 12},
     'social': {'comida': true},
@@ -39,12 +39,18 @@ void main() {
   });
 
   /// Abre la subsección como lo hace la fiesta (barra flotante incluida).
-  Future<void> abrir(WidgetTester t, {required Widget Function(EstadoSocial) contenido, bool cabeceraEnBarra = false}) async {
+  Future<void> abrir(
+    WidgetTester t, {
+    required Widget Function(EstadoSocial) contenido,
+    bool cabeceraEnBarra = false,
+    EstadoSocial? estado,
+    Size tam = const Size(360 * 3, 800 * 3),
+  }) async {
     SharedPreferences.setMockInitialValues({});
-    t.view.physicalSize = const Size(360 * 3, 800 * 3);
+    t.view.physicalSize = tam;
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
-    final e = estado();
+    final e = estado ?? estadoDePrueba();
     estadosSociales['e'] = e;
     addTearDown(() {
       estadosSociales.remove('e');
@@ -116,6 +122,62 @@ void main() {
     final rect = t.getRect(lapiz);
     expect(rect.top, lessThan(120));
     expect(rect.left, greaterThan(360 / 2));
+    // Con un solo ícono la barra arma un círculo, no un óvalo (Victor, 2026-12-11).
+    final pill = find.ancestor(of: lapiz, matching: find.byType(PillFlotante)).first;
+    expect(t.widget<PillFlotante>(pill).circulo, isTrue);
+    expect(t.getSize(pill).width, t.getSize(pill).height);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Qué llevar: de Yo llevo a Falta no pasa por El resto lleva', (t) async {
+    // Con algo anotado, la subsección abre en Yo llevo (la primera pestaña).
+    final conMio = EstadoSocial({
+      'yo': {'asiste': true},
+      'conteo': {'total': 12},
+      'social': {'comida': true},
+      'modulos': {'comida': true},
+      'comida': [
+        {
+          'id': 'a',
+          'nombre': 'Hielo',
+          'unidad': 'bolsas',
+          'porPersona': 1,
+          'meta': 3,
+          'aportado': 1,
+          'modo': 'total',
+          'total': 3,
+          'mias': 1,
+          'falta': false,
+          'sugerencias': [],
+          'cerrada': false,
+          'aportes': [
+            {'id': 'x', 'nombre': 'Vic', 'cantidad': 1, 'detalle': '', 'mio': true, 'paraTodxs': true, 'foto': ''},
+          ],
+        },
+      ],
+    });
+    await abrir(
+      t,
+      estado: conMio,
+      cabeceraEnBarra: true,
+      // Un teléfono normal: la letra de los tests es más ancha que la de la app.
+      tam: const Size(420 * 3, 800 * 3),
+      contenido: (e) => QueLlevarVista(
+        repo: SocialRepo.miembro(Api(), idEvento: 'e'),
+        estado: e,
+        alCambiar: () {},
+      ),
+    );
+    expect(find.text('Yo llevo'), findsOneWidget);
+    expect(find.text('El resto lleva'), findsNothing);
+
+    await t.tap(find.byTooltip('Falta').first);
+    // La pestaña del medio no aparece en ningún cuadro de la transición.
+    for (var i = 0; i < 12; i++) {
+      await t.pump(const Duration(milliseconds: 25));
+      expect(find.text('El resto lleva'), findsNothing, reason: 'cuadro $i');
+    }
+    expect(find.text('Falta'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }

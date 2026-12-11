@@ -1,5 +1,6 @@
 import 'package:coach/actividad/actividad_screen.dart';
 import 'package:coach/core/api.dart';
+import 'package:coach/core/banner_ayuda.dart';
 import 'package:coach/core/tema.dart';
 import 'package:coach/eventos/eventos_repo.dart';
 import 'package:coach/pivots/bandeja_repo.dart';
@@ -24,6 +25,8 @@ void main() {
       ),
     );
     await t.pump(const Duration(seconds: 1));
+    // Que termine de abrirse la tarjeta informativa antes de medir.
+    await t.pumpAndSettle();
     // Título según la pestaña; pestañas con íconos.
     // Novedades: primero los próximos eventos, después las notificaciones.
     // Novedades: una sola lista con pills a Tareas y Pagos (2026-11-26).
@@ -33,6 +36,12 @@ void main() {
     expect(find.text('No hay eventos en los próximos 7 días.'), findsOneWidget);
     expect(find.text('Crear un evento'), findsNothing);
     expect(find.text('Pagos'), findsWidgets);
+    // La tarjeta informativa queda a 12 px de la sección de abajo (Victor,
+    // 2026-12-11: en Novedades quedaba muy lejos). Se mide desde el borde de
+    // abajo de la tarjeta (su encabezado, cerrada) hasta el título.
+    final tarjeta = t.getRect(find.descendant(of: find.byType(BannerAyuda), matching: find.byType(InkWell)).first);
+    final seccion = t.getRect(find.text('PRÓXIMOS 7 DÍAS'));
+    expect((seccion.top - tarjeta.bottom).round(), 12);
     expect(s.puedeCrearSocial, isFalse);
     // Un Pivot solo de fiestas no ve las herramientas de Pivot.
     s

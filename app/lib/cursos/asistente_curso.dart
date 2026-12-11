@@ -220,7 +220,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
   // ── Fechas ──────────────────────────────────────────────────────────────
 
   Future<Map<String, dynamic>?> _elegirFecha(Map<String, dynamic>? previa, DateTime sugerida, {required String tituloHora}) async {
-    final d = await showDatePicker(
+    final d = await elegirFecha(
       context: context,
       initialDate: previa == null ? sugerida : (Curso.fecha(previa) ?? sugerida),
       firstDate: Fechas.hoy().subtract(const Duration(days: 365)),

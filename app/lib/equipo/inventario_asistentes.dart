@@ -127,7 +127,7 @@ class EditorRenglones extends StatelessWidget {
                         label: Text(r.vence == null ? 'Sin vencimiento' : 'Vence ${Fechas.corta(r.vence!)}'),
                         onPressed: () async {
                           final hoy = Fechas.hoy();
-                          final f = await showDatePicker(
+                          final f = await elegirFecha(
                             context: context,
                             initialDate: r.vence ?? DateTime(hoy.year + 1, hoy.month, hoy.day),
                             firstDate: DateTime(hoy.year - 1),
@@ -533,7 +533,7 @@ Future<Map<String, Object?>?> elegirPlazoPrestamo(
                       icon: const Icon(Symbols.event_rounded),
                       label: Text('Hasta el ${Fechas.corta(h)}'),
                       onPressed: () async {
-                        final f = await showDatePicker(
+                        final f = await elegirFecha(
                           context: hoja,
                           initialDate: h,
                           firstDate: Fechas.hoy(),

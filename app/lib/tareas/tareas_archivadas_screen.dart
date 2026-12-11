@@ -79,7 +79,7 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
     final hoy = Fechas.hoy();
     final fechas = [for (final t in _l ?? const <Map<String, dynamic>>[]) _dia(t['fechaArchivado'])].whereType<DateTime>().toList()..sort();
     final primera = fechas.isEmpty || fechas.first.isAfter(hoy) ? DateTime(hoy.year - 1, hoy.month, hoy.day) : fechas.first;
-    final r = await showDateRangePicker(
+    final r = await elegirRangoFechas(
       context: context,
       firstDate: primera,
       lastDate: hoy,

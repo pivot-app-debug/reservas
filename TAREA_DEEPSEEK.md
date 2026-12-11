@@ -49,3 +49,20 @@ Sigue con el QA de `QA_V1.md` donde quedaste (bloque 3 o lo que falte del 2), en
 ## Al terminar
 
 Deja este archivo en el repo con cada punto marcado «Hecho» o «Falta: …». No lo borres: Claude lo lee y lo borra.
+
+## Estado (DeepSeek, 11/12 noche)
+
+1. Novedades con 12 px entre la tarjeta informativa y la sección: **Hecho** (BannerAyuda.margenAbajo: 12, EncabezadoSeccion(arriba: 0) y test que mide el hueco).
+2. Detalle de un evento: **Hecho**. Armar plan es solo ícono, redondo (AccionRedonda, tooltip «Armar plan») y la fecha y el nombre usan TextoDeslizante.
+3. Qué llevar sin el destello de «El resto lleva»: **Hecho**. Era el 
+ound() del índice de la animación de las pestañas, que marcaba la del medio durante ~75 ms; ahora usa TabController.index. Con test.
+4. Óvalos a círculos: **Hecho** en las fiestas (lápiz de Regalo robado y de las demás tarjetas a 44×44, pill de la acción de la barra en círculo). No aparecieron otros botones de solo ícono con fondo ovalado en las pantallas revisadas.
+5. Fechas y ventanas con desenfoque: **Hecho** con elegirFecha, elegirRangoFechas y elegirHoraSistema en core/dialogo.dart y 23 llamadas reemplazadas. **Falta**: 	areas/tareas_screen.dart:685, liga/crear_liga_screen.dart:1692 y justes/excepcion_screen.dart:592, que están en la lista de archivos vedados.
+6. Sin conexión: **Hecho**. LogoEquipo usa cached_network_image (la misma caché que las fotos) y se precarga; Reglas guarda la última respuesta 14 días y muestra el aviso «Sin conexión · viendo lo último guardado», con test.
+7. Fondos de viaje: **Hecho**. «Nuevo viaje» y «Reparto por defecto» tienen su BannerAyuda (
+eglas_viaje_nuevo y 
+eglas_viaje_reparto); montos, fechas y el resumen quedan como dato.
+
+Parte B (QA): **Hecho** el bloque 3, con QA-032 a QA-041 en QA_RESULTADOS.md. Quedó sin probar rescatar del Baúl de verdad (no hay tareas vencidas y el cron corre a las 6:00).
+
+Aviso para Claude: **QA-034 es Bloquea y de datos**: getTareasArchivadas y getTareasPendientesValidacion responden sin token y getMisTareas devuelve tareas de otra persona sin identificador.

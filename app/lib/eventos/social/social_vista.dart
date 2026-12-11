@@ -91,7 +91,13 @@ Future<void> abrirSubseccionSocial(
                             : KeyedSubtree(key: const ValueKey('c'), child: c(false)),
                       ),
                     ),
-              actions: a == null ? null : [AnimatedSwitcher(duration: Movimiento.corto, child: a), const SizedBox(width: 4)],
+              actions: a == null
+                  ? null
+                  : a is IconButton
+                  // Un solo ícono (el lápiz): en el círculo de la barra, no en
+                  // un pill ovalado (Victor, 2026-12-11).
+                  ? [AccionBarraSocial(hijo: a)]
+                  : [AnimatedSwitcher(duration: Movimiento.corto, child: a), const SizedBox(width: 4)],
             ),
           ),
         ),
@@ -134,6 +140,16 @@ Future<void> abrirSubseccionSocial(
       ),
     ),
   );
+}
+
+/// Acción de una tarjeta puesta en la barra de la subsección: un solo ícono va
+/// en el círculo de la barra, con el mismo ancho y alto (Victor, 2026-12-11).
+class AccionBarraSocial extends StatelessWidget implements AccionRedonda {
+  const AccionBarraSocial({super.key, required this.hijo});
+  final Widget? hijo;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(duration: Movimiento.corto, child: hijo ?? const SizedBox.shrink());
 }
 
 /// Card de una pieza: ícono, título, una línea de estado y se toca para abrir.
@@ -615,19 +631,18 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
     // (Victor, 2026-12-06), y que se lea completo El resto lleva.
     // Pestañas en un pill flotante, sin franja de fondo (estilo expresivo,
     // Victor 2026-12-11).
-    // Con la misma transición que la barra de abajo (Victor, 2026-12-11).
-    final pestanas = AnimatedBuilder(
-      animation: _tabs.animation!,
-      builder: (context, _) => TabsFlotantes(
-        ancho: true,
-        indice: _tabs.animation!.value.round().clamp(0, 2),
-        alElegir: (i) => _tabs.animateTo(i),
-        tabs: const [
-          TabFlotante(icono: Symbols.shopping_bag_rounded, texto: 'Yo llevo'),
-          TabFlotante(icono: Symbols.groups_rounded, texto: 'El resto lleva'),
-          TabFlotante(icono: Symbols.playlist_add_rounded, texto: 'Falta'),
-        ],
-      ),
+    // La pestaña elegida va directo a la nueva: antes se armaba con el valor
+    // redondeado de la animación y, al pasar de Yo llevo a Falta, se veía un
+    // instante El resto lleva, que es la del medio (Victor, 2026-12-11).
+    final pestanas = TabsFlotantes(
+      ancho: true,
+      indice: _tabs.index,
+      alElegir: (i) => _tabs.animateTo(i),
+      tabs: const [
+        TabFlotante(icono: Symbols.shopping_bag_rounded, texto: 'Yo llevo'),
+        TabFlotante(icono: Symbols.groups_rounded, texto: 'El resto lleva'),
+        TabFlotante(icono: Symbols.playlist_add_rounded, texto: 'Falta'),
+      ],
     );
     final marco = SinMarcoSocial.marco(context);
     final fijas = marco?.cabecera != null;

@@ -15,10 +15,14 @@ import 'package:material_symbols_icons/symbols.dart';
 /// cómo funciona y, si hace falta, un botón para empezar. Se puede colapsar
 /// tocando el título y siempre empieza cerrado.
 class BannerAyuda extends StatefulWidget {
-  const BannerAyuda({super.key, required this.titulo, required this.texto, this.pasos = const [], this.boton, this.clave});
+  const BannerAyuda({super.key, required this.titulo, required this.texto, this.pasos = const [], this.boton, this.clave, this.margenAbajo = 14});
   final String titulo;
   final String texto;
   final List<(IconData, String)> pasos;
+
+  /// Aire de abajo. Se baja cuando lo que sigue ya trae el suyo y el hueco
+  /// queda grande, como en Novedades (Victor, 2026-12-11: 12 px como Tareas).
+  final double margenAbajo;
 
   /// Botón opcional al final (ej. "Pagar o reservar").
   final Widget? boton;
@@ -84,7 +88,7 @@ class _BannerAyudaState extends State<BannerAyuda> {
   Widget _tarjeta(BuildContext context) {
     final p = context.pivot;
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: EdgeInsets.only(bottom: widget.margenAbajo),
       decoration: BoxDecoration(color: PivotExpresivo.informativa(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
