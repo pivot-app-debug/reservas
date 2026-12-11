@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ajustes/componentes.dart' show SubAjustes;
 import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
@@ -9,6 +8,7 @@ import '../core/encabezado_seccion.dart' show TarjetaCrear, BotonCrear;
 import '../core/fechas.dart';
 import '../core/navegacion.dart';
 import '../core/tour.dart';
+import '../core/banner_ayuda.dart';
 import '../core/tema.dart';
 import '../cursos/cursos_screen.dart';
 import '../eventos/detalle_screen.dart' show DetalleScreen;
@@ -62,70 +62,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
     s.addListener(_refrescar);
     Navegacion.entrenamiento.addListener(_irAVista);
     WidgetsBinding.instance.addPostFrameCallback((_) => _irAVista());
-    Navegacion.pestanaActual.addListener(_tour);
     _cargar();
-  }
-
-  /// Tour de Progreso la primera vez que se ve la pestaña (Victor, 2026-11-28).
-  void _tour() {
-    if (Navegacion.pestanaActual.value != 'Progreso') return;
-    Future.delayed(const Duration(milliseconds: 900), () async {
-      if (!mounted || Navegacion.pestanaActual.value != 'Progreso' || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
-      final tecnico = _usaCoach;
-      final yaVisto = (await SharedPreferences.getInstance()).getBool('tour_progreso_v1') == true;
-      if (!mounted || !context.mounted) return;
-      final reglamento = Deporte.esDerby
-          ? [
-              PasoTour(
-                clave: ClavesTour.progresoReglamento,
-                titulo: 'Reglamento',
-                texto: 'Las reglas del roller derby, las faltas con su señal y el libro de casos. Busca una duda o ponte a prueba con escenarios reales.',
-              ),
-            ]
-          : const <PasoTour>[];
-      Tour.mostrarSiCorresponde(
-        context,
-        preferencia: 'tour_progreso_v1',
-        pasos: [
-          PasoTour(
-            clave: ClavesTour.progresoHero,
-            titulo: 'Tu progreso',
-            texto: 'El nivel en el que estás trabajando y cuántas habilidades llevas. Tócalo para ver el detalle.',
-          ),
-          PasoTour(
-            clave: ClavesTour.progresoTecnico,
-            titulo: 'Equipo técnico',
-            texto: 'Quiénes arman los entrenamientos y te evalúan. Toca a una persona para ver con qué equipos trabaja.',
-          ),
-          PasoTour(
-            clave: ClavesTour.progresoProximos,
-            titulo: 'Entrenamientos de la semana',
-            texto: tecnico
-                ? 'Los de los próximos 7 días. "Armar" crea el plan en pasos y "Ver plan" lo muestra aquí mismo.'
-                : 'Los de los próximos 7 días. Si el equipo técnico comparte el plan, lo ves con "Ver plan".',
-          ),
-          PasoTour(
-            clave: ClavesTour.progresoCursos,
-            titulo: 'Cursos',
-            texto: 'Clases en grupo con un objetivo, como aprender a patinar o subir de nivel. Toca uno para inscribirte.',
-          ),
-          if (tecnico)
-            PasoTour(
-              clave: ClavesTour.progresoHabilidades,
-              titulo: 'Habilidades y pruebas',
-              texto: 'La lista de habilidades de la liga y las pruebas para medir el progreso. "Agregar" suma una nueva.',
-            ),
-          ...reglamento,
-        ],
-      ).then((_) async {
-        // Quien ya había visto el recorrido de Progreso ve solo el paso nuevo;
-        // quien lo ve por primera vez ya lo tuvo dentro.
-        if (reglamento.isEmpty) return;
-        final pr = await SharedPreferences.getInstance();
-        if (!yaVisto) return pr.setBool('tour_reglamento_v1', true).then((_) {});
-        if (mounted) Tour.mostrarSiCorresponde(context, preferencia: 'tour_reglamento_v1', pasos: reglamento);
-      });
-    });
   }
 
   void _refrescar() {
@@ -220,7 +157,6 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
   void dispose() {
     s.removeListener(_refrescar);
     Navegacion.entrenamiento.removeListener(_irAVista);
-    Navegacion.pestanaActual.removeListener(_tour);
     _herramienta.dispose();
     super.dispose();
   }
@@ -428,6 +364,23 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
                     encabezado: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        // El tour de Progreso pasó a una tarjeta informativa
+                        // (Victor, notas del doc: tours solo en el Calendario).
+                        BannerAyuda(
+                          clave: 'ayuda.progreso',
+                          titulo: '¿Qué hay en Progreso?',
+                          texto: 'Tu avance, quién te entrena y lo que viene.',
+                          pasos: [
+                            if (!_soloTecnico)
+                              (
+                                Symbols.trending_up_rounded,
+                                'Tu progreso: el nivel en el que trabajas y cuántas habilidades llevas. Tócalo para ver el detalle.',
+                              ),
+                            (Symbols.sports_rounded, 'Equipo técnico: quién arma los entrenamientos y evalúa.'),
+                            (Symbols.event_rounded, 'Los entrenamientos de la semana, con su plan si se comparte.'),
+                            if (Deporte.esDerby) (Symbols.menu_book_rounded, 'En Contenidos, el reglamento: busca una duda o ponte a prueba.'),
+                          ],
+                        ),
                         // Solo equipo técnico (no juega): sin la tarjeta de tu progreso.
                         if (!_soloTecnico) KeyedSubtree(key: ClavesTour.progresoHero, child: _hero(compacto: true)),
                         KeyedSubtree(

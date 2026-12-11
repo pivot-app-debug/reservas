@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import '../core/sincroniza.dart';
 
 import '../core/fechas.dart';
+import '../core/banner_ayuda.dart';
 import '../core/tema.dart';
 import '../core/tour.dart';
 import '../core/vidrio.dart';
@@ -258,7 +259,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         if (mounted) recordarPerfilLiga(context, repo.sesion);
       });
     }
-    Navegacion.pestanaActual.addListener(_tour);
     _reloj = Timer.periodic(const Duration(seconds: 4), (_) {
       if (!_scrolleando && mounted) _tick.value++;
     });
@@ -266,7 +266,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
 
   @override
   void dispose() {
-    Navegacion.pestanaActual.removeListener(_tour);
     _reloj?.cancel();
     _scroll.dispose();
     _tick.dispose();
@@ -365,39 +364,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       );
     },
   );
-
-  /// Buscar y filtrar en la barra de Liga.
-  /// Tour de Liga la primera vez que se ve (Victor, 2026-11-28), con el
-  /// equipamiento explicado según cada persona.
-  void _tour() {
-    if (Navegacion.pestanaActual.value != 'Liga') return;
-    Future.delayed(const Duration(milliseconds: 900), () {
-      if (!mounted || Navegacion.pestanaActual.value != 'Liga' || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
-      final s = repo.sesion;
-      final usaPropio = '${s.datos['necesitaPatines'] ?? ''}' != 'Sí';
-      final equipamiento = usaPropio
-          ? 'Usas tu propio equipamiento: si se te rompió algo o te falta para entrenar, aquí pides equipamiento de emergencia.'
-          : 'Aquí cambias tus tallas o pides lo que necesitas del equipamiento de la liga.';
-      Tour.mostrarSiCorresponde(
-        context,
-        preferencia: 'tour_liga_v1',
-        pasos: [
-          PasoTour(
-            clave: ClavesTour.ligaBuscador,
-            titulo: 'Busca en la liga',
-            texto:
-                'Por nombre, rol (${Deporte.ejemploRolBusqueda}), equipo o pronombres; un mes ("abril") o "cumpleaños"; "whatsapp" o "grupos"; o una sección ("inventario", "tareas").',
-          ),
-          PasoTour(
-            clave: ClavesTour.ligaAtajos,
-            titulo: 'Ajustes de la liga',
-            texto:
-                'En Estás viendo están los equipos, Sin actividad, Equipo técnico, Pivots y Personal de liga, y al final Ajustes de la liga: Comunidad, Inventario${_conFinanzas ? ', Finanzas' : ''} y Reglas. $equipamiento',
-          ),
-        ],
-      );
-    });
-  }
 
   /// Vista de la lista que corresponde ahora, para la barra (Victor,
   /// 2026-12-09). Con el buscador abierto no hay filtros.
@@ -679,6 +645,27 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverToBoxAdapter(child: SizedBox(height: MediaQuery.paddingOf(context).top)),
+          // El tour de Liga pasó a una tarjeta informativa (Victor, notas del
+          // doc: los tours solo en el Calendario).
+          if (!hayFiltros)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                child: BannerAyuda(
+                  clave: 'ayuda.liga',
+                  titulo: '¿Qué hay en Liga?',
+                  texto: 'Los equipos y la gente de la liga.',
+                  pasos: [
+                    (Symbols.unfold_more_rounded, 'Toca el nombre de arriba para ver otro equipo, Sin actividad, Equipo técnico, Pivots o Personal de liga.'),
+                    (
+                      Symbols.search_rounded,
+                      'La lupa busca por nombre, rol, equipo o pronombres, un mes como abril, cumpleaños, whatsapp o una sección como inventario.',
+                    ),
+                    (Symbols.stadium_rounded, 'El estadio abre Ajustes de la liga: Comunidad, Inventario${_conFinanzas ? ', Finanzas' : ''} y Reglas.'),
+                  ],
+                ),
+              ),
+            ),
           // Tu equipamiento pasó a Mi perfil, arriba de todo (Victor, 2026-12-06).
           if (hayFiltros) SliverToBoxAdapter(child: _filtrosActivos(p, vista)),
           // Cosas para llevar hoy o mañana, para Pivots (Victor, 2026-11-22).

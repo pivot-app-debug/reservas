@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 
@@ -199,18 +197,7 @@ class _CampoBusquedaState extends State<CampoBusqueda> {
       ),
     );
     if (widget.suave) return campo;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(PivotRadios.chip),
-        boxShadow: [BoxShadow(color: PivotExpresivo.sombra(p), blurRadius: 20, offset: const Offset(0, 6))],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(PivotRadios.chip),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: PivotVidrio.desenfoque, sigmaY: PivotVidrio.desenfoque),
-          child: campo,
-        ),
-      ),
-    );
+    // Sólido y sin sombra (Victor, 2026-12-11 tarde).
+    return ClipRRect(borderRadius: BorderRadius.circular(PivotRadios.chip), child: campo);
   }
 }

@@ -36,27 +36,22 @@ class PillFlotante extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pivot;
     final radio = BorderRadius.circular(alto / 2);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: radio,
-        boxShadow: [BoxShadow(color: PivotExpresivo.sombra(p), blurRadius: 24, offset: const Offset(0, 8))],
-      ),
-      child: ClipRRect(
-        borderRadius: radio,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: PivotVidrio.desenfoque, sigmaY: PivotVidrio.desenfoque),
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: color ?? PivotExpresivo.vidrio(p), gradient: color == null ? PivotExpresivo.tinte(p) : null),
-            child: DecoratedBox(
-              decoration: BoxDecoration(gradient: PivotExpresivo.gloss(p)),
-              child: SizedBox(
-                height: alto,
-                width: circulo ? alto : null,
-                child: Padding(
-                  padding: padding,
-                  child: Center(widthFactor: circulo ? null : 1, child: child),
-                ),
-              ),
+    // Sólido, sin sombra ni desenfoque (Victor, 2026-12-11 tarde). Queda el
+    // degradado suave del tinte y del reflejo.
+    return ClipRRect(
+      borderRadius: radio,
+      // El color y el degradado en capas: en una sola `BoxDecoration` el
+      // degradado tapaba el color y el pill quedaba transparente.
+      child: ColoredBox(
+        color: color ?? PivotExpresivo.vidrio(p),
+        child: DecoratedBox(
+          decoration: BoxDecoration(gradient: color == null ? PivotExpresivo.tinte(p) : PivotExpresivo.gloss(p)),
+          child: SizedBox(
+            height: alto,
+            width: circulo ? alto : null,
+            child: Padding(
+              padding: padding,
+              child: Center(widthFactor: circulo ? null : 1, child: child),
             ),
           ),
         ),

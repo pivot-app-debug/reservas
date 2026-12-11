@@ -334,9 +334,9 @@ class PivotExpresivo {
   /// flotantes): vidrio translúcido con desenfoque y un tinte cálido.
   /// Sin línea de luz en el borde (Victor: no le gustó el brillo del borde).
   /// Más claro y opaco en oscuro (2026-12-11: las navs casi no se veían).
-  // Rojo sutil casi opaco (Victor, 2026-12-11 tarde: con más transparencia,
-  // lo que pasaba por detrás volvía ilegibles los pills de las navs).
-  static Color vidrio(PivotPaleta p) => _osc(p) ? const Color(0xF2452624) : const Color(0xF5FFE6E2);
+  // Sólido, el color de la página con tinte rojizo (Victor, 2026-12-11
+  // tarde: sin transparencia ni sombras en navs y botones flotantes).
+  static Color vidrio(PivotPaleta p) => _osc(p) ? const Color(0xFF3B2422) : const Color(0xFFFFE6E2);
   static RadialGradient tinte(PivotPaleta p) => RadialGradient(
     center: const Alignment(-0.4, -1.2),
     radius: 1.3,
@@ -360,7 +360,7 @@ class PivotExpresivo {
 
   /// Buscadores: rojo sutil casi opaco sobre vidrio desenfocado, así lo de
   /// atrás nunca se lee a través del texto.
-  static Color buscador(PivotPaleta p) => _osc(p) ? const Color(0xF0532A26) : const Color(0xF5FFE3DE);
+  static Color buscador(PivotPaleta p) => _osc(p) ? const Color(0xFF4A2724) : const Color(0xFFFFDCD6);
 
   /// Nivel 2. Tarjetas informativas (BannerAyuda, avisos): un solo tono.
   static Color informativa(PivotPaleta p) => p.suave;
@@ -578,10 +578,12 @@ ThemeData construirTema(Brightness brillo) {
       backgroundColor: PivotExpresivo.activo(p),
       foregroundColor: PivotExpresivo.sobreActivo(p),
       // Sólido (Victor, 2026-12-11: se veía el texto de las tarjetas a través).
-      elevation: 6,
-      focusElevation: 6,
-      hoverElevation: 6,
-      highlightElevation: 8,
+      // Sin sombra (Victor, 2026-12-11 tarde): color sólido, nada degradado debajo.
+      elevation: 0,
+      focusElevation: 0,
+      hoverElevation: 0,
+      highlightElevation: 0,
+      disabledElevation: 0,
       extendedTextStyle: fuente(15, FontWeight.w700),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),

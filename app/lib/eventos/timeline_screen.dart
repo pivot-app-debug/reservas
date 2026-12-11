@@ -652,20 +652,11 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
   Widget _tarjetaCalendario(BuildContext context, double v, Widget contenido) {
     final p = context.pivot;
     final alto = _altoMedido ?? _altoPanelEstimado;
-    final sombra = PivotExpresivo.sombra(p);
+    // Sin sombra (Victor, 2026-12-11 tarde).
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, _margenPanelArriba, 12, 0),
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(PivotRadios.grande),
-          boxShadow: [
-            BoxShadow(
-              color: sombra.withValues(alpha: sombra.a * v),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
+        decoration: const BoxDecoration(),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(PivotRadios.grande),
           child: BackdropFilter(

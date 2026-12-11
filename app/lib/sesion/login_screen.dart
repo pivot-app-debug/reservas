@@ -143,10 +143,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         Center(
                           child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(PivotRadios.grande),
-                              boxShadow: [BoxShadow(color: PivotExpresivo.sombra(p), blurRadius: 24, offset: const Offset(0, 8))],
-                            ),
+                            decoration: BoxDecoration(borderRadius: BorderRadius.circular(PivotRadios.grande)),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(PivotRadios.grande),
                               child: Image.asset('assets/logo.png', width: 88, height: 88),
