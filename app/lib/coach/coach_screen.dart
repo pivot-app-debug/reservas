@@ -692,8 +692,11 @@ class _CoachScreenState extends State<CoachScreen> {
                           _lista(context, key: const PageStorageKey('mi-progreso'), [
                             // Las estadísticas abren el Resumen también cuando no
                             // hay ficha propia (personal de liga, Victor, 2026-12-09).
+                            // Yo / La liga arriba de todo (Victor, Pulir nuevo
+                            // diseño): en La liga se esconde lo propio.
+                            SelectorResumen(sesion: s),
                             EstadisticasBloque(sesion: s),
-                            ?widget.encabezado,
+                            if (widget.encabezado != null) SoloYo(sesion: s, child: widget.encabezado!),
                             ..._proximo(context),
                             ..._sinFecha(context),
                           ]),
@@ -2164,7 +2167,7 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                         style: TextStyle(fontSize: 13, color: p.textoSecundario),
                       ),
                     ),
-                  if (widget.embebida && widget.username == null) ...[const SizedBox(height: 12), EstadisticasBloque(sesion: s)],
+                  if (widget.embebida && widget.username == null) ...[const SizedBox(height: 12), EstadisticasBloque(sesion: s, conSelector: true)],
                   // Curva de los últimos meses y por qué avanzas lento, en lugar de
                   // la barra y las asistencias (Victor, 2026-12-05).
                   if (habs.isNotEmpty) CurvaProgreso(habs: habs),

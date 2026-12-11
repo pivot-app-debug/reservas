@@ -476,8 +476,14 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
               // Estadísticas arriba del Resumen también para los jugadores, que
               // no pasan por CoachScreen: sin esto se quedaban sin verlas
               // (Victor, 2026-12-09).
+              // Yo / La liga arriba de todo (Victor, Pulir nuevo diseño): en
+              // La liga se esconde lo propio.
+              SelectorResumen(sesion: s),
               EstadisticasBloque(sesion: s),
-              KeyedSubtree(key: ClavesTour.progresoHero, child: _hero()),
+              SoloYo(
+                sesion: s,
+                child: KeyedSubtree(key: ClavesTour.progresoHero, child: _hero()),
+              ),
               if (_puedeNombrar)
                 KeyedSubtree(
                   key: ClavesTour.progresoTecnico,
@@ -535,21 +541,24 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
                             ),
                             // Una o dos habilidades para enfocarte en cada entrenamiento, rotando.
                             if (mejorar.isNotEmpty)
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Icon(Symbols.tips_and_updates_rounded, size: 18, color: p.marcaTexto),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        'Para enfocarte: ${{for (var k = 0; k < (mejorar.length < 2 ? 1 : 2); k++) mejorar[(i * 2 + k) % mejorar.length]}.join(' y ')}. '
-                                        '${_evaluadx ? 'Según tus últimas evaluaciones.' : 'Son de tu nivel: buenas para empezar.'}',
-                                        style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario),
+                              SoloYo(
+                                sesion: s,
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Icon(Symbols.tips_and_updates_rounded, size: 18, color: p.marcaTexto),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          'Para enfocarte: ${{for (var k = 0; k < (mejorar.length < 2 ? 1 : 2); k++) mejorar[(i * 2 + k) % mejorar.length]}.join(' y ')}. '
+                                          '${_evaluadx ? 'Según tus últimas evaluaciones.' : 'Son de tu nivel: buenas para empezar.'}',
+                                          style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario),
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             AnimatedSize(

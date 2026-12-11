@@ -12,6 +12,7 @@ import '../sesion/sesion.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/grupo_conectado.dart';
+import '../core/tabs_flotantes.dart';
 
 /// ¿Quien mira puede ver el modo «La liga»? (Victor, 2026-12-09).
 /// - Jugador sin rol: no.
@@ -47,9 +48,79 @@ List<Integrante> personasDeLaLiga(Sesion s, List<Integrante> todas) {
 /// «La liga» sale de la lista de equipo que ya está en memoria
 /// (`EquipoRepo`), sin otra consulta, y cada persona abre sus estadísticas
 /// completas en una subsección (`EstadisticasScreen`), sin duplicar pantalla.
-class EstadisticasBloque extends StatefulWidget {
-  const EstadisticasBloque({super.key, required this.sesion});
+/// Yo o La liga para todo el Resumen (Victor, Pulir nuevo diseño): arriba de
+/// todo; en «La liga» se ven los números de todxs y se esconde lo propio.
+class ModoResumen {
+  static final laLiga = ValueNotifier<bool>(false);
+  static String? _de;
+
+  /// Arranca en «La liga» para quien no juega (personal de liga): sus números
+  /// propios no dicen nada y lo útil es ver al equipo (Victor, 2026-12-09).
+  static void iniciar(Sesion s) {
+    final quien = '${s.api.token}';
+    if (_de == quien) return;
+    _de = quien;
+    laLiga.value = s.datos['personalLiga'] == true;
+  }
+
+  /// ¿Se puede elegir La liga? Si no, el Resumen queda en Yo.
+  static bool disponible(Sesion s) => verLaLiga(s);
+}
+
+/// Pestañas Yo / La liga arriba del Resumen, como las de Progreso.
+class SelectorResumen extends StatelessWidget {
+  const SelectorResumen({super.key, required this.sesion});
   final Sesion sesion;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!ModoResumen.disponible(sesion)) return const SizedBox.shrink();
+    ModoResumen.iniciar(sesion);
+    return ValueListenableBuilder<bool>(
+      valueListenable: ModoResumen.laLiga,
+      builder: (context, laLiga, _) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: TabsFlotantes(
+          ancho: true,
+          indice: laLiga ? 1 : 0,
+          alElegir: (i) => ModoResumen.laLiga.value = i == 1,
+          tabs: const [
+            TabFlotante(icono: Symbols.person_rounded, texto: 'Yo'),
+            TabFlotante(icono: Symbols.groups_rounded, texto: 'La liga'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Lo que es solo de quien mira: se pliega en «La liga».
+class SoloYo extends StatelessWidget {
+  const SoloYo({super.key, required this.sesion, required this.child});
+  final Sesion sesion;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!ModoResumen.disponible(sesion)) return child;
+    ModoResumen.iniciar(sesion);
+    return ValueListenableBuilder<bool>(
+      valueListenable: ModoResumen.laLiga,
+      builder: (context, laLiga, hijo) => Plegable(
+        abierto: !laLiga,
+        child: SizedBox(width: double.infinity, child: hijo),
+      ),
+      child: child,
+    );
+  }
+}
+
+class EstadisticasBloque extends StatefulWidget {
+  const EstadisticasBloque({super.key, required this.sesion, this.conSelector = false});
+  final Sesion sesion;
+
+  /// Con su propio Yo / La liga (cuando no hay `SelectorResumen` arriba).
+  final bool conSelector;
 
   @override
   State<EstadisticasBloque> createState() => _EstadisticasBloqueState();
@@ -58,13 +129,13 @@ class EstadisticasBloque extends StatefulWidget {
 class _EstadisticasBloqueState extends State<EstadisticasBloque> {
   late final EquipoRepo _repo = EquipoRepo.de(widget.sesion);
 
-  /// Arranca en «La liga» para quien no juega (personal de liga): sus números
-  /// propios no dicen nada y lo útil es ver al equipo (Victor, 2026-12-09).
-  late bool _laLiga = widget.sesion.datos['personalLiga'] == true;
+  bool get _laLiga => ModoResumen.laLiga.value;
 
   @override
   void initState() {
     super.initState();
+    ModoResumen.iniciar(widget.sesion);
+    ModoResumen.laLiga.addListener(_refrescar);
     _repo.addListener(_refrescar);
     // La lista de equipo ya se carga al abrir Equipo; si no está, se pide acá
     // una sola vez (EquipoRepo guarda el resultado y no repite la consulta).
@@ -74,6 +145,7 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
   @override
   void dispose() {
     _repo.removeListener(_refrescar);
+    ModoResumen.laLiga.removeListener(_refrescar);
     super.dispose();
   }
 
@@ -102,7 +174,7 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (verSelector) ...[
+            if (verSelector && widget.conSelector) ...[
               // Más grande y a un costado, como Mes / Año en las estadísticas
               // completas (Victor, notas del doc).
               Row(
@@ -115,7 +187,7 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
                       ButtonSegment(value: true, label: Text('La liga')),
                     ],
                     selected: {_laLiga},
-                    onSelectionChanged: (v) => setState(() => _laLiga = v.first),
+                    onSelectionChanged: (v) => ModoResumen.laLiga.value = v.first,
                   ),
                 ],
               ),

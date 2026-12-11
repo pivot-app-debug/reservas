@@ -15,6 +15,7 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 - **Liga en dos pestañas** (`equipo_screen.dart`): `_pestanaLiga` 0 = Estás viendo (equipos, con el desplegable de siempre) y 1 = «Más sobre la liga» (lo que antes era Ajustes de la liga, mismo nombre para Pivots y no Pivots). `TabsFlotantes` en `_buscador`, deslizar a los lados cambia de pestaña, el filtro y el FAB solo en la pestaña 0, la lupa en ambas. La hoja de Estás viendo ya no tiene divisores ni la opción de ajustes. Sin la tarjeta «¿Qué hay en Liga?».
 - **Contenidos:** máscaras de los encabezados fijos sin sombrear el encabezado abierto (`MascaraFija(fundido: 0)` en `_EncabezadoGrupo`), el degradado de abajo llega al borde de la pantalla detrás de la nav, «Añadir subgrupo» fijo abajo.
 - **Timeline:** `BandejaRepo.cargar` se llama después del primer cuadro (avisaba en medio de un build).
+- **Resumen Yo / La liga** (`coach/estadisticas_bloque.dart`): `ModoResumen.laLiga` (ValueNotifier compartido, arranca en La liga para personal de liga), `SelectorResumen` (TabsFlotantes Yo / La liga arriba de todo del Resumen, en `entrenamiento_screen._paraTodxs` y en el Resumen de `coach_screen`) y `SoloYo` (pliega lo propio en La liga: Mi progreso, el encabezado propio y los «Para enfocarte»). `EstadisticasBloque(conSelector: true)` conserva el selector interno donde no hay uno arriba.
 
 ## Estilo expresivo, tanda 3: pedido del 11/12 de madrugada (2026-12-11)
 
