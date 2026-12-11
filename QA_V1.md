@@ -5,7 +5,7 @@ Escrito el 10/12/2026. Lee `AGENTS.md` completo antes de empezar: vale todo lo q
 ## 1. Qué tienes que hacer y qué no
 
 - **Objetivo:** probar la app completa, sección por sección y rol por rol, y anotar todo lo que falle o no cumpla las reglas de Pivot. Al terminar, Victor debe saber qué falta para cerrar la versión 1.0.
-- **Solo pruebas y reportas. No cambias código.** Mientras pruebas, Claude está cambiando la app en `main` (ronda estética del 10/12). Si los dos tocamos los mismos archivos, se pisan los cambios. No hagas commits en `app/`, `supabase/` ni en los archivos de reglas. Lo único que escribes es el doc de QA (sección 6).
+- **Solo pruebas y reportas. No cambias código.** Mientras pruebas, Claude está cambiando la app en `main` (ronda estética del 10/12). Si los dos tocamos los mismos archivos, se pisan los cambios. No hagas commits en `app/`, `supabase/` ni en los archivos de reglas. Lo único que escribes es `QA_RESULTADOS.md` (sección 6).
 - **Nada en la liga real.** Quindes Volcánicos es una liga real con personas y dinero de verdad. Nunca uses un token de Quindes ni toques sus datos. Todo se prueba en la «Liga de prueba QA» (sección 3).
 - **Nada de dinero real ni datos personales reales.** En los pagos usa montos chicos de prueba, dentro de la liga de prueba.
 - **No pruebes envíos de avisos masivos** (`adminEnviarPush` a todos) ni nada que mande correos: aunque la liga sea de prueba, el servidor es el de verdad.
@@ -44,7 +44,7 @@ Tiene entrenamientos los lunes, miércoles y sábado de 19:00 a 21:00 en «Canch
 | QA Clase | Persona de Equipo Clase |
 | QA Personal | Personal de liga (NSO) |
 
-Todas entran con usuario y contraseña. La contraseña y los códigos de invitación están en el doc de QA, pestaña «Liga de prueba QA»: no los copies en el repo.
+Todas entran con usuario y contraseña. La contraseña y los códigos de invitación te los pasa Victor por chat: no los copies en el repo ni en `QA_RESULTADOS.md`.
 
 Para probar una cuenta nueva, regístrala por la API con el código de invitación de un equipo (acción `inscribirPersona` con `equipo=<código>`), con un nombre que empiece con «QA» y un correo `@example.com`.
 
@@ -97,20 +97,23 @@ El último comando sirve para encontrar pills con radio fijo: revisa a mano cuá
 
 ## 6. Cómo reportar
 
-Todo va en el doc «Pivot — QA por sección» (id `12Exhxe8_ZH3MvM60IQtEI2kONrWcaVppOMSR8DiQnWo`):
+DeepSeek no tiene acceso al doc de Google, así que reporta en el repo, en **`QA_RESULTADOS.md`** (en la raíz). Es el único archivo que DeepSeek puede cambiar y subir: `git pull --rebase`, editas solo ese archivo y haces commit y push solo de él, con el título «QA: bloque N».
 
-- **Bugs** (pestaña Bugs): un párrafo por bug, numerado desde QA-001, con este formato:
-  `QA-001 · Gravedad · Sección › pantalla · Rol (cuenta) · Versión`
+Formato del archivo:
+
+- **Bugs**, uno por párrafo, numerados desde QA-002 (QA-001 ya está, lo encontró Claude):
+  `QA-002 · Gravedad · Sección › pantalla · Rol (cuenta) · Commit`
   `Pasos: 1… 2… 3…`
   `Esperado: …  Pasó: …`
   Las gravedades son cuatro. **Bloquea**: no deja seguir o toca dinero o datos. **Grave**: algo que no funciona. **Menor**: algo raro que no impide usar la app. **Texto o diseño**.
-- **Dudas** (pestaña Preguntas), cuando no sabes si algo es un bug o una decisión: numeradas, con 2 o 3 opciones y la que recomiendas.
-- **Lo que está bien:** al cerrar cada bloque, en Pendientes, una línea: `QA DeepSeek, bloque N (fecha, versión): sin problemas en …`.
+- **Dudas**, cuando no sabes si algo es un bug o una decisión: en la sección «Preguntas», numeradas, con 2 o 3 opciones y la que recomiendas.
+- **Bloques cerrados:** al terminar cada bloque, una línea en «Bloques»: `Bloque N (fecha, commit): sin problemas en …`.
 - Si algo es **Bloquea**, avísale a Victor también por chat.
-- No borres ni cambies notas de otros. Antes de anotar un bug, busca si ya está en el doc o en `CHANGELOG.md`.
+- Antes de anotar un bug, busca si ya está en el archivo o en `CHANGELOG.md`.
+- Comillas angulares y flechas: reporta solo las que aparecen en textos visibles de la app (no en comentarios), todas juntas en un solo reporte con la lista de archivos y líneas.
 
 ## 7. Cómo se cruza con el trabajo de Claude
 
-- Claude toma los bugs de la pestaña Bugs, los arregla y, debajo de cada uno, escribe `Arreglado en la versión X`.
+- Claude toma los bugs de `QA_RESULTADOS.md`, los arregla y, debajo de cada uno, escribe `Arreglado en la versión X`.
 - En tu siguiente sesión, vuelve a probar primero esos bugs. Si quedaron bien, bórralos. Si no, escribe debajo `Sigue (fecha, versión): …`.
 - Cuando no quede ningún Bloquea ni Grave abierto y todos los bloques tengan su línea en Pendientes, el QA de la 1.0 está cerrado.
