@@ -5666,7 +5666,7 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
     });
     // Mínimo según lo que hubo (Victor, 2026-12-07).
     eqT.regla.push('Si en el mes se cancelan clases o no hay tareas suficientes, el mínimo baja a lo que hubo; si no hubo nada, esa parte no cuenta.');
-    eqT.regla.push(corte.modo === 'auto' && corte.autoAprobar
+    eqT.regla.push(corte.modo === 'auto'
       ? `Los cambios se revisan el ${corte.dia} de cada mes y se aplican solos.`
       : `Los cambios se revisan el ${corte.dia} de cada mes: Pivot los propone y un Pivot los aprueba. Nada cambia solo.`);
     if (gestiona) {
@@ -5689,14 +5689,14 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
   }
   tarjetas.push(eqT);
 
-  // 5. Premios.
-  const prem: any = { id: 'premios', titulo: 'Premios', icono: 'emoji_events' };
+  // 5. Recompensas por pagos a tiempo (Victor, 2026-12-11: antes se llamaba Premios).
+  const prem: any = { id: 'premios', titulo: 'Recompensas por pagos a tiempo', icono: 'emoji_events' };
   const rp = r.recompensaPago ?? {};
   const { data: reglasRec } = await supabase.from('reglas_recompensa').select('nombre, equipo, condicion, premio').eq('activa', true).is('eliminada_en', null);
   const lineas: string[] = [];
   if (rp.activa && vence) lineas.push(`Quien paga la cuota hasta el día ${vence} recibe ${_textoRecompensa(rp)}.`);
   for (const x of reglasRec ?? []) lineas.push(`${x.equipo ? `En ${x.equipo}, quien` : 'Quien'} logra ${_textoCondicion(x.condicion)} recibe ${_textoRecompensa(_limpiarPremio(x.premio))}.`);
-  prem.regla = lineas.length ? lineas : ['La liga no tiene premios por ahora.'];
+  prem.regla = lineas.length ? lineas : ['La liga no tiene recompensas por ahora.'];
   // Tu caso en Premios (Victor, 2026-12-06): quien no paga cuota no recibe el premio por pagar a tiempo.
   if (yoFila && lineas.length) {
     // Con el modo, la fecha límite y la recompensa de tu equipo (Victor,
@@ -5705,21 +5705,21 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
     const rpMio = await _recompensaPago(yoFila.categoria);
     const otros = (reglasRec ?? []).filter((x: any) => !x.equipo || x.equipo === yoFila.categoria).length;
     if (rpMio.activa && venceMio && !pagaYo) {
-      if (otros) prem.tuyo = ['El premio por pagar a tiempo no te aplica porque no pagas cuota mensual. Los demás premios sí.'];
-      else prem.noAplica = 'No te aplica: el premio es por pagar la cuota a tiempo y tú no pagas cuota mensual.';
+      if (otros) prem.tuyo = ['La recompensa por pagar a tiempo no te aplica porque no pagas cuota mensual. Las demás recompensas sí.'];
+      else prem.noAplica = 'No te aplica: la recompensa es por pagar la cuota a tiempo y tú no pagas cuota mensual.';
     } else if (rpMio.activa && venceMio && pagaYo) {
       prem.tuyo = [`Si pagas tu cuota hasta el día ${venceMio}, recibes ${_textoRecompensa(rpMio)}.`];
     }
     // Personal de liga sin premios de racha y del mes (Victor, 2026-12-11).
     if (yoFila.personal_liga && !_enPeriodos(r.personalPremios, hoy)) {
-      if (pagaYo) prem.tuyo = [...(prem.tuyo ?? []), 'Como eres personal de liga, no recibes los premios de racha ni los del mes.'];
-      else { delete prem.tuyo; prem.noAplica = 'No te aplica: el personal de liga no recibe premios por pagar a tiempo, de racha ni del mes.'; }
+      if (pagaYo) prem.tuyo = [...(prem.tuyo ?? []), 'Como eres personal de liga, no recibes las recompensas de racha ni las del mes.'];
+      else { delete prem.tuyo; prem.noAplica = 'No te aplica: el personal de liga no recibe recompensas por pagar a tiempo, de racha ni del mes.'; }
     }
   }
   if (gestiona && lineas.length) {
     const mesAnt = mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`;
     const { count } = await supabase.from('recompensas_otorgadas').select('id', { count: 'exact', head: true }).like('periodo', `${mesAnt}%`);
-    prem.liga = [`En ${MESES[(mo + 10) % 12]} se ${count === 1 ? 'dio 1 premio' : `dieron ${count ?? 0} premios`}.`];
+    prem.liga = [`En ${MESES[(mo + 10) % 12]} se ${count === 1 ? 'dio 1 recompensa' : `dieron ${count ?? 0} recompensas`}.`];
   }
   tarjetas.push(prem);
 

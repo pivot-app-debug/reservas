@@ -15,6 +15,7 @@ import 'vencimiento_screen.dart' show VencimientoScreen;
 import 'periodos_sin_cobro_screen.dart' show PeriodosSinCobroScreen, textoPeriodosSinCobro;
 import 'recompensas_asistencia.dart' show RecompensaAsistenteScreen, RecompensasRepo;
 import '../finanzas/cobros_screen.dart' show CobrosScreen;
+import '../finanzas/tesoreria_screen.dart' show TesoreriaScreen;
 import 'categorias_screen.dart' show HistorialAjustesScreen, ReglasDeEquipo, editarCorteEquipos, textoCorteExplicacion, tuCasoCorte;
 import '../eventos/anticipada_screen.dart';
 import '../eventos/eventos_repo.dart';
@@ -26,7 +27,7 @@ import '../liga/perfil_liga.dart' show PerfilLigaScreen;
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
-import '../core/vidrio.dart' show aireArriba;
+import '../core/vidrio.dart' show aireArriba, altoBarra;
 import '../core/dialogo.dart';
 
 /// Reglas de la liga en tarjetas (Victor, 2026-12-04; claude/reglas-en-tarjetas.md):
@@ -335,7 +336,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                 ? 'Las cuentas de la liga se llevan en Pivot: ingresos, gastos, saldos y cierre del año.'
                 : 'Las cuentas se llevan fuera de Pivot. Las cuotas y los pagos se registran igual.',
           ],
-          'cambiar': _abrirPerfil,
+          // Las cuentas se cambian en Finanzas (Victor, 2026-12-11).
+          'cambiar': () => _irAjuste('cuentas'),
         },
     ];
   }
@@ -509,9 +511,43 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       // 2026-12-09).
       if (_resaltada != id) _resaltada = null;
     });
-    await Future<void>.delayed(Movimiento.medio);
-    final ctx = _kTarjetas[id]?.currentContext;
-    if (ctx != null && ctx.mounted) await Scrollable.ensureVisible(ctx, duration: Movimiento.medio, curve: Movimiento.curva, alignment: 0.1);
+    await _acomodar(_kTarjetas[id]);
+  }
+
+  /// Deja a la vista el bloque que se abrió, entero y centrado si cabe
+  /// (Victor, 2026-12-11): con `alignment: 0.1` la tarjeta quedaba debajo de
+  /// la barra de arriba. La barra deja pasar el contenido por detrás, así que
+  /// lo visible empieza debajo de los pills.
+  Future<void> _acomodar(GlobalKey? clave) async {
+    // Espera a que el bloque termine de abrirse para medirlo entero.
+    await Future<void>.delayed(Movimiento.medio + const Duration(milliseconds: 60));
+    if (!mounted) return;
+    final ctx = clave?.currentContext;
+    if (ctx == null || !ctx.mounted) return;
+    final caja = ctx.findRenderObject();
+    final pos = Scrollable.maybeOf(ctx)?.position;
+    if (caja is! RenderBox || pos == null || !pos.hasContentDimensions) return;
+    final arriba = altoBarra(context) + 8;
+    final visible = MediaQuery.sizeOf(context).height - arriba - 16;
+    final alto = caja.size.height;
+    final tope = caja.localToGlobal(Offset.zero).dy;
+    // Si no cabe, se apoya justo debajo de la barra y se lee hacia abajo.
+    final destino = alto < visible ? arriba + (visible - alto) / 2 : arriba;
+    final nuevo = (pos.pixels + tope - destino).clamp(pos.minScrollExtent, pos.maxScrollExtent);
+    if ((nuevo - pos.pixels).abs() < 1) return;
+    await pos.animateTo(nuevo, duration: Movimiento.medio, curve: Movimiento.curva);
+  }
+
+  /// Abre o cierra «Cuándo se aplican los cambios» y cierra la regla que
+  /// estaba abierta (Victor, 2026-12-11: la última tarjeta quedaba abierta
+  /// junto con otra).
+  Future<void> _alternarCorte() async {
+    final abrir = !_corteAbierto;
+    setState(() {
+      _corteAbierto = abrir;
+      if (abrir) _abiertas.clear();
+    });
+    if (abrir) await _acomodar(_vistaElegida == '__liga__' ? _kCorteLiga : _kCorte);
   }
 
   /// Abre y marca la tarjeta de la liga que pidió el buscador (Victor,
@@ -564,6 +600,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     'puntos': 'equipos:puntos por asistencia',
     'equipos': 'equipos:qué pide',
     'ausencias': 'estados',
+    // «Cuentas de la liga» lleva a Finanzas (Victor, 2026-12-11).
+    'cuentas': 'cuentas',
   };
 
   /// Equipos de la liga, para el selector de la vista de reglas (Victor, 2026-12-06).
@@ -672,6 +710,15 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         await abrir(RecompensaAsistenteScreen(repo: RecompensasRepo(s), equipos: [for (final e in _equipos) '${e['nombre']}']));
       case 'sinCobro':
         await abrir(PeriodosSinCobroScreen(config: c, equipos: [for (final e in _equipos) '${e['nombre']}']));
+      case 'cuentas':
+        // «Cuentas de la liga» lleva a Finanzas: Tesorería o Cobros (Victor,
+        // 2026-12-11).
+        final op = await elegir(const [
+          ('tesoreria', 'Cuentas y movimientos, en Tesorería', Symbols.account_balance_wallet_rounded),
+          ('cobros', 'Cuánto se cobra, en Cobros', Symbols.payments_rounded),
+        ]);
+        if (op == 'tesoreria') await abrir(TesoreriaScreen(sesion: s));
+        if (op == 'cobros') await abrir(CobrosScreen(sesion: s));
       case 'estados':
         await abrir(EstadosScreen(config: c));
       default:
@@ -732,7 +779,10 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     ];
   }
 
-  Future<void> _opcionesRegla(String id, String titulo) async {
+  /// Hoja de opciones de una regla (Victor, 2026-12-06). [cambiar] es el
+  /// mismo «Cambiar» de la tarjeta: las reglas que arma la app lo traen y las
+  /// del servidor van por su ajuste (Victor, 2026-12-11).
+  Future<void> _opcionesRegla(String id, String titulo, {VoidCallback? cambiar}) async {
     final quitar = _quitables(id);
     final op = await abrirHoja<int>(
       context,
@@ -755,7 +805,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       ),
     );
     if (op == null || !mounted) return;
-    if (op == -1) return _irAjuste(_ajustePorTarjeta[id] ?? '');
+    if (op == -1) return cambiar != null ? cambiar() : _irAjuste(_ajustePorTarjeta[id] ?? '');
     final q = quitar[op];
     final ok = await mostrarDialogo<bool>(
       context: context,
@@ -872,12 +922,14 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                         duration: Movimiento.medio,
                         child: Icon(Symbols.expand_more_rounded, color: p.textoSecundario),
                       ),
-                      // Tres puntos para cambiar o quitar la regla (Victor, 2026-12-06).
-                      if (_gestiona && cambiar == null)
+                      // Tres puntos para cambiar o quitar la regla (Victor,
+                      // 2026-12-06), en todas las tarjetas (Victor, 2026-12-11:
+                      // igual que las de equipo).
+                      if (_gestiona)
                         IconButton(
                           tooltip: 'Opciones de la regla',
                           icon: Icon(Symbols.more_vert_rounded, color: p.textoSecundario),
-                          onPressed: () => _opcionesRegla(id, '${t['titulo']}'),
+                          onPressed: () => _opcionesRegla(id, '${t['titulo']}', cambiar: cambiar),
                         ),
                     ],
                   ),
@@ -1082,13 +1134,9 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
               title: const Text('Cuándo se aplican los cambios de equipo', style: TextStyle(fontWeight: FontWeight.w700)),
               subtitle: const Text('Revisar antes o Automático'),
               trailing: const Icon(Symbols.chevron_right_rounded),
-              onTap: () async {
+              onTap: () {
                 _cerrarBusqueda();
-                setState(() => _corteAbierto = true);
-                await Future<void>.delayed(Movimiento.largo);
-                final esLiga = _equipoSel == null || _equipoSel == '__liga__' || !_equipos.any((e) => '${e['nombre']}' == _equipoSel);
-                final ctx = (esLiga ? _kCorteLiga : _kCorte).currentContext;
-                if (ctx != null && ctx.mounted) await Scrollable.ensureVisible(ctx, duration: Movimiento.medio, curve: Movimiento.curva);
+                _alternarCorte();
               },
             ),
           ),
@@ -1111,9 +1159,9 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         floatingActionButton: _gestiona && _t != null && !buscandoActivo
             ? FloatingActionButton.extended(onPressed: _crearRegla, icon: const Icon(Symbols.add_rounded), label: const Text('Crear regla'))
             : null,
-        // Sin «Estás viendo» ni filtros en la barra (Victor, 2026-12-11; nota
-        // del doc: la lupa adentro, el historial afuera). El buscador queda
-        // siempre en la barra y lo que se filtra está debajo, en la lista.
+        // Sin «Estás viendo» en la barra (Victor, 2026-12-11): el buscador
+        // queda siempre en la barra, con los filtros adentro (Victor,
+        // 2026-12-11: ya no hay pills debajo), y el historial afuera.
         appBar: BarraPivot(
           title: CampoBusqueda(
             controller: _buscador,
@@ -1124,6 +1172,11 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
               _buscando = v.trim().isNotEmpty;
             }),
             onLimpiar: _cerrarBusqueda,
+            accion: IconButton(
+              tooltip: _hayFiltrosReglas ? 'Filtros (activos)' : 'Filtros',
+              icon: Badge(isLabelVisible: _hayFiltrosReglas, smallSize: 8, backgroundColor: context.pivot.marca, child: const Icon(Symbols.tune_rounded)),
+              onPressed: _abrirFiltrosReglas,
+            ),
           ),
           actions: [
             if (_gestiona)
@@ -1164,12 +1217,15 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
 
   Widget _listaLigaCuerpo(BuildContext context, List<Map<String, dynamic>> l) => RefreshIndicator(
     onRefresh: _cargar,
-    child: ListView(padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32), children: [_filtrosDebajo(context), ..._contenidoLiga(context, l)]),
+    child: ListView(padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32), children: _contenidoLiga(context, l)),
   );
 
   /// Tarjetas de las reglas de la liga y sus accesos, sin el ListView propio:
   /// así se ven igual en la vista con selector (Toda la liga) para Pivots.
   List<Widget> _contenidoLiga(BuildContext context, List<Map<String, dynamic>> l, {Widget? extra}) => [
+    // Sin conexión: se está viendo la última respuesta guardada de las reglas
+    // (Victor, 2026-12-11).
+    if (_viendoGuardado) ...[const AvisoGuardado(), const SizedBox(height: 10)],
     // «Así funciona tu liga» se quitó para Pivots: no agregaba (Victor, 2026-12-05).
     if (!_gestiona)
       const BannerAyuda(
@@ -1217,64 +1273,35 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     const SizedBox(height: 80),
   ];
 
-  /// Qué se ve, debajo del buscador (Victor, 2026-12-11: sin «Estás viendo»
-  /// en la barra): de quién son las reglas (la liga o cada equipo) y los
-  /// tipos de regla, en filas de pills que se deslizan.
-  Widget _filtrosDebajo(BuildContext context) {
-    final elegido = _vistaElegida;
-    Widget fila(List<Widget> hijos) => SizedBox(
-      height: 44,
-      child: BordesDifuminados(
-        sangria: 16,
-        child: ListView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          children: [
-            for (final (i, h) in hijos.indexed)
-              Padding(
-                padding: EdgeInsets.only(left: i == 0 ? 0 : 8),
-                child: h,
-              ),
-          ],
-        ),
-      ),
-    );
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Sin conexión: se está viendo la última respuesta guardada de las
-          // reglas (Victor, 2026-12-11).
-          if (_viendoGuardado) ...[const AvisoGuardado(), const SizedBox(height: 10)],
-          // Con un solo equipo, el equipo es la liga: sin elegir de quién son
-          // las reglas, se ven todas juntas (Victor, preguntas del doc).
-          if (_gestiona && _equipos.length > 1) ...[
-            fila([
-              for (final (clave, nombre) in [('__liga__', 'Toda la liga'), for (final e in _equipos) ('${e['nombre']}', '${e['nombre']}')])
-                ChoiceChip(
-                  showCheckmark: false,
-                  label: Text(nombre),
-                  selected: elegido == clave,
-                  onSelected: (_) => setState(() {
-                    if (clave != elegido) _resaltar = null;
-                    _equipoSel = clave;
-                  }),
-                ),
-            ]),
-            const SizedBox(height: 6),
-          ],
-          fila([
-            FilterChip(showCheckmark: false, label: const Text('Todas'), selected: _filtros.isEmpty, onSelected: (_) => setState(_filtros.clear)),
-            for (final t in _tiposRegla.entries)
-              FilterChip(
-                showCheckmark: false,
-                label: Text(t.value),
-                selected: _filtros.contains(t.key),
-                onSelected: (marcado) => setState(() => marcado ? _filtros.add(t.key) : _filtros.remove(t.key)),
-              ),
-          ]),
-        ],
+  /// Filtros de Reglas (Victor, 2026-12-11): el botón va dentro del buscador
+  /// de la barra y la hoja elige de quién son las reglas (Toda la liga o cada
+  /// equipo) y el tipo. Ya no hay pills debajo del buscador.
+  bool get _hayFiltrosReglas => _filtros.isNotEmpty || (_gestiona && _vistaElegida != '__liga__');
+
+  Future<void> _abrirFiltrosReglas() async {
+    _focoBuscador.unfocus();
+    await abrirHoja<void>(
+      context,
+      builder: (_) => _HojaFiltrosReglas(
+        // Con un solo equipo se puede ver solo ese equipo, aunque por defecto
+        // se vean sus reglas junto a las de la liga.
+        equipos: _gestiona ? [for (final e in _equipos) '${e['nombre']}'] : const [],
+        elegido: _vistaElegida,
+        tipos: Set<String>.of(_filtros),
+        opcionesTipo: _tiposRegla,
+        alElegirEquipo: (clave) => setState(() {
+          if (clave != _vistaElegida) _resaltar = null;
+          _equipoSel = clave;
+        }),
+        alAlternarTipo: (clave) => setState(() {
+          if (clave == null) {
+            _filtros.clear();
+          } else if (_filtros.contains(clave)) {
+            _filtros.remove(clave);
+          } else {
+            _filtros.add(clave);
+          }
+        }),
       ),
     );
   }
@@ -1292,7 +1319,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       controller: _scrollEquipos,
       padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 96),
       children: [
-        _filtrosDebajo(context),
         if (elegido == '__liga__')
           AnimatedSwitcher(
             duration: Movimiento.medio,
@@ -1413,7 +1439,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => setState(() => _corteAbierto = !_corteAbierto),
+        onTap: _alternarCorte,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
           child: Column(
@@ -1498,6 +1524,144 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Filtros de Reglas en una hoja de abajo (Victor, 2026-12-11): de quién son
+/// las reglas (Toda la liga o cada equipo) y el tipo. Los cambios se aplican
+/// mientras la hoja está abierta, como en Liga.
+class _HojaFiltrosReglas extends StatefulWidget {
+  const _HojaFiltrosReglas({
+    required this.equipos,
+    required this.elegido,
+    required this.tipos,
+    required this.opcionesTipo,
+    required this.alElegirEquipo,
+    required this.alAlternarTipo,
+  });
+
+  final List<String> equipos;
+  final String elegido;
+  final Set<String> tipos;
+  final Map<String, String> opcionesTipo;
+  final ValueChanged<String> alElegirEquipo;
+
+  /// null = todos los tipos.
+  final ValueChanged<String?> alAlternarTipo;
+
+  @override
+  State<_HojaFiltrosReglas> createState() => _HojaFiltrosReglasState();
+}
+
+class _HojaFiltrosReglasState extends State<_HojaFiltrosReglas> {
+  late String _equipo = widget.elegido;
+  late final Set<String> _tipos = {...widget.tipos};
+
+  bool get _hay => _equipo != '__liga__' || _tipos.isNotEmpty;
+
+  void _limpiar() {
+    setState(() {
+      _equipo = '__liga__';
+      _tipos.clear();
+    });
+    widget.alElegirEquipo('__liga__');
+    widget.alAlternarTipo(null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    Widget titulo(String t) => Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
+      child: Text(
+        t,
+        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: p.textoSecundario),
+      ),
+    );
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Text('Filtros', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                const Spacer(),
+                AnimatedOpacity(
+                  opacity: _hay ? 1 : 0,
+                  duration: Movimiento.corto,
+                  child: TextButton(onPressed: _hay ? _limpiar : null, child: const Text('Limpiar')),
+                ),
+              ],
+            ),
+          ),
+          if (widget.equipos.isNotEmpty) ...[
+            titulo('DE QUIÉN SON LAS REGLAS'),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 268),
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final (clave, nombre, icono) in [
+                    ('__liga__', 'Toda la liga', Symbols.stadium_rounded),
+                    for (final e in widget.equipos) (e, e, Symbols.groups_rounded),
+                  ])
+                    ListTile(
+                      leading: Icon(icono),
+                      title: Text(nombre),
+                      selected: _equipo == clave,
+                      trailing: _equipo == clave ? const Icon(Symbols.check_rounded) : null,
+                      onTap: () {
+                        setState(() => _equipo = clave);
+                        widget.alElegirEquipo(clave);
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ],
+          titulo('TIPO DE REGLA'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                FilterChip(
+                  showCheckmark: false,
+                  label: const Text('Todas'),
+                  selected: _tipos.isEmpty,
+                  onSelected: (_) {
+                    setState(_tipos.clear);
+                    widget.alAlternarTipo(null);
+                  },
+                ),
+                for (final t in widget.opcionesTipo.entries)
+                  FilterChip(
+                    showCheckmark: false,
+                    label: Text(t.value),
+                    selected: _tipos.contains(t.key),
+                    onSelected: (_) {
+                      setState(() => _tipos.contains(t.key) ? _tipos.remove(t.key) : _tipos.add(t.key));
+                      widget.alAlternarTipo(t.key);
+                    },
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+            child: FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Listo'),
+            ),
+          ),
+        ],
       ),
     );
   }

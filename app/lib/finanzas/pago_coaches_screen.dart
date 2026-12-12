@@ -309,9 +309,10 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
     }
     return Scaffold(
       extendBodyBehindAppBar: true,
+      // Sin la ruedita de carga al lado del título: el esqueleto alcanza
+      // (Victor, 2026-12-11).
       appBar: BarraPivot(
         title: const Text('Pago al equipo técnico', style: TextStyle(fontWeight: FontWeight.w700)),
-        ocupado: _ocupado,
       ),
       body: r == null
           ? const Esqueleto(forma: FormaEsqueleto.ajustes)

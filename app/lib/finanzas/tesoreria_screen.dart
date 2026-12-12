@@ -1199,10 +1199,9 @@ class MovimientosScreen extends StatefulWidget {
 }
 
 class _MovimientosScreenState extends State<MovimientosScreen> {
-  late String? _cuenta = widget.cuentaId;
-  String? _tipo, _categoria, _persona, _personaNombre;
-  DateTimeRange? _rango;
-  bool _anulados = false;
+  late _FiltrosMov _elegidos = _FiltrosMov(cuenta: widget.cuentaId);
+  final _buscar = TextEditingController();
+  String _q = '';
   List<Map<String, dynamic>>? _movs;
   Map<String, dynamic> _totales = const {};
 
@@ -1210,7 +1209,7 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
   static const _porPagina = 10;
   int _visibles = _porPagina;
 
-  bool get _hayFiltros => _rango != null || _cuenta != null || _tipo != null || _categoria != null || _persona != null || _anulados;
+  bool get _hayFiltros => _elegidos.hayAlgo;
 
   @override
   void initState() {
@@ -1218,24 +1217,54 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
     _cargar();
   }
 
-  void _limpiar() {
-    setState(() {
-      _rango = null;
-      _cuenta = _tipo = _categoria = _persona = _personaNombre = null;
-      _anulados = false;
-    });
-    _cargar();
+  @override
+  void dispose() {
+    _buscar.dispose();
+    super.dispose();
   }
 
-  Map<String, Object?> get _filtros => {
-    if (_rango != null) 'desde': isoFecha(_rango!.start),
-    if (_rango != null) 'hasta': isoFecha(_rango!.end),
-    'cuentaId': ?_cuenta,
-    'tipo': ?_tipo,
-    'categoria': ?_categoria,
-    'persona': ?_persona,
-    'incluirAnulados': _anulados,
-  };
+  Map<String, Object?> get _params => _elegidos.params;
+
+  /// Sin tildes ni mayúsculas, para buscar «cuota» o «paseo».
+  static String _plano(String s) {
+    const de = 'áéíóúüñÁÉÍÓÚÜÑ', a = 'aeiouunAEIOUUN';
+    final b = StringBuffer();
+    for (final c in s.split('')) {
+      final i = de.indexOf(c);
+      b.write(i < 0 ? c : a[i]);
+    }
+    return b.toString().toLowerCase();
+  }
+
+  /// El buscador mira la descripción, la persona, la cuenta y la categoría
+  /// (Victor, 2026-12-11).
+  bool _coincide(Map<String, dynamic> m) {
+    final q = _plano(_q.trim());
+    if (q.isEmpty) return true;
+    final texto = _plano(
+      [
+        '${m['descripcion'] ?? ''}',
+        '${m['personaNombre'] ?? ''}',
+        '${m['cuenta'] ?? ''}',
+        '${m['cuentaDestino'] ?? ''}',
+        '${m['categoria'] ?? ''}',
+        categoriasTesoreria['${m['categoria']}'] ?? '',
+      ].join(' '),
+    );
+    return q.split(RegExp(r'\s+')).every(texto.contains);
+  }
+
+  /// Todos los filtros en una hoja (Victor, 2026-12-11): antes eran chips en
+  /// una fila debajo de la barra.
+  Future<void> _abrirFiltros() async {
+    final r = await abrirHoja<_FiltrosMov>(
+      context,
+      builder: (_) => _HojaFiltrosMovimientos(filtros: _elegidos, sesion: widget.repo.sesion, cuentas: widget.cuentas),
+    );
+    if (r == null || !mounted) return;
+    setState(() => _elegidos = r);
+    _cargar();
+  }
 
   Future<void> _cargar() async {
     setState(() {
@@ -1243,7 +1272,7 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
       _visibles = _porPagina;
     });
     try {
-      final r = await widget.repo.accion('movimientos', _filtros);
+      final r = await widget.repo.accion('movimientos', _params);
       if (!mounted) return;
       setState(() {
         _movs = [for (final m in (r['movimientos'] as List? ?? const [])) m as Map<String, dynamic>];
@@ -1259,7 +1288,7 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
 
   Future<void> _exportar() async {
     try {
-      final r = await widget.repo.accion('exportar', _filtros);
+      final r = await widget.repo.accion('exportar', _params);
       // Excel de verdad (.xlsx) con números como números (Victor, 2026-11-26).
       final filas = r['filas'] as List?;
       if (filas == null) {
@@ -1306,171 +1335,59 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
     }
   }
 
-  String _textoRango() {
-    final r = _rango;
-    if (r == null) return 'Todas las fechas';
-    return '${Fechas.corta(r.start)} – ${Fechas.corta(r.end)}';
-  }
-
-  Future<void> _elegirRango() async {
-    final h = Fechas.hoy();
-    final opciones = {
-      'Este mes': DateTimeRange(start: DateTime(h.year, h.month, 1), end: h),
-      'Mes pasado': DateTimeRange(start: DateTime(h.year, h.month - 1, 1), end: DateTime(h.year, h.month, 0)),
-      'Este año': DateTimeRange(start: DateTime(h.year, 1, 1), end: h),
-    };
-    final v = await abrirHoja<Object>(
-      context,
-      builder: (s) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final e in opciones.entries) ListTile(title: Text(e.key), onTap: () => Navigator.of(s).pop(e.value)),
-            ListTile(title: const Text('Todas las fechas'), onTap: () => Navigator.of(s).pop('todo')),
-            ListTile(title: const Text('Elegir fechas'), trailing: const Icon(Symbols.date_range_rounded), onTap: () => Navigator.of(s).pop('elegir')),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
-    if (!mounted || v == null) return;
-    if (v == 'todo') {
-      _rango = null;
-    } else if (v == 'elegir') {
-      final r = await elegirRangoFechas(context: context, firstDate: DateTime(2020), lastDate: h, initialDateRange: _rango);
-      if (r == null) return;
-      _rango = r;
-    } else {
-      _rango = v as DateTimeRange;
-    }
-    _cargar();
-  }
-
-  Future<void> _elegir(String titulo, Map<String?, String> opciones, void Function(String?) alElegir) async {
-    final v = await abrirHoja<(String?,)>(
-      context,
-      builder: (s) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text(titulo, style: Theme.of(s).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-            ),
-            for (final e in opciones.entries) ListTile(title: Text(e.value), onTap: () => Navigator.of(s).pop((e.key,))),
-          ],
-        ),
-      ),
-    );
-    if (v == null) return;
-    alElegir(v.$1);
-    _cargar();
-  }
-
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
-    final movs = _movs;
-    final nombreCuenta = widget.cuentas.where((c) => c['id'] == _cuenta).map((c) => '${c['nombre']}').firstOrNull;
+    final movs = _q.trim().isEmpty ? _movs : _movs?.where(_coincide).toList();
     return Scaffold(
       extendBodyBehindAppBar: true,
+      // Sin título en la barra (Victor, 2026-12-11): el buscador con el botón
+      // de filtros adentro y el exportar afuera.
       appBar: BarraPivot(
-        title: const Text('Movimientos', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: CampoBusqueda(
+          controller: _buscar,
+          hint: 'Buscar movimiento',
+          onChanged: (v) => setState(() => _q = v.trim()),
+          accion: IconButton(
+            tooltip: _hayFiltros ? 'Filtros (activos)' : 'Filtros',
+            icon: Badge(isLabelVisible: _hayFiltros, smallSize: 8, backgroundColor: p.marca, child: const Icon(Symbols.tune_rounded)),
+            onPressed: _abrirFiltros,
+          ),
+        ),
         actions: [IconButton(tooltip: 'Exportar a Excel', onPressed: _exportar, icon: const Icon(Symbols.file_download_rounded))],
       ),
       body: Column(
         children: [
-          SizedBox(height: aireArriba(context)),
-          SizedBox(
-            height: 48,
-            // Se desvanece en los bordes en vez de cortarse (Victor, 2026-12-09).
-            child: BordesDifuminados(
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-                // Orden (Victor, 2026-11-18): fechas, cuenta, persona, cuotas y el resto.
+          // Ingresos y gastos de lo que se está viendo, en un pill flotante
+          // fijo debajo de la barra (Victor, 2026-12-11).
+          Padding(
+            padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 8),
+            child: PillFlotante(
+              alto: 48,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Row(
                 children: [
-                  ActionChip(avatar: const Icon(Symbols.date_range_rounded, size: 18), label: Text(_textoRango()), onPressed: _elegirRango),
-                  const SizedBox(width: 8),
-                  ActionChip(
-                    avatar: const Icon(Symbols.account_balance_wallet_rounded, size: 18),
-                    label: Text(nombreCuenta ?? 'Todas las cuentas'),
-                    onPressed: () =>
-                        _elegir('Cuenta', {null: 'Todas', for (final c in widget.cuentas) c['id'] as String: '${c['nombre']}'}, (v) => _cuenta = v),
+                  Expanded(
+                    child: Text(
+                      'Ingresos ${plata((_totales['ingresos'] as num?) ?? 0)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: p.texto),
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                  InputChip(
-                    avatar: const Icon(Symbols.person_outline_rounded, size: 18),
-                    label: Text(_personaNombre ?? 'Cualquier persona'),
-                    onDeleted: _persona == null
-                        ? null
-                        : () {
-                            setState(() => (_persona = null, _personaNombre = null));
-                            _cargar();
-                          },
-                    onPressed: () async {
-                      final x = await elegirPersona(context, widget.repo.sesion);
-                      if (x == null) return;
-                      setState(() => (_persona = x.username, _personaNombre = x.nombreMostrar));
-                      _cargar();
-                    },
+                  Container(width: 1, height: 18, margin: const EdgeInsets.symmetric(horizontal: 8), color: p.textoSecundario.withValues(alpha: 0.3)),
+                  Expanded(
+                    child: Text(
+                      'Gastos ${plata((_totales['egresos'] as num?) ?? 0)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: p.marcaTexto),
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                  FilterChip(
-                    label: const Text('Solo cuotas'),
-                    selected: _categoria == 'cuota',
-                    onSelected: (v) {
-                      _categoria = v ? 'cuota' : null;
-                      _cargar();
-                    },
-                  ),
-                  const SizedBox(width: 8),
-                  ActionChip(
-                    label: Text(_categoria == null ? 'Todas las categorías' : categoriasTesoreria[_categoria] ?? ''),
-                    onPressed: () => _elegir('Categoría', {null: 'Todas', ...categoriasTesoreria}, (v) => _categoria = v),
-                  ),
-                  const SizedBox(width: 8),
-                  ActionChip(
-                    label: Text(switch (_tipo) {
-                      'ingreso' => 'Ingresos',
-                      'egreso' => 'Gastos',
-                      'transferencia' => 'Transferencias',
-                      _ => 'Todos los tipos',
-                    }),
-                    onPressed: () =>
-                        _elegir('Tipo', {null: 'Todos', 'ingreso': 'Ingresos', 'egreso': 'Gastos', 'transferencia': 'Transferencias'}, (v) => _tipo = v),
-                  ),
-                  const SizedBox(width: 8),
-                  FilterChip(
-                    label: const Text('Ver anulados'),
-                    selected: _anulados,
-                    onSelected: (v) {
-                      _anulados = v;
-                      _cargar();
-                    },
-                  ),
-                  if (_hayFiltros) ...[
-                    const SizedBox(width: 8),
-                    ActionChip(avatar: const Icon(Symbols.filter_alt_off_rounded, size: 18), label: const Text('Quitar filtros'), onPressed: _limpiar),
-                  ],
                 ],
               ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-            child: Row(
-              children: [
-                Text(
-                  'Ingresos ${plata((_totales['ingresos'] as num?) ?? 0)}',
-                  style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
-                ),
-                const Spacer(),
-                Text(
-                  'Gastos ${plata((_totales['egresos'] as num?) ?? 0)}',
-                  style: TextStyle(fontWeight: FontWeight.w700, color: p.marcaTexto),
-                ),
-              ],
             ),
           ),
           Expanded(
@@ -1480,7 +1397,14 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
                   ? const Esqueleto(forma: FormaEsqueleto.lista, arriba: 8)
                   : movs.isEmpty
                   ? Center(
-                      child: Text('Sin movimientos con estos filtros.', style: TextStyle(color: p.textoSecundario)),
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(
+                          _q.trim().isEmpty ? 'Sin movimientos con estos filtros.' : 'Ningún movimiento coincide con esa búsqueda.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: p.textoSecundario),
+                        ),
+                      ),
                     )
                   : ListView(
                       padding: EdgeInsets.fromLTRB(12, 0, 12, 40 + MediaQuery.paddingOf(context).bottom),
@@ -1525,6 +1449,273 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
                     ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Filtros de Ver movimientos (Victor, 2026-12-11): fechas, cuenta, persona,
+/// categoría, tipo y ver anulados. Antes eran chips en una fila debajo de la
+/// barra; ahora se eligen en una hoja y se aplican al tocar Listo.
+class _FiltrosMov {
+  const _FiltrosMov({this.rango, this.cuenta, this.tipo, this.categoria, this.persona, this.personaNombre, this.anulados = false});
+  final DateTimeRange? rango;
+
+  /// Cuenta de la que sale o entra (o cuenta destino de una transferencia).
+  final String? cuenta;
+  final String? tipo, categoria;
+
+  /// Persona (username) y su nombre, para mostrarla.
+  final String? persona, personaNombre;
+  final bool anulados;
+
+  bool get hayAlgo => rango != null || cuenta != null || tipo != null || categoria != null || persona != null || anulados;
+
+  Map<String, Object?> get params => {
+    if (rango != null) 'desde': isoFecha(rango!.start),
+    if (rango != null) 'hasta': isoFecha(rango!.end),
+    'cuentaId': ?cuenta,
+    'tipo': ?tipo,
+    'categoria': ?categoria,
+    'persona': ?persona,
+    'incluirAnulados': anulados,
+  };
+}
+
+class _HojaFiltrosMovimientos extends StatefulWidget {
+  const _HojaFiltrosMovimientos({required this.filtros, required this.sesion, required this.cuentas});
+  final _FiltrosMov filtros;
+  final Sesion sesion;
+  final List<Map<String, dynamic>> cuentas;
+
+  @override
+  State<_HojaFiltrosMovimientos> createState() => _HojaFiltrosMovimientosState();
+}
+
+class _HojaFiltrosMovimientosState extends State<_HojaFiltrosMovimientos> {
+  late DateTimeRange? _rango = widget.filtros.rango;
+  late String? _cuenta = widget.filtros.cuenta;
+  late String? _tipo = widget.filtros.tipo;
+  late String? _categoria = widget.filtros.categoria;
+  late String? _persona = widget.filtros.persona;
+  late String? _personaNombre = widget.filtros.personaNombre;
+  late bool _anulados = widget.filtros.anulados;
+
+  /// 0 = la lista de filtros; si no, cuál se está eligiendo.
+  int _paso = 0;
+
+  static const _tipos = {null: 'Todos los tipos', 'ingreso': 'Ingresos', 'egreso': 'Gastos', 'transferencia': 'Transferencias'};
+
+  _FiltrosMov get _resultado =>
+      _FiltrosMov(rango: _rango, cuenta: _cuenta, tipo: _tipo, categoria: _categoria, persona: _persona, personaNombre: _personaNombre, anulados: _anulados);
+
+  bool get _hay => _resultado.hayAlgo;
+
+  String _textoRango() {
+    final r = _rango;
+    if (r == null) return 'Todas las fechas';
+    return '${Fechas.corta(r.start)} – ${Fechas.corta(r.end)}';
+  }
+
+  String get _textoCuenta => widget.cuentas.where((c) => '${c['id']}' == _cuenta).map((c) => '${c['nombre']}').firstOrNull ?? 'Todas las cuentas';
+
+  String get _textoCategoria => _categoria == null ? 'Todas las categorías' : (categoriasTesoreria[_categoria] ?? '');
+
+  void _limpiar() => setState(() {
+    _rango = null;
+    _cuenta = _tipo = _categoria = _persona = _personaNombre = null;
+    _anulados = false;
+    _paso = 0;
+  });
+
+  Future<void> _elegirFechas() async {
+    final h = Fechas.hoy();
+    final r = await elegirRangoFechas(context: context, firstDate: DateTime(2020), lastDate: h, initialDateRange: _rango);
+    if (r == null || !mounted) return;
+    setState(() {
+      _rango = r;
+      _paso = 0;
+    });
+  }
+
+  Future<void> _elegirPersona() async {
+    final x = await elegirPersona(context, widget.sesion);
+    if (x == null || !mounted) return;
+    setState(() {
+      _persona = x.username;
+      _personaNombre = x.nombreMostrar;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    Widget titulo(String t) => Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+      child: Text(
+        t,
+        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: p.textoSecundario),
+      ),
+    );
+    Widget fila({required IconData icono, required String texto, required String valor, required VoidCallback alTocar, Widget? extra}) => ListTile(
+      leading: Icon(icono, color: p.marcaTexto),
+      title: Text(texto),
+      subtitle: Text(valor, maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [?extra, const Icon(Symbols.chevron_right_rounded)]),
+      onTap: alTocar,
+    );
+
+    /// Las opciones de un filtro, en el mismo lugar de la hoja.
+    Widget opciones(String t, List<(String?, String)> ops, String? actual, void Function(String?) alElegir) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 20, 4),
+          child: Row(
+            children: [
+              IconButton(tooltip: 'Volver', onPressed: () => setState(() => _paso = 0), icon: const Icon(Symbols.arrow_back_rounded)),
+              Expanded(
+                child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              ),
+            ],
+          ),
+        ),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 320),
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final (clave, nombre) in ops)
+                ListTile(
+                  title: Text(nombre),
+                  selected: clave == actual,
+                  trailing: clave == actual ? const Icon(Symbols.check_rounded) : null,
+                  onTap: () {
+                    setState(() {
+                      alElegir(clave);
+                      _paso = 0;
+                    });
+                  },
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    final Widget cuerpo = switch (_paso) {
+      1 => opciones(
+        'Fechas',
+        [(null, 'Todas las fechas'), ('mes', 'Este mes'), ('mesPasado', 'Mes pasado'), ('anio', 'Este año')],
+        _rango == null ? null : 'rango',
+        (v) {
+          final h = Fechas.hoy();
+          _rango = switch (v) {
+            'mes' => DateTimeRange(start: DateTime(h.year, h.month, 1), end: h),
+            'mesPasado' => DateTimeRange(start: DateTime(h.year, h.month - 1, 1), end: DateTime(h.year, h.month, 0)),
+            'anio' => DateTimeRange(start: DateTime(h.year, 1, 1), end: h),
+            _ => null,
+          };
+        },
+      ),
+      2 => opciones('Cuenta', [(null, 'Todas las cuentas'), for (final c in widget.cuentas) ('${c['id']}', '${c['nombre']}')], _cuenta, (v) => _cuenta = v),
+      3 => opciones(
+        'Categoría',
+        [(null, 'Todas las categorías'), for (final c in categoriasTesoreria.entries) (c.key, c.value)],
+        _categoria,
+        (v) => _categoria = v,
+      ),
+      4 => opciones('Tipo', [for (final t in _tipos.entries) (t.key, t.value)], _tipo, (v) => _tipo = v),
+      _ => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Text('Filtros', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                const Spacer(),
+                AnimatedOpacity(
+                  opacity: _hay ? 1 : 0,
+                  duration: Movimiento.corto,
+                  child: TextButton(onPressed: _hay ? _limpiar : null, child: const Text('Limpiar')),
+                ),
+              ],
+            ),
+          ),
+          titulo('DE QUÉ MOVIMIENTO'),
+          fila(
+            icono: Symbols.date_range_rounded,
+            texto: 'Fechas',
+            valor: _textoRango(),
+            alTocar: () => setState(() => _paso = 1),
+            extra: _rango == null
+                ? null
+                : IconButton(tooltip: 'Quitar las fechas', onPressed: () => setState(() => _rango = null), icon: const Icon(Symbols.close_rounded, size: 20)),
+          ),
+          // Las fechas también se pueden elegir a mano, día por día.
+          if (_paso == 0)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 12),
+                child: TextButton.icon(
+                  onPressed: _elegirFechas,
+                  icon: const Icon(Symbols.edit_calendar_rounded, size: 18),
+                  label: Text(_rango == null ? 'Elegir días exactos' : 'Cambiar los días exactos'),
+                ),
+              ),
+            ),
+          fila(icono: Symbols.account_balance_wallet_rounded, texto: 'Cuenta', valor: _textoCuenta, alTocar: () => setState(() => _paso = 2)),
+          fila(
+            icono: Symbols.person_outline_rounded,
+            texto: 'Persona',
+            valor: _personaNombre ?? 'Cualquier persona',
+            alTocar: _elegirPersona,
+            extra: _persona == null
+                ? null
+                : IconButton(
+                    tooltip: 'Quitar la persona',
+                    onPressed: () => setState(() {
+                      _persona = null;
+                      _personaNombre = null;
+                    }),
+                    icon: const Icon(Symbols.close_rounded, size: 20),
+                  ),
+          ),
+          fila(icono: Symbols.sell_rounded, texto: 'Categoría', valor: _textoCategoria, alTocar: () => setState(() => _paso = 3)),
+          fila(icono: Symbols.swap_vert_rounded, texto: 'Tipo', valor: _tipos[_tipo] ?? 'Todos los tipos', alTocar: () => setState(() => _paso = 4)),
+          SwitchListTile(
+            secondary: Icon(Symbols.restore_from_trash_rounded, color: p.marcaTexto),
+            title: const Text('Ver anulados'),
+            subtitle: const Text('Los movimientos que se anularon, con su motivo.'),
+            value: _anulados,
+            onChanged: (v) => setState(() => _anulados = v),
+          ),
+        ],
+      ),
+    };
+
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // La lista de filtros puede ser más alta que la hoja en un teléfono
+          // chico: se desliza (Victor, 2026-12-11).
+          Flexible(child: SingleChildScrollView(child: cuerpo)),
+          if (_paso == 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+              child: FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                onPressed: () => Navigator.of(context).pop(_resultado),
+                child: const Text('Listo'),
+              ),
+            ),
         ],
       ),
     );
@@ -1791,38 +1982,57 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
     _cargar();
   }
 
+  /// Elegir el mes en una hoja de abajo (Victor, 2026-12-11): el año con sus
+  /// flechas y los meses de ese año.
   Future<void> _elegirMes() async {
     var anio = _mes.year;
-    final elegido = await mostrarDialogo<DateTime>(
-      context: context,
-      builder: (d) => StatefulBuilder(
-        builder: (d, set) => AlertDialog(
-          title: Row(
+    final elegido = await abrirHoja<DateTime>(
+      context,
+      builder: (h) => StatefulBuilder(
+        builder: (h, set) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              IconButton(tooltip: 'Año anterior', onPressed: () => set(() => anio--), icon: const Icon(Symbols.chevron_left_rounded)),
-              Expanded(child: Text('$anio', textAlign: TextAlign.center)),
-              IconButton(tooltip: 'Año siguiente', onPressed: () => set(() => anio++), icon: const Icon(Symbols.chevron_right_rounded)),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+                child: Row(
+                  children: [
+                    IconButton(tooltip: 'Año anterior', onPressed: () => set(() => anio--), icon: const Icon(Symbols.chevron_left_rounded)),
+                    Expanded(
+                      child: Text(
+                        '$anio',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    IconButton(tooltip: 'Año siguiente', onPressed: () => set(() => anio++), icon: const Icon(Symbols.chevron_right_rounded)),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (var m = 1; m <= 12; m++)
+                      ChoiceChip(
+                        showCheckmark: false,
+                        label: Text(Fechas.mesNombre(DateTime(anio, m))),
+                        selected: _mes.year == anio && _mes.month == m,
+                        onSelected: (_) => Navigator.pop(h, DateTime(anio, m)),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
             ],
-          ),
-          content: SizedBox(
-            width: 300,
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (var m = 1; m <= 12; m++)
-                  ChoiceChip(
-                    label: Text(Fechas.mes(DateTime(anio, m)).substring(0, 3)),
-                    selected: _mes.year == anio && _mes.month == m,
-                    onSelected: (_) => Navigator.pop(d, DateTime(anio, m)),
-                  ),
-              ],
-            ),
           ),
         ),
       ),
     );
-    if (elegido == null) return;
+    if (elegido == null || !mounted) return;
     _mes = elegido;
     _cargar();
   }
@@ -1862,41 +2072,73 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
     ];
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: BarraPivot(title: const Text('Registro de pago de cuotas')),
+      // Sin título en la barra (Victor, 2026-12-11): el buscador y, al lado,
+      // el calendario que elige el mes.
+      appBar: BarraPivot(
+        title: Row(
+          children: [
+            Expanded(
+              child: CampoBusqueda(controller: _buscar, hint: 'Buscar persona', onChanged: (v) => setState(() => _q = v.trim())),
+            ),
+            const SizedBox(width: 8),
+            PillFlotante(
+              alto: CampoBusqueda.alto,
+              circulo: true,
+              child: IconoFlotante(
+                tooltip: 'Elegir mes y año',
+                icono: Badge(
+                  isLabelVisible: _mes.year != Fechas.hoy().year,
+                  smallSize: 8,
+                  backgroundColor: p.marca,
+                  child: const Icon(Symbols.calendar_month_rounded),
+                ),
+                alTocar: _elegirMes,
+              ),
+            ),
+          ],
+        ),
+      ),
       body: Column(
         children: [
+          // El mes que se está viendo, en un pill fijo debajo de la barra
+          // (Victor, 2026-12-11): los meses se eligen en el calendario de la
+          // barra y con las flechas se pasa de uno en uno.
           Padding(
-            padding: EdgeInsets.fromLTRB(8, aireArriba(context), 8, 0),
-            child: Row(
-              children: [
-                IconButton(tooltip: 'Mes anterior', onPressed: () => _mover(-1), icon: const Icon(Symbols.chevron_left_rounded)),
-                // Tocar el mes abre un selector de mes y año (Victor, 2026-12-05).
-                Expanded(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(PivotRadios.chip),
-                    onTap: _elegirMes,
+            padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 0),
+            child: PillFlotante(
+              alto: 48,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Mes anterior',
+                    onPressed: () => _mover(-1),
+                    icon: const Icon(Symbols.chevron_left_rounded, size: 22),
+                    constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+                    padding: EdgeInsets.zero,
+                  ),
+                  Flexible(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            '${Fechas.mes(_mes)[0].toUpperCase()}${Fechas.mes(_mes).substring(1)} ${_mes.year}',
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                          ),
-                          const Icon(Symbols.arrow_drop_down_rounded),
-                        ],
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Text(
+                        '${Fechas.mesNombre(_mes)} ${_mes.year}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                       ),
                     ),
                   ),
-                ),
-                IconButton(tooltip: 'Mes siguiente', onPressed: () => _mover(1), icon: const Icon(Symbols.chevron_right_rounded)),
-              ],
+                  IconButton(
+                    tooltip: 'Mes siguiente',
+                    onPressed: () => _mover(1),
+                    icon: const Icon(Symbols.chevron_right_rounded, size: 22),
+                    constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+                    padding: EdgeInsets.zero,
+                  ),
+                ],
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: CampoBusqueda(controller: _buscar, hint: 'Buscar persona', onChanged: (v) => setState(() => _q = v.trim())),
           ),
           Expanded(
             child: AnimatedSwitcher(
@@ -1909,7 +2151,7 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
                       key: ValueKey(_clave),
                       onRefresh: _cargar,
                       child: ListView(
-                        padding: EdgeInsets.fromLTRB(16, 0, 16, 32 + MediaQuery.paddingOf(context).bottom),
+                        padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
                         children: [
                           if (_futuro) ...[
                             Material(
