@@ -5,7 +5,10 @@ import '../core/sincroniza.dart';
 
 import '../ajustes/campos.dart';
 import '../ajustes/componentes.dart';
+import '../core/api.dart';
 import '../core/config_liga.dart';
+import '../core/hoja_vidrio.dart';
+import '../core/tema.dart';
 import '../core/zonas_horarias.dart';
 import '../core/paises.dart';
 import '../sesion/sesion.dart';
@@ -88,6 +91,39 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
 
   Future<void> _cargarInicio() async => EquipoRepo.de(sesion).cargar();
 
+  /// Los equipos de la liga en el orden del servidor, con su logo
+  /// (Victor, 2026-12-12).
+  List<Map<String, dynamic>> get _equipos => [for (final t in EquipoRepo.de(sesion).tiers.values) t];
+
+  /// El logo con el que se ve la liga y de quién es (Victor, 2026-12-12).
+  ({String url, String equipo}) _logo(ConfigLiga c) => logoDeLaLiga(propio: c.logo, elegido: c.logoEquipo, equipos: _equipos);
+
+  /// Fila Logo: qué logo se ve y de dónde sale (Victor, 2026-12-12).
+  Widget _filaLogo(ConfigLiga c) {
+    final p = context.pivot;
+    final logo = _logo(c);
+    final valor = c.logo.trim().isNotEmpty ? 'Tu logo propio' : (logo.equipo.isEmpty ? 'Sin logo' : 'El logo de ${logo.equipo}');
+    return FilaAjuste(
+      icono: Symbols.image_rounded,
+      seccion: 'identidad',
+      titulo: 'Logo',
+      valor: valor,
+      alTocar: () => _elegirLogo(c),
+      derecha: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (logo.url.isNotEmpty) LogoEquipo(nombre: 'Liga', url: logo.url, tamano: 30),
+          const SizedBox(width: 6),
+          Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _elegirLogo(ConfigLiga c) async {
+    if (await elegirLogoDeLaLiga(context, sesion, c, _equipos) && mounted) setState(() {});
+  }
+
   Future<void> _abrir(Widget w) async {
     await SubAjustes.abrir(context, w);
     if (mounted) _cargarInicio();
@@ -104,14 +140,14 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
       appBar: widget.embebida
           ? null
           : BarraPivot(
-              title: pestana && c.logo.isNotEmpty
+              title: pestana && c.logoLiga.isNotEmpty
                   ? Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: TituloFlotante(
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            LogoEquipo(nombre: 'Liga', url: c.logo, tamano: 32),
+                            LogoEquipo(nombre: 'Liga', url: c.logoLiga, tamano: 32),
                             const SizedBox(width: 10),
                             const Text('Ajustes', style: TextStyle(fontWeight: FontWeight.w700)),
                           ],
@@ -170,6 +206,7 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                         alTocar: () => _abrir(SaludLigaScreen(config: c)),
                       ),
                     ),
+                    if (_pivot) Resaltable(id: 'logo', resaltado: _resaltado, child: _filaLogo(c)),
                     Resaltable(
                       id: 'pais',
                       resaltado: _resaltado,
@@ -216,4 +253,103 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
       ),
     );
   }
+}
+
+/// Elige el logo de la liga (Victor, 2026-12-12): subir uno propio o usar el de
+/// cualquiera de sus equipos. El propio manda; si no hay, se usa el del equipo
+/// elegido y, sin elegir, el del primero en el orden de Equipos. Devuelve true
+/// si guardó algo.
+Future<bool> elegirLogoDeLaLiga(BuildContext context, Sesion sesion, ConfigLiga c, List<Map<String, dynamic>> equipos) async {
+  final p = context.pivot;
+  final actual = logoDeLaLiga(propio: c.logo, elegido: c.logoEquipo, equipos: equipos);
+  final ahora = c.logo.trim().isNotEmpty
+      ? 'Ahora usa tu logo propio.'
+      : (actual.equipo.isEmpty ? 'Ahora no hay logo: ningún equipo tiene el suyo.' : 'Ahora usa el logo de ${actual.equipo}.');
+  final opcion = await abrirHoja<String>(
+    context,
+    builder: (s) => ListView(
+      shrinkWrap: true,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: Row(
+            children: [
+              LogoEquipo(nombre: 'Liga', url: actual.url, tamano: 48),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Logo de la liga', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 2),
+                    Text(ahora, style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        ListTile(
+          leading: const Icon(Symbols.add_photo_alternate_rounded),
+          title: const Text('Subir un logo propio'),
+          onTap: () => Navigator.of(s).pop('subir'),
+        ),
+        if (c.logo.trim().isNotEmpty)
+          ListTile(leading: const Icon(Symbols.hide_image_rounded), title: const Text('Quitar el logo propio'), onTap: () => Navigator.of(s).pop('quitar')),
+        if (equipos.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
+            child: Text(
+              'Usar el logo de un equipo',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: p.textoSecundario),
+            ),
+          ),
+          for (final t in equipos)
+            ListTile(
+              leading: LogoEquipo(nombre: '${t['nombre']}', url: '${t['logo'] ?? ''}', tamano: 36),
+              title: Text('${t['nombre']}'),
+              subtitle: '${t['logo'] ?? ''}'.trim().isEmpty ? const Text('Todavía no tiene logo') : null,
+              selected: c.logo.trim().isEmpty && actual.equipo.isNotEmpty && actual.equipo == '${t['nombre']}',
+              onTap: () => Navigator.of(s).pop('equipo:${t['id'] ?? ''}'),
+            ),
+          if (c.logo.trim().isNotEmpty && equipos.any((t) => '${t['logo'] ?? ''}'.trim().isNotEmpty))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: Text(
+                'Al elegir un equipo se quita el logo propio: el del equipo elegido es el que se ve.',
+                style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+              ),
+            ),
+          if (c.logoEquipo.trim().isNotEmpty)
+            ListTile(
+              leading: const Icon(Symbols.restart_alt_rounded),
+              title: const Text('Volver al logo del primer equipo'),
+              onTap: () => Navigator.of(s).pop('primero'),
+            ),
+        ],
+      ],
+    ),
+  );
+  if (opcion == null || !context.mounted) return false;
+  try {
+    if (opcion == 'subir') {
+      final url = await elegirYSubirLogo(context, sesion, 'liga');
+      if (url == null || url.isEmpty || !context.mounted) return false;
+      await guardarLiga(context, c, {'logo': url});
+    } else if (opcion == 'quitar') {
+      await guardarLiga(context, c, {'logo': ''});
+    } else if (opcion == 'primero') {
+      await guardarLiga(context, c, {'logo': '', 'logoEquipo': ''});
+    } else if (opcion.startsWith('equipo:')) {
+      // El logo de ese equipo pasa a ser el de la liga: se quita el propio para
+      // que se vea (el equipo queda elegido y vuelve si se quita el propio).
+      await guardarLiga(context, c, {'logo': '', 'logoEquipo': opcion.substring('equipo:'.length)});
+    }
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar el logo. Revisa tu conexión.')));
+    }
+    return false;
+  }
+  return true;
 }

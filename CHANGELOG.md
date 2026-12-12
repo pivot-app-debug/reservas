@@ -7,6 +7,10 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 - **Asistentes (lo aprobado):** crear evento ya no pide nombre (se llama como su tipo, la descripción es opcional); al elegir la fecha, un mensaje dice cómo se repetirá y el calendario marca los días. Temporada de descanso tiene un paso de Reglas que explica qué pasa si empieza a mitad de mes (Completa, Proporcional o No se cobra) y que los cursos siguen apenas termina. Fiestas con los textos nuevos, una vista previa de cómo se verá en el calendario y en el detalle, «Personas específicas» y cómo funciona el sorteo. Todos los resúmenes con flecha en cada fila. Crear liga: «Crea tu liga y cuenta», «Recompensas» y, al terminar, los enlaces de invitación de cada equipo listos para compartir. Nuevo equipo explica qué son los requisitos y el período.
 
 ## 2026-12-12
+- **Botones de agregar como flotantes:** «Nueva prueba», los de Encuentro, los de Partido y los de tallas y piezas del Inventario pasan a botón flotante, y solo aparecen cuando la sección ya tiene algo; vacía queda el botón de siempre.
+- **Logo de la liga:** una liga sin logo propio muestra el del primer equipo (o el que elijas en Ajustes de la liga); también se puede subir uno propio.
+- **Reglas de equipo con el mismo estilo que la liga:** chevron para abrir y tres puntos para las opciones.
+- **Contenidos sin el hueco del final:** el espacio de abajo solo se reserva cuando hay un botón flotante de verdad.
 - **Sin la línea de 1 px:** en Calendario › Tareas la barra de arriba dejaba una fila más clara en su borde porque la medida de la cabecera no caía en un píxel exacto. Ya no se ve.
 - **Tareas con desplegables como Contenidos:** abren y cierran igual, el encabezado tapa del todo lo que pasa por detrás y al llegar al final no queda una franja en blanco.
 - **Pestañas de Liga:** la fila ya no se recorta en teléfonos angostos; si no entra, se desliza y el nombre de la pestaña se achica entero en vez de cortarse.

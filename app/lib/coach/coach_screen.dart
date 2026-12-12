@@ -503,6 +503,10 @@ class _CoachScreenState extends State<CoachScreen> {
         final altoAbajo = abajo.length * (altoTarjetaContenidos + 8);
         final finPantalla = MediaQuery.paddingOf(context).bottom;
         final abiertaSec = iAbierta < 0 ? null : secciones[iAbierta];
+        // Lo que flota abajo de la sección abierta: el pill «Añadir subgrupo»
+        // de Habilidades o el FAB «Nueva prueba» de Pruebas.
+        double altoFlotante((String, String, VoidCallback)? accion) =>
+            (abiertaSec?.id == 'habilidades' && accion != null) || (abiertaSec?.id == 'pruebas' && _hayPruebas) ? 64.0 : 0.0;
         return Padding(
           // El contenido pasa por detrás de las pills (sin el corte duro de
           // antes, Victor 2026-12-11 tarde): un espacio fijo del alto de la
@@ -545,7 +549,16 @@ class _CoachScreenState extends State<CoachScreen> {
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                           sliver: SliverToBoxAdapter(child: _Aparecer(child: abiertaSec.hijo)),
                         ),
-                    SliverToBoxAdapter(child: SizedBox(height: altoAbajo + aireAbajo(context))),
+                    // El final de la lista termina justo donde empieza lo que
+                    // tapa la barra de abajo: el espacio del botón flotante se
+                    // reserva solo cuando ese botón está (Victor, 2026-12-12:
+                    // en Pruebas y Planes quedaba un hueco de 64 px).
+                    SliverToBoxAdapter(
+                      child: ValueListenableBuilder<(String, String, VoidCallback)?>(
+                        valueListenable: HabilidadesEnLinea.anadirFlotante,
+                        builder: (context, accion, _) => SizedBox(height: altoAbajo + 8 + altoFlotante(accion) + finPantalla),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -573,38 +586,56 @@ class _CoachScreenState extends State<CoachScreen> {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // «Añadir subgrupo» del grupo de habilidades abierto,
-                            // siempre a la vista (Victor, 2026-12-11 tarde).
+                            // Lo que flota abajo de la sección abierta: el pill
+                            // «Añadir subgrupo» de Habilidades (Victor,
+                            // 2026-12-11 tarde) o el FAB «Nueva prueba» de
+                            // Pruebas cuando ya hay (Victor, 2026-12-12).
                             ValueListenableBuilder<(String, String, VoidCallback)?>(
                               valueListenable: HabilidadesEnLinea.anadirFlotante,
-                              builder: (context, accion, _) => AnimatedSwitcher(
-                                duration: Movimiento.medio,
-                                transitionBuilder: Movimiento.plegable,
-                                child: accion == null || abiertaSec?.id != 'habilidades'
-                                    ? const SizedBox(key: ValueKey('sin'), width: double.infinity)
-                                    : Padding(
-                                        key: ValueKey(accion.$1),
-                                        padding: const EdgeInsets.only(bottom: 8),
-                                        child: Align(
-                                          alignment: Alignment.centerRight,
-                                          child: PillFlotante(
-                                            color: PivotExpresivo.activo(context.pivot),
-                                            alto: 48,
-                                            child: TextButton.icon(
-                                              style: TextButton.styleFrom(
-                                                foregroundColor: PivotExpresivo.sobreActivo(context.pivot),
-                                                minimumSize: const Size(0, 48),
-                                                padding: const EdgeInsets.symmetric(horizontal: 18),
-                                                shape: const StadiumBorder(),
-                                              ),
-                                              onPressed: accion.$3,
-                                              icon: const Icon(Symbols.add_rounded),
-                                              label: Text(accion.$2),
-                                            ),
+                              builder: (context, accion, _) {
+                                final Widget? flotante = switch (abiertaSec?.id) {
+                                  'habilidades' when accion != null => Padding(
+                                    key: ValueKey(accion.$1),
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Align(
+                                      alignment: Alignment.centerRight,
+                                      child: PillFlotante(
+                                        color: PivotExpresivo.activo(context.pivot),
+                                        alto: 48,
+                                        child: TextButton.icon(
+                                          style: TextButton.styleFrom(
+                                            foregroundColor: PivotExpresivo.sobreActivo(context.pivot),
+                                            minimumSize: const Size(0, 48),
+                                            padding: const EdgeInsets.symmetric(horizontal: 18),
+                                            shape: const StadiumBorder(),
                                           ),
+                                          onPressed: accion.$3,
+                                          icon: const Icon(Symbols.add_rounded),
+                                          label: Text(accion.$2),
                                         ),
                                       ),
-                              ),
+                                    ),
+                                  ),
+                                  'pruebas' when _hayPruebas => Padding(
+                                    key: const ValueKey('nueva-prueba'),
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Align(
+                                      alignment: Alignment.centerRight,
+                                      child: FloatingActionButton.extended(
+                                        onPressed: _PruebasCoachState.pedirNueva,
+                                        icon: const Icon(Symbols.add_rounded),
+                                        label: const Text('Nueva prueba'),
+                                      ),
+                                    ),
+                                  ),
+                                  _ => null,
+                                };
+                                return AnimatedSwitcher(
+                                  duration: Movimiento.medio,
+                                  transitionBuilder: Movimiento.plegable,
+                                  child: flotante ?? const SizedBox(key: ValueKey('sin'), width: double.infinity),
+                                );
+                              },
                             ),
                             for (final sec in abajo)
                               SizedBox(
@@ -1265,7 +1296,11 @@ class _CoachScreenState extends State<CoachScreen> {
   /// Pruebas en Contenidos (Victor, 2026-12-05): tarjeta resumen y explicación.
   /// Pruebas en Contenidos (Victor, 2026-12-05): las últimas 5 se empiezan
   /// desde aquí mismo; «Ver todas» abre la lista completa.
-  List<Widget> _pruebas(BuildContext context) => [_PruebasCoach(sesion: s, jugadorxs: _jugadorxs, embebida: true, alCambiar: _cargar)];
+  List<Widget> _pruebas(BuildContext context) => [_PruebasCoach(sesion: s, jugadorxs: _jugadorxs, embebida: true, alCambiar: _cargar, conFab: widget.pestanas)];
+
+  /// Ya hay pruebas creadas: en Contenidos, «Nueva prueba» va como FAB
+  /// (Victor, 2026-12-12); si no hay ninguna, queda el botón de la tarjeta.
+  bool get _hayPruebas => _PruebasCoachState.hay.value || (_pruebasL ?? const <Map<String, dynamic>>[]).isNotEmpty;
 
   /// Herramientas, con nombres que dicen qué hacen (Victor, 2026-11-26).
   Widget _atajos(BuildContext context) {
@@ -1352,7 +1387,7 @@ class _CoachScreenState extends State<CoachScreen> {
 }
 
 /// Pruebas de progreso en su propia pantalla (antes, tercera vista de Coach).
-class PruebasCoachScreen extends StatelessWidget {
+class PruebasCoachScreen extends StatefulWidget {
   const PruebasCoachScreen({super.key, required this.sesion, required this.jugadorxs, this.nueva = false});
   final Sesion sesion;
 
@@ -1361,12 +1396,33 @@ class PruebasCoachScreen extends StatelessWidget {
   final List<Map<String, dynamic>> jugadorxs;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    extendBodyBehindAppBar: true,
-    appBar: barraCoach('Pruebas'),
-    body: ListView(
-      padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
-      children: [_PruebasCoach(sesion: sesion, jugadorxs: jugadorxs, nueva: nueva)],
+  State<PruebasCoachScreen> createState() => _PruebasCoachScreenState();
+}
+
+class _PruebasCoachScreenState extends State<PruebasCoachScreen> {
+  /// Para abrir el formulario desde el FAB con la lista de esta pantalla
+  /// (Victor, 2026-12-12).
+  final _clave = GlobalKey<_PruebasCoachState>();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: _PruebasCoachState.hay,
+    builder: (context, hay, _) => Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: barraCoach('Pruebas'),
+      // Con pruebas, «Nueva prueba» es FAB (Victor, 2026-12-12); sin ninguna,
+      // el botón de la lista para poder empezar.
+      floatingActionButton: hay
+          ? FloatingActionButton.extended(
+              onPressed: () => _clave.currentState?._editar(),
+              icon: const Icon(Symbols.add_rounded),
+              label: const Text('Nueva prueba'),
+            )
+          : null,
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
+        children: [_PruebasCoach(key: _clave, sesion: widget.sesion, jugadorxs: widget.jugadorxs, nueva: widget.nueva)],
+      ),
     ),
   );
 }
@@ -3374,7 +3430,15 @@ class _AsistentePruebaState extends State<_AsistentePrueba> {
 
 /// Pruebas del coach: crear, editar y a quién se le hacen.
 class _PruebasCoach extends StatefulWidget {
-  const _PruebasCoach({required this.sesion, required this.jugadorxs, this.nueva = false, this.embebida = false, this.alCambiar});
+  const _PruebasCoach({
+    super.key,
+    required this.sesion,
+    required this.jugadorxs,
+    this.nueva = false,
+    this.embebida = false,
+    this.alCambiar,
+    this.conFab = false,
+  });
   final Sesion sesion;
 
   /// Dentro del desplegable Pruebas de Contenidos, sin subsección (Victor, 2026-12-06).
@@ -3382,6 +3446,10 @@ class _PruebasCoach extends StatefulWidget {
   final VoidCallback? alCambiar;
   final bool nueva;
   final List<Map<String, dynamic>> jugadorxs;
+
+  /// Dentro de Contenidos, donde «Nueva prueba» es el FAB de la sección
+  /// (Victor, 2026-12-12): sin el botón al final de la lista.
+  final bool conFab;
   @override
   State<_PruebasCoach> createState() => _PruebasCoachState();
 }
@@ -3392,18 +3460,40 @@ class _PruebasCoachState extends State<_PruebasCoach> {
   static Future<void>? _cargando;
   List<Map<String, dynamic>>? _l = _cache;
 
+  /// Si ya hay pruebas creadas: «Nueva prueba» va como FAB solo cuando la
+  /// sección tiene contenido (Victor, 2026-12-12); vacía queda el botón de
+  /// siempre para poder empezar.
+  static final hay = ValueNotifier<bool>(_cache?.isNotEmpty ?? false);
+
+  /// La sección abierta en Contenidos pide una prueba nueva desde el FAB: se
+  /// usa su formulario y su lista se refresca sola (Victor, 2026-12-12).
+  static final _pedirNueva = ValueNotifier<int>(0);
+  static void pedirNueva() => _pedirNueva.value++;
+
   static Future<void> precargar(Sesion s) => _cargando ??= () async {
     try {
       final r = await s.api.post('coachPruebas', {'accion': 'listar'});
       if (r['exito'] != false) _cache = [for (final x in (r['pruebas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+      hay.value = _cache?.isNotEmpty ?? false;
     } catch (_) {}
   }();
 
   @override
   void initState() {
     super.initState();
+    _pedirNueva.addListener(_alPedirNueva);
     _llamar({'accion': 'listar'});
     if (widget.nueva) WidgetsBinding.instance.addPostFrameCallback((_) => _editar());
+  }
+
+  @override
+  void dispose() {
+    _pedirNueva.removeListener(_alPedirNueva);
+    super.dispose();
+  }
+
+  void _alPedirNueva() {
+    if (widget.embebida && mounted) _editar();
   }
 
   Future<void> _llamar(Map<String, Object?> q) async {
@@ -3411,6 +3501,7 @@ class _PruebasCoachState extends State<_PruebasCoach> {
       final r = await widget.sesion.api.post('coachPruebas', q);
       if (r['exito'] == false) throw ApiException('${r['error']}');
       _cache = [for (final x in (r['pruebas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+      hay.value = _cache?.isNotEmpty ?? false;
       if (mounted) setState(() => _l = _cache);
       if (q['accion'] != 'listar') widget.alCambiar?.call();
     } catch (e) {
@@ -3515,7 +3606,9 @@ class _PruebasCoachState extends State<_PruebasCoach> {
                 ],
               ),
             ),
-            BotonCrear(texto: 'Crear una prueba', alTocar: _editar, rojo: true),
+            // Con pruebas, «Nueva prueba» es el FAB de la sección (Victor,
+            // 2026-12-12); vacía, TarjetaCrear.
+            if (!widget.conFab) BotonCrear(texto: 'Crear una prueba', alTocar: _editar, rojo: true),
           ],
         ],
       );
@@ -3550,10 +3643,13 @@ class _PruebasCoachState extends State<_PruebasCoach> {
                 : BotonEmpezarPrueba(sesion: widget.sesion, prueba: x, jugadorxs: widget.jugadorxs),
             onTap: () => _editar(x),
           ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(onPressed: _editar, icon: const Icon(Symbols.add_rounded), label: const Text('Nueva prueba')),
-        ),
+        // Con pruebas, «Nueva prueba» es el FAB de la pantalla (Victor,
+        // 2026-12-12); sin ninguna, este botón para poder empezar.
+        if (!_PruebasCoachState.hay.value)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(onPressed: _editar, icon: const Icon(Symbols.add_rounded), label: const Text('Nueva prueba')),
+          ),
       ],
     );
   }

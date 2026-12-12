@@ -330,6 +330,10 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
   TabController? _tabs;
   Timer? _reloj;
 
+  /// Pestaña abierta: el botón de agregar de cada una cambia a FAB (Victor,
+  /// 2026-12-12).
+  int _pestanaVista = 0;
+
   Sesion get s => widget.sesion;
 
   @override
@@ -343,8 +347,17 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
   @override
   void dispose() {
     _reloj?.cancel();
+    _tabs?.removeListener(_alCambiarPestana);
     _tabs?.dispose();
     super.dispose();
+  }
+
+  /// Al cambiar de pestaña se arma otra vez el botón flotante (Victor,
+  /// 2026-12-12): cada pestaña tiene el suyo y solo si ya tiene contenido.
+  void _alCambiarPestana() {
+    final i = _tabs?.index;
+    if (!mounted || i == null || i == _pestanaVista) return;
+    setState(() => _pestanaVista = i);
   }
 
   Future<void> _recargar() async {
@@ -353,8 +366,10 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
       if (!mounted) return;
       final n = d.puedoCaja ? 5 : 3;
       if (_tabs == null || _tabs!.length != n) {
+        _tabs?.removeListener(_alCambiarPestana);
         _tabs?.dispose();
-        _tabs = TabController(length: n, vsync: this, initialIndex: widget.pestana.clamp(0, n - 1));
+        _tabs = TabController(length: n, vsync: this, initialIndex: widget.pestana.clamp(0, n - 1))..addListener(_alCambiarPestana);
+        _pestanaVista = _tabs!.index;
       }
       setState(() => _d = d);
     } catch (_) {}
@@ -405,10 +420,37 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
                 ],
               ),
       ),
+      // Agregar a la pestaña abierta: FAB solo cuando esa pestaña ya tiene
+      // contenido (Victor, 2026-12-12). Vacía, queda el botón de siempre
+      // dentro de la lista para poder empezar.
+      floatingActionButton: d == null ? null : _fab(d),
     );
   }
 
-  EdgeInsets _relleno(BuildContext c) => EdgeInsets.fromLTRB(16, 12 + altoBarra(c), 16, 100 + MediaQuery.paddingOf(c).bottom);
+  /// El FAB de la pestaña abierta, si esa sección ya tiene algo.
+  Widget? _fab(DatosEncuentro d) {
+    if (!d.puedeGestionar) return null;
+    return switch (_pestanaVista) {
+      0 when d.partidos.isNotEmpty => FloatingActionButton.extended(
+        onPressed: () => _editarPartido(d, null),
+        icon: const Icon(Symbols.add_rounded),
+        label: const Text('Agregar partido'),
+      ),
+      1 when d.equipos.isNotEmpty => FloatingActionButton.extended(
+        onPressed: () => _editarEquipo(d, null),
+        icon: const Icon(Symbols.add_rounded),
+        label: const Text('Agregar equipo'),
+      ),
+      2 when d.oficiales.isNotEmpty => FloatingActionButton.extended(
+        onPressed: () => _editarOficial(d, null),
+        icon: const Icon(Symbols.add_rounded),
+        label: const Text('Agregar oficial'),
+      ),
+      _ => null,
+    };
+  }
+
+  EdgeInsets _relleno(BuildContext c) => EdgeInsets.fromLTRB(16, aireArriba(c), 16, aireAbajo(c));
   TextStyle _titulo(PivotPaleta p) => PivotEstilos.tituloSeccion(p);
 
   // ─── Partidos ────────────────────────────────────────────────────────────
@@ -461,7 +503,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
                 style: TextStyle(color: p.textoSecundario),
               ),
             ),
-          if (d.puedeGestionar) ...[
+          if (d.puedeGestionar && (todosPendientes || d.partidos.isEmpty)) ...[
             const SizedBox(height: 8),
             Row(
               children: [
@@ -473,14 +515,16 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
                       label: Text(d.partidos.isEmpty ? 'Armar partidos' : 'Volver a armar'),
                     ),
                   ),
-                if (todosPendientes) const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _editarPartido(d, null),
-                    icon: const Icon(Symbols.add_rounded),
-                    label: const Text('Agregar partido'),
+                if (todosPendientes && d.partidos.isEmpty) const SizedBox(width: 10),
+                // Con partidos, «Agregar partido» pasa al FAB (Victor, 2026-12-12).
+                if (d.partidos.isEmpty)
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _editarPartido(d, null),
+                      icon: const Icon(Symbols.add_rounded),
+                      label: const Text('Agregar partido'),
+                    ),
                   ),
-                ),
               ],
             ),
           ],
@@ -816,8 +860,11 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
             style: TextStyle(color: p.textoSecundario),
           ),
         if (d.puedeGestionar) ...[
-          const SizedBox(height: 8),
-          OutlinedButton.icon(onPressed: () => _editarEquipo(d, null), icon: const Icon(Symbols.add_rounded), label: const Text('Agregar equipo')),
+          // Con equipos, «Agregar equipo» pasa al FAB (Victor, 2026-12-12).
+          if (d.equipos.isEmpty) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(onPressed: () => _editarEquipo(d, null), icon: const Icon(Symbols.add_rounded), label: const Text('Agregar equipo')),
+          ],
           const SizedBox(height: 22),
           Text('INVITAR A OTRAS LIGAS', style: _titulo(p)),
           const SizedBox(height: 8),
@@ -1106,7 +1153,8 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
               style: TextStyle(color: p.textoSecundario),
             ),
           ),
-        if (d.puedeGestionar) ...[
+        // Con oficiales, «Agregar oficial» pasa al FAB (Victor, 2026-12-12).
+        if (d.puedeGestionar && d.oficiales.isEmpty) ...[
           const SizedBox(height: 8),
           OutlinedButton.icon(onPressed: () => _editarOficial(d, null), icon: const Icon(Symbols.add_rounded), label: const Text('Agregar oficial')),
         ],

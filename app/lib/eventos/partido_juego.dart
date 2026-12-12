@@ -18,6 +18,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/vidrio.dart';
+import '../core/espacio_barra.dart' show aireAbajo;
 
 /// Partidos, parte 2: coaching (Victor, 2026-11-28; solo roller derby). Para
 /// el equipo técnico y el Bench, varias personas a la vez: Antes (estrategia y
@@ -188,6 +189,9 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
   Map? _anterior;
   Timer? _reloj;
   int _periodo = 1, _jam = 1;
+
+  /// Pestaña abierta: el botón de agregar cambia a FAB (Victor, 2026-12-12).
+  late int _pestana = widget.pestana;
   bool _escribiendo = false;
   String? _error;
   final _estrategia = TextEditingController();
@@ -200,6 +204,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
   @override
   void initState() {
     super.initState();
+    _tabs.addListener(_alCambiarPestana);
     ReglamentoRepo.cargar(s);
     _pedir('ver', const {}, primera: true);
     // Varias personas a la vez: se pone al día cada 3 segundos.
@@ -211,11 +216,19 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
   @override
   void dispose() {
     _reloj?.cancel();
+    _tabs.removeListener(_alCambiarPestana);
     _tabs.dispose();
     _estrategia.dispose();
     _funciono.dispose();
     _fallo.dispose();
     super.dispose();
+  }
+
+  /// Al cambiar de pestaña se arma otra vez el botón flotante (Victor,
+  /// 2026-12-12): Antes agrega líneas y En vivo, jams.
+  void _alCambiarPestana() {
+    if (!mounted || _tabs.index == _pestana) return;
+    setState(() => _pestana = _tabs.index);
   }
 
   Future<bool> _pedir(String accion, Map<String, Object?> datos, {bool primera = false}) async {
@@ -286,12 +299,39 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
             ? Center(child: _error == null ? const CircularProgressIndicator() : Text(_error!))
             : TabBarView(controller: _tabs, children: [_antes(c, j), _enVivo(c, j), _numeros(c, j), _despues(c, j)]),
       ),
+      // Agregar a la pestaña abierta: FAB solo cuando ya hay contenido
+      // (Victor, 2026-12-12). Vacía, queda el botón de siempre.
+      floatingActionButton: j == null ? null : _fab(j),
     );
   }
 
+  /// El FAB de la pestaña abierta, si esa sección ya tiene algo.
+  Widget? _fab(JuegoPartido j) {
+    return switch (_pestana) {
+      // Antes: una línea más, cuando ya hay líneas.
+      0 when j.lineas.isNotEmpty => FloatingActionButton.extended(
+        onPressed: () => _editarLinea(j, null),
+        icon: const Icon(Symbols.add_rounded),
+        label: const Text('Agregar línea'),
+      ),
+      // En vivo: el próximo jam, cuando ya hay jams anotados y estás en el
+      // último (el botón de siempre solo aparece ahí).
+      1 when j.jams.isNotEmpty && _jam >= _ultimoJam(j) => FloatingActionButton.extended(
+        onPressed: j.jam(_periodo, _jam) == null ? null : () => setState(() => _jam++),
+        icon: const Icon(Symbols.add_rounded),
+        label: const Text('Nuevo jam'),
+      ),
+      _ => null,
+    };
+  }
+
+  /// Último jam anotado del periodo que se está viendo.
+  int _ultimoJam(JuegoPartido j) => j.jams.where((x) => x.periodo == _periodo).fold(0, (a, x) => x.jam > a ? x.jam : a);
+
   /// Aire de arriba de cada pestaña: la barra con sus pestañas ya ocupa ese
-  /// alto (Victor, 2026-12-11).
-  EdgeInsets _relleno(BuildContext c, {double abajo = 96}) => EdgeInsets.fromLTRB(16, 12 + altoBarra(c), 16, abajo + MediaQuery.paddingOf(c).bottom);
+  /// alto (Victor, 2026-12-11). Abajo deja `aireAbajo`, el lugar del FAB.
+  EdgeInsets _relleno(BuildContext c, {double? abajo}) =>
+      EdgeInsets.fromLTRB(16, aireArriba(c), 16, abajo == null ? aireAbajo(c) : abajo + MediaQuery.paddingOf(c).bottom);
 
   // ─── Antes ───────────────────────────────────────────────────────────────
 
@@ -327,7 +367,8 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
         Row(
           children: [
             Expanded(child: Text('LÍNEAS (OPCIONAL)', style: _titulo(p))),
-            TextButton.icon(onPressed: () => _editarLinea(j, null), icon: const Icon(Symbols.add_rounded), label: const Text('Agregar')),
+            // Con líneas, «Agregar» pasa al FAB (Victor, 2026-12-12).
+            if (j.lineas.isEmpty) TextButton.icon(onPressed: () => _editarLinea(j, null), icon: const Icon(Symbols.add_rounded), label: const Text('Agregar')),
           ],
         ),
         if (j.lineas.isEmpty)
@@ -500,7 +541,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
   Widget _enVivo(BuildContext c, JuegoPartido j) {
     final p = context.pivot;
     final jam = j.jam(_periodo, _jam) ?? JamPartido(_periodo, _jam);
-    final ultimoDelPeriodo = j.jams.where((x) => x.periodo == _periodo).fold(0, (a, x) => x.jam > a ? x.jam : a);
+    final ultimoDelPeriodo = _ultimoJam(j);
     final faltasJam = j.faltas.where((f) => f.periodo == _periodo && f.jam == _jam).toList();
     return ListView(
       padding: _relleno(c),
@@ -547,12 +588,16 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
             ),
             if (_jam < ultimoDelPeriodo)
               IconButton.filledTonal(onPressed: () => setState(() => _jam++), icon: const Icon(Symbols.chevron_right_rounded))
-            else
+            else if (j.jams.isEmpty)
+              // Para empezar, el botón de siempre; con jams anotados el FAB
+              // hace el próximo (Victor, 2026-12-12).
               FilledButton.icon(
                 onPressed: j.jam(_periodo, _jam) == null ? null : () => setState(() => _jam++),
                 icon: const Icon(Symbols.add_rounded),
                 label: const Text('Nuevo jam'),
-              ),
+              )
+            else
+              const SizedBox(width: 48),
           ],
         ),
         const SizedBox(height: 14),

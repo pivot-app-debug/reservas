@@ -544,6 +544,14 @@ class _Fila extends StatelessWidget {
                               duration: Movimiento.medio,
                               child: Icon(Symbols.expand_more_rounded, color: p.textoSecundario),
                             ),
+                            // Tres puntos para cambiar la regla, igual que en las
+                            // tarjetas de la liga (Victor, 2026-12-12).
+                            if (alTocar != null)
+                              IconButton(
+                                tooltip: 'Opciones de la regla',
+                                icon: Icon(Symbols.more_vert_rounded, color: p.textoSecundario),
+                                onPressed: () => _opcionesRegla(context),
+                              ),
                           ],
                         ),
                         const SizedBox(height: 6),
@@ -605,6 +613,29 @@ class _Fila extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// Hoja de opciones de una regla del equipo, como la de la liga
+  /// (Victor, 2026-12-12): se puede cambiar, no quitar.
+  Future<void> _opcionesRegla(BuildContext context) async {
+    final op = await abrirHoja<bool>(
+      context,
+      builder: (h) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(leading: const Icon(Symbols.tune_rounded), title: const Text('Cambiar esta regla'), onTap: () => Navigator.pop(h, true)),
+            const ListTile(
+              enabled: false,
+              leading: Icon(Symbols.info_rounded),
+              title: Text('Esta regla no se puede quitar'),
+              subtitle: Text('Es parte de cómo funciona el equipo. Se puede cambiar, no quitar.'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (op == true && context.mounted) alTocar?.call();
   }
 }
 

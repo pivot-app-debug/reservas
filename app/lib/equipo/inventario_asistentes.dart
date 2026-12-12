@@ -412,6 +412,22 @@ class _NuevaListaAsistenteState extends State<NuevaListaAsistente> {
     setState(() => _tallas.add((t, 1)));
   }
 
+  /// Agregar piezas o tallas en el paso: FAB encima del botón del asistente
+  /// cuando ya hay algo, y el botón de siempre en la lista si está vacío
+  /// (Victor, 2026-12-12).
+  Widget _conAgregar({required bool hay, required String texto, required VoidCallback alTocar, required Widget hijo}) => hay
+      ? Stack(
+          children: [
+            hijo,
+            Positioned(
+              right: 16,
+              bottom: 12,
+              child: FloatingActionButton.extended(onPressed: alTocar, icon: const Icon(Symbols.add_rounded), label: Text(texto)),
+            ),
+          ],
+        )
+      : hijo;
+
   Widget _pasoDetalle(BuildContext context) {
     final p = context.pivot;
     if (!_equipamiento) {
@@ -421,58 +437,75 @@ class _NuevaListaAsistenteState extends State<NuevaListaAsistente> {
       );
     }
     if (_tipo == 'tallas') {
-      return ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          for (final (i, t) in _tallas.indexed)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text('Talla ${t.$1}', style: const TextStyle(fontWeight: FontWeight.w600)),
-              trailing: Contador(valor: t.$2, alCambiar: (v) => setState(() => v == 0 ? _tallas.removeAt(i) : _tallas[i] = (t.$1, v))),
-            ),
-          TextButton.icon(onPressed: _agregarTalla, icon: const Icon(Symbols.add_rounded), label: const Text('Agregar talla')),
-        ],
-      );
-    }
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        for (final (i, pz) in _piezas.indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    initialValue: pz.nombre,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(hintText: i == 0 ? 'Ej. Casco' : 'Pieza', isDense: true),
-                    onChanged: (v) => setState(() => pz.nombre = v),
-                  ),
-                ),
-                Contador(valor: pz.cantidad, min: 1, max: 20, alCambiar: (v) => setState(() => pz.cantidad = v)),
-                IconButton(
-                  tooltip: 'Quitar',
-                  onPressed: _piezas.length > 1 ? () => setState(() => _piezas.removeAt(i)) : null,
-                  icon: const Icon(Symbols.close_rounded),
-                ),
-              ],
-            ),
-          ),
-        TextButton.icon(onPressed: () => setState(() => _piezas.add(Pieza('', 1))), icon: const Icon(Symbols.add_rounded), label: const Text('Agregar pieza')),
-        const SizedBox(height: 16),
-        Row(
+      return _conAgregar(
+        hay: _tallas.isNotEmpty,
+        texto: 'Agregar talla',
+        alTocar: _agregarTalla,
+        hijo: ListView(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + (_tallas.isEmpty ? 0 : 64)),
           children: [
-            Expanded(
-              child: Text(
-                '¿Cuántos sets completos hay?',
-                style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+            for (final (i, t) in _tallas.indexed)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text('Talla ${t.$1}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                trailing: Contador(valor: t.$2, alCambiar: (v) => setState(() => v == 0 ? _tallas.removeAt(i) : _tallas[i] = (t.$1, v))),
               ),
-            ),
-            Contador(valor: _sets, alCambiar: (v) => setState(() => _sets = v)),
+            if (_tallas.isEmpty) TextButton.icon(onPressed: _agregarTalla, icon: const Icon(Symbols.add_rounded), label: const Text('Agregar talla')),
           ],
         ),
-      ],
+      );
+    }
+    // Ya hay algo cuando hay más de un renglón o alguno tiene nombre.
+    final hay = _piezas.length > 1 || _piezas.any((pz) => pz.nombre.trim().isNotEmpty);
+    return _conAgregar(
+      hay: hay,
+      texto: 'Agregar pieza',
+      alTocar: () => setState(() => _piezas.add(Pieza('', 1))),
+      hijo: ListView(
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + (hay ? 64 : 0)),
+        children: [
+          for (final (i, pz) in _piezas.indexed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      initialValue: pz.nombre,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(hintText: i == 0 ? 'Ej. Casco' : 'Pieza', isDense: true),
+                      onChanged: (v) => setState(() => pz.nombre = v),
+                    ),
+                  ),
+                  Contador(valor: pz.cantidad, min: 1, max: 20, alCambiar: (v) => setState(() => pz.cantidad = v)),
+                  IconButton(
+                    tooltip: 'Quitar',
+                    onPressed: _piezas.length > 1 ? () => setState(() => _piezas.removeAt(i)) : null,
+                    icon: const Icon(Symbols.close_rounded),
+                  ),
+                ],
+              ),
+            ),
+          if (!hay)
+            TextButton.icon(
+              onPressed: () => setState(() => _piezas.add(Pieza('', 1))),
+              icon: const Icon(Symbols.add_rounded),
+              label: const Text('Agregar pieza'),
+            ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '¿Cuántos sets completos hay?',
+                  style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                ),
+              ),
+              Contador(valor: _sets, alCambiar: (v) => setState(() => _sets = v)),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

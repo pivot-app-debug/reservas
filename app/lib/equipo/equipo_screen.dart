@@ -32,7 +32,7 @@ import '../eventos/eventos_repo.dart';
 import '../finanzas/tesoreria_screen.dart';
 import '../pivots/categorias_screen.dart' show LogoEquipo, NuevoEquipoScreen, PersonalLigaScreen, ReglasDeEquipo, VerEquipoScreen;
 import '../core/encabezado_seccion.dart' show IconoRecuadro;
-import '../pivots/ajustes_liga_screen.dart' show AjustesLigaScreen;
+import '../pivots/ajustes_liga_screen.dart' show AjustesLigaScreen, elegirLogoDeLaLiga;
 import '../pivots/archivadas_screen.dart' show ArchivadasScreen;
 import '../pivots/buscador_liga.dart' show EntradaAjuste, buscarAjustes, entradasLiga;
 import '../pivots/editores_liga.dart' show elegirMonedaLiga, elegirZonaLiga, guardarLiga, textoMonedaLiga;
@@ -779,6 +779,21 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                   alTocar: () => SubAjustes.abrir<void>(context, SaludLigaScreen(config: c)),
                 ),
                 FilaAjuste(
+                  icono: Symbols.image_rounded,
+                  seccion: 'identidad',
+                  titulo: 'Logo',
+                  valor: _textoLogo(c),
+                  derecha: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_logoLiga(c).url.isNotEmpty) LogoEquipo(nombre: 'Liga', url: _logoLiga(c).url, tamano: 30),
+                      const SizedBox(width: 6),
+                      Icon(Symbols.chevron_right_rounded, color: context.pivot.textoSecundario),
+                    ],
+                  ),
+                  alTocar: () => _elegirLogo(c),
+                ),
+                FilaAjuste(
                   icono: Symbols.flag_rounded,
                   seccion: 'identidad',
                   titulo: 'País',
@@ -805,6 +820,20 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         ],
       ),
     );
+  }
+
+  /// El logo con el que se ve la liga y de quién es (Victor, 2026-12-12).
+  ({String url, String equipo}) _logoLiga(ConfigLiga c) => logoDeLaLiga(propio: c.logo, elegido: c.logoEquipo, equipos: [for (final t in repo.tiers.values) t]);
+
+  /// Fila Logo: qué logo se ve y de dónde sale (Victor, 2026-12-12).
+  String _textoLogo(ConfigLiga c) {
+    if (c.logo.trim().isNotEmpty) return 'Tu logo propio';
+    final equipo = _logoLiga(c).equipo;
+    return equipo.isEmpty ? 'Sin logo' : 'El logo de $equipo';
+  }
+
+  Future<void> _elegirLogo(ConfigLiga c) async {
+    if (await elegirLogoDeLaLiga(context, repo.sesion, c, [for (final t in repo.tiers.values) t]) && mounted) setState(() {});
   }
 
   Future<void> _editarPais(ConfigLiga c) async {

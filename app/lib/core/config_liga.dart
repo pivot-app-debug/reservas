@@ -11,6 +11,7 @@ import 'iconos_marca.dart';
 import 'pagos.dart';
 import 'periodos_sin_cobro.dart';
 import 'moneda.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Ajustes de la liga (`getConfigLiga`, Victor 2026-11-13): canal para
@@ -39,6 +40,15 @@ class ConfigLiga extends ChangeNotifier {
   num? precioPorClase;
   num? precioMensual;
   String logo = '';
+
+  /// Equipo cuyo logo usa la liga mientras no tenga uno propio ('' = el
+  /// primero en el orden de Equipos). Se elige en Ajustes de la liga
+  /// (Victor, 2026-12-12).
+  String logoEquipo = '';
+
+  /// El logo con el que se ve la liga: el propio y, si no hay, el de un equipo
+  /// (lo resuelve el servidor; Victor, 2026-12-12).
+  String logoLiga = '';
 
   /// Formas de pago (Cobros, Victor 2026-11-13): lista editable de medios
   /// genéricos. Sin configurar, los del club de siempre.
@@ -157,6 +167,8 @@ class ConfigLiga extends ChangeNotifier {
     precioPorClase = num.tryParse('${r['precioPorClase']}');
     precioMensual = num.tryParse('${r['precioMensual']}');
     logo = '${r['logo'] ?? ''}';
+    logoEquipo = '${r['logoEquipo'] ?? ''}';
+    logoLiga = '${r['logoLiga'] ?? logo}';
     if (r['deporte'] != null) Deporte.id = '${r['deporte']}';
     formasPago = r['formasPago'] is Map<String, dynamic> ? r['formasPago'] as Map<String, dynamic> : null;
     if (r['reglas'] is Map<String, dynamic>) reglas = r['reglas'] as Map<String, dynamic>;
@@ -300,3 +312,32 @@ class ConfigEquipo extends ConfigLiga {
 /// periodo sin `hasta` (Victor, 2026-12-10: personal de liga con puntos o
 /// fondos de viaje).
 bool periodoActivo(Object? periodos) => periodos is List && periodos.any((p) => p is Map && p['desde'] != null && p['hasta'] == null);
+
+/// El logo con el que se ve la liga (Victor, 2026-12-12): el propio manda; si
+/// no hay, el del equipo elegido en Ajustes de la liga; si no, el del primero
+/// en el orden de Equipos. `equipos` va en el orden del servidor.
+/// Devuelve la url y el nombre del equipo del que sale ('' si es el propio,
+/// o si ningún equipo tiene logo). Es la misma regla que `_logosDeLigas` del
+/// servidor.
+({String url, String equipo}) logoDeLaLiga({required String propio, required String elegido, required List<Map<String, dynamic>> equipos}) {
+  String suyo(Map<String, dynamic> t) => '${t['logo'] ?? ''}'.trim();
+  final p = propio.trim();
+  if (p.isNotEmpty) return (url: p, equipo: '');
+  Map<String, dynamic>? deEquipo;
+  for (final t in equipos) {
+    if ('${t['id'] ?? ''}'.trim() == elegido.trim() && suyo(t).isNotEmpty) {
+      deEquipo = t;
+      break;
+    }
+  }
+  if (deEquipo == null) {
+    for (final t in equipos) {
+      if (suyo(t).isNotEmpty) {
+        deEquipo = t;
+        break;
+      }
+    }
+  }
+  final t = deEquipo;
+  return t == null ? (url: '', equipo: '') : (url: suyo(t), equipo: '${t['nombre'] ?? ''}');
+}

@@ -1973,12 +1973,19 @@ async function getConfigLiga(params: Record<string, any>): Promise<Record<string
   if (!(await _validarToken(params.token)) && !(params.adminToken && await _validarAdminToken(String(params.adminToken)))) {
     return { exito: false, error: 'Sesión inválida.' };
   }
-        const { data: extra } = await supabase.from('config_app').select('key, value').in('key', ['logo_liga']);
+        const { data: extra } = await supabase.from('config_app').select('key, value').in('key', ['logo_liga', 'logo_liga_equipo']);
   const v = (k: string) => (extra ?? []).find((r: any) => r.key === k)?.value ?? '';
   const formasPago = await _formasPago();
     // Deporte de la liga: la app usa palabras de ese deporte (Victor, 2026-11-17).
-  const deporte = (await supabaseServicio.from('ligas').select('deporte').eq('id', _ligaEnCurso()).maybeSingle()).data?.deporte ?? 'roller_derby';
-  return { exito: true, ...(await _configLiga()), ...(await getPreciosClases()), reglas: await _reglasLiga(), logo: v('logo_liga'), formasPago, deporte };
+  const liga = _ligaEnCurso();
+  const { data: filaLiga } = await supabaseServicio.from('ligas').select('deporte, logo').eq('id', liga).maybeSingle();
+  const deporte = filaLiga?.deporte ?? 'roller_derby';
+  // Logo con el que se ve la liga: el propio y, si no hay, el de un equipo
+  // (Victor, 2026-12-12).
+  const logos = await _logosDeLigas([liga], { [liga]: filaLiga?.logo ?? null });
+  // El propio: el que guarda la app o, si nunca se guardó, el de la creación.
+  const propia = (extra ?? []).find((r: any) => r.key === 'logo_liga');
+  return { exito: true, ...(await _configLiga()), ...(await getPreciosClases()), reglas: await _reglasLiga(), logo: propia ? String(propia.value ?? '') : String(filaLiga?.logo ?? ''), logoEquipo: v('logo_liga_equipo'), logoLiga: logos[liga] ?? '', formasPago, deporte };
 }
 
 async function adminGuardarConfigLiga(params: Record<string, any>): Promise<Record<string, any>> {
@@ -2038,6 +2045,13 @@ async function adminGuardarConfigLiga(params: Record<string, any>): Promise<Reco
     const u = String(params.logo).trim();
     if (u && !/^https:\/\//.test(u)) return { exito: false, error: 'Logo inválido.' };
     filas.push({ key: 'logo_liga', value: u });
+  }
+  // Equipo cuyo logo usa la liga mientras no tenga uno propio (Victor,
+  // 2026-12-12): el id del equipo; '' = el primero en el orden de Equipos.
+  if (params.logoEquipo != null) {
+    const id = String(params.logoEquipo).trim();
+    if (id && !/^[0-9a-f-]{36}$/i.test(id)) return { exito: false, error: 'Equipo inválido.' };
+    filas.push({ key: 'logo_liga_equipo', value: id });
   }
   if (filas.length) await supabase.from('config_app').upsert(filas, { onConflict: 'liga_id,key' });
   return getConfigLiga({ adminToken: params.adminToken });
@@ -5437,6 +5451,31 @@ async function _creoLiga(email: string): Promise<boolean> {
   return (data ?? []).length > 0;
 }
 
+/** Logo con el que se ve una liga en una lista (Victor, 2026-12-12): el propio
+ *  y, si no tiene, el del equipo elegido en Ajustes de la liga (`logo_liga_equipo`)
+ *  o el del primero en el orden de Equipos. `propios` es `ligas.logo` de cada una. */
+async function _logosDeLigas(ids: string[], propios: Record<string, any> = {}): Promise<Record<string, string>> {
+  const unicos = [...new Set(ids.filter(Boolean))];
+  if (!unicos.length) return {};
+  const [{ data: cfg }, { data: tiers }] = await Promise.all([
+    supabaseServicio.from('config_app').select('liga_id, key, value').in('liga_id', unicos).in('key', ['logo_liga', 'logo_liga_equipo']),
+    supabaseServicio.from('config_tiers').select('liga_id, id, orden, logo').in('liga_id', unicos).order('orden'),
+  ]);
+  const fila = (liga: string, key: string) => (cfg ?? []).find((c: any) => c.liga_id === liga && c.key === key) ?? null;
+  const conLogo = (tiers ?? []).filter((t: any) => String(t.logo ?? '').trim());
+  const res: Record<string, string> = {};
+  for (const id of unicos) {
+    const propio = fila(id, 'logo_liga');
+    const url = String((propio ? propio.value : propios[id]) ?? '').trim();
+    if (url) { res[id] = url; continue; }
+    const elegido = String(fila(id, 'logo_liga_equipo')?.value ?? '').trim();
+    const equipos = conLogo.filter((t: any) => t.liga_id === id);
+    const equipo = (elegido ? equipos.find((t: any) => String(t.id) === elegido) : null) ?? equipos[0] ?? null;
+    res[id] = String(equipo?.logo ?? '').trim();
+  }
+  return res;
+}
+
 /** Tus ligas (para «Cambiar de liga»). */
 async function misLigas(params: Record<string, any>): Promise<Record<string, any>> {
   const yo = await _validarToken(String(params.token ?? ''));
@@ -5446,11 +5485,13 @@ async function misLigas(params: Record<string, any>): Promise<Record<string, any
   const ids = [...new Set(fichas.map((f) => f.liga_id))];
   const { data: ligas } = ids.length ? await supabaseServicio.from('ligas').select('id, nombre, logo, ciudad, pais').in('id', ids) : { data: [] as any[] };
   const actual = _ligaEnCurso();
+  // Sin logo propio, el de un equipo de la liga (Victor, 2026-12-12).
+  const logos = await _logosDeLigas(ids, Object.fromEntries((ligas ?? []).map((l: any) => [l.id, l.logo])));
   return {
     exito: true, max: MAX_LIGAS_CUENTA,
     ligas: fichas.map((f) => {
       const l = (ligas ?? []).find((x: any) => x.id === f.liga_id) ?? {};
-      return { id: f.liga_id, nombre: l.nombre ?? '', logo: l.logo ?? '', ciudad: l.ciudad ?? '', pais: l.pais ?? '', usuario: f.username, actual: f.liga_id === actual };
+      return { id: f.liga_id, nombre: l.nombre ?? '', logo: logos[f.liga_id] ?? l.logo ?? '', ciudad: l.ciudad ?? '', pais: l.pais ?? '', usuario: f.username, actual: f.liga_id === actual };
     }).sort((a, b) => (a.actual === b.actual ? a.nombre.localeCompare(b.nombre) : a.actual ? -1 : 1)),
   };
 }
@@ -5760,7 +5801,7 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
       usadas.push({ regla, tarjeta, veces: us.length, quienes: [...new Set(us.map((u) => nombres.get(u) ?? u))] });
     };
     agregar('Exención o rebaja de cuota', 'cuota', (exc.data ?? []).map((x: any) => String(x.id_miembro)));
-    agregar('Premio por pagar a tiempo', 'premios', (res.data ?? []).filter((x: any) => x.punto_extra_en).map((x: any) => String(x.nombre_usuario)));
+    agregar('Recompensa por pagar a tiempo', 'premios', (res.data ?? []).filter((x: any) => x.punto_extra_en).map((x: any) => String(x.nombre_usuario)));
     agregar('Descuento en el pago', 'premios', (res.data ?? []).filter((x: any) => Number(x.descuento_pct) > 0 || Number(x.descuento_monto) > 0).map((x: any) => String(x.nombre_usuario)));
     agregar('Saldo a favor usado en un pago', 'cuota', (res.data ?? []).filter((x: any) => Number(x.saldo_aplicado) > 0).map((x: any) => String(x.nombre_usuario)));
     agregar('Premios por asistencia o tareas', 'premios', (rec.data ?? []).map((x: any) => String(x.username)));
@@ -6033,6 +6074,8 @@ async function getDirectorioLigas(params: Record<string, any>): Promise<Record<s
   const email = await _validarAdminToken(String(params.adminToken ?? ''));
   if (!email && !(await _validarToken(String(params.token ?? '')))) return { exito: false, error: 'Sesión inválida.' };
   const { data } = await supabaseServicio.from('ligas').select('id, nombre, slug, deporte, ciudad, pais, logo, contacto, mostrar_comunidad, visible').order('nombre');
+  // Cada liga con su logo propio o, si no tiene, el de un equipo (Victor, 2026-12-12).
+  const logos = await _logosDeLigas((data ?? []).map((l: any) => l.id), Object.fromEntries((data ?? []).map((l: any) => [l.id, l.logo])));
   const conComunidad = (data ?? []).filter((l: any) => l.visible && l.mostrar_comunidad).map((l: any) => l.id);
   const { data: com } = conComunidad.length ? await supabaseServicio.from('config_app').select('liga_id, value').eq('key', 'comunidad').in('liga_id', conComunidad) : { data: [] };
   const mia = _ligaEnCurso();
@@ -6041,7 +6084,7 @@ async function getDirectorioLigas(params: Record<string, any>): Promise<Record<s
     ligas: (data ?? []).filter((l: any) => l.visible || l.id === mia).map((l: any) => {
       let comunidad: any[] = [];
       try { comunidad = JSON.parse((com ?? []).find((c: any) => c.liga_id === l.id)?.value ?? '[]'); } catch { comunidad = []; }
-      return { id: l.id, nombre: l.nombre, deporte: l.deporte, ciudad: l.ciudad ?? '', pais: l.pais ?? '', logo: l.logo ?? '', contacto: l.contacto ?? {}, comunidad, mia: l.id === mia };
+      return { id: l.id, nombre: l.nombre, deporte: l.deporte, ciudad: l.ciudad ?? '', pais: l.pais ?? '', logo: logos[l.id] ?? l.logo ?? '', contacto: l.contacto ?? {}, comunidad, mia: l.id === mia };
     }),
   };
 }
