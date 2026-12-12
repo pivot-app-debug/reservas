@@ -286,3 +286,143 @@ Esperado: saldos al 31/12.  Pasó: usa los saldos de hoy y lista  creados en 202
 QA-051 · Menor · Finanzas › Cuotas del mes · Pivot · d853ba5e
 Pasos: mirar Cuotas del mes con un curso vendido.
 Esperado: cursos aparte.  Pasó: los lista como «clases» sin fecha ni tipo y suma  a totalClases.
+
+## Comprobación 12/12/2026 (segunda, DeepSeek)
+
+Commit `33ee61d9`. Todas las respuestas son HTTP 200 con el error en el cuerpo.
+
+- **QA-043: Comprobado.** `?action=guardarReserva&nombre=QA Mes&fecha=2027-01&token=<sesión de QA Clase>` devuelve exactamente `{"exito":false,"mensaje":"Sesión inválida. Vuelve a iniciar sesión."}`. Igual sin token. No se creó ninguna reserva en la cuenta de QA Mes. Arreglo en `index.ts:9381-9384`.
+- **QA-045: Comprobado.** `?action=getEquipo` sin `token`, sin `adminToken` y sin identificador devuelve exactamente `{"exito":false,"error":"Sesión inválida.","personas":[]}`. Ya no cae en la liga por defecto. Arreglo en `index.ts:13185-13187`.
+- **QA-048: Comprobado.** Tres llamadas con la misma respuesta exacta `{"exito":false,"error":"Sesión inválida."}`: sin sesión con `nombre=QA Clase`, con el token de QA Mes pidiendo QA Clase y con el token de QA Mes pidiendo QA Coach. Control: QA Mes pidiendo QA Mes sí responde con sus propios datos. Arreglo en `index.ts:935-937`.
+
+## Detalle de los hallazgos abiertos
+
+**QA-047 · Grave · Liga › Personal de liga · QA Finanzas · 33ee61d9**
+Pasos: 1. Entrar con QA Finanzas, que es Pivot con `misAreas: ["finanzas"]`. 2. Pedir `adminPersonalLiga&accion=enlace` con su `adminToken`. 3. Abrir el enlace de inscripción con ese código. 4. Pedir `accion=nuevoEnlace` y `accion=cambiar` sobre cualquier persona.
+Esperado: solo el Pivot del área correspondiente.  Pasó: `adminPersonalLiga&accion=enlace` responde `{"exito":true,"codigo":"81f2429911"}` con la sesión de QA Finanzas. La misma sesión con `adminSetCategoria` sí recibe «No tienes permiso para esta área».
+Datos que quedan mal: `config_app.codigo_personal_liga` (al rotar, el enlace ya compartido deja de servir) y `equipo.personal_liga`, `exenta_cuota` y `tier_modo` de cualquier persona.
+Causa: `index.ts:7363-7365` valida solo `_validarAdminToken` y `adminPersonalLiga` no está en `AREA_DE_ACCION` (`index.ts:333-350`); la app tampoco filtra (`equipo_screen.dart:154`, `:646-650`, `:950-957`; `categorias_screen.dart:3967`, `:3983-3989`, `:4026`).
+
+**QA-050 · Grave · Finanzas › Cierre anual · QA Pivot · 33ee61d9**
+Pasos: 1. Pedir `adminTesoreria&accion=cierre&datos={"anio":2025}`. 2. Mirar el paso de Saldos y el de Equipo técnico. 3. Comparar con la fecha de los movimientos.
+Esperado: saldos y deuda del equipo técnico al 31/12/2025, y solo movimientos de 2025.  Pasó: el cierre de 2025 trae `aFavor: [{"saldo":2,"nombre":"QA Mes"}]`, que es un movimiento del 11/12/2026, y el cierre de 2024 también lo lista. Los totales de ingresos, egresos y saldo final sí se calculan por año.
+Causa: `index.ts:10782` llama a `saldos`, que usa `_saldoPersonas()` (`index.ts:10355-10361`) sin filtro de fecha; `index.ts:10783` llama a `adminPagoCoaches({anio})`, cuya deuda sale de `_saldoDisponible(u)` (`index.ts:7664`, vía `9916-9921`), también sin fecha; `_saldosCuentas` suma el `saldo_inicial` sin mirar `fecha_inicial` (`index.ts:9889-9897`). El resumen se guarda tal cual (`index.ts:10809`) y `_anioCerrado` bloquea el año (`index.ts:9844-9847`), así que no se corrige.
+
+**QA-051 · Menor · Finanzas › Cuotas del mes · QA Pivot · 33ee61d9**
+Pasos: 1. Vender un curso a QA Personal. 2. Pedir `adminTesoreria&accion=cuotasMes&datos={"mes":"2026-12"}` y mirar «Pagos de clases».
+Esperado: cursos aparte de las clases sueltas, con fecha y tipo.  Pasó: `clases` trae 5 filas y 4 son cursos, todas con `clase` y `tipoEvento` vacíos; `totalClases: 3`.
+Causa: la consulta trae las reservas con `.neq('tipo','mensual')` (`index.ts:10680-10683`) y una reserva de curso es `tipo: 'curso'`; la fecha y el tipo se buscan en `asistencias` por `id_evento` (`10690-10692`, `10715`), que no existe para un curso. `totalClases` suma todas las filas no pendientes (`10719`).
+
+**QA-052 · Menor · Finanzas › Cierre anual · QA Pivot · 33ee61d9**
+Pasos: conciliar una cuenta y pedir el cierre de 2024.
+Esperado: la cuenta figura sin conciliar en 2024.  Pasó: dice `conciliada: true` por una conciliación de 2026. Causa: `index.ts:10796` compara solo `>= '2024-12-01'`, sin tope superior.
+
+**QA-053 · Menor · Finanzas › Cierre anual › Equipo técnico · QA Pivot · 33ee61d9**
+Pasos: pagarle a un coach en 2026 una deuda de 2025 y abrir el cierre de 2025.
+Esperado: la deuda al 31/12/2025.  Pasó: la deuda de hoy, así que esa deuda no pasa al año nuevo. Comprobado en el código, la liga no tiene coaches con deuda. Causa: `index.ts:10783` y `_saldoDisponible` (`7664`, `9916-9921`).
+
+**QA-054 · Menor · Finanzas › Cierre anual · QA Finanzas · 33ee61d9**
+Pasos: pedir `adminTesoreria&accion=cerrarAnio&datos={"anio":2025}` en diciembre.
+Esperado: solo se cierra en enero, o que `disponible: false` lo impida.  Pasó: cerró 2025 el 12/12/2026 y bloqueó el año entero. Causa: `index.ts:10807` calcula `disponible` solo para la lectura y `10808` únicamente comprueba el área antes de insertar.
+
+## Registrar un pago (cambios del 12/12)
+
+**QA-060 · Alta · Equipo › Registrar un pago (equipo que cobra por mes y por clase) · QA Pivot · 33ee61d9**
+Pasos: 1. Poner Equipo Clase con cobro por mes y por clase. 2. En la ficha de QA Clase, usar «Registrar una clase» para la clase del 16/12 por 5. 3. Volver a la mensualidad.
+Esperado: la clase salda solo esa clase y diciembre sigue disponible.  Pasó: el pago quedó con mes 12 de 2026 (el mes en curso, no el de la clase), `adminMesesCuota` lo devolvió pagado, `getMiCuotaMeses` marcó diciembre al día y los 5 se sumaron a cuotas y otra vez a `totalClases`. La pantalla dejó de ofrecer diciembre. Causa: `registrar_pago_screen.dart:202-212` usa el mes de hoy y `index.ts:16425-16432` y `10656-10703` cuentan cualquier pago como cuota del mes.
+
+**QA-061 · Menor · Equipo › Registrar un pago · QA Pivot · 33ee61d9**
+Pasos: abrir Registrar un pago de QA Mes, que tiene diciembre en revisión, y registrar la mensualidad.
+Esperado: el mes en revisión se muestra con su estado y avisa de la suscripción pendiente.  Pasó: aparece sin etiqueta, viene elegido, el alta se registra sin aviso y la suscripción sigue pendiente. Causa: `registrar_pago_screen.dart:116-132` y `345`.
+
+**QA-062 · Menor · Equipo › Registrar un pago · QA Pivot · 33ee61d9**
+Pasos: elegir tres meses, registrar uno de ellos desde otra sesión y guardar los tres.
+Esperado: se registran los otros dos y la pantalla queda lista para reintentar el que falló.  Pasó: se registraron 2 de 3 y el aviso nombró el mes, pero después la pantalla quedó sin ningún mes elegido y el botón en «Registrar $0.00». Causa: `registrar_pago_screen.dart:224-231` y `184-187`.
+
+**QA-063 · Menor · Equipo › Registrar un pago · QA Pivot · 33ee61d9**
+Pasos: elegir junio de 2026 y junio de 2027 por separado.
+Esperado: el botón dice el año cuando hay dos meses con el mismo nombre.  Pasó: dice «Registrar $20.00 de junio» en los dos. Causa: `registrar_pago_screen.dart:186` usa `Fechas.mes`, que no lleva año.
+
+Sin hallazgos en: varios meses de una vez, montos y saldos contra la base (20 de cuota y 5 a favor con 25), y que los pagos anteriores no cambien.
+
+## Barrido de seguridad de lecturas
+
+71 acciones probadas de las 296, con 277 llamadas en cuatro formas: sin sesión, con token de QA Mes pidiendo datos de QA Clase o QA Coach, con el `adminToken` de QA Finanzas (solo área finanzas) y con token de QA Coach.
+
+**QA-080 · Bloquea · getEventosRango › Calendario · sin sesión · 33ee61d**
+Pasos: `?action=getEventosRango&desde=2026-12-01&hasta=2026-12-31` sin token.  Esperado: rechazar sin sesión.  Pasó: 200 con el calendario de la liga por defecto y las asistencias con nombre, nombre derby y foto de personas reales. Se detuvo la prueba al confirmarlo y no se copiaron datos. Causa: `index.ts:4932` y `5001-5003`.
+
+**QA-081 · Bloquea · getNombres › Equipo · sin sesión · 33ee61d**
+Pasos: `?action=getNombres` sin token.  Esperado: exigir sesión.  Pasó: 200 con los nombres del roster de la liga por defecto. Se detuvo la prueba. Causa: `index.ts:2101` y el case en `17073`.
+
+**QA-082 · Grave · getEventosFiltrados › Calendario · sin sesión · 33ee61d**
+Pasos: la misma llamada sin sesión y con token de QA Mes.  Esperado: rechazar sin sesión.  Pasó: 298 eventos sin sesión contra 172 con sesión: el calendario completo de la liga por defecto. Causa: `index.ts:5109`.
+
+**QA-083 · Grave · getFichaDeportiva › Ficha · Pivot sin el área (QA Finanzas) · 33ee61d**
+Pasos: `getFichaDeportiva&username=QA Clase` con el `adminToken` de Finanzas.  Esperado: solo la propia, su coach o un Pivot con área de equipo.  Pasó: ficha completa de otra persona (habilidades, nivel, notas, pruebas, feedback). Causa: `index.ts:7846` y la falta de área en `AREA_DE_ACCION`.
+
+**QA-084 · Grave · adminGetUsuarios › Pivots y permisos · QA Finanzas · 33ee61d**
+Pasos: `adminGetUsuarios` con el `adminToken` de Finanzas.  Esperado: exigir área de liga.  Pasó: 7 personas con nombre, nombre derby y correo. Causa: `index.ts:318-326` sin área en `333-350`.
+
+**QA-085 · Grave · adminGetCandidatosAdmin · QA Finanzas · 33ee61d**
+Pasos: la misma forma.  Pasó: 5 personas con nombre y correo listas para nombrar Pivots. Causa: `index.ts:13147`.
+
+**QA-086 · Grave · adminGetAdmins · QA Finanzas · 33ee61d**
+Pasos: la misma forma.  Pasó: el correo real del Pivot principal, visible para cualquier Pivot de cualquier liga. Causa: `index.ts:13053`.
+
+**QA-087 · Grave · adminPersonalLiga · QA Finanzas · 33ee61d**
+Pasos: `accion=x` con Finanzas responde «Acción inválida.», o sea que la sesión pasó el control. No se ejecutaron `nuevoEnlace` ni `cambiar` para no escribir. Causa: `index.ts:7363-7374`. Es el mismo caso que QA-047, con el detalle de la escritura.
+
+**QA-088 · Grave · adminGetQueLlevar · QA Finanzas · 33ee61d**
+Pasos: la misma forma.  Pasó: en QA devuelve vacío, pero el select trae `telefono` y `pronombres` de las reservas confirmadas. Causa: `index.ts:14434-14445`.
+
+**QA-089 · Menor · adminGetTareasActivas · QA Finanzas · 33ee61d**
+Pasos: la misma forma.  Pasó: 3 tareas con el nombre de quién las tomó. Causa: `index.ts:3463`.
+
+**QA-090 · Menor · adminHistorialAjustes · QA Finanzas · 33ee61d**
+Pasos: la misma forma.  Pasó: 11 ajustes con el correo de quién los hizo. Causa: `index.ts:1738`.
+
+**QA-091 · Menor · resolverNombre › Login · sin sesión · 33ee61d**
+Pasos: `resolverNombre&identificador=<correo>`.  Pasó: dice si la cuenta existe y su usuario, útil para probar correos. Causa: `index.ts:899`.
+
+**QA-092 · Menor · getTareasDisponibles › Tareas · sin sesión · 33ee61d**
+Pasos: la llamada sin sesión.  Pasó: responde 200 con listas vacías en la liga por defecto; con sesión devuelve nombres. Causa: `index.ts:3200`.
+
+**QA-093 · Menor · getEquipo › Equipo · miembro con sesión · 33ee61d**
+Pasos: `getEquipo` con token de QA Mes.  Pasó: el roster con `telefono` y `email` de cada persona. Causa: `index.ts:13586`.
+
+Lo que sí rechaza: salud y emergencia con Finanzas, las áreas de datos, cursos, cambios de equipo y préstamos; las acciones de dinero con token de miembro; el perfil ajeno y la ficha deportiva ajena con token de miembro.
+
+## Bloque 11: partidos, torneos y triangulares
+
+**QA-070 · Bloquea · Eventos › Encuentro › Partidos · QA Pivot · 33ee61d**
+Pasos: 1. Armar un triangular y jugar dos jams (9 a 3). 2. Volver a Partidos: el cruce sigue «Pendiente». 3. Tocar «Volver a armar».
+Esperado: el partido figura «En juego» y no se puede rearmar.  Pasó: rearmó, borró los tres cruces y creó otros tres; el marcador y sus 16 eventos quedaron huérfanos. Causa: `index.ts:6967` cambia `marcador_partidos.estado`, pero la guarda de `armarPartidos` mira `encuentro_partidos.estado` (`6638`) y borra en `6642`.
+
+**QA-071 · Grave · Partidos › Armar roster · QA Pivot · 33ee61d**
+Pasos: mandar en el roster a alguien de otro equipo que no se postuló.
+Esperado: el servidor lo rechaza.  Pasó: entró como Blocker y quedó con Asistiré. Causa: `index.ts:6270` no compara con `_personasPartido()` (`6151`).
+
+**QA-072 · Grave · Partidos › Anunciar roster · QA Pivot · 33ee61d**
+Pasos: sacar a alguien del roster y anunciar cambios.
+Esperado: deja de estar Asistiré.  Pasó: siguió con Asistiré. Causa: `index.ts:6300` agrega asistencias y `6291-6310` no limpia las de quien sale.
+
+**QA-073 · Grave · Partidos › Modo partido (En vivo) · QA Pivot · 33ee61d**
+Pasos: guardar un jam con alguien de otro equipo y con personal de liga.
+Esperado: solo el roster.  Pasó: el jam, la falta y la línea se guardaron. Causa: `index.ts:6348`, `6365` y `6374` no validan.
+
+**QA-074 · Grave · Encuentro › Marcador · QA Pivot · 33ee61d**
+Pasos: abrir el marcador de un cruce con roster anunciado.
+Esperado: abre con los dorsales y nombres del roster.  Pasó: abre con los dos rosters vacíos y hay que escribirlos a mano. Causa: `index.ts:6921` solo precarga si existe `id_evento_partido`, que `armarPartidos` no setea (`6643`).
+
+**QA-075 · Grave · Torneos › Encuentro (Triangular) · QA Pivot · 33ee61d**
+Pasos: armar un triangular con 2 equipos y después con 4.
+Esperado: avisar que faltan 3, y con 4 jugar todos contra todos o avisar.  Pasó: con 2 armó 1 partido sin avisar; con 4 armó 3 cruces y dejó un equipo afuera. Causa: `index.ts:6486` usa los 3 primeros y `6640` solo falla si no hay cruces.
+
+**QA-076 · Menor · Eventos › Encuentro y Partido · QA Finanzas · 33ee61d**
+Pasos: con un Pivot solo de Finanzas, guardar datos del partido y del encuentro.
+Esperado: exigir el área de asistencia.  Pasó: las dos respondieron `exito: true`. Causa: `index.ts:6236` y `6574`, sin área en `AREA_DE_ACCION`.
+
+**QA-077 · Menor · Marcador › Statsbook · QA Pivot · 33ee61d**
+Pasos: armar el statsbook con dorsales 12, 7, 3 y 88, 22, 5.
+Esperado: orden numérico (3, 7, 12 y 5, 22, 88).  Pasó: orden alfabético (12, 3, 7 y 22, 5, 88). Causa: `marcador/statsbook.dart:68` compara el dorsal como texto.

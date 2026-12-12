@@ -60,3 +60,11 @@ Deja este archivo con cada parte marcada «Hecho» o «Falta: …», y una líne
 - **Parte D (bloque 7, Finanzas): Hecho, solo reporte.** Dos hallazgos: QA-050 (cierre anual con saldos de hoy) y QA-051 (cursos contados como clases). Los montos coincidieron con la base y lo anulado quedó anulado con motivo.
 
 Los cambios de código que van aparte (línea de 1 px, desplegables, pestañas de Liga, FABs, «premios» y logo de la liga) siguen en curso por el lead.
+
+## Estado del 12/12 (tarde, DeepSeek)
+
+- **Cierre de arreglos: Hecho.** QA-043, QA-045 y QA-048 comprobados con la respuesta exacta; QA-047, QA-050 y QA-051 con el detalle completo y la causa en el código.
+- **Barrido de seguridad: Hecho.** 71 acciones en cuatro formas; QA-080 a QA-093. Dos Bloquea por datos reales sin sesión: getEventosRango y getNombres.
+- **Registrar un pago: Hecho.** QA-060 a QA-063; lo demás sin hallazgos.
+- **Partidos, torneos y triangulares: Hecho.** QA-070 a QA-077; QA-070 es Bloquea (rearmar borra un marcador jugado).
+- **Niveles de Habilidades: en pausa** por pedido de Victor; queda para el jueves.
