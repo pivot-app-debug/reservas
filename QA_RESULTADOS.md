@@ -426,3 +426,121 @@ Esperado: exigir el área de asistencia.  Pasó: las dos respondieron `exito: tr
 **QA-077 · Menor · Marcador › Statsbook · QA Pivot · 33ee61d**
 Pasos: armar el statsbook con dorsales 12, 7, 3 y 88, 22, 5.
 Esperado: orden numérico (3, 7, 12 y 5, 22, 88).  Pasó: orden alfabético (12, 3, 7 y 22, 5, 88). Causa: `marcador/statsbook.dart:68` compara el dorsal como texto.
+
+## Comprobación 12/12/2026 (tercera, DeepSeek)
+
+- **QA-080: Comprobado.** `?action=getEventosRango&desde=2026-12-01&hasta=2026-12-31` sin `token` ni `adminToken` responde 200 con `{"exito":false,"error":"Sesión inválida.","eventos":[]}`. Con token inválido, lo mismo. Con sesión sigue funcionando: QA Mes trae los 25 eventos del mes, QA Pivot los 25 y las asistencias del 12/12, y QA Clase marca Asistiré en el 14/12 (se ve desde QA Pivot) y lo deshace.
+- **QA-081: Comprobado.** `?action=getNombres` sin `token` responde 200 con `[]`; con token inválido, `[]`; con sesión válida devuelve los 7 nombres de la liga de prueba.
+
+**QA-100 · Bloquea · Base de datos › lectura REST pública · sin sesión (clave pública) · f150c3b**
+Pasos: 1. `GET rest/v1/log_asistencias` con `apikey` y `Authorization: Bearer <anon>`. 2. Lo mismo con `?select=*` y con `?select=id&limit=1`. 3. `GET rest/v1/asistencias?select=id_evento&limit=0` con `Prefer: count=exact`.
+Esperado: 401/403 o 200 con `[]`.  Pasó: 200 con **9946 filas** en `log_asistencias` (9927 de la liga real y 19 de la de prueba), 200 con 1 fila en `limit=1` y 484 filas en `asistencias` (311 reales). `reglas_asistencia`, `temporadas_descanso` y `venues` también responden. Se cortó la prueba y no se copió ningún dato.
+Causa: `supabase/migrations/20261113050000_cerrar_acceso_publico.sql:41` deja la política `anon_lee_log_asistencias using (true)`; la migración que la quita (`20261213060000_log_asistencias_sin_lectura_anon.sql`, commit `f150c3b`) no está aplicada o quedó otra política para `anon`. `equipo`, `sessions`, `pagos`, `reservas`, `config_app` y `admins` sí responden 401, así que el problema son las políticas de esas cinco tablas.
+
+## Bloque 5: Progreso (sin Reglamento)
+
+**QA-110 · Grave · Progreso › Evaluar › ficha propia · Coach (QA Coach) · d8cbfdd**
+Pasos: `coachGuardar` con `username=QA Coach`, `accion=evaluar` y una habilidad propia.
+Esperado: el servidor rechaza la autoevaluación.  Pasó: `{"exito":true}` y la ficha propia queda con la habilidad en proceso. Causa: `index.ts:7889` valida con `_puedeVer`, que incluye a la propia persona (`7182-7185`); la UI solo oculta la edición.
+
+**QA-111 · Grave · Progreso › ficha de una persona › Evaluar habilidades · Coach · d8cbfdd**
+Pasos: con QA Coach, abrir la ficha de QA Mes (rol Blocker) desde Evaluar y marcar una habilidad de Coach.
+Esperado: primero solo las de Blocker, las otras detrás de «Ver todas».  Pasó: lista las dos y deja evaluar la de Coach. Causa: `coach_screen.dart:2136` arma todas las habilidades y `2087` deja el onTap; el filtro por rol solo existe en `HabilidadesEvaluarScreen` (`2762-2769`).
+
+**QA-112 · Grave · Progreso › Tu feedback › Historial de feedback · Persona · d8cbfdd**
+Pasos: guardar dos feedback del tema Frenos (nota 6 el 12/12 y 9 el 14/12) y abrir el historial.
+Esperado: las dos entradas con fecha y autor.  Pasó: solo la última. Causa: `coach_screen.dart:3149` pasa los temas a `_TarjetaTema`, que usa `items.last` (`3272`) y pinta solo ese (`3295-3307`).
+
+**QA-113 · Grave · Progreso › Estadísticas › Mi equipo (Año) · Persona · d8cbfdd**
+Pasos: persona con fecha de ingreso en octubre, abrir Estadísticas › Año.
+Esperado: decir que entró en octubre o que no hay historial.  Pasó: «12 de 12 Meses en el equipo» y «Estuvo en Equipo Mes de enero a diciembre». Causa: `estadisticas.dart:249-281` rellena los meses con el equipo actual cuando no hay cambios, `1197-1199` escribe el texto y `96` da historial por bueno con la lista vacía.
+
+**QA-114 · Grave · Progreso › Estadísticas › Resumen y clases · Persona nueva · d8cbfdd**
+Pasos: crear una persona nueva sin asistencias y abrir Estadísticas.
+Esperado: «—» o «Sin clases».  Pasó: la cuenta nueva ve 2 clases (las de otra persona) y «0/2 clases». Causa: `index.ts:13810-13815` no filtra `log_asistencias` por `nombre_usuario`; `13854-13861` arma los eventos con todos los que tienen algún log, y `13609` usa ese tamaño para todas las personas.
+
+**QA-115 · Grave · Progreso › Contenidos · abrir una sección de la bandeja de abajo · Coach · d8cbfdd**
+Pasos: con Habilidades abierta, tocar Cursos en la bandeja de abajo.
+Esperado: la sección se acomoda y queda fija bajo las pills.  Pasó: abre en su posición natural y se fija solo si se scrollea a mano. Causa: `coach_screen.dart:340-357` sale si la clave es nula, y las secciones de la bandeja de abajo (`640-658`) no tienen `GlobalKey`.
+
+**QA-116 · Grave · Progreso › Contenidos y cambio de liga · Pivot · d8cbfdd**
+Pasos: abrir Contenidos en una liga, cambiar de liga y volver a abrirlo.
+Esperado: solo las habilidades, niveles y pruebas de la liga nueva.  Pasó (por código): las listas están en variables estáticas sin clave de liga ni de sesión. Causa: `habilidades_screen.dart:117-121` y `130`; `coach_screen.dart:3459-3479`; `niveles_coach.dart:17-25`. `Sesion.cambiarLiga` no las limpia (`sesion.dart:516-520`). Es la causa más probable de lo mezclado que vio Victor.
+
+**QA-117 · Texto o diseño · Progreso › La liga y comparación de meses · Coach · d8cbfdd**
+Pasos: mirar los números de La liga y la comparación de meses.
+Esperado: cada cifra con nombre y unidad.  Pasó: «85%» y «107 pts» sin decir qué son. Causa: `estadisticas_bloque.dart:365-369` y `estadisticas.dart:958-969`.
+
+**QA-118 · Texto o diseño · Progreso › gráfico de meses y años · Persona · d8cbfdd**
+Pasos: mirar las barras y el gráfico de años.
+Esperado: decir qué puntos son y la unidad.  Pasó: solo «107 pts», sin título en la comparación de años. Causa: `estadisticas.dart:681` y `1689`; `_cabeceraGrafico` (`685-697`) solo tiene el toggle.
+
+**QA-119 · Texto o diseño · Progreso › Estadísticas › Mi equipo (Año) · Persona con cambio · d8cbfdd**
+Pasos: leer la frase debajo de los números.
+Esperado: una frase completa.  Pasó: empieza con «No: en lo que va de 2026 estuvo en A y B.» Causa: `estadisticas.dart:1201`; se quitó el «Sí:» pero quedó el «No:».
+
+## Bloque 8: Mi perfil y Ajustes de la liga
+
+**QA-120 · Grave · Mi perfil › Equipamiento · Todos con ficha · d8cbfdd**
+Pasos: abrir Mi perfil › Equipamiento en una liga sin ninguna regla de préstamo y pedir equipamiento de emergencia.
+Esperado: la sección no aparece.  Pasó: aparece y el pedido se acepta (`{"exito": true}`). Causa: `ajustes_screen.dart:287` compara contra nulo, pero `inventario_modelos.dart:213` y `230` guardan el texto «excepcional» aunque el id sea nulo; `index.ts:4180` y `4076`; `inventario_screen.dart:1054`. El chequeo correcto ya existe en `categorias_screen.dart:1365`.
+
+**QA-121 · Texto o diseño · Mi perfil › «Avisar que estarás fuera» · Todos · d8cbfdd**
+Pasos: tocar esa fila.
+Esperado: un aviso de ausencia con «No asistiré» y el motivo.  Pasó: abre Asistencia anticipada, y sin reglas arranca en «Asistiré». Causa: `ajustes_screen.dart:277-284`; `anticipada_screen.dart:185` y `760-790`.
+
+**QA-122 · Grave · Ajustes de la liga › buscador de Liga · Pivot · d8cbfdd**
+Pasos: buscar «ajustes» en la lupa de Liga y tocar «Ajustes de la liga».
+Esperado: los ajustes de la pestaña «Más sobre la liga».  Pasó: abre otra pantalla, «Ajustes», sin Reglas, cuotas, equipos ni funciones. Causa: `equipo_screen.dart:1403-1404` lleva a `201` (`AjustesLigaScreen` viejo) y el contenido nuevo está en `726-819`; el rótulo que promete otra cosa, en `buscador_liga.dart:97`.
+
+**QA-123 · Menor · Mi perfil › buscador · Todos · d8cbfdd**
+Pasos: buscar «cuentas» con la liga sin Transparencia y buscar «fuera» o «viaje».
+Esperado: solo lo que la persona tiene y que cada resultado abra su edición.  Pasó: devuelve «Cuentas de la liga» aunque la fila está oculta y no encuentra la ausencia; «Mi cumpleaños y mi edad» abre la sección entera. Causa: `ajustes_screen.dart:95-98` y `301`; `buscador_liga.dart:153-247`.
+
+**QA-124 · Menor · Mi perfil › sumarse al equipo técnico y Salud › Nueva opción · Persona y Pivot · d8cbfdd**
+Pasos: escribir y volver con atrás.
+Esperado: aviso de cambios sin guardar.  Pasó: se pierde lo escrito. Causa: esos formularios usan `abrirFormulario` sin `pieFijo` (`coach_screen.dart:2923`, `salud_liga_screen.dart:51`) y `ProtegerCambios` solo se arma en la rama con pie fijo (`componentes.dart:585`, `525-527`).
+
+**QA-125 · Menor · Mi perfil › Número derby · Todos · d8cbfdd**
+Pasos: abrir el número derby desde la fila y escribir letras.
+Esperado: teclado numérico.  Pasó: teclado de texto y acepta letras; desde la lupa abre numérico. Causa: `datos_screens.dart:86` contra `ajustes_screen.dart:140`.
+
+**QA-126 · Bloquea · Mi perfil › Cuenta y acceso › Eliminar cuenta · Pivot · d8cbfdd**
+Pasos: 1. Crear una cuenta descartable, nombrarla Pivot y entrar (da `adminToken`). 2. `eliminarCuenta` con su token: `{"exito": true}`. 3. Volver a usar ese `adminToken`.
+Esperado: la sesión de Pivot queda revocada.  Pasó: el token sigue autorizando `adminPivots` con las 8 áreas, 12 horas más. Causa: `index.ts:2471-2496` borra `sessions` y `pin_attempts` pero no `admin_sessions` ni `admins`; `_validarAdminToken` (`309-316`) no mira si la cuenta está archivada y existe `adminCerrarSesion` (`17415`) sin usar.
+
+**QA-127 · Grave · Mi perfil › Eliminar cuenta · Única persona o único Pivot · d8cbfdd**
+Pasos: eliminar la cuenta cuando es la única persona o el único Pivot.
+Esperado: avisar y no dejar la liga sin administración.  Pasó: `{"exito": true}` sin revisar cuántas quedan. Causa: `index.ts:2471-2496` no tiene la guarda que sí existe al quitar un Pivot (`13078`, `13140`).
+
+**QA-128 · Menor · Mi perfil › Notificaciones · Todos · d8cbfdd**
+Pasos: comparar el catálogo del servidor (32 tipos) con la pantalla.
+Esperado: el catálogo completo, como dice el servidor.  Pasó: muestra 26: oculta los 5 de Cuenta y el único `soloAdmin`. Causa: `notificaciones_screen.dart:61-64` y `71-79`.
+
+## Crear liga en modo Rápido
+
+**QA-130 · Grave · Crear liga › «Siguiente» · Pivot que crea la liga · d8cbfdd**
+Pasos: escribir el nombre y tocar «Siguiente» dos veces con red lenta.
+Esperado: el botón se deshabilita y avanza un paso.  Pasó: avanza dos y se salta «Configuración», así que la liga se crea en Rápido sin elegirlo; con nombre repetido abre dos diálogos. Igual en «Formas de pago». Causa: `_siguiente()` no pone `_ocupado` y relee el paso después de esperar la red (`crear_liga_screen.dart:323-332`, sobre todo `329-331`); el botón solo se deshabilita con `_ocupado` (`837`). «Atrás» también queda activo (`core/asistente.dart:220`).
+
+**QA-131 · Grave · Crear liga › Liga creada › enlace de invitación · d8cbfdd**
+Pasos: crear una liga y tocar «Copiar enlace» en cualquiera de sus equipos.
+Esperado: cada equipo nace con su código.  Pasó: los equipos se insertan sin `codigo_invitacion`; el enlace queda `.../?equipo=` y no hay forma de regenerarlo. Causa: `index.ts:5903` sin `codigo_invitacion`; solo se genera en `17497`; la app arma el enlace sin comprobarlo (`categorias_screen.dart:2177`, `2436`, `2449`) y la bienvenida descarta los equipos sin código (`crear_liga_screen.dart:1858`).
+
+**QA-132 · Menor · Crear liga › Recompensas · d8cbfdd**
+Pasos: en una liga sin pago mensual ni clases, activar un premio y mirar las opciones.
+Esperado: no ofrecer premios que se cobran en el próximo pago.  Pasó: ofrece «Descuento en su próximo pago», «Saldo a favor» y «Clase gratis». Causa: el filtro de `_editorPremio` solo mira puntos y mensualidad (`crear_liga_screen.dart:1441-1446`) y `_ajustarPremios` solo ajusta eso (`1538-1546`).
+
+**QA-133 · Menor · Crear liga › Tu cuenta con Google · d8cbfdd**
+Pasos: tocar «Continuar con Google» con la revisión de la cuenta caída.
+Esperado: no dejar seguir hasta saber si ya tiene liga.  Pasó: avanza, se llena todo y el servidor rechaza al final. Causa: `crear_liga_screen.dart:497` devuelve null y `520-535` solo frena con `tiene == true`; el bloqueo real está en `index.ts:5871`.
+
+**QA-134 · Menor · Crear liga › «Entrar con esa cuenta» · d8cbfdd**
+Pasos: entrar con el correo de una cuenta que ya creó liga y tocar ese botón.
+Esperado: entrar a Pivot o dejar el correo listo.  Pasó: cierra el asistente y vuelve al inicio con los campos vacíos. Causa: `crear_liga_screen.dart:950` hace `maybePop` y el asistente se abre desde `login_screen.dart:264`.
+
+**QA-135 · Menor · Crear liga › Resumen de una liga Rápida · d8cbfdd**
+Pasos: en el Resumen de Rápido, tocar la fila «Pago mensual» o «Equipos».
+Esperado: cambiar solo ese dato o avisar.  Pasó: cambia a Paso a paso sin decirlo; «Atrás» cae en un paso nunca visto y la liga se guarda con `modo: 'pasos'`. Causa: `_editar` activa `_avanzado` (`crear_liga_screen.dart:1529-1534`) y `_datos()` guarda el modo según eso (`672`).
+
+Sin hallazgos en: el aislamiento de datos (por código, `crearLiga` no copia nada de otra liga), la lista de pasos del modo Rápido (no se contradicen entre sí) y el bloqueo de servidor para una cuenta que ya creó liga (`revisarCorreoNuevaLiga` → `puedeCrear: false`).
