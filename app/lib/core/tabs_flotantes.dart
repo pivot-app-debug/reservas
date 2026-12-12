@@ -44,12 +44,12 @@ class TabsFlotantes extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PillFlotante(
     padding: const EdgeInsets.symmetric(horizontal: 3),
-    child: Row(
-      mainAxisSize: ancho ? MainAxisSize.max : MainAxisSize.min,
-      mainAxisAlignment: ancho ? MainAxisAlignment.spaceBetween : MainAxisAlignment.start,
-      children: [
-        for (final (i, t) in tabs.indexed)
-          ItemPill(
+    child: LayoutBuilder(
+      builder: (context, c) {
+        Widget item(int i) {
+          final t = tabs[i];
+          final elegida = i == indice;
+          final pill = ItemPill(
             key: t.clave,
             icono: t.icono,
             iconoActivo: t.iconoActivo,
@@ -57,11 +57,41 @@ class TabsFlotantes extends StatelessWidget {
             texto: t.texto,
             etiqueta: t.etiqueta,
             insignia: t.insignia,
-            activo: i == indice,
+            activo: elegida,
             alto: PillFlotante.altoBase - 6,
-            alTocar: i == indice ? alTocarElegida : () => alElegir(i),
+            alTocar: elegida ? alTocarElegida : () => alElegir(i),
+          );
+          // La elegida puede encogerse hasta el ancho de la fila (su nombre se
+          // achica, nunca se corta) para que el ícono de la pestaña de al lado
+          // no quede debajo de los filtros en Liga (Victor, 2026-12-12).
+          return ancho && elegida && c.hasBoundedWidth
+              ? ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: c.maxWidth),
+                  child: pill,
+                )
+              : pill;
+        }
+
+        final fila = Row(
+          mainAxisSize: ancho ? MainAxisSize.max : MainAxisSize.min,
+          mainAxisAlignment: ancho ? MainAxisAlignment.spaceBetween : MainAxisAlignment.start,
+          children: [for (var i = 0; i < tabs.length; i++) item(i)],
+        );
+        // Sin ancho fijo (Calendario) no hay nada que repartir: la fila se
+        // achica entera desde afuera, como siempre.
+        if (!ancho || !c.hasBoundedWidth) return fila;
+        // Con ancho: si la fila entra, se reparte como siempre; si no, se
+        // desliza a los lados para ver la otra pestaña sin recortar nombres
+        // ni taparla con los botones de al lado (Victor, 2026-12-12). El
+        // gesto de deslizar de la sección sigue en el cuerpo de la pantalla.
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: c.maxWidth),
+            child: fila,
           ),
-      ],
+        );
+      },
     ),
   );
 }
@@ -119,19 +149,33 @@ class ItemPill extends StatelessWidget {
       child: AnimatedSize(
         duration: Movimiento.medio,
         curve: Movimiento.curva,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ic,
-            if (activo) ...[
-              const SizedBox(width: 8),
-              DefaultTextStyle.merge(
-                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: color),
-                maxLines: 1,
-                child: etiqueta ?? Text(texto),
-              ),
-            ],
-          ],
+        child: LayoutBuilder(
+          builder: (context, c) {
+            final nombre = DefaultTextStyle.merge(
+              style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: color),
+              maxLines: 1,
+              child: etiqueta ?? Text(texto),
+            );
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ic,
+                if (activo) ...[
+                  const SizedBox(width: 8),
+                  // Con un ancho máximo (la fila de pestañas puede achicar la
+                  // elegida para que entre la de al lado), el nombre se achica
+                  // entero en vez de cortarse o de tapar lo que sigue
+                  // (Victor, 2026-12-12).
+                  if (c.hasBoundedWidth)
+                    Flexible(
+                      child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: nombre),
+                    )
+                  else
+                    nombre,
+                ],
+              ],
+            );
+          },
         ),
       ),
     );

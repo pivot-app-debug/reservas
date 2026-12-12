@@ -883,7 +883,12 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                       bottom: false,
                       child: _Medida(
                         alMedir: (alto) {
-                          final total = alto + MediaQuery.paddingOf(context).top;
+                          // Alineado al píxel del teléfono (Victor, 2026-12-12):
+                          // lo que reservan Novedades y Tareas se pinta con la
+                          // copia del fondo (`FondoCopia`) y, con una fracción,
+                          // la copia y la cabecera se encontraban en un borde y
+                          // asomaba una línea de 1 px.
+                          final total = _alPixel(context, alto + MediaQuery.paddingOf(context).top);
                           if ((total - _altoCabecera).abs() > 0.5) {
                             setState(() => _altoCabecera = total);
                             if (_saltoInicialHecho && !_buscando) WidgetsBinding.instance.addPostFrameCallback((_) => _saltoAHoy());
@@ -2862,6 +2867,15 @@ class _RenderMedida extends RenderProxyBox {
       WidgetsBinding.instance.addPostFrameCallback((_) => alMedir(alto));
     }
   }
+}
+
+/// Alinea una medida al píxel del teléfono (Victor, 2026-12-12): las secciones
+/// embebidas reservan el alto de la cabecera y lo tapan con la copia del fondo;
+/// con una fracción de píxel, la copia y la cabecera se encontraban en un borde
+/// y asomaba una línea de 1 px. La misma medida la usa `SeccionesFijas`.
+double _alPixel(BuildContext context, double v) {
+  final dpr = MediaQuery.devicePixelRatioOf(context);
+  return (v * dpr).roundToDouble() / dpr;
 }
 
 /// Lo que queda detrás de la cabecera mientras el calendario se abre: se

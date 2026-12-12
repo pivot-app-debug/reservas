@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import 'desplegable.dart';
-import 'espacio_barra.dart';
 import 'fondo_pivot.dart';
 import 'flotante.dart';
 import 'movimiento.dart';
@@ -50,10 +49,12 @@ class SeccionesFijas extends StatefulWidget {
   final Future<void> Function()? onRefresh;
   final ScrollController? controller;
 
-  /// Alto de la tarjeta del encabezado y aire debajo (abierta / cerrada).
+  /// Alto de la tarjeta del encabezado y aire debajo. El encabezado ocupa lo
+  /// mismo abierta o cerrada, como en Progreso › Contenidos (Victor,
+  /// 2026-12-12): así abrir y cerrar no corre los de abajo ni deja un hueco.
   static const altoTarjeta = 48.0;
-  static const aireAbierta = 8.0;
-  static const aireCerrada = 10.0;
+  static const aireTarjeta = 10.0;
+  static const altoEncabezado = altoTarjeta + aireTarjeta;
 
   @override
   State<SeccionesFijas> createState() => _SeccionesFijasState();
@@ -89,6 +90,8 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
   void _acomodar() {
     final clave = _claves[widget.abierta.value];
     if (clave == null) return;
+    // El mismo alto alineado al píxel que reserva la lista (abajo).
+    final margenArriba = _alPixel(widget.margenArriba);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final c = clave.currentContext;
@@ -98,10 +101,19 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
       final scroll = Scrollable.maybeOf(c);
       if (encabezado is! RenderSliver || scroll == null) return;
       final pos = scroll.position;
-      final destino = (encabezado.constraints.precedingScrollExtent - widget.margenArriba).clamp(pos.minScrollExtent, pos.maxScrollExtent).toDouble();
+      final destino = (encabezado.constraints.precedingScrollExtent - margenArriba).clamp(pos.minScrollExtent, pos.maxScrollExtent).toDouble();
       if ((destino - pos.pixels).abs() < 1) return;
       pos.animateTo(destino, duration: Movimiento.largo, curve: Movimiento.curva);
     });
+  }
+
+  /// Alinea una medida al píxel del teléfono. El espacio de la barra se pinta
+  /// con `FondoCopia` (pieza global): con una fracción de píxel, esa copia y
+  /// la cabecera de arriba se encontraban en un borde y asomaba una línea de
+  /// 1 px (Victor, 2026-12-12). Es la misma medida que usa el aire de abajo.
+  double _alPixel(double alto) {
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    return (alto * dpr).roundToDouble() / dpr;
   }
 
   Widget _tarjeta(SeccionFija s) =>
@@ -119,24 +131,30 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
         final abiertaSec = i < 0 ? null : secs[i];
         const paso = SeccionesFijas.altoTarjeta + 8;
         final finPantalla = MediaQuery.paddingOf(context).bottom;
+        final margenArriba = _alPixel(widget.margenArriba);
+        // Lo que tapa la barra de abajo: el botón flotante (cuando hay) y los
+        // encabezados de las secciones de abajo, sobre la barra de la app.
+        final altoTapa = abajo.length * paso + 8 + (widget.flotante == null ? 0 : 64) + finPantalla;
         final vista = CustomScrollView(
           controller: widget.controller,
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             // Espacio fijo de la barra: los encabezados se apilan debajo.
-            SliverPersistentHeader(pinned: true, delegate: EspacioFijo(widget.margenArriba, conFijos: i >= 0)),
+            SliverPersistentHeader(pinned: true, delegate: EspacioFijo(margenArriba, conFijos: i >= 0)),
             if (widget.arriba.isNotEmpty)
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                // El mismo aire bajo la barra que el resto de la app
+                // (`aireBajoBarra`), no un número suelto (Victor, 2026-12-12).
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                 sliver: SliverToBoxAdapter(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.arriba),
                 ),
               ),
-            for (final (k, s) in arriba.indexed)
+            for (final s in arriba)
               SliverPersistentHeader(
                 key: ValueKey('enc-${s.id}'),
                 pinned: i >= 0,
-                delegate: _Encabezado(tarjeta: _tarjeta(s), abierta: k == i, clave: _clave(s.id)),
+                delegate: _Encabezado(tarjeta: _tarjeta(s), clave: _clave(s.id)),
               ),
             if (abiertaSec != null)
               SliverPadding(
@@ -144,7 +162,10 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                 sliver: SliverToBoxAdapter(child: _Aparecer(child: abiertaSec.hijo)),
               ),
-            SliverToBoxAdapter(child: SizedBox(height: abajo.length * paso + aireAbajo(context) + (widget.flotante == null ? 0 : 64))),
+            // El final de la lista termina justo donde empiezan las barras de
+            // abajo (Victor, 2026-12-12): antes sobraban 64 px y quedaba un
+            // hueco en blanco al llegar al final.
+            SliverToBoxAdapter(child: SizedBox(height: altoTapa)),
           ],
         );
         return Stack(
@@ -195,12 +216,14 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
 }
 
 class _Encabezado extends SliverPersistentHeaderDelegate {
-  _Encabezado({required this.tarjeta, required this.abierta, required this.clave});
+  _Encabezado({required this.tarjeta, required this.clave});
   final Widget tarjeta;
-  final bool abierta;
   final GlobalKey clave;
 
-  double get _alto => SeccionesFijas.altoTarjeta + (abierta ? SeccionesFijas.aireAbierta : SeccionesFijas.aireCerrada);
+  /// El encabezado ocupa lo mismo abierta o cerrada: la tarjeta (48) y su
+  /// aire (10). Igual que Progreso › Contenidos, así abrir y cerrar no corre
+  /// las demás secciones ni deja un hueco (Victor, 2026-12-12).
+  double get _alto => SeccionesFijas.altoEncabezado;
 
   @override
   double get minExtent => _alto;
@@ -214,8 +237,10 @@ class _Encabezado extends SliverPersistentHeaderDelegate {
     // cuando no hay nada detrás (antes no se activaba al quedar fijo debajo
     // de otro fijo y asomaba el contenido).
     activo: true,
-    // El desvanecido va en el aire bajo la tarjeta.
-    fundido: abierta ? SeccionesFijas.aireAbierta : SeccionesFijas.aireCerrada,
+    // Sin desvanecido: tapa el alto real del encabezado (tarjeta y aire) y
+    // corta en su borde, como en Contenidos. Con el desvanecido, lo de atrás
+    // asomaba entre el encabezado y su contenido (Victor, 2026-12-12).
+    fundido: 0,
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: SizedBox(

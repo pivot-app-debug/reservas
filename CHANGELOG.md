@@ -5,6 +5,11 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 ## 2026-12-12
 - **Asistentes (lo aprobado):** crear evento ya no pide nombre (se llama como su tipo, la descripción es opcional); al elegir la fecha, un mensaje dice cómo se repetirá y el calendario marca los días. Temporada de descanso tiene un paso de Reglas que explica qué pasa si empieza a mitad de mes (Completa, Proporcional o No se cobra) y que los cursos siguen apenas termina. Fiestas con los textos nuevos, una vista previa de cómo se verá en el calendario y en el detalle, «Personas específicas» y cómo funciona el sorteo. Todos los resúmenes con flecha en cada fila. Crear liga: «Crea tu liga y cuenta», «Recompensas» y, al terminar, los enlaces de invitación de cada equipo listos para compartir. Nuevo equipo explica qué son los requisitos y el período.
 
+## 2026-12-12
+- **Sin la línea de 1 px:** en Calendario › Tareas la barra de arriba dejaba una fila más clara en su borde porque la medida de la cabecera no caía en un píxel exacto. Ya no se ve.
+- **Tareas con desplegables como Contenidos:** abren y cierran igual, el encabezado tapa del todo lo que pasa por detrás y al llegar al final no queda una franja en blanco.
+- **Pestañas de Liga:** la fila ya no se recorta en teléfonos angostos; si no entra, se desliza y el nombre de la pestaña se achica entero en vez de cortarse.
+
 ## 2026-12-11
 - **Asistentes nuevos (propuesta, sin construir):** mockup de cada paso de los 25 asistentes en el artifact «Pivot — asistentes nuevos», con los textos de hoy contra los propuestos; las preguntas para aprobar cada uno están en el doc de QA, pestaña Preguntas.
 - **Navegación igual en toda la app:** las pantallas que se abren dentro de una pestaña (detalle de eventos, fiestas, Reglamento y todas las demás) ya no se cortan con un borde sólido arriba de la barra de abajo: el contenido pasa por detrás, como en el inicio de cada sección. Los botones fijos (Guardar, Siguiente) ya no tienen un color sólido debajo. Los títulos tienen aire bajo la barra de arriba. Los formularios con la × llevan el título en su pill al lado. Los encabezados fijos (Tareas, Contenidos, Habilidades) ya no dejan ver nada entre ellos ni debajo de la barra, y sin degradados de otro tono.
