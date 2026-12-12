@@ -11,6 +11,10 @@ Lo escribe DeepSeek siguiendo `QA_V1.md` (sección 6). Claude anota debajo de ca
 - Bloque 2, calendario (11/12, 302a58b5): las seis cuentas entran con su rol; fiesta, tarea, curso y préstamo de Inventario creados por QA Pivot y visibles para las personas. Asistiré y No asistiré con QA Mes y QA Clase, y QA Pivot los ve y los cambia. Mes de $20 mostrado y cobrado igual, saldo a favor de $2 aplicado ($18), comprobante subido y clase de gracia: la primera pasa y la segunda pide pagar. Asistencia anticipada (origenAuto) deja una sola marca y no pisa una respuesta. Temporada de descanso quita y devuelve los eventos. Permisos cruzados y ficha de emergencia bien. Quedan 2 Bloquea en reservar clase y 2 Graves al cancelar y reactivar.
 - Bloque 3, actividad (11/12, 3f398b13): las seis cuentas entran y ven lo suyo. Novedades muestra a cada rol solo su bandeja (`getMiBandeja`), los próximos eventos, sus tareas, los cursos nuevos y Pagos solo si tiene algo; los Pivots ven la bandeja filtrada por área. Tareas: tomar, no repetir, soltar, enviar a revisión, devolver con nota, aprobar, archivar, borrar archivadas, recurrentes (crear con persona fija, pausar, reanudar, editar esta y las siguientes, terminar) y el límite de 3 tareas activas funcionan; el Baúl está vacío y el rescate de una tarea que no venció se rechaza bien. Cursos: un curso de $3 y uno gratis, inscripción, cupo, comprobante, aprobación del pago y cierre de inscripciones. Pagos: estado de la cuota de QA Mes, suscripción mensual pendiente y recibos. Quedan 10 hallazgos: uno Bloquea (las listas de tareas archivadas y por validar se leen sin sesión ni área), cuatro Graves (soltar una tarea ajena desde el detalle, inscribirse a un curso para otras personas, las herramientas de Pivot de Tareas para un Pivot sin esa área y los puntos al quitar una aprobación) y cinco Menores o de texto. Sin probar: rescatar del Baúl (no hay tareas vencidas en la liga y el cron que las pasa a expiradas corre a las 6:00), la evaluación por temas y los materiales (Cursos no tiene materiales: solo temas por clase y evaluación).
 
+- Bloque 4, fiestas y eventos sociales (12/12, d853ba5e): invitados por equipo, personas y toda la liga; sorpresa; amigo secreto completo; regalo robado, playlist, +1, preguntas y permisos de encargadxs, sin problemas. Tres hallazgos (QA-042 a QA-044).
+- Bloque 6, Liga (12/12, d853ba5e): emergencia y salud solo con Pivots y su área; dirección, documento y salud no salen en lecturas públicas; Inventario no deja tocar lo ajeno; devolución y stock bien. Cinco hallazgos (QA-045 a QA-049).
+- Bloque 7, Finanzas (12/12, d853ba5e): cada monto registrado coincidió con la base y lo anulado quedó anulado con motivo; QA Mes y QA Clase no pueden llamar a ninguna acción de Finanzas. Dos hallazgos (QA-050 y QA-051).
+
 Sesión de API confirmada el 10/12: QA Pivot entra con usuario y contraseña y devuelve token y permisos de Pivot.
 
 ## Bugs
@@ -224,3 +228,62 @@ Falta (2026-12-11, Claude): no alcanzó esta tanda.
 ## Preguntas
 
 Pregunta 1 (bloque 2): ¿Una cuota en revisión (comprobante subido, sin aprobar) debe habilitar todas las clases del mes? Hoy QA Mes pudo marcar Asistiré el 12/12 (la clase de gracia) y después también el 14 y el 16/12 con diciembre en «en_revision», sin que la clase de gracia limite nada. A) Que cuente como pagada hasta que un Pivot la rechace (lo de hoy). B) Que solo cuente la clase de gracia hasta que se apruebe el pago. C) Que deje marcar pero avise a los Pivots. Recomiendo B: es dinero y una cuota sin aprobar todavía no está pagada.
+
+## Comprobación de los arreglos (12/12, DeepSeek)
+
+Todos con el commit d853ba5e, por la API y en la liga de prueba.
+
+- QA-027: Comprobado (12/12, DeepSeek). Con curso y fiesta en «Cancha de prueba», getFechasDisponibles devuelve 6 clases, los entrenamientos siguen con reserva y getInventario muestra la próxima clase.
+- QA-028: Comprobado (12/12, DeepSeek). QA Clase guarda una reserva de clase de  atada al EV-…; la mensual en equipo por clase se rechaza.
+- QA-029: Comprobado (12/12, DeepSeek). Cancelar con motivo «clima» deja el evento cancelado y getEventosRango devuelve motivoCancelacion: clima.
+- QA-030: Comprobado (12/12, DeepSeek). Reactivar por GET y POST deja el evento en «Próximo» y QA Clase puede marcar Asistiré.
+- QA-031: Comprobado (12/12, DeepSeek). Asistiré manual en cancelado se rechaza; con origenAuto responde omitido sin dejar marca.
+- QA-032: Comprobado (12/12, DeepSeek). Soltar una tarea ajena da error y no toca la asignación.
+- QA-033: Comprobado (12/12, DeepSeek). Inscribirse a un curso que no es para ti da error y el cupo sigue libre.
+- QA-034: Comprobado (12/12, DeepSeek). Sin sesión y con QA Finanzas dan error; getMisTareas devuelve solo las de la cuenta del token.
+- QA-036: Comprobado (12/12, DeepSeek). Puntos 8, 10, 8, 10: resta lo acreditado, no lo original.
+
+## Bugs nuevos del 12/12
+
+QA-042 · Grave · Fiestas › Qué lleva · QA Mes y QA Pivot · d853ba5e
+Pasos: 1. Crear una sección con «hasta 1». 2. Anotar dos personas.
+Esperado: la segunda se rechaza.  Pasó: quedó con 2 anotaciones y la sección cerrada. Causa: la app guarda modo: total y el servidor solo limita con cupo_tipo (supabase/functions/api/social.ts:1750 contra _limiteSeccion en 974-984; pp/lib/eventos/social/social_widgets.dart:1397-1401).
+
+QA-043 · Grave · Calendario › Reservar · Persona · d853ba5e
+Pasos: con la sesión de QA Clase, llamar guardarReserva con el 
+ombre de QA Mes.
+Esperado: error de sesión.  Pasó: creó la reserva en la cuenta de QA Mes. Causa: supabase/functions/api/index.ts:9333-9335 no compara 
+ombre con _validarToken, a diferencia de marcarAsistenciaUsuario (5208-5213).
+
+QA-044 · Menor · Fiestas · Persona no invitada · d853ba5e
+Pasos: abrir una fiesta publicada a la que no te invitaron.
+Esperado: decir que no estás invitadx.  Pasó: «Este evento todavía no está publicado». Causa: social.ts:510-511 comparte el texto con la vista oculta.
+
+QA-045 · Bloquea · Liga · cualquiera sin sesión · d853ba5e
+Pasos: getEquipo sin token y sin identificador.
+Esperado: error.  Pasó: devuelve todo el roster de la liga por defecto (Quindes) con teléfono y correo reales.
+
+QA-046 · Grave · Liga › Personal de liga y Equipo técnico · Pivots · d853ba5e
+Pasos: abrir Personal de liga y Equipo técnico.
+Esperado: agrupados como oficiales y cuerpo técnico.  Pasó: llegan con 
+ol: Mirlxs y aparecen dentro de un equipo Mirlxs que no existe en la liga.
+
+QA-047 · Grave · Liga › Personal de liga · QA Finanzas · d853ba5e
+Pasos: con un Pivot solo de Finanzas, leer y cambiar Personal de liga y regenerar el enlace.
+Esperado: solo su área.  Pasó: puede eximir o cobrar cuota a alguien con ese enlace.
+
+QA-048 · Menor · Liga › Datos de una persona · cualquiera sin sesión · d853ba5e
+Pasos: getDatosPersona sin token.
+Esperado: error.  Pasó: devuelve el correo de cualquier persona.
+
+QA-049 · Menor · Mi perfil › Mi cuota · Personal de liga · d853ba5e
+Pasos: abrir Mi cuota con una cuenta de Personal de liga.
+Esperado: exenta.  Pasó: getMiCuotaMeses dice que debe 7 meses.
+
+QA-050 · Grave · Finanzas › Cierre anual · Pivot · d853ba5e
+Pasos: abrir el cierre de 2025.
+Esperado: saldos al 31/12.  Pasó: usa los saldos de hoy y lista  creados en 2026; queda con candado y no se corrige.
+
+QA-051 · Menor · Finanzas › Cuotas del mes · Pivot · d853ba5e
+Pasos: mirar Cuotas del mes con un curso vendido.
+Esperado: cursos aparte.  Pasó: los lista como «clases» sin fecha ni tipo y suma  a 	otalClases.

@@ -51,3 +51,12 @@ Con QA Pivot y QA Finanzas: registrar pago, anular con motivo (nada se borra), c
 ## Al terminar
 
 Deja este archivo con cada parte marcada «Hecho» o «Falta: …», y una línea por bloque en la sección «Bloques» de `QA_RESULTADOS.md`. No lo borres: Claude lo lee y lo borra.
+
+## Estado (DeepSeek, 12/12)
+
+- **Parte A (comprobar los arreglos): Hecho.** Los nueve bugs (QA-027 a QA-034 y QA-036) quedaron comprobados por la API en la liga de prueba; está anotado uno por uno en QA_RESULTADOS.md, sección «Comprobación de los arreglos».
+- **Parte B (bloque 4, fiestas): Hecho.** Invitados, sorpresa, Qué lleva, amigo secreto, regalo robado, playlist, +1, preguntas, permisos y no asistiré. Tres hallazgos: QA-042, QA-043 y QA-044. Sin probar: aprobación de una fiesta creada por alguien que no es Pivot (ese flujo no existe hoy), avisos push reales y el cierre del amigo secreto por fecha.
+- **Parte C (bloque 6, Liga): Hecho.** Cinco hallazgos: QA-045 (Bloquea, getEquipo sin sesión devuelve teléfonos y correos), QA-046, QA-047, QA-048 y QA-049. Lo demás cumple: salud y emergencia solo con Pivots y su área, y el Inventario no deja tocar lo ajeno.
+- **Parte D (bloque 7, Finanzas): Hecho, solo reporte.** Dos hallazgos: QA-050 (cierre anual con saldos de hoy) y QA-051 (cursos contados como clases). Los montos coincidieron con la base y lo anulado quedó anulado con motivo.
+
+Los cambios de código que van aparte (línea de 1 px, desplegables, pestañas de Liga, FABs, «premios» y logo de la liga) siguen en curso por el lead.
