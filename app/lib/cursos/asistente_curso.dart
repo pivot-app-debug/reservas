@@ -1103,7 +1103,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
         b,
         style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: p.texto),
       ),
-      trailing: const Icon(Symbols.edit_rounded, size: 18),
+      trailing: const Icon(Symbols.chevron_right_rounded),
       onTap: () => setState(() {
         _adelante = false;
         _paso = ir;
@@ -1196,7 +1196,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
           _abierto
               ? 'Aparece en el calendario cada semana hasta que termines el curso. Los temas (2 a 4 palabras) arman la evaluación.'
               : 'Cada clase queda en el calendario. Agrega los temas de cada una (2 a 4 palabras): la evaluación se arma con ellos.',
-        _PasoCurso.resumen => 'Toca un punto para cambiarlo.',
+        _PasoCurso.resumen => null,
         _ => null,
       },
       clavePaso: _paso,

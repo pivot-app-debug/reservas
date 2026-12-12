@@ -5,9 +5,13 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 
+import '../core/api.dart';
+
+import 'package:share_plus/share_plus.dart';
+import 'package:flutter/services.dart';
+
 import '../ajustes/campos.dart' show elegirPais;
 import '../ajustes/componentes.dart' show abrirFormulario;
-import '../core/api.dart' show ApiException;
 import '../core/banner_ayuda.dart';
 import '../core/paises.dart';
 import '../core/tema.dart';
@@ -305,7 +309,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     _Paso.asistencia => 'Asistencia',
     _Paso.roles => 'Roles',
     _Paso.herramientas => 'Tu liga en Pivot',
-    _Paso.premios => 'Premios',
+    _Paso.premios => 'Recompensas',
     _Paso.resumen => 'Resumen',
     _Paso.perfil => 'Tu perfil',
   };
@@ -744,7 +748,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       if (!mounted) return;
       await Navigator.of(context).pushReplacement(
         RutaPivot(
-          builder: (_) => BienvenidaPivot(liga: _nombre.text.trim(), rapido: !_avanzado),
+          builder: (_) => BienvenidaPivot(liga: _nombre.text.trim(), rapido: !_avanzado, sesion: s),
         ),
       );
     } on LoginFallido catch (x) {
@@ -787,7 +791,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Crea tu liga',
+                        'Crea tu liga y cuenta',
                         style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.textoSecundario),
                       ),
                     ),
@@ -1121,7 +1125,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   static String zonaLarga(String z) => zonasHorarias[z] ?? etiquetaZona(z);
 
   List<Widget> _pasoModo() => [
-    _titulo('Configuración', 'Empieza con lo básico o deja todo listo ahora. Todo se puede cambiar después.'),
+    _titulo('Configuración', 'Empieza con lo básico o deja todo listo ahora. Podrás cambiarlo cuando quieras más adelante.'),
     TarjetaCamino(
       icono: Symbols.bolt_rounded,
       titulo: 'Rápido',
@@ -1467,7 +1471,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     final p = context.pivot;
     final cobra = _cobra == true;
     return [
-      _titulo('Premios', 'Pequeños empujones para que la gente pague y venga. Elige por qué se premia y qué se recibe.'),
+      _titulo('Recompensas', 'Pequeños empujones para que la gente pague y venga. Elige por qué se recompensa y qué se recibe.'),
       OpcionGrande(
         icono: Symbols.event_available_rounded,
         titulo: 'Pagar a tiempo',
@@ -1586,7 +1590,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     final (monedaNombre, simbolo) = monedaInfo(_monedaCodigo);
     final medios = _avanzado ? _medios : const <Map<String, dynamic>>[];
     return [
-      _titulo('Termina de crear tu liga', 'Revisa cada dato; toca el lápiz para cambiarlo.'),
+      _titulo('Resumen', 'Revisa cada dato antes de crear tu liga.'),
       FilaResumen(titulo: 'Nombre', valor: _nombre.text.trim(), alEditar: () => _ir(_Paso.basico)),
       FilaResumen(titulo: 'Deporte', valor: _nombreDeporte(_deporte), alEditar: () => _ir(_Paso.basico)),
       FilaResumen(titulo: 'País y ciudad', valor: [_ciudad.text.trim(), pais.nombre].where((x) => x.isNotEmpty).join(', '), alEditar: () => _ir(_Paso.basico)),
@@ -1622,7 +1626,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
             : 'Equipo técnico activo sin pago, cuentas en Pivot y el personal de liga no hace el pago mensual.',
         alEditar: () => _editar(_Paso.herramientas),
       ),
-      FilaResumen(titulo: 'Premios', valor: _textoPremios, alEditar: () => _editar(_Paso.premios)),
+      FilaResumen(titulo: 'Recompensas', valor: _textoPremios, alEditar: () => _editar(_Paso.premios)),
       const FilaResumen(titulo: 'Inicio de sesión', valor: 'Con Google o con un código por correo.'),
       const FilaResumen(titulo: 'Solicitudes para ser Pivot', valor: 'Se aprueban automáticamente. Se cambia en Ajustes de la liga.'),
       FilaResumen(
@@ -1716,7 +1720,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       OpcionGrande(
         icono: Symbols.assignment_ind_rounded,
         titulo: 'Perfil completo',
-        detalle: 'Además, apenas entres: salud, contacto de emergencia y equipamiento.',
+        detalle: 'Salud, emergencia y equipamiento.',
         elegida: _perfilCompleto,
         alTocar: () => setState(() => _perfilCompleto = true),
       ),
@@ -1827,9 +1831,12 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
 
 /// Bienvenida como Pivot, después de crear la liga.
 class BienvenidaPivot extends StatefulWidget {
-  const BienvenidaPivot({super.key, required this.liga, required this.rapido});
+  const BienvenidaPivot({super.key, required this.liga, required this.rapido, this.sesion});
   final String liga;
   final bool rapido;
+
+  /// Para traer los enlaces de invitación de los equipos (Victor, 2026-12-12).
+  final Sesion? sesion;
   @override
   State<BienvenidaPivot> createState() => _BienvenidaPivotState();
 }
@@ -1837,6 +1844,83 @@ class BienvenidaPivot extends StatefulWidget {
 class _BienvenidaPivotState extends State<BienvenidaPivot> {
   final _pag = PageController();
   int _i = 0;
+
+  /// Equipos con su enlace de inscripción: (nombre, enlace).
+  late final Future<List<(String, String)>> _enlaces = _traerEnlaces();
+
+  Future<List<(String, String)>> _traerEnlaces() async {
+    final s = widget.sesion;
+    if (s == null) return const [];
+    try {
+      final r = await s.api.get('getTiers', {'adminToken': s.adminToken});
+      return [
+        for (final t in (r['tiers'] as List? ?? const []))
+          if (t is Map && '${t['codigo_invitacion'] ?? ''}'.isNotEmpty)
+            ('${t['nombre'] ?? ''}', '${ApiConfig.webAppUrl}/inscripcion/?equipo=${t['codigo_invitacion']}'),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Enlaces de cada equipo para compartir o copiar, en la tarjeta de invitar.
+  Widget _enlacesEquipos(PivotPaleta p) => FutureBuilder<List<(String, String)>>(
+    future: _enlaces,
+    builder: (context, snap) {
+      final l = snap.data;
+      if (l == null) {
+        return const Padding(
+          padding: EdgeInsets.all(12),
+          child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)),
+        );
+      }
+      if (l.isEmpty) {
+        return Text(
+          'Los enlaces de cada equipo están en Liga, en Equipos.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: p.textoSecundario),
+        );
+      }
+      return Column(
+        children: [
+          for (final (nombre, enlace) in l)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Material(
+                color: PivotExpresivo.secundaria(p),
+                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          nombre,
+                          style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Copiar enlace',
+                        icon: const Icon(Symbols.content_copy_rounded),
+                        onPressed: () async {
+                          await Clipboard.setData(ClipboardData(text: enlace));
+                          if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enlace copiado')));
+                        },
+                      ),
+                      IconButton(
+                        tooltip: 'Compartir enlace',
+                        icon: const Icon(Symbols.share_rounded),
+                        onPressed: () => SharePlus.instance.share(ShareParams(text: 'Únete a $nombre en Pivot: $enlace')),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+    },
+  );
 
   @override
   void dispose() {
@@ -1848,21 +1932,21 @@ class _BienvenidaPivotState extends State<BienvenidaPivot> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     final tarjetas = <(IconData, String, String)>[
-      (Symbols.celebration_rounded, '¡${widget.liga} ya está en Pivot!', 'Ahora eres Pivot: organizas la liga en la app, con todos los permisos.'),
+      (
+        Symbols.celebration_rounded,
+        '¡${widget.liga} ya está en Pivot!',
+        'Ahora eres Pivot: quien organiza la liga en la app. Los Pivots crean los eventos, aprueban pagos y tareas, y ajustan las reglas; el resto de la liga ve y usa lo que ustedes arman.',
+      ),
       (
         Symbols.settings_rounded,
         'Todo se cambia en Ajustes de la liga',
         'En Liga, con "Más sobre la liga", están los ajustes, los pagos, las reglas y los datos de la liga. El equipo técnico está en Progreso.',
       ),
-      (
-        Symbols.qr_code_2_rounded,
-        'Invita a tu gente',
-        'En Liga, toca el nombre del equipo arriba y después la tuerca de cada equipo: ahí está su enlace de inscripción para compartirlo o copiarlo.',
-      ),
+      (Symbols.qr_code_2_rounded, 'Invita a tu gente', 'Comparte el enlace de cada equipo: quien entra por ahí queda en ese equipo.'),
       (
         Symbols.group_add_rounded,
         'No lo hagas sin ayuda',
-        'Suma más Pivots en Liga, en Equipos y luego Pivots, y reparte las áreas: finanzas, asistencia, equipamiento…',
+        'Pivot está pensada como una app colaborativa de equipo. Suma más Pivots en Liga y repártanse las áreas y tareas. De todo lo demás se encarga Pivot.',
       ),
     ];
     final ultima = _i == tarjetas.length - 1;
@@ -1905,6 +1989,7 @@ class _BienvenidaPivotState extends State<BienvenidaPivot> {
                                   textAlign: TextAlign.center,
                                   style: TextStyle(fontSize: 16, height: 1.45, color: p.textoSecundario),
                                 ),
+                                if (t.$1 == Symbols.qr_code_2_rounded) ...[const SizedBox(height: 12), _enlacesEquipos(p)],
                               ],
                             ),
                           ),

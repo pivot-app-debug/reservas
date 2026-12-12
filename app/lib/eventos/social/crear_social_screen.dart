@@ -4,6 +4,7 @@ import '../../ajustes/componentes.dart' show abrirFormulario;
 
 import '../../core/api.dart';
 import '../../core/asistente.dart';
+import '../../core/banner_ayuda.dart';
 import '../../core/campo_busqueda.dart';
 import '../../core/dialogo.dart';
 import '../../core/fechas.dart';
@@ -468,17 +469,16 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
   };
 
   String? get _ayuda => switch (_paso) {
-    _P.plantilla => 'La plantilla solo propone qué tendrá y algunas sugerencias. Todo se puede cambiar.',
-    _P.nombre => 'Así se verá en el calendario.',
-    _P.lugar => 'Elige un lugar de la liga o agrega uno nuevo.',
-    _P.invitados => 'Solo quienes invites lo ven en su calendario y reciben los avisos.',
-    _P.piezas => 'Elige lo que tendrá. Puedes cambiarlo después.',
-    _P.homenaje => 'Opcional. Las personas homenajeadas y quienes no deben enterarse lo ven como un evento normal.',
-    _P.encargados => 'Opcional. Pueden editar el evento contigo.',
-    _P.resumen =>
-      _editando
-          ? 'Toca una fila para cambiarla.'
-          : (_esPivot ? 'Como eres Pivot, se publica al crearlo.' : 'Un Pivot lo revisa antes de que aparezca en el calendario.'),
+    // Textos aprobados por Victor (asistentes nuevos, 2026-12-12).
+    _P.plantilla => '¿De qué se trata el evento?',
+    _P.nombre => 'Así se verá en el calendario y en el detalle',
+    _P.lugar => 'Dónde será',
+    _P.invitados => 'Elige a quién o a quiénes invitas',
+    _P.piezas => 'Selecciona una o más opciones',
+    _P.homenaje => 'Elige qué ve la persona homenajeada para que no se entere: el resto ve el evento real',
+    _P.encargados => 'Elige quiénes organizan contigo y de qué se encargan',
+    // Las filas del resumen llevan chevron: se entiende que se tocan.
+    _P.resumen => _editando ? null : (_esPivot ? 'Como eres Pivot, se publica al crearlo.' : 'Un Pivot lo revisa antes de que aparezca en el calendario.'),
     _ => null,
   };
 
@@ -714,9 +714,31 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
           minLines: 3,
           textCapitalization: TextCapitalization.sentences,
           decoration: const InputDecoration(labelText: 'Descripción (opcional)', alignLabelWithHint: true, counterText: ''),
+          onChanged: (_) => setState(() {}),
         ),
+        const SizedBox(height: 20),
+        _VistaPrevia(clave: _claveIcono, nombre: _nombre.text.trim(), descripcion: _descripcion.text.trim(), fecha: _fecha, lugar: _lugar.text.trim()),
       ],
     );
+  }
+
+  /// Ícono y colores de la fiesta según la plantilla o la festividad.
+  String get _claveIcono {
+    if (_plantilla == 'festividad') {
+      return switch (_festividad) {
+        'Navidad' => 'navidad',
+        'Año nuevo' => 'anio_nuevo',
+        'Halloween' => 'halloween',
+        'Pascua' => 'pascua',
+        _ => _icono,
+      };
+    }
+    return switch (_plantilla) {
+      'cumpleanos' || 'cumple' => 'cumple',
+      'aniversario' => 'aniversario',
+      'despedida' => 'despedida',
+      _ => 'fiesta',
+    };
   }
 
   Widget _pasoLugar(BuildContext context) => ListaLugares(
@@ -823,7 +845,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
       ('equipo', Symbols.groups_2_rounded, 'Mi equipo', (eq?.miEquipo ?? '').isEmpty ? 'No tienes equipo asignado' : eq!.miEquipo!),
       ('equipos', Symbols.diversity_3_rounded, 'Varios equipos', 'Eliges cuáles'),
       ('liga', Symbols.public_rounded, 'Toda la liga', 'Todas las personas de la liga'),
-      ('personas', Symbols.person_search_rounded, 'Personas sueltas', 'Eliges una por una'),
+      ('personas', Symbols.person_search_rounded, 'Personas específicas', 'Solo les llega el evento a estas personas y son las únicas que lo ven'),
     ];
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -1048,7 +1070,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
     final secciones = <Widget>[];
     if (_piezas.contains(Pieza.comida) && _puedePieza(Pieza.comida)) {
       secciones.addAll([
-        _titulo('Qué lleva cada quien', ayuda: 'Secciones de comida, bebida y cosas. Cada quien se anota con lo que lleva y todxs ven qué falta.'),
+        _titulo('Comida y bebida', ayuda: 'Qué lleva cada quien al evento: secciones de comida, bebida y cosas, y todxs ven qué falta.'),
         for (final c in _cats)
           Padding(
             key: ObjectKey(c),
@@ -1173,6 +1195,18 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
       final cierre = _cierreElegido;
       secciones.addAll([
         _titulo('Amigo secreto'),
+        // Cómo se cierra el sorteo (Victor, 2026-12-12): en una tarjeta que
+        // no se oculta.
+        const BannerAyuda(
+          titulo: '¿Cómo funciona el sorteo?',
+          texto: 'Cada quien se inscribe hasta la fecha de cierre.',
+          pasos: [
+            (Symbols.event_busy_rounded, 'Al llegar el cierre, quien organiza cierra la inscripción y hace el sorteo.'),
+            (Symbols.casino_rounded, 'Con el sorteo hecho se habilita la ruleta: cada quien descubre a quién le regala.'),
+            (Symbols.lightbulb_rounded, 'Mientras tanto, cada quien deja pistas y regalos que le gustaría recibir.'),
+          ],
+        ),
+        const SizedBox(height: 8),
         _numero(_topeAmigo, 'Tope del regalo (opcional)'),
         ListTile(
           contentPadding: EdgeInsets.zero,
@@ -1644,7 +1678,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
       leading: Icon(icono, color: abre(paso) ? p.marcaTexto : p.textoSecundario),
       title: Text(titulo),
       subtitle: Text(texto.isEmpty ? '—' : texto),
-      trailing: Icon(abre(paso) ? Symbols.edit_rounded : Symbols.lock_outline_rounded, size: 18, color: p.textoSecundario),
+      trailing: Icon(abre(paso) ? Symbols.chevron_right_rounded : Symbols.lock_outline_rounded, size: abre(paso) ? 24 : 18, color: p.textoSecundario),
       onTap: abre(paso) ? () => _ir(paso) : () => avisarSocial(context, 'Esto lo cambia quien creó el evento.'),
     );
     final hora = [if (_inicia != null) _hhmm(_inicia!), if (_termina != null) _hhmm(_termina!)].join(' – ');
@@ -1817,5 +1851,84 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
       setState(() => _guardando = false);
       m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
     }
+  }
+}
+
+/// Cómo se verá la fiesta (Victor, 2026-12-12): la tarjeta del calendario con
+/// sus colores y, debajo, la descripción como en el detalle del evento.
+class _VistaPrevia extends StatelessWidget {
+  const _VistaPrevia({required this.clave, required this.nombre, required this.descripcion, required this.fecha, required this.lugar});
+  final String clave, nombre, descripcion, lugar;
+  final DateTime? fecha;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final (degradado, sobre, sobreSec, _) = PivotPaleta.festivo(clave);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Así se verá', style: PivotEstilos.tituloSeccion(p)),
+        const SizedBox(height: 8),
+        AnimatedContainer(
+          duration: Movimiento.medio,
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                fecha == null ? 'Día y hora' : Fechas.encabezado(fecha!),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: sobreSec),
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Icon(iconoSocial(clave), size: 20, color: sobre),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      nombre.isEmpty ? 'Nombre del evento' : nombre,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: sobre),
+                    ),
+                  ),
+                ],
+              ),
+              if (lugar.isNotEmpty) ...[const SizedBox(height: 2), Text(lugar, style: TextStyle(fontSize: 13.5, color: sobreSec))],
+            ],
+          ),
+        ),
+        AnimatedSize(
+          duration: Movimiento.medio,
+          curve: Movimiento.curva,
+          alignment: Alignment.topCenter,
+          child: descripcion.isEmpty
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Material(
+                    color: p.tarjeta,
+                    borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'En el detalle del evento',
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.textoSecundario),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(descripcion, style: TextStyle(fontSize: 14.5, height: 1.4, color: p.texto)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+        ),
+      ],
+    );
   }
 }

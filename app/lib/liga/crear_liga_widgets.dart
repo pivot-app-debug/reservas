@@ -314,12 +314,9 @@ class FilaResumen extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (alEditar != null)
-                  IconButton(
-                    tooltip: 'Cambiar',
-                    onPressed: alEditar,
-                    icon: Icon(Symbols.edit_rounded, size: 20, color: p.marcaTexto),
-                  ),
+                // Chevron como en todos los resúmenes (Victor, 2026-12-12):
+                // la fila entera se toca para cambiarla.
+                if (alEditar != null) Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
               ],
             ),
           ),

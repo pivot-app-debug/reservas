@@ -2474,9 +2474,14 @@ class _NuevoEquipoAsistenteState extends State<_NuevoEquipoAsistente> {
         _Paso.resumen => 'Resumen',
       },
       ayuda: switch (_paso) {
-        _Paso.nombre => 'Quedará justo encima de $_nombreDebajo.',
+        // Textos aprobados por Victor (asistentes nuevos, 2026-12-12).
+        _Paso.nombre => null,
         _Paso.cobro => 'Se puede cambiar después en Reglas, con precio propio si quieres.',
-        _Paso.periodo => 'Con meses, se cuentan meses completos.',
+        _Paso.que => 'Qué pide el equipo',
+        _Paso.periodo => 'En cuánto tiempo se suman las clases o los puntos',
+        _Paso.clases => 'El mínimo de clases en ese tiempo',
+        _Paso.puntos => 'El mínimo de puntos en ese tiempo',
+        _Paso.subirBajar => 'Cuándo se cambia de equipo',
         _ => null,
       },
       cuerpo: switch (_paso) {
@@ -2519,6 +2524,15 @@ class _NuevoEquipoAsistenteState extends State<_NuevoEquipoAsistente> {
         _Paso.que => ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            const BannerAyuda(
+              titulo: '¿Qué son los requisitos?',
+              texto: 'Lo que pide el equipo para permanecer en él o para subir a él desde el equipo de abajo.',
+              pasos: [
+                (Symbols.event_available_rounded, 'Clases: cuántas veces viene en el tiempo que elijas después.'),
+                (Symbols.star_outline_rounded, 'Puntos: los que suma por asistencias y tareas.'),
+              ],
+            ),
+            const SizedBox(height: 12),
             for (final (m, icono, titulo, texto) in const [
               ('clases', Symbols.event_available_rounded, 'Solo clases', 'Un mínimo de clases asistidas.'),
               ('puntos', Symbols.star_outline_rounded, 'Solo puntos', 'Un mínimo de puntos.'),
@@ -2530,7 +2544,14 @@ class _NuevoEquipoAsistenteState extends State<_NuevoEquipoAsistente> {
         ),
         _Paso.periodo => ListView(
           padding: const EdgeInsets.all(16),
-          children: [SelectorPlazo(valor: _r.ventana, unidad: _r.unidad, max: 52, alCambiar: (v, u) => setState(() => (_r.ventana = v, _r.unidad = u)))],
+          children: [
+            const BannerAyuda(
+              titulo: '¿Qué es el período?',
+              texto: 'El tiempo en el que se cuentan las clases o los puntos. Por ejemplo, con 3 meses y 12 clases, se piden 12 clases en los últimos 3 meses. Con meses, se cuentan meses completos.',
+            ),
+            const SizedBox(height: 12),
+            SelectorPlazo(valor: _r.ventana, unidad: _r.unidad, max: 52, alCambiar: (v, u) => setState(() => (_r.ventana = v, _r.unidad = u))),
+          ],
         ),
         _Paso.clases => ListView(
           padding: const EdgeInsets.all(16),

@@ -7,6 +7,18 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Asistentes, cambios aprobados (2026-12-12)
+
+Textos y pasos de los asistentes que Victor aprobó en sus notas (artifact «Pivot — asistentes nuevos»). Lo que sigue en duda está en el doc de QA, pestaña Preguntas (29 a 34).
+
+- `eventos/crear_evento_screen.dart`: sin paso de nombre propio (el evento se llama como su tipo; descripción opcional). Paso Fecha: «Elige la fecha en la que comenzará el evento» y, debajo del calendario, un pill con `_textoRepite` («El evento se repetirá el día X de cada mes», «cada N días desde el …»); con frecuencia por días o meses el calendario marca los días que se repiten (`_repiteEl` → `SelectorFechas.repite`). Temporada de descanso dividida en `_Paso.descanso` y `_Paso.descansoReglas` («Reglas»), con `BannerAyuda` «¿Y si empieza a mitad de mes?»; cuota «Completa / Proporcional / No se cobra»; los cursos se reanudan al terminar.
+- `core/selector_fechas.dart`: parámetro `repite` (predicado de días marcados).
+- `eventos/social/crear_social_screen.dart`: textos nuevos por paso, `_VistaPrevia` (tarjeta como en el calendario y la descripción como en el detalle), «Personas específicas», `BannerAyuda` «¿Cómo funciona el sorteo?» en Amigo secreto, resumen con chevron. `social_plantillas.dart`: «Comida y bebida», festividad y aniversario.
+- Resúmenes con chevron en cada fila (sin «Toca una fila»): fiestas, curso (`asistente_curso.dart`) y crear liga (`FilaResumen` en `crear_liga_widgets.dart`).
+- `liga/crear_liga_screen.dart`: «Crea tu liga y cuenta», «Recompensas», «Salud, emergencia y equipamiento». `BienvenidaPivot` recibe `sesion`, trae los enlaces de invitación de cada equipo (`getTiers`, `codigo_invitacion`) y los muestra para copiar o compartir; explica qué es un Pivot; sin «Más detalle».
+- `ajustes/excepcion_screen.dart`: subtítulos más cortos.
+- `pivots/categorias_screen.dart` `_NuevoEquipoAsistente`: sin «Queda encima de…»; tarjetas «¿Qué son los requisitos?» y «¿Qué es el período?», y explicación en clases, puntos y subir o bajar.
+
 ## Navegación global, tanda 3 (2026-12-11, noche)
 
 Definiciones globales de navegación (DISENO.md, sección 10; test `test/navegacion_global_test.dart` en subsección dentro de pestaña, asistente, secciones fijas y formulario).

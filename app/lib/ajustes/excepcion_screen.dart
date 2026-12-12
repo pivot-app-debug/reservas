@@ -58,9 +58,9 @@ class _ExcepcionScreenState extends State<ExcepcionScreen> {
   Sesion get s => widget.sesion;
 
   static const _niveles = {
-    'bajo': ('Bajos', 'No puedo cubrir necesidades básicas como alimentación, alquiler u otros gastos esenciales.'),
-    'medio': ('Medios', 'Puedo cubrir lo básico, pero pagar la cuota supone un esfuerzo económico significativo.'),
-    'alto': ('Altos', 'No tengo dificultades para pagar la cuota en las condiciones habituales.'),
+    'bajo': ('Bajos', 'No cubro lo básico: comida, alquiler u otros gastos esenciales.'),
+    'medio': ('Medios', 'Cubro lo básico, pero la cuota es un gran esfuerzo.'),
+    'alto': ('Altos', 'Puedo pagar la cuota sin problemas.'),
   };
   static const _areas = ['Logística', 'Organización', 'Redes Sociales y Comunicación', 'Entrenamientos', 'Mantenimiento', 'Recaudación', 'Otro'];
 
@@ -225,10 +225,11 @@ class _ExcepcionScreenState extends State<ExcepcionScreen> {
         _Paso.revisar => 'Resumen',
       },
       ayuda: switch (_paso) {
-        _Paso.tipo => 'Selecciona una opción. Luego será revisada y aprobada.',
-        _Paso.nivel => 'Elige la opción que mejor te describe.',
-        _Paso.detalle => economica ? 'Tu situación: tipo de ingreso, trabajo, personas a tu cargo.' : 'Describe detalladamente.',
-        _Paso.aportar => 'Toma tareas libres del equipo o crea la tuya, con fecha límite. Quedan asignadas al enviar.',
+        // Textos aprobados por Victor (asistentes nuevos, 2026-12-12).
+        _Paso.tipo => 'Un Pivot la revisa y la aprueba',
+        _Paso.nivel => 'La que mejor te describe',
+        _Paso.detalle => economica ? 'Tu situación, en pocas líneas' : 'Qué pasó, en pocas líneas',
+        _Paso.aportar => 'Tareas que harás, con fecha límite. Quedan asignadas al enviar',
         _Paso.revisar => null,
       },
       cuerpo: switch (_paso) {
@@ -265,7 +266,7 @@ class _ExcepcionScreenState extends State<ExcepcionScreen> {
       OpcionAsistente(
         icono: Symbols.event_busy_rounded,
         titulo: 'Ausencias justificadas',
-        texto: 'Al enviar esta solicitud aplicas al pago de media cuota.',
+        texto: 'Media cuota',
         activa: _tipo == 'ausencias',
         alTocar: () => _elegirYSeguir(() {
           if (_tipo != 'ausencias') _limpiar();
@@ -275,7 +276,7 @@ class _ExcepcionScreenState extends State<ExcepcionScreen> {
       OpcionAsistente(
         icono: Symbols.volunteer_activism_rounded,
         titulo: 'Dificultades económicas',
-        texto: 'Aplica a una subvención parcial o completa según tu situación económica.',
+        texto: 'Subvención parcial o completa',
         activa: _tipo == 'economica',
         alTocar: () => _elegirYSeguir(() {
           if (_tipo != 'economica') _limpiar();

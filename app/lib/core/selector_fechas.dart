@@ -11,12 +11,16 @@ import 'package:material_symbols_icons/symbols.dart';
 /// `_evCrearCalRender()`): días pasados o fuera de límite deshabilitados,
 /// el primer toque fija "desde", el segundo "hasta".
 class SelectorFechas extends StatefulWidget {
-  const SelectorFechas({super.key, required this.desde, this.hasta, this.rango = false, this.deshabilitado, required this.alCambiar});
+  const SelectorFechas({super.key, required this.desde, this.hasta, this.rango = false, this.deshabilitado, this.repite, required this.alCambiar});
 
   final DateTime? desde;
   final DateTime? hasta;
   final bool rango;
   final bool Function(DateTime dia)? deshabilitado;
+
+  /// Días en que se repite el evento elegido (Victor, 2026-12-12): se marcan
+  /// en rojo sutil para ver la frecuencia en el mes.
+  final bool Function(DateTime dia)? repite;
   final void Function(DateTime? desde, DateTime? hasta) alCambiar;
 
   @override
@@ -173,7 +177,11 @@ class _SelectorFechasState extends State<SelectorFechas> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     // Hoy en la superficie secundaria, sin aro rojo (estilo expresivo).
-                    color: extremo ? p.marca : (esHoy && !conRango ? PivotExpresivo.secundaria(p) : null),
+                    color: extremo
+                        ? p.marca
+                        : (widget.repite?.call(dia) ?? false)
+                        ? PivotExpresivo.activo(p)
+                        : (esHoy && !conRango ? PivotExpresivo.secundaria(p) : null),
                     shape: BoxShape.circle,
                   ),
                   child: Text(
@@ -181,7 +189,11 @@ class _SelectorFechasState extends State<SelectorFechas> {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: extremo || esHoy ? FontWeight.w700 : FontWeight.w500,
-                      color: extremo ? p.sobreMarca : (off ? p.apagado : (enRango ? PivotExpresivo.sobreActivo(p) : (esHoy ? p.marcaTexto : p.texto))),
+                      color: extremo
+                          ? p.sobreMarca
+                          : (off
+                                ? p.apagado
+                                : (enRango || (widget.repite?.call(dia) ?? false) ? PivotExpresivo.sobreActivo(p) : (esHoy ? p.marcaTexto : p.texto))),
                     ),
                   ),
                 ),

@@ -9,7 +9,7 @@ import 'package:material_symbols_icons/symbols.dart';
 /// `piezasModulo` se guardan como columnas (amigo_secreto, regalo_robado,
 /// comida, invitados); el resto va en `social_eventos.piezas`.
 enum Pieza {
-  comida('Qué lleva cada quien', 'Comida, bebida y cosas para la fiesta: cada quien se anota con lo que lleva y todxs ven qué falta', Symbols.restaurant_rounded),
+  comida('Comida y bebida', 'Qué lleva cada quien al evento: cada quien se anota con lo que lleva y todxs ven qué falta', Symbols.restaurant_rounded),
   playlist('Playlist colaborativa', 'Un enlace de Spotify u otra app para que todxs sumen canciones', Symbols.queue_music_rounded),
   amigoSecreto('Amigo secreto', 'Se sortea a quién le regala cada persona; cada quien deja pistas y regalos que le gustaría recibir', Symbols.redeem_rounded),
   regaloRobado('Regalo robado', 'Tope, recordatorio y reglas del juego', Symbols.card_giftcard_rounded),
@@ -83,7 +83,7 @@ const kPlantillas = [
       playlist: 'Música para bailar',
     ),
   ),
-  Plantilla('festividad', 'Festividad de temporada', 'Navidad, Año nuevo, Halloween, Pascua u otra', Symbols.event_available_rounded, Sugerencias()),
+  Plantilla('festividad', 'Festividad de temporada', 'Navidad, Año nuevo, Halloween u otro', Symbols.event_available_rounded, Sugerencias()),
   Plantilla(
     'cumpleanos',
     'Cumpleaños',
@@ -100,7 +100,7 @@ const kPlantillas = [
   Plantilla(
     'aniversario',
     'Aniversario de la liga',
-    'Para celebrar otro año juntxs',
+    'Crea una celebración de aniversario',
     Symbols.military_tech_rounded,
     Sugerencias(
       piezas: {Pieza.comida, Pieza.playlist, Pieza.premios, Pieza.invitados},

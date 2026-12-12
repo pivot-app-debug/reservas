@@ -24,7 +24,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/grupo_conectado.dart';
 import '../core/dialogo.dart';
 
-enum _Paso { tipo, lugar, detalles, frecuencia, fecha, hora, descanso }
+enum _Paso { tipo, lugar, detalles, frecuencia, fecha, hora, descanso, descansoReglas }
 
 /// "Nuevo evento" (solo admins). Mismos pasos que el asistente de la web
 /// (`irEvCrear()`): Tipo → Lugar → Detalles → Frecuencia → Fecha → Horario.
@@ -142,9 +142,9 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
   bool get _porSemana => _recurrente == true && _unidad == 'semanas';
 
   List<_Paso> get _pasos => widget.temporada != null
-      ? const [_Paso.descanso]
+      ? const [_Paso.descanso, _Paso.descansoReglas]
       : _descanso
-      ? const [_Paso.tipo, _Paso.descanso]
+      ? const [_Paso.tipo, _Paso.descanso, _Paso.descansoReglas]
       : [_Paso.tipo, _Paso.lugar, _Paso.detalles, if (_recurrente == true) _Paso.frecuencia, if (!_porSemana) _Paso.fecha, _Paso.hora];
 
   String get _tipoEvento {
@@ -161,6 +161,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
     _Paso.fecha => _fecha != null,
     _Paso.hora => true,
     _Paso.descanso => _descDesde != null && _descHasta != null,
+    _Paso.descansoReglas => true,
   };
 
   void _ir(int delta) {
@@ -413,18 +414,21 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
     _Paso.fecha: 'Fecha',
     _Paso.hora: 'Horario',
     _Paso.descanso: 'Temporada de descanso',
+    _Paso.descansoReglas: 'Reglas',
   };
 
   String? get _ayuda => switch (_paso) {
     _Paso.tipo => null,
-    _Paso.lugar => 'Elige un lugar o agrega uno nuevo.',
-    _Paso.detalles => 'El tipo define el ícono y cómo se ve en el timeline.',
-    _Paso.frecuencia => null,
-    _Paso.fecha => _recurrente == true ? 'Desde esta fecha se cuenta la frecuencia.' : null,
+    // Textos cortos aprobados por Victor (asistentes nuevos, 2026-12-12).
+    _Paso.lugar => 'Dónde será',
+    _Paso.detalles => 'Tipo de evento y una descripción opcional',
+    _Paso.frecuencia => 'Cada cuánto se repite',
+    _Paso.fecha => _recurrente == true ? 'Elige la fecha en la que comenzará el evento' : 'Elige el día del evento',
     _Paso.hora => null,
     // Corto, sin repetir el título (Victor, 2026-12-11 noche); el detalle va
     // en la tarjeta informativa del paso.
     _Paso.descanso => 'Periodos sin entrenamientos según las fechas que elijas',
+    _Paso.descansoReglas => 'Cómo cuentan la cuota y los equipos',
   };
 
   @override
@@ -458,6 +462,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
     _Paso.fecha => _pasoFecha(context),
     _Paso.hora => _pasoHora(context),
     _Paso.descanso => _pasoDescanso(context),
+    _Paso.descansoReglas => _pasoDescansoReglas(context),
   };
 
   Widget _pasoDescanso(BuildContext context) {
@@ -473,7 +478,10 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
           texto: 'Durante la temporada no hay entrenamientos.',
           pasos: [
             (Symbols.event_busy_rounded, 'Los eventos que ya existen en esas fechas se eliminan y se avisa al equipo.'),
-            (Symbols.pause_circle_rounded, 'Los cursos se pausan y siguen después del descanso. Se avisa a quienes están inscritxs.'),
+            (
+              Symbols.pause_circle_rounded,
+              'Los cursos se pausan y se reanudan apenas termina la temporada, sin perder clases. Se avisa a quienes están inscritxs.',
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -506,6 +514,29 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
             textAlign: TextAlign.center,
             style: TextStyle(fontWeight: FontWeight.w600, color: p.marcaTexto),
           ),
+        ),
+      ],
+    );
+  }
+
+  /// Reglas de la temporada, en su propio paso (Victor, 2026-12-12: el
+  /// calendario y los interruptores juntos no entraban en el teléfono).
+  Widget _pasoDescansoReglas(BuildContext context) {
+    final p = context.pivot;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const BannerAyuda(
+          titulo: '¿Y si empieza a mitad de mes?',
+          texto: 'La cuota de un mes con descanso depende de lo que elijas:',
+          pasos: [
+            (Symbols.payments_rounded, 'Completa: el mes se cobra entero aunque haya descanso.'),
+            (Symbols.percent_rounded, 'Proporcional: se cobra lo que se entrena. Si el mes tenía 8 entrenamientos y el descanso quita 4, se cobra la mitad.'),
+            (
+              Symbols.money_off_rounded,
+              'No se cobra: los meses que quedan enteros dentro del descanso no se cobran; si empieza o termina a mitad de mes, ese mes se cobra completo.',
+            ),
+          ],
         ),
         const SizedBox(height: 12),
         Material(
@@ -541,9 +572,9 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
   }
 
   static const _textosCuota = {
-    'entera': 'Los meses del descanso se cobran completos.',
-    'proporcional': 'Cada mes se cobra según los entrenamientos que sí hay: mensualidad × entrenamientos del mes ÷ los que habría sin el descanso.',
-    'no': 'Los meses completos dentro del descanso no se cobran.',
+    'entera': 'El mes se cobra entero aunque haya descanso.',
+    'proporcional': 'Se cobra lo que se entrena: mensualidad × entrenamientos que sí hay ÷ los que habría sin el descanso.',
+    'no': 'Los meses enteros dentro del descanso no se cobran; uno que empieza o termina a mitad se cobra completo.',
   };
 
   /// Entera / proporcional / no se cobra, con su explicación.
@@ -559,7 +590,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
           GrupoConectado<String>(
             showSelectedIcon: false,
             segments: const [
-              ButtonSegment(value: 'entera', label: Text('Entera')),
+              ButtonSegment(value: 'entera', label: Text('Completa')),
               ButtonSegment(value: 'proporcional', label: Text('Proporcional')),
               ButtonSegment(value: 'no', label: Text('No se cobra')),
             ],
@@ -610,7 +641,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
           context,
           icono: Symbols.repeat_rounded,
           titulo: 'Recurrente',
-          texto: 'Evento que se repetirá',
+          texto: 'Se repite cada semana, mes o días',
           activa: _recurrente == true,
           alTocar: () => elegir(true),
         ),
@@ -618,7 +649,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
           context,
           icono: Symbols.event_rounded,
           titulo: 'Único',
-          texto: 'Evento que ocurre una vez',
+          texto: 'Ocurre una vez',
           activa: _recurrente == false || _unicoAbierto,
           // Único se abre con sus dos opciones (Victor, 2026-11-20): evento o Social o fiesta.
           alTocar: () => setState(() => _unicoAbierto = !_unicoAbierto),
@@ -665,7 +696,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
             context,
             icono: Symbols.bedtime_rounded,
             titulo: 'Temporada de descanso',
-            texto: 'Un período sin entrenamientos',
+            texto: 'Fechas sin entrenamientos',
             activa: _descanso,
             alTocar: () => elegir(null),
           ),
@@ -727,7 +758,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
         ),
         const SizedBox(height: 20),
         Text(
-          'Información adicional (opcional)',
+          'Descripción (opcional)',
           style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
         ),
         const SizedBox(height: 8),
@@ -811,27 +842,62 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
     );
   }
 
+  /// ¿El evento se repite ese día? (para marcarlo en el calendario).
+  bool _repiteEl(DateTime d) {
+    final f = _fecha;
+    if (f == null || _recurrente != true || !d.isAfter(f)) return false;
+    if (_unidad == 'dias') return d.difference(f).inDays % _cantidad == 0;
+    if (_unidad == 'meses') return d.day == f.day && ((d.year - f.year) * 12 + d.month - f.month) % _cantidad == 0;
+    return false;
+  }
+
+  /// Qué pasará con la fecha elegida, en el pill de abajo (Victor, 2026-12-12).
+  String? get _textoRepite {
+    final f = _fecha;
+    if (f == null) return null;
+    if (_recurrente != true) return Fechas.encabezado(f);
+    if (_unidad == 'meses') {
+      return _cantidad == 1 ? 'El evento se repetirá el día ${f.day} de cada mes' : 'El evento se repetirá el día ${f.day} cada $_cantidad meses';
+    }
+    if (_unidad == 'dias') {
+      return _cantidad == 1
+          ? 'El evento se repetirá todos los días desde el ${Fechas.corta(f)}'
+          : 'El evento se repetirá cada $_cantidad días desde el ${Fechas.corta(f)}';
+    }
+    return Fechas.encabezado(f);
+  }
+
   Widget _pasoFecha(BuildContext context) {
     final p = context.pivot;
     final hoy = Fechas.hoy();
+    final texto = _textoRepite;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        if (_recurrente == true)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text('Elige la fecha del primer evento: desde ahí se cuenta la frecuencia.', style: TextStyle(color: p.textoSecundario)),
-          ),
-        SelectorFechas(desde: _fecha, deshabilitado: _recurrente == false ? (d) => d.isBefore(hoy) : null, alCambiar: (d, _) => setState(() => _fecha = d)),
-        const SizedBox(height: 8),
+        SelectorFechas(
+          desde: _fecha,
+          deshabilitado: _recurrente == false ? (d) => d.isBefore(hoy) : null,
+          repite: _recurrente == true ? _repiteEl : null,
+          alCambiar: (d, _) => setState(() => _fecha = d),
+        ),
+        const SizedBox(height: 10),
         AnimatedSwitcher(
           duration: Movimiento.corto,
-          child: Text(
-            _fecha == null ? '' : Fechas.encabezado(_fecha!),
-            key: ValueKey(_fecha),
-            textAlign: TextAlign.center,
-            style: TextStyle(fontWeight: FontWeight.w600, color: p.marcaTexto),
-          ),
+          transitionBuilder: Movimiento.fundido,
+          child: texto == null
+              ? const SizedBox(key: ValueKey('sin'), height: 44)
+              : Center(
+                  key: ValueKey(texto),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    decoration: BoxDecoration(color: PivotExpresivo.activo(p), borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                    child: Text(
+                      texto,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontWeight: FontWeight.w700, color: PivotExpresivo.sobreActivo(p)),
+                    ),
+                  ),
+                ),
         ),
       ],
     );
