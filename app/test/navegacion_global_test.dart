@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:coach/ajustes/componentes.dart';
 import 'package:coach/core/asistente.dart';
 import 'package:coach/core/espacio_barra.dart';
@@ -6,6 +8,7 @@ import 'package:coach/core/fondo_pivot.dart';
 import 'package:coach/core/secciones_fijas.dart';
 import 'package:coach/core/tema.dart';
 import 'package:coach/core/vidrio.dart';
+import 'package:coach/eventos/social/social_widgets.dart' show pantallaFormulario;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -160,5 +163,44 @@ void main() {
     final r = t.getRect(titulo);
     expect(r.left, greaterThan(x.right));
     expect((r.center.dy - x.center.dy).abs(), lessThan(4));
+  });
+
+  testWidgets('formulario de fiestas: el botón fijo va en BarraAbajo, sin franja ni corte', (t) async {
+    late BuildContext c;
+    await t.pumpWidget(
+      shell((ctx) {
+        c = ctx;
+        return const Scaffold(body: SizedBox.expand());
+      }),
+    );
+    pantallaFormulario(
+      c,
+      titulo: 'Regalo',
+      accion: 'Guardar',
+      contenido: (_, _) => Column(children: [for (var i = 0; i < 30; i++) SizedBox(height: 50, child: Text('Campo $i'))]),
+    );
+    await t.pumpAndSettle();
+    expect(find.ancestor(of: find.text('Guardar'), matching: find.byType(BarraAbajo)), findsOneWidget);
+    expect(find.descendant(of: find.byType(BarraAbajo), matching: find.byType(FondoCopia)), findsOneWidget);
+    final scroll = find.byType(SingleChildScrollView).first;
+    expect((t.widget<SingleChildScrollView>(scroll).padding! as EdgeInsets).top, aireArriba(t.element(scroll)));
+  });
+
+  /// La causa común de los bordes (Victor, 2026-12-12): un `SafeArea` que
+  /// corta la lista en el borde de la barra de abajo, o un aire de arriba con
+  /// números sueltos. Este control recorre el código para que no vuelvan.
+  test('ninguna pantalla corta su lista en la barra ni suma números sueltos a la barra', () {
+    final malos = <String>[];
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+      final l = f.readAsLinesSync();
+      for (var i = 0; i < l.length; i++) {
+        if (RegExp(r'\d+ \+ altoBarra\(|altoBarra\([a-z.]*\) \+ \d').hasMatch(l[i]) && !f.path.endsWith('vidrio.dart')) malos.add('${f.path}:${i + 1}');
+        if (l[i].trimRight().endsWith('body: SafeArea(')) {
+          final bloque = l.skip(i).take(12).join('\n');
+          if (bloque.contains('top: false') && !bloque.contains('bottom: false') && bloque.contains('aireAbajo(')) malos.add('${f.path}:${i + 1}');
+        }
+      }
+    }
+    expect(malos, isEmpty);
   });
 }

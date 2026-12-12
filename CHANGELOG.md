@@ -9,7 +9,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 - **Registrar un pago:** el mes con un comprobante por revisar dice «en revisión», no viene elegido y avisa si lo eliges; el botón dice el año cuando no es este año; si algo falla, la pantalla queda lista para seguir.
 - **Partidos:** ya no se pueden volver a armar los cruces si alguno ya tiene marcador.
 - **Seguridad:** el calendario, los lugares, las temporadas de descanso y las reglas de asistencia se leen con tu sesión y solo de tu liga.
-- **Navegación:** los formularios con la × y Reglas usan el mismo aire bajo la barra que el resto de la app.
+- **Navegación:** en Qué llevar y las demás partes de una fiesta, la ficha de una persona y Mis ligas el contenido ya no se corta con un borde encima de la barra de abajo: pasa por detrás, como en el resto. Los formularios de fiestas llevan el botón fijo sin franja. Los formularios con la ×, Reglas y otras pantallas usan el mismo aire bajo la barra de arriba.
 
 ## 2026-12-12
 - **Más seguridad:** el calendario y la lista de nombres de la liga ya no se pueden leer sin iniciar sesión.

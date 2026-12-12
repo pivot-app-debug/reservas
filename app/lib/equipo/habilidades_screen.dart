@@ -439,7 +439,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
       final caja = scroll?.context.findRenderObject();
       if (scroll == null || caja is! RenderBox) return;
       final pos = scroll.position;
-      final arriba = (widget.arribaVisible ?? altoBarra(c) + 8) + arribaExtra;
+      final arriba = (widget.arribaVisible ?? aireArriba(c)) + arribaExtra;
       // Desde el borde de arriba de la pantalla hasta el encabezado.
       final dy = ro.localToGlobal(Offset.zero, ancestor: caja).dy;
       final destino = (pos.pixels + dy - arriba).clamp(pos.minScrollExtent, pos.maxScrollExtent).toDouble();

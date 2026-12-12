@@ -170,7 +170,7 @@ class _ExcepcionesPanelScreenState extends State<ExcepcionesPanelScreen> {
       key: const ValueKey('lista'),
       onRefresh: _cargar,
       child: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(this.context), 16, 96),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(this.context), 16, aireAbajo(this.context)),
         children: [
           _Cabecera(excepcion: deEsteMes, pendiente: pendientes.any((s) => s.mes == actual)),
           if (vacio) const _Explicacion(),

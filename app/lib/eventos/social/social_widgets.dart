@@ -387,24 +387,19 @@ Future<bool?> pantallaFormulario(
           appBar: BarraPivot(
             title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
-          body: SafeArea(
-            top: false,
-            child: Column(
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(padding: EdgeInsets.fromLTRB(20, 12 + altoBarra(h), 20, 16), child: contenido(h, set)),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
-                    onPressed: () => Navigator.pop(h, true),
-                    child: Text(accion),
-                  ),
-                ),
-              ],
+          // Botón fijo en `BarraAbajo` (definición global: sin fondo sólido ni corte).
+          // Sube con el teclado, como antes.
+          bottomNavigationBar: Padding(
+            padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(h).bottom),
+            child: BarraAbajo(
+              child: FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
+                onPressed: () => Navigator.pop(h, true),
+                child: Text(accion),
+              ),
             ),
           ),
+          body: SingleChildScrollView(padding: EdgeInsets.fromLTRB(20, aireArriba(h), 20, 16 + BarraAbajo.fundido), child: contenido(h, set)),
         ),
       ),
     ),
@@ -848,8 +843,9 @@ class _RuletaScreenState extends State<RuletaScreen> with SingleTickerProviderSt
       ),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: ListView(
-          padding: EdgeInsets.fromLTRB(24, aireArriba(context), 24, 24 + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(24, aireArriba(context), 24, aireAbajo(context)),
           children: [
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 500),

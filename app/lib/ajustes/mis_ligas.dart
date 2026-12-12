@@ -75,6 +75,7 @@ class _MisLigasScreenState extends State<MisLigasScreen> {
       appBar: BarraPivot(title: const Text('Mis ligas')),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: AnimatedSwitcher(
           duration: Movimiento.medio,
           child: l == null

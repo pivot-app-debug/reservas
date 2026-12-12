@@ -1027,6 +1027,7 @@ class _ExternasScreenState extends State<_ExternasScreen> {
       appBar: BarraPivot(title: const Text('Asistencias externas')),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: ListView(
           padding: EdgeInsets.fromLTRB(20, aireArriba(context), 20, aireAbajo(context)),
           children: [
@@ -1145,6 +1146,7 @@ class _NoPagaMesScreen extends StatelessWidget {
       appBar: BarraPivot(title: const Text('No paga un mes')),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: FutureBuilder<Map<String, String>>(
           future: repo.mesesCuota(p),
           builder: (context, f) {

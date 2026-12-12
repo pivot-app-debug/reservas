@@ -525,9 +525,10 @@ Future<bool?> abrirSubseccion(
           ),
           body: SafeArea(
             top: false,
+            bottom: false,
             child: ListView(
               // El contenido arranca debajo de la barra (Victor, 2026-12-11).
-              padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(h), 16, 24 + MediaQuery.viewInsetsOf(h).bottom),
+              padding: EdgeInsets.fromLTRB(16, aireArriba(h), 16, aireAbajo(h) + MediaQuery.viewInsetsOf(h).bottom),
               children: [
                 ...contenido(set),
                 const SizedBox(height: 20),

@@ -106,8 +106,11 @@ Future<void> abrirSubseccionSocial(
         // puede scrollear hasta el final, con 96 de aire más el borde del
         // sistema (Victor, 2026-12-11: antes la barra tapaba casi todo y el
         // scroll se trababa con la cabecera fija).
+        // Sin SafeArea abajo: la lista pasa por detrás de la barra y `aireAbajo`
+        // deja el aire (definición global; antes se cortaba con un borde).
         body: SafeArea(
           top: false,
+          bottom: false,
           child: ValueListenableBuilder<int>(
             valueListenable: versionSocial,
             builder: (context, _, _) {

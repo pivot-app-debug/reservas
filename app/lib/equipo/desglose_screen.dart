@@ -4,6 +4,7 @@ import '../ajustes/componentes.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import 'equipo_repo.dart';
+import '../core/espacio_barra.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
@@ -131,7 +132,7 @@ class _DesgloseScreenState extends State<DesgloseScreen> {
 
     return ListView(
       key: const ValueKey('lista'),
-      padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(this.context), 16, 40),
+      padding: EdgeInsets.fromLTRB(16, aireArriba(this.context), 16, aireAbajo(this.context)),
       children: [
         Container(
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
