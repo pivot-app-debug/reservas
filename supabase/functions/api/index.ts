@@ -3880,7 +3880,7 @@ async function lecturaDirecta(params: Record<string, any>): Promise<any> {
   if (!(await _haySesion(params))) return { exito: false, error: 'Sesión inválida.' };
   const qs = new URLSearchParams(consulta);
   const select = qs.get('select') ?? '*';
-  if (!/^[a-z_,*]+$/.test(select)) return { exito: false, error: 'Columnas inválidas.' };
+  if (!/^[a-z0-9_,*]+$/.test(select)) return { exito: false, error: 'Columnas inválidas.' };
   let q: any = supabase.from(tabla).select(select);
   try { q = _filtrosPostgrest(q, qs).q; } catch { return { exito: false, error: 'Filtro inválido.' }; }
   if (tabla === 'reglas_asistencia' && !(await _validarAdminToken(String(params.adminToken ?? '')))) {
@@ -3890,7 +3890,7 @@ async function lecturaDirecta(params: Record<string, any>): Promise<any> {
   }
   for (const o of (qs.get('order') ?? '').split(',').filter(Boolean)) {
     const [col, dir = 'asc'] = o.split('.');
-    if (!/^[a-z_]+$/.test(col) || !['asc', 'desc'].includes(dir)) return { exito: false, error: 'Orden inválido.' };
+    if (!/^[a-z0-9_]+$/.test(col) || !['asc', 'desc'].includes(dir)) return { exito: false, error: 'Orden inválido.' };
     q = q.order(col, { ascending: dir === 'asc' });
   }
   const limite = Number(qs.get('limit'));
