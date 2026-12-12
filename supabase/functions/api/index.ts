@@ -816,14 +816,14 @@ async function adminLogin(params: Record<string, any>): Promise<Record<string, a
   return { valido: true, esAdmin: true, email, adminToken, dashboardAdmin: true };
 }
 
-/** Desde este día el PIN ya no sirve para entrar (30 días de aviso desde el 04/12/2026). */
-const PIN_RETIRO = '2027-01-03';
+/** Desde este día el PIN ya no sirve para entrar. Adelantado al día de la beta (Victor, 12/12; antes 03/01/2027). */
+const PIN_RETIRO = '2026-12-18';
 
-/** Avisos de que el PIN se retira: a 30, 14, 7, 3 y 1 día(s), a quien aún no tiene contraseña. */
+/** Avisos de que el PIN se retira: a 30, 14, 7, 4, 3 y 1 día(s), a quien aún no tiene contraseña (4: lunes 14/12, primer aviso con la fecha nueva). */
 async function _avisarRetiroPin(): Promise<void> {
   const hoy = _hoyEcuadorISO();
   const dias = Math.round((Date.parse(PIN_RETIRO) - Date.parse(hoy)) / 86400000);
-  if (![30, 14, 7, 3, 1].includes(dias)) return;
+  if (![30, 14, 7, 4, 3, 1].includes(dias)) return;
   const { data } = await supabase.from('equipo').select('username').not('pin_hash', 'is', null).is('password_hash', null).is('eliminado_en', null);
   const usuarios = (data ?? []).map((r: any) => r.username);
   if (!usuarios.length) return;

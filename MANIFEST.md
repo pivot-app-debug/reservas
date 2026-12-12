@@ -9,6 +9,8 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 ## Seguridad antes de la beta (2026-12-12)
 
+- Retiro del PIN adelantado: `PIN_RETIRO = '2026-12-18'` (día de la beta). `_avisarRetiroPin` avisa también a 4 días (lunes 14/12), además de 3 y 1. Desde esa fecha el PIN no sirve para entrar y `RetiroPin` (`ajustes/retiro_pin.dart`) muestra la pantalla que no se cierra hasta crear la contraseña.
+
 - `getEquipo` exige sesión válida (`token` o `adminToken`); sin sesión responde `exito: false` (QA-045: caía en la liga por defecto y devolvía teléfonos y correos).
 - `getDatosPersona` solo para la propia persona o un Pivot (QA-048).
 - `guardarReserva` compara `nombre` con la sesión, salvo Pivot con `adminToken` (QA-043).
