@@ -44,6 +44,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/espacio_barra.dart';
 
 /// Bandeja de Pivots (etapa 3, Victor 2026-11-12): todo lo que espera una
 /// decisión, agrupado. Aprobar o rechazar quita la tarjeta con una
@@ -680,7 +681,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
               child: vacia
                   ? ListView(
                       key: const ValueKey('vacia'),
-                      padding: EdgeInsets.fromLTRB(16, 0 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+                      padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                       children: [
                         // La tarjeta y lo de Novedades va arriba de todo, antes
                         // de «Del equipo» (Victor, 2026-12-11).
@@ -703,7 +704,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
                     )
                   : ListView(
                       key: const ValueKey('lista'),
-                      padding: EdgeInsets.fromLTRB(16, 4 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+                      padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                       children: [
                         // Igual que en la lista vacía: primero Novedades
                         // (Victor, 2026-12-11).

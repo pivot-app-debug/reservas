@@ -1,3 +1,4 @@
+import 'package:coach/core/espacio_barra.dart';
 import 'package:coach/core/flotante.dart';
 import 'package:coach/core/tema.dart';
 import 'package:coach/eventos/social/social_repo.dart';
@@ -70,11 +71,11 @@ void main() {
     expect(t.widgetList<Scaffold>(find.byType(Scaffold)).any((s) => s.extendBodyBehindAppBar), isTrue);
     expect(find.byType(ListView), findsOneWidget);
 
-    // Arriba, debajo de la barra; abajo, 96 más el borde del sistema.
+    // Arriba, debajo de la barra; abajo, el aire global (aireAbajo).
     final lista = t.widget<ListView>(find.byType(ListView));
     final relleno = lista.padding! as EdgeInsets;
     expect(relleno.top, greaterThanOrEqualTo(8 + kToolbarHeight));
-    expect(relleno.bottom, 96 + MediaQuery.paddingOf(t.element(find.byType(ListView))).bottom);
+    expect(relleno.bottom, aireAbajo(t.element(find.byType(ListView))));
 
     // La cabecera (la de la playlist) está dentro de la lista, no fija.
     final cabecera = find.text('CABECERA PLAYLIST');

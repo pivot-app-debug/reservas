@@ -2,7 +2,7 @@
 
 Lee primero `AGENTS.md` completo, las secciones de arriba de `MANIFEST.md` y `QA_V1.md`. Haz `git pull --rebase` antes de empezar y antes de cada commit.
 
-**Esta vez es solo QA: no cambies código de la app ni del servidor.** Claude está construyendo los asistentes nuevos (crear evento, temporada de descanso, Social o fiesta, crear equipo, pagos, crear liga, tareas, cursos y bienvenida) y cualquier cambio tuyo choca con eso. Solo escribes en `QA_RESULTADOS.md` y en este archivo.
+**En esta tarea solo pruebas y reportas.** Los cambios de código que ya acordaste con Victor (FABs, «premios», logo de la liga) y los archivos que Claude te liberó (`timeline_screen.dart`, `secciones_fijas.dart`, `tabs_flotantes.dart` y `categorias_screen.dart` salvo `_NuevoEquipoAsistente`) van aparte. **No toques** `core/espacio_barra.dart` ni ningún asistente: crear evento, temporada de descanso, Social o fiesta, `_NuevoEquipoAsistente`, pagos (`reserva_screen.dart`), crear liga, crear tarea, cursos, bienvenida ni `core/asistente.dart`: Claude los está construyendo.
 
 Reglas de siempre:
 - Solo la liga de prueba `liga-prueba-qa` (id `0a000000-0000-4000-8000-0000000000aa`). Nunca Quindes Volcánicos.

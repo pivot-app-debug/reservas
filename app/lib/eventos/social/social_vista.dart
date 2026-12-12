@@ -15,6 +15,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/flotante.dart';
 import '../../core/vidrio.dart';
+import '../../core/espacio_barra.dart';
 
 // ─── Vista de una fiesta (Victor, 2026-11-21) ──────────────────────────────
 // Cards con lo importante para ti; el detalle completo de cada cosa se abre en
@@ -113,7 +114,7 @@ Future<void> abrirSubseccionSocial(
               final e = estadosSociales[idEvento];
               if (e == null) return const Center(child: CircularProgressIndicator());
               return ListView(
-                padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                 children: [
                   // La cabecera de la barra (Qué llevar) no se repite acá.
                   if (!cabeceraEnBarra)

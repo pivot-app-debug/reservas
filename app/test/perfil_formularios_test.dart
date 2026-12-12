@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:coach/core/espacio_barra.dart';
 import 'package:coach/ajustes/comentarios.dart';
 import 'package:coach/ajustes/componentes.dart';
 import 'package:coach/ajustes/cuenta.dart';
@@ -191,7 +192,7 @@ void main() {
     final lista = tester.widget<ListView>(find.byType(ListView));
     final relleno = lista.padding! as EdgeInsets;
     expect(relleno.top, greaterThanOrEqualTo(8 + kToolbarHeight));
-    expect(relleno.bottom, 96 + MediaQuery.paddingOf(tester.element(find.byType(ListView))).bottom);
+    expect(relleno.bottom, aireAbajo(tester.element(find.byType(ListView))));
 
     // Con texto escrito, al volver atrás pregunta antes de perderlo.
     await tester.enterText(find.byType(TextField), 'No funciona la reserva.');

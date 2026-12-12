@@ -27,6 +27,7 @@ import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/cambios_sin_guardar.dart';
+import '../core/espacio_barra.dart';
 
 // ─── Mis datos ───────────────────────────────────────────────────────────
 
@@ -335,7 +336,7 @@ class _EquipamientoScreenState extends State<EquipamientoScreen> {
               ? (_error == null ? const Esqueleto(key: ValueKey('c')) : Center(key: const ValueKey('e'), child: Text(_error!)))
               : ListView(
                   key: const ValueKey('l'),
-                  padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 120 + MediaQuery.paddingOf(context).bottom),
+                  padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                   children: [
                     if (listas.isEmpty)
                       Padding(
@@ -392,14 +393,11 @@ class _EquipamientoScreenState extends State<EquipamientoScreen> {
                   ],
                 ),
         ),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-              onPressed: _cambio && !_guardando ? _guardar : null,
-              child: Text(_guardando ? 'Guardando…' : 'Guardar'),
-            ),
+        bottomNavigationBar: BarraAbajo(
+          child: FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: _cambio && !_guardando ? _guardar : null,
+            child: Text(_guardando ? 'Guardando…' : 'Guardar'),
           ),
         ),
       ),

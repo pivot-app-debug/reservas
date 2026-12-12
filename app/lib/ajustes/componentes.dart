@@ -193,7 +193,7 @@ class SubAjustes extends StatelessWidget {
       ),
       // Aire de abajo para que el contenido pase por detrás de la barra
       // inferior de la app (Victor, 2026-12-11).
-      body: ListView(padding: EdgeInsets.fromLTRB(16, 8 + altoBarra(context), 16, 96 + MediaQuery.paddingOf(context).bottom), children: hijos),
+      body: ListView(padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)), children: hijos),
     );
   }
 }

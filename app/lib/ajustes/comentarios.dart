@@ -7,8 +7,9 @@ import '../core/cambios_sin_guardar.dart';
 import '../core/flotante.dart';
 import '../core/grupo_conectado.dart';
 import '../core/tema.dart';
-import '../core/vidrio.dart' show altoBarra;
+import '../core/vidrio.dart' show aireArriba;
 import 'componentes.dart' show SubAjustes;
+import '../core/espacio_barra.dart';
 
 /// Enviar comentarios (web "Feedback"): un error, una sugerencia u otra cosa,
 /// por WhatsApp o por correo al equipo que mantiene la app.
@@ -66,7 +67,7 @@ class _ComentariosScreenState extends State<ComentariosScreen> {
           title: const Text('Enviar comentarios', style: TextStyle(fontWeight: FontWeight.w700)),
         ),
         body: ListView(
-          padding: EdgeInsets.fromLTRB(20, 8 + altoBarra(context), 20, 96 + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(20, aireArriba(context), 20, aireAbajo(context)),
           children: [
             Text('¿Algo no funciona o tienes una idea? Cuéntanos.', style: TextStyle(fontSize: 14.5, height: 1.4, color: p.textoSecundario)),
             const SizedBox(height: 18),
