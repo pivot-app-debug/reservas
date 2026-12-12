@@ -7,6 +7,17 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Dinero, lecturas y repaso de la navegación (2026-12-12, mañana)
+
+- **Repaso de las definiciones globales** (DISENO.md, sección 10): los 12 puntos del pedido del 11/12 estaban en el código (verificado). Quedaban dos `altoBarra(context) + 8` sueltos: `abrirFormulario` (`ajustes/componentes.dart`) y el acomodo de `reglas_liga_screen.dart` pasan a `aireArriba(context)`.
+- **Lecturas sin la clave pública** (QA-100): `Api.restGet` ya no llama a PostgREST con la clave pública: pasa por la acción nueva `lecturaDirecta` (`index.ts`), que pide sesión (`_haySesion`), solo acepta `asistencias`, `venues`, `temporadas_descanso` y `reglas_asistencia` (las de otra persona solo con `adminToken`) y lee con el cliente de la liga (RLS `liga_aislada`). Mismo formato de ruta (`select`, filtros `eq/gte/lte/…`, `order`, `limit` ≤ 2000). `log_asistencias` ya no tiene política para `anon`. **Falta** quitar las políticas `anon` de esas cuatro tablas: la web vieja (`js/eventos.js`) y las versiones de Android anteriores todavía las leen así (pregunta en el doc).
+- **Pagos de clase no son cuota** (QA-060): `cuotasMes`, `_estadosCuotaMes`, `getMiCuotaMeses`, `adminGetEstadoPagosMes` y `adminGetPagosAnual` filtran `pagos.tipo <> 'clase'`. En la app, `RegistrarPagoScreen._mesDeLaClase`: una clase se registra en el mes en que se dio. Los pagos ya guardados no se tocan.
+- **Cursos aparte** (QA-051): `cuotasMes` devuelve `clases`/`totalClases` sin cursos y `cursos`/`totalCursos` (con `cursoNombre`); Tesorería › Cuotas del mes muestra «Pagos de cursos» (`_clases(..., cursos: true)`).
+- **Cierre anual al 31/12** (QA-050, QA-052, QA-053): `_saldoPersonas(username, hasta)`, `saldos` con `datos.hasta`, `adminPagoCoaches({hasta})` y `_saldosCuentas(hasta)` (sin saldo inicial si la cuenta empezó después y con la última conciliación hasta esa fecha). El cierre ya guardado de la liga de prueba no se cambia. QA-054 no se cambia: cerrar un año que ya terminó puede hacerse en cualquier mes; con los saldos al 31/12 ya no queda mal.
+- **Registrar un pago** (QA-061 a QA-063): el mes en revisión dice «en revisión», no viene elegido y, si se elige, una nota avisa del comprobante pendiente; si tras un error no queda ningún mes elegido se vuelve a proponer el primero que se deba; el botón dice el año cuando no es el de hoy. Test en `test/pago_persona_test.dart`.
+- **Partidos** (QA-070): `armarPartidos` no rearma si algún cruce ya tiene marcador (`marcador_partidos.encuentro_partido_id`).
+- `TAREA_DEEPSEEK.md` revisado y borrado: las cuatro partes y el cierre estaban hechos y anotados en QA_RESULTADOS.md. Queda en pausa (pedido de Victor) el QA de Niveles de Habilidades, para el jueves.
+
 ## Seguridad antes de la beta (2026-12-12)
 
 - `getEventosRango` y `getNombres` piden sesión (`_haySesion`: `token` o `adminToken` válidos). QA-080 y QA-081.

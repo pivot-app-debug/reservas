@@ -653,12 +653,12 @@ class _FormularioState extends State<_Formulario> {
         child: widget.pieFijo
             ? FormularioFijo(
                 child: Padding(
-                  padding: EdgeInsets.only(top: altoBarra(context) + 8),
+                  padding: EdgeInsets.only(top: aireArriba(context)),
                   child: cuerpo,
                 ),
               )
             : SingleChildScrollView(
-                padding: EdgeInsets.only(top: altoBarra(context) + 8),
+                padding: EdgeInsets.only(top: aireArriba(context)),
                 child: cuerpo,
               ),
       ),

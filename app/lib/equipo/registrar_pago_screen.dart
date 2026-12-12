@@ -128,8 +128,16 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
     if (visibles.isEmpty || _meses.isNotEmpty) return;
     final h = Fechas.hoy();
     final hoy = DateTime(h.year, h.month);
-    _meses.add(RegistrarPagoScreen.clave(visibles.firstWhere((m) => !m.isBefore(hoy), orElse: () => visibles.last)));
+    // Un mes en revisión no viene elegido: ya tiene un comprobante (QA-061).
+    final libres = [
+      for (final m in visibles)
+        if (!_enRevision(m)) m,
+    ];
+    if (libres.isEmpty) return;
+    _meses.add(RegistrarPagoScreen.clave(libres.firstWhere((m) => !m.isBefore(hoy), orElse: () => libres.last)));
   }
+
+  bool _enRevision(DateTime m) => _estadosMes?[RegistrarPagoScreen.clave(m)] == 'en_revision';
 
   List<DateTime> get _mesesEnOrden => [
     for (final m in RegistrarPagoScreen.meses())
@@ -183,7 +191,10 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
     if (_guardando) return 'Guardando…';
     final total = '${Moneda.s}${_total.toStringAsFixed(2)}';
     if (_tipo != 'mensual' || _meses.isEmpty) return 'Registrar $total';
-    if (_meses.length == 1) return 'Registrar $total de ${Fechas.mes(_mesesEnOrden.first)}';
+    // Con el año si no es el de hoy (QA-063: junio de 2026 y de 2027 se leían igual).
+    final m = _mesesEnOrden.first;
+    final nombreMes = m.year == Fechas.hoy().year ? Fechas.mes(m) : '${Fechas.mes(m)} de ${m.year}';
+    if (_meses.length == 1) return 'Registrar $total de $nombreMes';
     return 'Registrar $total de ${_meses.length} meses';
   }
 
@@ -203,7 +214,7 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
       try {
         await widget.repo.registrarPago(
           widget.persona,
-          mes: m ?? DateTime(Fechas.hoy().year, Fechas.hoy().month),
+          mes: m ?? _mesDeLaClase,
           monto: _valor,
           forma: _forma,
           notas: _notas.text,
@@ -228,7 +239,18 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
     // Los meses que sí se registraron dejan de estar en la lista y en la elección.
     await _cargarMeses();
     if (!mounted) return;
-    setState(() => _meses.removeWhere((c) => !_mesesVisibles.any((m) => RegistrarPagoScreen.clave(m) == c)));
+    // Si no queda ninguno elegido, se vuelve a proponer el primero que se deba (QA-062).
+    setState(() {
+      _meses.removeWhere((c) => !_mesesVisibles.any((m) => RegistrarPagoScreen.clave(m) == c));
+      _elegirMesInicial();
+    });
+  }
+
+  /// Una clase se registra en el mes en que se dio, no en el de hoy (QA-060).
+  DateTime get _mesDeLaClase {
+    final f = DateTime.tryParse('${_clases.where((c) => c['idEvento'] == _clase).firstOrNull?['fecha'] ?? ''}');
+    final d = f ?? Fechas.hoy();
+    return DateTime(d.year, d.month);
   }
 
   void _aviso(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
@@ -361,8 +383,25 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
             runSpacing: 8,
             children: [
               for (final m in visibles)
-                FilterChip(label: Text(Fechas.mesAnio(m)), selected: _meses.contains(RegistrarPagoScreen.clave(m)), onSelected: (_) => _alternarMes(m)),
+                FilterChip(
+                  // Un mes con comprobante por revisar lo dice (QA-061).
+                  label: Text(_enRevision(m) ? '${Fechas.mesAnio(m)} · en revisión' : Fechas.mesAnio(m)),
+                  selected: _meses.contains(RegistrarPagoScreen.clave(m)),
+                  onSelected: (_) => _alternarMes(m),
+                ),
             ],
+          ),
+          AnimatedSize(
+            duration: Movimiento.corto,
+            child: _mesesEnOrden.any(_enRevision)
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Text(
+                      'Ese mes tiene un comprobante subido desde Pivot que todavía no se revisó. Si registras el pago aquí, revisa también el comprobante en Novedades para no cobrarlo dos veces.',
+                      style: TextStyle(fontSize: 12.5, height: 1.3, color: p.textoSecundario),
+                    ),
+                  )
+                : const SizedBox(width: double.infinity),
           ),
         ],
       ],

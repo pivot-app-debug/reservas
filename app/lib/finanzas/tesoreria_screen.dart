@@ -2218,6 +2218,7 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
                               for (final x in gente.where((x) => x['estado'] == clave)) _persona(context, x),
                             ],
                           ..._clases(context, r),
+                          ..._clases(context, r, cursos: true),
                         ],
                       ),
                     ),
@@ -2265,22 +2266,28 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
 
   /// Pagos de clases del mes (Victor, 2026-12-07): cuánto, cómo, de qué clase
   /// y el comprobante, como los de las cuotas.
-  List<Widget> _clases(BuildContext context, Map r) {
+  /// Con [cursos], los pagos de cursos del mes, aparte de las clases sueltas (QA-051).
+  List<Widget> _clases(BuildContext context, Map r, {bool cursos = false}) {
     final p = context.pivot;
     final l = [
-      for (final x in (r['clases'] as List? ?? const []).cast<Map>())
+      for (final x in (r[cursos ? 'cursos' : 'clases'] as List? ?? const []).cast<Map>())
         if (_q.isEmpty || '${x['nombre']}'.toLowerCase().contains(_q.toLowerCase())) x,
     ];
     if (l.isEmpty) return const [];
     return [
       const SizedBox(height: 22),
       Text(
-        'Pagos de clases (${l.length})',
+        cursos ? 'Pagos de cursos (${l.length})' : 'Pagos de clases (${l.length})',
         style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
       ),
       Padding(
         padding: const EdgeInsets.only(top: 2, bottom: 6),
-        child: Text('Entró ${plata(r['totalClases'] as num? ?? 0)} por clases sueltas este mes.', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+        child: Text(
+          cursos
+              ? 'Entró ${plata(r['totalCursos'] as num? ?? 0)} por cursos este mes.'
+              : 'Entró ${plata(r['totalClases'] as num? ?? 0)} por clases sueltas este mes.',
+          style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+        ),
       ),
       for (final x in l)
         Padding(
@@ -2300,6 +2307,8 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('${x['nombre']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                        if (cursos && '${x['cursoNombre'] ?? ''}'.isNotEmpty)
+                          Text('${x['cursoNombre']}', style: TextStyle(fontSize: 12, color: p.textoSecundario)),
                         if ('${x['clase'] ?? ''}'.isNotEmpty)
                           Text(
                             '${'${x['tipoEvento'] ?? ''}'.isEmpty ? 'Clase' : x['tipoEvento']} del ${_corta('${x['clase']}')}',

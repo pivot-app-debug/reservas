@@ -544,3 +544,13 @@ Pasos: en el Resumen de Rápido, tocar la fila «Pago mensual» o «Equipos».
 Esperado: cambiar solo ese dato o avisar.  Pasó: cambia a Paso a paso sin decirlo; «Atrás» cae en un paso nunca visto y la liga se guarda con `modo: 'pasos'`. Causa: `_editar` activa `_avanzado` (`crear_liga_screen.dart:1529-1534`) y `_datos()` guarda el modo según eso (`672`).
 
 Sin hallazgos en: el aislamiento de datos (por código, `crearLiga` no copia nada de otra liga), la lista de pasos del modo Rápido (no se contradicen entre sí) y el bloqueo de servidor para una cuenta que ya creó liga (`revisarCorreoNuevaLiga` → `puedeCrear: false`).
+
+## Arreglos del 12/12 (mañana, Claude)
+
+- QA-050, QA-052 y QA-053: arreglado. El cierre anual calcula saldos de personas, deuda con el equipo técnico, cuentas y conciliación al 31/12 del año. El cierre de 2025 ya guardado en la liga de prueba no se cambia (está cerrado).
+- QA-051: arreglado. `cuotasMes` devuelve los cursos aparte (`cursos`, `totalCursos`) y la app los muestra en «Pagos de cursos».
+- QA-054: no se cambia. Cerrar un año que ya terminó se puede en cualquier mes; con los saldos al 31/12 el cierre ya no queda mal.
+- QA-060: arreglado. Un pago de clase no cuenta como cuota del mes en ninguna lectura y la app lo guarda en el mes de la clase. Los pagos ya registrados no se tocan.
+- QA-061, QA-062 y QA-063: arreglado en `registrar_pago_screen.dart`.
+- QA-070: arreglado. `armarPartidos` no rearma si algún cruce tiene marcador.
+- QA-100: `log_asistencias` ya no tiene política para `anon`. La app lee las otras cuatro tablas por `lecturaDirecta` (con sesión y por liga). Falta quitar sus políticas `anon`: la web vieja y los APK anteriores todavía las usan.

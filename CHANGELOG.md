@@ -2,6 +2,15 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-12 (mañana)
+- **Pagos de clases:** registrar una clase suelta ya no marca el mes como pagado ni suma a las cuotas; se guarda en el mes de la clase.
+- **Cuotas del mes:** los cursos aparecen aparte («Pagos de cursos»), con su nombre, y ya no se suman como clases.
+- **Cierre anual:** los saldos de cada persona, lo que se le debe al equipo técnico, las cuentas y su conciliación se calculan al 31/12 de ese año, no con lo de hoy.
+- **Registrar un pago:** el mes con un comprobante por revisar dice «en revisión», no viene elegido y avisa si lo eliges; el botón dice el año cuando no es este año; si algo falla, la pantalla queda lista para seguir.
+- **Partidos:** ya no se pueden volver a armar los cruces si alguno ya tiene marcador.
+- **Seguridad:** el calendario, los lugares, las temporadas de descanso y las reglas de asistencia se leen con tu sesión y solo de tu liga.
+- **Navegación:** los formularios con la × y Reglas usan el mismo aire bajo la barra que el resto de la app.
+
 ## 2026-12-12
 - **Más seguridad:** el calendario y la lista de nombres de la liga ya no se pueden leer sin iniciar sesión.
 - **El PIN se retira el 18/12, el día de la beta:** quien solo tiene PIN recibe avisos el 14, el 15 y el 17, y desde el 18 tiene que crear su contraseña para seguir usando la app.

@@ -3866,6 +3866,39 @@ async function escrituraDirecta(params: Record<string, any>): Promise<Record<str
   return { exito: false, error: 'Tabla no permitida.' };
 }
 
+// ─── Lecturas que la app hacía directo a la base (QA-100, 2026-12-12) ──
+// La clave pública leía estas tablas de todas las ligas. Ahora pasan por aquí
+// con el mismo formato de PostgREST, con sesión y con el cliente de la liga
+// del pedido (RLS `liga_aislada`). Las reglas de asistencia: las propias, o
+// las de cualquiera para un Pivot.
+const LECTURA_TABLAS = ['asistencias', 'venues', 'temporadas_descanso', 'reglas_asistencia'];
+
+async function lecturaDirecta(params: Record<string, any>): Promise<any> {
+  const ruta = String(params.ruta ?? '');
+  const [tabla, consulta = ''] = ruta.split('?');
+  if (!LECTURA_TABLAS.includes(tabla)) return { exito: false, error: 'Tabla no permitida.' };
+  if (!(await _haySesion(params))) return { exito: false, error: 'Sesión inválida.' };
+  const qs = new URLSearchParams(consulta);
+  const select = qs.get('select') ?? '*';
+  if (!/^[a-z_,*]+$/.test(select)) return { exito: false, error: 'Columnas inválidas.' };
+  let q: any = supabase.from(tabla).select(select);
+  try { q = _filtrosPostgrest(q, qs).q; } catch { return { exito: false, error: 'Filtro inválido.' }; }
+  if (tabla === 'reglas_asistencia' && !(await _validarAdminToken(String(params.adminToken ?? '')))) {
+    const yo = await _validarToken(String(params.token ?? ''));
+    if (!yo) return { exito: false, error: 'Sesión inválida.' };
+    q = q.eq('nombre', yo);
+  }
+  for (const o of (qs.get('order') ?? '').split(',').filter(Boolean)) {
+    const [col, dir = 'asc'] = o.split('.');
+    if (!/^[a-z_]+$/.test(col) || !['asc', 'desc'].includes(dir)) return { exito: false, error: 'Orden inválido.' };
+    q = q.order(col, { ascending: dir === 'asc' });
+  }
+  const limite = Number(qs.get('limit'));
+  q = q.limit(limite > 0 ? Math.min(limite, 2000) : 2000);
+  const { data, error } = await q;
+  return error ? { exito: false, error: 'No se pudo leer.' } : (data ?? []);
+}
+
 // ─── Inventario para todo el equipo (Victor, 2026-11-12) ───────────────
 // Todas las personas ven cuánto hay por talla y cuánto queda libre en la
 // próxima clase, y quién tiene cosas del equipo. Solo Pivots ven quién
@@ -6642,6 +6675,12 @@ async function adminEncuentro(params: Record<string, any>): Promise<Record<strin
     case 'armarPartidos': {
       const { data: partidos } = await supabase.from('encuentro_partidos').select('id, estado').eq('encuentro_id', id);
       if ((partidos ?? []).some((x: any) => x.estado !== 'pendiente')) return { exito: false, error: 'Ya empezó un partido: cambia los cruces a mano.' };
+      // Un cruce con marcador abierto ya se está jugando aunque siga «pendiente» (QA-070).
+      const idsPartidos = (partidos ?? []).map((x: any) => x.id);
+      if (idsPartidos.length) {
+        const { data: conMarcador } = await supabase.from('marcador_partidos').select('id').in('encuentro_partido_id', idsPartidos).limit(1);
+        if ((conMarcador ?? []).length) return { exito: false, error: 'Ya empezó un partido: cambia los cruces a mano.' };
+      }
       const { data: equipos } = await supabase.from('encuentro_equipos').select('id').eq('encuentro_id', id).neq('estado', 'invitado').order('orden');
       const cruces = _crucesEncuentro(enc.formato, (equipos ?? []).map((e: any) => e.id));
       if (!cruces.length) return { exito: false, error: 'Hacen falta al menos 2 equipos inscritos (y 3 para un triangular).' };
@@ -7667,7 +7706,12 @@ async function adminPagoCoaches(params: Record<string, any>): Promise<Record<str
   // Lo que hoy se le debe a cada coach (todo su saldo a favor) y las cuentas para pagarle.
   const usuarios = [...new Set([...Object.keys(total), ...Object.keys(regla.coaches)])];
   const deuda: any[] = [];
-  for (const u of usuarios) deuda.push({ username: u, nombre: total[u]?.nombre ?? (await _nombrePersona(u)) ?? u, seLeDebe: _num2(Math.max(0, await _saldoDisponible(u))) });
+  // Con `hasta` (cierre anual, QA-053): lo que se le debía ese día, no hoy.
+  const hasta = /^\d{4}-\d{2}-\d{2}$/.test(String(params.hasta ?? '')) ? String(params.hasta) : '';
+  for (const u of usuarios) {
+    const saldo = hasta ? ((await _saldoPersonas(u, hasta))[u] ?? 0) : await _saldoDisponible(u);
+    deuda.push({ username: u, nombre: total[u]?.nombre ?? (await _nombrePersona(u)) ?? u, seLeDebe: _num2(Math.max(0, saldo)) });
+  }
   const cuentas = (await _saldosCuentas()).filter((c) => c.activa).map((c) => ({ id: c.id, nombre: c.nombre, saldo: c.saldo }));
   return { exito: true, anio, regla, equipos: (tiers ?? []).map((t: any) => t.nombre), meses, totales: Object.entries(total).map(([u, t]) => ({ username: u, ...t })), deuda, cuentas };
 }
@@ -9893,7 +9937,8 @@ async function _saldosCuentas(hasta?: string): Promise<any[]> {
     supabase.from('tesoreria_conciliaciones').select('cuenta_id, fecha, saldo_real, diferencia, created_at').order('created_at', { ascending: false }).limit(200),
   ]);
   return (cuentas ?? []).map((c: any) => {
-    let saldo = Number(c.saldo_inicial) || 0;
+    // Una cuenta que empezó después de `hasta` todavía no tenía saldo (QA-050).
+    let saldo = hasta && c.fecha_inicial && String(c.fecha_inicial) > hasta ? 0 : Number(c.saldo_inicial) || 0;
     for (const m of movs) {
       if (m.fecha < c.fecha_inicial || (hasta && m.fecha > hasta)) continue;
       const v = Number(m.monto) || 0;
@@ -9901,7 +9946,8 @@ async function _saldosCuentas(hasta?: string): Promise<any[]> {
       if (m.tipo === 'egreso' && m.cuenta_id === c.id) saldo -= v;
       if (m.tipo === 'transferencia') { if (m.cuenta_id === c.id) saldo -= v; if (m.cuenta_destino_id === c.id) saldo += v; }
     }
-    const ultima = (conc ?? []).find((x: any) => x.cuenta_id === c.id) ?? null;
+    // Con `hasta`, la última conciliación hecha hasta ese día (QA-052).
+    const ultima = (conc ?? []).find((x: any) => x.cuenta_id === c.id && (!hasta || String(x.fecha) <= hasta)) ?? null;
     return {
       id: c.id, nombre: c.nombre, tipo: c.tipo, responsable: c.responsable ?? '', saldoInicial: Number(c.saldo_inicial) || 0,
             fechaInicial: c.fecha_inicial, activa: c.activa && !c.archivada, archivada: !!c.archivada, saldo: _num2(saldo),
@@ -10213,7 +10259,7 @@ async function getMiCuotaMeses(params: Record<string, any>): Promise<Record<stri
   const meses = Array.from({ length: 7 }, (_, i) => _mesClave(y, m - 1 + i));
   const estados = await Promise.all(meses.map((mes) => _estadosCuotaMes([yo], mes)));
   // Meses con un pago registrado a mano (cuentan como cuota mensual pagada).
-  const { data: pag } = await supabase.from('pagos').select('mes, anio, monto, exoneradx').eq('nombre_usuario', yo).eq('anulado', false).gte('anio', y - 1);
+  const { data: pag } = await supabase.from('pagos').select('mes, anio, monto, exoneradx').eq('nombre_usuario', yo).eq('anulado', false).neq('tipo', 'clase').gte('anio', y - 1);
   const manuales = [...new Set((pag ?? []).filter((r: any) => r.exoneradx || Number(r.monto) > 0)
     .map((r: any) => `${r.anio}-${String(r.mes).padStart(2, '0')}`).filter((k: string) => /^\d{4}-\d{2}$/.test(k)))].sort();
   return {
@@ -10358,9 +10404,11 @@ async function _anularDeudaSinReserva(nombre: string, idEvento: string, por: str
   await supabase.from('reservas').delete().eq('id', r.id);
 }
 
-async function _saldoPersonas(username?: string): Promise<Record<string, number>> {
+async function _saldoPersonas(username?: string, hasta?: string): Promise<Record<string, number>> {
   let q = supabase.from('saldos_movimientos').select('username, monto').eq('anulado', false);
   if (username) q = q.eq('username', username);
+  // Saldos a una fecha (cierre anual, QA-050): solo lo movido hasta ese día.
+  if (hasta) q = q.lte('fecha', hasta);
   const { data } = await q;
   const out: Record<string, number> = {};
   (data ?? []).forEach((r: any) => { out[r.username] = _num2((out[r.username] ?? 0) + (Number(r.monto) || 0)); });
@@ -10637,7 +10685,7 @@ async function adminTesoreria(params: Record<string, any>): Promise<Record<strin
   }
 
   if (accion === 'saldos') {
-    const saldos = await _saldoPersonas();
+    const saldos = await _saldoPersonas(undefined, /^\d{4}-\d{2}-\d{2}$/.test(String(d.hasta ?? '')) ? String(d.hasta) : undefined);
     const usuarios = Object.keys(saldos).filter((u) => saldos[u] !== 0);
     const { data: gente } = usuarios.length ? await supabase.from('equipo').select('username, nombre_derby, foto_perfil').in('username', usuarios) : { data: [] as any[] };
     const pe: Record<string, any> = {}; (gente ?? []).forEach((p: any) => { pe[p.username] = p; });
@@ -10659,7 +10707,8 @@ async function adminTesoreria(params: Record<string, any>): Promise<Record<strin
     const [{ data: gente }, { data: res }, { data: pag }, { data: exc }] = await Promise.all([
       supabase.from('equipo').select('username, nombre_derby, foto_perfil, categoria, exenta_cuota, estado_miembro').is('eliminado_en', null),
       supabase.from('reservas').select('id, nombre_usuario, estado, monto, fecha_pago, medio_nombre, medio_pago, comprobante_path, saldo_aplicado').eq('tipo', 'mensual').in('estado', ['Confirmada', 'Pendiente']).gte('validez_hasta', desde).lt('validez_hasta', hasta),
-      supabase.from('pagos').select('nombre_usuario, monto, fecha, forma_pago, exoneradx').eq('mes', m).eq('anio', y).eq('anulado', false),
+      // Un pago de clase no es cuota del mes (QA-060): esas van en «Pagos de clases».
+      supabase.from('pagos').select('nombre_usuario, monto, fecha, forma_pago, exoneradx').eq('mes', m).eq('anio', y).eq('anulado', false).neq('tipo', 'clase'),
       supabase.from('cuota_excepcion').select('id_miembro, tipo, notas').eq('mes', mes),
     ]);
     const filas: Record<string, any> = {};
@@ -10684,7 +10733,7 @@ async function adminTesoreria(params: Record<string, any>): Promise<Record<strin
     // Comprobantes y pagos de clases del mes (Victor, 2026-12-07): con su
     // enlace firmado (30 minutos, nunca público), como en la Bandeja.
     const { data: clases } = await supabase.from('reservas')
-      .select('id, nombre_usuario, estado, monto, fecha_pago, medio_nombre, medio_pago, comprobante_path, saldo_aplicado, uso_cupon, id_evento, created_at')
+      .select('id, nombre_usuario, estado, monto, fecha_pago, medio_nombre, medio_pago, comprobante_path, saldo_aplicado, uso_cupon, id_evento, created_at, tipo, curso_id')
       .neq('tipo', 'mensual').in('estado', ['Confirmada', 'Pendiente']).gte('created_at', `${desde}T00:00:00-05:00`).lt('created_at', `${hasta}T00:00:00-05:00`)
       .order('created_at', { ascending: false }).limit(400);
     const conComp = [...(res ?? []), ...(clases ?? [])].filter((r: any) => r.comprobante_path);
@@ -10696,6 +10745,10 @@ async function adminTesoreria(params: Record<string, any>): Promise<Record<strin
     const idsEv = [...new Set((clases ?? []).map((r: any) => r.id_evento).filter(Boolean))];
     const { data: evs } = idsEv.length ? await supabase.from('asistencias').select('id_evento, fecha, tipo_evento').in('id_evento', idsEv) : { data: [] as any[] };
     const evPor: Record<string, any> = Object.fromEntries((evs ?? []).map((e: any) => [e.id_evento, e]));
+    // Los cursos van aparte de las clases sueltas (QA-051).
+    const idsCurso = [...new Set((clases ?? []).map((r: any) => r.curso_id).filter(Boolean))];
+    const { data: cursosMes } = idsCurso.length ? await supabase.from('cursos').select('id, nombre').in('id', idsCurso) : { data: [] as any[] };
+    const cursoPor: Record<string, string> = Object.fromEntries((cursosMes ?? []).map((c: any) => [c.id, c.nombre ?? '']));
     for (const r of res ?? []) {
       const f = base(r.nombre_usuario);
       f.pagos.push({ fecha: r.fecha_pago, monto: Number(r.monto) || 0, medio: r.medio_nombre || r.medio_pago || '', origen: 'app', enRevision: r.estado === 'Pendiente', comprobante: firmas[r.id] ?? '', saldo: Number(r.saldo_aplicado) || 0 });
@@ -10715,6 +10768,7 @@ async function adminTesoreria(params: Record<string, any>): Promise<Record<strin
       const p = (gente ?? []).find((g: any) => g.username === r.nombre_usuario);
       const e = evPor[r.id_evento];
       return {
+        curso: r.tipo === 'curso', cursoNombre: r.curso_id ? (cursoPor[r.curso_id] ?? '') : '',
         nombre: p?.nombre_derby || r.nombre_usuario, foto: p?.foto_perfil ?? '', equipo: p?.categoria ?? '',
         monto: Number(r.monto) || 0, saldo: Number(r.saldo_aplicado) || 0, cupon: !!r.uso_cupon,
         medio: r.medio_nombre || r.medio_pago || '', fecha: r.fecha_pago || String(r.created_at ?? '').slice(0, 10),
@@ -10722,8 +10776,12 @@ async function adminTesoreria(params: Record<string, any>): Promise<Record<strin
         enRevision: r.estado === 'Pendiente', comprobante: firmas[r.id] ?? '',
       };
     });
-    const totalClases = pagosClases.filter((x: any) => !x.enRevision).reduce((s: number, x: any) => s + x.monto, 0);
-    return { exito: true, mes, total: _num2(total), totalDeben: _num2(totalDeben), reglaAsistencia: !!debe, personas: lista, clases: pagosClases, totalClases: _num2(totalClases) };
+    const suma = (l: any[]) => l.filter((x: any) => !x.enRevision).reduce((s: number, x: any) => s + x.monto, 0);
+    const soloClases = pagosClases.filter((x: any) => !x.curso), soloCursos = pagosClases.filter((x: any) => x.curso);
+    return {
+      exito: true, mes, total: _num2(total), totalDeben: _num2(totalDeben), reglaAsistencia: !!debe, personas: lista,
+      clases: soloClases, totalClases: _num2(suma(soloClases)), cursos: soloCursos, totalCursos: _num2(suma(soloCursos)),
+    };
   }
 
   if (accion === 'saldoPersona') {
@@ -10782,11 +10840,13 @@ async function adminTesoreria(params: Record<string, any>): Promise<Record<strin
     const fin = `${anio}-12-31`, ini = `${anio}-01-01`;
     const { data: ya } = await supabase.from('cierres_anuales').select('*').eq('anio', anio).maybeSingle();
     if (ya) return { exito: true, anio, cerrado: { en: ya.cerrado_en, por: ya.cerrado_por }, resumen: ya.resumen };
-    const [cuentasFin, cuentasHoy, movs, saldos, coaches] = await Promise.all([
-      _saldosCuentas(fin), _saldosCuentas(),
+    // Todo al 31/12 de ese año, no a hoy (QA-050, QA-052, QA-053): saldos de
+    // personas, deuda con el equipo técnico, cuentas y su conciliación.
+    const [cuentasFin, movs, saldos, coaches] = await Promise.all([
+      _saldosCuentas(fin),
       _paginado((a, b) => supabase.from('tesoreria_movimientos').select('fecha, tipo, monto, categoria').eq('anulado', false).in('tipo', ['ingreso', 'egreso']).gte('fecha', ini).lte('fecha', fin).range(a, b)),
-      adminTesoreria({ ...params, accion: 'saldos' }),
-      adminPagoCoaches({ adminToken: params.adminToken, anio }),
+      adminTesoreria({ ...params, accion: 'saldos', datos: { hasta: fin } }),
+      adminPagoCoaches({ adminToken: params.adminToken, anio, hasta: fin }),
     ]);
     const meses: Record<string, { ingresos: number; egresos: number }> = {};
     const porCat: Record<string, { ingresos: number; egresos: number }> = {};
@@ -10797,9 +10857,8 @@ async function adminTesoreria(params: Record<string, any>): Promise<Record<strin
       if (m.tipo === 'ingreso') { ingresos += v; x.ingresos = _num2(x.ingresos + v); y.ingresos = _num2(y.ingresos + v); }
       else { egresos += v; x.egresos = _num2(x.egresos + v); y.egresos = _num2(y.egresos + v); }
     }
-    const conciliadaHoy: Record<string, any> = {}; cuentasHoy.forEach((c) => { conciliadaHoy[c.id] = c.conciliacion; });
     const cuentas = cuentasFin.filter((c) => c.activa || c.saldo !== 0).map((c) => ({
-      id: c.id, nombre: c.nombre, saldo: c.saldo, conciliada: !!conciliadaHoy[c.id] && String(conciliadaHoy[c.id].fecha) >= `${anio}-12-01`,
+      id: c.id, nombre: c.nombre, saldo: c.saldo, conciliada: !!c.conciliacion && String(c.conciliacion.fecha) >= `${anio}-12-01`,
     }));
     const personas = (saldos.personas ?? []) as any[];
     const tecnico = ((coaches.deuda ?? []) as any[]).filter((x) => x.seLeDebe > 0);
@@ -11143,7 +11202,7 @@ async function adminGetEstadoPagosMes(params: Record<string, any>): Promise<any[
   const { data: quindes } = await supabase.from('equipo').select('username').eq('categoria', 'Quindes').is('eliminado_en', null);
   const personas = (quindes ?? []).map((n: any) => n.username);
   const [{ data: pagosDelMes }, { data: solicitudesAprobadas }] = await Promise.all([
-    supabase.from('pagos').select('nombre_usuario, exoneradx, monto').eq('mes', mes).eq('anio', anio).eq('anulado', false),
+    supabase.from('pagos').select('nombre_usuario, exoneradx, monto').eq('mes', mes).eq('anio', anio).eq('anulado', false).neq('tipo', 'clase'),
     supabase.from('solicitudes_pago').select('nombre_usuario, tipo').eq('estado', 'aprobada').eq('mes', mes).eq('anio', anio),
   ]);
   return personas.map((nombre: string) => ({ nombre, estado: _estadoPagoPersonaMes(nombre, mes, anio, pagosDelMes ?? [], solicitudesAprobadas ?? [], hoy) }));
@@ -11156,7 +11215,7 @@ async function adminGetPagosAnual(params: Record<string, any>): Promise<Record<s
   const { data: quindes } = await supabase.from('equipo').select('username').eq('categoria', 'Quindes').is('eliminado_en', null);
   const personas = (quindes ?? []).map((n: any) => n.username);
   const [{ data: pagosDelAnio }, { data: solicitudesDelAnio }] = await Promise.all([
-    supabase.from('pagos').select('nombre_usuario, mes, exoneradx, monto').eq('anio', anio).eq('anulado', false),
+    supabase.from('pagos').select('nombre_usuario, mes, exoneradx, monto').eq('anio', anio).eq('anulado', false).neq('tipo', 'clase'),
     supabase.from('solicitudes_pago').select('nombre_usuario, tipo, mes').eq('estado', 'aprobada').eq('anio', anio),
   ]);
   const resultado: Record<string, string[]> = {};
@@ -16428,7 +16487,7 @@ async function _estadosCuotaMes(usernames: string[], mes: string): Promise<Recor
     supabase.from('reservas').select('nombre_usuario, estado, mes_texto, validez_hasta').eq('tipo', 'mensual').in('estado', ['Confirmada', 'Pendiente'])
       .in('nombre_usuario', usernames).gte('validez_hasta', desde).lt('validez_hasta', hastaHolgura),
     supabase.from('cuota_excepcion').select('id_miembro').eq('mes', mes).in('id_miembro', usernames),
-    supabase.from('pagos').select('nombre_usuario, monto, exoneradx').eq('mes', m).eq('anio', y).eq('anulado', false).in('nombre_usuario', usernames),
+    supabase.from('pagos').select('nombre_usuario, monto, exoneradx').eq('mes', m).eq('anio', y).eq('anulado', false).neq('tipo', 'clase').in('nombre_usuario', usernames),
   ]);
     const res = (resTodas ?? []).filter((r: any) => _mesDeReserva(r) === mes);
   usernames.forEach((u) => { out[u] = 'debe'; });
@@ -17145,6 +17204,7 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
       case 'adminCancelarExcepcion':          return json(await adminCancelarExcepcion(params));
       case 'getMisRectificaciones':           return json(await getMisRectificaciones(params));
       case 'escrituraDirecta':                return json(await escrituraDirecta(params));
+      case 'lecturaDirecta':                  return json(await lecturaDirecta(params));
       case 'getInventario':                   return json(await getInventario(params));
       case 'pedirPrestamo':                   return json(await pedirPrestamo(params));
       case 'adminPrestamo':                   return json(await adminPrestamo(params));

@@ -21,6 +21,8 @@ void main() {
 
   final hoy = Fechas.hoy();
   DateTime mes(int desdeHoy) => DateTime(hoy.year, hoy.month + desdeHoy);
+  // Con el año cuando no es el de hoy (QA-063).
+  String nombre(DateTime m) => m.year == hoy.year ? Fechas.mes(m) : '${Fechas.mes(m)} de ${m.year}';
   String clave(DateTime m) => '${m.year}-${m.month.toString().padLeft(2, '0')}';
   String etiqueta(DateTime m) => Fechas.mesAnio(m);
 
@@ -105,7 +107,7 @@ void main() {
     expect(find.text(etiqueta(mes(1))), findsNothing);
     // El primero por pagar (dos meses adelante) viene elegido.
     expect(find.text(etiqueta(mes(2))), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Registrar \$20.00 de ${Fechas.mes(mes(2))}'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Registrar \$20.00 de ${nombre(mes(2))}'), findsOneWidget);
 
     // Se puede sumar otro mes adelantado: el monto es por mes y el botón muestra el total.
     await tester.tap(find.text(etiqueta(mes(3))));
@@ -165,6 +167,50 @@ void main() {
 
     await tester.tap(find.text(etiqueta(mes(0))));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(FilledButton, 'Registrar \$20.00 de ${Fechas.mes(mes(1))}'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Registrar \$20.00 de ${nombre(mes(1))}'), findsOneWidget);
+  });
+
+  testWidgets('Un mes en revisión lo dice, no viene elegido y avisa al elegirlo (QA-061)', (tester) async {
+    tester.view.physicalSize = const Size(390, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final api = Api(
+      client: MockClient((r) async {
+        final p = r.method == 'POST' ? Uri.splitQueryString(r.body) : r.url.queryParameters;
+        switch (p['action']) {
+          case 'adminClasesParaPago':
+            return json({'exito': true, 'clases': const [], 'precioPorClase': 0, 'precioMensual': 20, 'saldo': 0});
+          case 'adminMesesCuota':
+            return json({
+              'exito': true,
+              'meses': [
+                {'mes': clave(mes(0)), 'estado': 'en_revision'},
+              ],
+            });
+        }
+        return json({'exito': true});
+      }),
+    )..token = 'A';
+    final sesion = Sesion(api)..nombre = 'pivot';
+    sesion.adminToken = 'T';
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: construirTema(Brightness.dark),
+        home: RegistrarPagoScreen(repo: EquipoRepo.de(sesion), persona: Integrante({'username': 'lola', 'nombreDerby': 'Lola', 'rol': 'Quindes'})),
+      ),
+    );
+    await asentar(tester);
+
+    final enRevision = '${etiqueta(mes(0))} · en revisión';
+    expect(find.text(enRevision), findsOneWidget);
+    // Viene elegido el siguiente, no el que ya tiene comprobante.
+    expect(find.widgetWithText(FilledButton, 'Registrar \$20.00 de ${nombre(mes(1))}'), findsOneWidget);
+    expect(find.textContaining('comprobante subido'), findsNothing);
+
+    await tester.tap(find.text(enRevision));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('comprobante subido'), findsOneWidget);
   });
 }

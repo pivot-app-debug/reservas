@@ -27,7 +27,7 @@ import '../liga/perfil_liga.dart' show PerfilLigaScreen;
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
-import '../core/vidrio.dart' show aireArriba, altoBarra;
+import '../core/vidrio.dart' show aireArriba;
 import '../core/dialogo.dart';
 
 /// Reglas de la liga en tarjetas (Victor, 2026-12-04; claude/reglas-en-tarjetas.md):
@@ -527,7 +527,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     final caja = ctx.findRenderObject();
     final pos = Scrollable.maybeOf(ctx)?.position;
     if (caja is! RenderBox || pos == null || !pos.hasContentDimensions) return;
-    final arriba = altoBarra(context) + 8;
+    final arriba = aireArriba(context);
     final visible = MediaQuery.sizeOf(context).height - arriba - 16;
     final alto = caja.size.height;
     final tope = caja.localToGlobal(Offset.zero).dy;
