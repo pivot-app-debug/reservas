@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/api.dart';
 import '../core/config_liga.dart';
 import '../core/fechas.dart';
 import '../core/moneda.dart';
@@ -12,15 +13,16 @@ import '../core/movimiento.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
-import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/vidrio.dart';
 
 /// Registrar un pago a mano (Victor, 2026-11-21). Subsección (antes era un
-/// panel que tardaba en abrir): se abre al instante y carga precios y clases
-/// detrás. Se puede pagar una mensualidad, una clase (también una que quedó
-/// debiendo por venir sin reserva) o dejar dinero a favor. Lo que pase del
-/// precio queda como saldo a favor.
+/// panel que tardaba en abrir): se abre al instante y carga precios y meses
+/// detrás.
+/// Sin pills (Victor, 2026-12-12): la pantalla registra la mensualidad de uno o
+/// varios meses de una vez y no muestra los meses que ya están pagados o no
+/// paga. El saldo a favor no se carga a mano: se genera solo cuando alguien paga
+/// de más o cuando en Finanzas se registra un pago.
 class RegistrarPagoScreen extends StatefulWidget {
   const RegistrarPagoScreen({super.key, required this.repo, required this.persona});
   final EquipoRepo repo;
@@ -32,23 +34,36 @@ class RegistrarPagoScreen extends StatefulWidget {
     return [for (var i = -6; i <= 6; i++) DateTime(h.year, h.month + i)];
   }
 
+  /// 'AAAA-MM', la misma clave que devuelve `adminMesesCuota`.
+  static String clave(DateTime m) => '${m.year}-${m.month.toString().padLeft(2, '0')}';
+
   @override
   State<RegistrarPagoScreen> createState() => _RegistrarPagoScreenState();
 }
 
 class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
-  /// Cómo paga su equipo (Victor, 2026-12-10): solo se ofrece Mensualidad o
-  /// Clase si su equipo cobra así, y se preselecciona la que corresponde.
+  /// Cómo paga su equipo (Victor, 2026-12-10): la pantalla registra lo que su
+  /// equipo cobra. Sin pills (Victor, 2026-12-12): mensualidad cuando el equipo
+  /// cobra por mes, y clase solo cuando cobra por clase o por equipamiento.
   String get _modo => '${ConfigLiga.de(widget.repo.sesion).cobroEquipo(widget.persona.categoria)['modo']}';
-  bool get _conMensual => const {'mes', 'elige', 'segun_equipamiento'}.contains(_modo);
+  bool get _conMensual =>
+      const {'mes', 'elige', 'segun_equipamiento'}.contains(_modo) && !(_modo == 'segun_equipamiento' && !tieneEquipoPropio(widget.persona.m));
   bool get _conClase => const {'clase', 'elige', 'segun_equipamiento'}.contains(_modo);
-  late var _tipo = _conMensual && !(_modo == 'segun_equipamiento' && !tieneEquipoPropio(widget.persona.m)) ? 'mensual' : (_conClase ? 'clase' : 'saldo');
-  var _mes = DateTime(Fechas.hoy().year, Fechas.hoy().month);
+  late var _tipo = _conMensual ? 'mensual' : (_conClase ? 'clase' : 'mensual');
+
+  /// Meses elegidos, por clave 'AAAA-MM': se pueden cargar varios adelantados.
+  final Set<String> _meses = {};
   var _forma = 'Efectivo';
   String? _clase;
   final _monto = TextEditingController();
   final _notas = TextEditingController();
   Map<String, dynamic>? _datos;
+
+  /// Estado de cada mes ('pagado', 'no_paga', 'en_revision' o ''). Vacío si no
+  /// se pudo leer: ahí se muestran todos y el servidor igual no deja registrar
+  /// un mes que ya está pagado.
+  Map<String, String>? _estadosMes;
+  bool _sinEstadoMeses = false;
   String? _error;
   bool _guardando = false, _montoTocado = false;
 
@@ -66,18 +81,64 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
   }
 
   Future<void> _cargar() async {
+    final clasesF = widget.repo.clasesParaPago(widget.persona);
+    final mesesF = _cargarMeses();
     try {
-      final d = await widget.repo.clasesParaPago(widget.persona);
+      final d = await clasesF;
       if (!mounted) return;
       setState(() => _datos = d);
       _sugerirMonto();
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
     }
+    await mesesF;
   }
+
+  Future<void> _cargarMeses() async {
+    try {
+      final m = await widget.repo.mesesCuota(widget.persona);
+      if (!mounted) return;
+      setState(() {
+        _estadosMes = m;
+        _elegirMesInicial();
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _estadosMes = const {};
+        _sinEstadoMeses = true;
+        _elegirMesInicial();
+      });
+    }
+  }
+
+  /// Meses que se pueden elegir: sin los pagados y sin los que no paga.
+  List<DateTime> get _mesesVisibles {
+    final e = _estadosMes;
+    if (e == null) return RegistrarPagoScreen.meses();
+    return [
+      for (final m in RegistrarPagoScreen.meses())
+        if (e[RegistrarPagoScreen.clave(m)] != 'pagado' && e[RegistrarPagoScreen.clave(m)] != 'no_paga') m,
+    ];
+  }
+
+  /// Primer mes para pagar: el de hoy si se debe, si no el siguiente que se deba.
+  void _elegirMesInicial() {
+    final visibles = _mesesVisibles;
+    if (visibles.isEmpty || _meses.isNotEmpty) return;
+    final h = Fechas.hoy();
+    final hoy = DateTime(h.year, h.month);
+    _meses.add(RegistrarPagoScreen.clave(visibles.firstWhere((m) => !m.isBefore(hoy), orElse: () => visibles.last)));
+  }
+
+  List<DateTime> get _mesesEnOrden => [
+    for (final m in RegistrarPagoScreen.meses())
+      if (_meses.contains(RegistrarPagoScreen.clave(m))) m,
+  ];
 
   List<Map<String, dynamic>> get _clases => [for (final c in (_datos?['clases'] as List? ?? const [])) Map<String, dynamic>.from(c as Map)];
 
+  /// Precio de un mes (mensualidad) o de la clase elegida.
   double get _precio => switch (_tipo) {
     'mensual' => ((_datos?['precioMensual'] as num?) ?? 0).toDouble(),
     'clase' => ((_clases.where((c) => c['idEvento'] == _clase).firstOrNull?['monto'] as num?) ?? (_datos?['precioPorClase'] as num?) ?? 0).toDouble(),
@@ -93,27 +154,81 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
 
   double get _valor => double.tryParse(_monto.text.replaceAll(',', '.')) ?? 0;
 
+  /// Lo que se va a registrar: el monto por el número de meses elegidos.
+  double get _total => _tipo == 'mensual' ? _valor * _meses.length : _valor;
+
+  void _alternarMes(DateTime m) {
+    final k = RegistrarPagoScreen.clave(m);
+    setState(() {
+      if (_meses.contains(k)) {
+        _meses.remove(k);
+      } else {
+        _meses.add(k);
+      }
+    });
+  }
+
+  /// Un equipo que cobra por mes y por clase: la clase se registra desde acá,
+  /// sin volver a las pills (Victor, 2026-12-12).
+  void _cambiarTipo() {
+    setState(() {
+      _tipo = _tipo == 'mensual' ? 'clase' : 'mensual';
+      _montoTocado = false;
+      _error = null;
+    });
+    _sugerirMonto();
+  }
+
+  String get _textoBoton {
+    if (_guardando) return 'Guardando…';
+    final total = '${Moneda.s}${_total.toStringAsFixed(2)}';
+    if (_tipo != 'mensual' || _meses.isEmpty) return 'Registrar $total';
+    if (_meses.length == 1) return 'Registrar $total de ${Fechas.mes(_mesesEnOrden.first)}';
+    return 'Registrar $total de ${_meses.length} meses';
+  }
+
   Future<void> _guardar() async {
     if (_valor <= 0) return _aviso('Indica el monto.');
     if (_tipo == 'clase' && _clase == null) return _aviso('Elige la clase.');
-    setState(() => _guardando = true);
-    try {
-      await widget.repo.registrarPago(
-        widget.persona,
-        mes: _mes,
-        monto: _valor,
-        forma: _forma,
-        notas: _notas.text,
-        tipo: _tipo,
-        idEvento: _tipo == 'clase' ? _clase : null,
-      );
-      if (!mounted) return;
-      Navigator.of(context).pop(true);
-    } catch (e) {
-      _aviso(e.toString());
-    } finally {
-      if (mounted) setState(() => _guardando = false);
+    if (_tipo == 'mensual' && _meses.isEmpty) return _aviso('Elige al menos un mes.');
+    setState(() {
+      _guardando = true;
+      _error = null;
+    });
+    final meses = _tipo == 'mensual' ? _mesesEnOrden : const <DateTime>[];
+    final fallidos = <String>[];
+    // Un registro por mes (Victor, 2026-12-12): cada uno con su movimiento en
+    // Tesorería y, si paga de más, con lo que sobra a favor de ese mes.
+    for (final m in _tipo == 'mensual' ? meses : <DateTime?>[null]) {
+      try {
+        await widget.repo.registrarPago(
+          widget.persona,
+          mes: m ?? DateTime(Fechas.hoy().year, Fechas.hoy().month),
+          monto: _valor,
+          forma: _forma,
+          notas: _notas.text,
+          tipo: _tipo,
+          idEvento: _tipo == 'clase' ? _clase : null,
+        );
+      } catch (e) {
+        final texto = e is ApiException ? e.message : 'No se pudo registrar. Revisa tu conexión.';
+        fallidos.add(m == null ? texto : '${Fechas.mesAnio(m)}: $texto');
+      }
     }
+    if (!mounted) return;
+    setState(() => _guardando = false);
+    if (fallidos.isEmpty) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+    final total = meses.isEmpty ? 1 : meses.length;
+    setState(() {
+      _error = fallidos.length == 1 && total == 1 ? fallidos.single : 'Se registraron ${total - fallidos.length} de $total. ${fallidos.join(' ')}';
+    });
+    // Los meses que sí se registraron dejan de estar en la lista y en la elección.
+    await _cargarMeses();
+    if (!mounted) return;
+    setState(() => _meses.removeWhere((c) => !_mesesVisibles.any((m) => RegistrarPagoScreen.clave(m) == c)));
   }
 
   void _aviso(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
@@ -122,13 +237,19 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     final saldo = ((_datos?['saldo'] as num?) ?? 0).toDouble();
-    final sobra = _tipo == 'saldo' ? _valor : (_precio > 0 && _valor > _precio ? _valor - _precio : 0.0);
+    // Lo que paga de más queda a favor, mes por mes (Victor, 2026-12-12).
+    final porMes = _precio > 0 && _valor > _precio ? _valor - _precio : 0.0;
+    final sobra = _tipo == 'mensual' ? porMes * _meses.length : porMes;
     Widget titulo(String t) => Padding(
       padding: const EdgeInsets.only(top: 20, bottom: 8),
       child: Text(
         t,
         style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
       ),
+    );
+    Widget ayuda(String t) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Text(t, style: TextStyle(fontSize: 12.5, height: 1.3, color: p.textoSecundario)),
     );
     return Scaffold(
       // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
@@ -147,91 +268,21 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
                   texto: saldo > 0 ? 'Tiene ${Moneda.s}${saldo.toStringAsFixed(2)} a favor' : 'Debe ${Moneda.s}${(-saldo).toStringAsFixed(2)}',
                 ),
               ),
-            SizedBox(
-              width: double.infinity,
-              child: GrupoConectado<String>(
-                showSelectedIcon: false,
-                // Según el cobro de su equipo (Victor, 2026-12-10).
-                segments: [
-                  if (_conMensual) const ButtonSegment(value: 'mensual', label: Text('Mensualidad')),
-                  if (_conClase) const ButtonSegment(value: 'clase', label: Text('Clase')),
-                  const ButtonSegment(value: 'saldo', label: Text('A favor')),
-                ],
-                selected: {_tipo},
-                onSelectionChanged: (s) {
-                  setState(() => _tipo = s.first);
-                  _sugerirMonto();
-                },
-              ),
-            ),
             AnimatedSize(
               duration: Movimiento.medio,
               curve: Movimiento.curva,
               alignment: Alignment.topCenter,
-              child: switch (_tipo) {
-                'mensual' => Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    titulo('Mes'),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final m in RegistrarPagoScreen.meses())
-                          ChoiceChip(label: Text(Fechas.mesAnio(m)), selected: m == _mes, onSelected: (_) => setState(() => _mes = m)),
-                      ],
-                    ),
-                  ],
-                ),
-                'clase' => Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    titulo('Clase'),
-                    if (_datos == null && _error == null)
-                      const Padding(
-                        padding: EdgeInsets.all(16),
-                        child: Center(child: CircularProgressIndicator()),
-                      )
-                    else if (_clases.isEmpty)
-                      Text('No hay clases en las últimas semanas.', style: TextStyle(color: p.textoSecundario))
-                    else
-                      RadioGroup<String>(
-                        groupValue: _clase,
-                        onChanged: (v) {
-                          setState(() => _clase = v);
-                          _montoTocado = false;
-                          _sugerirMonto();
-                        },
-                        child: Column(
-                          children: [
-                            for (final c in _clases)
-                              RadioListTile<String>(
-                                contentPadding: EdgeInsets.zero,
-                                value: '${c['idEvento']}',
-                                enabled: c['estado'] != 'pagada' && c['estado'] != 'pendiente',
-                                title: Text('${Fechas.corta(DateTime.parse('${c['fecha']}'))}${'${c['hora']}'.isEmpty ? '' : ' · ${c['hora']}'}'),
-                                subtitle: Text('${c['lugar']}'),
-                                secondary: switch (c['estado']) {
-                                  'debe' => Etiqueta(texto: 'Debe ${Moneda.s}${(c['monto'] as num).toStringAsFixed(2)}'),
-                                  'pagada' => const Etiqueta(texto: 'Pagada', apagada: true),
-                                  'pendiente' => const Etiqueta(texto: 'Por aprobar', apagada: true),
-                                  _ => null,
-                                },
-                              ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-                _ => Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(
-                    'Todo queda como saldo a favor. La persona elige cuánto usar al pagar una cuota o reservar una clase.',
-                    style: TextStyle(color: p.textoSecundario),
-                  ),
-                ),
-              },
+              child: _tipo == 'mensual' ? _bloqueMeses(titulo, ayuda) : _bloqueClase(titulo),
             ),
+            if (_conMensual && _conClase)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 44), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                  onPressed: _cambiarTipo,
+                  child: Text(_tipo == 'mensual' ? 'Registrar una clase' : 'Volver a la mensualidad'),
+                ),
+              ),
             titulo('Medio de pago'),
             Wrap(
               spacing: 8,
@@ -244,10 +295,18 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
             TextField(
               controller: _monto,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: 'Monto', prefixText: '${Moneda.s} '),
+              decoration: InputDecoration(labelText: _tipo == 'mensual' && _meses.length > 1 ? 'Monto por mes' : 'Monto', prefixText: '${Moneda.s} '),
               onChanged: (_) => setState(() => _montoTocado = true),
             ),
-            if (_tipo != 'saldo' && sobra > 0)
+            if (_tipo == 'mensual' && _meses.length > 1)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  '${_meses.length} meses de ${Moneda.s}${_valor.toStringAsFixed(2)}: ${Moneda.s}${_total.toStringAsFixed(2)}',
+                  style: TextStyle(fontSize: 13, color: p.textoSecundario),
+                ),
+              ),
+            if (sobra > 0)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text('Quedan ${Moneda.s}${sobra.toStringAsFixed(2)} como saldo a favor.', style: TextStyle(fontSize: 13, color: p.marcaTexto)),
@@ -256,7 +315,7 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
             TextField(
               controller: _notas,
               textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(labelText: _tipo == 'saldo' ? 'Concepto (opcional)' : 'Notas (opcional)'),
+              decoration: const InputDecoration(labelText: 'Notas (opcional)'),
             ),
             if (_error != null)
               Padding(
@@ -267,17 +326,91 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
             FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
               onPressed: _guardando ? null : _guardar,
-              child: Text(
-                _guardando
-                    ? 'Guardando…'
-                    : _tipo == 'mensual'
-                    ? 'Registrar ${Moneda.s}${_valor.toStringAsFixed(2)} de ${Fechas.mes(_mes)}'
-                    : 'Registrar ${Moneda.s}${_valor.toStringAsFixed(2)}',
-              ),
+              child: Text(_textoBoton),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  /// Meses para elegir, sin los pagados (Victor, 2026-12-12): uno o varios.
+  Widget _bloqueMeses(Widget Function(String) titulo, Widget Function(String) ayuda) {
+    final p = context.pivot;
+    final visibles = _mesesVisibles;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        titulo('Meses'),
+        ayuda('Elige uno o varios meses. Los que ya están pagados o marcados como no paga no aparecen en la lista.'),
+        if (_estadosMes == null)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (visibles.isEmpty)
+          Text('No hay meses por pagar en la lista.', style: TextStyle(color: p.textoSecundario))
+        else ...[
+          if (_sinEstadoMeses)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text('No se pudo ver qué meses están pagados.', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final m in visibles)
+                FilterChip(label: Text(Fechas.mesAnio(m)), selected: _meses.contains(RegistrarPagoScreen.clave(m)), onSelected: (_) => _alternarMes(m)),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Clase que quedó debiendo o que pagó sin reserva (equipos que cobran así).
+  Widget _bloqueClase(Widget Function(String) titulo) {
+    final p = context.pivot;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        titulo('Clase'),
+        if (_datos == null && _error == null)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_clases.isEmpty)
+          Text('No hay clases en las últimas semanas.', style: TextStyle(color: p.textoSecundario))
+        else
+          RadioGroup<String>(
+            groupValue: _clase,
+            onChanged: (v) {
+              setState(() => _clase = v);
+              _montoTocado = false;
+              _sugerirMonto();
+            },
+            child: Column(
+              children: [
+                for (final c in _clases)
+                  RadioListTile<String>(
+                    contentPadding: EdgeInsets.zero,
+                    value: '${c['idEvento']}',
+                    enabled: c['estado'] != 'pagada' && c['estado'] != 'pendiente',
+                    title: Text('${Fechas.corta(DateTime.parse('${c['fecha']}'))}${'${c['hora']}'.isEmpty ? '' : ' · ${c['hora']}'}'),
+                    subtitle: Text('${c['lugar']}'),
+                    secondary: switch (c['estado']) {
+                      'debe' => Etiqueta(texto: 'Debe ${Moneda.s}${(c['monto'] as num).toStringAsFixed(2)}'),
+                      'pagada' => const Etiqueta(texto: 'Pagada', apagada: true),
+                      'pendiente' => const Etiqueta(texto: 'Por aprobar', apagada: true),
+                      _ => null,
+                    },
+                  ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

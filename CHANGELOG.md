@@ -7,6 +7,9 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 - **Asistentes (lo aprobado):** crear evento ya no pide nombre (se llama como su tipo, la descripción es opcional); al elegir la fecha, un mensaje dice cómo se repetirá y el calendario marca los días. Temporada de descanso tiene un paso de Reglas que explica qué pasa si empieza a mitad de mes (Completa, Proporcional o No se cobra) y que los cursos siguen apenas termina. Fiestas con los textos nuevos, una vista previa de cómo se verá en el calendario y en el detalle, «Personas específicas» y cómo funciona el sorteo. Todos los resúmenes con flecha en cada fila. Crear liga: «Crea tu liga y cuenta», «Recompensas» y, al terminar, los enlaces de invitación de cada equipo listos para compartir. Nuevo equipo explica qué son los requisitos y el período.
 
 ## 2026-12-12
+- **Registrar un pago más simple:** sin elegir «mensualidad o a favor», se pueden marcar varios meses de una vez, no aparecen los meses ya pagados y el botón dice el total.
+- **Historial de cambios con el buscador en la barra:** los filtros (fechas y grupo) pasaron a una hoja que se abre desde el buscador.
+- **Las ventanas entran con un fundido:** el fondo desenfocado ya no aparece de golpe.
 - **Botones de agregar como flotantes:** «Nueva prueba», los de Encuentro, los de Partido y los de tallas y piezas del Inventario pasan a botón flotante, y solo aparecen cuando la sección ya tiene algo; vacía queda el botón de siempre.
 - **Logo de la liga:** una liga sin logo propio muestra el del primer equipo (o el que elijas en Ajustes de la liga); también se puede subir uno propio.
 - **Reglas de equipo con el mismo estilo que la liga:** chevron para abrir y tres puntos para las opciones.

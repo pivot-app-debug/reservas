@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'fechas.dart';
 import 'selector_fechas.dart';
 import 'tema.dart';
+import 'movimiento.dart';
 
 /// Ventanas de Pivot (Victor, 2026-12-11): como las hojas de abajo, vidrio
 /// cálido sobre lo de atrás desenfocado, con radio grande (el color y la
@@ -17,23 +18,44 @@ Future<T?> mostrarDialogo<T>({required BuildContext context, required WidgetBuil
 
 /// Desenfoca toda la pantalla detrás de la ventana. No toma los toques: tocar
 /// fuera sigue cerrando la ventana como siempre.
-class DialogoVidrio extends StatelessWidget {
+class DialogoVidrio extends StatefulWidget {
   const DialogoVidrio({super.key, required this.child});
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      Positioned.fill(
-        child: IgnorePointer(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-            child: ColoredBox(color: PivotExpresivo.veloDialogo(context.pivot).withValues(alpha: 0)),
+  State<DialogoVidrio> createState() => _DialogoVidrioState();
+}
+
+/// El velo y el desenfoque entran con una transición corta, no de golpe
+/// (Victor, 2026-12-12): el fondo de la ventana ya no «aparece».
+class _DialogoVidrioState extends State<DialogoVidrio> with SingleTickerProviderStateMixin {
+  late final _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 180))..forward();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _ctrl,
+    builder: (context, _) {
+      final v = Movimiento.curva.transform(_ctrl.value);
+      return Stack(
+        children: [
+          Positioned.fill(
+            child: IgnorePointer(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 10 * v, sigmaY: 10 * v),
+                child: ColoredBox(color: PivotExpresivo.veloDialogo(context.pivot)),
+              ),
+            ),
           ),
-        ),
-      ),
-      child,
-    ],
+          widget.child,
+        ],
+      );
+    },
   );
 }
 

@@ -438,8 +438,8 @@ class _AdministracionState extends State<_Administracion> {
     await _hacer(() => widget.repo.cuponDescuento(p, pct), pct == 0 ? 'Descuento quitado' : 'Descuento de $pct % listo');
   }
 
-  /// Subsección propia (Victor, 2026-11-21): abre al instante y permite
-  /// mensualidad, clase o saldo a favor.
+  /// Subsección propia (Victor, 2026-11-21): abre al instante y registra la
+  /// mensualidad de uno o varios meses (Victor, 2026-12-12).
   Future<void> _registrarPago() async {
     final ok = await SubAjustes.abrir<bool>(context, RegistrarPagoScreen(repo: widget.repo, persona: widget.p));
     if (ok == true && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pago registrado')));

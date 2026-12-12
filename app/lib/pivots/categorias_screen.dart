@@ -907,40 +907,28 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
     return 'Cambió "$clave": ${_v(despues is Map || despues is List ? null : despues)} (antes ${_v(antes is Map || antes is List ? null : antes)}).';
   }
 
-  Future<void> _elegirPeriodo() async {
-    final anios = [for (var a = DateTime.now().year; a >= _desdeAnio; a--) a];
-    final v = await abrirHoja<String>(
-      context,
-      builder: (s) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            ListTile(title: const Text('Este mes'), onTap: () => Navigator.of(s).pop('mes')),
-            ListTile(title: const Text('Últimos 6 meses'), onTap: () => Navigator.of(s).pop('6m')),
-            for (final a in anios) ListTile(title: Text('Año $a'), onTap: () => Navigator.of(s).pop('anio:$a')),
-            ListTile(title: const Text('Todo'), onTap: () => Navigator.of(s).pop('todo')),
-            ListTile(title: const Text('Elegir fechas'), trailing: const Icon(Symbols.date_range_rounded), onTap: () => Navigator.of(s).pop('rango')),
-          ],
-        ),
-      ),
-    );
-    if (v == null || !mounted) return;
-    if (v == 'rango') {
-      final r = await elegirRangoFechas(context: context, firstDate: DateTime(_desdeAnio), lastDate: Fechas.hoy(), initialDateRange: _rango);
-      if (r == null) return;
-      _rango = r;
-    }
-    _periodo = v;
-    _cargar();
-  }
+  /// Hay fechas o grupo elegidos, para el punto del botón de filtros
+  /// (Victor, 2026-12-12).
+  bool get _hayFiltrosHistorial => _periodo != '6m' || _grupo.isNotEmpty;
 
-  String get _textoPeriodo => switch (_periodo) {
-    'mes' => 'Este mes',
-    '6m' => 'Últimos 6 meses',
-    'todo' => 'Todo',
-    'rango' => _rango == null ? 'Fechas' : '${Fechas.corta(_rango!.start)} – ${Fechas.corta(_rango!.end)}',
-    _ => 'Año ${_periodo.substring(5)}',
-  };
+  /// Las fechas y el grupo, que antes eran chips debajo de la barra, se eligen
+  /// en una hoja como en Reglas y Finanzas (Victor, 2026-12-12).
+  Future<void> _abrirFiltrosHistorial() async {
+    FocusScope.of(context).unfocus();
+    final r = await abrirHoja<_FiltrosHistorial>(
+      context,
+      builder: (_) => _HojaFiltrosHistorial(periodo: _periodo, rango: _rango, grupo: _grupo, desdeAnio: _desdeAnio, grupos: _grupos),
+    );
+    if (r == null || !mounted) return;
+    final recargar = r.periodo != _periodo || r.rango != _rango;
+    setState(() {
+      _periodo = r.periodo;
+      _rango = r.rango;
+      _grupo = r.grupo;
+    });
+    // El grupo se filtra en el teléfono; con otras fechas se pide de nuevo.
+    if (recargar) _cargar();
+  }
 
   @override
   void dispose() {
@@ -963,125 +951,317 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
           ];
     return Scaffold(
       extendBodyBehindAppBar: true,
+      // Un solo buscador en la barra, con los filtros adentro (Victor,
+      // 2026-12-12): ya no hay una fila de chips debajo ni un título aparte.
       appBar: BarraPivot(
-        title: const Text('Historial de cambios', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: CampoBusqueda(
+          controller: _ctlHistorial,
+          hint: 'Buscar (persona, equipo, regla…)',
+          onChanged: (v) => setState(() => _q = v),
+          onLimpiar: () => setState(() => _q = ''),
+          accion: IconButton(
+            tooltip: _hayFiltrosHistorial ? 'Filtros (activos)' : 'Filtros',
+            icon: Badge(isLabelVisible: _hayFiltrosHistorial, smallSize: 8, backgroundColor: p.marca, child: const Icon(Symbols.tune_rounded)),
+            onPressed: _abrirFiltrosHistorial,
+          ),
+        ),
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 4),
-            // Buscador compartido (Victor, 2026-12-09).
-            child: CampoBusqueda(
-              controller: _ctlHistorial,
-              hint: 'Buscar (persona, equipo, regla…)',
-              onChanged: (v) => setState(() => _q = v),
-              onLimpiar: () => setState(() => _q = ''),
-            ),
-          ),
-          SizedBox(
-            height: 48,
-            // Con fade en los bordes, como el resto de las listas que se
-            // deslizan (Victor, 2026-12-09).
-            child: BordesDifuminados(
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                children: [
-                  ActionChip(avatar: const Icon(Symbols.date_range_rounded, size: 18), label: Text(_textoPeriodo), onPressed: _elegirPeriodo),
-                  const SizedBox(width: 8),
-                  for (final e in _grupos.entries) ...[
-                    FilterChip(
-                      showCheckmark: false,
-                      avatar: Icon(e.value.$2, size: 18),
-                      label: Text(e.value.$1),
-                      selected: _grupo == e.key,
-                      onSelected: (v) => setState(() => _grupo = v ? e.key : ''),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          Expanded(
-            child: AnimatedSwitcher(
-              duration: Movimiento.medio,
-              child: l == null
-                  ? const Esqueleto(forma: FormaEsqueleto.lista, arriba: 8)
-                  : l.isEmpty
-                  ? Center(
-                      child: Text(_error ?? 'Sin cambios con estos filtros.', style: TextStyle(color: p.textoSecundario)),
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
-                      itemCount: l.length,
-                      itemBuilder: (_, i) {
-                        final h = l[i];
-                        final f = DateTime.tryParse('${h['fecha']}')?.toLocal();
-                        final grupo = _grupos[_grupoDe('${h['clave']}')]!;
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: Material(
-                            color: p.tarjeta,
-                            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                            child: Padding(
-                              padding: const EdgeInsets.all(14),
-                              child: Row(
+      body: AnimatedSwitcher(
+        duration: Movimiento.medio,
+        child: l == null
+            ? Esqueleto(forma: FormaEsqueleto.lista, arriba: aireArriba(context))
+            : l.isEmpty
+            ? Center(
+                child: Padding(
+                  padding: EdgeInsets.only(top: aireArriba(context)),
+                  child: Text(_error ?? 'Sin cambios con estos filtros.', style: TextStyle(color: p.textoSecundario)),
+                ),
+              )
+            : ListView.builder(
+                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 40),
+                itemCount: l.length,
+                itemBuilder: (_, i) {
+                  final h = l[i];
+                  final f = DateTime.tryParse('${h['fecha']}')?.toLocal();
+                  final grupo = _grupos[_grupoDe('${h['clave']}')]!;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Material(
+                      color: p.tarjeta,
+                      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            h['automatico'] == true
+                                ? CircleAvatar(
+                                    radius: 20,
+                                    backgroundColor: p.suave,
+                                    child: Icon(Symbols.bolt_rounded, color: p.sobreSuave),
+                                  )
+                                : AvatarPersona(nombre: '${h['por']}', foto: '${h['foto'] ?? ''}', tamano: 40),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  h['automatico'] == true
-                                      ? CircleAvatar(
-                                          radius: 20,
-                                          backgroundColor: p.suave,
-                                          child: Icon(Symbols.bolt_rounded, color: p.sobreSuave),
-                                        )
-                                      : AvatarPersona(nombre: '${h['por']}', foto: '${h['foto'] ?? ''}', tamano: 40),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Icon(grupo.$2, size: 16, color: p.marcaTexto),
-                                            const SizedBox(width: 6),
-                                            Expanded(
-                                              child: Text(
-                                                _nombres['${h['clave']}'] ?? '${h['clave']}',
-                                                style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
-                                              ),
-                                            ),
-                                            // A qué equipo fue el cambio (Victor, 2026-12-05).
-                                            if (_equipoDe(h) != null)
-                                              Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                                decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.chip)),
-                                                child: Text(
-                                                  _equipoDe(h)!,
-                                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.sobreSuave),
-                                                ),
-                                              ),
-                                          ],
+                                  Row(
+                                    children: [
+                                      Icon(grupo.$2, size: 16, color: p.marcaTexto),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          _nombres['${h['clave']}'] ?? '${h['clave']}',
+                                          style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
                                         ),
-                                        const SizedBox(height: 4),
-                                        Text(_detalle(h), style: TextStyle(color: p.texto, height: 1.3)),
-                                        const SizedBox(height: 6),
-                                        Text(
-                                          '${h['por']}${f == null ? '' : ' · ${Fechas.corta(f)} a las ${f.hour.toString().padLeft(2, '0')}:${f.minute.toString().padLeft(2, '0')}'}',
-                                          style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                                      ),
+                                      // A qué equipo fue el cambio (Victor, 2026-12-05).
+                                      if (_equipoDe(h) != null)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                          decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                                          child: Text(
+                                            _equipoDe(h)!,
+                                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.sobreSuave),
+                                          ),
                                         ),
-                                      ],
-                                    ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(_detalle(h), style: TextStyle(color: p.texto, height: 1.3)),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    '${h['por']}${f == null ? '' : ' · ${Fechas.corta(f)} a las ${f.hour.toString().padLeft(2, '0')}:${f.minute.toString().padLeft(2, '0')}'}',
+                                    style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
                                   ),
                                 ],
                               ),
                             ),
-                          ),
-                        );
-                      },
+                          ],
+                        ),
+                      ),
                     ),
-            ),
+                  );
+                },
+              ),
+      ),
+    );
+  }
+}
+
+/// Fechas y grupo elegidos en Historial de cambios (Victor, 2026-12-12).
+class _FiltrosHistorial {
+  const _FiltrosHistorial({required this.periodo, this.rango, required this.grupo});
+
+  /// `'6m' | 'mes' | 'anio:<n>' | 'todo' | 'rango'`.
+  final String periodo;
+  final DateTimeRange? rango;
+  final String grupo;
+}
+
+/// Texto de las fechas elegidas en Historial (Victor, 2026-12-12).
+String _textoPeriodoHistorial(String periodo, DateTimeRange? rango) => switch (periodo) {
+  'mes' => 'Este mes',
+  '6m' => 'Últimos 6 meses',
+  'todo' => 'Todo',
+  'rango' => rango == null ? 'Fechas' : '${Fechas.corta(rango.start)} – ${Fechas.corta(rango.end)}',
+  _ => 'Año ${periodo.substring(5)}',
+};
+
+/// Filtros de Historial de cambios en una hoja (Victor, 2026-12-12): las
+/// fechas y el grupo que antes eran chips debajo de la barra. Se aplican al
+/// tocar Listo, como los de Finanzas.
+class _HojaFiltrosHistorial extends StatefulWidget {
+  const _HojaFiltrosHistorial({required this.periodo, this.rango, required this.grupo, required this.desdeAnio, required this.grupos});
+
+  final String periodo;
+  final DateTimeRange? rango;
+  final String grupo;
+
+  /// Primer año con historial, para no ofrecer años vacíos.
+  final int desdeAnio;
+  final Map<String, (String, IconData)> grupos;
+
+  @override
+  State<_HojaFiltrosHistorial> createState() => _HojaFiltrosHistorialState();
+}
+
+class _HojaFiltrosHistorialState extends State<_HojaFiltrosHistorial> {
+  late String _periodo = widget.periodo;
+  late DateTimeRange? _rango = widget.rango;
+  late String _grupo = widget.grupo;
+
+  /// 0 = la lista de filtros; 1 = las fechas.
+  int _paso = 0;
+
+  bool get _hay => _periodo != '6m' || _grupo.isNotEmpty;
+
+  _FiltrosHistorial get _resultado => _FiltrosHistorial(periodo: _periodo, rango: _periodo == 'rango' ? _rango : null, grupo: _grupo);
+
+  void _limpiar() => setState(() {
+    _periodo = '6m';
+    _rango = null;
+    _grupo = '';
+    _paso = 0;
+  });
+
+  Future<void> _elegirDias() async {
+    final r = await elegirRangoFechas(context: context, firstDate: DateTime(widget.desdeAnio), lastDate: Fechas.hoy(), initialDateRange: _rango);
+    if (r == null || !mounted) return;
+    setState(() {
+      _rango = r;
+      _periodo = 'rango';
+      _paso = 0;
+    });
+  }
+
+  Widget _opcion(String nombre, String periodo) => ListTile(
+    title: Text(nombre),
+    selected: _periodo == periodo,
+    trailing: _periodo == periodo ? const Icon(Symbols.check_rounded) : null,
+    onTap: () => setState(() {
+      _periodo = periodo;
+      _rango = null;
+      _paso = 0;
+    }),
+  );
+
+  /// Las fechas, en el mismo lugar de la hoja, con volver (Victor, 2026-12-12).
+  Widget _fechas() {
+    final anios = [for (var a = DateTime.now().year; a >= widget.desdeAnio; a--) a];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 20, 4),
+          child: Row(
+            children: [
+              IconButton(tooltip: 'Volver', onPressed: () => setState(() => _paso = 0), icon: const Icon(Symbols.arrow_back_rounded)),
+              const Expanded(
+                child: Text('Fechas', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              ),
+            ],
           ),
+        ),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 320),
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              _opcion('Todas las fechas', 'todo'),
+              _opcion('Este mes', 'mes'),
+              _opcion('Últimos 6 meses', '6m'),
+              for (final a in anios) _opcion('Año $a', 'anio:$a'),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    Widget titulo(String t) => Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
+      child: Text(
+        t,
+        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: p.textoSecundario),
+      ),
+    );
+    final cuerpo = _paso == 1
+        ? _fechas()
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    Text('Filtros', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    const Spacer(),
+                    AnimatedOpacity(
+                      opacity: _hay ? 1 : 0,
+                      duration: Movimiento.corto,
+                      child: TextButton(onPressed: _hay ? _limpiar : null, child: const Text('Limpiar')),
+                    ),
+                  ],
+                ),
+              ),
+              titulo('FECHAS'),
+              ListTile(
+                leading: Icon(Symbols.date_range_rounded, color: p.marcaTexto),
+                title: const Text('Fechas'),
+                subtitle: Text(_textoPeriodoHistorial(_periodo, _rango), maxLines: 1, overflow: TextOverflow.ellipsis),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_periodo != '6m')
+                      IconButton(
+                        tooltip: 'Quitar las fechas',
+                        onPressed: () => setState(() {
+                          _periodo = '6m';
+                          _rango = null;
+                        }),
+                        icon: const Icon(Symbols.close_rounded, size: 20),
+                      ),
+                    const Icon(Symbols.chevron_right_rounded),
+                  ],
+                ),
+                onTap: () => setState(() => _paso = 1),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 12),
+                  child: TextButton.icon(
+                    onPressed: _elegirDias,
+                    icon: const Icon(Symbols.edit_calendar_rounded, size: 18),
+                    label: Text(_periodo == 'rango' ? 'Cambiar los días exactos' : 'Elegir días exactos'),
+                  ),
+                ),
+              ),
+              titulo('GRUPO'),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    FilterChip(showCheckmark: false, label: const Text('Todos'), selected: _grupo.isEmpty, onSelected: (_) => setState(() => _grupo = '')),
+                    for (final e in widget.grupos.entries)
+                      FilterChip(
+                        showCheckmark: false,
+                        avatar: Icon(e.value.$2, size: 18),
+                        label: Text(e.value.$1),
+                        selected: _grupo == e.key,
+                        onSelected: (v) => setState(() => _grupo = v ? e.key : ''),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          );
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // La lista puede ser más alta que la hoja en un teléfono chico: se
+          // desliza (Victor, 2026-12-12).
+          Flexible(child: SingleChildScrollView(child: cuerpo)),
+          if (_paso == 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+              child: FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                onPressed: () => Navigator.of(context).pop(_resultado),
+                child: const Text('Listo'),
+              ),
+            ),
         ],
       ),
     );
