@@ -7,6 +7,12 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Seguridad antes de la beta (2026-12-12)
+
+- `getEquipo` exige sesión válida (`token` o `adminToken`); sin sesión responde `exito: false` (QA-045: caía en la liga por defecto y devolvía teléfonos y correos).
+- `getDatosPersona` solo para la propia persona o un Pivot (QA-048).
+- `guardarReserva` compara `nombre` con la sesión, salvo Pivot con `adminToken` (QA-043).
+
 ## Asistentes, cambios aprobados (2026-12-12)
 
 Textos y pasos de los asistentes que Victor aprobó en sus notas (artifact «Pivot — asistentes nuevos»). Lo que sigue en duda está en el doc de QA, pestaña Preguntas (29 a 34).

@@ -932,6 +932,9 @@ async function getDatosCompletosAction(params: Record<string, any>): Promise<Rec
 }
 
 async function getDatosPersona(params: Record<string, any>): Promise<Record<string, any>> {
+  // QA-048: solo la propia persona o un Pivot (antes respondía sin sesión).
+  const propia = (await _validarToken(String(params.token ?? ''))) === params.nombre;
+  if (!propia && !(params.adminToken && await _validarAdminToken(String(params.adminToken)))) return { exito: false, error: 'Sesión inválida.' };
   const { data } = await supabase.from('equipo').select('username, necesita_patines, talla, necesita_protecciones, email, categoria').eq('username', params.nombre).maybeSingle();
   if (!data) return {};
   return { nombre: data.username, necesitaPatines: data.necesita_patines, talla: data.talla, necesitaProtecciones: data.necesita_protecciones, email: data.email, categoria: data.categoria ?? '' };
@@ -9332,6 +9335,10 @@ function _esIdEvento(fecha: unknown): boolean {
 
 async function guardarReserva(params: Record<string, any>): Promise<Record<string, any>> {
     const { nombre, fecha, talla, protecciones, email } = params;
+  // QA-043: solo para la propia persona (o un Pivot). Antes se podía
+  // reservar a nombre de otra con cualquier sesión.
+  const propia = (await _validarToken(String(params.token ?? ''))) === nombre;
+  if (!propia && !(params.adminToken && await _validarAdminToken(String(params.adminToken)))) return { exito: false, mensaje: 'Sesión inválida. Vuelve a iniciar sesión.' };
   const esMensual = !_esIdEvento(fecha);
   // Año del mes (los meses se eligen en una ventana de 12 desde el actual,
   // 2026-11-07): si viene, la vigencia es el fin de ESE mes; si no, se deduce.
@@ -13132,6 +13139,9 @@ async function getEquipo(params: Record<string, any> = {}): Promise<Record<strin
   // `esAdminMiembro` y `solicitudLesionPendiente`. Cualquier otra sesión
   // (token de usuarix, o sin token) recibe el roster SIN esas claves.
   const vistaAdmin = params.adminToken ? !!(await _validarAdminToken(String(params.adminToken))) : false;
+  // QA-045: sin sesión válida no hay roster (antes caía en la liga por
+  // defecto y devolvía teléfonos y correos sin pedir sesión).
+  if (!vistaAdmin && !(await _validarToken(String(params.token ?? '')))) return { exito: false, error: 'Sesión inválida.', personas: [] };
   const { data: filas } = await supabase.from('equipo')
         .select('username, nombre_derby, numero_derby, foto_perfil, categoria, pronombres, prefijo, telefono, email, estado_miembro, solicitud_lesion_pendiente, tier_modo, exenta_cuota, personal_liga, horas_ano, asistencias_ano, total_eventos_ano, termometro_pct, fecha_ingreso, necesita_patines, necesita_protecciones, puntos_anteriores, racha_actual, tier_riesgo_desde, tier_riesgo_hasta, tier_riesgo_objetivo, viaje_desde, viaje_hasta, roles, fecha_nacimiento, fecha_publica, cupon_disponible, cupon_descuento, avisos, sin_fondos_viaje')
     .is('eliminado_en', null)

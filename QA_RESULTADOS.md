@@ -245,15 +245,15 @@ Todos con el commit d853ba5e, por la API y en la liga de prueba.
 
 ## Bugs nuevos del 12/12
 
+Arreglados el 12/12 (Claude), antes de la beta: QA-043 (guardarReserva solo para la propia persona o un Pivot), QA-045 (getEquipo pide sesión) y QA-048 (getDatosPersona pide sesión de la propia persona o de un Pivot). El resto queda para la próxima tanda.
+
 QA-042 · Grave · Fiestas › Qué lleva · QA Mes y QA Pivot · d853ba5e
 Pasos: 1. Crear una sección con «hasta 1». 2. Anotar dos personas.
-Esperado: la segunda se rechaza.  Pasó: quedó con 2 anotaciones y la sección cerrada. Causa: la app guarda modo: total y el servidor solo limita con cupo_tipo (supabase/functions/api/social.ts:1750 contra _limiteSeccion en 974-984; pp/lib/eventos/social/social_widgets.dart:1397-1401).
+Esperado: la segunda se rechaza.  Pasó: quedó con 2 anotaciones y la sección cerrada. Causa: la app guarda modo: total y el servidor solo limita con cupo_tipo (supabase/functions/api/social.ts:1750 contra _limiteSeccion en 974-984; app/lib/eventos/social/social_widgets.dart:1397-1401).
 
 QA-043 · Grave · Calendario › Reservar · Persona · d853ba5e
-Pasos: con la sesión de QA Clase, llamar guardarReserva con el 
-ombre de QA Mes.
-Esperado: error de sesión.  Pasó: creó la reserva en la cuenta de QA Mes. Causa: supabase/functions/api/index.ts:9333-9335 no compara 
-ombre con _validarToken, a diferencia de marcarAsistenciaUsuario (5208-5213).
+Pasos: con la sesión de QA Clase, llamar guardarReserva con el nombre de QA Mes.
+Esperado: error de sesión.  Pasó: creó la reserva en la cuenta de QA Mes. Causa: supabase/functions/api/index.ts:9333-9335 no compara nombre con _validarToken, a diferencia de marcarAsistenciaUsuario (5208-5213).
 
 QA-044 · Menor · Fiestas · Persona no invitada · d853ba5e
 Pasos: abrir una fiesta publicada a la que no te invitaron.
@@ -265,8 +265,7 @@ Esperado: error.  Pasó: devuelve todo el roster de la liga por defecto (Quindes
 
 QA-046 · Grave · Liga › Personal de liga y Equipo técnico · Pivots · d853ba5e
 Pasos: abrir Personal de liga y Equipo técnico.
-Esperado: agrupados como oficiales y cuerpo técnico.  Pasó: llegan con 
-ol: Mirlxs y aparecen dentro de un equipo Mirlxs que no existe en la liga.
+Esperado: agrupados como oficiales y cuerpo técnico.  Pasó: llegan con rol: Mirlxs y aparecen dentro de un equipo Mirlxs que no existe en la liga.
 
 QA-047 · Grave · Liga › Personal de liga · QA Finanzas · d853ba5e
 Pasos: con un Pivot solo de Finanzas, leer y cambiar Personal de liga y regenerar el enlace.
@@ -286,4 +285,4 @@ Esperado: saldos al 31/12.  Pasó: usa los saldos de hoy y lista  creados en 202
 
 QA-051 · Menor · Finanzas › Cuotas del mes · Pivot · d853ba5e
 Pasos: mirar Cuotas del mes con un curso vendido.
-Esperado: cursos aparte.  Pasó: los lista como «clases» sin fecha ni tipo y suma  a 	otalClases.
+Esperado: cursos aparte.  Pasó: los lista como «clases» sin fecha ni tipo y suma  a totalClases.
