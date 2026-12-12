@@ -386,7 +386,7 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
                     _Fila(
                       icono: Symbols.badge_rounded,
                       titulo: 'Personal de liga',
-                      texto: 'Bench, coaches, NSO y SO que no juegan · invitar',
+                      texto: 'Oficiales que no juegan · invitar',
                       alTocar: () => SubAjustes.abrir<void>(context, PersonalLigaScreen(sesion: s)),
                     ),
                     // Cuándo se aplican los cambios y el historial viven en Reglas de la liga (Victor, 2026-12-06).
@@ -3848,7 +3848,7 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
         (Symbols.money_off_rounded, 'No paga cuota mensual ni por clase.'),
         (Symbols.groups_rounded, 'No está en ningún equipo ni en los cambios de equipo.'),
         (Symbols.event_available_rounded, 'Puede confirmar su asistencia a los entrenamientos.'),
-        (Symbols.sports_rounded, 'Si elige Bench o Coach, pide sumarse al equipo técnico.'),
+        (Symbols.sports_rounded, 'Algunas funciones necesitan que un Pivot las apruebe.'),
         (Symbols.attach_money_rounded, 'Si gana puntos o recibe fondos de viaje se define en Reglas de la liga.'),
       ])
         Padding(
@@ -3904,7 +3904,7 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
             const SizedBox(height: 4),
             Text(
               vacio
-                  ? 'Personas que acompañan a la liga sin jugar ni pagar cuota: equipo técnico, NSO, SO y otras funciones. Entran con su enlace, eligen su función y pueden confirmar asistencia.'
+                  ? 'Personas que acompañan a la liga sin jugar ni pagar cuota: oficiales y otras funciones. Entran con su enlace, eligen su función y pueden confirmar asistencia.'
                   : 'Quien se registra con este enlace entra directo como Personal de liga y elige su función.',
               textAlign: TextAlign.center,
               style: TextStyle(height: 1.4, color: p.textoSecundario),
@@ -3964,7 +3964,7 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
             (Symbols.money_off_rounded, 'No paga cuota mensual ni por clase.'),
             (Symbols.groups_rounded, 'No está en ningún equipo ni en los cambios de equipo.'),
             (Symbols.event_available_rounded, 'Puede confirmar su asistencia a los entrenamientos.'),
-            (Symbols.sports_rounded, 'Si elige Bench o Coach, pide sumarse al equipo técnico.'),
+            (Symbols.sports_rounded, 'Algunas funciones necesitan que un Pivot las apruebe.'),
             (Symbols.attach_money_rounded, 'Si gana puntos o recibe fondos de viaje se define en Reglas de la liga.'),
           ],
         ),

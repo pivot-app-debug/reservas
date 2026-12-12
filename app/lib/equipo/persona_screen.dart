@@ -102,6 +102,8 @@ class _FichaState extends State<_Ficha> {
     final yo = repo.esYo(p);
     final fav = repo.favoritos.contains(p.username);
     final estado = datosRelevantes(p, Fechas.hoy()).where((d) => d.fijo).firstOrNull;
+    // Puede no haber acciones (tu propia ficha, sin teléfono): así no deja aire de más.
+    final acciones = _acciones(context, pal, yo);
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
@@ -188,7 +190,12 @@ class _FichaState extends State<_Ficha> {
                 ],
               ),
               const SizedBox(height: 18),
-              _acciones(context, pal, yo),
+              if (acciones != null) ...[
+                acciones,
+                // Aire entre los botones de contacto y los pills de roles, que
+                // quedaban pegados (Victor, 2026-12-11).
+                if (p.roles.isNotEmpty) const SizedBox(height: 18),
+              ],
               if (p.roles.isNotEmpty) ...[
                 SizedBox(
                   height: 44,
@@ -253,7 +260,7 @@ class _FichaState extends State<_Ficha> {
     );
   }
 
-  Widget _acciones(BuildContext context, PivotPaleta pal, bool yo) {
+  Widget? _acciones(BuildContext context, PivotPaleta pal, bool yo) {
     final canal = ConfigLiga.de(repo.sesion);
 
     final tel = p.telefono;
@@ -267,7 +274,7 @@ class _FichaState extends State<_Ficha> {
       if (repo.esAdmin && !yo && !kIsWeb)
         _Accion(icono: Symbols.emergency_rounded, texto: 'Emergencia', roja: true, alTocar: () => EmergenciaScreen.abrir(context, repo, p)),
     ];
-    if (botones.isEmpty) return const SizedBox.shrink();
+    if (botones.isEmpty) return null;
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [for (final b in botones) Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: b)],
