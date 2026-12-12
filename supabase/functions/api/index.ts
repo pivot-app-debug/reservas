@@ -306,6 +306,12 @@ async function _validarToken(token: string): Promise<string | null> {
 const _TOKEN_INTERNO = 'interno-' + crypto.randomUUID();
 const _EMAIL_SISTEMA = 'sistema@pivot';
 
+/** Hay una sesión válida de persona o de Pivot en el pedido (QA-080/081). */
+async function _haySesion(params: Record<string, any>): Promise<boolean> {
+  if (params.token && await _validarToken(String(params.token))) return true;
+  return !!(params.adminToken && await _validarAdminToken(String(params.adminToken)));
+}
+
 async function _validarAdminToken(token: string): Promise<string | null> {
   if (!token) return null;
   if (token === _TOKEN_INTERNO) return _EMAIL_SISTEMA;
@@ -17070,7 +17076,8 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
       case 'actualizarPerfilGoogle':          return json(await actualizarPerfilGoogle(params));
       case 'getCuponDisponible':              return json(await getCuponDisponible(params));
       case 'marcarCuponUsado':                return json(await marcarCuponUsado(params));
-            case 'getNombres':                      return json(await getNombres());
+            // QA-081: sin sesión ya no responde (antes devolvía los nombres de la liga por defecto).
+            case 'getNombres':                      return json(await _haySesion(params) ? await getNombres() : []);
       // Diagnóstico de varias ligas (sin datos personales).
       case 'estadoLigas':                     return json({ exito: true, porLiga: !!PIVOT_JWT_SECRET && !!SUPABASE_ANON_KEY_LIGAS, secreto: !!PIVOT_JWT_SECRET, anon: !!SUPABASE_ANON_KEY_LIGAS, liga: _ligaEnCurso(), pedida: await _ligaDelPedido(params), claves: Object.keys(params) });
       case 'verificarEmailDisponible':        return json(await verificarEmailDisponible(params));
@@ -17234,7 +17241,8 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
         const { count } = await supabase.from('asistencias').select('*', { count: 'exact', head: true });
         return json({ rows: d, error: e?.message ?? null, count, urlSet: !!SUPABASE_URL, keySet: !!SUPABASE_SERVICE_KEY, keyLen: SUPABASE_SERVICE_KEY?.length ?? 0 });
       }
-      case 'getEventosRango':                 return json(await getEventosRango(params));
+      // QA-080: sin sesión ya no responde (antes devolvía el calendario de la liga por defecto con asistencias).
+      case 'getEventosRango':                 return json(await _haySesion(params) ? await getEventosRango(params) : { exito: false, error: 'Sesión inválida.', eventos: [] });
       case 'getCumpleañosRango':              return json(await getCumpleañosRango(params));
       case 'guardarFechaNacimiento':          return json(await guardarFechaNacimiento(params));
       case 'registrarDispositivoPush':        return json(await registrarDispositivoPush(params));

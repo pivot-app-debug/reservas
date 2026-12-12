@@ -9,6 +9,9 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 ## Seguridad antes de la beta (2026-12-12)
 
+- `getEventosRango` y `getNombres` piden sesión (`_haySesion`: `token` o `adminToken` válidos). QA-080 y QA-081.
+- Pendiente (Bloquea): `asistencias`, `log_asistencias`, `reglas_asistencia`, `temporadas_descanso` y `venues` tienen la política `select_anon` con `true`: con la clave pública se leen las filas de todas las ligas. La app lee cuatro de ellas por REST (`restGet` en eventos_repo, anticipada, cursos_screen, crear_social_screen). Hay que pasar esas lecturas a acciones del servidor filtradas por liga y después quitar las políticas.
+
 - Retiro del PIN adelantado: `PIN_RETIRO = '2026-12-18'` (día de la beta). `_avisarRetiroPin` avisa también a 4 días (lunes 14/12), además de 3 y 1. Desde esa fecha el PIN no sirve para entrar y `RetiroPin` (`ajustes/retiro_pin.dart`) muestra la pantalla que no se cierra hasta crear la contraseña.
 
 - `getEquipo` exige sesión válida (`token` o `adminToken`); sin sesión responde `exito: false` (QA-045: caía en la liga por defecto y devolvía teléfonos y correos).
