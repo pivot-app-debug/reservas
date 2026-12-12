@@ -164,7 +164,20 @@ class Api {
   /// Lecturas con el formato de PostgREST (`tabla?col=eq.valor`). Pasan por
   /// el servidor (`lecturaDirecta`) con la sesión y la liga de quien pide: la
   /// clave pública ya no lee estas tablas (QA-100, 2026-12-12).
-  Future<List<dynamic>> restGet(String ruta) => getLista('lecturaDirecta', {'ruta': ruta, 'adminToken': adminToken});
+  ///
+  /// Mientras sigan las políticas viejas (pregunta 38 del doc), si el servidor
+  /// no responde a esta lectura se usa la de antes para no dejar el calendario
+  /// sin lugares ni temporadas. Se quita junto con las políticas.
+  Future<List<dynamic>> restGet(String ruta) async {
+    try {
+      return await getLista('lecturaDirecta', {'ruta': ruta, 'adminToken': adminToken});
+    } catch (e) {
+      if (e is! ApiException && e is! FormatException) rethrow;
+      final resp = await _client.get(Uri.parse('${ApiConfig.rest}/$ruta'), headers: _headers).timeout(_timeout);
+      if (resp.statusCode >= 300) throw ApiException('No se pudo leer del servidor (${resp.statusCode}).');
+      return jsonDecode(utf8.decode(resp.bodyBytes)) as List<dynamic>;
+    }
+  }
 
   /// Acciones que devuelven una lista en vez de un objeto (ej. getReservasPersona).
   Future<List<dynamic>> getLista(String action, [Map<String, Object?> params = const {}]) async {
