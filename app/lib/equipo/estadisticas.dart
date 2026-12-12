@@ -500,7 +500,6 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final pal = context.pivot;
     final d = _datos[_anio];
     final base = d ?? _algunAnio;
     final Widget cuerpo;
@@ -537,8 +536,15 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
           : (d == null ? _cartaCargando(_anio) : (comparando ? _comparacionMeses(d) : _mesCaja(d)));
       final claveContenido = _verAnio ? 'anio-${comparando ? 'varios' : 'uno'}' : 'mes-${comparando ? 'varios' : 'uno'}-$_anio';
       final extras = <Widget>[
-        if (!_verAnio && !comparando && _mes == _hoy.month && _anio == _hoy.year && d?.progreso != null)
-          _ProgresoCategoria(progreso: d!.progreso!, yo: _yo, verPrivado: _yo || repo.esAdmin),
+        // Mi equipo en Mes: el mes actual sigue como hoy (`_ProgresoCategoria`)
+        // y, al elegir un mes puntual, no desaparece: se muestra la card del
+        // año, con el equipo que tenía en ese año (Victor, 2026-12-11).
+        if (!_verAnio && !comparando && d != null) ...[
+          if (_mes == _hoy.month && _anio == _hoy.year && d.progreso != null)
+            _ProgresoCategoria(progreso: d.progreso!, yo: _yo, verPrivado: _yo || repo.esAdmin)
+          else if (_puedeVerEquipo())
+            _miEquipoAnio(_anio),
+        ],
       ];
       cuerpo = ListView(
         key: const ValueKey('l'),
@@ -595,7 +601,9 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
               child: extras.isEmpty
                   ? const SizedBox(key: ValueKey('sin-extras'), width: double.infinity)
                   : Padding(
-                      key: ValueKey('extras-$_verAnio-${comparando ? 'varios' : 'uno'}-${anioUnico ?? _anio}'),
+                      // La card de Mi equipo cambia con el mes elegido: se
+                      // funde como el resto (Victor, 2026-12-11).
+                      key: ValueKey('extras-$_verAnio-${comparando ? 'varios' : 'uno'}-${anioUnico ?? _anio}-${_verAnio ? '' : _mes}'),
                       padding: const EdgeInsets.only(top: 12),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -613,26 +621,20 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Estadísticas', style: TextStyle(fontWeight: FontWeight.w700)),
-            Text(widget.nombre, style: TextStyle(fontSize: 13, color: pal.textoSecundario)),
-          ],
-        ),
+        // Solo Estadísticas: el nombre de la persona no va en el pill
+        // (Victor, 2026-12-11).
+        title: const Text('Estadísticas', style: TextStyle(fontWeight: FontWeight.w700)),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            // Del tamaño nuevo, sin la versión compacta (Victor, notas del doc).
-            child: GrupoConectado<bool>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: false, label: Text('Mes')),
-                ButtonSegment(value: true, label: Text('Año')),
-              ],
-              selected: {_verAnio},
-              onSelectionChanged: (s) => _cambiarVista(s.first),
-            ),
+          // Mes / Año centrados en su pill, sin el relleno que los corría a la
+          // izquierda (Victor, 2026-12-11).
+          GrupoConectado<bool>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: false, label: Text('Mes')),
+              ButtonSegment(value: true, label: Text('Año')),
+            ],
+            selected: {_verAnio},
+            onSelectionChanged: (s) => _cambiarVista(s.first),
           ),
         ],
       ),
@@ -1193,7 +1195,8 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
     final hasta = Fechas.mes(DateTime(anio, considerados.last));
     final String textoMeses;
     if (todos) {
-      textoMeses = anio == _hoy.year ? 'Sí: estuvo en ${equipo.equipo} de enero a $hasta.' : 'Sí: estuvo todo $anio en ${equipo.equipo}.';
+      // Sin el «Sí:» delante (Victor, 2026-12-11).
+      textoMeses = anio == _hoy.year ? 'Estuvo en ${equipo.equipo} de enero a $hasta.' : 'Estuvo todo $anio en ${equipo.equipo}.';
     } else {
       textoMeses = anio == _hoy.year ? 'No: en lo que va de $anio estuvo en ${_unir(nombres)}.' : 'No: en $anio estuvo en ${_unir(nombres)}.';
     }

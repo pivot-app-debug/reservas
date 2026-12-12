@@ -128,12 +128,12 @@ double arribaContenidoProgreso(BuildContext context) => bordeBarraPills(context)
 const altoTarjetaContenidos = 48.0;
 
 /// Aire entre el encabezado de una sección de Contenidos abierta y su
-/// contenido (Victor, 2026-12-10).
-const aireContenidoContenidos = 8.0;
+/// contenido (Victor, 2026-12-10): el relleno de abajo de `SeccionDesplegable`.
+const aireContenidoContenidos = 10.0;
 
 /// Lo que ocupa arriba de su contenido un encabezado de Contenidos abierto y
-/// fijo: lo que hay que dejar libre para que el contenido se vea (Victor,
-/// 2026-12-10).
+/// fijo: la tarjeta con el título y el contador más su aire (Victor,
+/// 2026-12-11). Es el alto real que reserva la máscara.
 const altoEncabezadoContenidos = altoTarjetaContenidos + aireContenidoContenidos;
 
 /// Una sección desplegable de Progreso › Contenidos (Victor, 2026-12-10): su
@@ -172,19 +172,19 @@ class SeccionContenidos {
 /// abierta queda en el borde de abajo de la barra de vidrio y los de las
 /// secciones de más abajo se apilan debajo al llegar.
 class _EncabezadoFijo extends SliverPersistentHeaderDelegate {
-  _EncabezadoFijo({required this.seccion, required this.abierta, required this.claveVista});
+  _EncabezadoFijo({required this.seccion, required this.claveVista});
 
   final SeccionContenidos seccion;
-  final bool abierta;
 
   /// El bloque del encabezado completo, para dejarlo a la vista al abrir.
   final GlobalKey claveVista;
 
   static const _altoTarjeta = altoTarjetaContenidos;
 
-  /// Lo que se ve debajo de la tarjeta, como en `SeccionDesplegable`: 8 px con
-  /// el contenido a la vista y 10 px entre secciones cuando está cerrada.
-  double get _abajo => abierta ? aireContenidoContenidos : 10;
+  /// El aire que hay bajo la tarjeta (título y contador) es el mismo con la
+  /// sección abierta o cerrada: es el alto real de la cabecera y la máscara
+  /// tiene que cortar en su borde inferior (Victor, 2026-12-11).
+  double get _abajo => aireContenidoContenidos;
 
   @override
   double get minExtent => _altoTarjeta + _abajo;
@@ -216,9 +216,10 @@ class _EncabezadoFijo extends SliverPersistentHeaderDelegate {
           // cuando no hay nada detrás (antes no se activaba al quedar fijo debajo
           // de otro fijo y asomaba el contenido).
           activo: true,
-          // El desvanecido va en el aire bajo la tarjeta (no tapa el
-          // encabezado que sigue ni sombrea la primera línea).
-          fundido: _abajo,
+          // Sin desvanecido: la máscara tapa todo el alto real de la cabecera
+          // (tarjeta y aire) y corta en su borde inferior, así el texto de
+          // atrás no asoma (Victor, 2026-12-11).
+          fundido: 0,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: SizedBox(
@@ -526,11 +527,11 @@ class _CoachScreenState extends State<CoachScreen> {
                           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.contenidosArriba),
                         ),
                       ),
-                    for (final (i, sec) in arriba.indexed)
+                    for (final sec in arriba)
                       SliverPersistentHeader(
                         key: ValueKey('enc-${sec.id}'),
                         pinned: iAbierta >= 0,
-                        delegate: _EncabezadoFijo(seccion: sec, abierta: i == iAbierta, claveVista: _claveSeccion(sec.id)),
+                        delegate: _EncabezadoFijo(seccion: sec, claveVista: _claveSeccion(sec.id)),
                       ),
                     // El contenido de la sección abierta aparece con
                     // fundido y deslizamiento (Victor, 2026-12-10: se había
@@ -1888,10 +1889,27 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
   Sesion get s => widget.sesion;
   bool get _puedeEditar => _d?['puedeEditar'] == true;
 
+  /// Roles reales de la persona en su ficha de Equipo (`Integrante.roles`):
+  /// el progreso por rol se arma solo con ellos (Victor, 2026-12-11).
+  List<String> _rolesPersona = const [];
+
   @override
   void initState() {
     super.initState();
     _cargar();
+    _cargarRoles();
+  }
+
+  /// Los roles salen de la lista de Equipo (la misma que ve el resto de la
+  /// app), no de un rol por defecto (Victor, 2026-12-11).
+  Future<void> _cargarRoles() async {
+    try {
+      final repo = EquipoRepo.de(s);
+      await repo.cargar();
+      final p = repo.persona(widget.username ?? s.nombre ?? '');
+      if (!mounted) return;
+      setState(() => _rolesPersona = p?.roles ?? const []);
+    } catch (_) {}
   }
 
   Future<void> _cargar() async {
@@ -2074,24 +2092,10 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       backgroundColor: widget.embebida ? Colors.transparent : null,
-      // Gestionar la lista de habilidades desde la ficha (Victor, 2026-11-21:
-      // salió el botón Habilidades de Equipo).
-      appBar: widget.embebida
-          ? null
-          : barraCoach(
-              widget.username == null ? 'Mi progreso' : 'Progreso de ${widget.nombre ?? 'la persona'}',
-              acciones: [
-                if (_puedeEditar)
-                  IconButton(
-                    tooltip: 'Lista de habilidades',
-                    icon: const Icon(Symbols.checklist_rounded),
-                    onPressed: () async {
-                      await SubAjustes.abrir<void>(context, HabilidadesEquipoScreen(sesion: s, lista: true));
-                      _cargar();
-                    },
-                  ),
-              ],
-            ),
+      // Sin la lista de habilidades en la barra al ver el progreso de otra
+      // persona: crear y editar habilidades es en Contenidos, no acá
+      // (Victor, 2026-12-11).
+      appBar: widget.embebida ? null : barraCoach(widget.username == null ? 'Mi progreso' : 'Progreso de ${widget.nombre ?? 'la persona'}'),
       floatingActionButton: _puedeEditar
           ? FloatingActionButton.extended(onPressed: _nuevaNota, icon: const Icon(Symbols.mic_none_rounded), label: const Text('Nota'))
           : null,
@@ -2144,9 +2148,10 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                   // la barra y las asistencias (Victor, 2026-12-05).
                   if (habs.isNotEmpty) CurvaProgreso(habs: habs),
                   if (widget.username == null) PorQueAvanzas(d: d, habs: habs, sesion: s),
-                  // Por rol (Victor, 2026-12-10): solo si hay algún rol con
-                  // habilidades logradas, en tarjeta como «Tu feedback».
-                  _PorRol(habs: habs, abierto: _abiertoProgreso == 'rol', alAbrir: () => _alternar('rol')),
+                  // Por rol (Victor, 2026-12-10): solo con los roles reales de
+                  // su ficha y si alguno tiene habilidades logradas; sin roles,
+                  // no se muestra (Victor, 2026-12-11).
+                  _PorRol(habs: habs, rolesPersona: _rolesPersona, abierto: _abiertoProgreso == 'rol', alAbrir: () => _alternar('rol')),
                   // Por niveles de la liga (Victor, 2026-11-27): un nivel completo es
                   // un logro y sus habilidades se pliegan; también cada grupo completo.
                   // Sin el título «Logros» (Victor, notas del doc).
@@ -2375,7 +2380,6 @@ class _EditorNotaState extends State<_EditorNota> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pivot;
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
       child: Column(
@@ -2383,8 +2387,6 @@ class _EditorNotaState extends State<_EditorNota> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text('Nueva nota', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 4),
-          Text('Escríbela o mantén presionado el micrófono mientras hablas: se pasa a texto.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
           const SizedBox(height: 12),
           TextField(
             controller: _texto,
@@ -3942,7 +3944,7 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
           textCapitalization: TextCapitalization.sentences,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            hintText: 'Escribe o mantén presionado el micrófono',
+            hintText: 'Escribe o toca el micrófono',
             suffixIcon: BotonDictar(controlador: _c(u), alDictar: () => setState(() => _porVoz.add(u))),
           ),
         ),
@@ -4020,9 +4022,10 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
   }
 }
 
-/// Dictado como en WhatsApp (Victor, 2026-11-17): mientras mantienes
-/// presionado el micrófono, escucha y escribe en [controlador]; al soltar,
-/// para. Un toque solo explica cómo se usa.
+/// Dictado como en WhatsApp (Victor, 2026-11-17): tocar el micrófono empieza a
+/// dictar y el botón se agranda mientras escucha; otro toque lo para. También
+/// se puede mantener presionado y soltar al terminar. Al empezar suena un
+/// aviso corto y vibra (Victor, 2026-12-11).
 class BotonDictar extends StatefulWidget {
   const BotonDictar({super.key, required this.controlador, this.alDictar});
   final TextEditingController controlador;
@@ -4036,6 +4039,10 @@ class BotonDictar extends StatefulWidget {
 class _BotonDictarState extends State<BotonDictar> {
   final _voz = SpeechToText();
   bool _escuchando = false;
+  bool _iniciando = false;
+
+  /// Si se soltó mientras prendía el micrófono: no hay que empezar a escuchar.
+  bool _soltarPendiente = false;
   String _antes = '';
 
   @override
@@ -4045,7 +4052,14 @@ class _BotonDictarState extends State<BotonDictar> {
   }
 
   Future<void> _empezar() async {
+    if (_escuchando || _iniciando) return;
     final m = ScaffoldMessenger.of(context);
+    // Aviso al empezar, como en WhatsApp (Victor, 2026-12-11).
+    SystemSound.play(SystemSoundType.click);
+    HapticFeedback.mediumImpact();
+    _iniciando = true;
+    _soltarPendiente = false;
+    _antes = widget.controlador.text.trim();
     final ok = await _voz.initialize(
       onStatus: (s) {
         if ((s == 'done' || s == 'notListening') && mounted) setState(() => _escuchando = false);
@@ -4054,13 +4068,15 @@ class _BotonDictarState extends State<BotonDictar> {
         if (mounted) setState(() => _escuchando = false);
       },
     );
+    _iniciando = false;
+    if (!mounted) return;
     if (!ok) {
+      setState(() => _escuchando = false);
       m.showSnackBar(const SnackBar(content: Text('Este teléfono no permite dictar. Revisa el permiso del micrófono.')));
       return;
     }
-    HapticFeedback.mediumImpact();
-    _antes = widget.controlador.text.trim();
-    if (mounted) setState(() => _escuchando = true);
+    if (_soltarPendiente) return;
+    setState(() => _escuchando = true);
     await _voz.listen(
       listenOptions: SpeechListenOptions(partialResults: true, listenMode: ListenMode.dictation, localeId: 'es_ES'),
       onResult: (r) {
@@ -4072,22 +4088,27 @@ class _BotonDictarState extends State<BotonDictar> {
   }
 
   Future<void> _soltar() async {
+    if (_iniciando) {
+      _soltarPendiente = true;
+      return;
+    }
+    if (!_escuchando) return;
     await _voz.stop();
     if (!mounted) return;
     setState(() => _escuchando = false);
     widget.alDictar?.call();
   }
 
+  void _tocar() => _escuchando ? _soltar() : _empezar();
+
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
     return Semantics(
       button: true,
-      label: 'Mantén presionado para dictar',
+      label: _escuchando ? 'Detener el dictado' : 'Dictar',
       child: GestureDetector(
-        onTap: () => ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(const SnackBar(content: Text('Mantén presionado el micrófono mientras hablas.'))),
+        onTap: _tocar,
         onLongPressStart: (_) => _empezar(),
         onLongPressEnd: (_) => _soltar(),
         onLongPressCancel: _soltar,
@@ -4489,22 +4510,39 @@ class _TodosLosLogros extends StatelessWidget {
 }
 
 /// Progreso por rol de jugador (Victor, 2026-12-10): una tarjeta como
-/// «Tu feedback», solo cuando algún rol tiene habilidades logradas. Arriba lo
-/// último logrado; al abrirla, el avance de cada rol y «Ver historial por rol».
+/// «Tu feedback», con los roles reales de la ficha de la persona y solo cuando
+/// alguno tiene habilidades logradas; sin roles, no se muestra (Victor,
+/// 2026-12-11). Arriba lo último logrado; al abrirla, el avance de cada rol y
+/// «Ver historial por rol».
 class _PorRol extends StatelessWidget {
-  const _PorRol({required this.habs, required this.abierto, required this.alAbrir});
+  const _PorRol({required this.habs, required this.rolesPersona, required this.abierto, required this.alAbrir});
   final List<Map<String, dynamic>> habs;
+
+  /// Roles reales de la persona (`Integrante.roles`). Si está vacío no hay
+  /// progreso por rol.
+  final List<String> rolesPersona;
   final bool abierto;
   final VoidCallback alAbrir;
 
   static List<String> _rolesDe(Map<String, dynamic> h) => [for (final r in (h['roles'] as List? ?? const [])) '$r'.trim()]..removeWhere((r) => r.isEmpty);
 
-  /// Rol → sus habilidades, solo roles con al menos una lograda.
+  /// Los roles de la ficha (sin repetir) y, por rol, las habilidades que le
+  /// aplican: las que no tienen roles son para todas las personas. Un rol sin
+  /// habilidades logradas no se muestra (Victor, 2026-12-11).
   Map<String, List<Map<String, dynamic>>> _porRol() {
-    final m = <String, List<Map<String, dynamic>>>{};
+    final mios = <String>[];
+    for (final r in rolesPersona) {
+      final n = r.trim();
+      if (n.isEmpty) continue;
+      if (mios.any((x) => x.toLowerCase() == n.toLowerCase())) continue;
+      mios.add(n);
+    }
+    if (mios.isEmpty) return const {};
+    final m = <String, List<Map<String, dynamic>>>{for (final r in mios) r: <Map<String, dynamic>>[]};
     for (final h in habs) {
-      for (final r in _rolesDe(h)) {
-        (m[r] ??= []).add(h);
+      final deHabilidad = _rolesDe(h);
+      for (final r in mios) {
+        if (deHabilidad.isEmpty || deHabilidad.any((x) => x.toLowerCase() == r.toLowerCase())) m[r]!.add(h);
       }
     }
     m.removeWhere((_, hs) => !hs.any((h) => h['nivel'] == 'logrado'));

@@ -426,7 +426,9 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   /// Deja a la vista el encabezado que se acaba de abrir o cerrar, justo
   /// debajo de la barra (Victor, 2026-12-10). Se mueve el Scrollable de
   /// verdad: los grupos y subgrupos usan listas de arrastrar que no scrollean.
-  void _acomodar(GlobalKey? clave) {
+  /// Con [arribaExtra] se suma lo que reserva el encabezado fijo del grupo: un
+  /// subgrupo tiene que quedar debajo de él, no tapado (Victor, 2026-12-11).
+  void _acomodar(GlobalKey? clave, {double arribaExtra = 0}) {
     if (clave == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -437,7 +439,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
       final caja = scroll?.context.findRenderObject();
       if (scroll == null || caja is! RenderBox) return;
       final pos = scroll.position;
-      final arriba = widget.arribaVisible ?? altoBarra(c) + 8;
+      final arriba = (widget.arribaVisible ?? altoBarra(c) + 8) + arribaExtra;
       // Desde el borde de arriba de la pantalla hasta el encabezado.
       final dy = ro.localToGlobal(Offset.zero, ancestor: caja).dy;
       final destino = (pos.pixels + dy - arriba).clamp(pos.minScrollExtent, pos.maxScrollExtent).toDouble();
@@ -838,7 +840,9 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                       borderRadius: BorderRadius.circular(PivotRadios.chip),
                       onTap: () {
                         setState(() => colapsado ? _subColapsados.remove(clave) : _subColapsados.add(clave));
-                        _acomodar(_clavesSub[clave]);
+                        // En Contenidos, debajo del encabezado fijo del grupo
+                        // (Victor, 2026-12-11).
+                        _acomodar(_clavesSub[clave], arribaExtra: widget.sliver ? _altoEncabezadoGrupo : 0);
                       },
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -1643,9 +1647,10 @@ class _EncabezadoGrupo extends SliverPersistentHeaderDelegate {
     // cuando no hay nada detrás (antes no se activaba al quedar fijo debajo
     // de otro fijo y asomaba el contenido).
     activo: true,
-    // El desvanecido va en el aire bajo la tarjeta (sin sombrear los
-    // subgrupos): lo de atrás no asoma ni se corta de golpe.
-    fundido: abajo,
+    // Sin desvanecido: la máscara tapa el alto real del encabezado (título,
+    // contador y aire) y corta en su borde inferior, así los subgrupos no
+    // asoman (Victor, 2026-12-11).
+    fundido: 0,
     child: Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, abajo),
       child: SizedBox(height: alto, child: hijo),
