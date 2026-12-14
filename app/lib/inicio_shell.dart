@@ -136,6 +136,11 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
       await Future<void>.delayed(const Duration(seconds: 2));
     }
     if (!mounted || Tour.activo) return;
+    // Si la persona ya entró a un asistente o a editar algo, los recordatorios
+    // de abajo esperan a que vuelva al inicio: no salen encima y no se
+    // pierden (Victor, 2026-12-13).
+    await Navegacion.esperarInicio(context);
+    if (!mounted) return;
     // El PIN se retira (Victor, 2026-12-04): aviso diario y, vencido, contraseña obligatoria.
     await RetiroPin.siCorresponde(context, widget.sesion);
     if (!mounted) return;
@@ -343,6 +348,9 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
     ];
     final indice = _indice.clamp(0, destinos.length - 1);
     _actual = destinos[indice].$1.label;
+    // La pestaña que se ve es la que miran los recordatorios para no salir
+    // encima de un asistente abierto (Victor, 2026-12-13).
+    Navegacion.navPestana = _nav(_actual);
     if (Navegacion.pestanaActual.value != _actual) {
       WidgetsBinding.instance.addPostFrameCallback((_) => Navegacion.pestanaActual.value = _actual);
     }

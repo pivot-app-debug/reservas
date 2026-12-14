@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../sesion/sesion.dart';
+import 'navegacion.dart';
 import 'tema.dart';
 import 'hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Un grupo de datos del perfil que falta completar.
@@ -68,14 +70,20 @@ class DatosPendientes {
   /// [abrir] lleva a la pantalla de Ajustes que completa el dato elegido.
   static Future<void> recordarSiCorresponde(BuildContext context, Sesion sesion, {required void Function(String clave) abrir}) async {
     if (_mostradoEnSesion || !sesion.activa || sesion.datos.isEmpty) return;
-    final faltan = calcular(sesion.datos);
-    if (faltan.isEmpty) return;
+    if (calcular(sesion.datos).isEmpty) return;
     final prefs = await SharedPreferences.getInstance();
     final hasta = prefs.getInt(_prefPosponer) ?? 0;
-    if (DateTime.now().millisecondsSinceEpoch < hasta || !context.mounted) return;
+    if (!context.mounted || DateTime.now().millisecondsSinceEpoch < hasta) return;
+    // No se muestra encima de un asistente, un formulario o cualquier cosa
+    // que la persona esté editando: espera a que vuelva al inicio y el
+    // recordatorio no se pierde (Victor, 2026-12-13).
+    await Navegacion.esperarInicio(context);
+    if (!context.mounted || !sesion.activa) return;
+    // Pudo completar algún dato mientras estaba en la otra pantalla.
+    final faltan = calcular(sesion.datos);
+    if (faltan.isEmpty) return;
     _mostradoEnSesion = true;
-    final r = await abrirHoja<String>(context, builder: (_) => _HojaDatos(faltan: faltan),
-    );
+    final r = await abrirHoja<String>(context, builder: (_) => _HojaDatos(faltan: faltan));
     if (r != null && r != 'posponer') abrir(r);
     if (r == 'posponer') {
       await prefs.setInt(_prefPosponer, DateTime.now().add(const Duration(days: posponerDias)).millisecondsSinceEpoch);
