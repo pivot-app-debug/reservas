@@ -292,12 +292,19 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         if (_modoCorreo == 'codigo') ...[
           Text('Te enviamos un código a ${_correo.text.trim()}.', textAlign: TextAlign.center),
+          const SizedBox(height: 6),
+          // Vence a los 10 minutos y admite 5 intentos (Victor, 2026-12-13).
+          Text(
+            'Vence en 10 minutos y tienes 5 intentos.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
           const SizedBox(height: 12),
           TextField(
             controller: _codigo,
             autofocus: true,
             keyboardType: TextInputType.number,
-            // El largo del código lo define Supabase (hoy 8 dígitos).
+            // El largo lo define Supabase (6 dígitos como mínimo).
             maxLength: 10,
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 24, letterSpacing: 4, fontWeight: FontWeight.w700),

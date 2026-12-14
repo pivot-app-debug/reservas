@@ -772,13 +772,44 @@ async function getOpcionesLogin(): Promise<Record<string, any>> {
   return { exito: true, correo: await _loginCorreoActivo() };
 }
 
+// Límite de intentos y vencimiento propios del código por correo (Victor,
+// 2026-12-13): Supabase manda el código de 6 dígitos y su vencimiento se
+// ajusta en el panel, pero acá se guarda cuándo se pidió y cuántas veces se
+// probó, para que sean 10 minutos y 5 intentos de verdad. Se guarda en
+// `config_app` (sin migración): una clave por correo, con `enviado` e
+// `intentos`.
+const CODIGO_CORREO_MINUTOS = 10;
+const CODIGO_CORREO_INTENTOS = 5;
+
+function _claveCodigoCorreo(email: string): string {
+  return `codigo_correo_${email.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
+}
+
+async function _leerCodigoCorreo(email: string): Promise<{ enviado: number; intentos: number } | null> {
+  const { data } = await supabase.from('config_app').select('value').eq('key', _claveCodigoCorreo(email)).maybeSingle();
+  try {
+    const v = JSON.parse(String(data?.value ?? 'null'));
+    if (!v || typeof v.enviado !== 'number') return null;
+    return { enviado: v.enviado, intentos: Number(v.intentos) || 0 };
+  } catch { return null; }
+}
+
+async function _guardarCodigoCorreo(email: string, enviado: number, intentos: number): Promise<void> {
+  await supabase.from('config_app').upsert({ key: _claveCodigoCorreo(email), value: JSON.stringify({ enviado, intentos }) }, { onConflict: 'liga_id,key' });
+}
+
+async function _borrarCodigoCorreo(email: string): Promise<void> {
+  await supabase.from('config_app').delete().eq('key', _claveCodigoCorreo(email));
+}
+
 async function enviarCodigoCorreo(params: Record<string, any>): Promise<Record<string, any>> {
   if (!(await _loginCorreoActivo())) return { exito: false, desactivado: true, error: 'Entrar con correo todavía no está disponible.' };
   const email = String(params.email ?? '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { exito: false, error: 'Correo inválido.' };
   const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
   if (error) return { exito: false, error: 'No se pudo enviar el código. Inténtalo en un minuto.' };
-  return { exito: true };
+  await _guardarCodigoCorreo(email, Date.now(), 0);
+  return { exito: true, minutos: CODIGO_CORREO_MINUTOS, intentos: CODIGO_CORREO_INTENTOS };
 }
 
 async function verificarCodigoCorreo(params: Record<string, any>): Promise<Record<string, any>> {
@@ -786,8 +817,26 @@ async function verificarCodigoCorreo(params: Record<string, any>): Promise<Recor
   const email = String(params.email ?? '').trim().toLowerCase();
   const codigo = String(params.codigo ?? '').replace(/\D/g, '');
   if (!email || codigo.length < 6) return { valido: false, error: 'Escribe el código que te llegó.' };
+  const registro = await _leerCodigoCorreo(email);
+  if (!registro) return { valido: false, error: 'Pide un código nuevo.' };
+  if (Date.now() - registro.enviado > CODIGO_CORREO_MINUTOS * 60 * 1000) {
+    await _borrarCodigoCorreo(email);
+    return { valido: false, vencido: true, error: 'El código venció. Pide uno nuevo.' };
+  }
+  if (registro.intentos >= CODIGO_CORREO_INTENTOS) {
+    return { valido: false, bloqueado: true, error: 'Demasiados intentos. Pide un código nuevo.' };
+  }
   const { error } = await supabase.auth.verifyOtp({ email, token: codigo, type: 'email' });
-  if (error) return { valido: false, error: 'Código incorrecto o vencido.' };
+  if (error) {
+    const intentos = registro.intentos + 1;
+    if (intentos >= CODIGO_CORREO_INTENTOS) {
+      await _borrarCodigoCorreo(email);
+      return { valido: false, bloqueado: true, error: 'Demasiados intentos. Pide un código nuevo.' };
+    }
+    await _guardarCodigoCorreo(email, registro.enviado, intentos);
+    return { valido: false, error: `Código incorrecto. Te quedan ${CODIGO_CORREO_INTENTOS - intentos} intentos.` };
+  }
+  await _borrarCodigoCorreo(email);
   const esAdmin = await _esAdmin(email);
   const row = await _getEquipoRowByEmail(email);
   if (_estaArchivado(row)) return { valido: false, error: 'Esta cuenta fue eliminada.' };

@@ -1012,7 +1012,8 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         TextField(
           controller: _codigo,
           keyboardType: TextInputType.number,
-          // El largo lo define Supabase (hoy 8 dígitos): se aceptan de 6 a 10.
+          // El largo lo define Supabase (6 dígitos como mínimo): se aceptan de 6 a 10.
+          // Vence a los 10 minutos y admite 5 intentos (Victor, 2026-12-13).
           maxLength: 10,
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 22, letterSpacing: 4, fontWeight: FontWeight.w700),
