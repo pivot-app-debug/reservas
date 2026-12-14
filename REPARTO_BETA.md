@@ -46,6 +46,10 @@ Hazlos después de la parte A, uno por commit.
 4. Al crear una liga no se debe crear ningún dato de ejemplo («Sistema de salud público», «Seguro privado» u otros). Si la persona no configuró algo, queda vacío y se ve el estado vacío del punto 3. No borres esos datos de ligas que ya existen.
 5. Los recordatorios que salen en hoja de abajo (por ejemplo «Completa tu perfil») no deben aparecer mientras la persona está dentro de un asistente o editando algo.
 
+6. Tareas que vencen aunque alguien las hizo (hallazgo A2): el cron de las 6:00 no debe expirar una tarea que tiene una asignación activa o terminada, y una tarea terminada no se vuelve a ofrecer a nadie. Agrega un test. No cambies montos ya pagados ni filas antiguas: solo la regla desde hoy, y en QA_RESULTADOS.md anota qué tareas reales quedaron mal marcadas, para que Victor decida.
+7. Nombres de equipo repetidos (hallazgo A6): no permitas crear ni renombrar un equipo con un nombre que ya existe en la misma liga (sin distinguir mayúsculas ni espacios), en la app y en el servidor, con un mensaje claro.
+8. El test de la línea de la barra que falla por un desborde en el Calendario (lo reportó Kilo): encuentra el desborde y arréglalo en la pantalla, no en el test.
+
 No toques: crear liga (salvo el punto 4), reglas, dinero, cuentas e inicio de sesión. Eso lo hace Claude.
 
 ---
@@ -58,4 +62,8 @@ No toques: crear liga (salvo el punto 4), reglas, dinero, cuentas e inicio de se
 4. Crear liga sin reglas asumidas. Primero una propuesta para que Victor la apruebe.
 5. Liga con un solo Pivot: sin solicitudes que nadie puede aprobar.
 6. Marcar asistencia: solo quienes pusieron que asistirán, y arreglar el botón que tarda o no se aplica.
-7. Textos legales antes de Play Store: política de privacidad, términos, consentimiento para los datos de salud y emergencia al registrarse, y borrar la cuenta.
+7. Que el servidor nunca caiga en Quindes por defecto: sin liga, la acción se rechaza (hallazgo A4, inscripción rápida).
+8. «Olvidé mi contraseña» y no dejar apagar el código por correo si la cuenta no tiene contraseña ni Google (hallazgo A9).
+9. Reglas por defecto de una liga nueva (hallazgo A8) y medio pago por llegar tarde visible en Reglas (A3): entran en la propuesta de crear liga.
+10. Después de la beta: fondos de viaje recibidos guardados y visibles (A7).
+11. Textos legales antes de Play Store: política de privacidad, términos, consentimiento para los datos de salud y emergencia al registrarse, y borrar la cuenta.
