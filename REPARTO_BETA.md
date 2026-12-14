@@ -54,6 +54,15 @@ No toques: crear liga (salvo el punto 4), reglas, dinero, cuentas e inicio de se
 
 ---
 
+## Plan de lanzamiento (Victor, 13-12-2026)
+
+La beta cerrada se movió al **lunes 21-12-2026**: primero Quindes (Progreso prendido) y las ligas de Argentina y México. Progreso y Partidos quedan apagados por defecto en ligas nuevas; Partidos y el Reglamento, fuera de la beta.
+
+- **Jueves 17 y viernes 18 (Claude):** puntos 11 (textos legales), 7 (sin Quindes por defecto), 2 (interruptor), 3 y 5.
+- **Sábado 19 y domingo 20 (Claude):** punto 4 (propuesta de crear liga, aprobación de Victor y construcción), 8 (olvidé mi contraseña) y 6 (marcar asistencia).
+- **Si nos acercamos al límite semanal:** primero sale el 6, después el 8. Del 1 al 5 y el 11 no se recortan. El 4 entra completo o queda para la primera actualización.
+- **Lunes 21:** lanzamiento.
+
 ## Claude (en este orden)
 
 1. Cuenta creada con correo y sin contraseña: que nunca quede sin forma de entrar.
