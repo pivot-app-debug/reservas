@@ -50,4 +50,28 @@ void main() {
     }
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('Un equipo no se puede crear con un nombre que ya existe en la liga', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    t.view.physicalSize = const Size(360 * 3, 760 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    final s = Sesion(_ApiFalsa())
+      ..esAdmin = true
+      ..adminToken = 'x';
+    await t.pumpWidget(
+      MaterialApp(
+        theme: construirTema(Brightness.light),
+        home: NuevoEquipoScreen(sesion: s),
+      ),
+    );
+    await t.pump(const Duration(milliseconds: 500));
+    await t.pump(const Duration(milliseconds: 500));
+    // Sin distinguir mayúsculas: Mirlxs ya existe.
+    await t.enterText(find.byType(TextField), 'mirlxs');
+    await t.pump();
+    expect(find.text('Ya hay un equipo con ese nombre en la liga.'), findsOneWidget);
+    final boton = t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Siguiente'));
+    expect(boton.onPressed, isNull);
+  });
 }

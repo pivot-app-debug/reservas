@@ -29,6 +29,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../ajustes/recorte_foto.dart';
 import '../core/api.dart';
+import '../core/nombre_equipo.dart';
 import 'buscador_liga.dart';
 import '../core/asistente.dart';
 import '../core/fechas.dart';
@@ -351,7 +352,7 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
     final inicial = l.firstWhere((t) => t['es_default'] == true, orElse: () => l.last);
     final ok = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => _NuevoEquipoAsistente(sesion: s, inicial: inicial, gente: _gente),
+        builder: (_) => _NuevoEquipoAsistente(sesion: s, inicial: inicial, gente: _gente, nombres: [for (final t in l) '${t['nombre']}']),
       ),
     );
     if (ok == true) {
@@ -2155,8 +2156,9 @@ class _EquipoScreenState extends State<_EquipoScreen> {
       ),
     );
     if (n == null || n.isEmpty || n == _nombre) return;
-    if (widget.tiers.any((x) => x['id'] != t['id'] && '${x['nombre']}'.toLowerCase() == n.toLowerCase())) {
-      _aviso('Ya hay un equipo con ese nombre.');
+    final nuevo = normalizarNombreEquipo(n);
+    if (widget.tiers.any((x) => x['id'] != t['id'] && normalizarNombreEquipo('${x['nombre']}') == nuevo)) {
+      _aviso('Ya hay un equipo con ese nombre en la liga.');
       return;
     }
     await _guardar({'nombre': n}, ok: 'Ahora se llama $n. Quienes estaban en $_nombre siguen en el equipo.');
@@ -2550,10 +2552,13 @@ enum _Paso { nombre, cobro, que, periodo, clases, puntos, subirBajar, resumen }
 
 /// Asistente para crear un equipo nuevo (queda justo encima del inicial).
 class _NuevoEquipoAsistente extends StatefulWidget {
-  const _NuevoEquipoAsistente({required this.sesion, required this.inicial, required this.gente});
+  const _NuevoEquipoAsistente({required this.sesion, required this.inicial, required this.gente, required this.nombres});
   final Sesion sesion;
   final Map<String, dynamic> inicial;
   final List<_Persona> gente;
+
+  /// Nombres de los equipos que ya tiene la liga.
+  final List<String> nombres;
 
   @override
   State<_NuevoEquipoAsistente> createState() => _NuevoEquipoAsistenteState();
@@ -2575,6 +2580,13 @@ class _NuevoEquipoAsistenteState extends State<_NuevoEquipoAsistente> {
   String get _nombre => _nombreCtl.text.trim().isEmpty ? 'el equipo nuevo' : _nombreCtl.text.trim();
   String get _nombreDebajo => '${widget.inicial['nombre']}';
   List<_Persona> get _candidatos => widget.gente.where((x) => x.categoria == _nombreDebajo && x.evaluable).toList();
+
+  /// Ya hay un equipo con este nombre en la liga (sin distinguir mayúsculas,
+  /// tildes ni espacios sobrantes).
+  bool get _nombreRepetido {
+    final n = normalizarNombreEquipo(_nombreCtl.text);
+    return n.isNotEmpty && widget.nombres.any((x) => normalizarNombreEquipo(x) == n);
+  }
 
   List<_Paso> get _pasos => [
     _Paso.nombre,
@@ -2708,7 +2720,7 @@ class _NuevoEquipoAsistenteState extends State<_NuevoEquipoAsistente> {
               // estable via initState/addPostFrameCallback (fix 2026-11-23).
               autofocus: false,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(hintText: 'Ej. Halcones'),
+              decoration: InputDecoration(hintText: 'Ej. Halcones', errorText: _nombreRepetido ? 'Ya hay un equipo con ese nombre en la liga.' : null),
               onChanged: (_) => setState(() {}),
             ),
           ],
@@ -2832,7 +2844,7 @@ class _NuevoEquipoAsistenteState extends State<_NuevoEquipoAsistente> {
         ),
       },
       textoBoton: _paso == _Paso.resumen ? 'Crear equipo' : 'Siguiente',
-      alContinuar: _paso == _Paso.nombre && _nombreCtl.text.trim().isEmpty ? null : (_paso == _Paso.resumen ? _guardar : () => _ir(1)),
+      alContinuar: _paso == _Paso.nombre && (_nombreCtl.text.trim().isEmpty || _nombreRepetido) ? null : (_paso == _Paso.resumen ? _guardar : () => _ir(1)),
       ocupado: _ocupado,
     );
   }
@@ -3418,6 +3430,7 @@ class NuevoEquipoScreen extends StatefulWidget {
 
 class _NuevoEquipoScreenState extends State<NuevoEquipoScreen> {
   Map<String, dynamic>? _inicial;
+  List<String> _nombres = const [];
   List<_Persona> _gente = const [];
   String? _error;
 
@@ -3434,6 +3447,7 @@ class _NuevoEquipoScreenState extends State<NuevoEquipoScreen> {
           ];
           setState(() {
             _inicial = l.firstWhere((t) => t['es_default'] == true, orElse: () => l.last);
+            _nombres = [for (final t in l) '${t['nombre']}'];
             _gente = [
               for (final p in (r[1]['personas'] as List? ?? const []))
                 if (p is Map<String, dynamic>) _Persona(p),
@@ -3455,7 +3469,7 @@ class _NuevoEquipoScreenState extends State<NuevoEquipoScreen> {
         body: _error != null ? Center(child: Text(_error!)) : Esqueleto(forma: FormaEsqueleto.ajustes, arriba: aireArriba(context)),
       );
     }
-    return _NuevoEquipoAsistente(sesion: widget.sesion, inicial: i, gente: _gente);
+    return _NuevoEquipoAsistente(sesion: widget.sesion, inicial: i, gente: _gente, nombres: _nombres);
   }
 }
 

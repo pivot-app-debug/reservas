@@ -5478,6 +5478,15 @@ function _slugLiga(nombre: string): string {
   return nombre.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'liga';
 }
 
+// Nombre de equipo comparable: minúsculas, sin tildes y con un solo espacio
+// entre palabras. Dos equipos de la misma liga no pueden llamarse igual,
+// tampoco cambiando mayúsculas, tildes o espacios (hallazgo A6, 2026-12-13).
+function _normalizarNombreEquipo(s: unknown): string {
+  return String(s ?? '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
 async function verificarNombreLiga(params: Record<string, any>): Promise<Record<string, any>> {
   const nombre = String(params.nombre ?? '').trim();
   const deporte = String(params.deporte ?? 'roller_derby');
@@ -5959,6 +5968,9 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
       const equipos = (Array.isArray(x.equipos) && x.equipos.length ? x.equipos : [{ nombre: 'Equipo principal', nuevxs: true }])
         .slice(0, 12).map((e: any, i: number) => ({ nombre: String(e?.nombre ?? '').trim().slice(0, 40) || `Equipo ${i + 1}`, nuevxs: e?.nuevxs === true, cuota: e?.cuota }));
       if (!equipos.some((e: any) => e.nuevxs)) equipos[equipos.length - 1].nuevxs = true;
+      // Dos equipos de la liga no pueden llamarse igual (hallazgo A6, 2026-12-13).
+      const nombresEquipo = equipos.map((e: any) => _normalizarNombreEquipo(e.nombre));
+      if (new Set(nombresEquipo).size < nombresEquipo.length) throw new Error('Ya hay un equipo con ese nombre en la liga.');
       // Cada escritura se revisa (2026-12-03): antes un fallo pasaba callado y
       // la liga quedaba sin equipos o sin reglas.
       const ok = (r: { error?: { message?: string } | null }, que: string) => { if (r?.error) throw new Error(`No se pudo guardar ${que}: ${r.error.message ?? ''}`); };
@@ -17588,6 +17600,13 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
           }
         }
         if (!String(nombre ?? '').trim()) return json({ error: 'Falta el nombre del equipo.' }, 400);
+        // Dos equipos de la misma liga no pueden llamarse igual (hallazgo A6,
+        // 2026-12-13). Renombrar al mismo equipo no da error: se saltea su id.
+        const { data: equiposDeLaLiga } = await supabase.from('config_tiers').select('id, nombre');
+        const nombreNuevo = _normalizarNombreEquipo(nombre);
+        if ((equiposDeLaLiga ?? []).some((t: any) => String(t.id) !== String(id ?? '') && _normalizarNombreEquipo(t.nombre) === nombreNuevo)) {
+          return json({ exito: false, error: 'Ya hay un equipo con ese nombre en la liga.' }, 400);
+        }
         const { data: antesTier } = id ? await supabase.from('config_tiers').select('*').eq('id', id).maybeSingle() : { data: null };
         if (!id) row.codigo_invitacion = crypto.randomUUID().replace(/-/g, '').slice(0, 10);
         const { data, error } = id

@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import '../ajustes/campos.dart' show elegirPais;
 import '../ajustes/componentes.dart' show abrirFormulario;
 import '../core/banner_ayuda.dart';
+import '../core/nombre_equipo.dart';
 import '../core/paises.dart';
 import '../core/tema.dart';
 import '../core/zonas_horarias.dart';
@@ -377,8 +378,8 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       case _Paso.equipos:
         final n = _equiposConNombre;
         if (n.isEmpty) return 'Escribe el nombre de al menos un equipo.';
-        final unicos = {for (final e in n) e.nombre.text.trim().toLowerCase()};
-        if (unicos.length < n.length) return 'Hay dos equipos con el mismo nombre.';
+        final unicos = {for (final e in n) normalizarNombreEquipo(e.nombre.text)};
+        if (unicos.length < n.length) return 'Ya hay un equipo con ese nombre en la liga.';
       case _Paso.cuota:
         if (_cobra == null) return 'Elige si hay pago mensual.';
         if (_cobra!) {
