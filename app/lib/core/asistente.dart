@@ -36,10 +36,10 @@ class Asistente extends StatelessWidget {
     this.ocupado = false,
     this.acciones = const [],
     this.alSaltar,
-    this.textoSaltar = 'Saltar: lo hago después',
+    this.textoSaltar = 'Omitir',
   });
 
-  /// Paso opcional: debajo del botón principal va «Saltar: lo hago después»
+  /// Paso opcional: debajo del botón principal va «Omitir»
   /// (DISENO.md 5). Sin [alSaltar] no se muestra.
   final VoidCallback? alSaltar;
   final String textoSaltar;

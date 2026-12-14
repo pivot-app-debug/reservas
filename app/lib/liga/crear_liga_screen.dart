@@ -843,7 +843,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
                                     _ => 'Siguiente',
                                   }),
                           ),
-                        if (avanzadoActual) TextButton(onPressed: _ocupado ? null : _saltar, child: const Text('Saltar: lo hago después')),
+                        if (avanzadoActual) TextButton(onPressed: _ocupado ? null : _saltar, child: const Text('Omitir')),
                       ],
                     ),
                   ),
@@ -914,7 +914,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     _Paso.asistencia => _pasoAsistencia(),
     _Paso.roles => _pasoRoles(),
     _Paso.herramientas => [
-      _titulo('Tu liga en Pivot', 'Con esto se prenden o apagan partes de la app. Se cambia cuando quieras en Ajustes de la liga, en Perfil de la liga.'),
+      _titulo('Tu liga en Pivot'),
       ...preguntasPerfilLiga(_perfilLiga, simbolo: _monedaSimbolo, futuro: true, alCambiar: () => setState(() => _error = null)),
     ],
     _Paso.premios => _pasoPremios(),
@@ -1159,7 +1159,6 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         (Symbols.badge_rounded, 'Roles de jugadores y del personal de liga.'),
         (Symbols.tune_rounded, 'Equipo técnico, cuentas de la liga y pago mensual del personal.'),
         (Symbols.emoji_events_rounded, 'Premios.'),
-        (Symbols.skip_next_rounded, 'Puedes saltar cualquier pregunta o terminar cuando quieras.'),
       ],
       alElegir: () {
         setState(() => _avanzado = true);
@@ -1172,7 +1171,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     final p = context.pivot;
     final conNombre = _equiposConNombre;
     return [
-      _titulo('Tus equipos', 'Por ejemplo A, B, Principiantes o como se llamen los equipos de tu liga.'),
+      _titulo('Tus equipos'),
       for (var i = 0; i < _equipos.length; i++)
         Padding(
           key: ValueKey('equipo-${_equipos[i].id}'),
@@ -1362,14 +1361,14 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     return [
       _titulo('Asistencia'),
       const PreguntaPaso(
-        '¿Usan puntos por asistencia?',
+        '¿Usarán puntos por asistencia?',
         detalle: 'Cada vez que alguien viene suma puntos. Sirven para premiar la constancia: dar premios, ver quién viene más y, si un equipo los pide, para subir a ese equipo.',
       ),
       ..._siNo(
         _usaPuntos,
         (v) => _usaPuntos = v,
-        si: (Symbols.star_outline_rounded, 'Sí, usamos puntos', null),
-        no: (Symbols.remove_circle_outline_rounded, 'No usamos puntos', null),
+        si: (Symbols.star_outline_rounded, 'Sí, usaremos puntos', null),
+        no: (Symbols.remove_circle_outline_rounded, 'No usaremos puntos', null),
       ),
       _abrir(_usaPuntos == true, [
         const SizedBox(height: 4),
@@ -2022,24 +2021,7 @@ class _BienvenidaPivotState extends State<BienvenidaPivot> {
                     style: EstiloBoton.principal,
                     onPressed: () =>
                         ultima ? Navigator.of(context).popUntil((r) => r.isFirst) : _pag.nextPage(duration: Movimiento.largo, curve: Movimiento.curva),
-                    child: Text(ultima ? 'Entrar a mi liga' : 'Siguiente'),
-                  ),
-                  // Armar los entrenamientos al entrar (antes era un paso del asistente).
-                  AnimatedSize(
-                    duration: Movimiento.medio,
-                    child: ultima
-                        ? Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: OutlinedButton(
-                              style: EstiloBoton.secundario(p),
-                              onPressed: () async {
-                                await CrearEventoScreen.pedirEntrenamientos();
-                                if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
-                              },
-                              child: const Text('Entrar y armar los entrenamientos'),
-                            ),
-                          )
-                        : const SizedBox(width: double.infinity),
+                    child: Text(ultima ? '¡Listo!' : 'Siguiente'),
                   ),
                 ],
               ),

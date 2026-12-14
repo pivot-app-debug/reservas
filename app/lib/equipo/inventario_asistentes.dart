@@ -809,6 +809,8 @@ class _PrestamoAsistenteState extends State<PrestamoAsistente> {
     ]..sort((a, b) => a.nombreMostrar.toLowerCase().compareTo(b.nombreMostrar.toLowerCase()));
     return Column(
       children: [
+        // Aire arriba: el difuminado de la cabecera tapaba el buscador.
+        const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: CampoBusqueda(controller: _buscar, hint: 'Buscar por nombre', onChanged: (_) => setState(() {})),

@@ -2244,7 +2244,12 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                           entradasLogro.length > 1 ? () => SubAjustes.abrir<void>(context, _TodosLosLogros(entradas: entradasLogro)) : null,
                         ),
                       ],
-                  _ProgresoFicha(d: d, puedeEditar: _puedeEditar, alMarca: (pr) => _nuevaMarca(pr)),
+                  _ProgresoFicha(
+                    d: d,
+                    puedeEditar: _puedeEditar,
+                    esPropia: widget.username == null || widget.username == s.nombre,
+                    alMarca: (pr) => _nuevaMarca(pr),
+                  ),
                   // Resultados de cursos (Victor, 2026-12-06).
                   CursosDePersona(sesion: s, username: widget.username),
                   // Sin notas no se muestra nada; con notas, la última en una tarjeta
@@ -3018,9 +3023,12 @@ String _num(num v) => v == v.roundToDouble() ? '${v.toInt()}' : v.toStringAsFixe
 
 /// Pruebas y feedback dentro de la ficha deportiva.
 class _ProgresoFicha extends StatelessWidget {
-  const _ProgresoFicha({required this.d, required this.puedeEditar, required this.alMarca});
+  const _ProgresoFicha({required this.d, required this.puedeEditar, required this.esPropia, required this.alMarca});
   final Map<String, dynamic> d;
   final bool puedeEditar;
+
+  /// La ficha es de la propia persona (sin username, o el de la sesión).
+  final bool esPropia;
   final void Function(Map<String, dynamic>) alMarca;
 
   @override
@@ -3037,7 +3045,7 @@ class _ProgresoFicha extends StatelessWidget {
         if (feedback.isNotEmpty) ...[
           const SizedBox(height: 12),
           // Tu feedback: los últimos 6 al abrirla y el historial abajo (Victor, 2026-12-06).
-          _TuFeedback(feedback: feedback),
+          _TuFeedback(feedback: feedback, esPropia: esPropia),
         ],
       ],
     );
@@ -3045,8 +3053,11 @@ class _ProgresoFicha extends StatelessWidget {
 }
 
 class _TuFeedback extends StatefulWidget {
-  const _TuFeedback({required this.feedback});
+  const _TuFeedback({required this.feedback, required this.esPropia});
   final List<Map<String, dynamic>> feedback;
+
+  /// Propio: «Tu feedback»; de otra persona: «Feedback».
+  final bool esPropia;
 
   @override
   State<_TuFeedback> createState() => _TuFeedbackState();
@@ -3092,7 +3103,7 @@ class _TuFeedbackState extends State<_TuFeedback> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Tu feedback',
+                          widget.esPropia ? 'Tu feedback' : 'Feedback',
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.marcaTexto),
                         ),
                         if (ult != null) ...[

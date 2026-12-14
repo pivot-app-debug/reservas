@@ -7,6 +7,15 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Reparto beta, sección Kilo: textos y espacio (2026-12-13)
+
+- **«Omitir» en los asistentes**: el texto por defecto de `Asistente.textoSaltar` (`core/asistente.dart`) y el botón de crear liga (`crear_liga_screen.dart`, paso avanzado) dicen «Omitir» en vez de «Saltar: lo hago después». DISENO.md 5 quedó sincronizado.
+- **Crear liga, textos**: fuera la fila «Puedes saltar cualquier pregunta o terminar cuando quieras.» de la tarjeta Paso a paso; la pregunta de puntos dice «¿Usarán puntos por asistencia?» con opciones «Sí, usaremos puntos» y «No usaremos puntos»; sin subtítulo en «Tus equipos» («Por ejemplo A, B, Principiantes…») ni en el paso «Tu liga en Pivot».
+- **Bienvenida al crear la liga** (`BienvenidaPivot` en `crear_liga_screen.dart`): en la última tarjeta («No lo hagas sin ayuda») queda un solo botón, «¡Listo!», que hace lo de antes «Entrar a mi liga» (`popUntil` a la primera ruta, el Calendario). Se borró «Entrar y armar los entrenamientos». El pedido de armar entrenamientos sigue existiendo desde el paso avanzado (`_armarEntrenamientos` en `_crear`).
+- **Feedback de otra persona** (`coach/coach_screen.dart`): `_TuFeedback` recibe `esPropia` (sin username en la ficha o el username de la sesión, calculado en `FichaDeportivaScreen` y pasado por `_ProgresoFicha`); el título dice «Tu feedback» solo en la propia y «Feedback» en la de otra persona.
+- **Equipamiento, Retenido** (`equipo/inventario_asistentes.dart`): el paso «Persona» de `_PrestamoAsistente` lleva `SizedBox(height: 12)` antes del buscador (`_pasoPersona`), para que el difuminado de la cabecera no lo tape.
+- **Falta**: `test/linea_barra_test.dart` («Novedades y Tareas: la cabecera y el espacio de la barra terminan en el mismo píxel») ya fallaba en HEAD antes de esta tanda (desborde de un `Row` en `timeline_screen.dart:2157`), igual sin estos cambios; no se tocó por estar fuera de la sección Kilo. Resto de la suite: 137 en verde. `flutter analyze`: sin errores ni warnings nuevos, solo los `info` preexistentes de `deprecated_member_use`.
+
 ## Dinero, lecturas y repaso de la navegación (2026-12-12, mañana)
 
 - **Repaso de las definiciones globales** (DISENO.md, sección 10): los 12 puntos del pedido del 11/12 estaban en el código (verificado). Quedaban dos `altoBarra(context) + 8` sueltos: `abrirFormulario` (`ajustes/componentes.dart`) y el acomodo de `reglas_liga_screen.dart` pasan a `aireArriba(context)`.

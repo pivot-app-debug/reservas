@@ -2,6 +2,9 @@
 
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
+## 2026-12-13
+- **Cambios chicos para la beta (sección Kilo del reparto):** el botón para saltar un paso de los asistentes ahora dice Omitir; en crear una liga se quitaron dos subtítulos y una fila que no hacían falta, la pregunta de puntos quedó en futuro (¿Usarán puntos por asistencia?) y la pantalla final de bienvenida tiene un solo botón, ¡Listo!, que lleva al calendario; en Progreso, el feedback de otra persona dice solo Feedback y el propio sigue diciendo Tu feedback; en Equipamiento, el buscador del primer paso de Retenido ya no queda tapado arriba.
+
 ## 2026-12-12 (mañana)
 - **Pagos de clases:** registrar una clase suelta ya no marca el mes como pagado ni suma a las cuotas; se guarda en el mes de la clase.
 - **Cuotas del mes:** los cursos aparecen aparte («Pagos de cursos»), con su nombre, y ya no se suman como clases.
