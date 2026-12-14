@@ -281,6 +281,25 @@ class EstadoSocial {
   List<Map<String, dynamic>> get invitadosAsistencia => [
     for (final x in (raw['invitadosAsistencia'] as List? ?? const [])) Map<String, dynamic>.from(x as Map),
   ];
+
+  /// Cuántxs +1 suman al número de asistentes de un evento (Victor, 2026-12-13):
+  /// los confirmados que no están ya contados en [yaCuentan] (usuarios y nombres
+  /// de quienes dijeron que van), para no contar dos veces a quien es invitadx y
+  /// además asiste. Sin la lista de invitadxs (una sesión de Pivot sin cuenta) se
+  /// usa el conteo del servidor: no hay nombres para comparar.
+  int invitadosQueSuman(Iterable<String> yaCuentan) {
+    if (raw['invitadosAsistencia'] is! List) return (conteo['invitados'] as num?)?.toInt() ?? 0;
+    final ya = {for (final n in yaCuentan) n.trim().toLowerCase()};
+    var suman = 0;
+    for (final i in invitadosAsistencia) {
+      if (i['confirmado'] != true) continue;
+      final nombre = '${i['nombre'] ?? ''}'.trim().toLowerCase();
+      if (nombre.isEmpty || ya.contains(nombre)) continue;
+      suman++;
+    }
+    return suman;
+  }
+
   List<Map<String, dynamic>> get misInvitados => [for (final x in (raw['misInvitados'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
   PerfilSocial get perfil => PerfilSocial.desde(raw['perfil']);
   String get estadoAmigo => '${(raw['amigo'] as Map?)?['estado'] ?? ''}';

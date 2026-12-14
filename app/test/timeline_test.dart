@@ -2,7 +2,11 @@ import 'package:coach/core/api.dart';
 import 'package:coach/core/tema.dart';
 import 'package:coach/eventos/calendario_panel.dart';
 import 'package:coach/eventos/eventos_repo.dart';
+import 'package:coach/eventos/modelos.dart';
+import 'package:coach/eventos/social/social_repo.dart';
+import 'package:coach/eventos/social/social_vista.dart' show estadosSociales, versionSocial;
 import 'package:coach/eventos/timeline_screen.dart';
+import 'package:coach/eventos/tipos_evento.dart';
 import 'package:coach/sesion/sesion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,5 +77,82 @@ void main() {
     expect(find.byType(TimelineScreen), findsOneWidget);
     senal.disparar();
     await t.pumpAndSettle();
+  });
+
+  testWidgets('la tarjeta de una fiesta suma a lxs invitadxs y no repite a quien asiste', (t) async {
+    SharedPreferences.setMockInitialValues({'tour.calendario.v5': true});
+    const ana = Persona(username: 'ana', nombreDerby: 'Ana', fotoPerfil: '');
+    const beto = Persona(username: 'beto', nombreDerby: 'Beto', fotoPerfil: '');
+    const caro = Persona(username: 'caro', nombreDerby: 'Caro', fotoPerfil: '');
+    final manana = DateTime.now().add(const Duration(days: 1));
+    Evento fiesta(String id, List<Rsvp> rsvps) => Evento(
+      id: id,
+      fecha: manana,
+      lugar: 'Casa',
+      tipo: kTipoSocial,
+      horaInicio: '19:00',
+      horaFin: '23:00',
+      estado: EstadoEvento.programado,
+      rsvps: rsvps,
+      miEstado: null,
+      mapsUrl: '',
+      descripcion: '',
+      videoInstructivo: '',
+      socialTitulo: 'Fiesta',
+      socialEstado: 'publicado',
+    );
+    final conInvitadxs = fiesta('EV-SOCIAL-1', const [Rsvp(persona: ana, estado: EstadoRsvp.asistire), Rsvp(persona: beto, estado: EstadoRsvp.asistire)]);
+    final sinInvitadxs = fiesta('EV-SOCIAL-2', const [Rsvp(persona: caro, estado: EstadoRsvp.asistire)]);
+    // +1 confirmados: dos cuentan y el tercero es Ana, que ya está en la lista
+    // de asistentes (no se cuenta dos veces).
+    estadosSociales[conInvitadxs.id] = EstadoSocial({
+      'evento': {'idEvento': conInvitadxs.id},
+      'social': {'titulo': 'Fiesta', 'estado': 'publicado'},
+      'yo': {'asiste': false},
+      'conteo': {'asistentes': 2, 'invitados': 3, 'total': 5},
+      'invitadosAsistencia': [
+        {'nombre': 'Ana', 'anfitrion': 'ana', 'confirmado': true},
+        {'nombre': 'Primx', 'anfitrion': 'ana', 'confirmado': true},
+        {'nombre': 'Segundx', 'anfitrion': 'beto', 'confirmado': true},
+        {'nombre': 'Tercerx', 'anfitrion': 'beto', 'confirmado': false},
+      ],
+    });
+    addTearDown(() {
+      estadosSociales.remove(conInvitadxs.id);
+      estadosSociales.remove(sinInvitadxs.id);
+    });
+    final repo = EventosRepo(Sesion(Api()));
+    await t.pumpWidget(
+      MaterialApp(
+        theme: construirTema(Brightness.light),
+        home: TimelineScreen(repo: repo, irAHoy: SenalHoy()),
+      ),
+    );
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    repo.eventos = [conInvitadxs, sinInvitadxs];
+    repo.notifyListeners();
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    // 2 dijeron que van + 2 invitadxs (Tercerx no confirmó y Ana ya estaba).
+    expect(find.text('4 asistirán'), findsOneWidget);
+    // Sin invitadxs, el número es el de quienes dijeron que van.
+    expect(find.text('1 asistirá'), findsOneWidget);
+    // Se queda sin invitadxs: el número de la misma tarjeta vuelve a 2.
+    estadosSociales[conInvitadxs.id] = EstadoSocial({
+      'evento': {'idEvento': conInvitadxs.id},
+      'social': {'titulo': 'Fiesta', 'estado': 'publicado'},
+      'yo': {'asiste': false},
+      'conteo': {'asistentes': 2, 'invitados': 0, 'total': 2},
+      'invitadosAsistencia': const <Map<String, dynamic>>[],
+    });
+    versionSocial.value++;
+    for (var i = 0; i < 3; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('2 asistirán'), findsOneWidget);
+    expect(find.text('4 asistirán'), findsNothing);
   });
 }

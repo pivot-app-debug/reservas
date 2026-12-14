@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'social/ruletas_pendientes.dart';
+import 'social/social_vista.dart' show estadosSociales, versionSocial;
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -239,6 +240,9 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     RuletasPendientes.preguntas.addListener(_alCambiarRuletas);
     RuletasPendientes.respuestas.addListener(_alCambiarRuletas);
     RuletasPendientes.faltas.addListener(_alCambiarRuletas);
+    // El número de la tarjeta de una fiesta suma a lxs invitadxs cuando llega
+    // el estado de la fiesta (Victor, 2026-12-13).
+    versionSocial.addListener(_alCambiarRuletas);
     WidgetsBinding.instance.addPostFrameCallback((_) => _abrirEntrenamientosPedidos());
     // Pivots: deja guardada la lista del equipo para tomar asistencia sin señal.
     if (repo.sesion.esAdmin || repo.sesion.esCoach) unawaited(repo.roster().then((_) {}, onError: (_) {}));
@@ -344,6 +348,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     RuletasPendientes.preguntas.removeListener(_alCambiarRuletas);
     RuletasPendientes.respuestas.removeListener(_alCambiarRuletas);
     RuletasPendientes.faltas.removeListener(_alCambiarRuletas);
+    versionSocial.removeListener(_alCambiarRuletas);
     _posiciones.itemPositions.removeListener(_alDesplazar);
     widget.irAHoy?.removeListener(_irAHoy);
     RelojMinuto.instancia.removeListener(_alPasarMinuto);
@@ -2098,6 +2103,17 @@ class _TarjetaEvento extends StatelessWidget {
           }
         : null;
     final asisten = reales ? ev.asistentes.map((a) => a.persona).toList() : ev.con(EstadoRsvp.asistire).map((r) => r.persona).toList();
+    // Fiesta por empezar: el número cuenta también a lxs invitadxs (+1)
+    // confirmados, sin repetir a quien ya está en la lista de asistentes
+    // (Victor, 2026-12-13). El estado de la fiesta ya se carga para el punto
+    // de Novedades (`RuletasPendientes`), así que no hay un pedido de más.
+    final sociales = estadosSociales[ev.id];
+    final invitadxs = !reales && ev.tipo == kTipoSocial && !apagado && sociales != null
+        ? sociales.invitadosQueSuman([
+            for (final p in asisten) ...[p.username, p.nombreMostrar],
+          ])
+        : 0;
+    final totalAsisten = asisten.length + invitadxs;
     final esAdmin = repo.sesion.esAdmin && repo.sesion.adminToken != null;
     // Coaches también toman asistencia de sus equipos (Victor, 2026-11-16).
     final tomarAsistencia = (esAdmin || repo.sesion.esCoach) && ev.sePuedeTomarAsistencia;
@@ -2233,8 +2249,8 @@ class _TarjetaEvento extends StatelessWidget {
                           PilaAvatares(personas: asisten),
                           Text(
                             reales
-                                ? '${asisten.length} ${asisten.length == 1 ? 'asistió' : 'asistieron'}'
-                                : '${asisten.length} ${asisten.length == 1 ? 'asistirá' : 'asistirán'}',
+                                ? '$totalAsisten ${totalAsisten == 1 ? 'asistió' : 'asistieron'}'
+                                : '$totalAsisten ${totalAsisten == 1 ? 'asistirá' : 'asistirán'}',
                             style: TextStyle(fontSize: 12, color: p.textoSecundario),
                           ),
                         ],
