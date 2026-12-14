@@ -102937,7 +102937,7 @@ $1(a){return this.a.FX()},
 $S:77}
 A.bGT.prototype={
 $0(){var s,r=this.b
-if(r>363){s=this.c.h(0,"novedades")
+if(r>364){s=this.c.h(0,"novedades")
 r=new A.bqQ(r,"",A.b(s==null?"":s))}else r=null
 return this.a.d=r},
 $S:0}
@@ -102993,7 +102993,7 @@ case 7:j=b
 h=A.a7(t.f.a(B.a3.iA(B.aH.iM(j.w),null)).h(0,"build"))
 g=h==null?null:B.f.T(h)
 i=g==null?0:g
-s=i>363?8:9
+s=i>364?8:9
 break
 case 8:l.W(B.btz)
 s=10
@@ -103022,7 +103022,7 @@ return A.m($async$MW,r)},
 u(a){var s=null,r=A.D(a),q=A.c(this.d,s,s,s,s,s,A.o(s,s,r.y,s,s,s,s,s,s,s,s,12,s,s,s,s,s,!0,s,s,s,s,s,s,s,s),s,s,s),p=this.e,o=p?s:this.gb1v()
 return new A.p(B.t4,A.w(A.a([q,A.d9(p?B.DM:B.aqq,s,B.bDO,o,s)],t.p),B.k,s,B.d,B.h,0,B.i),s)}}
 A.cRm.prototype={
-$0(){return this.a.d="Versi\xf3n web 363"},
+$0(){return this.a.d="Versi\xf3n web 364"},
 $S:0}
 A.cRk.prototype={
 $0(){return this.a.e=!0},
@@ -158902,22 +158902,26 @@ s.toString
 s=A.ajN(A.D(s))
 p.push(A.dG(B.u3,B.bL0,r.d?q:new A.chg(r),s))
 return A.w(p,B.v,B.a6j,B.d,B.h,0,B.i)},
-bf1(){var s,r,q,p,o,n=this,m=null
-if(n.d){s=n.c
+bf1(){var s,r,q,p,o,n,m,l,k=this,j=null
+if(k.d){s=k.c
 s.toString
-r=new A.ap(22,22,A.tO(m,A.D(s).cy,m,m,m,m,m,2.5,m,m),m)}else{q=n.y
+r=new A.ap(22,22,A.tO(j,A.D(s).cy,j,j,j,j,j,2.5,j,j),j)}else{q=k.y
 A:{if("correo"===q){s="Enviarme un c\xf3digo"
 break A}if("codigo"===q){s="Entrar"
 break A}s="Crear cuenta"
-break A}r=A.c(s,m,m,m,m,m,m,m,m,m)}s=n.y
+break A}r=A.c(s,j,j,j,j,j,j,j,j,j)}s=k.y
 p=t.p
 o=A.a([],p)
-if(n.y==="correo")o.push(A.aP(!1,B.x,!0,m,!0,B.j,m,A.aQ(),n.Q,m,m,m,m,m,2,B.atj,B.w,!0,m,!0,m,!1,m,B.I,m,m,m,m,B.wx,m,m,m,1,m,m,!1,"\u2022",m,m,m,new A.cho(n),m,!1,m,m,!1,m,!0,m,B.J,m,m,m,m,m,m,m,m,m,m,m,m,!0,B.E,m,B.O,m,m,m,m))
-if(n.y==="codigo")B.b.A(o,A.a([A.c("Te enviamos un c\xf3digo a "+B.c.C(n.Q.a.a)+".",m,m,m,m,m,m,B.Q,m,m),B.G,A.aP(m,B.x,!0,m,!0,B.j,m,A.aQ(),n.as,m,m,m,m,m,2,B.asw,B.w,!0,m,!0,m,!1,m,B.I,m,m,m,m,B.dD,m,10,m,1,m,m,!1,"\u2022",m,m,m,new A.chp(n),m,!1,m,m,!1,m,!0,m,B.J,m,m,m,m,m,m,m,m,m,m,m,B.bw6,!0,B.Q,m,B.O,m,m,m,m)],p))
-if(n.y==="nueva")B.b.A(o,A.a([B.bFe,B.G,A.aP(m,B.x,!1,m,!0,B.j,m,A.aQ(),n.at,m,m,m,m,m,2,B.asd,B.w,!0,m,!0,m,!1,m,B.I,m,m,m,m,m,m,m,m,1,m,m,!1,"\u2022",m,m,m,m,m,!1,m,m,!1,m,!0,m,B.J,m,m,m,m,m,m,m,m,m,m,m,m,!0,B.E,m,B.f2,m,m,m,m),B.G,A.aP(m,B.x,!1,m,!0,B.j,m,A.aQ(),n.ax,m,m,m,m,m,2,B.asA,B.w,!0,m,!0,m,!1,m,B.I,m,m,m,m,B.lw,m,m,m,1,m,m,!1,"\u2022",m,m,m,m,m,!1,m,m,!1,m,!0,m,B.J,m,m,m,m,m,m,m,m,m,m,m,m,!0,B.E,m,B.O,m,m,m,m)],p))
+if(k.y==="correo")o.push(A.aP(!1,B.x,!0,j,!0,B.j,j,A.aQ(),k.Q,j,j,j,j,j,2,B.atj,B.w,!0,j,!0,j,!1,j,B.I,j,j,j,j,B.wx,j,j,j,1,j,j,!1,"\u2022",j,j,j,new A.cho(k),j,!1,j,j,!1,j,!0,j,B.J,j,j,j,j,j,j,j,j,j,j,j,j,!0,B.E,j,B.O,j,j,j,j))
+if(k.y==="codigo"){n=A.c("Te enviamos un c\xf3digo a "+B.c.C(k.Q.a.a)+".",j,j,j,j,j,j,B.Q,j,j)
+m=k.c
+m.toString
+m=A.Z(m).ax
+l=m.rx
+B.b.A(o,A.a([n,B.W,A.c("Vence en 10 minutos y tienes 5 intentos.",j,j,j,j,j,A.o(j,j,l==null?m.k3:l,j,j,j,j,j,j,j,j,13,j,j,j,j,j,!0,j,j,j,j,j,j,j,j),B.Q,j,j),B.G,A.aP(j,B.x,!0,j,!0,B.j,j,A.aQ(),k.as,j,j,j,j,j,2,B.asw,B.w,!0,j,!0,j,!1,j,B.I,j,j,j,j,B.dD,j,10,j,1,j,j,!1,"\u2022",j,j,j,new A.chp(k),j,!1,j,j,!1,j,!0,j,B.J,j,j,j,j,j,j,j,j,j,j,j,B.bw6,!0,B.Q,j,B.O,j,j,j,j)],p))}if(k.y==="nueva")B.b.A(o,A.a([B.bFe,B.G,A.aP(j,B.x,!1,j,!0,B.j,j,A.aQ(),k.at,j,j,j,j,j,2,B.asd,B.w,!0,j,!0,j,!1,j,B.I,j,j,j,j,j,j,j,j,1,j,j,!1,"\u2022",j,j,j,j,j,!1,j,j,!1,j,!0,j,B.J,j,j,j,j,j,j,j,j,j,j,j,j,!0,B.E,j,B.f2,j,j,j,j),B.G,A.aP(j,B.x,!1,j,!0,B.j,j,A.aQ(),k.ax,j,j,j,j,j,2,B.asA,B.w,!0,j,!0,j,!1,j,B.I,j,j,j,j,B.lw,j,j,j,1,j,j,!1,"\u2022",j,j,j,j,j,!1,j,j,!1,j,!0,j,B.J,j,j,j,j,j,j,j,j,j,j,j,j,!0,B.E,j,B.O,j,j,j,j)],p))
 o.push(B.a1)
 p=$.tp()
-o.push(A.aK(r,m,n.d?m:n.gbAY(),p))
+o.push(A.aK(r,j,k.d?j:k.gbAY(),p))
 return A.w(o,B.v,new A.aA("correo-"+s,t.O),B.d,B.h,0,B.i)},
 ag5(){var s=this,r=s.a.c
 switch(s.y){case"correo":if(!B.c.m(s.Q.a.a,"@")){s.j(new A.chB(s))
