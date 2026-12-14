@@ -637,3 +637,21 @@ Los nombres de personas no se pueden repetir: `username` es la clave primaria y 
 - **12 clases sin uso**: `FondoDinamico`, `AccionMenu`, `MenuAcciones`, `IconoBandeja`, `RecurrentesScreen`, `FranjaVidrio`, `VeloEstado`, `GrupoHerramientasLiga`, `TraerTarjeta`, `GirarRuletaTarjeta`, `ChipAlcance` y `BarraEtapas` (con sus constantes `duracionAsistente` y `curvaAsistente`, `liga/crear_liga_widgets.dart:12-13`).
 - **20 acciones del servidor que no llama nadie** (ni la app, ni la web vieja, ni un cron): `getDatosPersona`, `getNombres`, `estadoLigas`, `verificarEmailDisponible`, `adminEliminarVenue`, `getProximosEntrenamientos`, `adminRegistrarIngreso`, `adminRegistrarEgreso`, `adminGetEstadoPagosMes`, `adminGetPagosAnual`, `adminGetBalanceFinanciero`, `crearSolicitudPago`, `adminGetSolicitudesPago`, `adminResolverSolicitudPago`, `adminRecalcularStats`, `solicitarLesion`, `pushOffseasonCreado`, `cronProbarWftda`, `pushAsistenciaCambio` y `pushSolicitudPendiente`.
 - **38 acciones que solo usa la web vieja congelada** y 8 que siguen vivas por cron u otra función (no se borran).
+
+## Tareas mal marcadas (13/12/2026)
+
+Consulta de solo lectura a la Liga de prueba QA (`0a000000-0000-4000-8000-0000000000aa`), con la cuenta QA Pivot, por la API (`adminGetTareasActivas` y `getTareasApp`), el 13/12/2026 a las 21:30 (hora Ecuador).
+
+**Hoy no queda ninguna tarea mal marcada en la liga de prueba.** Esto es lo que devolvió la API:
+
+| Tarea | id | estado | puntos | cupos | vence | quién la tiene |
+|---|---|---|---|---|---|---|
+| QA Tarea bloque 2 | `c9a237ef-a53d-4ed3-81af-c68c56883acf` | no_iniciada | 1 | 2 | 20/12/2026 | nadie |
+| QA3 recurrente editada | `22ae2bbe-7f15-42ce-a755-13bd826d828d` | en_progreso | 5 | 2 | 18/12/2026 | QA Coach, iniciada |
+| QA3 tomar y soltar | `28c52d10-3123-4068-98b6-18a73586e573` | en_progreso | 2 | 2 | 30/12/2026 | QA Mes, iniciada |
+
+- `adminGetTareasActivas` no muestra ninguna asignación con estado `aprobada` en esas 3 tareas: las únicas asignaciones son las 2 `iniciada` de la tabla.
+- `getTareasApp` con QA Pivot devuelve `misTareas: []`, `terminadas: []` y `baul: []`; el tablero son esas 3 tareas con 2, 1 y 1 cupos libres.
+- Las 7 tareas archivadas están bien: 4 tienen una asignación `aprobada` de QA Coach (`QA36 tarea tarde`, `QA3 restitucion puntos`, `QA3 puntos tarde` y `QA3 revision`) y 3 no tienen personas (`QA3 limite 3`, `QA3 limite 2` y `QA3 archivar`). Ninguna tarea archivada tiene una aprobada sin archivar ni al revés.
+- El caso A2 del 12/12 (una tarea de 2 cupos que QA Coach aprobó y QA Mes soltó, con la aprobada de Coach intacta) ya no se puede listar: esa tarea no aparece ni en `adminGetTareasActivas` ni en `getTareasArchivadas`, así que se borró o se le quitó la aprobación después de aquella prueba. La única tarea de la liga que coincide con el caso (2 cupos) es `QA3 tomar y soltar`, pero hoy no tiene la aprobada de Coach, así que si era esa ya se limpió.
+- Para que Victor decida: no hay filas viejas mal marcadas que corregir a mano en este momento. La migración nueva (`20261214090000_cron_tareas_no_expira_hechas.sql`, todavía sin aplicar) solo evita que vuelva a pasar desde hoy y no toca filas, puntos ni montos ya pagados.

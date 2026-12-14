@@ -272,14 +272,20 @@ class _TareaScreenState extends State<TareaScreen> {
     }
 
     // Pivot puede finalizar directamente cualquier tarea del tablero
-    // (asignada a otro o sin asignar), sin tomarla primero.
-    if (repo.esAdmin && !t.enBaul && t.estado != 'aprobada' && t.personas.isNotEmpty) {
+    // (asignada a otro o sin asignar), sin tomarla primero. Las personas que
+    // ya tienen la asignación aprobada no entran: no hay nada que finalizar
+    // (A2, 2026-12-13).
+    final activas = [
+      for (final persona in t.personas)
+        if (persona.estado != 'aprobada') persona,
+    ];
+    if (repo.esAdmin && !t.enBaul && t.estado != 'aprobada' && activas.isNotEmpty) {
       return [
         principal('Finalizar tarea', Symbols.send_rounded, () async {
           // Si hay varias personas asignadas, dejar elegir cuál finalizar.
           PersonaTarea? objetivo;
-          if (t.personas.length == 1) {
-            objetivo = t.personas.first;
+          if (activas.length == 1) {
+            objetivo = activas.first;
           } else {
             objetivo = await mostrarDialogo<PersonaTarea>(
               context: context,
@@ -290,12 +296,12 @@ class _TareaScreenState extends State<TareaScreen> {
                   child: ListView(
                     shrinkWrap: true,
                     children: [
-                      for (final p in t.personas)
+                      for (final persona in activas)
                         ListTile(
-                          leading: AvatarPersona(nombre: p.nombreMostrar, foto: p.foto, tamano: 36),
-                          title: Text(p.nombreMostrar),
-                          subtitle: Text(p.enRevision ? 'En revisión' : 'En curso'),
-                          onTap: () => Navigator.pop(c, p),
+                          leading: AvatarPersona(nombre: persona.nombreMostrar, foto: persona.foto, tamano: 36),
+                          title: Text(persona.nombreMostrar),
+                          subtitle: Text(persona.enRevision ? 'En revisión' : 'En curso'),
+                          onTap: () => Navigator.pop(c, persona),
                         ),
                     ],
                   ),

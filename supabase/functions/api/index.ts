@@ -3207,7 +3207,10 @@ async function getTareasDisponibles(): Promise<Record<string, any>> {
   const { data: tareas } = await supabase.from('tareas').select('*').in('estado', ['no_iniciada', 'en_progreso', 'expirada']);
   if (!tareas?.length) return { disponibles: [], baul: [] };
   const ids = tareas.map((t: any) => t.id);
-  const { data: asigs } = await supabase.from('asignaciones_tareas').select('tarea_id, nombre_usuario').in('estado', ['iniciada', 'pendiente_revision']).in('tarea_id', ids);
+  // A2 (2026-12-13): una asignación `aprobada` también ocupa su cupo -- si no
+  // se contara, una tarea hecha seguiría apareciendo como libre y se podría
+  // volver a tomar (y cobrar dos veces). Mismo criterio en `getTareasApp()`.
+  const { data: asigs } = await supabase.from('asignaciones_tareas').select('tarea_id, nombre_usuario, estado').in('estado', ['iniciada', 'pendiente_revision', 'aprobada']).in('tarea_id', ids);
   const equipoPorNombre = await _mapaEquipoPorNombre();
   const activasPorTarea: Record<string, any[]> = {};
   (asigs ?? []).forEach((a: any) => {
@@ -3263,9 +3266,14 @@ async function tomarTarea(params: Record<string, any>): Promise<Record<string, a
   const { data: t } = await supabase.from('tareas').select('*').eq('id', tareaId).maybeSingle();
   if (!t) return { exito: false, error: 'Tarea no encontrada.' };
   if (t.estado !== 'no_iniciada' && t.estado !== 'en_progreso') return { exito: false, error: 'La tarea no está disponible.' };
-  const { data: activas } = await supabase.from('asignaciones_tareas').select('nombre_usuario').eq('tarea_id', tareaId).in('estado', ['iniciada', 'pendiente_revision']);
-  if ((t.max_asignados - (activas?.length ?? 0)) <= 0) return { exito: false, error: 'No quedan cupos disponibles.' };
-  if ((activas ?? []).some((a: any) => a.nombre_usuario === nombre)) return { exito: false, error: 'Ya tienes esta tarea asignada.' };
+  // A2 (2026-12-13): una tarea que esta persona ya hizo y le aprobaron no se
+  // le vuelve a ofrecer. Antes solo se miraban las asignaciones activas, así
+  // que la podía tomar otra vez y cobrar los puntos dos veces.
+  const { data: todas } = await supabase.from('asignaciones_tareas').select('nombre_usuario, estado').eq('tarea_id', tareaId).in('estado', ['iniciada', 'pendiente_revision', 'aprobada']);
+  if ((todas ?? []).some((a: any) => a.nombre_usuario === nombre && a.estado === 'aprobada')) return { exito: false, error: 'Ya completaste esta tarea.' };
+  const activas = (todas ?? []).filter((a: any) => a.estado !== 'aprobada');
+  if ((t.max_asignados - activas.length) <= 0) return { exito: false, error: 'No quedan cupos disponibles.' };
+  if (activas.some((a: any) => a.nombre_usuario === nombre)) return { exito: false, error: 'Ya tienes esta tarea asignada.' };
   const limite = await _limiteTareasActivas();
   if (limite != null && await _contarIniciadasDe(nombre) >= limite) return { exito: false, error: 'Límite de tareas activas alcanzado.' };
   await supabase.from('asignaciones_tareas').insert({ tarea_id: tareaId, nombre_usuario: nombre, estado: 'iniciada', es_rescate: false, fecha_vencimiento_personal: t.fecha_vencimiento ?? null });
@@ -3297,9 +3305,14 @@ async function rescatarTarea(params: Record<string, any>): Promise<Record<string
   const { data: t } = await supabase.from('tareas').select('*').eq('id', tareaId).maybeSingle();
   if (!t) return { exito: false, error: 'Tarea no encontrada.' };
   if (t.estado !== 'expirada') return { exito: false, error: 'La tarea no está en el baúl.' };
-  const { data: activas } = await supabase.from('asignaciones_tareas').select('nombre_usuario').eq('tarea_id', tareaId).in('estado', ['iniciada', 'pendiente_revision']);
-  if ((t.max_asignados - (activas?.length ?? 0)) <= 0) return { exito: false, error: 'No quedan cupos disponibles.' };
-  if ((activas ?? []).some((a: any) => a.nombre_usuario === nombre)) return { exito: false, error: 'Ya tienes esta tarea asignada.' };
+  // Mismo criterio que tomarTarea() (A2, 2026-12-13): una tarea que esta
+  // persona ya hizo no se puede rescatar de nuevo, aunque haya quedado en el
+  // Baúl por el cron viejo.
+  const { data: todas } = await supabase.from('asignaciones_tareas').select('nombre_usuario, estado').eq('tarea_id', tareaId).in('estado', ['iniciada', 'pendiente_revision', 'aprobada']);
+  if ((todas ?? []).some((a: any) => a.nombre_usuario === nombre && a.estado === 'aprobada')) return { exito: false, error: 'Ya completaste esta tarea.' };
+  const activas = (todas ?? []).filter((a: any) => a.estado !== 'aprobada');
+  if ((t.max_asignados - activas.length) <= 0) return { exito: false, error: 'No quedan cupos disponibles.' };
+  if (activas.some((a: any) => a.nombre_usuario === nombre)) return { exito: false, error: 'Ya tienes esta tarea asignada.' };
   const limite = await _limiteTareasActivas();
   if (limite != null && await _contarIniciadasDe(nombre) >= limite) return { exito: false, error: 'Límite de tareas activas alcanzado.' };
 
@@ -3566,9 +3579,24 @@ async function getTareasApp(params: Record<string, any>): Promise<Record<string,
     _mapaEquipoPorNombre(),
   ]);
   const lista = tareas ?? [];
-  const ids = lista.map((t: any) => t.id).concat((mias ?? []).map((a: any) => a.tarea_id));
+  // Tareas propias terminadas (aprobadas) del último año, para verlas en el
+  // timeline el día en que se aprobaron (Victor, 2026-11-16). Se consultan
+  // antes de armar `asignados` para que esas tareas también muestren a quien
+  // las hizo (A2, 2026-12-13).
+  const { data: aprob } = await supabase.from('asignaciones_tareas').select('id, tarea_id, fecha_revision')
+    .eq('nombre_usuario', username).eq('estado', 'aprobada').not('fecha_revision', 'is', null)
+    .gte('fecha_revision', new Date(Date.now() - 366 * 86400000).toISOString());
+  const ids = [...new Set(
+    lista.map((t: any) => t.id)
+      .concat((mias ?? []).map((a: any) => a.tarea_id))
+      .concat((aprob ?? []).map((a: any) => a.tarea_id)),
+  )];
+  // A2 (2026-12-13): `asignados` incluye también las asignaciones aprobadas
+  // -- antes solo las activas, así que una tarea hecha decía "Nadie la tomó
+  // todavía" y se le volvía a ofrecer a quien ya la hizo. Una `aprobada`
+  // ocupa su cupo igual que una activa.
   const { data: asigs } = ids.length
-    ? await supabase.from('asignaciones_tareas').select('id, tarea_id, nombre_usuario, estado').in('estado', ['iniciada', 'pendiente_revision']).in('tarea_id', ids)
+    ? await supabase.from('asignaciones_tareas').select('id, tarea_id, nombre_usuario, estado').in('estado', ['iniciada', 'pendiente_revision', 'aprobada']).in('tarea_id', ids)
     : { data: [] as any[] };
   const porTarea: Record<string, any[]> = {};
   (asigs ?? []).forEach((a: any) => {
@@ -3576,11 +3604,11 @@ async function getTareasApp(params: Record<string, any>): Promise<Record<string,
     (porTarea[a.tarea_id] ??= []).push({ nombre: a.nombre_usuario, nombreDerby: eq.nombreDerby ?? '', fotoPerfil: eq.fotoPerfil ?? '', estado: a.estado, idAsignacion: a.id });
   });
   const armar = (t: any) => {
-    const activas = porTarea[t.id] ?? [];
+    const asignadas = porTarea[t.id] ?? [];
     return {
       idTarea: t.id, titulo: t.titulo, notas: t.notas ?? '', area: t.area ?? '', puntos: t.puntos, estado: t.estado,
-      fechaVencimiento: t.fecha_vencimiento, cuposTotales: t.max_asignados, cuposLibres: Math.max(0, t.max_asignados - activas.length),
-      asignados: activas, idPlantilla: t.tarea_recurrente_id ?? null, creadoPor: t.creado_por ?? '',
+      fechaVencimiento: t.fecha_vencimiento, cuposTotales: t.max_asignados, cuposLibres: Math.max(0, t.max_asignados - asignadas.length),
+      asignados: asignadas, idPlantilla: t.tarea_recurrente_id ?? null, creadoPor: t.creado_por ?? '',
     };
   };
   const faltantes = (mias ?? []).filter((a: any) => !lista.some((t: any) => t.id === a.tarea_id)).map((a: any) => a.tarea_id);
@@ -3593,11 +3621,6 @@ async function getTareasApp(params: Record<string, any>): Promise<Record<string,
   }));
   const puntosMes = pm ? Number(pm.puntos_total ?? 0) || (Number(pm.puntos_asistencia ?? 0) + Number(pm.puntos_tareas ?? 0) + Number(pm.puntos_bonificacion ?? 0) + Number(pm.puntos_extra ?? 0)) : 0;
     const meta = (tiers ?? []).find((t: any) => Number(t.min_puntos) > 0);
-  // Tareas propias terminadas (aprobadas) del último año, para verlas en el
-  // timeline el día en que se aprobaron (Victor, 2026-11-16).
-  const { data: aprob } = await supabase.from('asignaciones_tareas').select('id, tarea_id, fecha_revision')
-    .eq('nombre_usuario', username).eq('estado', 'aprobada').not('fecha_revision', 'is', null)
-    .gte('fecha_revision', new Date(Date.now() - 366 * 86400000).toISOString());
   const idsAprob = [...new Set((aprob ?? []).map((a: any) => a.tarea_id))].filter((id) => !todas[id]);
   const { data: tareasAprob } = idsAprob.length ? await supabase.from('tareas').select('*').in('id', idsAprob) : { data: [] as any[] };
   (tareasAprob ?? []).forEach((t: any) => { todas[t.id] = t; });

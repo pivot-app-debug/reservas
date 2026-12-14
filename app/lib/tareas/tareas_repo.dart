@@ -82,11 +82,20 @@ class TareasRepo extends ChangeNotifier {
 
   bool get enLimite => iniciadas >= limite;
 
-  /// Tareas con cupo que no son mías.
-  List<Tarea> get disponibles => [
+  /// Ids de las tareas que ya completé y me aprobaron (A2, 2026-12-13).
+  Set<String> get idsTerminadas => {for (final m in terminadas) m.tarea.id};
+
+  /// Tareas que puedo tomar: con cupo, que no sean mías y que no haya hecho
+  /// ya. El servidor también las excluye (`tomarTarea`, `getTareasApp`), pero
+  /// el filtro queda acá para que no se ofrezcan ni con una respuesta vieja
+  /// en caché (A2, 2026-12-13).
+  static List<Tarea> tareasParaTomar(List<Tarea> tablero, String yo, {Set<String> yaHechas = const {}}) => [
     for (final t in tablero)
-      if (t.libres > 0 && !t.tiene(yo)) t,
+      if (t.libres > 0 && !t.tiene(yo) && !yaHechas.contains(t.id)) t,
   ];
+
+  /// Tareas con cupo que no son mías.
+  List<Tarea> get disponibles => tareasParaTomar(tablero, yo, yaHechas: idsTerminadas);
 
   /// Sin cupos y de otras personas.
   List<Tarea> get completas => [
