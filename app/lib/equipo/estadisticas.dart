@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../ajustes/componentes.dart';
+import '../core/encabezado_seccion.dart' show TarjetaCrear;
 import '../core/pronombres.dart';
 import '../core/api.dart';
 import '../core/fechas.dart';
@@ -510,11 +511,23 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
           : const Esqueleto(forma: FormaEsqueleto.tarjetas, key: ValueKey('c'));
     } else {
       final comparando = _verAnio ? _aniosElegidos.length > 1 : _mesesElegidos.length > 1;
+      // Un año sin eventos ni puntos: la sección no tiene datos, así que va la
+      // tarjeta de estado vacío en lugar de la tarjeta con todo en «—»
+      // (Victor, 2026-12-13), como Cursos cuando no hay cursos. Quien mira las
+      // estadísticas no puede crearlas: la tarjeta va sin botón.
+      final vacio = d != null && d.eventos.isEmpty && d.puntos.isEmpty && !comparando;
       final anioUnico = _verAnio && !comparando ? _aniosElegidos.single : null;
       // Año: el resumen y Mi equipo en una sola tarjeta, como piezas unidas
       // (Victor, notas del doc).
       final conEquipo = _verAnio && !comparando && anioUnico != null && _puedeVerEquipo();
-      final contenido = _verAnio
+      final contenido = vacio
+          ? TarjetaCrear(
+              icono: Symbols.insights_rounded,
+              seccion: 'entrenamientos',
+              titulo: 'Aún no tienes estadísticas',
+              texto: 'Participa en las actividades de tu equipo. Si en tu equipo se ganan puntos o hay eventos, lo verás aquí.',
+            )
+          : _verAnio
           ? (comparando
                 ? _comparacionAnios(base)
                 : conEquipo
@@ -534,11 +547,16 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
                   )
                 : _contenidoAnio(anioUnico!))
           : (d == null ? _cartaCargando(_anio) : (comparando ? _comparacionMeses(d) : _mesCaja(d)));
-      final claveContenido = _verAnio ? 'anio-${comparando ? 'varios' : 'uno'}' : 'mes-${comparando ? 'varios' : 'uno'}-$_anio';
+      final claveContenido = vacio
+          ? 'vacio-${_verAnio ? 'anio' : 'mes'}-$_anio'
+          : _verAnio
+          ? 'anio-${comparando ? 'varios' : 'uno'}'
+          : 'mes-${comparando ? 'varios' : 'uno'}-$_anio';
       final extras = <Widget>[
         // Mi equipo en Mes: el mes actual sigue como hoy (`_ProgresoCategoria`)
         // y, al elegir un mes puntual, no desaparece: se muestra la card del
-        // año, con el equipo que tenía en ese año (Victor, 2026-12-11).
+        // año, con el equipo que tenía en ese año (Victor, 2026-12-11). Se
+        // mantiene también sin estadísticas: explica cómo funciona el equipo.
         if (!_verAnio && !comparando && d != null) ...[
           if (_mes == _hoy.month && _anio == _hoy.year && d.progreso != null)
             _ProgresoCategoria(progreso: d.progreso!, yo: _yo, verPrivado: _yo || repo.esAdmin)
@@ -579,7 +597,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
               switchOutCurve: Movimiento.curvaSalida,
               transitionBuilder: Movimiento.fundido,
               layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
-              child: comparando || (!_verAnio && d == null)
+              child: comparando || vacio || (!_verAnio && d == null)
                   ? const SizedBox(key: ValueKey('sin-grafico'), width: double.infinity)
                   : Padding(
                       key: ValueKey('grafico-${_verAnio ? 'anio' : 'mes'}-$_anio'),

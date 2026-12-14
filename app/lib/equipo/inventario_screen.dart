@@ -24,7 +24,7 @@ import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../pivots/categorias_screen.dart' show elegirYSubirLogo;
 import '../core/movimiento.dart';
-import '../core/encabezado_seccion.dart' show EncabezadoSeccion, IconoRecuadro;
+import '../core/encabezado_seccion.dart' show EncabezadoSeccion, IconoRecuadro, TarjetaCrear;
 import '../core/hoja_vidrio.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
@@ -361,14 +361,19 @@ class _InventarioScreenState extends State<InventarioScreen> {
                     alActivar: _pivot ? (v) => _activar(l, v) : null,
                   ),
               ],
+            // Sin listas, la tarjeta de crear, como Cursos cuando no hay
+            // cursos (Victor, 2026-12-13). Quien no es Pivot no puede crear:
+            // la tarjeta va sin botón.
             if (repo.listas.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  _pivot ? 'Todavía no hay listas. Crea la primera.' : 'Todavía no hay equipamiento registrado.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: p.textoSecundario),
-                ),
+              TarjetaCrear(
+                icono: Symbols.inventory_2_rounded,
+                seccion: 'equipamiento',
+                titulo: _pivot ? 'Todavía no hay listas' : 'Todavía no hay equipamiento registrado',
+                texto: _pivot
+                    ? 'Crea la primera lista para anotar qué tiene la liga y quién lo tiene.'
+                    : 'Cuando la liga registre su equipamiento, lo verás aquí.',
+                boton: _pivot ? 'Crear una lista' : null,
+                alTocar: _pivot && !_guardando ? () => _abrir(NuevaListaAsistente(repo: repo), 'Lista creada') : null,
               ),
             if (activos.isNotEmpty || misPendientes.isNotEmpty) ...[
               const SizedBox(height: 8),
@@ -433,8 +438,9 @@ class _InventarioScreenState extends State<InventarioScreen> {
               title: const Text('Inventario', style: TextStyle(fontWeight: FontWeight.w700)),
               ocupado: _guardando,
             ),
-      // Pivots: «Nueva lista» como FAB (Victor, 2026-11-28).
-      floatingActionButton: _pivot
+      // Pivots: «Nueva lista» como FAB (Victor, 2026-11-28). Sin listas, el
+      // botón va dentro de la tarjeta de crear, como en Cursos.
+      floatingActionButton: _pivot && repo.listas.isNotEmpty
           ? FloatingActionButton.extended(
               onPressed: _guardando ? null : () => _abrir(NuevaListaAsistente(repo: repo), 'Lista creada'),
               icon: const Icon(Symbols.playlist_add_rounded),

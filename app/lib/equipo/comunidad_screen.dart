@@ -325,9 +325,12 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
                           boton: 'Agregar un grupo o red',
                           alTocar: _guardando ? null : () => _editar(),
                         )
-                      : Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          child: Text('La liga todavía no agregó sus grupos ni redes.', style: TextStyle(color: p.textoSecundario)),
+                      // Quien no es Pivot ve la misma tarjeta, sin botón
+                      // (Victor, 2026-12-13).
+                      : TarjetaCrear(
+                          icono: Symbols.groups_2_rounded,
+                          titulo: 'Todavía no hay grupos ni redes',
+                          texto: 'Cuando la liga agregue sus grupos y redes, los verás aquí.',
                         )
                 else ...[
                   // Por tipo (Victor, 2026-12-06): grupos en filas grandes y redes

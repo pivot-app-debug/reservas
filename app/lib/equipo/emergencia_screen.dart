@@ -6,6 +6,7 @@ import '../core/espacio_barra.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/config_liga.dart';
+import '../core/encabezado_seccion.dart' show TarjetaCrear;
 import '../core/iconos_marca.dart';
 import '../core/emergencias.dart';
 import '../core/fechas.dart';
@@ -190,14 +191,15 @@ class _EmergenciaScreenState extends State<EmergenciaScreen> {
     final telAtencion = atencion.isNotEmpty && atencion != 'Seguro Privado' ? cfg.telefonoSalud(atencion) : null;
     final telSeguro = _hay('seguro_contacto') ? _v('seguro_contacto') : (seguro ? cfg.telefonoSalud(_v('seguro')) : null);
     if (!seguro && telAtencion == null && contactos.isEmpty && medica.isEmpty && identidad.isEmpty) {
+      // Sin datos de salud: la tarjeta de estado vacío, como Cursos cuando no
+      // hay cursos (Victor, 2026-12-13). Quien mira la ficha no puede crear
+      // estos datos: los completa la persona desde Mi perfil.
       return [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 20, 8, 0),
-          child: Text(
-            'No hay más datos de emergencia registrados.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, color: p.textoSecundario),
-          ),
+        TarjetaCrear(
+          icono: Symbols.medical_information_rounded,
+          seccion: 'salud',
+          titulo: 'No hay datos de salud',
+          texto: 'Esta persona todavía no completó su ficha de emergencia. Se completa desde Mi perfil, en Salud y emergencia.',
         ),
       ];
     }

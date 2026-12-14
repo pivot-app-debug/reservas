@@ -4,6 +4,7 @@ import '../ajustes/componentes.dart' show abrirFormulario;
 
 import '../core/api.dart';
 import '../core/config_liga.dart';
+import '../core/encabezado_seccion.dart' show TarjetaCrear;
 import '../core/tema.dart';
 import '../core/vidrio.dart';
 
@@ -108,7 +109,19 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
     await _guardar();
   }
 
-  Widget _seccion(BuildContext context, String titulo, String ayuda, List<String> lista, IconData icono) {
+  /// Una lista de la pantalla. Sin opciones va la tarjeta de crear, como Cursos
+  /// cuando no hay cursos (Victor, 2026-12-13): el Agregar del título aparece
+  /// solo cuando ya hay algo, para no tenerlo dos veces.
+  Widget _seccion(
+    BuildContext context,
+    String titulo,
+    String ayuda,
+    List<String> lista,
+    IconData icono, {
+    required String tituloVacio,
+    required String textoVacio,
+    required String botonVacio,
+  }) {
     final p = context.pivot;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -118,7 +131,8 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
           child: Row(
             children: [
               Expanded(child: Text(titulo, style: PivotEstilos.tituloSeccion(p))),
-              TextButton.icon(onPressed: () => _editar(lista), icon: const Icon(Symbols.add_rounded, size: 18), label: const Text('Agregar')),
+              if (lista.isNotEmpty)
+                TextButton.icon(onPressed: () => _editar(lista), icon: const Icon(Symbols.add_rounded, size: 18), label: const Text('Agregar')),
             ],
           ),
         ),
@@ -127,10 +141,7 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
           child: Text(ayuda, style: TextStyle(fontSize: 13, color: p.textoSecundario)),
         ),
         if (lista.isEmpty)
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Text('Sin opciones todavía.', style: TextStyle(color: p.textoSecundario)),
-          ),
+          TarjetaCrear(icono: icono, seccion: 'salud', titulo: tituloVacio, texto: textoVacio, boton: botonVacio, alTocar: () => _editar(lista)),
         for (final x in lista)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -179,8 +190,26 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
-          _seccion(context, 'SISTEMAS DE ATENCIÓN', 'Salud pública o seguridad social del país.', _atencion, Symbols.local_hospital_rounded),
-          _seccion(context, 'SEGUROS PRIVADOS', 'Aparecen cuando alguien elige "Seguro Privado".', _seguros, Symbols.shield_rounded),
+          _seccion(
+            context,
+            'SISTEMAS DE ATENCIÓN',
+            'Salud pública o seguridad social del país.',
+            _atencion,
+            Symbols.local_hospital_rounded,
+            tituloVacio: 'Todavía no hay sistemas de atención',
+            textoVacio: 'Agrega la salud pública o la seguridad social del país, con su teléfono de emergencias.',
+            botonVacio: 'Agregar un sistema de atención',
+          ),
+          _seccion(
+            context,
+            'SEGUROS PRIVADOS',
+            'Aparecen cuando alguien elige "Seguro Privado".',
+            _seguros,
+            Symbols.shield_rounded,
+            tituloVacio: 'Todavía no hay seguros privados',
+            textoVacio: 'Agrega los seguros que se pueden elegir en la ficha de emergencia, con su teléfono de emergencias.',
+            botonVacio: 'Agregar un seguro privado',
+          ),
           const SizedBox(height: 8),
           Text('Quitar una opción no cambia lo que ya eligió cada persona.', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
         ],

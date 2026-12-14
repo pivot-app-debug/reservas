@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'tema.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Título de cada bloque en Novedades y listas parecidas (Victor, 2026-11-20:
@@ -59,18 +60,15 @@ class IconoRecuadro extends StatelessWidget {
 }
 
 /// Recuadro para crear algo (tarea, curso, evento), igual en toda la bandeja.
+/// Sin `boton` ni `alTocar` cuando la persona no puede crear eso: la tarjeta
+/// solo explica por qué no hay nada (Victor, 2026-12-13).
 class TarjetaCrear extends StatelessWidget {
-  const TarjetaCrear({
-    super.key,
-    required this.icono,
-    required this.titulo,
-    required this.texto,
-    required this.boton,
-    required this.alTocar,
-    this.seccion = 'organizacion',
-  });
+  const TarjetaCrear({super.key, required this.icono, required this.titulo, required this.texto, this.boton, this.alTocar, this.seccion = 'organizacion'});
   final IconData icono;
-  final String titulo, texto, boton, seccion;
+  final String titulo, texto, seccion;
+
+  /// Texto del botón de crear. Null: no se dibuja el botón.
+  final String? boton;
   final VoidCallback? alTocar;
 
   @override
@@ -95,8 +93,7 @@ class TarjetaCrear extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(color: p.textoSecundario),
           ),
-          const SizedBox(height: 16),
-          FilledButton.icon(onPressed: alTocar, icon: const Icon(Symbols.add_rounded), label: Text(boton)),
+          if (boton != null) ...[const SizedBox(height: 16), FilledButton.icon(onPressed: alTocar, icon: const Icon(Symbols.add_rounded), label: Text(boton!))],
         ],
       ),
     );
