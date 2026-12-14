@@ -554,3 +554,86 @@ Sin hallazgos en: el aislamiento de datos (por código, `crearLiga` no copia nad
 - QA-061, QA-062 y QA-063: arreglado en `registrar_pago_screen.dart`.
 - QA-070: arreglado. `armarPartidos` no rearma si algún cruce tiene marcador.
 - QA-100: `log_asistencias` ya no tiene política para `anon`. La app lee las otras cuatro tablas por `lecturaDirecta` (con sesión y por liga). Falta quitar sus políticas `anon`: la web vieja y los APK anteriores todavía las usan.
+
+## Revisión para la beta (13/12/2026)
+
+Revisión de los diez puntos de `REPARTO_BETA.md`, parte A de DeepSeek. Solo lectura del código y llamadas a la API con las cuentas de la Liga de prueba QA; sin cambios de código. Commit revisado: `22d6a2e7`.
+
+**Aviso, incidente en Quindes:** al probar el formulario de inscripción rápida (punto 4) se creó una cuenta en Quindes y no en la liga de prueba, porque ese formulario **no manda la liga** y el servidor cae en Quindes por defecto. Se archivó en el acto con `eliminarCuenta` y no aparece en las listas activas, pero la fila queda en Quindes, archivada, sin historial y no se puede borrar por la API. Para eliminarla del todo hace falta SQL de administración. No se tocó ningún otro dato de Quindes.
+
+### 1. Qué quedó hecho de verdad de los 28 puntos del 11/12
+
+26 de los 28 están en el código, con evidencia: modo oscuro (`core/tema.dart:218-223`), tres tonos (`tema.dart:322-366`), navs grandes (`core/flotante.dart:34`, `:66`, `:180`; `core/campo_busqueda.dart:35`), `BarraPivot` en 142 lugares con un solo `AppBar` (`eventos/video_screen.dart:61`, excepción del video), botones de ícono circulares (`tema.dart:531-532`), FAB sin sombra (`tema.dart:580-590`), pestañas del Calendario (`eventos/timeline_screen.dart:1605`), calendario que se achica (`timeline_screen.dart:687`, `:719-737`), transiciones (`core/espacio_barra.dart:66`, `:118`), ventanas de vidrio (`core/dialogo.dart:13`, `:21`), buscadores (`core/campo_busqueda.dart:12-71`), esqueletos con brillo (`core/esqueleto.dart:21`, `:76`), onda en movimiento (`core/onda_avance.dart:11`), tarjetas con reflejo (`core/tarjeta_viva.dart:9`), tarjetas ocultas sincronizadas (`core/banner_ayuda.dart:185`), «Crear tarea» como FAB (`tareas/tareas_screen.dart:299`), Liga sin línea roja, «Crear un equipo» como FAB (`equipo/equipo_screen.dart:309-310`), buscador de Mi perfil (`ajustes/ajustes_screen.dart:202-213`), comentarios (`ajustes/comentarios.dart:66`), formularios con título en pill (`ajustes/componentes.dart:585`, `:596`), Contenidos sin franjas (`coach/coach_screen.dart:174`, `:214`), botón flotante que cambia de subgrupo a grupo (`equipo/habilidades_screen.dart:105`), Reglas sin «Estás viendo» (`pivots/reglas_liga_screen.dart:1165`) y sin «Sugerencias» (0 coincidencias en app y servidor).
+
+Uno cambió después: **Ajustes de la liga** ya no es una subsección sino una vista y una pestaña (`equipo/equipo_screen.dart:201`, `:456`, `:1069`).
+
+Lo que falta o está a medias:
+- Dos colores fuera de `tema.dart`: `core/intro.dart:75` (`Color(0x00000000)`) y `eventos/widgets_comunes.dart:261` (degradado negro).
+- Tres piezas sin uso que quedaron de esa tarea: `core/fondo_dinamico.dart:11`, `core/flotante.dart:314` (`VeloEstado`, que el MANIFEST ya da por muerto) y `core/vidrio.dart:86` (`FranjaVidrio`).
+- El MANIFEST se contradice en dos «Falta» ya resueltos (los 64 px de Contenidos y las tarjetas de Fondos de viaje) y sigue abierto uno: `ligasPivot` y `superLigas` leen `ligas.logo` y no pasan por `_logosDeLigas` (`index.ts:6761-6762`, `:6155`).
+- `DISENO.md` quedó desactualizado: recomienda `core/diseno.dart` (0 usos), dice buscador de 52 cuando mide 58 (`core/campo_busqueda.dart:35`) y recomienda `SegmentedButton`, que ya no se usa.
+
+### 2. Tareas hechas que aparecen «vencidas» y «nadie las tomó»
+
+**Es un bug, con dos causas que se suman.** El cron de las 6:00 expira por fecha sin mirar las asignaciones (`supabase/migrations/20260912190100_cron_marcar_tareas_vencidas.sql:47-55`) y la app arma «quiénes la tienen» solo con las asignaciones activas (`index.ts:3570-3585`), así que una tarea aprobada desaparece de `asignados` y el detalle dice «Nadie la tomó todavía» (`tareas/tarea_screen.dart:164-177`), mientras la tarjeta del baúl dice «Venció · se puede rescatar» (`tareas/tareas_screen.dart:757-761`).
+
+Se suma que `soltarTarea` y editar asignaciones devuelven la tarea a `no_iniciada` aunque exista una aprobada (`index.ts:3286-3288`, `:4748-4749`), que rescatar no mueve `fecha_vencimiento` (`index.ts:3306-3316`) y que editar la fecha no cambia el estado (`index.ts:4710-4724`).
+Probado en QA: una tarea de 2 cupos, QA Coach la hizo y cobró 1.5 puntos, QA Mes la soltó y la tarea quedó en `no_iniciada` con 2 cupos libres, `asignados: []` y la asignación aprobada de Coach intacta; además se le volvió a ofrecer a Coach para tomarla (se podría cobrar dos veces).
+
+### 3. ¿Existe medio pago por llegar tarde a dar clase?
+
+**Sí, pero es la mitad de la parte de ese entrenamiento, no medio sueldo.** Está en `config_app.pago_coaches.tarde = 0.5` (`index.ts:7472-7479`, leído en `7481-7492`). Se configura en **Finanzas › Pago al equipo técnico**, con el interruptor «Cobrar la mitad al llegar tarde» (`finanzas/pago_coaches_screen.dart:379-386`) y su explicación (`:326-351`). Se aplica a quien quedó marcado «Tarde» en la lista (`index.ts:7580-7585`) y solo a entrenamientos. En **Reglas**, la tarjeta «Equipo técnico» solo dice si se paga y cómo (`pivots/reglas_liga_screen.dart:320-329`, texto en `174-184`): **no menciona la mitad por tarde**. El coach lo ve en «Mi estimado» (`coach/mi_estimado.dart:66-71`).
+
+### 4. ¿Existe el formulario de inscripción rápida?
+
+**Sí existe, pero hoy no sirve para ninguna liga que no sea Quindes.** Es `registro-express/` con la acción `inscribirPersonaExpress` (`index.ts:2357-2415`): pide equipamiento, clase o mes, nombre, WhatsApp y PIN de 4 dígitos, y da una clase gratis por teléfono (`index.ts:2381-2397`).
+Problemas:
+- **Cae siempre en Quindes**: ni la página ni sus llamadas mandan `liga` ni `equipo` (`registro-express/registro-express.js:287-304`) y `_ligaDelPedido` cae en Quindes por defecto (`index.ts:89-154`, el fallback en `154`). Lo comprobé creando una cuenta y quedó con `ligaId` de Quindes (por eso el aviso del inicio).
+- **La clase elegida no se reserva**: el redirect lleva `tipo` y `fechas`, pero la app solo lee `token` (`sesion/sesion.dart:147-170`).
+- **Sin correo y con PIN que vence el 18/12** (`index.ts:826`, `870`): si cierra sesión antes de crear contraseña, no tiene cómo volver.
+- **No está enlazado desde ningún lado**: solo se llega por URL directa.
+- **Sin equipo**: no usa el parámetro `equipo` para la categoría.
+
+### 5. Si se borra la única persona de una liga
+
+**La liga no se borra.** `eliminarCuenta` archiva la persona y borra sus datos personales, de salud y de contacto (`index.ts:2477-2502`), sin tocar `ligas`, `admins`, `config_tiers`, `asistencias` ni `config_app`. Probado en QA: de 9 personas a 8, los 2 equipos y los 25 eventos de diciembre quedaron iguales y QA Pivot siguió entrando. Si era la única Pivot, la liga puede quedar sin nadie que entre como persona; por la web puede seguir como admin puro si se autoeliminó, por la app no. No hay ninguna acción para borrar o limpiar una liga.
+
+### 6. ¿Dos ligas o dos equipos con el mismo nombre?
+
+**Ligas: sí, a propósito, y no rompe datos.** El `unique` está en el slug, no en el nombre (`supabase/migrations/20261117040000_varias_ligas_base.sql:11-20`); `crearLiga` busca un slug libre y avisa «¿Es la misma liga?» (`index.ts:5918-5929`, `app/lib/liga/crear_liga_screen.dart:440-473`). Todo se resuelve por `id` o `slug`, así que solo confunde.
+
+**Equipos: sí, y se rompe.** No hay índice único (`20260823140431_config_tiers.sql:2-12`; `20261117040000_varias_ligas_base.sql:42-54`) y `upsertTier` no compara nombres (`index.ts:17563-17568`). Probado en QA: creé un «Equipo Mes» duplicado y `adminSetTierModo` pasó a responder «Ese equipo no existe en la liga.» porque usa `.maybeSingle()` (`index.ts:11730-11734`). Se rompen cobros (el nombre es la clave de `cobroEquipos`, `index.ts:5946-5950`), reglas por equipo (`graciaClases`, `porEquipo`, `queCuentaEquipos`, `historial_tier`), el roster y los puntos (`equipo.categoria` guarda el nombre), el selector de la app (`equipo/equipo_repo.dart:193-196` colapsa el mapa por nombre) y renombrar o borrar mueve a las personas de los dos (`index.ts:17570-17574`, `:17583-17586`, `:8680-8701`). Además se pueden crear dos equipos iniciales porque `upsertTier` no desmarca el anterior (`index.ts:17544`), y entonces `inscribirPersona` falla por `.maybeSingle()` (`index.ts:2305`).
+Los nombres de personas no se pueden repetir: `username` es la clave primaria y los tres caminos de alta lo revisan (`index.ts:2264-2268`, `2388-2389`, `5913-5914`). `_mapaEquipoPorNombre` es de personas, no de equipos (`index.ts:431-441`).
+
+### 7. Fondos de viaje: ¿dónde ve cada persona cuánto lleva recibido?
+
+**En ningún lado.** Solo un Pivot con el área de Finanzas ve una **proyección**: Liga › Equipos › (equipo) › «DE TODA LA LIGA» › Fondos de viaje (`pivots/categorias_screen.dart:1958-1963`) › viaje › «Ver reparto» (`finanzas/tesoreria_screen.dart:2681-2698`). Ese monto se recalcula al abrir y **no se guarda**: `guardarFondo` solo guarda nombre, monto, fechas y tramos (`index.ts:10910-10913`) y el reparto sale de `_repartoFondo` en el momento (`index.ts:10922-10961`). Una persona común no puede verlo: `adminTesoreria` exige `adminToken` (`index.ts:10447-10448`) y el área `finanzas` (`index.ts:343`). `getDatosCompletos` devuelve `calificaFondosViaje` como sí/no (`index.ts:935-936`) pero ninguna pantalla lo muestra. Si se le paga a alguien, ese pago no queda registrado aquí.
+
+### 8. Reglas que quedan puestas en una liga nueva sin haberlas elegido
+
+`crearLiga` escribe un subconjunto (`index.ts:5890-6068`) y `REGLAS_LIGA_BASE` completa el resto (`index.ts:1276-1349`). Los valores reales:
+
+- **Equipos**: `min_clases: 0`, `min_puntos: 0`, `logica: 'O'`, `ventana_meses: 2`, `orden` 1, 2, 3, `es_default` en el inicial, `meses_consecutivos_ascenso: 3`, `meses_gracia_demotion: 1`, `dividir_puntos_mitad: false`, `califica_fondos_viaje: false`, `requisitos: {}` y **sin `codigo_invitacion`** (la columna no tiene default y `crearLiga` no lo manda), así que el enlace de invitación de los equipos iniciales queda vacío.
+- **Consecuencia**: con umbrales 0/0, todo el mundo cumple todos los equipos y el recálculo mensual manda a cada persona al primer equipo no inicial.
+- **Corte de equipos**: `{modo: 'revisar', dia: 1, avisoDias: 7, autoAprobar: false}`; lo que el asistente responda sobre subir y bajar de equipo se descarta (`crear_liga_screen.dart:688` no lo lee `crearLiga`).
+- **Puntos y rachas**: `valores_puntos` a tiempo 1 y tarde 0.5; `racha {cada: 3, puntos: 2}` activa; `toleranciaMin: 15`; `tardeCuentaClase: true`; `rankingVisible: true`; `inactividadDias: 30`; `rectificacionDias: 7`.
+- **Cobros**: `cuotaVenceDia: 0`, `cuotaRecargo: 0` (fijo, único), `graciaClases: {}`, `cuotaGraciaDias: 0`, `recompensaPago` inactiva con 1 punto configurado, `cobroEquipos` en `sin_cobro` salvo lo elegido.
+- **Pago al equipo técnico**: inactivo, con 25 % y `tarde: 0.5` ya configurados (`index.ts:7494-7508`).
+- **Reservas**: 6 clases visibles, cierre 2 horas antes, cupón de cancelación 60 minutos, clase de bienvenida y vuelta del cupón activadas, reserva sin aprobar 2 horas, `deudaModo: 'asistire'`.
+- **Asistencia**: `eventosMinPersonas: 5`, `estados` con lesionadx, de viaje, ausente, enfermedad, situación personal y otro, y sus reglas de congelar o eximir cuota; `personalPremios` vencido desde el 11/12/2026; ninguna fila en `reglas_asistencia` (sin asistencia anticipada hasta que alguien la cree).
+- **Salud y seguros**: se insertan datos de ejemplo. En Ecuador: `atención médica ['MSP (Ministerio de Salud Pública)', 'IESS', 'Seguro Privado']` y `seguros privados ['Saludsa', 'Ecuasanitas', 'Humana', 'BMI del Ecuador', 'Confiamed', 'BUPA Ecuador', 'Pan American Life', 'CruzBlanca']` (`index.ts:5976-5977`). Fuera de Ecuador: `['Sistema público de salud', 'Seguro Privado']` y `[]`.
+- **Otros**: `login_correo: 'true'`, `solicitudes_pivots: 'auto'`, `personalPagaCuota: false`, `coachActivo: true`, `finanzasActiva: true`, zona `America/Guayaquil`, moneda `$`/`USD`, país `EC` si no se manda.
+- **Inventario**: no se crean listas ni reglas de préstamo; si después se crea una lista sin regla, el préstamo queda en `'excepcional'` y lo aprueba un Pivot (`index.ts:4207`, `4219`).
+
+### 9. Cuenta creada con correo y sin contraseña
+
+**No queda sin forma de entrar mientras el inicio con código por correo esté encendido, que es el valor por defecto** (`login_correo: 'true'`, `index.ts:5988`). Vuelve con un código al mismo correo (`enviarCodigoCorreo` `index.ts:775-782`, `verificarCodigoCorreo` `784-802`) o con Google si el correo es de Google (`loginGoogle` `712-741`). `inscribirPersona` no pide contraseña (`index.ts:2246-2354`; la app manda nombre, teléfono y correo, `sesion/sesion.dart:279-297`).
+**No existe «olvidé mi contraseña»** ni forma de crear una contraseña sin sesión: `cambiarPassword` exige sesión y, si ya hay contraseña, la actual (`index.ts:1204-1217`). Si alguien apaga `login_correo` y el correo no es de Google, la cuenta queda sin forma de entrar; y si pierde el acceso al correo, tampoco hay recuperación.
+
+### 10. Código que ya no se usa (no se borró nada)
+
+- **5 archivos sin importadores**: `core/diseno.dart`, `core/fondo_dinamico.dart`, `core/menu_acciones.dart`, `pivots/icono_bandeja.dart` y `tareas/recurrentes_screen.dart`.
+- **6 funciones sin llamadas**: `coach/coach_screen.dart:1652` (`elegirEquipoPlan`), `coach/mi_progreso_piezas.dart:373` (`faltaParaNivel`), `pivots/buscador_liga.dart:252` (`entradasEquipos`), `pivots/categorias_screen.dart:101` (`textoRequisitosEquipo`), `pivots/editores_liga.dart:262` (`textoGracia`) y `pivots/recompensas_screen.dart:32` (`resumenRecompensa`).
+- **12 clases sin uso**: `FondoDinamico`, `AccionMenu`, `MenuAcciones`, `IconoBandeja`, `RecurrentesScreen`, `FranjaVidrio`, `VeloEstado`, `GrupoHerramientasLiga`, `TraerTarjeta`, `GirarRuletaTarjeta`, `ChipAlcance` y `BarraEtapas` (con sus constantes `duracionAsistente` y `curvaAsistente`, `liga/crear_liga_widgets.dart:12-13`).
+- **20 acciones del servidor que no llama nadie** (ni la app, ni la web vieja, ni un cron): `getDatosPersona`, `getNombres`, `estadoLigas`, `verificarEmailDisponible`, `adminEliminarVenue`, `getProximosEntrenamientos`, `adminRegistrarIngreso`, `adminRegistrarEgreso`, `adminGetEstadoPagosMes`, `adminGetPagosAnual`, `adminGetBalanceFinanciero`, `crearSolicitudPago`, `adminGetSolicitudesPago`, `adminResolverSolicitudPago`, `adminRecalcularStats`, `solicitarLesion`, `pushOffseasonCreado`, `cronProbarWftda`, `pushAsistenciaCambio` y `pushSolicitudPendiente`.
+- **38 acciones que solo usa la web vieja congelada** y 8 que siguen vivas por cron u otra función (no se borran).
