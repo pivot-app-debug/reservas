@@ -5973,8 +5973,12 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
           finanzasActiva: x.perfilLiga.finanzas !== false,
           personalPagaCuota: false,
         } : {}),
-        atencionMedica: ec ? ['MSP (Ministerio de Salud Pública)', 'IESS', 'Seguro Privado'] : ['Sistema público de salud', 'Seguro Privado'],
-        segurosPrivados: ec ? ['Saludsa', 'Ecuasanitas', 'Humana', 'BMI del Ecuador', 'Confiamed', 'BUPA Ecuador', 'Pan American Life', 'CruzBlanca'] : [],
+        // Salud y seguros vacíos al crear (Victor, 2026-12-13): no se
+        // inventan obras sociales ni seguros; la liga los carga en Ajustes y,
+        // mientras no haya, la pantalla muestra su estado vacío. Las ligas que
+        // ya existen conservan sus datos.
+        atencionMedica: [],
+        segurosPrivados: [],
       };
       const filas: any[] = [
         { key: 'reglas_liga', value: JSON.stringify(reglas) },
