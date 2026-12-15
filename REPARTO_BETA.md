@@ -242,7 +242,7 @@ oles = {anon}, cmd = SELECT, qual = true). Hay que quitarla, pero la app lee si
 11. FABs de Habilidades sin brillo: **Hecho** (47c3d526).
 12. Nuevo / Nueva / Nueve: **Hecho** (47c3d526).
 13. Pills de rol mas legibles: **Hecho** (47c3d526).
-14. Ciudad con lista por pais: **Falta** (no hay datos de ciudades; hay que agregarlos).
+14. Ciudad con lista por pais: **Hecho** en Ajustes de la liga, en la vista de Ajustes de Equipo y en el campo de ciudad de Tu liga en el directorio (`core/ciudades.dart`, `ajustes/campos.dart` `elegirCiudad`: lista del pais y «Otra»; texto libre si el pais no tiene lista). **Falta** en crear liga: sigue con texto libre porque ese archivo es de Claude; puede usar el mismo `elegirCiudad`.
 15. Estilo del mensaje del codigo: **Falta**, pero toca inicio de sesion y crear liga, que son de Claude.
 16. Linea de la temporada de descanso: **Hecho**.
 17. Arrastre de Que llevar si el contenido no llega abajo: **Hecho**.

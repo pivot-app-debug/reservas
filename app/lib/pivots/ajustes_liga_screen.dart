@@ -222,6 +222,20 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                       ),
                     ),
                     Resaltable(
+                      id: 'ciudad',
+                      resaltado: _resaltado,
+                      child: FilaAjuste(
+                        icono: Symbols.location_city_rounded,
+                        seccion: 'identidad',
+                        titulo: 'Ciudad',
+                        valor: c.ciudad.isEmpty ? 'Sin definir' : c.ciudad,
+                        alTocar: () async {
+                          final v = await elegirCiudad(context, pais: c.pais, actual: c.ciudad, titulo: 'Ciudad de la liga');
+                          if (v != null && v != c.ciudad && context.mounted) await guardarLiga(context, c, {'ciudad': v});
+                        },
+                      ),
+                    ),
+                    Resaltable(
                       id: 'zona',
                       resaltado: _resaltado,
                       child: FilaAjuste(

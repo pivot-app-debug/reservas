@@ -29,7 +29,7 @@ class TabFlotante {
 /// de abajo. La elegida es una pill en rojo sutil con su ícono lleno y su
 /// nombre; las demás, solo el ícono. Calendario (Calendario, Novedades,
 /// Tareas) y Progreso (Resumen, Evaluar, Contenidos).
-class TabsFlotantes extends StatelessWidget {
+class TabsFlotantes extends StatefulWidget {
   const TabsFlotantes({super.key, required this.tabs, required this.indice, required this.alElegir, this.alTocarElegida, this.ancho = false});
   final List<TabFlotante> tabs;
   final int indice;
@@ -42,57 +42,223 @@ class TabsFlotantes extends StatelessWidget {
   final bool ancho;
 
   @override
-  Widget build(BuildContext context) => PillFlotante(
-    padding: const EdgeInsets.symmetric(horizontal: 3),
-    child: LayoutBuilder(
-      builder: (context, c) {
-        Widget item(int i) {
-          final t = tabs[i];
-          final elegida = i == indice;
-          final pill = ItemPill(
-            key: t.clave,
-            icono: t.icono,
-            iconoActivo: t.iconoActivo,
-            iconoWidget: t.iconoWidget,
-            texto: t.texto,
-            etiqueta: t.etiqueta,
-            insignia: t.insignia,
-            activo: elegida,
-            alto: PillFlotante.altoBase - 6,
-            alTocar: elegida ? alTocarElegida : () => alElegir(i),
-          );
-          // La elegida puede encogerse hasta el ancho de la fila (su nombre se
-          // achica, nunca se corta) para que el ícono de la pestaña de al lado
-          // no quede debajo de los filtros en Liga (Victor, 2026-12-12).
-          return ancho && elegida && c.hasBoundedWidth
-              ? ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: c.maxWidth),
-                  child: pill,
-                )
-              : pill;
-        }
+  State<TabsFlotantes> createState() => _TabsFlotantesState();
+}
 
-        final fila = Row(
-          mainAxisSize: ancho ? MainAxisSize.max : MainAxisSize.min,
-          mainAxisAlignment: ancho ? MainAxisAlignment.spaceBetween : MainAxisAlignment.start,
-          children: [for (var i = 0; i < tabs.length; i++) item(i)],
-        );
-        // Sin ancho fijo (Calendario) no hay nada que repartir: la fila se
-        // achica entera desde afuera, como siempre.
-        if (!ancho || !c.hasBoundedWidth) return fila;
-        // Con ancho: si la fila entra, se reparte como siempre; si no, se
-        // desliza a los lados para ver la otra pestaña sin recortar nombres
-        // ni taparla con los botones de al lado (Victor, 2026-12-12). El
-        // gesto de deslizar de la sección sigue en el cuerpo de la pantalla.
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minWidth: c.maxWidth),
-            child: fila,
-          ),
-        );
-      },
-    ),
+class _TabsFlotantesState extends State<TabsFlotantes> {
+  final _claveZona = GlobalKey();
+  final _claveFila = GlobalKey();
+
+  /// Si la fila de Liga no entra y se desliza a los lados, el arrastre sirve
+  /// para recorrerla, no para cambiar de pestaña (Victor, 2026-12-15).
+  bool _desborda = false;
+
+  /// Última pestaña que marcó el dedo en este arrastre (Victor, 2026-12-15).
+  int? _ultimaBarra;
+
+  /// La fila se mide después de armarse; recién ahí se sabe si desborda
+  /// (Victor, 2026-12-15).
+  void _medirDesborde(double ancho) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final caja = _claveFila.currentContext?.findRenderObject();
+      if (caja is! RenderBox || !caja.hasSize) return;
+      final desborda = caja.size.width > ancho + 0.5;
+      if (desborda != _desborda) setState(() => _desborda = desborda);
+    });
+  }
+
+  /// Elige la pestaña que está debajo del dedo, como la barra de abajo
+  /// (Victor, 2026-12-15).
+  void _seguirBarra(double x) {
+    final caja = _claveZona.currentContext?.findRenderObject();
+    if (caja is! RenderBox || !caja.hasSize || caja.size.width <= 0) return;
+    final i = (x / (caja.size.width / widget.tabs.length)).floor().clamp(0, widget.tabs.length - 1);
+    if (i == _ultimaBarra) return;
+    _ultimaBarra = i;
+    if (i != widget.indice) widget.alElegir(i);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final puedeArrastrar = widget.tabs.length > 1 && (!widget.ancho || !_desborda);
+    final pildora = PillFlotante(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          Widget item(int i) {
+            final t = widget.tabs[i];
+            final elegida = i == widget.indice;
+            final pill = ItemPill(
+              key: t.clave,
+              icono: t.icono,
+              iconoActivo: t.iconoActivo,
+              iconoWidget: t.iconoWidget,
+              texto: t.texto,
+              etiqueta: t.etiqueta,
+              insignia: t.insignia,
+              activo: elegida,
+              alto: PillFlotante.altoBase - 6,
+              alTocar: elegida ? widget.alTocarElegida : () => widget.alElegir(i),
+            );
+            // La elegida puede encogerse hasta el ancho de la fila (su nombre se
+            // achica, nunca se corta) para que el ícono de la pestaña de al lado
+            // no quede debajo de los filtros en Liga (Victor, 2026-12-12).
+            return widget.ancho && elegida && c.hasBoundedWidth
+                ? ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: c.maxWidth),
+                    child: pill,
+                  )
+                : pill;
+          }
+
+          final fila = Row(
+            key: _claveFila,
+            mainAxisSize: widget.ancho ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: widget.ancho ? MainAxisAlignment.spaceBetween : MainAxisAlignment.start,
+            children: [for (var i = 0; i < widget.tabs.length; i++) item(i)],
+          );
+          // Sin ancho fijo (Calendario) no hay nada que repartir: la fila se
+          // achica entera desde afuera, como siempre.
+          if (!widget.ancho || !c.hasBoundedWidth) return fila;
+          _medirDesborde(c.maxWidth);
+          // Con ancho: si la fila entra, se reparte como siempre; si no, se
+          // desliza a los lados para ver la otra pestaña sin recortar nombres
+          // ni taparla con los botones de al lado (Victor, 2026-12-12). El
+          // gesto de deslizar de la sección sigue en el cuerpo de la pantalla.
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: c.maxWidth),
+              child: fila,
+            ),
+          );
+        },
+      ),
+    );
+    // Deslizar el dedo sobre las pestañas cambia de pestaña mientras se mueve,
+    // como la barra de abajo (Victor, 2026-12-15).
+    return GestureDetector(
+      key: _claveZona,
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragStart: puedeArrastrar
+          ? (d) {
+              _ultimaBarra = widget.indice;
+              _seguirBarra(d.localPosition.dx);
+            }
+          : null,
+      onHorizontalDragUpdate: puedeArrastrar ? (d) => _seguirBarra(d.localPosition.dx) : null,
+      onHorizontalDragEnd: puedeArrastrar ? (_) => _ultimaBarra = null : null,
+      onHorizontalDragCancel: puedeArrastrar ? () => _ultimaBarra = null : null,
+      child: pildora,
+    );
+  }
+}
+
+/// Zona de arrastre lateral para cambiar de pestaña siguiendo al dedo, como la
+/// barra de abajo (Victor, 2026-12-15). Mientras el dedo se mueve hacia un
+/// lado, la pestaña vecina asoma y el contenido la acompaña; al soltar,
+/// completa si el arrastre pasa el umbral o es rápido, y si no vuelve a la
+/// pestaña de origen.
+class ZonaArrastrePestanas extends StatefulWidget {
+  const ZonaArrastrePestanas({
+    super.key,
+    required this.indice,
+    required this.cantidad,
+    required this.alElegir,
+    required this.child,
+    this.activo = true,
+    this.umbral = 70,
+  });
+
+  /// Pestaña que se ve al empezar el gesto (Victor, 2026-12-15).
+  final int indice;
+
+  /// Cuántas pestañas hay (Victor, 2026-12-15).
+  final int cantidad;
+
+  /// Se llama cuando el dedo elige otra pestaña, incluso antes de soltar
+  /// (Victor, 2026-12-15).
+  final ValueChanged<int> alElegir;
+  final Widget child;
+
+  /// En false el gesto no cambia de pestaña (por ejemplo con el buscador
+  /// abierto) (Victor, 2026-12-15).
+  final bool activo;
+
+  /// Distancia, en píxeles, para que al soltar quede la pestaña vecina
+  /// (Victor, 2026-12-15).
+  final double umbral;
+
+  @override
+  State<ZonaArrastrePestanas> createState() => _ZonaArrastrePestanasState();
+}
+
+class _ZonaArrastrePestanasState extends State<ZonaArrastrePestanas> {
+  // Al llegar a esta distancia la vecina ya asoma; al soltar se decide si se
+  // queda o vuelve (Victor, 2026-12-15).
+  static const _asoma = 30.0;
+
+  int? _origen;
+  int? _ultima;
+  double _distancia = 0;
+
+  bool get _puede => widget.activo && widget.cantidad > 1;
+
+  void _iniciar(DragStartDetails _) {
+    if (!_puede) return;
+    _origen = widget.indice;
+    _ultima = widget.indice;
+    _distancia = 0;
+  }
+
+  void _mover(DragUpdateDetails d) {
+    final origen = _origen;
+    if (origen == null || !_puede) return;
+    _distancia += d.delta.dx;
+    final maximo = widget.cantidad - 1;
+    final candidata = _distancia <= -_asoma
+        ? (origen + 1).clamp(0, maximo)
+        : _distancia >= _asoma
+        ? (origen - 1).clamp(0, maximo)
+        : origen;
+    if (candidata != _ultima) {
+      _ultima = candidata;
+      widget.alElegir(candidata);
+    }
+  }
+
+  void _soltar(double velocidad) {
+    final origen = _origen;
+    final ultima = _ultima;
+    final distancia = _distancia;
+    _origen = null;
+    _ultima = null;
+    _distancia = 0;
+    if (origen == null || !_puede) return;
+    final califica = distancia.abs() >= widget.umbral || velocidad.abs() >= 450;
+    final direccion = distancia + velocidad / 10 < 0 ? 1 : -1;
+    final destino = califica ? (origen + direccion).clamp(0, widget.cantidad - 1) : origen;
+    if (destino != ultima) widget.alElegir(destino);
+  }
+
+  void _cancelar() {
+    final origen = _origen;
+    final ultima = _ultima;
+    _origen = null;
+    _ultima = null;
+    _distancia = 0;
+    if (origen != null && ultima != origen && _puede) widget.alElegir(origen);
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.translucent,
+    onHorizontalDragStart: _puede ? _iniciar : null,
+    onHorizontalDragUpdate: _puede ? _mover : null,
+    onHorizontalDragEnd: _puede ? (d) => _soltar(d.primaryVelocity ?? 0) : null,
+    onHorizontalDragCancel: _puede ? _cancelar : null,
+    child: widget.child,
   );
 }
 

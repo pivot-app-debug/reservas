@@ -3,8 +3,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../ajustes/componentes.dart';
+import '../ajustes/campos.dart';
 import '../core/api.dart';
 import '../core/campo_busqueda.dart';
+import '../core/config_liga.dart';
 import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
@@ -216,6 +218,7 @@ class MiLigaDirectorioScreen extends StatefulWidget {
 class _MiLigaDirectorioScreenState extends State<MiLigaDirectorioScreen> {
   bool? _visible;
   bool _comunidad = false;
+  String _pais = '';
   final _c = {
     for (final k in ['ciudad', 'correo', 'telefono', 'web', 'instagram']) k: TextEditingController(),
   };
@@ -231,6 +234,7 @@ class _MiLigaDirectorioScreenState extends State<MiLigaDirectorioScreen> {
       setState(() {
         _visible = l['visible'] != false;
         _comunidad = l['mostrar_comunidad'] == true;
+        _pais = '${l['pais'] ?? ''}';
         _c['ciudad']!.text = '${l['ciudad'] ?? ''}';
         for (final k in ['correo', 'telefono', 'web', 'instagram']) {
           _c[k]!.text = '${co[k] ?? ''}';
@@ -245,6 +249,12 @@ class _MiLigaDirectorioScreenState extends State<MiLigaDirectorioScreen> {
       c.dispose();
     }
     super.dispose();
+  }
+
+  Future<void> _elegirCiudad() async {
+    final pais = _pais.trim().isNotEmpty ? _pais : ConfigLiga.de(widget.sesion).pais;
+    final v = await elegirCiudad(context, pais: pais, actual: _c['ciudad']!.text.trim(), titulo: 'Ciudad de la liga');
+    if (v != null && mounted) setState(() => _c['ciudad']!.text = v);
   }
 
   Future<void> _guardar() async {
@@ -297,7 +307,9 @@ class _MiLigaDirectorioScreenState extends State<MiLigaDirectorioScreen> {
                 const SizedBox(height: 8),
                 TextField(
                   controller: _c['ciudad'],
-                  decoration: const InputDecoration(labelText: 'Ciudad'),
+                  readOnly: true,
+                  onTap: _elegirCiudad,
+                  decoration: const InputDecoration(labelText: 'Ciudad', suffixIcon: Icon(Symbols.expand_more_rounded)),
                 ),
                 const SizedBox(height: 14),
                 const Text('Contacto (opcional)', style: TextStyle(fontWeight: FontWeight.w700)),

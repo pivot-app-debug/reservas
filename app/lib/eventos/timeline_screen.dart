@@ -165,7 +165,6 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
   /// Sección de la barra de arriba (Victor, 2026-12-11): 0 Calendario,
   /// 1 Novedades, 2 Tareas. Son pestañas: cambian en el lugar.
   int _seccion = 0;
-  double _arrastreLado = 0;
   final _kTareasPestana = GlobalKey<TareasScreenState>();
   bool _buscandoTareas = false;
   final _visitadas = <int>{0};
@@ -963,102 +962,102 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                     ],
                   ),
                 );
-                // Deslizar a los lados cambia de pestaña (Victor, 2026-12-11
-                // tarde): Calendario, Novedades y Tareas.
-                return GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onHorizontalDragStart: (_) => _arrastreLado = 0,
-                  onHorizontalDragUpdate: (d) => _arrastreLado += d.delta.dx,
-                  onHorizontalDragEnd: (d) {
-                    if (_buscando || _calMontado) return;
-                    final v = d.primaryVelocity ?? 0;
-                    final hacia = _arrastreLado.abs() > 70 || v.abs() > 450 ? (_arrastreLado + v / 10 < 0 ? 1 : -1) : 0;
-                    final destino = (_seccion + hacia).clamp(0, 2);
-                    if (destino != _seccion) _irASeccion(destino);
-                  },
-                  child: Stack(
-                    children: [
-                      // Calendario sobre el timeline. Para que abrir/cerrar (también
-                      // con el dedo) sea fluido, nada cambia de tamaño mientras se
-                      // mueve: el panel baja desde la barra y el timeline se corre
-                      // hacia abajo con transformaciones (solo se repinta, no se
-                      // vuelve a medir cada fila en cada cuadro).
-                      Positioned.fill(
-                        child: _capa(
-                          0,
-                          ClipRect(
-                            child: AnimatedBuilder(
-                              // El panel se arma una sola vez por build: en cada cuadro
-                              // solo cambian las transformaciones (instancia idéntica =
-                              // Flutter no lo reconstruye).
-                              animation: _calCtrl,
-                              builder: (context, hijo) {
-                                final alto = _altoPanel;
-                                final v = _calCtrl.value;
-                                return Stack(
-                                  children: [
-                                    Positioned.fill(
-                                      child: Transform.translate(
-                                        offset: Offset(0, alto * v),
-                                        // Con el calendario abierto, lo que estaba detrás de la
-                                        // barra no asoma debajo del calendario. Se desvanece al
-                                        // ritmo del calendario en vez de desaparecer de golpe
-                                        // (Victor, 2026-12-11 tarde).
-                                        child: v <= 0 ? hijo! : _desvanecerArriba(context, v, hijo!),
-                                      ),
-                                    ),
-                                    // Detrás del calendario no se ve nada (Victor, 2026-12-11
-                                    // noche): una copia del fondo tapa desde arriba hasta el
-                                    // final de la tarjeta y se desvanece en el aire de abajo.
-                                    if (panel != null && v > 0)
-                                      Positioned(
-                                        left: 0,
-                                        right: 0,
-                                        top: 0,
-                                        height: _altoCabecera + _margenPanelArriba + (_altoMedido ?? _altoPanelEstimado) * v + _aireBajoPanel,
-                                        child: Opacity(
-                                          opacity: (v * 4).clamp(0.0, 1.0),
-                                          child: FondoCopia(
-                                            solido: _altoCabecera + _margenPanelArriba + (_altoMedido ?? _altoPanelEstimado) * v,
-                                            fundido: _aireBajoPanel,
+                // Deslizar a los lados cambia de pestaña siguiendo al dedo
+                // (Victor, 2026-12-15): Calendario, Novedades y Tareas.
+                return Stack(
+                  children: [
+                    Positioned.fill(
+                      child: ZonaArrastrePestanas(
+                        indice: _seccion,
+                        cantidad: 3,
+                        activo: !_buscando && !_calMontado,
+                        alElegir: _irASeccion,
+                        child: Stack(
+                          children: [
+                            // Calendario sobre el timeline. Para que abrir/cerrar (también
+                            // con el dedo) sea fluido, nada cambia de tamaño mientras se
+                            // mueve: el panel baja desde la barra y el timeline se corre
+                            // hacia abajo con transformaciones (solo se repinta, no se
+                            // vuelve a medir cada fila en cada cuadro).
+                            Positioned.fill(
+                              child: _capa(
+                                0,
+                                ClipRect(
+                                  child: AnimatedBuilder(
+                                    // El panel se arma una sola vez por build: en cada cuadro
+                                    // solo cambian las transformaciones (instancia idéntica =
+                                    // Flutter no lo reconstruye).
+                                    animation: _calCtrl,
+                                    builder: (context, hijo) {
+                                      final alto = _altoPanel;
+                                      final v = _calCtrl.value;
+                                      return Stack(
+                                        children: [
+                                          Positioned.fill(
+                                            child: Transform.translate(
+                                              offset: Offset(0, alto * v),
+                                              // Con el calendario abierto, lo que estaba detrás de la
+                                              // barra no asoma debajo del calendario. Se desvanece al
+                                              // ritmo del calendario en vez de desaparecer de golpe
+                                              // (Victor, 2026-12-11 tarde).
+                                              child: v <= 0 ? hijo! : _desvanecerArriba(context, v, hijo!),
+                                            ),
                                           ),
+                                          // Detrás del calendario no se ve nada (Victor, 2026-12-11
+                                          // noche): una copia del fondo tapa desde arriba hasta el
+                                          // final de la tarjeta y se desvanece en el aire de abajo.
+                                          if (panel != null && v > 0)
+                                            Positioned(
+                                              left: 0,
+                                              right: 0,
+                                              top: 0,
+                                              height: _altoCabecera + _margenPanelArriba + (_altoMedido ?? _altoPanelEstimado) * v + _aireBajoPanel,
+                                              child: Opacity(
+                                                opacity: (v * 4).clamp(0.0, 1.0),
+                                                child: FondoCopia(
+                                                  solido: _altoCabecera + _margenPanelArriba + (_altoMedido ?? _altoPanelEstimado) * v,
+                                                  fundido: _aireBajoPanel,
+                                                ),
+                                              ),
+                                            ),
+                                          if (panel != null) Positioned(left: 0, right: 0, top: _altoCabecera, child: _tarjetaCalendario(context, v, panel)),
+                                        ],
+                                      );
+                                    },
+                                    // Con el calendario abierto, arrastrar el timeline mueve
+                                    // todo junto (acordeón) en vez de desplazarlo por dentro.
+                                    // Una capa transparente encima del timeline se queda con los
+                                    // arrastres verticales (gana antes que la lista) y deja
+                                    // pasar los toques a las tarjetas. Así la lista nunca
+                                    // cambia de física (bug real 1.0.15: al cambiarla, después
+                                    // no se podía volver hacia arriba y saltaba el "tirar para
+                                    // actualizar").
+                                    child: Stack(
+                                      children: [
+                                        RepaintBoundary(
+                                          child: AnimatedSwitcher(duration: Movimiento.medio, child: _cuerpo(context)),
                                         ),
-                                      ),
-                                    if (panel != null) Positioned(left: 0, right: 0, top: _altoCabecera, child: _tarjetaCalendario(context, v, panel)),
-                                  ],
-                                );
-                              },
-                              // Con el calendario abierto, arrastrar el timeline mueve
-                              // todo junto (acordeón) en vez de desplazarlo por dentro.
-                              // Una capa transparente encima del timeline se queda con los
-                              // arrastres verticales (gana antes que la lista) y deja
-                              // pasar los toques a las tarjetas. Así la lista nunca
-                              // cambia de física (bug real 1.0.15: al cambiarla, después
-                              // no se podía volver hacia arriba y saltaba el "tirar para
-                              // actualizar").
-                              child: Stack(
-                                children: [
-                                  RepaintBoundary(
-                                    child: AnimatedSwitcher(duration: Movimiento.medio, child: _cuerpo(context)),
-                                  ),
-                                  if (_calMontado)
-                                    Positioned.fill(
-                                      child: GestureDetector(
-                                        behavior: HitTestBehavior.translucent,
-                                        onVerticalDragUpdate: (d) => _arrastrar(d.delta.dy),
-                                        onVerticalDragEnd: (d) => _soltar(d.primaryVelocity ?? 0),
-                                      ),
+                                        if (_calMontado)
+                                          Positioned.fill(
+                                            child: GestureDetector(
+                                              behavior: HitTestBehavior.translucent,
+                                              onVerticalDragUpdate: (d) => _arrastrar(d.delta.dy),
+                                              onVerticalDragEnd: (d) => _soltar(d.primaryVelocity ?? 0),
+                                            ),
+                                          ),
+                                      ],
                                     ),
-                                ],
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
+                            Positioned.fill(child: secciones),
+                          ],
                         ),
                       ),
-                      Positioned.fill(child: secciones),
-                      Positioned(left: 0, right: 0, top: 0, child: cabecera),
-                    ],
-                  ),
+                    ),
+                    Positioned(left: 0, right: 0, top: 0, child: cabecera),
+                  ],
                 );
               },
             ),

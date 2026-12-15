@@ -2033,14 +2033,14 @@ async function getConfigLiga(params: Record<string, any>): Promise<Record<string
   const formasPago = await _formasPago();
     // Deporte de la liga: la app usa palabras de ese deporte (Victor, 2026-11-17).
   const liga = _ligaEnCurso();
-  const { data: filaLiga } = await supabaseServicio.from('ligas').select('deporte, logo').eq('id', liga).maybeSingle();
+  const { data: filaLiga } = await supabaseServicio.from('ligas').select('deporte, logo, ciudad').eq('id', liga).maybeSingle();
   const deporte = filaLiga?.deporte ?? 'roller_derby';
   // Logo con el que se ve la liga: el propio y, si no hay, el de un equipo
   // (Victor, 2026-12-12).
   const logos = await _logosDeLigas([liga], { [liga]: filaLiga?.logo ?? null });
   // El propio: el que guarda la app o, si nunca se guardó, el de la creación.
   const propia = (extra ?? []).find((r: any) => r.key === 'logo_liga');
-  return { exito: true, ...(await _configLiga()), ...(await getPreciosClases()), reglas: await _reglasLiga(), logo: propia ? String(propia.value ?? '') : String(filaLiga?.logo ?? ''), logoEquipo: v('logo_liga_equipo'), logoLiga: logos[liga] ?? '', formasPago, deporte };
+  return { exito: true, ...(await _configLiga()), ...(await getPreciosClases()), reglas: await _reglasLiga(), logo: propia ? String(propia.value ?? '') : String(filaLiga?.logo ?? ''), logoEquipo: v('logo_liga_equipo'), logoLiga: logos[liga] ?? '', formasPago, deporte, ciudad: filaLiga?.ciudad ?? '' };
 }
 
 async function adminGuardarConfigLiga(params: Record<string, any>): Promise<Record<string, any>> {
@@ -2054,6 +2054,9 @@ async function adminGuardarConfigLiga(params: Record<string, any>): Promise<Reco
   if (params.pais != null) {
     if (!/^[A-Z]{2}$/.test(String(params.pais))) return { exito: false, error: 'País inválido.' };
     filas.push({ key: 'pais_equipo', value: String(params.pais) });
+    // País de la liga para el directorio (Victor, 2026-12-15): los dos
+    // campos guardan lo mismo.
+    await supabaseServicio.from('ligas').update({ pais: String(params.pais) }).eq('id', _ligaEnCurso());
   }
     if (params.moneda != null) {
     const mon = String(params.moneda).trim().slice(0, 5);
@@ -2095,6 +2098,12 @@ async function adminGuardarConfigLiga(params: Record<string, any>): Promise<Reco
       if (nueva) { m.cuentaId = nueva.id; activas.push(nueva); }
     }
     filas.push({ key: 'formas_pago', value: JSON.stringify(limpio) });
+  }
+  // Ciudad de la liga (Victor, 2026-12-15): la lista por país la pone la app;
+  // se guarda en `ligas.ciudad`, que es la que ve el directorio.
+  if (params.ciudad != null) {
+    const ciudad = String(params.ciudad).trim().slice(0, 60);
+    await supabaseServicio.from('ligas').update({ ciudad: ciudad || null }).eq('id', _ligaEnCurso());
   }
   if (params.logo != null) {
     const u = String(params.logo).trim();

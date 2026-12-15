@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/campo_busqueda.dart';
+import '../core/ciudades.dart';
 import '../core/dialogo.dart';
 import '../core/fechas.dart';
 import '../core/paises.dart';
@@ -97,6 +98,112 @@ Future<Pais?> elegirPais(BuildContext context, {required String paisEquipo, Pais
     context,
     builder: (_) => _HojaPais(paisEquipo: paisEquipo, actual: actual, titulo: titulo, conPrefijo: conPrefijo),
   );
+}
+
+/// Marca interna para la opción «Otra» de la lista de ciudades.
+const _otraCiudad = '\u0000otra';
+
+/// Elige la ciudad de la liga (Victor, 2026-12-15): lista del país elegido y
+/// opción «Otra» para escribirla. Si el país no tiene lista, abre el texto
+/// libre directamente.
+Future<String?> elegirCiudad(BuildContext context, {required String pais, String actual = '', String titulo = 'Ciudad'}) async {
+  final lista = Ciudades.de(pais);
+  if (lista.isEmpty) {
+    return editarTexto(context, titulo: titulo, valor: actual, maxLength: 60);
+  }
+  final r = await abrirHoja<String>(
+    context,
+    alto: MediaQuery.sizeOf(context).height * 0.75,
+    builder: (_) => _HojaCiudad(pais: pais, actual: actual, titulo: titulo, ciudades: lista),
+  );
+  if (r == null || !context.mounted) return null;
+  if (r != _otraCiudad) return r;
+  return editarTexto(
+    context,
+    titulo: titulo,
+    valor: lista.contains(actual.trim()) ? '' : actual.trim(),
+    ayuda: 'Escribe la ciudad como quieras. Si no aparece en la lista, queda con ese nombre.',
+    maxLength: 60,
+  );
+}
+
+class _HojaCiudad extends StatefulWidget {
+  const _HojaCiudad({required this.pais, required this.actual, required this.titulo, required this.ciudades});
+  final String pais;
+  final String actual;
+  final String titulo;
+  final List<String> ciudades;
+
+  @override
+  State<_HojaCiudad> createState() => _HojaCiudadState();
+}
+
+class _HojaCiudadState extends State<_HojaCiudad> {
+  final _buscar = TextEditingController();
+  String _q = '';
+
+  @override
+  void dispose() {
+    _buscar.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final q = Paises.normalizar(_q.trim());
+    final filtradas = [
+      for (final x in widget.ciudades)
+        if (q.isEmpty || Paises.normalizar(x).contains(q)) x,
+    ];
+    final actual = widget.actual.trim();
+    final esOtra = actual.isNotEmpty && !widget.ciudades.contains(actual);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(widget.titulo, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 2),
+              Text(Paises.porCodigo(widget.pais).nombre, style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: CampoBusqueda(controller: _buscar, hint: 'Buscar ciudad', onChanged: (v) => setState(() => _q = v)),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 8),
+            children: [
+              if (filtradas.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                  child: Text('Ninguna ciudad de la lista coincide.', style: TextStyle(color: p.textoSecundario)),
+                ),
+              for (final x in filtradas)
+                ListTile(
+                  title: Text(x),
+                  trailing: x == actual ? Icon(Symbols.check_rounded, color: p.marcaTexto) : null,
+                  onTap: () => Navigator.of(context).pop(x),
+                ),
+              ListTile(
+                leading: const Icon(Symbols.edit_rounded),
+                title: const Text('Otra'),
+                subtitle: esOtra ? Text(actual) : null,
+                trailing: esOtra ? Icon(Symbols.check_rounded, color: p.marcaTexto) : null,
+                onTap: () => Navigator.of(context).pop(_otraCiudad),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _HojaPais extends StatefulWidget {

@@ -32,6 +32,9 @@ class ConfigLiga extends ChangeNotifier {
   String canal = 'whatsapp';
   String solicitudesPivots = 'otro';
   String pais = 'EC';
+
+  /// Ciudad de la liga elegida de la lista de su país (Victor, 2026-12-15).
+  String ciudad = '';
   String zonaHoraria = 'America/Guayaquil';
   String moneda = r'$';
 
@@ -161,6 +164,7 @@ class ConfigLiga extends ChangeNotifier {
     canal = '${r['canal'] ?? canal}';
     solicitudesPivots = '${r['solicitudesPivots'] ?? solicitudesPivots}';
     pais = '${r['pais'] ?? pais}';
+    ciudad = '${r['ciudad'] ?? ciudad}'.trim();
     zonaHoraria = '${r['zonaHoraria'] ?? zonaHoraria}';
     moneda = Moneda.s = '${r['moneda'] ?? moneda}';
     monedaCodigo = '${r['monedaCodigo'] ?? monedaCodigo}';

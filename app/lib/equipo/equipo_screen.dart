@@ -22,7 +22,7 @@ import '../core/vidrio.dart';
 import '../core/flotante.dart';
 import '../eventos/widgets_comunes.dart';
 import '../ajustes/componentes.dart';
-import '../ajustes/campos.dart' show elegirPais;
+import '../ajustes/campos.dart' show elegirCiudad, elegirPais;
 import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
 import '../coach/equipo_tecnico.dart' show EquipoTecnicoScreen;
 import '../core/config_liga.dart';
@@ -309,16 +309,11 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         floatingActionButton: _pivot && _pestanaLiga == 0 && !_buscando && _busqueda.text.trim().isEmpty
             ? FloatingActionButton.extended(onPressed: _crearEquipo, icon: const Icon(Symbols.group_add_rounded), label: const Text('Crear un equipo'))
             : null,
-        body: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onHorizontalDragStart: (_) => _arrastreLado = 0,
-          onHorizontalDragUpdate: (d) => _arrastreLado += d.delta.dx,
-          onHorizontalDragEnd: (d) {
-            if (_buscando || _busqueda.text.trim().isNotEmpty) return;
-            final v = d.primaryVelocity ?? 0;
-            if (_arrastreLado.abs() < 70 && v.abs() < 450) return;
-            _irAPestanaLiga(_arrastreLado + v / 10 < 0 ? 1 : 0);
-          },
+        body: ZonaArrastrePestanas(
+          indice: _pestanaLiga,
+          cantidad: 2,
+          activo: !_buscando && _busqueda.text.trim().isEmpty,
+          alElegir: _irAPestanaLiga,
           child: Stack(
             children: [
               Positioned.fill(child: _capaLiga(0, _comunidad(context, p))),
@@ -801,6 +796,13 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                   alTocar: () => _editarPais(c),
                 ),
                 FilaAjuste(
+                  icono: Symbols.location_city_rounded,
+                  seccion: 'identidad',
+                  titulo: 'Ciudad',
+                  valor: c.ciudad.isEmpty ? 'Sin definir' : c.ciudad,
+                  alTocar: () => _editarCiudad(c),
+                ),
+                FilaAjuste(
                   icono: Symbols.schedule_rounded,
                   seccion: 'identidad',
                   titulo: 'Zona horaria',
@@ -839,6 +841,11 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   Future<void> _editarPais(ConfigLiga c) async {
     final p = await elegirPais(context, paisEquipo: c.pais, actual: Paises.porCodigo(c.pais), titulo: 'País de la liga');
     if (p != null && p.codigo != c.pais && mounted) await guardarLiga(context, c, {'pais': p.codigo});
+  }
+
+  Future<void> _editarCiudad(ConfigLiga c) async {
+    final v = await elegirCiudad(context, pais: c.pais, actual: c.ciudad, titulo: 'Ciudad de la liga');
+    if (v != null && v != c.ciudad && mounted) await guardarLiga(context, c, {'ciudad': v});
   }
 
   /// Filtros de la vista que se está viendo (Victor, 2026-12-09): roles en un
@@ -1201,7 +1208,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   /// Pestaña de Liga: 0 lo que estás viendo, 1 Más sobre la liga (Victor,
   /// 2026-12-11 noche). Se cambia tocando o deslizando a los lados.
   int _pestanaLiga = 0;
-  double _arrastreLado = 0;
 
   void _irAPestanaLiga(int i) {
     if (i == _pestanaLiga) return;
@@ -1527,7 +1533,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     const EntradaAjuste('inventario', 'Inventario', 'Ajustes de la liga', 'equipamiento préstamos patines protecciones material tallas'),
     if (_conFinanzas) const EntradaAjuste('tesoreria', 'Finanzas', 'Ajustes de la liga', 'dinero cuentas caja banco saldo plata cuotas cobros movimientos'),
     const EntradaAjuste('reglas', 'Reglas', 'Ajustes de la liga', 'cuota puntos equipos premios ausencias reglas de la liga'),
-    if (_pivot) ...entradasLiga.where((e) => const {'salud', 'pais', 'zona', 'moneda'}.contains(e.id)),
+    if (_pivot) ...entradasLiga.where((e) => const {'salud', 'pais', 'ciudad', 'zona', 'moneda'}.contains(e.id)),
   ];
 
   static IconData _iconoAjuste(String id) => switch (id) {
@@ -1537,6 +1543,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     'reglas' => Symbols.rule_rounded,
     'salud' => Symbols.health_and_safety_rounded,
     'pais' => Symbols.flag_rounded,
+    'ciudad' => Symbols.location_city_rounded,
     'zona' => Symbols.schedule_rounded,
     'moneda' => Symbols.payments_rounded,
     _ => Symbols.tune_rounded,
@@ -1594,6 +1601,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         SubAjustes.abrir<void>(context, SaludLigaScreen(config: ConfigLiga.de(s)));
       case 'pais':
         unawaited(_editarPais(ConfigLiga.de(s)));
+      case 'ciudad':
+        unawaited(_editarCiudad(ConfigLiga.de(s)));
       case 'zona':
         elegirZonaLiga(context, ConfigLiga.de(s));
       case 'moneda':

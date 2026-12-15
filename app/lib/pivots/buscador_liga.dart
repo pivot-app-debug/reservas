@@ -58,6 +58,7 @@ const entradasLiga = [
   ),
   EntradaAjuste('salud', 'Salud y seguros', 'Ajustes · Datos de la liga', 'seguro médico privado salud pública emergencia atención iess msp'),
   EntradaAjuste('pais', 'País', 'Ajustes · Datos de la liga', 'país teléfono prefijo'),
+  EntradaAjuste('ciudad', 'Ciudad', 'Ajustes · Datos de la liga', 'ciudad municipio localidad'),
   EntradaAjuste('zona', 'Zona horaria', 'Ajustes · Datos de la liga', 'hora horario reloj'),
   EntradaAjuste('moneda', 'Moneda', 'Ajustes · Datos de la liga', 'dinero símbolo dólar sol euro peso divisa'),
   // Dentro de Reglas.
