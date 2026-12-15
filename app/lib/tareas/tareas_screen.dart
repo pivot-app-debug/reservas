@@ -944,17 +944,33 @@ class TareasScreenState extends State<TareasScreen> {
     );
   }
 
+  /// Orden de archivadas: la más reciente primero (Victor, 2026-12-15: solo
+  /// se muestran las últimas 3 en el tablero).
+  static int _porArchivado(Map<String, dynamic> a, Map<String, dynamic> b) {
+    final fa = _dia(a['fechaArchivado']);
+    final fb = _dia(b['fechaArchivado']);
+    if (fa == null && fb == null) return 0;
+    if (fa == null) return 1;
+    if (fb == null) return -1;
+    return fb.compareTo(fa);
+  }
+
   List<Widget> _vistaArchivadas() {
-    final l = _archivadas
-        .where(
-          (x) => _pasaCampos(
-            areas: AreaTarea.separar('${x['area'] ?? ''}'),
-            personas: [for (final y in _personasArchivada(x)) (y.username, y.nombreMostrar)],
-            fecha: _dia(x['fechaArchivado']),
-            texto: '${x['titulo'] ?? ''} ${x['notas'] ?? ''}',
-          ),
-        )
-        .toList();
+    final l =
+        _archivadas
+            .where(
+              (x) => _pasaCampos(
+                areas: AreaTarea.separar('${x['area'] ?? ''}'),
+                personas: [for (final y in _personasArchivada(x)) (y.username, y.nombreMostrar)],
+                fecha: _dia(x['fechaArchivado']),
+                texto: '${x['titulo'] ?? ''} ${x['notas'] ?? ''}',
+              ),
+            )
+            .toList()
+          ..sort(_porArchivado);
+    // Solo las últimas 3; la lista completa sigue en «Ver todas»
+    // (Victor, 2026-12-15).
+    final ultimas = l.take(3).toList();
     return _armar(
       total: l.length,
       nota: null,
@@ -969,8 +985,9 @@ class TareasScreenState extends State<TareasScreen> {
               texto: 'Cuando se terminen o archiven tareas, vas a verlas aquí.',
             )
         else
-          for (final x in l) _tarjetaArchivada(x),
-        // Borrar sigue en su pantalla (no se pierde la función).
+          for (final x in ultimas) _tarjetaArchivada(x),
+        // La lista completa (con buscador, filtros y borrar) sigue en su
+        // pantalla (Victor, 2026-12-15).
         if (_archivadas.isNotEmpty) _verTodasArchivadas(),
       ],
     );
@@ -989,7 +1006,7 @@ class TareasScreenState extends State<TareasScreen> {
 
   Widget _verTodasArchivadas() => Align(
     alignment: Alignment.centerLeft,
-    child: TextButton.icon(onPressed: _abrirArchivadas, icon: const Icon(Symbols.delete_outline_rounded), label: const Text('Borrar archivadas')),
+    child: TextButton.icon(onPressed: _abrirArchivadas, icon: const Icon(Symbols.view_list_rounded), label: const Text('Ver todas')),
   );
 
   /// Abre la pantalla completa de archivadas (con buscador y la opción de

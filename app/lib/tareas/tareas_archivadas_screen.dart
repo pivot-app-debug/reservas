@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/campo_busqueda.dart';
 import '../core/fechas.dart';
+import '../core/selector_personas.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
 import '../eventos/widgets_comunes.dart' show TextoDeslizante;
@@ -35,6 +36,7 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
   // Filtros (Victor, QA 2026-11-18): se combinan entre sí.
   String _q = '';
   final Set<String> _areasFiltro = {};
+  final Set<String> _personasFiltro = {};
   DateTimeRange? _rango;
   final _buscar = TextEditingController();
 
@@ -44,7 +46,7 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
     super.dispose();
   }
 
-  bool get _hayFiltros => _q.trim().isNotEmpty || _areasFiltro.isNotEmpty || _rango != null;
+  bool get _hayFiltros => _q.trim().isNotEmpty || _areasFiltro.isNotEmpty || _personasFiltro.isNotEmpty || _rango != null;
 
   static DateTime? _dia(Object? iso) {
     final d = DateTime.tryParse('${iso ?? ''}')?.toLocal();
@@ -59,6 +61,8 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
   bool _pasa(Map<String, dynamic> t) {
     final areas = AreaTarea.separar('${t['area'] ?? ''}');
     if (_areasFiltro.isNotEmpty && !areas.any(_areasFiltro.contains)) return false;
+    // Personas (Victor, 2026-12-15): como en los filtros de Tareas.
+    if (_personasFiltro.isNotEmpty && !_personas(t).any((x) => _personasFiltro.contains(x.username))) return false;
     final r = _rango;
     if (r != null) {
       final d = _dia(t['fechaArchivado']);
@@ -102,6 +106,7 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
     setState(() {
       _q = '';
       _areasFiltro.clear();
+      _personasFiltro.clear();
       _rango = null;
     });
   }
@@ -180,6 +185,13 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
     final p = context.pivot;
     final areas = {for (final t in l) ...AreaTarea.separar('${t['area'] ?? ''}')}.toList()
       ..sort((a, b) => AreaTarea.lista.indexOf(AreaTarea.de(a)).compareTo(AreaTarea.lista.indexOf(AreaTarea.de(b))));
+    final personas = <String, String>{};
+    for (final t in l) {
+      for (final x in _personas(t)) {
+        personas[x.username] = x.nombreMostrar;
+      }
+    }
+    final gente = personas.entries.toList()..sort((a, b) => a.value.toLowerCase().compareTo(b.value.toLowerCase()));
     final filtradas = l.where(_pasa).toList();
     return ListView(
       key: const ValueKey('l'),
@@ -213,6 +225,45 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
                       onDeleted: _rango == null ? null : () => setState(() => _rango = null),
                     ),
                   ),
+                  // Personas (Victor, 2026-12-15): con muchas, un selector con
+                  // buscador; con pocas, una por persona.
+                  if (gente.length > 8)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: FilterChip(
+                        avatar: const Icon(Symbols.person_search_rounded, size: 18),
+                        label: Text(
+                          _personasFiltro.isEmpty
+                              ? 'Personas'
+                              : _personasFiltro.length == 1
+                              ? (personas[_personasFiltro.first] ?? '1 persona')
+                              : '${_personasFiltro.length} personas',
+                        ),
+                        selected: _personasFiltro.isNotEmpty,
+                        showCheckmark: false,
+                        onSelected: (_) async {
+                          final r = await elegirVariasPersonas(context, opciones: personas, elegidas: _personasFiltro, titulo: 'Filtrar por persona');
+                          if (r == null || !mounted) return;
+                          setState(() {
+                            _personasFiltro
+                              ..clear()
+                              ..addAll(r);
+                          });
+                        },
+                        onDeleted: _personasFiltro.isEmpty ? null : () => setState(_personasFiltro.clear),
+                      ),
+                    )
+                  else
+                    for (final x in gente)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: FilterChip(
+                          label: Text(x.value),
+                          selected: _personasFiltro.contains(x.key),
+                          showCheckmark: false,
+                          onSelected: (si) => setState(() => si ? _personasFiltro.add(x.key) : _personasFiltro.remove(x.key)),
+                        ),
+                      ),
                   for (final a in areas)
                     Padding(
                       padding: const EdgeInsets.only(right: 8),

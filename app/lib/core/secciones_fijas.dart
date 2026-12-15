@@ -237,10 +237,10 @@ class _Encabezado extends SliverPersistentHeaderDelegate {
     // cuando no hay nada detrás (antes no se activaba al quedar fijo debajo
     // de otro fijo y asomaba el contenido).
     activo: true,
-    // Sin desvanecido: tapa el alto real del encabezado (tarjeta y aire) y
-    // corta en su borde, como en Contenidos. Con el desvanecido, lo de atrás
-    // asomaba entre el encabezado y su contenido (Victor, 2026-12-12).
-    fundido: 0,
+    // El desvanecido va en el aire bajo la tarjeta, como dice DISENO.md: la
+    // tarjeta tapa del todo y lo que pasa por detrás se desvanece en los
+    // últimos 10 px en vez de cortarse con un borde sólido (Victor, 2026-12-15).
+    fundido: SeccionesFijas.aireTarjeta,
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: SizedBox(
