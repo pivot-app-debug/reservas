@@ -76,3 +76,22 @@ La beta cerrada se movió al **lunes 21-12-2026**: primero Quindes (Progreso pre
 9. Reglas por defecto de una liga nueva (hallazgo A8) y medio pago por llegar tarde visible en Reglas (A3): entran en la propuesta de crear liga.
 10. Después de la beta: fondos de viaje recibidos guardados y visibles (A7).
 11. Textos legales antes de Play Store: política de privacidad, términos, consentimiento para los datos de salud y emergencia al registrarse, y borrar la cuenta.
+
+
+---
+
+## Estado de la parte B de DeepSeek (14-12-2026)
+
+Los ocho puntos quedaron hechos y publicados (release 1.0.523). Para que Claude lo tenga en cuenta al tocar lo suyo:
+
+1. **Asistentes + invitadxs** (3c914242): la tarjeta del calendario suma los +1 solo en fiestas por empezar; en las terminadas sigue siendo la asistencia real. EstadoSocial.invitadosQueSuman() en eventos/social/social_repo.dart.
+2. **Código por correo** (8bd7e7cc): se quedó en 6 dígitos (el mínimo de Supabase). El servidor cuenta 10 minutos y 5 intentos por correo en config_app (codigo_correo_<correo>), sin migracion; la app dice «Vence en 10 minutos y tienes 5 intentos». Victor ya puso 600 s en el panel y cambio el correo a 10 minutos.
+3. **Estados vacios** (38601481): TarjetaCrear acepta oton y lTocar; se uso en Estadisticas, Salud y seguros, ficha de emergencia, Inventario y Comunidad. El calendario vacio no se hizo.
+4. **Crear liga sin ejemplos** (8b5462bd): tencionMedica y segurosPrivados arrancan vacios en crearLiga (index.ts:5980). Lo demas de las reglas por defecto sigue igual y entra en la propuesta de Claude.
+5. **Recordatorios** (820fb9ed): Navegacion.hayPantallaEncima y esperarInicio en core/navegacion.dart; la hoja de datos pendientes y la cadena de recordatorios esperan a estar en el inicio.
+6. **Tareas hechas** (1d46afc2): 	omarTarea/
+escatarTarea rechazan a quien ya la completo, cupos y asignados cuentan las aprobadas, y la app no ofrece una terminada. La migracion del cron (20261214090000_cron_tareas_no_expira_hechas.sql) **ya la aplico Victor** el 14/12 en el SQL Editor.
+7. **Nombres de equipo** (dbbf4bb4): _normalizarNombreEquipo en el servidor y core/nombre_equipo.dart en la app; upsertTier y crearLiga rechazan repetidos con «Ya hay un equipo con ese nombre en la liga.». No limpia duplicados que ya existan: dminSetTierModo sigue fallando con dos equipos viejos con el mismo nombre.
+8. **Desborde del calendario**: descartado por Victor.
+
+Pendientes que siguen abiertos del QA y le tocan a Claude: QA-100 (lectura REST publica de log_asistencias, Bloquea), QA-126 (el token de Pivot sigue vivo al eliminar la cuenta, Bloquea), QA-070 («Volver a armar» borra un marcador jugado, Bloquea), y el resto de QA-042 a QA-135 anotados en QA_RESULTADOS.md. La parte A de la revision esta en la seccion «Revision para la beta» del mismo archivo.
