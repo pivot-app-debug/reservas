@@ -747,7 +747,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
               title: const Text('Meses o periodos sin cobro'),
               onTap: () => Navigator.pop(h, 'sinCobro'),
             ),
-            ListTile(leading: const Icon(Symbols.groups_rounded), title: const Text('Requisitos de un equipo'), onTap: () => Navigator.pop(h, 'equipos')),
           ],
         ),
       ),
