@@ -38,6 +38,16 @@ class Fechas {
     return _mayuscula(base);
   }
 
+  /// Fecha de la tarjeta del evento: "Hoy", "Mañana", "Ayer" o "Lunes 14/12"
+  /// (Victor, 2026-12-15). El día completo sigue en `encabezado`.
+  static String fechaTarjeta(DateTime d) {
+    final dif = diasEntre(hoy(), d);
+    if (dif == 0) return 'Hoy';
+    if (dif == 1) return 'Mañana';
+    if (dif == -1) return 'Ayer';
+    return '${_mayuscula(dia(d))} ${d.day}/${d.month}';
+  }
+
   /// "9 – 15 de noviembre" / "30 de noviembre – 6 de diciembre".
   static String rangoSemana(DateTime lunes) {
     final domingo = lunes.add(const Duration(days: 6));

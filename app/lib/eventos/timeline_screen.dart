@@ -18,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/banner_ayuda.dart';
 import '../core/campo_busqueda.dart';
+import '../core/encabezado_seccion.dart';
 import '../core/flotante.dart';
 import '../core/hoja_vidrio.dart';
 import '../core/fechas.dart';
@@ -1009,7 +1010,9 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                               // actualizar").
                               child: Stack(
                                 children: [
-                                  RepaintBoundary(child: _cuerpo(context)),
+                                  RepaintBoundary(
+                                    child: AnimatedSwitcher(duration: Movimiento.medio, child: _cuerpo(context)),
+                                  ),
                                   if (_calMontado)
                                     Positioned.fill(
                                       child: GestureDetector(
@@ -1363,6 +1366,41 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     );
   }
 
+  /// Sin eventos, cumpleaños, temporadas ni tareas en el Calendario (Victor,
+  /// 2026-12-15): se muestra la tarjeta para crear en vez de la fecha vacía.
+  /// Solo cuenta en la pestaña Calendario; Novedades y Tareas tienen las suyas.
+  bool get _calendarioVacio =>
+      _seccion == 0 &&
+      !_hayFiltros &&
+      repo.eventos.isEmpty &&
+      repo.cumples.isEmpty &&
+      repo.aniversarios.isEmpty &&
+      repo.temporadas.isEmpty &&
+      _itemsTareas().isEmpty &&
+      !_tareas.mias.any(_atrasada);
+
+  Widget _calendarioSinEventos(BuildContext context) {
+    final puedeEvento = repo.sesion.esAdmin;
+    final puedeFiesta = !puedeEvento && repo.sesion.puedeCrearSocial;
+    return ListView(
+      padding: EdgeInsets.fromLTRB(16, 4 + _altoCabecera, 16, aireAbajo(context)),
+      children: [
+        TarjetaCrear(
+          icono: Symbols.event_rounded,
+          titulo: 'Está un poco vacío…',
+          texto: 'Aquí aparecen los eventos de la liga: entrenamientos, partidos y fiestas.',
+          boton: puedeEvento
+              ? 'Crear un evento'
+              : puedeFiesta
+              ? 'Crear una fiesta'
+              : null,
+          alTocar: puedeEvento || puedeFiesta ? _crearEvento : null,
+          seccion: 'eventos',
+        ),
+      ],
+    );
+  }
+
   Widget _cuerpo(BuildContext context) {
     final p = context.pivot;
     if (repo.cargando && repo.eventos.isEmpty) return const Esqueleto(forma: FormaEsqueleto.tarjetas);
@@ -1381,6 +1419,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
         ),
       );
     }
+    if (_calendarioVacio) return _calendarioSinEventos(context);
     if (_filas.isEmpty) {
       return Center(
         child: Padding(
@@ -2090,6 +2129,10 @@ class _TarjetaEvento extends StatelessWidget {
     final p = context.pivot;
     final ev = evento;
     final apagado = ev.cancelado;
+    // Fecha resumida en la línea del evento, antes de la hora y el lugar
+    // (Victor, 2026-12-15). El día real del evento sigue en `ev.fecha`.
+    final fecha = Fechas.fechaTarjeta(ev.fecha);
+    final hora = ev.enCurso ? 'En curso · ${ev.rangoHorario}' : ev.rangoHorario;
     final pedirRespuesta = !apagado && ev.miEstado == null && repo.motivoSinRespuesta(ev) == null;
     // Después de empezar se muestran quienes asistieron de verdad (si ya se tomó asistencia).
     final reales = ev.yaEmpezo && ev.asistentes.isNotEmpty;
@@ -2173,9 +2216,25 @@ class _TarjetaEvento extends StatelessWidget {
                               Row(
                                 children: [
                                   if (ev.enCurso) ...[const _PuntoEnVivo(), const SizedBox(width: 6)],
-                                  Text(
-                                    ev.enCurso ? 'En curso · ${ev.rangoHorario}' : ev.rangoHorario,
-                                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: apagado ? p.apagado : p.marcaTexto),
+                                  Expanded(
+                                    child: Text.rich(
+                                      TextSpan(
+                                        children: [
+                                          TextSpan(
+                                            text: '$fecha · $hora',
+                                            style: TextStyle(fontWeight: FontWeight.w600, color: apagado ? p.apagado : p.marcaTexto),
+                                          ),
+                                          if (ev.lugar.isNotEmpty)
+                                            TextSpan(
+                                              text: ' · ${ev.lugar}',
+                                              style: TextStyle(color: apagado ? p.apagado : p.textoSecundario),
+                                            ),
+                                        ],
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -2208,8 +2267,6 @@ class _TarjetaEvento extends StatelessWidget {
                                     ),
                                 ],
                               ),
-                              const SizedBox(height: 3),
-                              Text(ev.lugar, style: TextStyle(fontSize: 13, color: apagado ? p.apagado : p.textoSecundario)),
                               // Social o fiesta: sorpresa o aprobación pendiente (solo quien puede verlo).
                               if (ev.socialSorpresa != null || (ev.socialEstado != null && ev.socialEstado != 'publicado')) ...[
                                 const SizedBox(height: 4),

@@ -1,4 +1,6 @@
 import 'package:coach/core/api.dart';
+import 'package:coach/core/encabezado_seccion.dart';
+import 'package:coach/core/fechas.dart';
 import 'package:coach/core/tema.dart';
 import 'package:coach/eventos/calendario_panel.dart';
 import 'package:coach/eventos/eventos_repo.dart';
@@ -12,6 +14,34 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:material_symbols_icons/symbols.dart';
+
+/// Api falsa para el calendario sin datos: todas las lecturas vuelven vacías
+/// (Victor, 2026-12-15).
+class _ApiVacia extends Api {
+  @override
+  Future<Map<String, dynamic>> get(String action, [Map<String, Object?> params = const {}]) async => {};
+
+  @override
+  Future<List<dynamic>> getLista(String action, [Map<String, Object?> params = const {}]) async => [];
+
+  @override
+  Future<Map<String, dynamic>> post(String action, [Map<String, Object?> params = const {}, bool sinCola = false]) async => {'exito': true};
+}
+
+Evento _eventoCalendario(String id, DateTime fecha, String tipo, String lugar) => Evento(
+  id: id,
+  fecha: fecha,
+  lugar: lugar,
+  tipo: tipo,
+  horaInicio: '00:00',
+  horaFin: '00:01',
+  estado: EstadoEvento.programado,
+  rsvps: const [],
+  miEstado: null,
+  mapsUrl: '',
+  descripcion: '',
+  videoInstructivo: '',
+);
 
 void main() {
   testWidgets('calendario se abre, se cierra arrastrando y los filtros se guardan', (t) async {
@@ -154,5 +184,96 @@ void main() {
     }
     expect(find.text('2 asistirán'), findsOneWidget);
     expect(find.text('4 asistirán'), findsNothing);
+  });
+
+  // Calendario vacío (Victor, 2026-12-15): TarjetaCrear como en Cursos, con el
+  // botón de crear solo para quien puede.
+  testWidgets('Calendario vacío: tarjeta para crear con botón para un Pivot', (t) async {
+    SharedPreferences.setMockInitialValues({'tour.calendario.v5': true});
+    t.view.physicalSize = const Size(390 * 3, 844 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    final sesion = Sesion(_ApiVacia())
+      ..esAdmin = true
+      ..adminToken = 'x';
+    final repo = EventosRepo(sesion);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: construirTema(Brightness.light),
+        home: TimelineScreen(repo: repo, irAHoy: SenalHoy()),
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.byType(TarjetaCrear), findsOneWidget);
+    expect(find.text('Está un poco vacío…'), findsOneWidget);
+    expect(find.textContaining('Aquí aparecen los eventos de la liga'), findsOneWidget);
+    expect(find.text('Crear un evento'), findsOneWidget);
+    expect(find.text('Sin más eventos hoy'), findsNothing);
+    // El estado vacío es solo del Calendario: en Tareas no aparece.
+    await t.tap(find.byIcon(Symbols.checklist));
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('Está un poco vacío…'), findsNothing);
+  });
+
+  testWidgets('Calendario vacío: sin botón de crear para quien no puede', (t) async {
+    SharedPreferences.setMockInitialValues({'tour.calendario.v5': true});
+    final repo = EventosRepo(Sesion(_ApiVacia()));
+    await t.pumpWidget(
+      MaterialApp(
+        theme: construirTema(Brightness.light),
+        home: TimelineScreen(repo: repo, irAHoy: SenalHoy()),
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.byType(TarjetaCrear), findsOneWidget);
+    expect(find.text('Está un poco vacío…'), findsOneWidget);
+    expect(find.text('Crear un evento'), findsNothing);
+    expect(find.text('Crear una fiesta'), findsNothing);
+  });
+
+  test('Fecha de la tarjeta: Hoy, Mañana, Ayer y día corto', () {
+    final hoy = Fechas.hoy();
+    expect(Fechas.fechaTarjeta(hoy), 'Hoy');
+    expect(Fechas.fechaTarjeta(DateTime(hoy.year, hoy.month, hoy.day + 1)), 'Mañana');
+    expect(Fechas.fechaTarjeta(DateTime(hoy.year, hoy.month, hoy.day - 1)), 'Ayer');
+    final d = DateTime(hoy.year, hoy.month, hoy.day + 10);
+    const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+    expect(Fechas.fechaTarjeta(d), '${dias[d.weekday - 1]} ${d.day}/${d.month}');
+  });
+
+  testWidgets('La tarjeta del evento muestra la fecha antes de la hora y el lugar', (t) async {
+    SharedPreferences.setMockInitialValues({'tour.calendario.v5': true});
+    t.view.physicalSize = const Size(390 * 3, 1400 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    final repo = EventosRepo(Sesion(_ApiVacia()));
+    await t.pumpWidget(
+      MaterialApp(
+        theme: construirTema(Brightness.light),
+        home: TimelineScreen(repo: repo, irAHoy: SenalHoy()),
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    final hoy = Fechas.hoy();
+    repo.eventos = [
+      _eventoCalendario('EV-ENT', hoy, 'Entrenamiento', 'Cancha'),
+      _eventoCalendario('EV-FIESTA', hoy, kTipoSocial, 'Casa'),
+      _eventoCalendario('EV-PARTIDO', hoy, 'Partido', 'Pista'),
+    ];
+    repo.notifyListeners();
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('Hoy · 00:00 – 00:01 · Cancha'), findsOneWidget);
+    expect(find.text('Hoy · 00:00 – 00:01 · Casa'), findsOneWidget);
+    expect(find.text('Hoy · 00:00 – 00:01 · Pista'), findsOneWidget);
   });
 }
