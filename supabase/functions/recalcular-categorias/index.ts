@@ -271,10 +271,51 @@ async function _manejar(req: Request): Promise<Response> {
     if (hayExclusion && soloUsuario) exclusiones[soloUsuario] = [excluirDesde!, excluirHasta!];
         // Temporadas de descanso que congelan (Victor, 2026-11-15): sus días
     // se le devuelven a la ventana de todos, igual que un viaje.
-    const { data: tempCongelan } = await supabase.from('temporadas_descanso').select('fecha_inicio, fecha_fin, reglas');
+    const { data: tempCongelan } = await supabase.from('temporadas_descanso').select('id, fecha_inicio, fecha_fin, reglas');
     const descansos = (tempCongelan ?? []).filter((t: any) => t.reglas?.congela === true).map((t: any) => [String(t.fecha_inicio), String(t.fecha_fin)]);
-    const diasDescansos = Math.min(366, descansos.reduce((s, [a, b]) => s + Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / DIA_MS) + 1), 0));
+    const diasDescansos = Math.min(366, descansos.reduce((s: number, [a, b]: any[]) => s + Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / DIA_MS) + 1), 0));
     const diasExclusionMax = diasDescansos + Math.max(diasExclusion, ...Object.values(exclusiones).map(([a, b]) => Math.round((Date.parse(b) - Date.parse(a)) / DIA_MS) + 1));
+
+    // "Reiniciar al terminar" (Victor, 2026-12-15): una temporada terminada con
+    // `reglas.reinicia === true` y sin `reglas.reiniciado` reinicia a TODOS los
+    // miembros al equipo por defecto, una sola vez. No se tocan los puntos ni
+    // el historial de puntos. Cada fila se actualiza por separado, con el
+    // cliente de esta liga (`supabase` Proxy).
+    const hoyIso = fechaISO(new Date());
+    const reiniciados = new Set<string>();
+    for (const t of tempCongelan ?? []) {
+      if (t.reglas?.reinicia !== true) continue;
+      if (t.reglas?.reiniciado) continue;
+      if (!t.fecha_fin || String(t.fecha_fin) >= hoyIso) continue;
+      const nombreDefault = String(tierDefault.nombre ?? '');
+      for (const p of equipoData ?? []) {
+        const username = String(p.username ?? '');
+        if (!username) continue;
+        await supabase.from('equipo').update({
+          categoria: nombreDefault,
+          tier_riesgo_desde: null,
+          tier_riesgo_hasta: null,
+          tier_riesgo_objetivo: null,
+          meses_consecutivos_cumplidos: 0,
+          meses_consecutivos_ultimo_mes: null,
+        }).eq('username', username);
+        await supabase.from('historial_tier').upsert(
+          { username, mes: hoyIso.slice(0, 7), tier_nombre: nombreDefault, motivo: 'Reinicio de temporada' },
+          { onConflict: 'username,mes' },
+        );
+        reiniciados.add(username);
+      }
+      await supabase.from('temporadas_descanso').update({ reglas: { ...(t.reglas ?? {}), reiniciado: hoyIso } }).eq('id', String(t.id));
+    }
+    // Para que esta misma corrida no deshaga el reinicio, la vista en memoria
+    // arranca de 0 también (el recálculo de abajo vuelve a evaluar a cada
+    // persona desde el equipo por defecto).
+    for (const m of miembros) {
+      if (!reiniciados.has(m.username)) continue;
+      m.categoria = String(tierDefault.nombre ?? '');
+      m.tierRiesgoDesde = null; m.tierRiesgoHasta = null; m.tierRiesgoObjetivo = null;
+      m.mesesConsecutivosCumplidos = 0; m.mesesUltimoMes = null;
+    }
 
 
         // El período más largo de todos los Equipos, en meses aproximados, para traer historial suficiente.

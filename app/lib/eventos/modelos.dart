@@ -244,7 +244,16 @@ class Evento {
 /// Temporada de descanso (`temporadas_descanso`): sin entrenamientos entre
 /// esas fechas.
 class Temporada {
-  const Temporada({required this.id, required this.nombre, required this.desde, required this.hasta, this.congela = false, this.sinCuota = false, this.cuota});
+  const Temporada({
+    required this.id,
+    required this.nombre,
+    required this.desde,
+    required this.hasta,
+    this.congela = false,
+    this.reinicia = false,
+    this.sinCuota = false,
+    this.cuota,
+  });
   final String id;
   final String nombre;
   final DateTime desde;
@@ -253,6 +262,10 @@ class Temporada {
   /// Reglas de la temporada (Victor, 2026-11-15): no cuenta para subir o
   /// bajar de equipo, y los meses completos dentro no se cobran.
   final bool congela;
+
+  /// "Reiniciar al terminar" (Victor, 2026-12-15): al terminar la temporada
+  /// todos pasan al equipo por defecto y se arranca de 0.
+  final bool reinicia;
   final bool sinCuota;
 
   /// "Cuota durante el descanso" (Victor, 2026-11-19): 'entera', 'proporcional'
@@ -270,6 +283,7 @@ class Temporada {
       desde: d,
       hasta: h,
       congela: r['congela'] == true,
+      reinicia: r['reinicia'] == true,
       sinCuota: r['sinCuota'] == true,
       cuota: const {'entera', 'proporcional', 'no'}.contains(r['cuota']) ? r['cuota'] as String : null,
     );

@@ -66,7 +66,19 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
   bool _descanso = false;
 
   /// Reglas de la temporada de descanso (Victor, 2026-11-15).
-  bool _descCongela = true, _descSinCuota = false;
+  bool _descSinCuota = false;
+
+  /// Equipos durante el descanso (Victor, 2026-12-15): 'pausa', 'sigue' o
+  /// 'reiniciar'. Por defecto "pausa", como el interruptor de antes.
+  String _descModoEquipos = 'pausa';
+
+  /// "Reiniciar al terminar" (Victor, 2026-12-15): al terminar, todos pasan
+  /// al equipo por defecto y se arranca de 0.
+  bool _descReinicia = false;
+
+  /// Se deriva del modo: en "pausa" y "reiniciar" nadie sube ni baja durante
+  /// el descanso; en "sigue contando" se cuenta normal.
+  bool get _descCongela => _descModoEquipos != 'sigue';
 
   /// "Cuota durante el descanso" (Victor, 2026-11-19). null = temporada de
   /// antes: sigue con el interruptor "Sin cuota".
@@ -106,7 +118,8 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
       _nombreDescanso.text = t.nombre;
       _descDesde = t.desde;
       _descHasta = t.hasta;
-      _descCongela = t.congela;
+      _descModoEquipos = t.reinicia ? 'reiniciar' : (t.congela ? 'pausa' : 'sigue');
+      _descReinicia = t.reinicia;
       _descSinCuota = t.sinCuota;
       _descCuota = t.cuota;
       return;
@@ -371,6 +384,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
         desde: _descDesde!,
         hasta: _descHasta!,
         congela: _descCongela,
+        reinicia: _descReinicia,
         sinCuota: _descCuota == null ? _descSinCuota : _descCuota == 'no',
         cuota: _descCuota,
         conservar: conservar,
@@ -546,13 +560,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             child: Column(
               children: [
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('No cuenta para los equipos', style: TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: const Text('Nadie sube ni baja de equipo por no venir en el descanso.'),
-                  value: _descCongela,
-                  onChanged: (v) => setState(() => _descCongela = v),
-                ),
+                _modoEquiposDescanso(context),
                 if (_descCuota == null)
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
@@ -603,6 +611,49 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
             child: Text(
               _textosCuota[_descCuota] ?? '',
               key: ValueKey(_descCuota),
+              style: TextStyle(fontSize: 13, color: p.textoSecundario),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static const _textosModoEquipos = {
+    'pausa': 'Nadie sube ni baja de equipo durante el descanso.',
+    'sigue': 'Cuenta normal: se sube y se baja como cualquier otro mes.',
+    'reiniciar': 'Pausa durante el descanso y, al terminar, todos pasan al equipo por defecto y se arranca de 0. El historial de puntos no se borra.',
+  };
+
+  /// Pausa / sigue contando / reiniciar al terminar, con su explicación.
+  Widget _modoEquiposDescanso(BuildContext context) {
+    final p = context.pivot;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('Equipos durante el descanso', style: TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          GrupoConectado<String>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: 'pausa', label: Text('Pausa')),
+              ButtonSegment(value: 'sigue', label: Text('Sigue contando')),
+              ButtonSegment(value: 'reiniciar', label: Text('Reiniciar al terminar')),
+            ],
+            selected: {_descModoEquipos},
+            onSelectionChanged: (s) => setState(() {
+              _descModoEquipos = s.first;
+              _descReinicia = s.first == 'reiniciar';
+            }),
+          ),
+          const SizedBox(height: 6),
+          AnimatedSwitcher(
+            duration: Movimiento.corto,
+            child: Text(
+              _textosModoEquipos[_descModoEquipos] ?? '',
+              key: ValueKey(_descModoEquipos),
               style: TextStyle(fontSize: 13, color: p.textoSecundario),
             ),
           ),

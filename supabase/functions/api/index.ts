@@ -5838,7 +5838,7 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
       return `Para estar en ${t.nombre} hay que ${pide || 'cumplir lo que pide el equipo'}. ${g ? `Quien no cumple tiene ${g === 1 ? '1 mes' : `${g} meses`} para ponerse al día sin que lo cambien de equipo; si en ese tiempo tampoco cumple, pasa a ${def?.nombre ?? 'otro equipo'}.` : `Quien no cumple pasa a ${def?.nombre ?? 'otro equipo'}.`}`;
     });
     // Mínimo según lo que hubo (Victor, 2026-12-07).
-    eqT.regla.push('Si en el mes se cancelan clases o no hay tareas suficientes, el mínimo baja a lo que hubo; si no hubo nada, esa parte no cuenta.');
+    eqT.regla.push('El mínimo se ajusta a lo que de verdad hubo ese mes: si hay descanso, se cancelan clases o no hay tareas suficientes, el mínimo baja a lo que hubo y nunca se pide más de eso; si no hubo nada, esa parte no cuenta.');
     eqT.regla.push(corte.modo === 'auto'
       ? `Los cambios se revisan el ${corte.dia} de cada mes y se aplican solos.`
       : `Los cambios se revisan el ${corte.dia} de cada mes: Pivot los propone y un Pivot los aprueba. Nada cambia solo.`);
@@ -16091,7 +16091,7 @@ async function adminGuardarTemporadaDescanso(params: Record<string, any>): Promi
       eventos: evs.map((r) => ({ id: r.id_evento, fecha: r.fecha, tipo: r.tipo_evento ?? '', inicia: r.inicia ?? '', lugar: r.donde ?? '', conservado: quedan.has(r.id_evento) })),
     };
   }
-  const reglas: Record<string, any> = { congela: si(params.congela), sinCuota: si(params.sinCuota) };
+  const reglas: Record<string, any> = { congela: si(params.congela), reinicia: si(params.reinicia), sinCuota: si(params.sinCuota) };
   // "Cuota durante el descanso" (Victor, 2026-11-19): solo descansos nuevos (o
   // que ya la tenían). Los de antes siguen con `sinCuota` tal cual.
   const cuota = ['entera', 'proporcional', 'no'].includes(String(params.cuota)) ? String(params.cuota) : '';
