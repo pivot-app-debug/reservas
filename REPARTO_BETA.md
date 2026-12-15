@@ -95,3 +95,95 @@ escatarTarea rechazan a quien ya la completo, cupos y asignados cuentan las apro
 8. **Desborde del calendario**: descartado por Victor.
 
 Pendientes que siguen abiertos del QA y le tocan a Claude: QA-100 (lectura REST publica de log_asistencias, Bloquea), QA-126 (el token de Pivot sigue vivo al eliminar la cuenta, Bloquea), QA-070 («Volver a armar» borra un marcador jugado, Bloquea), y el resto de QA-042 a QA-135 anotados en QA_RESULTADOS.md. La parte A de la revision esta en la seccion «Revision para la beta» del mismo archivo.
+
+
+---
+
+## Triaje de las notas de Victor (15-12-2026, hecho por DeepSeek)
+
+Esto resume sus notas del 15/12 y reparte el trabajo. Lo que dice «Hecho» ya esta en main; lo que dice «Pendiente» es de quien se indica. Si algo cambia, se anota aca para que los tres lo vean.
+
+### Hecho por DeepSeek (no repetir)
+
+- Asistentes invitados en la tarjeta del calendario (B1, 3c914242).
+- Tareas hechas que aparecian vencidas y sin nadie: servidor y cron (B6, 1d46afc2; migracion aplicada por Victor el 14/12).
+- Salud y seguros de ejemplo al crear liga: ya no se inventan (B4, 8b5462bd).
+- Recordatorios en hojas de abajo dentro de un asistente: ya no salen (B5, 820fb9ed).
+- Codigo por correo: 6 digitos, 10 minutos y 5 intentos (B2, 8bd7e7cc). 4 digitos no se puede con Supabase.
+- Estados vacios: Estadisticas, Salud y seguros, ficha de emergencia, Inventario y Comunidad (B3, 38601481). Falta el del calendario.
+- Nombres de equipo repetidos: bloqueado en app y servidor (B7, dbbf4bb4).
+- Personal de liga: sin SO, NSO, bench ni equipo tecnico; queda «Oficiales». Desplegable: «Pivots de la liga».
+- Equipamiento: el asistente vuelve a Mi perfil.
+- Mi perfil: guardar fijo sobre el teclado, aviso de cambios sin guardar, contrasena sin listado de requisitos, Enviar comentarios con barra, buscador que abre la edicion.
+- Fecha del evento: salio de la barra y va en un pill; asistentes animados; tarjeta de Novedades arriba; playlist scrolleable; ojo redondo.
+- Botones de agregar como FAB (Pruebas, Encuentro, Partido, tallas y piezas); sin FAB en Finanzas.
+- Vista de Asistencia en linea con borradores; reglas con filtros en el buscador y reacomodo al abrir; «Recompensas por pagos a tiempo» en la tarjeta; cards de reglas de equipo con tres puntos.
+- Registrar un pago: sin pills, varios meses, meses pagados ocultos; Historial de cambios con buscador y filtros en la barra; ventanas con fundido.
+- Logo de liga por defecto con el del primer equipo, elegible o propio en Ajustes.
+- Linea de 1 px de la barra, desplegables de Tareas como Contenidos y pestanas de Liga con scroll.
+
+### Pendiente para DeepSeek (codigo, alcance claro)
+
+1. Calendario vacio: TarjetaCrear «Esta un poco vacio...», parrafo corto y boton de crear evento.
+2. Fecha en la card del evento: resumida («Lunes 14/12») antes de la hora y la ubicacion; si es relativa, «Manana» y nada mas.
+3. Nav superior con arrastre entre pestanas, igual que la nav inferior.
+4. Quitar bordes solidos: nav superior de Tareas y nav inferior de Que llevar.
+5. Eventos cancelados: sin tachado en la barra, cancelado en pill completa, y quitar la seccion Plan del evento en los pasados.
+6. Armar plan: informativo desplegable, logos de los equipos en Para quien, quitar Por nivel, cambiar Para personas por Personalizado debajo del ultimo equipo y quitar su subtitulo.
+7. Reglas: boton de filtros grande y combinado con el buscador en un solo pill, como Calendario; arreglar el flujo de crear regla de equipo (si no es viable, quitar la opcion).
+8. Asistencia anticipada: el parrafo va a una card informativa desplegable.
+9. Wizard de tareas recurrentes igual al de eventos recurrentes.
+10. Mi perfil: buscador con el mismo pill y tamano que el de Calendario.
+11. FABs de Habilidades sin el brillo blanco de arriba.
+12. «Nuevo, nueva o nueve» segun los pronombres de la persona.
+13. Pills de rol en Estas trabajando: hacerlas mas legibles sin que se vean gigantes.
+14. Ajustes de liga: campo de ciudad con lista por pais en vez de texto libre.
+15. Estilo del mensaje del codigo de confirmacion (card legible).
+16. Movimiento de la linea de la temporada de descanso.
+17. Que llevar: el arrastre entre pestanas funcione tambien si el contenido no llega abajo.
+
+### Pendiente para Claude (arquitectura, datos, seguridad)
+
+- Bloquea del QA: QA-100 (lectura REST publica de log_asistencias), QA-126 (token de Pivot vivo al eliminar la cuenta) y QA-070 (Volver a armar borra un marcador jugado).
+- Interruptores de Progreso, Partidos y Reglamento; avisos del reglamento fuera.
+- Mostrar solo lo que la liga usa: sin equipamiento si no presta, sin reservas ni excepcion si no cobra, sin rachas si no usa puntos.
+- Crear liga sin reglas asumidas; los pasos 4, 5, 6 y 10 del asistente (a que equipo entra lxs nuevxs, que equipo cobra que, cambios de equipo) hoy confunden y asumen; el modo rapido no debe pedir ni sufrir lo que no eligio.
+- Modo rapido: no mostrar los bottom sheets de configurar perfil ni reglas los primeros dias.
+- Bienvenida: iconos, slides y titulos como se pidio; eliminacion de la liga cuando se va la ultima persona y opcion de borrar la liga.
+- Liga con un solo Pivot: sin solicitudes que nadie puede aprobar.
+- Servidor sin Quindes por defecto (inscripcion rapida incluida).
+- Olvide mi contrasena y cuentas sin contrasena; acceso con Google para cuentas de correo.
+- Roles por tipo (jugadorx, personal tecnico, oficiales), solicitud para cambiar de tipo, solo los roles de la seccion en cada ficha y rol de capitan con icono.
+- Cambiar el nombre de la liga usando el del primer equipo, como el logo.
+- Recuento de invitados en eventos terminados (requiere servidor).
+- Notificaciones solo para activas; ligas abandonadas (decidir aviso o no).
+- Fondos de viaje: ver lo recibido; reparto aunque el equipo no cobre.
+- Reglas: forma de explicar el medio pago por tarde; sanciones proporcionales; que no asuma reglas al crear la liga.
+- Partidos: postulacion de oficiales y cuerpo tecnico, roster manual, caja solo si se vende, boton Comenzar partido, navegacion de la pantalla en vivo y roles de NSO.
+- Progreso: que «Furia legal es nueva en el equipo» sea correcto; «Yo y La liga» dentro de una card; historial por rol; FAB de nueva evaluacion; pills de roles; evaluar guarda sin volver a sugerir.
+- Equipamiento en Mi perfil solo si la liga presta.
+- Roles en Mi perfil agrupados por tipo de persona.
+
+### Pendiente para Kilo (textos y espacios chicos)
+
+- Cambiar «premios» por «recompensas» en todo el asistente de crear liga.
+- Logo de Google en el boton de crear liga, igual que en Android.
+- Titulo «Invita a quien quieras» en la bienvenida.
+- Textos de los slides de bienvenida (quitar dos frases y un slide de Progreso).
+
+### Despues de la beta (sin dueno todavia)
+
+- Asambleas (evento con minutas, votaciones y objetivos).
+- Plantilla de curso FRESH.
+- Personalizacion del marcador (temas y colores).
+- Entorno de prueba separado de produccion.
+- Textos legales por pais y precios.
+- Borrar el codigo sin uso de la revision A10.
+
+### Preguntas abiertas para Victor
+
+1. Registrar un pago: en equipos que cobran por mes y por clase, se deja el enlace «Registrar una clase» (para quien vino sin reservar)? Y un mes en revision, se muestra marcado o se oculta?
+2. Niveles de Habilidades: se hace ahora o el jueves? No borra habilidades.
+3. Progreso y Partidos: quedan fuera de la beta y solo en Quindes?
+4. Si el flujo de crear regla de equipo no se puede arreglar, se quita esa opcion?
+5. Ligas abandonadas: aviso por correo o se dejan.
