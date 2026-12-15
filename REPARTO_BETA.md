@@ -216,3 +216,12 @@ Victor aplica a mano, una por una, estas tres en el SQL Editor: 20261209140100_c
 - **Beta:** Progreso, Partidos y Reglamento ocultos en ligas nuevas y prendidos en Quindes. Crear liga sin reglas asumidas, interruptores de secciones, servidor sin Quindes por defecto, olvide mi contrasena, roles por tipo y capitan: ya estan en la lista de arriba de este archivo y siguen siendo de Claude.
 - **Aprobados para despues:** ligas abandonadas, niveles de Habilidades, recompensa por invitar con enlace, asambleas, plantilla FRESH, entorno de testing.
 - **Lo que Victor y Claude ven fuera de esto:** Google, correo y el doc de Google; verificacion visual en el telefono la hace Victor.
+
+
+### Migraciones: resultados de Victor (15-12-2026)
+
+- 20261209170000_asistencia_externa_automatica.sql: **aplicada.**
+- 20261213060000_log_asistencias_sin_lectura_anon.sql: **aplicada.** log_asistencias quedo solo con la politica liga_aislada; ya no se lee con la clave publica.
+- 20261209140100_cron_sugerir_cancelar.sql: **falta.** El primer intento fallo porque se pego con un cuarto argumento (	rue) que cron.schedule no acepta; se corrige pegando la version de tres argumentos del archivo. El trabajo se llama sugerir-cancelar y corre cada 15 minutos.
+- **QA-100 queda a medias**: sistencias sigue con la politica non_lee_asistencias (
+oles = {anon}, cmd = SELECT, qual = true). Hay que quitarla, pero la app lee sistencias por REST (eventos_repo.dart), asi que Claude tiene que pasarla a una accion del servidor antes de quitarla o esas pantallas dejan de cargar. Es de Claude.
