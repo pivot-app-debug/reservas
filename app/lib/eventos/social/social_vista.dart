@@ -37,6 +37,35 @@ void guardarEstadoSocial(String idEvento, EstadoSocial e) {
   if (e.modulo('amigoSecreto') && e.estadoAmigo == 'revelado') RuletasPendientes.marcar(idEvento, false);
 }
 
+/// Control para que el arrastre lateral de una subsección cambie de pestaña
+/// (Victor, 2026-12-15): el gesto va sobre toda la vista, también el espacio
+/// vacío de abajo, y acepta distancia o velocidad como las demás pestañas.
+class _ArrastrePestanas {
+  void Function(int direccion)? _cambiar;
+  double _distancia = 0;
+
+  void registrar(void Function(int) cambiar) => _cambiar = cambiar;
+  void olvidar() => _cambiar = null;
+  void iniciar() => _distancia = 0;
+  void mover(double dx) => _distancia += dx;
+  void terminar(double velocidad) {
+    final cambiar = _cambiar;
+    if (cambiar == null) return;
+    if (_distancia.abs() < 70 && velocidad.abs() < 450) return;
+    cambiar(_distancia + velocidad / 10 < 0 ? 1 : -1);
+  }
+}
+
+class _ArrastrePestanasScope extends InheritedWidget {
+  const _ArrastrePestanasScope({required this.control, required super.child});
+  final _ArrastrePestanas control;
+
+  static _ArrastrePestanas? de(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_ArrastrePestanasScope>()?.control;
+
+  @override
+  bool updateShouldNotify(_ArrastrePestanasScope oldWidget) => control != oldWidget.control;
+}
+
 /// Subsección de una pieza de la fiesta: se refresca sola al guardar y el
 /// lápiz de la tarjeta queda en la barra.
 Future<void> abrirSubseccionSocial(
@@ -51,84 +80,96 @@ Future<void> abrirSubseccionSocial(
   final accion = ValueNotifier<Widget?>(null);
   final fab = ValueNotifier<Widget?>(null);
   final cabecera = ValueNotifier<Widget Function(bool compacta)?>(null);
+  final arrastre = _ArrastrePestanas();
   return Navigator.of(context).push<void>(
     MaterialPageRoute(
-      builder: (_) => Scaffold(
-        // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
-        extendBodyBehindAppBar: true,
-        floatingActionButton: ValueListenableBuilder<Widget?>(
-          valueListenable: fab,
-          builder: (_, f, _) => AnimatedSwitcher(
-            duration: Movimiento.medio,
-            transitionBuilder: (h, a) => ScaleTransition(
-              scale: CurvedAnimation(parent: a, curve: Movimiento.curva),
-              child: h,
+      builder: (_) => GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragStart: (_) => arrastre.iniciar(),
+        onHorizontalDragUpdate: (d) => arrastre.mover(d.delta.dx),
+        onHorizontalDragEnd: (d) => arrastre.terminar(d.primaryVelocity ?? 0),
+        child: Scaffold(
+          // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+          extendBodyBehindAppBar: true,
+          floatingActionButton: ValueListenableBuilder<Widget?>(
+            valueListenable: fab,
+            builder: (_, f, _) => AnimatedSwitcher(
+              duration: Movimiento.medio,
+              transitionBuilder: (h, a) => ScaleTransition(
+                scale: CurvedAnimation(parent: a, curve: Movimiento.curva),
+                child: h,
+              ),
+              child: f ?? const SizedBox.shrink(),
             ),
-            child: f ?? const SizedBox.shrink(),
           ),
-        ),
-        // Sin acción no se arma el pill de las acciones: quedaba una barrita
-        // fina y vacía a la derecha de las pestañas de Qué llevar (Victor,
-        // 2026-12-11).
-        appBar: PreferredSize(
-          preferredSize: const Size.fromHeight(BarraPivot.alto),
-          child: ValueListenableBuilder<Widget?>(
-            valueListenable: accion,
-            builder: (_, a, _) => BarraPivot(
-              title: !cabeceraEnBarra
-                  ? Text(titulo)
-                  : ValueListenableBuilder<Widget Function(bool)?>(
-                      valueListenable: cabecera,
-                      builder: (_, c, _) => AnimatedSwitcher(
-                        duration: Movimiento.medio,
-                        transitionBuilder: Movimiento.fundido,
-                        child: c == null
-                            ? Align(
-                                key: const ValueKey('t'),
-                                alignment: AlignmentDirectional.centerStart,
-                                child: TituloFlotante(child: Text(titulo)),
-                              )
-                            : KeyedSubtree(key: const ValueKey('c'), child: c(false)),
+          // Sin acción no se arma el pill de las acciones: quedaba una barrita
+          // fina y vacía a la derecha de las pestañas de Qué llevar (Victor,
+          // 2026-12-11).
+          appBar: PreferredSize(
+            preferredSize: const Size.fromHeight(BarraPivot.alto),
+            child: ValueListenableBuilder<Widget?>(
+              valueListenable: accion,
+              builder: (_, a, _) => BarraPivot(
+                title: !cabeceraEnBarra
+                    ? Text(titulo)
+                    : ValueListenableBuilder<Widget Function(bool)?>(
+                        valueListenable: cabecera,
+                        builder: (_, c, _) => AnimatedSwitcher(
+                          duration: Movimiento.medio,
+                          transitionBuilder: Movimiento.fundido,
+                          child: c == null
+                              ? Align(
+                                  key: const ValueKey('t'),
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: TituloFlotante(child: Text(titulo)),
+                                )
+                              : KeyedSubtree(key: const ValueKey('c'), child: c(false)),
+                        ),
                       ),
-                    ),
-              actions: a == null
-                  ? null
-                  : a is IconButton
-                  // Un solo ícono (el lápiz): en el círculo de la barra, no en
-                  // un pill ovalado (Victor, 2026-12-11).
-                  ? [AccionBarraSocial(hijo: a)]
-                  : [AnimatedSwitcher(duration: Movimiento.corto, child: a), const SizedBox(width: 4)],
+                actions: a == null
+                    ? null
+                    : a is IconButton
+                    // Un solo ícono (el lápiz): en el círculo de la barra, no en
+                    // un pill ovalado (Victor, 2026-12-11).
+                    ? [AccionBarraSocial(hijo: a)]
+                    : [AnimatedSwitcher(duration: Movimiento.corto, child: a), const SizedBox(width: 4)],
+              ),
             ),
           ),
-        ),
-        // Una sola lista: la cabecera opcional (la playlist) va adentro y se
-        // desplaza con el contenido, así nada queda tapado por la barra y se
-        // puede scrollear hasta el final, con 96 de aire más el borde del
-        // sistema (Victor, 2026-12-11: antes la barra tapaba casi todo y el
-        // scroll se trababa con la cabecera fija).
-        // Sin SafeArea abajo: la lista pasa por detrás de la barra y `aireAbajo`
-        // deja el aire (definición global; antes se cortaba con un borde).
-        body: SafeArea(
-          top: false,
-          bottom: false,
-          child: ValueListenableBuilder<int>(
-            valueListenable: versionSocial,
-            builder: (context, _, _) {
-              final e = estadosSociales[idEvento];
-              if (e == null) return const Center(child: CircularProgressIndicator());
-              return ListView(
-                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
-                children: [
-                  // La cabecera de la barra (Qué llevar) no se repite acá.
-                  if (!cabeceraEnBarra)
-                    ValueListenableBuilder<Widget Function(bool)?>(
-                      valueListenable: cabecera,
-                      builder: (_, c, _) => c == null ? const SizedBox(width: double.infinity) : c(false),
+          // Una sola lista: la cabecera opcional (la playlist) va adentro y se
+          // desplaza con el contenido, así nada queda tapado por la barra y se
+          // puede scrollear hasta el final, con 96 de aire más el borde del
+          // sistema (Victor, 2026-12-11: antes la barra tapaba casi todo y el
+          // scroll se trababa con la cabecera fija).
+          // Sin SafeArea abajo: la lista pasa por detrás de la barra y `aireAbajo`
+          // deja el aire (definición global; antes se cortaba con un borde).
+          body: SafeArea(
+            top: false,
+            bottom: false,
+            child: ValueListenableBuilder<int>(
+              valueListenable: versionSocial,
+              builder: (context, _, _) {
+                final e = estadosSociales[idEvento];
+                if (e == null) return const Center(child: CircularProgressIndicator());
+                return ListView(
+                  padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
+                  children: [
+                    // La cabecera de la barra (Qué llevar) no se repite acá.
+                    if (!cabeceraEnBarra)
+                      ValueListenableBuilder<Widget Function(bool)?>(
+                        valueListenable: cabecera,
+                        builder: (_, c, _) => c == null ? const SizedBox(width: double.infinity) : c(false),
+                      ),
+                    SinMarcoSocial(
+                      accion: accion,
+                      fab: fab,
+                      cabecera: cabecera,
+                      child: _ArrastrePestanasScope(control: arrastre, child: contenido(e)),
                     ),
-                  SinMarcoSocial(accion: accion, fab: fab, cabecera: cabecera, child: contenido(e)),
-                ],
-              );
-            },
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -612,9 +653,25 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
         });
       }
     });
+  _ArrastrePestanas? _arrastre;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final nuevo = _ArrastrePestanasScope.de(context);
+    if (nuevo == _arrastre) return;
+    _arrastre?.olvidar();
+    _arrastre = nuevo;
+    // El gesto de toda la subsección cambia de pestaña (Victor, 2026-12-15).
+    nuevo?.registrar((direccion) {
+      final i = (_tabs.index + direccion).clamp(0, 2);
+      if (i != _tabs.index) _tabs.animateTo(i);
+    });
+  }
 
   @override
   void dispose() {
+    _arrastre?.olvidar();
     _tabs.dispose();
     super.dispose();
   }
@@ -664,47 +721,40 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
             (Symbols.volunteer_activism_rounded, 'Lo importante es coordinar para que no falte nada ni sobre demasiado.'),
           ],
         ),
-        // Deslizar de lado a lado cambia de pestaña (Victor, 2026-12-06).
-        GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onHorizontalDragEnd: (d) {
-            final v = d.primaryVelocity ?? 0;
-            if (v.abs() < 250) return;
-            final i = (_tabs.index + (v < 0 ? 1 : -1)).clamp(0, 2);
-            if (i != _tabs.index) _tabs.animateTo(i);
-          },
-          // Cambio de pestaña con deslizamiento y fundido, y el alto que se
-          // ajusta suave: antes se cortaba de golpe (Victor, 2026-12-07).
-          child: AnimatedSize(
+        // El gesto para cambiar de pestaña va en toda la subsección
+        // (Victor, 2026-12-15): así funciona también en el espacio vacío de
+        // abajo y acepta distancia o velocidad, como las demás pestañas.
+        // Cambio de pestaña con deslizamiento y fundido, y el alto que se
+        // ajusta suave: antes se cortaba de golpe (Victor, 2026-12-07).
+        AnimatedSize(
+          duration: Movimiento.medio,
+          curve: Movimiento.curva,
+          alignment: Alignment.topCenter,
+          child: AnimatedSwitcher(
             duration: Movimiento.medio,
-            curve: Movimiento.curva,
-            alignment: Alignment.topCenter,
-            child: AnimatedSwitcher(
-              duration: Movimiento.medio,
-              switchInCurve: Movimiento.curva,
-              switchOutCurve: Movimiento.curvaSalida,
-              layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
-              transitionBuilder: (hijo, a) {
-                final entra = hijo.key == ValueKey(_vista);
-                final desde = Offset((entra ? 0.12 : -0.12) * _dir, 0);
-                return FadeTransition(
-                  opacity: a,
-                  child: SlideTransition(
-                    position: Tween(begin: desde, end: Offset.zero).animate(a),
-                    child: hijo,
-                  ),
-                );
-              },
-              child: KeyedSubtree(
-                key: ValueKey(_vista),
-                child: ComidaTarjeta(
-                  repo: widget.repo,
-                  estado: widget.estado,
-                  alCambiar: widget.alCambiar,
-                  vista: _vista,
-                  asisten: widget.asisten,
-                  alAgregar: () => _tabs.animateTo(2),
+            switchInCurve: Movimiento.curva,
+            switchOutCurve: Movimiento.curvaSalida,
+            layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
+            transitionBuilder: (hijo, a) {
+              final entra = hijo.key == ValueKey(_vista);
+              final desde = Offset((entra ? 0.12 : -0.12) * _dir, 0);
+              return FadeTransition(
+                opacity: a,
+                child: SlideTransition(
+                  position: Tween(begin: desde, end: Offset.zero).animate(a),
+                  child: hijo,
                 ),
+              );
+            },
+            child: KeyedSubtree(
+              key: ValueKey(_vista),
+              child: ComidaTarjeta(
+                repo: widget.repo,
+                estado: widget.estado,
+                alCambiar: widget.alCambiar,
+                vista: _vista,
+                asisten: widget.asisten,
+                alAgregar: () => _tabs.animateTo(2),
               ),
             ),
           ),

@@ -4,8 +4,8 @@ import '../ajustes/componentes.dart';
 import '../core/api.dart';
 import '../core/asistente.dart';
 import '../core/campo_busqueda.dart';
-import '../core/dialogo.dart';
 import '../core/fechas.dart';
+import '../core/selector_fechas.dart';
 import '../core/tema.dart';
 import '../equipo/equipo_repo.dart';
 import '../eventos/widgets_comunes.dart';
@@ -24,18 +24,6 @@ import '../core/grupo_conectado.dart';
 enum ModoTarea { crear, editar, duplicar, proponer }
 
 enum _Paso { tipo, repeticion, calendario, titulo, area, puntos, fecha, personas, revisar }
-
-/// Frecuencias rápidas de una recurrente (Victor, 2026-11-12: flexible).
-const _frecuencias = [
-  ('semana', 1, 'Cada semana'),
-  ('dia', 15, 'Cada 15 días'),
-  ('mes', 1, 'Cada mes'),
-  ('mes', 2, 'Cada 2 meses'),
-  ('mes', 3, 'Cada 3 meses'),
-  ('mes', 4, 'Cada 4 meses'),
-  ('mes', 6, 'Cada 6 meses'),
-  ('mes', 12, 'Cada año'),
-];
 
 /// Vencimientos rápidos de una recurrente: días desde que aparece (Victor, QA 2026-11-18).
 const _vencimientos = [(1, 'El día siguiente'), (3, '3 días después'), (7, '7 días después'), (15, '15 días después')];
@@ -414,47 +402,108 @@ class _CrearTareaScreenState extends State<CrearTareaScreen> {
     });
   }
 
+  // Mismo asistente de repetición que los eventos (Victor, 2026-12-15:
+  // Días / Semanas / Meses con contador y fecha con los días marcados).
   Widget _repeticion(BuildContext context) {
     final p = context.pivot;
-    final rapida = _frecuencias.any((f) => f.$1 == _unidad && f.$2 == _cadaN);
-    Text titulo(String t) => Text(
-      t,
-      style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
-    );
+    final unidad = switch (_unidad) {
+      'dia' => _cadaN == 1 ? 'día' : 'días',
+      'semana' => _cadaN == 1 ? 'semana' : 'semanas',
+      _ => _cadaN == 1 ? 'mes' : 'meses',
+    };
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+      padding: const EdgeInsets.all(16),
       children: [
-        titulo('Frecuencia'),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final (u, n, t) in _frecuencias)
-              ChoiceChip(
-                showCheckmark: false,
-                label: Text(t),
-                selected: _unidad == u && _cadaN == n,
-                onSelected: (_) => setState(() {
-                  _unidad = u;
-                  _cadaN = n;
-                }),
-              ),
-            ChoiceChip(
-              showCheckmark: false,
-              label: Text(rapida ? 'Otra' : textoFrecuencia(_unidad, _cadaN)),
-              selected: !rapida,
-              onSelected: (_) => _otraFrecuencia(),
-            ),
+        GrupoConectado<String>(
+          segments: const [
+            ButtonSegment(value: 'dia', label: Text('Días')),
+            ButtonSegment(value: 'semana', label: Text('Semanas')),
+            ButtonSegment(value: 'mes', label: Text('Meses')),
           ],
+          selected: {_unidad},
+          onSelectionChanged: (s) => setState(() => _unidad = s.first),
+        ),
+        const SizedBox(height: 20),
+        // Semanas repite cada N semanas el mismo día: el servidor todavía no
+        // admite varios días de la semana por plantilla (Victor, 2026-12-15).
+        AnimatedSwitcher(
+          duration: Movimiento.medio,
+          child: Row(
+            key: ValueKey(_unidad),
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('Cada', style: TextStyle(fontSize: 16, color: p.texto)),
+              IconButton(onPressed: _cadaN > 1 ? () => setState(() => _cadaN--) : null, icon: const Icon(Symbols.remove_circle_outline_rounded)),
+              Text(
+                '$_cadaN',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: p.texto),
+              ),
+              IconButton(onPressed: _cadaN < 30 ? () => setState(() => _cadaN++) : null, icon: const Icon(Symbols.add_circle_outline_rounded)),
+              Text(unidad, style: TextStyle(fontSize: 16, color: p.texto)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        AnimatedSwitcher(
+          duration: Movimiento.corto,
+          child: Text(
+            textoFrecuencia(_unidad, _cadaN),
+            key: ValueKey('$_unidad-$_cadaN'),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: p.textoSecundario),
+          ),
+        ),
+        const SizedBox(height: 8),
+        // Falta: requiere servidor — Semanas en eventos deja elegir varios días
+        // de la semana (`dias_semana`, crear_evento_screen.dart:790-793);
+        // en tareas `adminCrearTareaRecurrente` solo guarda unidad + cada_n +
+        // inicio y repite el mismo día (index.ts:4952-4953, 4892-4898)
+        // (Victor, 2026-12-15).
+        Text(
+          _unidad == 'semana'
+              ? 'Se repite el mismo día de la semana que elijas en la fecha.'
+              : _unidad == 'mes'
+              ? 'Se repite el mismo día del mes que elijas en la fecha.'
+              : 'Se repite contando desde la fecha que elijas.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 13, color: p.textoSecundario),
         ),
       ],
     );
   }
 
-  // Segundo paso de la recurrente (Victor, 2026-11-13: era mucho en uno).
+  /// Días en que se repetirá la tarea, para marcarlos en el calendario
+  /// (misma regla que los eventos, adaptada a que tareas repite cada N
+  /// semanas el mismo día) (Victor, 2026-12-15).
+  bool _repiteEl(DateTime d) {
+    final f = _inicio;
+    if (!d.isAfter(f)) return false;
+    if (_unidad == 'dia') return d.difference(f).inDays % _cadaN == 0;
+    if (_unidad == 'semana') return d.weekday == f.weekday && d.difference(f).inDays % (7 * _cadaN) == 0;
+    if (_unidad == 'mes') return d.day == f.day && ((d.year - f.year) * 12 + d.month - f.month) % _cadaN == 0;
+    return false;
+  }
+
+  /// Qué pasará con la fecha elegida, en el pill de abajo (como en eventos).
+  /// (Victor, 2026-12-15).
+  String get _textoRepite {
+    final f = _inicio;
+    if (_unidad == 'mes') {
+      return _cadaN == 1 ? 'La tarea se repetirá el día ${f.day} de cada mes' : 'La tarea se repetirá el día ${f.day} cada $_cadaN meses';
+    }
+    if (_unidad == 'dia') {
+      return _cadaN == 1
+          ? 'La tarea se repetirá todos los días desde el ${Fechas.corta(f)}'
+          : 'La tarea se repetirá cada $_cadaN días desde el ${Fechas.corta(f)}';
+    }
+    return _cadaN == 1 ? 'La tarea se repetirá cada semana, el ${Fechas.dia(f)}' : 'La tarea se repetirá cada $_cadaN semanas, el ${Fechas.dia(f)}';
+  }
+
+  // Calendario de la recurrente con los días marcados, como en eventos
+  // (Victor, 2026-12-15).
   Widget _calendario(BuildContext context) {
     final p = context.pivot;
+    final hoy = Fechas.hoy();
     Text titulo(String t) => Text(
       t,
       style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
@@ -466,23 +515,29 @@ class _CrearTareaScreenState extends State<CrearTareaScreen> {
     };
     final vence = _inicio.add(Duration(days: _venceEnDias));
     final rapido = _vencimientos.any((v) => v.$1 == _venceEnDias);
+    final texto = _textoRepite;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+      padding: const EdgeInsets.all(16),
       children: [
-        titulo('Aparece por primera vez'),
-        const SizedBox(height: 4),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(Symbols.event_rounded, color: p.marcaTexto),
-          title: Text('${Fechas.dia(_inicio)} ${Fechas.corta(_inicio)}'),
-          subtitle: Text(_unidad == 'mes' ? 'Después, el día ${_inicio.day} de cada vez.' : 'Después, contando desde ese día.'),
-          trailing: const Icon(Symbols.edit_calendar_rounded),
-          onTap: () async {
-            final d = await elegirFecha(context: context, initialDate: _inicio, firstDate: Fechas.hoy(), lastDate: Fechas.hoy().add(const Duration(days: 365)));
-            if (d != null) setState(() => _inicio = d);
-          },
+        SelectorFechas(desde: _inicio, deshabilitado: (d) => d.isBefore(hoy), repite: _repiteEl, alCambiar: (d, _) => setState(() => _inicio = d ?? _inicio)),
+        const SizedBox(height: 10),
+        AnimatedSwitcher(
+          duration: Movimiento.corto,
+          transitionBuilder: Movimiento.fundido,
+          child: Center(
+            key: ValueKey(texto),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(color: PivotExpresivo.activo(p), borderRadius: BorderRadius.circular(PivotRadios.chip)),
+              child: Text(
+                texto,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontWeight: FontWeight.w700, color: PivotExpresivo.sobreActivo(p)),
+              ),
+            ),
+          ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 20),
         titulo('Vencimiento'),
         const SizedBox(height: 8),
         Wrap(
@@ -565,63 +620,6 @@ class _CrearTareaScreenState extends State<CrearTareaScreen> {
       ),
     );
     if (ok == true && mounted) setState(() => _venceEnDias = semanas ? n * 7 : n);
-  }
-
-  Future<void> _otraFrecuencia() async {
-    var n = _cadaN;
-    var u = _unidad;
-    final ok = await abrirHoja<bool>(
-      context,
-      builder: (hoja) => StatefulBuilder(
-        builder: (hoja, refrescar) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Repetir cada…', style: Theme.of(hoja).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    IconButton.filledTonal(onPressed: n > 1 ? () => refrescar(() => n--) : null, icon: const Icon(Symbols.remove_rounded)),
-                    SizedBox(
-                      width: 64,
-                      child: Text(
-                        '$n',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(hoja).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                    IconButton.filledTonal(onPressed: n < 365 ? () => refrescar(() => n++) : null, icon: const Icon(Symbols.add_rounded)),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                GrupoConectado<String>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: 'dia', label: Text('Días')),
-                    ButtonSegment(value: 'semana', label: Text('Semanas')),
-                    ButtonSegment(value: 'mes', label: Text('Meses')),
-                  ],
-                  selected: {u},
-                  onSelectionChanged: (s) => refrescar(() => u = s.first),
-                ),
-                const SizedBox(height: 20),
-                FilledButton(onPressed: () => Navigator.of(hoja).pop(true), child: Text(textoFrecuencia(u, n))),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    if (ok == true && mounted) {
-      setState(() {
-        _unidad = u;
-        _cadaN = n;
-      });
-    }
   }
 }
 

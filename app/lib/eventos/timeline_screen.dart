@@ -412,7 +412,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
   void _avisarLejosDeHoy(List<ItemPosition> pos) {
     final senal = widget.irAHoy;
     if (senal == null) return;
-    final hoy = Fechas.hoy();
+    final hoy = _diaConDescanso(Fechas.hoy());
     final dias = [for (final p in pos.where((p) => p.itemLeadingEdge < 1)) _filas[p.index.clamp(0, _filas.length - 1)].dia];
     if (dias.isEmpty) return;
     final dir = dias.any((d) => d == hoy) ? 0 : (dias.every((d) => d.isAfter(hoy)) ? -1 : 1);
@@ -541,14 +541,35 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
 
   // ─── Filas ──────────────────────────────────────────────────────────────
 
+  /// Si un día cae dentro de una temporada de descanso, el inicio de esa
+  /// temporada: la línea de "hoy" no debe sobrepasarlo (Victor, 2026-12-15).
+  DateTime? _inicioDescansoActivo(DateTime dia) {
+    final d = Fechas.soloDia(dia);
+    for (final t in repo.temporadas) {
+      final desde = Fechas.soloDia(t.desde);
+      final hasta = Fechas.soloDia(t.hasta);
+      if (!d.isBefore(desde) && !d.isAfter(hasta)) return desde;
+    }
+    return null;
+  }
+
+  /// Fecha a mostrar en la línea de tiempo: los días de descanso se apoyan en
+  /// el inicio de la temporada (Victor, 2026-12-15).
+  DateTime _diaConDescanso(DateTime dia) => _inicioDescansoActivo(dia) ?? Fechas.soloDia(dia);
+
   List<_Fila> _armarFilas() {
     final hoy = Fechas.hoy();
+    final descansoActivo = _inicioDescansoActivo(hoy);
+    // Con la temporada en curso, el presente se queda en su inicio: la línea
+    // de "hoy" se ubica antes de la temporada, como si todavía no pasara
+    // (Victor, 2026-12-15).
+    final diaAhora = descansoActivo ?? hoy;
     final porDia = <DateTime, List<_Item>>{};
     for (final it in _todos()) {
       if (!_pasaFiltros(it)) continue;
       porDia.putIfAbsent(Fechas.soloDia(it.fecha), () => []).add(it);
     }
-    if (!_hayFiltros) porDia.putIfAbsent(hoy, () => []);
+    if (!_hayFiltros) porDia.putIfAbsent(diaAhora, () => []);
     final dias = porDia.keys.toList()..sort();
     final filas = <_Fila>[];
     DateTime? lunesPrevio;
@@ -558,10 +579,17 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
       if (lunesPrevio != null && lunes != lunesPrevio) filas.add(_Fila(dia: dia, semana: lunes));
       lunesPrevio = lunes;
       final items = porDia[dia]!..sort((a, b) => a.hora.compareTo(b.hora));
-      final esHoy = dia == hoy && !_hayFiltros;
+      final esDiaAhora = dia == diaAhora && !_hayFiltros;
       var primera = true;
-      var ahoraPuesto = !esHoy;
+      var ahoraPuesto = !esDiaAhora;
       for (final it in items) {
+        // En temporada de descanso, la línea de hoy va antes de la tarjeta de
+        // la temporada para no pasarla (Victor, 2026-12-15).
+        if (descansoActivo != null && !ahoraPuesto && it.temporada != null) {
+          filas.add(_Fila(dia: dia, mostrarFecha: primera, ahora: true));
+          primera = false;
+          ahoraPuesto = true;
+        }
         if (!ahoraPuesto && it.hora.compareTo(ahora) > 0) {
           filas.add(_Fila(dia: dia, mostrarFecha: primera, ahora: true));
           primera = false;
@@ -583,7 +611,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
   }
 
   int _indiceDeDia(DateTime dia) {
-    final d = Fechas.soloDia(dia);
+    final d = _diaConDescanso(dia);
     for (var i = 0; i < _filas.length; i++) {
       if (_filas[i].semana == null && !_filas[i].dia.isBefore(d)) return i;
     }
@@ -600,9 +628,9 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
   double _alineacion(int i) => i == 0 ? 0.02 : _bajoCabecera + 0.02;
 
   void _irA(DateTime dia, {bool animado = true}) {
-    _diaArriba = Fechas.soloDia(dia);
+    _diaArriba = _diaConDescanso(dia);
     // Ir a otro día (calendario, búsqueda) cuenta como moverlo: ya no se vuelve solo a hoy.
-    if (_diaArriba != Fechas.hoy()) _yaDesplazo = true;
+    if (_diaArriba != _diaConDescanso(Fechas.hoy())) _yaDesplazo = true;
     if (!_scroll.isAttached || _filas.isEmpty) return;
     final i = _indiceDeDia(dia);
     if (animado) {
