@@ -225,3 +225,24 @@ Victor aplica a mano, una por una, estas tres en el SQL Editor: 20261209140100_c
 - 20261209140100_cron_sugerir_cancelar.sql: **falta.** El primer intento fallo porque se pego con un cuarto argumento (	rue) que cron.schedule no acepta; se corrige pegando la version de tres argumentos del archivo. El trabajo se llama sugerir-cancelar y corre cada 15 minutos.
 - **QA-100 queda a medias**: sistencias sigue con la politica non_lee_asistencias (
 oles = {anon}, cmd = SELECT, qual = true). Hay que quitarla, pero la app lee sistencias por REST (eventos_repo.dart), asi que Claude tiene que pasarla a una accion del servidor antes de quitarla o esas pantallas dejan de cargar. Es de Claude.
+
+
+### Estado de los 17 puntos (15-12-2026, tras revisarlos en el codigo)
+
+1. Calendario vacio: **Hecho** (4c4637ee).
+2. Fecha corta en la card: **Hecho** (4c4637ee).
+3. Arrastre en la nav superior: **Mejorable**. Ya existe en Calendario, Liga y Progreso, pero cambia al soltar y no sigue al dedo como la nav inferior; el selector Yo / La liga no tiene arrastre.
+4. Bordes solidos de Tareas y Que llevar: **Hecho** (tests de por medio).
+5. Cancelados (tachado, pill doble y Plan del evento): **A medias**, en curso.
+6. Armar plan (logos, sin Por nivel, Personalizado): **A medias**, falta.
+7. Reglas (filtro grande en un pill y crear regla de equipo): **A medias**, prioritario.
+8. Card de Asistencia anticipada: **A medias**, en curso.
+9. Wizard de tareas recurrentes: **Falta**.
+10. Buscador de Mi perfil igual al de Calendario: **A medias**, en curso.
+11. FABs de Habilidades sin brillo: **Falta**, en curso.
+12. Nuevo / Nueva / Nueve: **Falta**, en curso.
+13. Pills de rol mas legibles: **Falta**, en curso.
+14. Ciudad con lista por pais: **Falta** (no hay datos de ciudades; hay que agregarlos).
+15. Estilo del mensaje del codigo: **Falta**, pero toca inicio de sesion y crear liga, que son de Claude.
+16. Linea de la temporada de descanso: **Falta**.
+17. Arrastre de Que llevar si el contenido no llega abajo: **Falta**.
