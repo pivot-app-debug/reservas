@@ -809,7 +809,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
         ),
         const SizedBox(height: 20),
         Text(
-          'Descripción (opcional)',
+          'Descripción',
           style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
         ),
         const SizedBox(height: 8),
@@ -818,7 +818,10 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
           maxLength: 150,
           maxLines: null,
           decoration: const InputDecoration(hintText: 'Ej.: Traer botella de agua'),
+          onChanged: (_) => setState(() {}),
         ),
+        const SizedBox(height: 20),
+        _VistaPrevia(tipo: etiquetaTipoEvento(_tipoEvento), descripcion: _descripcion.text.trim(), lugar: '${_venue?['lugar'] ?? ''}'),
       ],
     );
   }
@@ -989,6 +992,89 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
           '${_recurrente == true ? '\n${_porSemana ? _textoFrecuencia : '$_textoFrecuencia Primero: ${_fecha == null ? '' : Fechas.corta(_fecha!)}.'}' : (_fecha == null ? '' : '\n${Fechas.encabezado(_fecha!)}')}',
           textAlign: TextAlign.center,
           style: TextStyle(color: p.textoSecundario, height: 1.5),
+        ),
+      ],
+    );
+  }
+}
+
+/// Cómo se verá el evento (Victor, 2026-12-15): la tarjeta del calendario y,
+/// debajo, la descripción como en el detalle del evento. Mismo patrón que la
+/// vista previa de Social o fiesta (`social/crear_social_screen.dart`).
+class _VistaPrevia extends StatelessWidget {
+  const _VistaPrevia({required this.tipo, required this.descripcion, required this.lugar});
+  final String tipo, descripcion, lugar;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Así se verá', style: PivotEstilos.tituloSeccion(p)),
+        const SizedBox(height: 8),
+        AnimatedContainer(
+          duration: Movimiento.medio,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: 'Día y hora',
+                      style: TextStyle(fontWeight: FontWeight.w600, color: p.marcaTexto),
+                    ),
+                    if (lugar.isNotEmpty)
+                      TextSpan(
+                        text: ' · $lugar',
+                        style: TextStyle(color: p.textoSecundario),
+                      ),
+                  ],
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                tipo,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: p.texto),
+              ),
+            ],
+          ),
+        ),
+        AnimatedSize(
+          duration: Movimiento.medio,
+          curve: Movimiento.curva,
+          alignment: Alignment.topCenter,
+          child: descripcion.isEmpty
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Material(
+                    color: p.tarjeta,
+                    borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'En el detalle del evento',
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.textoSecundario),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(descripcion, style: TextStyle(fontSize: 14.5, height: 1.4, color: p.texto)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
         ),
       ],
     );
