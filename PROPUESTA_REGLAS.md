@@ -35,3 +35,31 @@ Preparada por DeepSeek (Pro) a partir del código actual y de las notas de Victo
 2. ¿La temporada de descanso anula el mes para todos, o solo para quien estaba en descanso?
 3. En el ascenso (meses seguidos): si un mes es de descanso total, ¿se ignora (no corta la racha) o se corta?
 4. ¿Querés que en el resumen de cada persona se explique cuánto entrenó contra lo habilitado, o solo en la tarjeta de la regla?
+
+
+## E. Refinamientos tras las respuestas de Victor (15-12-2026)
+
+### Sanciones proporcionales: definicion final
+
+- El minimo del mes (venir a N clases, sumar N puntos) se ajusta a lo que de verdad hubo: si la regla dice 8 clases y ese mes solo hubo 6, el minimo es 6. El texto de la regla lo aclara: «El minimo se ajusta a las clases que de verdad hubo ese mes, y se cumple segun si fuiste a ellas o no.» (Respuesta 1.)
+- La temporada de descanso es una pausa de la liga (no personal): durante ella nadie sube ni baja, y los dias fuera del descanso cuentan normal. No anula meses enteros; si va del 15 de diciembre al 15 de enero, cada mitad de mes cuenta por separado. (Respuestas 2 y 3.)
+- Al crear la temporada ya existe «No cuenta para los equipos» (pausa) y la cuota (entera/proporcional/no). Falta agregar el tercer modo de Victor: **«Reiniciar»**: al terminar la temporada todo el mundo pasa al equipo por defecto (Mirlxs en Quindes) y Quindes queda vacio, arrancando de 0; los puntos quedan en el historial, no se borran. Ese modo se explica paso por paso al crear la temporada, junto con los otros dos (pausa / sigue contando).
+- Con esto, el caso de Femme Fatale: si en el mes solo hubo 6 clases y ella fue a las que hubo, no baja; si no cumplio ni eso, baja a Mirlxs. Se evalua contra lo que hubo, no contra un mes normal. Lo ya aplicado no cambia.
+
+### Respuesta 4 (ejemplo del resumen)
+
+En el resumen de la persona se mostraria una linea como: «Este mes hubo 6 clases y fuiste a 4; para cumplir te faltan 2.» Hoy solo se ve «fuiste a 4» o «no cumples», sin decir contra que. La pregunta era si esa explicacion va en el resumen de cada persona o solo en la tarjeta de la regla. Sugerencia: en ambos (la regla explica la regla; el resumen muestra su caso concreto).
+
+### Auditoria de reglas (que hay y donde se edita)
+
+Se reviso el codigo. Resultado: **toda regla tiene un editor**; ninguna queda fija sin poder editarse. Lo que hay que saber para que no quede nada fuera de Reglas:
+
+- Las 6 tarjetas cubren: cuota y pagos (vencimiento, recargo, tipo y modo), clases (reservas, cupones, gracia), puntos (por asistencia/tarea, racha), equipos y cambios (requisitos, corte, ascenso/descenso), recompensas por pagar a tiempo, y ausencias/estados.
+- Reglas finas que estan en Reglas y funcionan: tolerancia de llegada, dias para corregir asistencia, minimo de personas por evento, inactividad, «si alguien debe», y quien ve los puntos.
+- Reglas que estan en **otra pantalla**, no en Reglas: **fondos de viaje** (Finanzas > Tesoreria, el reparto), **salud y seguros** (Salud y seguros), y los **cambios por equipo** (cuota/recargo/recompensa de cada equipo, en la vista de ese equipo). No es un bug, pero conviene que la tarjeta de cada una en Reglas diga a donde lleva.
+- El problema real no es que falten editores, es que **al crear la liga se asumen valores por defecto** (lo que hace Claude en su punto 4 y 9). Con la opcion B ya aprobada, eso se resuelve en el asistente de crear liga.
+
+### Queda por confirmar
+
+- El tercer modo «Reiniciar» de la temporada de descanso, para sumarlo al paso de reglas de la temporada.
+- Si el resumen del caso (respuesta 4) va en el resumen de la persona ademas de la tarjeta de la regla.
