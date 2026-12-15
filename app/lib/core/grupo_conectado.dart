@@ -66,10 +66,7 @@ class GrupoConectado<T> extends StatelessWidget {
         for (var i = 0; i < segments.length; i++) {
           if (i > 0) hijos.add(const SizedBox(width: _separacion));
           final primero = i == 0, ultimo = i == segments.length - 1;
-          final radio = BorderRadius.horizontal(
-            left: Radius.circular(primero ? alto / 2 : interno),
-            right: Radius.circular(ultimo ? alto / 2 : interno),
-          );
+          final radio = BorderRadius.horizontal(left: Radius.circular(primero ? alto / 2 : interno), right: Radius.circular(ultimo ? alto / 2 : interno));
           final b = _Boton<T>(
             segmento: segments[i],
             elegido: selected.contains(segments[i].value),
@@ -95,6 +92,11 @@ class _Boton<T> extends StatelessWidget {
   final bool conCheck;
   final VoidCallback? alTocar;
 
+  // Como la barra de abajo: el elegido queda a tamaño completo y los demás se
+  // achican un poco (Victor, 2026-12-15).
+  static const _escalaElegido = 1.0;
+  static const _escalaInactivo = 0.9;
+
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
@@ -105,7 +107,10 @@ class _Boton<T> extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (icono != null) ...[
-          IconTheme.merge(data: IconThemeData(size: 18, color: color, fill: elegido ? 1 : 0), child: icono),
+          IconTheme.merge(
+            data: IconThemeData(size: 18, color: color, fill: elegido ? 1 : 0),
+            child: icono,
+          ),
           if (segmento.label != null) const SizedBox(width: 6),
         ],
         if (segmento.label != null)
@@ -126,17 +131,25 @@ class _Boton<T> extends StatelessWidget {
       enabled: alTocar != null,
       child: Opacity(
         opacity: segmento.enabled ? 1 : 0.45,
-        child: AnimatedContainer(
-          duration: Movimiento.corto,
+        child: AnimatedScale(
+          scale: elegido ? _escalaElegido : _escalaInactivo,
+          duration: Movimiento.medio,
           curve: Movimiento.curva,
-          height: alto,
-          decoration: BoxDecoration(color: elegido ? p.marca : PivotExpresivo.secundaria(p), borderRadius: radio),
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              borderRadius: radio,
-              onTap: alTocar,
-              child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: Center(child: contenido)),
+          child: AnimatedContainer(
+            duration: Movimiento.corto,
+            curve: Movimiento.curva,
+            height: alto,
+            decoration: BoxDecoration(color: elegido ? p.marca : PivotExpresivo.secundaria(p), borderRadius: radio),
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                borderRadius: radio,
+                onTap: alTocar,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Center(child: contenido),
+                ),
+              ),
             ),
           ),
         ),
