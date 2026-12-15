@@ -294,3 +294,20 @@ La propuesta completa esta en **PROPUESTA_REGLAS.md** (sin codigo, para aprobar)
 - Temporada de descanso con 3 modos: Pausa, Sigue contando y Reiniciar al terminar (0b5dde66). La temporada de Quindes actual queda como esta (pausa).
 - La explicacion del caso en el resumen de cada persona queda para despues de la beta (Progreso > Resumen, que sale fuera de la beta).
 - De mi lado no queda mas codigo de esta tanda. Siguen de Claude: crear liga sin reglas asumidas (puntos 4 y 9), los interruptores, el punto 15 (estilo del codigo) y el punto 9 de servidor (recurrentes con varios dias).
+
+
+### Cinco pendientes visuales del doc (15-12-2026, DeepSeek)
+
+Hechos y publicados, con tests:
+1. Finanzas Movimientos: buscador y filtros en un solo pill de iconos, titulo en su pill, sin campo visible ni icono de descarga; el contenido pasa por debajo del resumen (MascaraFija). (1233481d)
+2. Tabs dinamicos: GrupoConectado anima el elegido (1.0) y achica los otros (0.9), como la nav inferior. Aplica a Error/Idea/Otro, Yo/Liga y asistencia. (13e5c4f3)
+3. Nuevo evento, detalle: vista previa de la tarjeta y «Descripcion» en vez de «Descripcion (opcional)». Los textos viejos («Opcional. Asi se vera en el calendario», «Nota para el equipo») ya no existian en el codigo. (7d7d50ce)
+4. Fecha vacia: elegirFecha abre en modo anio; los llamadores pasan el valor real. Arregla lo de «nuevo en el equipo» por aceptar el calendario sin cambiar el anio. (5b47618)
+5. Tareas Archivadas: ultimas 3 con «Ver todas» (subseccion con buscador y filtros por fecha, area y personas); borde solido al hacer scroll corregido en SeccionesFijas y en Contenidos. (e76aea9a)
+
+### Auditoria de lo de Kilo (15-12-2026, DeepSeek)
+
+- Crear liga: boton «Omitir», sin «Puedes saltar cualquier pregunta», sin subtitulos en Tus equipos y Tu liga en Pivot, pregunta «¿Usaran puntos por asistencia?» con «Si, usaremos puntos» / «No usaremos puntos», y boton final «¡Listo!». **Correcto.**
+- Progreso: el feedback propio dice «Tu feedback» y el de otra persona «Feedback». **Correcto.**
+- Equipamiento, Retenido: el buscador del primer paso tiene aire arriba. **Correcto.**
+- Queda un «Saltar» en coach_screen.dart:3974 (Evaluar). No estaba en la lista de Kilo pero contradice el patron «Omitir»; se puede cambiar en un minuto.
