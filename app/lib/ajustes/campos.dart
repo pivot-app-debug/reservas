@@ -366,7 +366,7 @@ Future<void> elegirFechaCampo(BuildContext context, Sesion s, String campo, {req
     context: context,
     firstDate: desde ?? DateTime(1950),
     lastDate: hasta ?? hoy,
-    initialDate: actual ?? hasta ?? hoy,
+    initialDate: actual,
     helpText: ayuda,
     initialEntryMode: DatePickerEntryMode.calendarOnly,
   );

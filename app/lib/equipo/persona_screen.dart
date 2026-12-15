@@ -1091,7 +1091,7 @@ class _HojaAsistenciaExternaState extends State<_HojaAsistenciaExterna> {
 
   Future<void> _elegirFecha() async {
     final hoy = Fechas.hoy();
-    final f = await elegirFecha(context: context, firstDate: DateTime(hoy.year - 1, hoy.month, hoy.day), lastDate: hoy, initialDate: _fecha ?? hoy);
+    final f = await elegirFecha(context: context, firstDate: DateTime(hoy.year - 1, hoy.month, hoy.day), lastDate: hoy, initialDate: _fecha);
     if (f != null) setState(() => _fecha = f);
   }
 

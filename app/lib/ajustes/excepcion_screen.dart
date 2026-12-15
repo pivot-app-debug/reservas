@@ -627,7 +627,7 @@ class _HojaTareaNuevaState extends State<_HojaTareaNueva> {
                 context: context,
                 firstDate: hoy,
                 lastDate: hoy.add(const Duration(days: 120)),
-                initialDate: _fecha ?? hoy.add(const Duration(days: 14)),
+                initialDate: _fecha,
                 helpText: 'Fecha límite',
               );
               if (f != null) setState(() => _fecha = f);

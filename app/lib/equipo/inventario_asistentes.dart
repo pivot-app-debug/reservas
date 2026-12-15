@@ -129,7 +129,7 @@ class EditorRenglones extends StatelessWidget {
                           final hoy = Fechas.hoy();
                           final f = await elegirFecha(
                             context: context,
-                            initialDate: r.vence ?? DateTime(hoy.year + 1, hoy.month, hoy.day),
+                            initialDate: r.vence,
                             firstDate: DateTime(hoy.year - 1),
                             lastDate: DateTime(hoy.year + 10),
                           );

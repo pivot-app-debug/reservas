@@ -27,7 +27,7 @@ class PrivacidadScreen extends StatelessWidget {
       context: context,
       firstDate: DateTime(1940),
       lastDate: limite,
-      initialDate: Fechas.desdeIso(valorDe(s, 'fechaNacimiento')) ?? DateTime(hoy.year - 25),
+      initialDate: Fechas.desdeIso(valorDe(s, 'fechaNacimiento')),
       helpText: 'Tu fecha de nacimiento',
       initialEntryMode: DatePickerEntryMode.calendarOnly,
     );

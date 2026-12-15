@@ -434,7 +434,7 @@ Future<DateTime?> _elegirLimite(BuildContext context, Evento ev, DateTime? actua
   if (base.isBefore(hoy)) base = DateTime(hoy.year, hoy.month, hoy.day, 23, 59);
   final dia = await elegirFecha(
     context: context,
-    initialDate: base.isAfter(ev.fecha) ? ev.fecha : base,
+    initialDate: actual == null ? null : (base.isAfter(ev.fecha) ? ev.fecha : base),
     firstDate: DateTime(hoy.year, hoy.month, hoy.day),
     lastDate: ev.fecha,
     helpText: 'Hasta cuándo pueden postularse',

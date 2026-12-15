@@ -62,9 +62,12 @@ class _DialogoVidrioState extends State<DialogoVidrio> with SingleTickerProvider
 /// Ventanas propias de Flutter con el mismo desenfoque (Victor, 2026-12-11):
 /// fecha, rango de fechas y hora. Se llaman igual que las de Flutter, con los
 /// mismos nombres de parámetros que usa la app.
+///
+/// Si el campo está vacío (`initialDate` nulo), el calendario abre en el año
+/// (Victor, 2026-12-15): así no se guarda el día de hoy por accidente.
 Future<DateTime?> elegirFecha({
   required BuildContext context,
-  required DateTime initialDate,
+  DateTime? initialDate,
   required DateTime firstDate,
   required DateTime lastDate,
   DatePickerEntryMode initialEntryMode = DatePickerEntryMode.calendar,
@@ -78,24 +81,33 @@ Future<DateTime?> elegirFecha({
   String? fieldLabelText,
   Locale? locale,
   bool useRootNavigator = true,
-}) => showDatePicker(
-  context: context,
-  initialDate: initialDate,
-  firstDate: firstDate,
-  lastDate: lastDate,
-  initialEntryMode: initialEntryMode,
-  selectableDayPredicate: selectableDayPredicate,
-  helpText: helpText,
-  cancelText: cancelText,
-  confirmText: confirmText,
-  errorFormatText: errorFormatText,
-  errorInvalidText: errorInvalidText,
-  fieldHintText: fieldHintText,
-  fieldLabelText: fieldLabelText,
-  locale: locale,
-  useRootNavigator: useRootNavigator,
-  builder: (c, hijo) => DialogoVidrio(child: hijo ?? const SizedBox.shrink()),
-);
+}) {
+  final vacio = initialDate == null;
+  // El año que se muestra primero sigue siendo uno permitido: si hoy queda
+  // fuera del rango (por ejemplo, una fecha de nacimiento), arranca en el
+  // extremo más cercano (Victor, 2026-12-15).
+  final hoy = Fechas.hoy();
+  final inicial = initialDate ?? (hoy.isBefore(firstDate) ? firstDate : (hoy.isAfter(lastDate) ? lastDate : null));
+  return showDatePicker(
+    context: context,
+    initialDate: inicial,
+    firstDate: firstDate,
+    lastDate: lastDate,
+    initialEntryMode: initialEntryMode,
+    initialDatePickerMode: vacio ? DatePickerMode.year : DatePickerMode.day,
+    selectableDayPredicate: selectableDayPredicate,
+    helpText: helpText,
+    cancelText: cancelText,
+    confirmText: confirmText,
+    errorFormatText: errorFormatText,
+    errorInvalidText: errorInvalidText,
+    fieldHintText: fieldHintText,
+    fieldLabelText: fieldLabelText,
+    locale: locale,
+    useRootNavigator: useRootNavigator,
+    builder: (c, hijo) => DialogoVidrio(child: hijo ?? const SizedBox.shrink()),
+  );
+}
 
 /// Rango de fechas (Victor, 2026-12-11 noche): un calendario propio que pinta
 /// el rango como un pill continuo, con el inicio y el fin en rojo Pivot

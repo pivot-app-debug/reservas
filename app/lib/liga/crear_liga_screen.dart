@@ -1696,7 +1696,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
             final hoy = DateTime.now();
             final d = await elegirFecha(
               context: context,
-              initialDate: _nacimiento ?? DateTime(hoy.year - 25),
+              initialDate: _nacimiento,
               firstDate: DateTime(1920),
               lastDate: DateTime(hoy.year - 18, hoy.month, hoy.day),
             );

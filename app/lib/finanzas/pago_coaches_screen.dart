@@ -272,7 +272,7 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
 
   Future<void> _desdeCoach(String username, String nombre) async {
     final coaches = Map<String, dynamic>.from(_regla['coaches'] as Map? ?? const {});
-    final actual = DateTime.tryParse('${(coaches[username] as Map?)?['desde'] ?? ''}') ?? DateTime.now();
+    final actual = DateTime.tryParse('${(coaches[username] as Map?)?['desde'] ?? ''}');
     final d = await elegirFecha(
       context: context,
       initialDate: actual,

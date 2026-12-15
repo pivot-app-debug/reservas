@@ -144,7 +144,7 @@ class _AvisosScreenState extends State<AvisosScreen> {
                         selected: cuando != null,
                         onSelected: (_) async {
                           final hoy = DateTime.now();
-                          final f = await elegirFecha(context: h, firstDate: hoy, lastDate: hoy.add(const Duration(days: 365)), initialDate: cuando ?? hoy);
+                          final f = await elegirFecha(context: h, firstDate: hoy, lastDate: hoy.add(const Duration(days: 365)), initialDate: cuando);
                           if (f == null || !h.mounted) return;
                           final t = await elegirHora(h, inicial: TimeOfDay.fromDateTime(cuando ?? hoy.add(const Duration(hours: 1))), titulo: 'Hora de envío');
                           if (t == null) return;
@@ -181,7 +181,7 @@ class _AvisosScreenState extends State<AvisosScreen> {
                             context: h,
                             firstDate: base.add(const Duration(days: 1)),
                             lastDate: base.add(const Duration(days: 30)),
-                            initialDate: vence ?? base.add(const Duration(days: 7)),
+                            initialDate: vence,
                           );
                           if (f != null) set(() => vence = f);
                         },

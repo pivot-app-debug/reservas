@@ -113,7 +113,7 @@ class EditarTarjetas {
                 context: d,
                 firstDate: hoy,
                 lastDate: ultimo,
-                initialDate: cierre != null && !cierre!.isBefore(hoy) && !cierre!.isAfter(ultimo) ? cierre! : ultimo,
+                initialDate: cierre != null && !cierre!.isBefore(hoy) && !cierre!.isAfter(ultimo) ? cierre : null,
               );
               if (f != null) set(() => cierre = f);
             },
