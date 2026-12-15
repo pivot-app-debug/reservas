@@ -286,3 +286,11 @@ La propuesta completa esta en **PROPUESTA_REGLAS.md** (sin codigo, para aprobar)
 - En el servidor YA esta el ajuste: evaluarCumpleTier() y clasesQueHubo() en supabase/functions/recalcular-categorias/index.ts hacen que el minimo no supere lo que de verdad hubo (min(requisito, clases que hubo)), y las clases canceladas y el descanso ya se excluyen.
 - Pendiente de definir con Victor: si el minimo se queda como **tope** (nunca mas que lo que hubo) o como **fraccion** del mes normal redondeada hacia arriba. Dan distinto: Quindes pide 3, en diciembre hubo 2 clases -> tope da 2, fraccion da 1.
 - Falta: el texto en la tarjeta Equipos que lo explique, y el tercer modo **Reiniciar** de la temporada de descanso (los 3 modos: pausa / sigue contando / reiniciar).
+
+
+### Cierre de sanciones y reglas (15-12-2026, DeepSeek Pro)
+
+- Decision de Victor: se usa **tope** (el minimo nunca supera lo que hubo), que ya estaba en el servidor; solo se aclaro en el texto de la tarjeta Equipos (0b5dde66).
+- Temporada de descanso con 3 modos: Pausa, Sigue contando y Reiniciar al terminar (0b5dde66). La temporada de Quindes actual queda como esta (pausa).
+- La explicacion del caso en el resumen de cada persona queda para despues de la beta (Progreso > Resumen, que sale fuera de la beta).
+- De mi lado no queda mas codigo de esta tanda. Siguen de Claude: crear liga sin reglas asumidas (puntos 4 y 9), los interruptores, el punto 15 (estilo del codigo) y el punto 9 de servidor (recurrentes con varios dias).
