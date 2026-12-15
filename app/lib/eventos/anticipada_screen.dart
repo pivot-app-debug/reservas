@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/pronombres.dart';
 import '../core/asistente.dart';
+import '../core/banner_ayuda.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import 'anticipada.dart';
@@ -168,12 +169,22 @@ class _AnticipadaScreenState extends State<AnticipadaScreen> {
         key: const ValueKey('lista'),
         padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
-            child: Text(
-              'Se aplican solas a tus entrenamientos; nunca cambian una respuesta que marcaste a mano.',
-              style: TextStyle(fontSize: 13, height: 1.4, color: p.textoSecundario),
-            ),
+          // Explicación desplegable y siempre visible (Victor, 2026-12-15):
+          // sin clave para que no se pueda ocultar.
+          const BannerAyuda(
+            titulo: '¿Qué es la asistencia anticipada?',
+            texto: 'Se aplican solas a tus entrenamientos; nunca cambian una respuesta que marcaste a mano.',
+            pasos: [
+              (
+                Symbols.touch_app_rounded,
+                'Crea una asistencia anticipada con Asistiré, No asistiré o No jugador para ciertos meses, un período de fechas o sin fecha de fin.',
+              ),
+              (
+                Symbols.event_available_rounded,
+                'Pivot la aplica a los entrenamientos futuros que coincidan; si quieres, solo ciertos días, lugares u horarios.',
+              ),
+              (Symbols.edit_rounded, 'Queda guardada en tu perfil y puedes editarla o eliminarla cuando quieras.'),
+            ],
           ),
           for (final r in orden)
             TarjetaRegla(regla: r, vigencia: _vigencia(r), ocupado: _ocupado, alEditar: () => _abrirAsistente(r), alEliminar: () => _eliminar(r)),

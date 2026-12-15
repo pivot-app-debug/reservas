@@ -455,8 +455,9 @@ class _DetalleScreenState extends State<DetalleScreen> {
         }
         _tour(ev);
         // El plan del evento se pide una sola vez, para saber si va el botón
-        // Armar plan en la barra (Victor, 2026-12-11).
-        if (!_planBarraPedido && ev.tipo != kTipoSocial) {
+        // Armar plan en la barra (Victor, 2026-12-11). En eventos terminados
+        // no hay botón ni plan que mostrar (Victor, 2026-12-15).
+        if (!_planBarraPedido && ev.tipo != kTipoSocial && !ev.finalizado) {
           _planBarraPedido = true;
           WidgetsBinding.instance.addPostFrameCallback((_) => _pedirPlanBarra());
         }
@@ -467,11 +468,8 @@ class _DetalleScreenState extends State<DetalleScreen> {
             titleSpacing: 0,
             title: _titulo(context, ev),
             actions: [
-              if (ev.cancelado)
-                Padding(
-                  padding: const EdgeInsets.only(right: 16),
-                  child: Etiqueta(texto: textoEstadoEvento(ev), apagada: true),
-                ),
+              // El estado «Cancelado» va junto al título, en su pill completa:
+              // dentro de las acciones quedaría un pill dentro de otro (Victor, 2026-12-15).
               // Armar plan en la barra superior a la derecha (Victor, 2026-12-08):
               // solo el ícono, redondo, y solo si falta el plan (Victor, 2026-12-11).
               if (ev.tipo != kTipoSocial && !ev.cancelado && !ev.finalizado && _puedeArmarPlan) _BotonArmarPlanBarra(sesion: repo.sesion, evento: ev),
@@ -569,7 +567,9 @@ class _DetalleScreenState extends State<DetalleScreen> {
               KeyedSubtree(key: _kResumen, child: _resumen(context, ev)),
               // Plan del coach: "Qué veremos" si lo compartió (Victor, 2026-11-16).
               // Un Social o fiesta no lleva plan: ya se arma con sus piezas (2026-11-20).
-              if (ev.tipo != kTipoSocial) PlanEnEvento(sesion: repo.sesion, evento: ev, mostrarBotonArmar: false),
+              // En eventos terminados no se muestra ni se puede armar un plan
+              // de un evento pasado (Victor, 2026-12-15).
+              if (ev.tipo != kTipoSocial && !ev.finalizado) PlanEnEvento(sesion: repo.sesion, evento: ev, mostrarBotonArmar: false),
               if ((_esAdmin || repo.sesion.esCoach) && ev.sePuedeTomarAsistencia)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -621,23 +621,28 @@ class _DetalleScreenState extends State<DetalleScreen> {
   /// pill en el cuerpo, para que se lea completa (Victor, 2026-12-11).
   Widget _titulo(BuildContext context, Evento ev) {
     final p = context.pivot;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        TextoDeslizante(
-          texto: ev.titulo,
-          estilo: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.3,
-            decoration: ev.cancelado ? TextDecoration.lineThrough : null,
-            color: ev.cancelado ? p.apagado : p.texto,
-          ),
-          alineacion: TextAlign.left,
-        ),
-      ],
+    final nombre = TextoDeslizante(
+      texto: ev.titulo,
+      estilo: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.3, color: ev.cancelado ? p.apagado : p.texto),
+      alineacion: TextAlign.left,
     );
+    // Cancelado: sin tachado, y el estado en su pill roja completa al lado
+    // del título, sin pill dentro de pill (Victor, 2026-12-15).
+    if (ev.cancelado) {
+      return Row(
+        children: [
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TituloFlotante(child: nombre),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Etiqueta(texto: textoEstadoEvento(ev), roja: true),
+        ],
+      );
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [nombre]);
   }
 
   /// Fecha completa del evento, en un pill arriba de la primera tarjeta del
