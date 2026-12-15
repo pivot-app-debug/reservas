@@ -279,3 +279,10 @@ No hay que implementarlo ahora; queda anotado para que no se pierda.
 La propuesta completa esta en **PROPUESTA_REGLAS.md** (sin codigo, para aprobar). Resumen:
 - Reglas: una sola pantalla con 6 tarjetas, cada una explicando que es, a quien aplica y como se cambia; arreglar el FAB de crear regla (quitar «Requisitos de un equipo», que no crea nada, y editar requisitos desde la tarjeta Equipos); crear liga con la opcion B ya aprobada.
 - Sanciones proporcionales: que el mes que cuenta para subir y bajar se mida contra lo que se entreno de verdad (sin temporada de descanso ni clases canceladas), con una regla por liga activada por defecto. Quedan 4 preguntas para Victor.
+
+
+### Sanciones proporcionales: estado real (15-12-2026, DeepSeek Pro)
+
+- En el servidor YA esta el ajuste: evaluarCumpleTier() y clasesQueHubo() en supabase/functions/recalcular-categorias/index.ts hacen que el minimo no supere lo que de verdad hubo (min(requisito, clases que hubo)), y las clases canceladas y el descanso ya se excluyen.
+- Pendiente de definir con Victor: si el minimo se queda como **tope** (nunca mas que lo que hubo) o como **fraccion** del mes normal redondeada hacia arriba. Dan distinto: Quindes pide 3, en diciembre hubo 2 clases -> tope da 2, fraccion da 1.
+- Falta: el texto en la tarjeta Equipos que lo explique, y el tercer modo **Reiniciar** de la temporada de descanso (los 3 modos: pausa / sigue contando / reiniciar).
