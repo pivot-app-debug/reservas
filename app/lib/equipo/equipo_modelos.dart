@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/pronombres.dart';
 import '../core/config_liga.dart';
 import '../core/fechas.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Una persona del equipo tal como la devuelve `getEquipo` (Edge Function).
@@ -182,7 +183,7 @@ List<DatoFila> datosRelevantes(Integrante p, DateTime hoy, {String periodo = 'es
   }
   final ingreso = p.fechaIngreso;
   if (ingreso != null && !ingreso.isAfter(hoy) && Fechas.diasEntre(ingreso, hoy) < 30) {
-    res.add(const DatoFila(Symbols.waving_hand_rounded, 'Nuevo en el equipo'));
+    res.add(DatoFila(Symbols.waving_hand_rounded, conPronombres('Nuevx en el equipo', p.pronombres)));
   }
   final pct = p.asistenciaPct;
   if (pct != null && pct >= 80) {

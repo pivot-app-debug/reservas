@@ -602,6 +602,8 @@ class _CoachScreenState extends State<CoachScreen> {
                                       child: PillFlotante(
                                         color: PivotExpresivo.activo(context.pivot),
                                         alto: 48,
+                                        // Sin el brillo de arriba (Victor, 2026-12-15).
+                                        brillo: false,
                                         child: TextButton.icon(
                                           style: TextButton.styleFrom(
                                             foregroundColor: PivotExpresivo.sobreActivo(context.pivot),
@@ -2051,13 +2053,14 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
   Widget _pillRol(BuildContext context, String rol) {
     final p = context.pivot;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+      // Más legible, como las pills de la app (Victor, 2026-12-15).
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.chip)),
       child: Text(
         rol,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: p.sobreSuave),
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.sobreSuave),
       ),
     );
   }

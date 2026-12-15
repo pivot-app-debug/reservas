@@ -58,6 +58,9 @@ class _AjustesScreenState extends State<AjustesScreen> {
   Sesion get sesion => widget.sesion;
   EventosRepo get eventos => widget.eventos;
   final _scroll = ScrollController();
+  // Solo para mostrar el buscador de la barra; al tocarlo se abre la búsqueda
+  // (Victor, 2026-12-15).
+  final _busqueda = TextEditingController();
   // Se recuerda la última regla de préstamo: la tarjeta de equipamiento sale
   // apenas se abre Mi perfil, sin esperar (Victor, 2026-12-07).
   static String? _reglaCache;
@@ -81,6 +84,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
   void dispose() {
     Navegacion.arriba.removeListener(_subir);
     _scroll.dispose();
+    _busqueda.dispose();
     super.dispose();
   }
 
@@ -190,35 +194,26 @@ class _AjustesScreenState extends State<AjustesScreen> {
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         // Buscador a todo el ancho de la barra (Victor, 2026-11-27).
-        toolbarHeight: 64,
+        // Mismo alto que la barra de búsqueda de Calendario (Victor,
+        // 2026-12-15): 58 del buscador más 8 arriba y 4 abajo.
+        toolbarHeight: 70,
         // Mismo margen que el resto de las barras (Victor, 2026-12-10): antes
         // quedaba 4 px más ancho que el buscador de las otras pantallas.
         titleSpacing: 16,
         title: Semantics(
           button: true,
           label: 'Buscar un ajuste',
-          // Flotante (Victor, 2026-12-11): un pill de vidrio, sin caja de
-          // fondo, del alto del buscador compartido.
-          child: PillFlotante(
-            alto: CampoBusqueda.alto,
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                customBorder: const StadiumBorder(),
-                onTap: _buscar,
-                child: SizedBox(
-                  height: CampoBusqueda.alto,
-                  child: Row(
-                    children: [
-                      // Las mismas medidas que CampoBusqueda (Victor, 2026-12-10).
-                      const SizedBox(width: 16),
-                      Icon(Symbols.search_rounded, size: 22, color: context.pivot.texto),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text('Buscar en Mi perfil', style: TextStyle(fontSize: 15, color: context.pivot.textoSecundario)),
-                      ),
-                    ],
-                  ),
+          // El mismo buscador que Calendario (Victor, 2026-12-15): alto 58,
+          // texto 16.5, ícono 26 y el fondo del buscador. Es un botón: al
+          // tocarlo abre la búsqueda de Mi perfil.
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _buscar,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 4),
+              child: IgnorePointer(
+                child: ExcludeSemantics(
+                  child: CampoBusquedaBarra(controller: _busqueda, hint: 'Buscar en Mi perfil', autofocus: false),
                 ),
               ),
             ),

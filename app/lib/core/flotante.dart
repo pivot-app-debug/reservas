@@ -19,7 +19,15 @@ import 'tema.dart';
 /// Más grande y con más contraste desde el 11/12 (Victor: las navs casi no
 /// se distinguían).
 class PillFlotante extends StatelessWidget {
-  const PillFlotante({super.key, required this.child, this.alto = PillFlotante.altoBase, this.padding = EdgeInsets.zero, this.circulo = false, this.color});
+  const PillFlotante({
+    super.key,
+    required this.child,
+    this.alto = PillFlotante.altoBase,
+    this.padding = EdgeInsets.zero,
+    this.circulo = false,
+    this.color,
+    this.brillo = true,
+  });
   final Widget child;
   final double alto;
   final EdgeInsetsGeometry padding;
@@ -29,6 +37,10 @@ class PillFlotante extends StatelessWidget {
 
   /// Color propio en vez del vidrio (por ejemplo el activo de un FAB).
   final Color? color;
+
+  /// Reflejo blanco de arriba (gloss). En false queda solo el color, sin
+  /// brillo (Victor, 2026-12-15).
+  final bool brillo;
 
   /// Alto de los controles flotantes de arriba.
   static const altoBase = 58.0;
@@ -46,7 +58,7 @@ class PillFlotante extends StatelessWidget {
       child: ColoredBox(
         color: color ?? PivotExpresivo.vidrio(p),
         child: DecoratedBox(
-          decoration: BoxDecoration(gradient: color == null ? PivotExpresivo.tinte(p) : PivotExpresivo.gloss(p)),
+          decoration: BoxDecoration(gradient: brillo ? (color == null ? PivotExpresivo.tinte(p) : PivotExpresivo.gloss(p)) : null),
           child: SizedBox(
             height: alto,
             width: circulo ? alto : null,
