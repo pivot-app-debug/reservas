@@ -231,7 +231,7 @@ oles = {anon}, cmd = SELECT, qual = true). Hay que quitarla, pero la app lee si
 
 1. Calendario vacio: **Hecho** (4c4637ee).
 2. Fecha corta en la card: **Hecho** (4c4637ee).
-3. Arrastre en la nav superior: **Mejorable**. Ya existe en Calendario, Liga y Progreso, pero cambia al soltar y no sigue al dedo como la nav inferior; el selector Yo / La liga no tiene arrastre.
+3. Arrastre en la nav superior: **Hecho** (95cca9c5). TabsFlotantes y ZonaArrastrePestanas: sigue al dedo en Calendario, Liga, Progreso y Yo / La liga.
 4. Bordes solidos de Tareas y Que llevar: **Hecho** (tests de por medio).
 5. Cancelados (tachado, pill doble y Plan del evento): **Hecho** (d67d5cb4).
 6. Armar plan (logos, sin Por nivel, Personalizado): **Hecho** (d518c7ff).
