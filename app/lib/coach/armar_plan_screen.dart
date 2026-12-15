@@ -9,7 +9,7 @@ import '../core/tema.dart';
 import '../core/vidrio.dart' show aireArriba;
 import '../equipo/equipo_repo.dart';
 import '../eventos/widgets_comunes.dart' show AvatarPersona;
-import 'niveles_coach.dart';
+import '../pivots/categorias_screen.dart' show LogoEquipo;
 import '../eventos/modelos.dart';
 import '../sesion/sesion.dart';
 import 'coach_screen.dart';
@@ -21,7 +21,8 @@ import '../core/espacio_barra.dart';
 
 /// Armar el plan de un entrenamiento en pasos (Victor, 2026-11-26: antes era
 /// un bottom sheet enorme). 1) qué entrenamiento, 2) para quién (toda la
-/// liga, un equipo, un nivel o personas puntuales) y después el editor del plan.
+/// liga, un equipo o personas puntuales; sin Por nivel, Victor, 2026-12-15) y
+/// después el editor del plan.
 class ArmarPlanScreen extends StatefulWidget {
   const ArmarPlanScreen({super.key, required this.sesion, required this.entrenamientos, this.inicial});
   final Sesion sesion;
@@ -43,6 +44,13 @@ class _ArmarPlanScreenState extends State<ArmarPlanScreen> {
   @override
   void initState() {
     super.initState();
+    // Logos de los equipos para «Para quién» (Victor, 2026-12-15).
+    final equiposRepo = EquipoRepo.de(widget.sesion);
+    if (equiposRepo.tiers.isEmpty) {
+      (equiposRepo.personas == null ? equiposRepo.cargar() : equiposRepo.cargarEquipos()).then((_) {
+        if (mounted) setState(() {});
+      });
+    }
     // El estado del plan de cada entrenamiento, por detrás.
     for (final e in widget.entrenamientos.take(12)) {
       PlanEnEvento.precargar(widget.sesion, e.id).then((_) {
@@ -151,15 +159,21 @@ class _ArmarPlanScreenState extends State<ArmarPlanScreen> {
   }
 
   Widget _pasoPara(BuildContext context) {
-    final p = context.pivot;
     final d = _datos;
     if (d == null) {
       return _error != null ? Center(child: Text(_error!)) : const Esqueleto(forma: FormaEsqueleto.lista);
     }
     final equipos = [for (final e in (d['equiposPlan'] as List? ?? const [])) '$e'];
     final hay = {for (final x in _hechos) '${x['equipo'] ?? ''}'};
-    Widget opcion(String para, IconData icono, String titulo) => OpcionAsistente(
+    final repo = EquipoRepo.de(widget.sesion);
+    Widget? logoDe(String equipo) {
+      final url = '${repo.tiers[equipo]?['logo'] ?? ''}'.trim();
+      return url.isEmpty ? null : LogoEquipo(nombre: equipo, url: url, tamano: 28);
+    }
+
+    Widget opcion(String para, IconData icono, String titulo, {Widget? iconoWidget}) => OpcionAsistente(
       icono: icono,
+      iconoWidget: iconoWidget,
       titulo: titulo,
       texto: hay.contains(para) ? 'Ya tiene plan: editarlo' : 'Sin plan',
       iconoFinal: hay.contains(para) ? Symbols.assignment_turned_in_rounded : null,
@@ -170,25 +184,11 @@ class _ArmarPlanScreenState extends State<ArmarPlanScreen> {
       padding: _relleno(context),
       children: [
         if (d['deTodaLaLiga'] == true) opcion('', Symbols.groups_rounded, 'Toda la liga'),
-        for (final x in equipos) opcion(x, Symbols.group_rounded, x),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
-          child: Text('POR NIVEL', style: PivotEstilos.tituloSeccion(p)),
-        ),
-        for (final n in nivelesCoachElegibles.entries) opcion('nivel:${n.key}', Symbols.stairs_rounded, n.value),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-          child: Text('Un plan por nivel lo ven, si lo compartes, las personas de ese nivel.', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
-        ),
-        // Planes por persona (Victor, 2026-11-27): por ejemplo, una clase individual.
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-          child: Text('PARA PERSONAS', style: PivotEstilos.tituloSeccion(p)),
-        ),
-        for (final x in hay.where((x) => x.startsWith('personas:'))) opcion(x, Symbols.person_outline_rounded, paraPlan(x)),
+        for (final x in equipos) opcion(x, Symbols.group_rounded, x, iconoWidget: logoDe(x)),
+        // Personalizado va debajo del último equipo (Victor, 2026-12-15).
         OpcionAsistente(
           icono: Symbols.person_add_rounded,
-          titulo: 'Elegir personas',
+          titulo: 'Personalizado',
           texto: 'Un plan solo para una o unas pocas personas.',
           activa: false,
           alTocar: () async {
@@ -201,10 +201,8 @@ class _ArmarPlanScreenState extends State<ArmarPlanScreen> {
             _elegirPara('personas:${(gente..sort()).join(',')}');
           },
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-          child: Text('Un plan para personas lo ven, si lo compartes, solo esas personas.', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
-        ),
+        // Planes ya armados para personas puntuales (Victor, 2026-12-15).
+        for (final x in hay.where((x) => x.startsWith('personas:'))) opcion(x, Symbols.person_outline_rounded, paraPlan(x)),
       ],
     );
   }

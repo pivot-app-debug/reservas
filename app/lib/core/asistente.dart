@@ -265,8 +265,13 @@ class OpcionAsistente extends StatelessWidget {
     required this.alTocar,
     this.habilitada = true,
     this.iconoFinal,
+    this.iconoWidget,
   });
   final IconData icono;
+
+  /// Reemplaza a [icono] en la izquierda (por ejemplo, el logo de un equipo)
+  /// (Victor, 2026-12-15).
+  final Widget? iconoWidget;
 
   /// Ícono a la derecha en vez de la flecha (por ejemplo, «ya tiene plan»).
   final IconData? iconoFinal;
@@ -299,7 +304,7 @@ class OpcionAsistente extends StatelessWidget {
                 padding: const EdgeInsets.all(18),
                 child: Row(
                   children: [
-                    Icon(icono, size: 28, color: p.marcaTexto),
+                    iconoWidget ?? Icon(icono, size: 28, color: p.marcaTexto),
                     const SizedBox(width: 16),
                     Expanded(
                       child: Column(
