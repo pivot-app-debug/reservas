@@ -233,16 +233,16 @@ oles = {anon}, cmd = SELECT, qual = true). Hay que quitarla, pero la app lee si
 2. Fecha corta en la card: **Hecho** (4c4637ee).
 3. Arrastre en la nav superior: **Mejorable**. Ya existe en Calendario, Liga y Progreso, pero cambia al soltar y no sigue al dedo como la nav inferior; el selector Yo / La liga no tiene arrastre.
 4. Bordes solidos de Tareas y Que llevar: **Hecho** (tests de por medio).
-5. Cancelados (tachado, pill doble y Plan del evento): **A medias**, en curso.
-6. Armar plan (logos, sin Por nivel, Personalizado): **A medias**, falta.
+5. Cancelados (tachado, pill doble y Plan del evento): **Hecho** (d67d5cb4).
+6. Armar plan (logos, sin Por nivel, Personalizado): **Hecho** (d518c7ff).
 7. Reglas (filtro grande en un pill y crear regla de equipo): **A medias**, prioritario.
-8. Card de Asistencia anticipada: **A medias**, en curso.
-9. Wizard de tareas recurrentes: **Falta**.
-10. Buscador de Mi perfil igual al de Calendario: **A medias**, en curso.
-11. FABs de Habilidades sin brillo: **Falta**, en curso.
-12. Nuevo / Nueva / Nueve: **Falta**, en curso.
-13. Pills de rol mas legibles: **Falta**, en curso.
+8. Card de Asistencia anticipada: **Hecho** (d67d5cb4).
+9. Wizard de tareas recurrentes: **Hecho** en la app; **Falta** que el servidor acepte varios dias de la semana (Claude).
+10. Buscador de Mi perfil igual al de Calendario: **Hecho** (47c3d526).
+11. FABs de Habilidades sin brillo: **Hecho** (47c3d526).
+12. Nuevo / Nueva / Nueve: **Hecho** (47c3d526).
+13. Pills de rol mas legibles: **Hecho** (47c3d526).
 14. Ciudad con lista por pais: **Falta** (no hay datos de ciudades; hay que agregarlos).
 15. Estilo del mensaje del codigo: **Falta**, pero toca inicio de sesion y crear liga, que son de Claude.
-16. Linea de la temporada de descanso: **Falta**.
-17. Arrastre de Que llevar si el contenido no llega abajo: **Falta**.
+16. Linea de la temporada de descanso: **Hecho**.
+17. Arrastre de Que llevar si el contenido no llega abajo: **Hecho**.
