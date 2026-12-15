@@ -201,3 +201,18 @@ Esto resume sus notas del 15/12 y reparte el trabajo. Lo que dice «Hecho» ya e
 6. **Entorno de testing/produccion**: lo ve Victor con Claude. El reparto de trabajo queda como esta.
 7. **Migraciones pendientes** (consultadas por Victor el 15/12): falta aplicar 20261209140100_cron_sugerir_cancelar.sql (cron de sugerir cancelar), 20261209170000_asistencia_externa_automatica.sql (indice unico de externas) y 20261213060000_log_asistencias_sin_lectura_anon.sql (cierra la lectura publica de log_asistencias, QA-100). El resto de las de diciembre ya esta aplicado. Victor las pega en el SQL Editor.
 8. **Verificacion visual**: Victor prueba en el telefono y confirma; cada tanda lleva su lista de que probar. Google, correo y el doc de Google los ve Victor o Claude.
+
+
+### Migraciones: acuerdo con Victor (15-12-2026)
+
+Victor aplica a mano, una por una, estas tres en el SQL Editor: 20261209140100_cron_sugerir_cancelar.sql (cron de sugerir cancelar), 20261209170000_asistencia_externa_automatica.sql (indice unico de externas) y 20261213060000_log_asistencias_sin_lectura_anon.sql (cierra la lectura publica de log_asistencias). El resto de las de diciembre ya esta aplicado. Queda anotado aca para que Claude lo sepa. **La de log_asistencias es la que cierra QA-100.**
+
+### Para Claude: pendientes consolidados (que no queden cabos sueltos)
+
+- **Bloquea:** QA-100 (lectura REST publica de log_asistencias; la migracion 20261213060000 la quita y Victor la aplica), QA-126 (el dminToken sigue vivo 12 horas al eliminar la cuenta), QA-070 (Volver a armar borra un marcador jugado).
+- **Pagos dobles (pedido de Victor):** nunca dos pagos del mismo mes ni de la misma clase. Cada solicitud de pago y cada pago manual lleva su mes o fecha de clase; si hay una solicitud pendiente del mismo mes/clase y se registra uno manual, se avisa, se ofrece aprobar la pendiente o crear la manual, y si se crea la manual la pendiente se anula con motivo.
+- **Reglas y crear liga (prioritario):** arreglar el flujo de crear regla de equipo y la propuesta de reglas en Ajustes y en el asistente. Propuesta en Pro.
+- **Sanciones proporcionales (prioritario):** propuesta en Pro; que la sancion mida lo que se entreno de verdad, sin descanso ni canceladas, regla de la liga activada por defecto.
+- **Beta:** Progreso, Partidos y Reglamento ocultos en ligas nuevas y prendidos en Quindes. Crear liga sin reglas asumidas, interruptores de secciones, servidor sin Quindes por defecto, olvide mi contrasena, roles por tipo y capitan: ya estan en la lista de arriba de este archivo y siguen siendo de Claude.
+- **Aprobados para despues:** ligas abandonadas, niveles de Habilidades, recompensa por invitar con enlace, asambleas, plantilla FRESH, entorno de testing.
+- **Lo que Victor y Claude ven fuera de esto:** Google, correo y el doc de Google; verificacion visual en el telefono la hace Victor.
