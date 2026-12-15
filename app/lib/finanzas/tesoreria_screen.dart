@@ -1201,6 +1201,8 @@ class MovimientosScreen extends StatefulWidget {
 class _MovimientosScreenState extends State<MovimientosScreen> {
   late _FiltrosMov _elegidos = _FiltrosMov(cuenta: widget.cuentaId);
   final _buscar = TextEditingController();
+  final _focoBusqueda = FocusNode();
+  bool _buscando = false;
   String _q = '';
   List<Map<String, dynamic>>? _movs;
   Map<String, dynamic> _totales = const {};
@@ -1208,6 +1210,10 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
   /// Cuántos se ven; "Ver más" suma otros tantos. Vuelve a 10 al cambiar un filtro.
   static const _porPagina = 10;
   int _visibles = _porPagina;
+
+  /// Alto del pill con Ingresos y Gastos y aire debajo (Victor, 2026-12-15).
+  static const _altoResumen = 48.0;
+  static const _aireResumen = 8.0;
 
   bool get _hayFiltros => _elegidos.hayAlgo;
 
@@ -1220,6 +1226,7 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
   @override
   void dispose() {
     _buscar.dispose();
+    _focoBusqueda.dispose();
     super.dispose();
   }
 
@@ -1252,6 +1259,18 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
       ].join(' '),
     );
     return q.split(RegExp(r'\s+')).every(texto.contains);
+  }
+
+  /// El buscador se abre desde la lupa de la barra y ocupa el lugar del
+  /// título (Victor, 2026-12-15; como en Calendario).
+  void _abrirBusqueda() {
+    setState(() => _buscando = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _focoBusqueda.requestFocus());
+  }
+
+  void _cerrarBusqueda() {
+    FocusScope.of(context).unfocus();
+    setState(() => _buscando = false);
   }
 
   /// Todos los filtros en una hoja (Victor, 2026-12-11): antes eran chips en
@@ -1339,75 +1358,82 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     final movs = _q.trim().isEmpty ? _movs : _movs?.where(_coincide).toList();
+    final arribaResumen = aireArriba(context) + _altoResumen + _aireResumen;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      // Sin título en la barra (Victor, 2026-12-11): el buscador con el botón
-      // de filtros adentro y el exportar afuera.
       appBar: BarraPivot(
-        title: CampoBusqueda(
-          controller: _buscar,
-          hint: 'Buscar movimiento',
-          onChanged: (v) => setState(() => _q = v.trim()),
-          accion: IconButton(
-            tooltip: _hayFiltros ? 'Filtros (activos)' : 'Filtros',
-            icon: Badge(isLabelVisible: _hayFiltros, smallSize: 8, backgroundColor: p.marca, child: const Icon(Symbols.tune_rounded)),
-            onPressed: _abrirFiltros,
-          ),
+        // El título va en su pill y, al tocar la lupa, el buscador ocupa su
+        // lugar (Victor, 2026-12-15). El filtro sigue accesible en el mismo
+        // pill de íconos mientras se busca.
+        title: AnimatedSwitcher(
+          duration: Movimiento.corto,
+          switchInCurve: Movimiento.curva,
+          switchOutCurve: Movimiento.curvaSalida,
+          transitionBuilder: Movimiento.fundido,
+          layoutBuilder: (actual, previos) => Stack(alignment: AlignmentDirectional.centerStart, children: [...previos, ?actual]),
+          child: _buscando
+              ? KeyedSubtree(
+                  key: const ValueKey('buscar'),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: CampoBusquedaBarra(
+                      controller: _buscar,
+                      focusNode: _focoBusqueda,
+                      hint: 'Buscar movimiento',
+                      onChanged: (v) => setState(() => _q = v.trim()),
+                      onCerrar: _cerrarBusqueda,
+                    ),
+                  ),
+                )
+              : const KeyedSubtree(
+                  key: ValueKey('titulo'),
+                  child: TituloFlotante(child: Text('Movimientos')),
+                ),
         ),
-        actions: [IconButton(tooltip: 'Exportar a Excel', onPressed: _exportar, icon: const Icon(Symbols.file_download_rounded))],
-      ),
-      body: Column(
-        children: [
-          // Ingresos y gastos de lo que se está viendo, en un pill flotante
-          // fijo debajo de la barra (Victor, 2026-12-11).
-          Padding(
-            padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 8),
-            child: PillFlotante(
-              alto: 48,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Ingresos ${plata((_totales['ingresos'] as num?) ?? 0)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: p.texto),
-                    ),
-                  ),
-                  Container(width: 1, height: 18, margin: const EdgeInsets.symmetric(horizontal: 8), color: p.textoSecundario.withValues(alpha: 0.3)),
-                  Expanded(
-                    child: Text(
-                      'Gastos ${plata((_totales['egresos'] as num?) ?? 0)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: p.marcaTexto),
-                    ),
-                  ),
-                ],
-              ),
+        actions: [
+          AnimatedSize(
+            duration: Movimiento.corto,
+            curve: Movimiento.curva,
+            alignment: AlignmentDirectional.centerStart,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconoFlotante(
+                  tooltip: _hayFiltros ? 'Filtros (activos)' : 'Filtros',
+                  icono: Badge(isLabelVisible: _hayFiltros, smallSize: 8, backgroundColor: p.marca, child: const Icon(Symbols.tune_rounded)),
+                  alTocar: _abrirFiltros,
+                ),
+                if (!_buscando) IconoFlotante(tooltip: 'Buscar', icono: const Icon(Symbols.search_rounded), alTocar: _abrirBusqueda),
+              ],
             ),
           ),
-          Expanded(
+        ],
+      ),
+      body: Stack(
+        children: [
+          Positioned.fill(
             child: AnimatedSwitcher(
               duration: Movimiento.corto,
               child: movs == null
-                  ? const Esqueleto(forma: FormaEsqueleto.lista, arriba: 8)
+                  ? Esqueleto(key: const ValueKey('carga'), forma: FormaEsqueleto.lista, arriba: arribaResumen + 8)
                   : movs.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(
-                          _q.trim().isEmpty ? 'Sin movimientos con estos filtros.' : 'Ningún movimiento coincide con esa búsqueda.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: p.textoSecundario),
+                  ? Padding(
+                      key: const ValueKey('vacio'),
+                      padding: EdgeInsets.only(top: arribaResumen),
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            _q.trim().isEmpty ? 'Sin movimientos con estos filtros.' : 'Ningún movimiento coincide con esa búsqueda.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: p.textoSecundario),
+                          ),
                         ),
                       ),
                     )
                   : ListView(
-                      padding: EdgeInsets.fromLTRB(12, 0, 12, 40 + MediaQuery.paddingOf(context).bottom),
+                      key: const ValueKey('lista'),
+                      padding: EdgeInsets.fromLTRB(12, arribaResumen, 12, aireAbajo(context)),
                       children: [
                         for (final m in movs.take(_visibles))
                           FilaMovimiento(
@@ -1447,6 +1473,47 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
                         ),
                       ],
                     ),
+            ),
+          ),
+          // Ingresos y gastos de lo que se está viendo: el contenido pasa por
+          // debajo y se oculta a la mitad del pill con la definición global
+          // (`MascaraFija` / `FondoCopia`, Victor, 2026-12-15).
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            child: MascaraFija(
+              fundido: _altoResumen / 2,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 0),
+                child: PillFlotante(
+                  alto: _altoResumen,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Ingresos ${plata((_totales['ingresos'] as num?) ?? 0)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: p.texto),
+                        ),
+                      ),
+                      Container(width: 1, height: 18, margin: const EdgeInsets.symmetric(horizontal: 8), color: p.textoSecundario.withValues(alpha: 0.3)),
+                      Expanded(
+                        child: Text(
+                          'Gastos ${plata((_totales['egresos'] as num?) ?? 0)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: p.marcaTexto),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ],
