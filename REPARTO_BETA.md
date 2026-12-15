@@ -187,3 +187,17 @@ Esto resume sus notas del 15/12 y reparte el trabajo. Lo que dice «Hecho» ya e
 3. Progreso y Partidos: quedan fuera de la beta y solo en Quindes?
 4. Si el flujo de crear regla de equipo no se puede arreglar, se quita esa opcion?
 5. Ligas abandonadas: aviso por correo o se dejan.
+
+
+---
+
+## Decisiones de Victor (15-12-2026) y estado de las migraciones
+
+1. **Registrar un pago**: se queda el enlace (boton discreto, no una URL) «Registrar una clase». Se puede registrar mensual o por clase cuando el equipo cobra de las dos formas. **Aprobado.**
+2. **Pagos dobles**: nunca dos pagos del mismo mes ni de la misma clase. Cada solicitud de pago y cada pago manual lleva su mes o su fecha de clase. Si hay una solicitud pendiente del mismo mes o clase y el Pivot registra uno manual, la pantalla le avisa antes y le ofrece aprobar la pendiente o crear la manual; si crea la manual, la pendiente se **anula con motivo** (no se borra). Lo resuelve Claude con DeepSeek en la logica de Finanzas.
+3. **Reglas: crear regla de equipo** es **prioritario antes de la beta**. Se arregla el flujo y de ahi sale una propuesta de las reglas tal como se ven en Ajustes de liga y en el asistente de crear liga (con las notas de Victor sobre que se entiende y que no). Propuesta en Pro.
+4. **Sanciones proporcionales**: **prioritario antes de la beta**. Propuesta en Pro: que la sancion se mida contra lo que de verdad se entreno (sin temporadas de descanso ni clases canceladas) y que sea una regla de la liga activada por defecto.
+5. Aprobados y anotados para despues: ligas abandonadas, niveles de Habilidades, roles por tipo y capitan, recompensa por invitar con enlace, asambleas, plantilla FRESH.
+6. **Entorno de testing/produccion**: lo ve Victor con Claude. El reparto de trabajo queda como esta.
+7. **Migraciones pendientes** (consultadas por Victor el 15/12): falta aplicar 20261209140100_cron_sugerir_cancelar.sql (cron de sugerir cancelar), 20261209170000_asistencia_externa_automatica.sql (indice unico de externas) y 20261213060000_log_asistencias_sin_lectura_anon.sql (cierra la lectura publica de log_asistencias, QA-100). El resto de las de diciembre ya esta aplicado. Victor las pega en el SQL Editor.
+8. **Verificacion visual**: Victor prueba en el telefono y confirma; cada tanda lleva su lista de que probar. Google, correo y el doc de Google los ve Victor o Claude.
