@@ -272,3 +272,10 @@ No hay que implementarlo ahora; queda anotado para que no se pierda.
 ### #35 Crear liga v2: decision de Victor
 
 **Opcion B**: las reglas de equipo (requisitos, periodo, subir y bajar) se preguntan solo en **Paso a paso**. En **Rapido** la liga nace sin requisitos y se ajustan despues en Reglas. Condicion: el Rapido tiene que explicar bien que se va a crear la liga y como se ponen las reglas despues (una linea en el Resumen y en la pantalla final). Entra en la propuesta de reglas que hace DeepSeek en Pro.
+
+
+### Propuesta de reglas y sanciones (DeepSeek, Pro, 15-12-2026)
+
+La propuesta completa esta en **PROPUESTA_REGLAS.md** (sin codigo, para aprobar). Resumen:
+- Reglas: una sola pantalla con 6 tarjetas, cada una explicando que es, a quien aplica y como se cambia; arreglar el FAB de crear regla (quitar «Requisitos de un equipo», que no crea nada, y editar requisitos desde la tarjeta Equipos); crear liga con la opcion B ya aprobada.
+- Sanciones proporcionales: que el mes que cuenta para subir y bajar se mida contra lo que se entreno de verdad (sin temporada de descanso ni clases canceladas), con una regla por liga activada por defecto. Quedan 4 preguntas para Victor.
