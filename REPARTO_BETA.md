@@ -246,3 +246,13 @@ oles = {anon}, cmd = SELECT, qual = true). Hay que quitarla, pero la app lee si
 15. Estilo del mensaje del codigo: **Falta**, pero toca inicio de sesion y crear liga, que son de Claude.
 16. Linea de la temporada de descanso: **Hecho**.
 17. Arrastre de Que llevar si el contenido no llega abajo: **Hecho**.
+
+
+### Respuestas de Victor a las preguntas de Claude (15-12-2026)
+
+- #31 juntar Fecha y Horario en «Cuándo»: **si**. #30 crear sin piezas: **si**. #32 prestamo de equipamiento: **asi esta bien**. #36 Freshmeat de 8 semanas: **A**. #37 estado al crear y puntos al momento: **A**. #4 nombres de pasos: **ok**.
+- #29 temporada de descanso: **A** (mantener «no cuenta» y sumar «empezar de 0»). #27 cuota en revision: **A**. Excepcion de cuota solo en equipos que cobran y para mes y clase: **si**. #39 cierre anual: **A**.
+- #1 Reglamento tipo Duolingo: **orden por tandas ok** (despues de la beta). #2 tarjeta de rendimiento del equipo tecnico: **A** (despues de la beta). #3 selector jugador / equipo tecnico: **A** (despues de la beta).
+- #26 Baul solo si tiene tareas: **A**. #28 eventos reactivados: **A**, que Claude pase la lista. Tareas mal marcadas: **opcion 1** (pasarlas a Terminadas con quien las hizo). #38 lecturas con clave publica: **A**, quitar las cuatro el dia de la beta. Ciudades: **A** (lista por pais + Otra). Ligas abandonadas: **si** (aviso 6 meses, archivo 12, borrado solo a pedido).
+- **Inscripcion rapida**: pendiente de la explicacion de DeepSeek; recomendacion: ocultarla en la beta y arreglarla despues.
+- **#35 Crear liga v2**: pendiente. Recomendacion de DeepSeek: **B** (reglas de equipo solo en Paso a paso; en Rapido quedan vacias y se ajustan en Reglas).
