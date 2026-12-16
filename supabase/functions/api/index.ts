@@ -1438,11 +1438,20 @@ async function _reglasDeEquipo(equipo?: string | null): Promise<Record<string, a
   return { ...r, ...extra };
 }
 
+/** `cada` de la racha: 0 = apagada; si no, entre 2 y 20 (3 por defecto)
+ *  (Victor, 2026-12-15). */
+function _rachaCada(v: unknown): number {
+  if (v == null || v === '') return 3;
+  const n = Number(v);
+  if (n === 0) return 0;
+  return Number.isFinite(n) ? Math.min(20, Math.max(2, Math.round(n))) : 3;
+}
+
 /** Racha que rige para un evento de esa fecha (YYYY-MM-DD). */
 function _rachaPara(reglas: Record<string, any>, fecha: string): { cada: number; puntos: number } {
   const r = reglas.racha ?? {};
   const v = r.desde && r.antes && String(fecha).slice(0, 10) < String(r.desde) ? r.antes : r;
-  return { cada: Math.max(2, Number(v.cada) || 3), puntos: Math.max(0, Number(v.puntos ?? 2)) };
+  return { cada: _rachaCada(v.cada), puntos: Math.max(0, Number(v.puntos ?? 2)) };
 }
 
 async function _reglasLiga(): Promise<Record<string, any>> {
@@ -1648,11 +1657,12 @@ async function adminReglasLiga(params: Record<string, any>): Promise<Record<stri
     }
     if (reglasNuevas.racha && typeof reglasNuevas.racha === 'object') {
       const a = antes.racha ?? { cada: 3, puntos: 2 };
-      const cada = Math.min(20, Math.max(2, Math.round(Number(reglasNuevas.racha.cada) || 3)));
+      // cada 0 = apagada (Victor, 2026-12-15).
+      const cada = _rachaCada(reglasNuevas.racha.cada);
       const puntos = Math.min(20, Math.max(0, Math.round(Number(reglasNuevas.racha.puntos) || 0)));
       const hoy = _hoyEcuadorISO();
       // Rige desde hoy; si ya se cambió hoy, se conserva la versión de antes de hoy.
-      const previa = a.desde === hoy && a.antes ? a.antes : { cada: Number(a.cada) || 3, puntos: Number(a.puntos ?? 2) };
+      const previa = a.desde === hoy && a.antes ? a.antes : { cada: _rachaCada(a.cada), puntos: Number(a.puntos ?? 2) };
       r.racha = { cada, puntos, desde: hoy, antes: previa };
     }
     entero('toleranciaMin', 0, 120); entero('rectificacionDias', 1, 60); entero('eventosMinPersonas', 0, 200); entero('inactividadDias', 7, 365);
@@ -5798,7 +5808,9 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
       }
     }
   } else {
-    clase.regla = ['No se venden clases sueltas: se entrena con la cuota mensual.'];
+    // Sin precio por clase: si tampoco hay cuota mensual, no se cobra
+    // (Victor, 2026-12-15).
+    clase.regla = [mensualLiga > 0 ? 'No se venden clases sueltas: se entrena con la cuota mensual.' : 'La liga no cobra por clase.'];
   }
   tarjetas.push(clase);
 
@@ -5840,8 +5852,8 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
     // Mínimo según lo que hubo (Victor, 2026-12-07).
     eqT.regla.push('El mínimo se ajusta a lo que de verdad hubo ese mes: si hay descanso, se cancelan clases o no hay tareas suficientes, el mínimo baja a lo que hubo y nunca se pide más de eso; si no hubo nada, esa parte no cuenta.');
     eqT.regla.push(corte.modo === 'auto'
-      ? `Los cambios se revisan el ${corte.dia} de cada mes y se aplican solos.`
-      : `Los cambios se revisan el ${corte.dia} de cada mes: Pivot los propone y un Pivot los aprueba. Nada cambia solo.`);
+      ? `Los cambios de equipo se aplican solos el día ${corte.dia} de cada mes: si alguien cumple los requisitos hoy, cambia en ese corte. Lo ya cobrado o ya dado no cambia.`
+      : `Los cambios de equipo se revisan el día ${corte.dia} de cada mes: la lista llega a Notificaciones y un Pivot la aprueba. Nada cambia solo. Lo ya cobrado o ya dado no cambia.`);
     if (gestiona) {
       const riesgo = activos.filter((p: any) => p.tier_riesgo_desde).length;
       eqT.liga = [riesgo ? `Hoy ${riesgo} ${riesgo === 1 ? 'persona está' : 'personas están'} en su tiempo para ponerse al día antes de cambiar de equipo.` : 'Hoy nadie está en su tiempo para ponerse al día.'];
@@ -8624,7 +8636,7 @@ async function adminMarcarAsistencia(params: Record<string, any>, porCoach?: str
             const rachaNueva = (Number(filaEquipo?.racha_actual) || 0) + 1;
       await supabase.from('equipo').update({ racha_actual: rachaNueva }).eq('username', nombre);
       const rr = _rachaPara(await _reglasLiga(), String(ev.fecha));
-      if (rr.puntos > 0 && rachaNueva % rr.cada === 0) {
+      if (rr.cada > 0 && rr.puntos > 0 && rachaNueva % rr.cada === 0) {
         await _acreditarPuntosExtra(nombre, anioEvento, mesEvento, rr.puntos);
       }
       try { await _recompensasRacha(nombre, rachaNueva, idEvento, String(ev.fecha)); } catch (e) { console.error('[recompensas] racha:', e); }
@@ -9066,13 +9078,20 @@ async function solicitarRectificacionAsistencia(params: Record<string, any>): Pr
   const estadoSolicitado = String(params.estadoSolicitado ?? '').trim();
   if (!idEvento) return { exito: false, error: 'Evento inválido.' };
   if (!ESTADOS_RECTIFICACION.includes(estadoSolicitado)) return { exito: false, error: 'Estado inválido.' };
-    // Una sola revisión pendiente por evento; a los 7 días sin respuesta se
+  const { data: ev } = await supabase.from('asistencias').select('fecha, tipo').eq('id_evento', idEvento).maybeSingle();
+  const diasRectificacion = await _diasRectificacion();
+  const fechaEvento = String(ev?.fecha ?? '').slice(0, 10);
+  // Solo se puede pedir dentro de los días de la regla (Victor, 2026-12-15).
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaEvento)) return { exito: false, error: 'Evento inválido.' };
+  if (_diasEntreISO(fechaEvento, _hoyEcuadorISO()) > diasRectificacion) {
+    return { exito: false, error: 'Ya pasó el plazo para pedir una corrección.' };
+  }
+  // Una sola revisión pendiente por evento; a los días de la regla sin respuesta se
   // descarta sola y se puede volver a pedir (Victor, 2026-11-12).
-  const desde = new Date(Date.now() - (await _diasRectificacion()) * 86400000).toISOString();
+  const desde = new Date(Date.now() - diasRectificacion * 86400000).toISOString();
   const { data: abierta } = await supabase.from('rectificaciones_asistencia').select('id')
     .eq('nombre', username).eq('id_evento', idEvento).eq('decision', 'Pendiente').gte('created_at', desde).limit(1).maybeSingle();
   if (abierta) return { exito: false, error: 'Ya pediste revisar esta asistencia. Un Pivot la revisará pronto.' };
-  const { data: ev } = await supabase.from('asistencias').select('fecha, tipo').eq('id_evento', idEvento).maybeSingle();
     const { data: nueva, error } = await supabase.from('rectificaciones_asistencia').insert({
     nombre: username,
     id_evento: idEvento,
@@ -12325,7 +12344,7 @@ async function _reconstruirRachasHistoricas(soloUsuario?: string): Promise<void>
       if (estado === 'A tiempo' || estado === 'Tarde') {
         racha++;
         const rr = _rachaPara(reglasRacha, String(ev.fecha ?? ''));
-        if (rr.puntos > 0 && racha % rr.cada === 0) puntosExtraPorClaveMes[claveMes] += rr.puntos;
+        if (rr.cada > 0 && rr.puntos > 0 && racha % rr.cada === 0) puntosExtraPorClaveMes[claveMes] += rr.puntos;
       } else {
         racha = 0;
       }
@@ -14566,7 +14585,7 @@ async function getDesglosePuntos(params: Record<string, any>): Promise<Record<st
       if (estado === 'A tiempo' || estado === 'Tarde') {
         racha++;
         const f = String(fechaPorEvento[ev.id_evento]).slice(0, 10), rr = _rachaPara(reglasRacha, f);
-        if (rr.puntos > 0 && racha % rr.cada === 0) filasExtra.push({ fecha: f, puntos: rr.puntos, legado: false });
+        if (rr.cada > 0 && rr.puntos > 0 && racha % rr.cada === 0) filasExtra.push({ fecha: f, puntos: rr.puntos, legado: false });
       } else {
         racha = 0;
       }

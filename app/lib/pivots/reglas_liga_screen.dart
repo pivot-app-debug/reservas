@@ -14,6 +14,7 @@ import 'editores_liga.dart' show numeroLiga, guardarReglaLiga;
 import 'vencimiento_screen.dart' show VencimientoScreen;
 import 'periodos_sin_cobro_screen.dart' show PeriodosSinCobroScreen, textoPeriodosSinCobro;
 import 'recompensas_asistencia.dart' show RecompensaAsistenteScreen, RecompensasRepo;
+import 'racha_editor.dart' show RachaAsistenciaScreen;
 import '../finanzas/cobros_screen.dart' show CobrosScreen;
 import '../finanzas/tesoreria_screen.dart' show TesoreriaScreen;
 import 'categorias_screen.dart' show HistorialAjustesScreen, ReglasDeEquipo, editarCorteEquipos, textoCorteExplicacion, tuCasoCorte;
@@ -191,6 +192,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     final r = c.reglas;
     final racha = (r['racha'] as Map?) ?? const {};
     final cada = (racha['cada'] as num?)?.toInt() ?? 3, pts = (racha['puntos'] as num?)?.toInt() ?? 2;
+    // Apagada = cada 0; sin puntos tampoco suma (Victor, 2026-12-15).
+    final rachaActiva = cada > 0 && pts > 0;
     String n(int v, String uno, String varios) => '$v ${v == 1 ? uno : varios}';
     final tol = c.toleranciaMin, minimo = c.eventosMinPersonas, ver = c.rankingVisible;
     final tecnico = r['coachActivo'] != false;
@@ -248,12 +251,13 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         'id': 'racha',
         'titulo': 'Racha de asistencia',
         'regla': [
-          pts == 0
-              ? 'La racha está apagada: venir seguido no suma puntos extra.'
-              : 'Cada ${n(cada, 'asistencia seguida', 'asistencias seguidas')} suman ${n(pts, 'punto extra', 'puntos extra')}. Una falta vuelve a empezar la cuenta; un evento cancelado no la corta.',
+          rachaActiva
+              ? 'Cada ${n(cada, 'asistencia seguida', 'asistencias seguidas')} suman ${n(pts, 'punto extra', 'puntos extra')}. Una falta vuelve a empezar la cuenta; un evento cancelado no la corta.'
+              : 'Desactivada: venir seguido no suma puntos extra.',
         ],
         'liga': ['Cuentan a horario y tarde. Un cambio rige desde que lo guardas; los puntos ya ganados no cambian.'],
-        if (pts > 0) 'tuyo': ['Si vienes a ${n(cada, 'entrenamiento', 'entrenamientos')} seguidos, sumas ${n(pts, 'punto extra', 'puntos extra')} ese mes.'],
+        if (rachaActiva)
+          'tuyo': ['Si vienes a ${n(cada, 'entrenamiento', 'entrenamientos')} seguidos, sumas ${n(pts, 'punto extra', 'puntos extra')} ese mes.'],
         'cambiar': () => _editarRacha(c, cada, pts),
       },
       {
@@ -447,54 +451,10 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     ),
   );
 
-  /// Racha: cada cuántas asistencias y cuántos puntos (0 = apagada). Sin teclado.
+  /// Racha: ahora es una subsección con interruptor (Victor, 2026-12-15).
   Future<void> _editarRacha(ConfigLiga c, int cada0, int pts0) async {
-    var cada = cada0, pts = pts0;
-    final ok = await mostrarDialogo<bool>(
-      context: context,
-      builder: (d) => StatefulBuilder(
-        builder: (d, set) {
-          Widget fila(String etiqueta, int v, int min, int max, void Function(int) f) => Row(
-            children: [
-              Expanded(child: Text(etiqueta)),
-              IconButton(onPressed: v > min ? () => set(() => f(v - 1)) : null, icon: const Icon(Symbols.remove_rounded)),
-              SizedBox(
-                width: 32,
-                child: Text(
-                  '$v',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-                ),
-              ),
-              IconButton(onPressed: v < max ? () => set(() => f(v + 1)) : null, icon: const Icon(Symbols.add_rounded)),
-            ],
-          );
-          return AlertDialog(
-            title: const Text('Racha de asistencia'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                fila('Asistencias seguidas', cada, 2, 20, (v) => cada = v),
-                fila('Puntos extra', pts, 0, 20, (v) => pts = v),
-                const SizedBox(height: 8),
-                Text(
-                  pts == 0 ? 'Con 0 puntos la racha queda apagada.' : 'Rige desde hoy; los puntos ya ganados no cambian.',
-                  style: TextStyle(color: d.pivot.textoSecundario),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
-              FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Guardar')),
-            ],
-          );
-        },
-      ),
-    );
-    if (ok != true || (cada == cada0 && pts == pts0) || !mounted) return;
-    await guardarReglaLiga(context, c, {
-      'racha': {'cada': cada, 'puntos': pts},
-    });
+    await SubAjustes.abrir<void>(context, RachaAsistenciaScreen(config: c, cada: cada0, puntos: pts0));
+    if (mounted) setState(() {});
   }
 
   /// Abre una tarjeta y la trae a la vista (desde el buscador o un acceso).
@@ -1171,8 +1131,12 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
               _buscando = v.trim().isNotEmpty;
             }),
             onLimpiar: _cerrarBusqueda,
+            // Mismo tamaño que el botón de Historial (Victor, 2026-12-15).
             accion: IconButton(
               tooltip: _hayFiltrosReglas ? 'Filtros (activos)' : 'Filtros',
+              iconSize: 27,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(width: 52, height: 52),
               icon: Badge(isLabelVisible: _hayFiltrosReglas, smallSize: 8, backgroundColor: context.pivot.marca, child: const Icon(Symbols.tune_rounded)),
               onPressed: _abrirFiltrosReglas,
             ),
@@ -1181,6 +1145,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
             if (_gestiona)
               IconButton(
                 tooltip: 'Historial de cambios',
+                iconSize: 27,
                 icon: const Icon(Symbols.history_rounded),
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => HistorialAjustesScreen(sesion: s))),
               ),
@@ -1463,7 +1428,10 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
               ),
               const SizedBox(height: 6),
               Text(
-                modo == 'auto' ? 'Automático: apenas alguien cumple o deja de cumplir.' : 'Revisar antes: llega la lista antes del día $dia de cada mes.',
+                // Resumen corto con el día del corte (Victor, 2026-12-15).
+                modo == 'auto'
+                    ? 'Automático: se aplica solo el día $dia de cada mes.'
+                    : 'Revisar antes: la lista llega antes del día $dia de cada mes y la revisa un Pivot.',
                 style: TextStyle(height: 1.4, color: p.texto),
               ),
               Plegable(
@@ -1471,7 +1439,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    opcion('revisar', 'Revisar antes', 'Los cambios llegan a Notificaciones antes del día de corte para aprobarlos o dejarlos como están.'),
+                    opcion('revisar', 'Revisar antes', 'La lista llega antes del corte; un Pivot la aprueba o la deja como está.'),
                     opcion('auto', 'Automático', 'Se aplican solos, sin revisión.'),
                     const SizedBox(height: 10),
                     Text(textoCorteExplicacion(modo, dia, aviso, auto), style: TextStyle(fontSize: 13.5, height: 1.4, color: p.textoSecundario)),

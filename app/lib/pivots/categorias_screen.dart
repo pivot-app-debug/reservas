@@ -3622,12 +3622,15 @@ String textoQueCuenta(Map<String, dynamic> r) {
 
 String textoCorteExplicacion(String modo, int dia, int aviso, [bool autoAprobar = true]) {
   final (c, llega) = fechasCorteEquipos(dia, aviso);
+  // Ejemplos cortos: qué pasa y cuándo, y que lo ya cobrado o ya dado no cambia
+  // (Victor, 2026-12-15).
+  const noCambia = 'Lo ya cobrado o ya dado no cambia. Si cambias la cuota hoy, la de este mes ya se cobró así: el cambio empieza el mes que viene.';
   if (modo == 'auto') {
-    return 'Los cambios se aplican apenas alguien cumple o deja de cumplir los requisitos, de forma automática.';
+    return 'Automático: los cambios se aplican solos el día $dia de cada mes.\n\n$noCambia';
   }
   return autoAprobar
-      ? 'La lista llega a Notificaciones el ${Fechas.corta(llega)}. Tendrás $aviso ${aviso == 1 ? 'día' : 'días'}, hasta el ${Fechas.corta(c)}, para revisarla; lo que no revises se aplica solo ese día.'
-      : 'La lista llega a Notificaciones el ${Fechas.corta(llega)}. Ningún cambio se aplica hasta que un Pivot lo apruebe.';
+      ? 'Revisar antes: el día $dia de cada mes se aplica lo que no se revisó. La lista llega a Notificaciones el ${Fechas.corta(llega)} y tienes hasta el ${Fechas.corta(c)} para revisarla.\n\n$noCambia'
+      : 'Revisar antes: el día $dia de cada mes se revisan los cambios, pero ninguno se aplica hasta que un Pivot lo apruebe. La lista llega a Notificaciones el ${Fechas.corta(llega)}.\n\n$noCambia';
 }
 
 /// Caso real aplicado al usuario para el bloque TU CASO de «Cuándo se aplican los cambios».
@@ -3736,12 +3739,7 @@ Future<Map<String, dynamic>?> editarCorteEquipos(
     titulo: eq.isEmpty ? 'Cuándo se aplican los cambios de la liga' : 'Cuándo se aplican los cambios de $eq',
     contenido: (set) => [
       for (final (k, t, d, i) in const [
-        (
-          'revisar',
-          'Revisar antes',
-          'Los cambios llegan a Notificaciones antes del día de corte para aprobarlos o dejarlos como están.',
-          Symbols.fact_check_rounded,
-        ),
+        ('revisar', 'Revisar antes', 'La lista llega a Notificaciones antes del corte; un Pivot la aprueba o la deja como está.', Symbols.fact_check_rounded),
         ('auto', 'Automático', 'Se aplican solos, sin revisión.', Symbols.bolt_rounded),
       ])
         OpcionAsistente(icono: i, titulo: t, texto: d, activa: modo == k, alTocar: () => set(() => modo = k)),
