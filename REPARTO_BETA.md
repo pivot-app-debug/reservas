@@ -383,3 +383,18 @@ Lo que quedó:
 Pendiente de mi lado: la auditoría de títulos flotantes y botones flotantes (+ y títulos sueltos en Comunidad, Tareas, Finanzas, Novedades) para proponer un rediseño, y los cambios de Progreso (los chicos en Flash, los rediseños con mockup en Pro).
 
 Dato para Claude: las opciones de Salud y seguros NO se arman por país; salen de reglas (atencionMedica y segurosPrivados, con las de Ecuador por defecto) y cambiar el país no las modifica. Queda a decidir si al cambiar el país se ofrecen las opciones típicas del país; lo dejo anotado.
+
+### Ronda 16-12 (parte 2, DeepSeek): lo que hice
+
+Pedido textual de Victor: «El primer cambio que te quedó pendiente… se reestablece la ciudad pero aún así no muestra la lista de ciudades… debemos tener ciudades de todo el mundo y al final la opción otro…», «Mi perfil: Identidad y dirección:… mejor más bien dejémoslo como estaba antes… cuando completas los datos se crea el ID», «Salud y emergencia:… los contactos de emergencia deberíamos agregarlos a la card roja de Tu ficha de emergencia, lo mismo con antecedentes… lo único que quedaría fuera sería la sección de comida», «las navs superiores… cambian de lugar… estandarizar tamaños y posicionamiento», «los bugs de Progreso en Flash».
+
+Lo que quedó:
+1. **Ciudades del mundo** (ebddf06c): `core/ciudades.dart` pasa de 13 países a 241, con las ciudades principales de cada país (GeoNames cities15000, dominio público) y la opción «Otra» al final; los 13 países que ya estaban conservan su lista.
+2. **Documento como ID y salud en la card** (d6e190a8): las filas y el mapa volvieron; el ID rojo aparece solo cuando el documento está completo. En Salud, antecedentes, seguro y contactos de emergencia quedaron dentro de la ficha roja; comida queda afuera.
+3. **Navs superiores** (222cad3c): Calendario, Liga, Progreso y Mi perfil quedaron con la misma geometría (72 de alto, pill de 58 centrada); se quitaron los `toolbarHeight` distintos. Test que compara las cuatro barras.
+4. **Reglas sin FAB** (2feb3673): se quitó el FAB «Crear regla»; Recompensas es una sola card que lista y gestiona todas (pagar a tiempo + las demás); Meses sin cobro es card propia; filtro Todas / Activas / Inactivas (Todas por defecto).
+5. **Bugs de Progreso** (9fb49ce0): QA-114 (cuenta nueva ya no ve clases de otra persona), QA-113 (Mi equipo respeta la fecha de ingreso), QA-112 (historial de feedback con todas las entradas), QA-116 (cachés por liga).
+
+Decisiones de Victor que quedan anotadas: Salud y seguros no se autocompleta por país (cada Pivot carga lo suyo); el FAB de crear regla se quita; la versión desktop se propone con mockup (Pro).
+
+Pendiente de mi lado: auditoría de títulos flotantes y botones flotantes (Pro), y la propuesta de la versión desktop para viewports grandes.
