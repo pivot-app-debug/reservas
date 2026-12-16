@@ -311,3 +311,43 @@ Hechos y publicados, con tests:
 - Progreso: el feedback propio dice «Tu feedback» y el de otra persona «Feedback». **Correcto.**
 - Equipamiento, Retenido: el buscador del primer paso tiene aire arriba. **Correcto.**
 - Queda un «Saltar» en coach_screen.dart:3974 (Evaluar). No estaba en la lista de Kilo pero contradice el patron «Omitir»; se puede cambiar en un minuto.
+
+
+---
+
+## Registro para Claude (15-12-2026, DeepSeek)
+
+### Lo que arregle de Kilo
+- Evaluar: el boton decia «Saltar» y ahora dice «Omitir» (coach_screen.dart:3974, commit 3a64f895). Cierra el cabo que quedaba de su tanda.
+
+### Lo que hice hoy (visuales del doc)
+- Finanzas Movimientos: buscador y filtros en un solo pill de iconos, titulo en su pill, sin campo visible ni icono de descarga, contenido pasando bajo el resumen (1233481d).
+- Tabs dinamicos: GrupoConectado anima el elegido (1.0) y achica los otros (0.9) (13e5c4f3).
+- Nuevo evento: vista previa en Detalles y campo «Descripcion» (7d7d50ce).
+- Fecha vacia: elegirFecha abre en modo anio; los llamadores pasan el valor real (5b47618).
+- Tareas Archivadas: ultimas 3 con «Ver todas»; borde solido al scrollear corregido en SeccionesFijas y Contenidos (e76aea9a).
+- Auditoria de Kilo: los tres puntos bien (crear liga con Omitir y ¡Listo!, Tu feedback/Feedback, buscador de Retenido con aire arriba).
+
+### Lo que pidio Victor textualmente
+> «quiero que revises ya que estamos en PRO que reglas estan creadas y funcionan y que reglas puede que no esten enumeradas en reglas... No quiero que quede nada definido por defecto y que no se pueda no editar.. todo debe estar en reglas sin excepcion.»
+> «si la liga no cobra entonces los equipos tampoco... si la liga no presta equipamiento los equipos tampoco... si la liga no usa puntos ni subes ni bajas ni nada entonces en equipos tampoco... siempre pensemos que Liga es como la punta de la pirámide y los equipos vienen debajo... la idea es que las reglas de liga sirvan como un filtro de las reglas de equipo y del wizard de crear equipo... lo mismo deberia aplicarse al wizard de crear liga cuando creas una liga de 0.»
+> «algunos cambios puede que los tengamos pero para claude. sino hazlos vos si es que puedes hacerlos.»
+
+### Lo que entendi
+La liga es la configuracion de arriba. Si la liga no cobra (ni mes ni clase), no presta equipamiento, no usa puntos o no cambia de equipo por reglas, entonces cada equipo tampoco puede mostrarlo, cobrarlo o pedirlo: las cards de Reglas y de Reglas de equipo se adaptan u ocultan y los pasos del wizard de crear equipo (y de crear liga) no los muestran ni los asumen. Nada queda fijo por defecto sin poder editarse.
+
+### Lo que queda en manos de Claude (bloque «liga punta de la piramide» y afines)
+Ya aprobado por Victor (respuestas 1, 2, 3, 7 y 11):
+1. **Congruencia liga -> equipo** en Reglas de la liga: cards que deben ocultarse o adaptarse segun lo que la liga usa (ausencias si no hay puntos/rachas/subir y bajar; «si alguien debe» si no se cobra; «meses sin cobro» solo si cobra por mes; «clase gratis de bienvenida» solo si cobra por clase; «puntos de otras personas» solo si hay puntos; «personal de liga» sin nombrar puntos/premios/viajes y solo si aplica; «equipo tecnico» sin % si no se cobra; «cuentas de la liga» con interruptor para apagarlas). «Clases sueltas» y «no pagan cuota» los arreglo yo hoy en el texto; la parte de ocultar/adaptar por liga es de este bloque.
+2. **Reglas de equipo**: cobro por «segun su equipamiento» deshabilitado con el motivo si la liga no presta; «cuanto recibe el equipo tecnico» sin % si no se cobra; seccion de equipamiento y reglas de prestamo (si se incluye en el pago, quien lo activa); «puntos y clases» que diga «no se usan puntos» en vez de 0; «veni a entrenar suma puntos» en 0 que diga que no suma (y el bug del editor que tarda/traba); «que cuenta como clase» si no hay puntos; «cuando se aplican los cambios de x equipo» con ejemplos.
+3. **Wizard de crear equipo** (pasos 2 a 7) adaptado a lo que la liga usa, y **crear liga** con la misma logica (Victor aprobo la opcion B del #35: en Rapido las reglas de equipo no se preguntan, se explican y se ajustan despues en Reglas).
+4. **Llegar tarde**: poder definir si cuenta como clase y cuanto puntaje (completo, medio, ninguno); hoy solo hay si/no.
+5. **Fondos de viaje**: interruptor de liga y de equipo para repartir fondos; la opcion «recibe fondos de viaje» de la ficha solo aparece si esta activado.
+6. **Asamblea**: tipo de evento nuevo (minutas, votaciones, metas). Victor lo aprobo para tratar con Claude despues de la beta.
+7. **Liga con un solo Pivot**: ocultar o convertir en toggle las aprobaciones que solo podria aprobar el mismo Pivot; revisar todo lo que manda a aprobar a un Pivot (Victor lo pidio tambien en Mi perfil: «quiero sumarme al equipo tecnico», excepcion de cuota, etc.).
+8. **Equipamiento en Mi perfil**: ocultar la seccion si la liga no presta (punto 3 de Claude).
+9. **Opciones de la ficha de persona segun la liga**: dar descuento / registrar un pago / no paga un mes / recibe fondos de viaje / personal de liga (texto «no sera jugador» y, si aplica, que no cobra cuota ni gana puntos) / asistencias externas / bottom sheet de consultas (tarda; subseccion si hay mucha gente). En «no paga un mes», guiar con el mes correcto: mostrar debajo del mes «Uso clase de gracia pero no vino el resto del mes», «Debe pagar» (si asistio mas de una vez usando su clase de gracia) o «No asistio» (Victor, respuesta 9).
+10. **Correcciones de asistencia**: respetar el valor de Reglas (
+ectificacionDias) y deshabilitar el boton despues de ese plazo; yo dejo la app alineada hoy.
+11. **Inventario**: Victor aprobo que para quien no es Pivot se vea solo si tiene algo del equipo o si la liga presta equipamiento; lo hago yo.
+12. **Directorio y Ligas en Pivot**: reorganizar (logo y nombre de la liga a Comunidad, tu liga primera con tuerca, contacto eligiendo una persona, redes de Comunidad, toggle «mostrar mi liga en el directorio», quitar la pantalla «Tu liga en el directorio» y el campo ciudad). Lo hago yo.
