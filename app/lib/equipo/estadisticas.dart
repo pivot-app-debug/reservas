@@ -93,8 +93,18 @@ class _Anio {
     ];
   }
 
-  /// Solo hay historial cuando el servidor manda una lista (aunque esté vacía).
-  bool get hayHistorialEquipo => progreso?['cambiosEquipo'] is List;
+  /// Solo hay historial cuando el servidor lo confirma y manda una lista
+  /// (aunque esté vacía). El servidor lo confirma por año (`historialEquipo`);
+  /// si el dato viejo no lo trae, alcanza con que venga la lista.
+  bool get hayHistorialEquipo {
+    final liste = progreso?['cambiosEquipo'] is List;
+    final flag = progreso?['historialEquipo'];
+    return flag is bool ? flag && liste : liste;
+  }
+
+  /// Fecha de ingreso a la liga (Victor, 2026-12-16): no se muestran meses
+  /// anteriores ni se da por hecho que estuvo todo el año.
+  DateTime? get fechaIngreso => DateTime.tryParse('${progreso?['fechaIngreso'] ?? ''}');
 
   String? get equipoActual {
     final c = '${progreso?['categoria'] ?? ''}'.trim();
@@ -243,12 +253,26 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
       if (anio != _hoy.year || m <= _hoy.month) m,
   ];
 
+  /// Meses del año que le corresponden a la persona (Victor, 2026-12-16): si
+  /// ingresó a mitad de año, no se muestran los meses anteriores.
+  List<int> _mesesDePersona(_Anio d, int anio) {
+    final meses = _mesesDelAnio(anio);
+    final ingreso = d.fechaIngreso;
+    if (ingreso == null) return meses;
+    if (ingreso.year > anio) return const [];
+    if (ingreso.year < anio) return meses;
+    return [
+      for (final m in meses)
+        if (m >= ingreso.month) m,
+    ];
+  }
+
   /// El equipo de cada mes del año, armado con `progreso.cambiosEquipo`
   /// (Victor, 2026-12-09). El servidor manda un cambio por mes con equipo
   /// distinto al anterior: el equipo de los meses sin cambio es el del primer
   /// cambio que viene después o, si no hay, el del último cambio anterior.
   List<String?> _equiposPorMes(_Anio d, int anio) {
-    final meses = _mesesDelAnio(anio);
+    final meses = _mesesDePersona(d, anio);
     final cambios = [...d.cambiosEquipo]..sort((a, b) => '${a['fecha']}'.compareTo('${b['fecha']}'));
     final primero = DateTime(anio, 1, 1);
     String? inicial;
@@ -285,7 +309,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
   /// 2026-12-09). Solo esos: no se comparan todos los equipos de la liga.
   List<_EquipoAnio> _equiposDelAnio(_Anio d, int anio) {
     final porMes = _equiposPorMes(d, anio);
-    final meses = _mesesDelAnio(anio);
+    final meses = _mesesDePersona(d, anio);
     final porEquipo = <String, List<int>>{};
     for (var i = 0; i < meses.length; i++) {
       final e = porMes[i];
@@ -1207,14 +1231,19 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
         hijo: Text('No hay datos de equipo para $anio.', style: TextStyle(fontSize: 13, height: 1.3, color: pal.textoSecundario)),
       );
     }
-    final considerados = _mesesDelAnio(anio);
+    final considerados = _mesesDePersona(d, anio);
     final todos = equipos.length == 1;
     final nombres = [for (final e in equipos) e.equipo];
     final hasta = Fechas.mes(DateTime(anio, considerados.last));
     final String textoMeses;
     if (todos) {
-      // Sin el «Sí:» delante (Victor, 2026-12-11).
-      textoMeses = anio == _hoy.year ? 'Estuvo en ${equipo.equipo} de enero a $hasta.' : 'Estuvo todo $anio en ${equipo.equipo}.';
+      // Sin el «Sí:» delante (Victor, 2026-12-11). Si ingresó a mitad de año,
+      // se dice el mes de ingreso (Victor, 2026-12-16).
+      if (considerados.first > 1) {
+        textoMeses = 'Entró a ${equipo.equipo} en ${Fechas.mes(DateTime(anio, considerados.first))}.';
+      } else {
+        textoMeses = anio == _hoy.year ? 'Estuvo en ${equipo.equipo} de enero a $hasta.' : 'Estuvo todo $anio en ${equipo.equipo}.';
+      }
     } else {
       textoMeses = anio == _hoy.year ? 'No: en lo que va de $anio estuvo en ${_unir(nombres)}.' : 'No: en $anio estuvo en ${_unir(nombres)}.';
     }

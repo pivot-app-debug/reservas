@@ -1,3 +1,5 @@
+import '../sesion/sesion.dart';
+
 /// Niveles de habilidades de la liga (Victor, 2026-11-27): una lista en orden
 /// que arma cada liga (antes eran fijos: básicas y avanzadas). El servidor los
 /// manda con getCoach, getHabilidades y getFichaDeportiva; aquí queda la
@@ -14,14 +16,46 @@ class NivelCoach {
 }
 
 class NivelesCoach {
-  static List<NivelCoach> lista = const [NivelCoach('basica', 'Habilidades básicas'), NivelCoach('avanzada', 'Habilidades avanzadas')];
+  static const _porDefecto = [NivelCoach('basica', 'Habilidades básicas'), NivelCoach('avanzada', 'Habilidades avanzadas')];
 
-  static void actualizar(Object? l) {
-    if (l is! List || l.isEmpty) return;
-    lista = [
-      for (final x in l)
+  /// La lista se guarda por liga/sesión (Victor, 2026-12-16): al cambiar de
+  /// liga cambia la clave y no se mezclan los niveles de una con los de otra.
+  static final Map<String, List<NivelCoach>> _porClave = {};
+  static List<NivelCoach> _lista = _porDefecto;
+  static String? _clave;
+
+  static String claveDe(Sesion s) => '${s.api.token ?? ''}|${s.nombre ?? ''}';
+
+  /// Usa la lista ya guardada de esta sesión, sin esperar a otra consulta
+  /// (Victor, 2026-12-16).
+  static void activar(Sesion s) {
+    final k = claveDe(s);
+    if (_clave == k) return;
+    _clave = k;
+    _lista = _porClave[k] ?? _porDefecto;
+  }
+
+  static void actualizar(Object? l, Sesion s) {
+    final k = claveDe(s);
+    _clave = k;
+    final nueva = [
+      for (final x in (l is List ? l : const []))
         if (x is Map) NivelCoach.de(x),
     ];
+    if (nueva.isEmpty) {
+      _lista = _porClave[k] ?? _porDefecto;
+      return;
+    }
+    _porClave[k] = nueva;
+    _lista = nueva;
+  }
+
+  static List<NivelCoach> get lista => _lista;
+
+  static set lista(List<NivelCoach> l) {
+    _lista = l;
+    final k = _clave;
+    if (k != null) _porClave[k] = l;
   }
 
   static String get primero => lista.isEmpty ? 'basica' : lista.first.clave;

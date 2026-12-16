@@ -114,11 +114,11 @@ class HabilidadesEnLinea extends StatelessWidget {
 
   /// Trae la lista antes de abrir el desplegable.
   static Future<void> precargar(Sesion s) async {
-    if (_ListaHabilidadesState._cache != null) return;
+    if (_ListaHabilidadesState._cacheDe(s) != null) return;
     try {
       final r = await s.api.get('getHabilidades');
-      NivelesCoach.actualizar(r['niveles']);
-      _ListaHabilidadesState._cache = [for (final h in (r['habilidades'] as List? ?? const [])) Map<String, dynamic>.from(h as Map)];
+      NivelesCoach.actualizar(r['niveles'], s);
+      _ListaHabilidadesState._guardarCache(s, [for (final h in (r['habilidades'] as List? ?? const [])) Map<String, dynamic>.from(h as Map)]);
     } catch (_) {}
   }
 
@@ -127,7 +127,7 @@ class HabilidadesEnLinea extends StatelessWidget {
 }
 
 class _ListaHabilidadesState extends State<_ListaHabilidades> {
-  List<Map<String, dynamic>>? _l = _cache;
+  List<Map<String, dynamic>>? _l;
   final Set<String> _abiertos = {};
 
   /// Campo abierto para escribir: «hab:nivel\u0001subgrupo», «sub:nivel» o «nivel».
@@ -151,7 +151,9 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   /// servidor guarda el subgrupo en cada habilidad, así que hasta tener la
   /// primera quedan en el teléfono.
   Map<String, List<String>> _vacios = {};
-  static const _claveVacios = 'habilidades_subgrupos_vacios';
+  // Por liga/sesión (Victor, 2026-12-16): los subgrupos vacíos de una liga no
+  // aparecen en otra.
+  String get _claveVacios => 'habilidades_subgrupos_vacios_${_claveDe(s)}';
 
   Sesion get s => widget.sesion;
 
@@ -187,6 +189,8 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   @override
   void initState() {
     super.initState();
+    NivelesCoach.activar(s);
+    _l = _cacheDe(s);
     _cargar();
     // Si no llegó la lista, se reintenta y, si sigue sin datos, se muestra
     // Reintentar en vez de quedarse en gris (Victor, 2026-12-09).
@@ -304,8 +308,16 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     if (_vacios[nivel]?.remove(sub) ?? false) _guardarVacios();
   }
 
-  /// Lo último cargado: al abrir el desplegable se ve enseguida, sin trabarse (Victor, 2026-12-06).
-  static List<Map<String, dynamic>>? _cache;
+  /// Lo último cargado por liga/sesión: al abrir el desplegable se ve
+  /// enseguida, sin trabarse, y no se mezcla con otra liga (Victor,
+  /// 2026-12-16).
+  static final Map<String, List<Map<String, dynamic>>> _caches = {};
+
+  static String _claveDe(Sesion s) => '${s.api.token ?? ''}|${s.nombre ?? ''}';
+
+  static List<Map<String, dynamic>>? _cacheDe(Sesion s) => _caches[_claveDe(s)];
+
+  static void _guardarCache(Sesion s, List<Map<String, dynamic>> l) => _caches[_claveDe(s)] = l;
 
   /// Orden de los subgrupos por nivel (Victor, 2026-12-09): se guarda en
   /// `config_app` y llega con `getHabilidades`.
@@ -322,8 +334,9 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   Future<void> _cargar() async {
     try {
       final r = await s.api.get('getHabilidades');
-      NivelesCoach.actualizar(r['niveles']);
-      _cache = [for (final h in (r['habilidades'] as List? ?? const [])) Map<String, dynamic>.from(h as Map)];
+      NivelesCoach.actualizar(r['niveles'], s);
+      final lista = [for (final h in (r['habilidades'] as List? ?? const [])) Map<String, dynamic>.from(h as Map)];
+      _guardarCache(s, lista);
       final orden = <String, List<String>>{};
       final o = r['subgruposOrden'];
       if (o is Map) {
@@ -333,7 +346,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
       }
       if (mounted) {
         setState(() {
-          _l = _cache;
+          _l = lista;
           _ordenSub = orden;
           _rolesJugador = [for (final r in (r['rolesJugador'] as List? ?? const [])) '$r'];
           _fallo = false;
@@ -1470,7 +1483,7 @@ class _NivelesScreenState extends State<NivelesScreen> {
 
   Future<void> _recargar() async {
     final r = await s.api.get('getHabilidades');
-    NivelesCoach.actualizar(r['niveles']);
+    NivelesCoach.actualizar(r['niveles'], s);
     if (mounted) setState(() {});
   }
 

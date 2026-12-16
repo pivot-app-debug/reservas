@@ -35,9 +35,11 @@ class EquipoTecnicoSeccion extends StatefulWidget {
 }
 
 class _EquipoTecnicoSeccionState extends State<EquipoTecnicoSeccion> {
-  /// Lo último cargado: al volver a verse al hacer scroll no parpadea (QA 2026-11-28).
-  static List<Map<String, dynamic>>? _ultima;
-  List<Map<String, dynamic>>? _l = _ultima;
+  /// Lo último cargado por liga/sesión: al volver a verse al hacer scroll no
+  /// parpadea y no se mezcla con otra liga (Victor, 2026-12-16).
+  static final Map<String, List<Map<String, dynamic>>> _ultimas = {};
+  static String _claveDe(Sesion s) => '${s.api.token ?? ''}|${s.nombre ?? ''}';
+  List<Map<String, dynamic>>? _l;
   Sesion get s => widget.sesion;
   bool get _pivot => s.esAdmin && s.adminToken != null;
   bool _abierta = false;
@@ -45,6 +47,7 @@ class _EquipoTecnicoSeccionState extends State<EquipoTecnicoSeccion> {
   @override
   void initState() {
     super.initState();
+    _l = _ultimas[_claveDe(s)];
     _cargar();
   }
 
@@ -52,12 +55,13 @@ class _EquipoTecnicoSeccionState extends State<EquipoTecnicoSeccion> {
     try {
       final Map<String, dynamic> r = await s.api.post('adminCoaches', {if (_pivot) 'adminToken': s.adminToken, ...q});
       if (r['exito'] == false) throw Exception('${r['error']}');
-      _ultima = [for (final c in (r['coaches'] as List? ?? const [])) Map<String, dynamic>.from(c as Map)];
-      if (mounted) setState(() => _l = _ultima);
+      final lista = [for (final c in (r['coaches'] as List? ?? const [])) Map<String, dynamic>.from(c as Map)];
+      _ultimas[_claveDe(s)] = lista;
+      if (mounted) setState(() => _l = lista);
       final u = widget.abrirUsuario;
       if (u != null && !_abierta && mounted) {
         _abierta = true;
-        final c = _ultima!.where((x) => '${x['username']}' == u).firstOrNull;
+        final c = lista.where((x) => '${x['username']}' == u).firstOrNull;
         if (c != null) WidgetsBinding.instance.addPostFrameCallback((_) => _abrir(c));
       }
     } catch (e) {

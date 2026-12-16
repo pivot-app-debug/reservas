@@ -13565,7 +13565,15 @@ async function getEquipo(params: Record<string, any> = {}): Promise<Record<strin
   // Asistencia del período (app, dato de la fila de Equipo, 2026-11-07):
   // veces que vino (a tiempo o tarde) sobre los eventos con asistencia tomada.
   const asistenciasPeriodoPorUsuario: Record<string, number> = {};
-  const eventosConAsistencia = new Set((logsAsistenciaPeriodo ?? []).map((l: any) => String(l.id_evento)));
+  // Eventos del período con marca de cada persona (Victor, 2026-12-16): antes
+  // se usaba un solo total de todos los logs y una cuenta nueva veía clases
+  // ajenas.
+  const eventosPeriodoPorUsuario: Record<string, Set<string>> = {};
+  (logsAsistenciaPeriodo ?? []).forEach((l: any) => {
+    const u = String(l.nombre_usuario ?? '').trim();
+    if (!u) return;
+    (eventosPeriodoPorUsuario[u] ??= new Set()).add(String(l.id_evento));
+  });
   Object.keys(ultimaPorClaveAsistencia).forEach((clave) => {
     const l = ultimaPorClaveAsistencia[clave];
     if (l.estado === 'A tiempo' || l.estado === 'Tarde') asistenciasPeriodoPorUsuario[l.nombre_usuario] = (asistenciasPeriodoPorUsuario[l.nombre_usuario] || 0) + 1;
@@ -13832,7 +13840,7 @@ async function getEquipo(params: Record<string, any> = {}): Promise<Record<strin
     cumple: r.fecha_publica === 'Sí' && r.fecha_nacimiento ? String(r.fecha_nacimiento).substring(5, 10) : null,
         asistenciasPeriodo: asistenciasPeriodoPorUsuario[r.username] || 0,
     presenteHoy: presentesHoy.has(r.username),
-    eventosPeriodo: eventosConAsistencia.size,
+    eventosPeriodo: eventosPeriodoPorUsuario[r.username]?.size ?? 0,
     horas_ano: Number(r.horas_ano) || 0,
     asistencias_ano: Number(r.asistencias_ano) || 0,
     total_eventos_ano: Number(r.total_eventos_ano) || 0,
@@ -14036,6 +14044,7 @@ async function getEstadisticasPersona(params: Record<string, any>): Promise<Reco
   const [logs, { data: puntos }, { data: anios }, { data: fila }, { data: tiersData }] = await Promise.all([
     _paginado((a, b) => supabase.from('log_asistencias')
       .select('nombre_usuario, id_evento, estado, fecha_entrenamiento, marca_temporal')
+      .eq('nombre_usuario', username)
       .in('origen', ['Admin', 'Externa'])
       .gte('fecha_entrenamiento', desde).lt('fecha_entrenamiento', hasta)
       .order('id', { ascending: true }).range(a, b)),
@@ -14069,10 +14078,10 @@ async function getEstadisticasPersona(params: Record<string, any>): Promise<Reco
   const fechaEvento: Record<string, string> = {};
   for (const l of logs) {
     const u = String(l.nombre_usuario ?? '').trim();
+    if (u.toUpperCase() !== U) continue;
     const ev = String(l.id_evento);
     const f = String(l.fecha_entrenamiento ?? '').slice(0, 10);
     if (f) fechaEvento[ev] = f;
-    if (!u) continue;
     const marca = l.marca_temporal ? new Date(l.marca_temporal).getTime() : 0;
     const k = ev + '|' + u.toUpperCase();
     if (!ultima[k] || marca >= ultima[k].marca) ultima[k] = { estado: l.estado, u, fecha: f, marca };
@@ -14143,6 +14152,11 @@ async function getEstadisticasPersona(params: Record<string, any>): Promise<Reco
       riesgoObjetivo: fila.tier_riesgo_objetivo ?? null,
       // De qué equipo a cuál y desde qué mes (Victor, 2026-12-09).
       cambiosEquipo,
+      // Fecha de ingreso e historial del año (Victor, 2026-12-16): la app no
+      // inventa meses antes de la fecha de ingreso ni da por hecho que hubo
+      // equipo todo el año cuando no hay filas en `historial_tier`.
+      fechaIngreso: fila.fecha_ingreso ?? null,
+      historialEquipo: (histTier ?? []).some((h: any) => String(h.mes ?? '').startsWith(`${anio}-`)),
       tiers: tiers.map((t: any, i: number) => {
         const soloTareas = (t.puntos_fuente ?? 'tareas') === 'tareas';
         const minC = Number(t.min_clases) || 0, minP = Number(t.min_puntos) || 0;

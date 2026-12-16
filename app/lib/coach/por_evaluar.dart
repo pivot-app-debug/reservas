@@ -12,6 +12,7 @@ import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'coach_screen.dart' show EvaluarScreen, tituloPendiente;
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// "Vinieron N personas… ¿Las evaluamos?" (Victor, 2026-11-19): salió de la
@@ -65,6 +66,7 @@ class _TarjetasPorEvaluarState extends State<TarjetasPorEvaluar> {
   @override
   void initState() {
     super.initState();
+    NivelesCoach.activar(s);
     _cargar();
   }
 
@@ -72,7 +74,7 @@ class _TarjetasPorEvaluarState extends State<TarjetasPorEvaluar> {
     if (!FuncionesLiga.usaCoach(s)) return;
     try {
       final r = await s.api.get('getCoach');
-      NivelesCoach.actualizar(r['niveles']);
+      NivelesCoach.actualizar(r['niveles'], s);
       if (r['exito'] == false || !mounted) return;
       final pr = await SharedPreferences.getInstance();
       final fuera = (pr.getStringList(_pref) ?? const <String>[]).toSet();
