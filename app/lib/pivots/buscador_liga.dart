@@ -81,9 +81,9 @@ const entradasLiga = [
   ),
   EntradaAjuste(
     'puntoExtra',
-    'Recompensas por pagar a tiempo',
+    'Recompensas',
     'Ajustes · Reglas',
-    'punto extra premio bono descuento clase gratis saldo a favor pronto pago recompensa racha asistencia perfecta mensualidad gratis',
+    'punto extra premio bono descuento clase gratis saldo a favor pronto pago recompensa recompensas racha asistencia perfecta mensualidad gratis tareas',
     dentro: 'reglas',
   ),
   EntradaAjuste('rectificaciones', 'Rectificaciones', 'Ajustes · Reglas', 'corregir asistencia mal tomada días revisar pedido', dentro: 'reglas'),

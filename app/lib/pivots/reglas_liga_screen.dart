@@ -13,7 +13,6 @@ import 'cobro_equipo_screen.dart' show ReservasReglasScreen, ClaseBienvenidaScre
 import 'editores_liga.dart' show numeroLiga, guardarReglaLiga;
 import 'vencimiento_screen.dart' show VencimientoScreen;
 import 'periodos_sin_cobro_screen.dart' show PeriodosSinCobroScreen, textoPeriodosSinCobro;
-import 'recompensas_asistencia.dart' show RecompensaAsistenteScreen, RecompensasRepo;
 import 'racha_editor.dart' show RachaAsistenciaScreen;
 import '../finanzas/cobros_screen.dart' show CobrosScreen;
 import '../finanzas/tesoreria_screen.dart' show TesoreriaScreen;
@@ -22,7 +21,7 @@ import '../eventos/anticipada_screen.dart';
 import '../eventos/eventos_repo.dart';
 import '../core/movimiento.dart';
 import '../core/config_liga.dart';
-import 'recompensas_screen.dart' show textoRecompensa, RecompensasPagoScreen;
+import 'recompensas_screen.dart' show textoRecompensa, RecompensasScreen;
 import '../liga/perfil_liga.dart' show PerfilLigaScreen;
 
 import 'package:material_symbols_icons/symbols.dart';
@@ -111,6 +110,54 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     return null;
   }
 
+  /// Título visible de la card: la de recompensas se llama así (Victor,
+  /// 2026-12-16), aunque el servidor todavía mande el nombre viejo.
+  String _tituloDe(Map<String, dynamic> t) => '${t['id']}' == 'premios' ? 'Recompensas' : '${t['titulo']}';
+
+  /// Encendido o apagado de una card, o null si no tiene on/off y se muestra
+  /// siempre (Victor, 2026-12-16). El estado de las que sí lo tienen se lee de
+  /// lo que ya conocen la app y el servidor.
+  bool? _estadoDe(Map<String, dynamic> t) {
+    final activa = t['activa'];
+    if (activa is bool) return activa;
+    final c = ConfigLiga.de(s);
+    return switch ('${t['id']}') {
+      'premios' => _hayRecompensas(t),
+      'cupon' => c.cuponBienvenida,
+      'racha' => _datosRacha(c).activa,
+      'tecnico' => c.reglas['coachActivo'] != false,
+      'cuentas' => c.reglas['finanzasActiva'] != false,
+      _ => null,
+    };
+  }
+
+  bool _hayRecompensas(Map<String, dynamic> t) {
+    final lineas = _lineas(t['regla']);
+    return lineas.isNotEmpty && !(lineas.length == 1 && lineas.first == 'La liga no tiene recompensas por ahora.');
+  }
+
+  bool _pasaEstado(Map<String, dynamic> t) {
+    final activa = _estadoDe(t);
+    if (activa == null) return true;
+    return switch (_estadoReglas) {
+      _EstadoReglas.todas => true,
+      _EstadoReglas.activas => activa,
+      _EstadoReglas.inactivas => !activa,
+    };
+  }
+
+  Widget _pildoraEstado(BuildContext context, bool activa) {
+    final p = context.pivot;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(color: activa ? PivotExpresivo.activo(p) : PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.chip)),
+      child: Text(
+        activa ? 'Activa' : 'Desactivada',
+        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: activa ? PivotExpresivo.sobreActivo(p) : p.textoSecundario),
+      ),
+    );
+  }
+
   bool _gestiona = false;
   String? _error;
 
@@ -124,6 +171,10 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   /// Se eligen junto con el equipo en la hoja del control «Estás viendo».
   final Set<String> _filtros = {};
   static const _tiposRegla = <String, String>{'cobros': 'Cobros', 'asistencia': 'Asistencia', 'equipos': 'Equipos'};
+
+  /// Estado de las reglas que se muestran (Victor, 2026-12-16): por defecto,
+  /// todas. Las reglas sin encender o apagar se muestran siempre.
+  _EstadoReglas _estadoReglas = _EstadoReglas.todas;
 
   Sesion get s => widget.sesion;
 
@@ -184,16 +235,24 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     } catch (_) {}
   }
 
+  /// Racha de asistencia: cada cuántas asistencias y cuántos puntos da
+  /// (Victor, 2026-12-16).
+  static ({int cada, int puntos, bool activa}) _datosRacha(ConfigLiga c) {
+    final racha = (c.reglas['racha'] as Map?) ?? const {};
+    final cada = (racha['cada'] as num?)?.toInt() ?? 3, puntos = (racha['puntos'] as num?)?.toInt() ?? 2;
+    // Apagada = cada 0; sin puntos tampoco suma (Victor, 2026-12-15).
+    return (cada: cada, puntos: puntos, activa: cada > 0 && puntos > 0);
+  }
+
   /// Tarjetas que arma la app con las reglas de la liga (Victor, 2026-12-07):
   /// lo que antes estaba en Más reglas de la liga y en Armar las reglas con
   /// preguntas, con el mismo estilo (qué dice, en la liga, tu caso y Cambiar).
   /// Las que solo le sirven a quien organiza no se muestran al resto.
   List<Map<String, dynamic>> _locales(ConfigLiga c) {
     final r = c.reglas;
-    final racha = (r['racha'] as Map?) ?? const {};
-    final cada = (racha['cada'] as num?)?.toInt() ?? 3, pts = (racha['puntos'] as num?)?.toInt() ?? 2;
-    // Apagada = cada 0; sin puntos tampoco suma (Victor, 2026-12-15).
-    final rachaActiva = cada > 0 && pts > 0;
+    final racha = _datosRacha(c);
+    final cada = racha.cada, pts = racha.puntos;
+    final rachaActiva = racha.activa;
     String n(int v, String uno, String varios) => '$v ${v == 1 ? uno : varios}';
     final tol = c.toleranciaMin, minimo = c.eventosMinPersonas, ver = c.rankingVisible;
     final tecnico = r['coachActivo'] != false;
@@ -519,7 +578,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     if (q.isEmpty) return;
     final todas = [...?_t, ..._locales(ConfigLiga.de(s))];
     Map<String, dynamic>? t = todas.where((x) => _plano('${x['id']}') == q).firstOrNull;
-    t ??= todas.where((x) => _plano('${x['id']} ${x['titulo']}').contains(q)).firstOrNull;
+    t ??= todas.where((x) => _plano('${x['id']} ${_tituloDe(x)}').contains(q)).firstOrNull;
     if (t == null) return;
     final id = '${t['id']}';
     setState(() => _resaltada = id);
@@ -556,7 +615,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   static const _ajustePorTarjeta = {
     'cuota': 'vencimiento',
     'clases': 'reservas',
-    'premios': 'puntoExtra',
+    'premios': 'recompensas',
     'puntos': 'equipos:puntos por asistencia',
     'equipos': 'equipos:qué pide',
     'ausencias': 'estados',
@@ -664,10 +723,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         if (op == 'reservas') await abrir(ReservasReglasScreen(config: c));
       case 'cupon':
         await abrir(ClaseBienvenidaScreen(config: c));
-      case 'puntoExtra':
-        await abrir(RecompensasPagoScreen(config: c));
-      case 'recompensaNueva':
-        await abrir(RecompensaAsistenteScreen(repo: RecompensasRepo(s), equipos: [for (final e in _equipos) '${e['nombre']}']));
+      case 'recompensas':
+        await abrir(RecompensasScreen(sesion: s, config: c, equipos: [for (final e in _equipos) '${e['nombre']}']));
       case 'sinCobro':
         await abrir(PeriodosSinCobroScreen(config: c, equipos: [for (final e in _equipos) '${e['nombre']}']));
       case 'cuentas':
@@ -686,32 +743,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         if (clave.isNotEmpty) await _abrirTarjeta(clave);
     }
     _cargar();
-  }
-
-  /// FAB «Crear regla»: lo que se puede sumar como regla nueva.
-  Future<void> _crearRegla() async {
-    final op = await abrirHoja<String>(
-      context,
-      builder: (h) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Symbols.emoji_events_rounded),
-              title: const Text('Una recompensa'),
-              subtitle: const Text('Puntos, clases o descuentos por asistir'),
-              onTap: () => Navigator.pop(h, 'recompensaNueva'),
-            ),
-            ListTile(
-              leading: const Icon(Symbols.money_off_rounded),
-              title: const Text('Meses o periodos sin cobro'),
-              onTap: () => Navigator.pop(h, 'sinCobro'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (op != null && mounted) await _irAjuste(op);
   }
 
   /// Lo que se puede quitar de cada tarjeta: (texto del menú, qué pasa, cambios).
@@ -839,6 +870,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     final p = context.pivot;
     final id = '${t['id']}';
     final abierta = _abiertas.contains(id);
+    final titulo = _tituloDe(t);
+    final estado = _estadoDe(t);
     final regla = _lineas(t['regla']);
     // Las que arma la app traen su propio Cambiar y no tienen tres puntos.
     final f = t['cambiar'] as Function?;
@@ -871,9 +904,15 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                       Icon(_icono(id), color: p.marcaTexto),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Text(
-                          '${t['titulo']}',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              titulo,
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+                            ),
+                            if (estado != null) Padding(padding: const EdgeInsets.only(top: 4), child: _pildoraEstado(context, estado)),
+                          ],
                         ),
                       ),
                       AnimatedRotation(
@@ -888,7 +927,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                         IconButton(
                           tooltip: 'Opciones de la regla',
                           icon: Icon(Symbols.more_vert_rounded, color: p.textoSecundario),
-                          onPressed: () => _opcionesRegla(id, '${t['titulo']}', cambiar: cambiar),
+                          onPressed: () => _opcionesRegla(id, titulo, cambiar: cambiar),
                         ),
                     ],
                   ),
@@ -977,7 +1016,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
 
   Widget _resultadosBusqueda(BuildContext context, List<Map<String, dynamic>> l) {
     final p = context.pivot;
-    final todasLiga = [...l, ..._locales(ConfigLiga.de(s))].where(_coincide).toList();
+    final todasLiga = [...l, ..._locales(ConfigLiga.de(s))].where(_coincide).where(_pasaEstado).toList();
     final q = _plano(_busca.trim());
     final palabras = q.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
     final deEquipos = _gestiona
@@ -1020,7 +1059,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                 clipBehavior: Clip.antiAlias,
                 child: ListTile(
                   leading: Icon(_icono('${t['id']}'), color: p.marcaTexto),
-                  title: Text('${t['titulo']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  title: Text(_tituloDe(t), style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(_lineas(t['regla']).join(' '), maxLines: 2, overflow: TextOverflow.ellipsis),
                   trailing: const Icon(Symbols.chevron_right_rounded),
                   onTap: () {
@@ -1115,9 +1154,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       },
       child: Scaffold(
         extendBodyBehindAppBar: true,
-        floatingActionButton: _gestiona && _t != null && !buscandoActivo
-            ? FloatingActionButton.extended(onPressed: _crearRegla, icon: const Icon(Symbols.add_rounded), label: const Text('Crear regla'))
-            : null,
         // Sin «Estás viendo» en la barra (Victor, 2026-12-11): el buscador
         // queda siempre en la barra, con los filtros adentro (Victor,
         // 2026-12-11: ya no hay pills debajo), y el historial afuera.
@@ -1231,7 +1267,10 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     const SizedBox(height: 2),
     // Todas las reglas como tarjetas (Victor, 2026-12-07): las del servidor y
     // las que arma la app; sin Más reglas de la liga ni Armar con preguntas.
-    for (final t in [...l, ..._locales(ConfigLiga.de(s))].where(_coincide).where((t) => _filtros.isEmpty || _filtros.contains(_tipoRegla(t))))
+    for (final t in [
+      ...l,
+      ..._locales(ConfigLiga.de(s)),
+    ].where(_coincide).where((t) => _filtros.isEmpty || _filtros.contains(_tipoRegla(t))).where(_pasaEstado))
       _tarjeta(context, t),
     ?extra,
     const SizedBox(height: 80),
@@ -1240,7 +1279,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   /// Filtros de Reglas (Victor, 2026-12-11): el botón va dentro del buscador
   /// de la barra y la hoja elige de quién son las reglas (Toda la liga o cada
   /// equipo) y el tipo. Ya no hay pills debajo del buscador.
-  bool get _hayFiltrosReglas => _filtros.isNotEmpty || (_gestiona && _vistaElegida != '__liga__');
+  bool get _hayFiltrosReglas => _filtros.isNotEmpty || _estadoReglas != _EstadoReglas.todas || (_gestiona && _vistaElegida != '__liga__');
 
   Future<void> _abrirFiltrosReglas() async {
     _focoBuscador.unfocus();
@@ -1253,10 +1292,12 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         elegido: _vistaElegida,
         tipos: Set<String>.of(_filtros),
         opcionesTipo: _tiposRegla,
+        estado: _estadoReglas,
         alElegirEquipo: (clave) => setState(() {
           if (clave != _vistaElegida) _resaltar = null;
           _equipoSel = clave;
         }),
+        alElegirEstado: (valor) => setState(() => _estadoReglas = valor),
         alAlternarTipo: (clave) => setState(() {
           if (clave == null) {
             _filtros.clear();
@@ -1496,16 +1537,22 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   }
 }
 
+/// Filtro de estado de las reglas: activas, inactivas o todas (Victor,
+/// 2026-12-16).
+enum _EstadoReglas { todas, activas, inactivas }
+
 /// Filtros de Reglas en una hoja de abajo (Victor, 2026-12-11): de quién son
-/// las reglas (Toda la liga o cada equipo) y el tipo. Los cambios se aplican
-/// mientras la hoja está abierta, como en Liga.
+/// las reglas (Toda la liga o cada equipo), el estado y el tipo. Los cambios
+/// se aplican mientras la hoja está abierta, como en Liga.
 class _HojaFiltrosReglas extends StatefulWidget {
   const _HojaFiltrosReglas({
     required this.equipos,
     required this.elegido,
     required this.tipos,
     required this.opcionesTipo,
+    required this.estado,
     required this.alElegirEquipo,
+    required this.alElegirEstado,
     required this.alAlternarTipo,
   });
 
@@ -1513,7 +1560,9 @@ class _HojaFiltrosReglas extends StatefulWidget {
   final String elegido;
   final Set<String> tipos;
   final Map<String, String> opcionesTipo;
+  final _EstadoReglas estado;
   final ValueChanged<String> alElegirEquipo;
+  final ValueChanged<_EstadoReglas> alElegirEstado;
 
   /// null = todos los tipos.
   final ValueChanged<String?> alAlternarTipo;
@@ -1525,15 +1574,18 @@ class _HojaFiltrosReglas extends StatefulWidget {
 class _HojaFiltrosReglasState extends State<_HojaFiltrosReglas> {
   late String _equipo = widget.elegido;
   late final Set<String> _tipos = {...widget.tipos};
+  late _EstadoReglas _estado = widget.estado;
 
-  bool get _hay => _equipo != '__liga__' || _tipos.isNotEmpty;
+  bool get _hay => _equipo != '__liga__' || _tipos.isNotEmpty || _estado != _EstadoReglas.todas;
 
   void _limpiar() {
     setState(() {
       _equipo = '__liga__';
       _tipos.clear();
+      _estado = _EstadoReglas.todas;
     });
     widget.alElegirEquipo('__liga__');
+    widget.alElegirEstado(_EstadoReglas.todas);
     widget.alAlternarTipo(null);
   }
 
@@ -1591,6 +1643,26 @@ class _HojaFiltrosReglasState extends State<_HojaFiltrosReglas> {
               ),
             ),
           ],
+          titulo('ESTADO'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final (valor, texto) in const [(_EstadoReglas.todas, 'Todas'), (_EstadoReglas.activas, 'Activas'), (_EstadoReglas.inactivas, 'Inactivas')])
+                  FilterChip(
+                    showCheckmark: false,
+                    label: Text(texto),
+                    selected: _estado == valor,
+                    onSelected: (_) {
+                      setState(() => _estado = valor);
+                      widget.alElegirEstado(valor);
+                    },
+                  ),
+              ],
+            ),
+          ),
           titulo('TIPO DE REGLA'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),

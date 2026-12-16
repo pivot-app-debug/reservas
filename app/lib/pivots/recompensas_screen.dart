@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../ajustes/componentes.dart' show SubAjustes;
 import '../core/api.dart';
 import '../core/banner_ayuda.dart';
 import '../core/config_liga.dart';
+import '../core/encabezado_seccion.dart' show BotonCrear, TarjetaCrear;
+import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
 import 'editores_liga.dart' show plataLiga;
 import '../core/moneda.dart';
 import '../core/movimiento.dart';
+import '../sesion/sesion.dart';
+import 'recompensas_asistencia.dart' show RecompensaAsistenteScreen, RecompensasRepo, ReglaRecompensa;
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -33,6 +38,233 @@ String resumenRecompensa(ConfigLiga c) {
   final r = c.recompensaPago, t = textoRecompensa(r);
   if (r['activa'] == false || t.isEmpty) return 'Sin recompensa';
   return 'Quien paga hasta el día ${c.diaFechaLimite} recibe $t';
+}
+
+/// Todas las recompensas de la liga en una sola pantalla (Victor, 2026-12-16):
+/// la de pagar a tiempo y las de asistencia, tareas y metas. Cada una abre su
+/// editor: RecompensasPagoScreen o RecompensaAsistenteScreen.
+class RecompensasScreen extends StatefulWidget {
+  const RecompensasScreen({super.key, required this.sesion, required this.config, required this.equipos});
+  final Sesion sesion;
+  final ConfigLiga config;
+  final List<String> equipos;
+
+  @override
+  State<RecompensasScreen> createState() => _RecompensasScreenState();
+}
+
+class _RecompensasScreenState extends State<RecompensasScreen> {
+  late final _repo = RecompensasRepo(widget.sesion);
+  List<ReglaRecompensa>? _reglas;
+  String? _error;
+  bool _cargando = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargar();
+  }
+
+  Future<void> _cargar() async {
+    try {
+      final l = await _repo.listar();
+      if (!mounted) return;
+      setState(() {
+        _reglas = l;
+        _error = null;
+        _cargando = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e is ApiException ? e.message : 'No se pudieron cargar las recompensas. Revisa tu conexión.';
+        _cargando = false;
+      });
+    }
+  }
+
+  void _reintentar() {
+    setState(() {
+      _error = null;
+      _cargando = true;
+    });
+    _cargar();
+  }
+
+  Future<void> _abrirPago() async {
+    await SubAjustes.abrir<void>(context, RecompensasPagoScreen(config: widget.config));
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _abrirRegla([ReglaRecompensa? regla]) async {
+    await SubAjustes.abrir<bool>(context, RecompensaAsistenteScreen(repo: _repo, equipos: widget.equipos, regla: regla));
+    if (mounted) await _cargar();
+  }
+
+  Widget _fila(BuildContext context, ReglaRecompensa regla) {
+    final p = context.pivot;
+    final donde = regla.equipo == null ? 'Toda la liga' : 'En ${regla.equipo}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: p.tarjeta,
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          contentPadding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
+          leading: Icon(Symbols.emoji_events_rounded, color: p.marcaTexto),
+          title: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  regla.nombre,
+                  style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                ),
+              ),
+              const SizedBox(width: 8),
+              _EstadoRecompensa(activa: regla.activa),
+            ],
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text('$donde · ${regla.resumen}', style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario)),
+          ),
+          trailing: const Icon(Symbols.chevron_right_rounded),
+          onTap: () => _abrirRegla(regla),
+        ),
+      ),
+    );
+  }
+
+  Widget _bloqueReglas(BuildContext context) {
+    final p = context.pivot;
+    final reglas = _reglas;
+    if (_cargando && reglas == null) {
+      return const SizedBox(
+        key: ValueKey('cargando'),
+        height: 190,
+        child: Esqueleto(forma: FormaEsqueleto.tarjetas),
+      );
+    }
+    if (_error != null) {
+      return KeyedSubtree(
+        key: const ValueKey('error'),
+        child: _Tarjeta(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(_error!, style: TextStyle(color: p.textoSecundario)),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(onPressed: _reintentar, child: const Text('Reintentar')),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    if (reglas == null || reglas.isEmpty) {
+      return KeyedSubtree(
+        key: const ValueKey('vacio'),
+        child: TarjetaCrear(
+          icono: Symbols.emoji_events_rounded,
+          titulo: 'No hay recompensas por asistencia',
+          texto: 'Agrega una para premiar asistir seguido, venir muchas veces en el mes, cumplir tareas o un porcentaje de asistencia.',
+          boton: 'Agregar recompensa',
+          alTocar: _abrirRegla,
+        ),
+      );
+    }
+    return Column(
+      key: const ValueKey('lista'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final r in reglas) _fila(context, r),
+        const SizedBox(height: 6),
+        BotonCrear(texto: 'Agregar recompensa', alTocar: _abrirRegla),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final r = widget.config.recompensaPago;
+    final activa = r['activa'] != false && textoRecompensa(r).isNotEmpty;
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: BarraPivot(
+        title: const Text('Recompensas', style: TextStyle(fontWeight: FontWeight.w700)),
+      ),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
+        children: [
+          const BannerAyuda(
+            clave: 'reglas_recompensas',
+            titulo: '¿Cómo funcionan las recompensas?',
+            texto: 'Puedes dar una recompensa por pagar a tiempo y otras por asistencia, tareas o metas del mes.',
+            pasos: [
+              (Symbols.event_busy_rounded, 'Pagar a tiempo: quien paga la cuota hasta el día límite recibe lo que elijas.'),
+              (Symbols.emoji_events_rounded, 'Asistencia, tareas y metas: se dan solas al cumplir la condición y le llega un aviso a la persona.'),
+              (Symbols.history_rounded, 'Un cambio rige desde que lo guardas; lo que ya se dio no cambia.'),
+            ],
+          ),
+          const SizedBox(height: 4),
+          const _Titulo('POR PAGAR A TIEMPO'),
+          Material(
+            color: p.tarjeta,
+            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              contentPadding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
+              leading: Icon(Symbols.event_busy_rounded, color: p.marcaTexto),
+              title: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Pagar a tiempo',
+                      style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _EstadoRecompensa(activa: activa),
+                ],
+              ),
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(resumenRecompensa(widget.config), style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario)),
+              ),
+              trailing: const Icon(Symbols.chevron_right_rounded),
+              onTap: _abrirPago,
+            ),
+          ),
+          const SizedBox(height: 18),
+          const _Titulo('POR ASISTENCIA, TAREAS Y OTRAS METAS'),
+          AnimatedSwitcher(duration: Movimiento.medio, transitionBuilder: Movimiento.fundido, child: _bloqueReglas(context)),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pastilla Activa / Desactivada de una recompensa (Victor, 2026-12-16).
+class _EstadoRecompensa extends StatelessWidget {
+  const _EstadoRecompensa({required this.activa});
+  final bool activa;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(color: activa ? PivotExpresivo.activo(p) : PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.chip)),
+      child: Text(
+        activa ? 'Activa' : 'Desactivada',
+        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: activa ? PivotExpresivo.sobreActivo(p) : p.textoSecundario),
+      ),
+    );
+  }
 }
 
 /// Recompensas por pagar a tiempo (Victor, 2026-11-15): encender o apagar y
