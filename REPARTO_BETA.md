@@ -448,7 +448,7 @@ Aprobado y hecho:
    - Servidor: `invitadxsConPreguntas` en `socialGet`; nueva accion `socialPreguntasInvitadx`; el anfitrion puede responder por su invitadx; recordatorios cada 2 h (de 8 a 22, hasta la hora del evento) al miembro y al anfitrion, con anti-spam en `config_app` (`amigo_recordatorios`), sin revelar quien pregunta.
    - App: card arriba de la home de la fiesta (responder propio; para el anfitrion, responder o avisar por WhatsApp/telefono), aviso en la card del evento en Novedades, deep link `amigo:invitadx&inv=<id>` y `inv` en la push.
 
-Falta chico: en la web, el service worker (`firebase-messaging-sw.js` y su copia en `app/web/`) solo arma `?evento=<id>` y descarta `pantalla` e `inv`; con la app cerrada la push del anfitrion abre el evento (con la card arriba) pero no directo la ventana del invitadx. Pendiente de arreglar en el service worker.
+Hecho (3c136b0b): el service worker web (`firebase-messaging-sw.js` y su copia en `app/web/`) ahora arma `?evento=<id>&abrir=<pantalla>&inv=<id>` cuando corresponde; los avisos viejos siguen igual.
 
 Proxima tanda en Pro (cuando Victor diga): auditoria de diseños/estilos (navs, hojas, ventanas, cards, tabs, botones, campos, vacios, esqueletos) y propuesta; despues desktop.
 
