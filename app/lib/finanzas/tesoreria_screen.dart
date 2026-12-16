@@ -53,58 +53,98 @@ void _aviso(BuildContext context, String t, {bool error = false}) => Avisos(cont
 
 String _error(Object e) => e is ApiException ? e.message : 'No se pudo completar. Revisa tu conexión.';
 
-/// Elegir una persona del equipo (buscador). Devuelve el username o null.
-Future<Integrante?> elegirPersona(BuildContext context, Sesion s, {String titulo = '¿Quién?'}) async {
-  final equipo = EquipoRepo.de(s)..cargar();
-  final buscar = TextEditingController();
-  var q = '';
-  final r = await abrirFormulario<Integrante>(
-    context,
-    builder: (h) => StatefulBuilder(
-      builder: (h, set) => SafeArea(
-        child: SizedBox(
-          height: MediaQuery.sizeOf(h).height * 0.8,
-          child: ListenableBuilder(
-            listenable: equipo,
-            builder: (h, _) {
-              final gente = [
-                for (final x in equipo.personas ?? const <Integrante>[])
-                  if (q.isEmpty || x.nombreMostrar.toLowerCase().contains(q.toLowerCase())) x,
-              ]..sort((a, b) => a.nombreMostrar.toLowerCase().compareTo(b.nombreMostrar.toLowerCase()));
-              return Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Text(titulo, style: Theme.of(h).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: CampoBusqueda(controller: buscar, hint: 'Buscar en personas', autofocus: true, onChanged: (v) => set(() => q = v.trim())),
-                  ),
-                  Expanded(
-                    child: equipo.personas == null
-                        ? const Esqueleto(forma: FormaEsqueleto.lista, arriba: 8)
-                        : ListView(
-                            children: [
-                              for (final x in gente)
-                                ListTile(
-                                  leading: AvatarPersona(nombre: x.nombreMostrar, foto: x.foto, tamano: 36),
-                                  title: Text(x.nombreMostrar),
-                                  onTap: () => Navigator.of(h).pop(x),
-                                ),
-                            ],
-                          ),
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
-      ),
+/// Elegir una persona del equipo. Devuelve la persona o null.
+/// El buscador va en la barra superior, como en el resto de la app, y la
+/// lista de personas se desplaza en el contenido (Victor, 2026-12-16).
+Future<Integrante?> elegirPersona(BuildContext context, Sesion s, {String? titulo}) {
+  return Navigator.of(context, rootNavigator: true).push<Integrante>(
+    RutaPivot<Integrante>(
+      fullscreenDialog: true,
+      builder: (_) => _ElegirPersonaScreen(sesion: s, titulo: titulo),
     ),
   );
-  buscar.dispose();
-  return r;
+}
+
+class _ElegirPersonaScreen extends StatefulWidget {
+  const _ElegirPersonaScreen({required this.sesion, this.titulo});
+  final Sesion sesion;
+  final String? titulo;
+
+  @override
+  State<_ElegirPersonaScreen> createState() => _ElegirPersonaScreenState();
+}
+
+class _ElegirPersonaScreenState extends State<_ElegirPersonaScreen> {
+  late final EquipoRepo _equipo;
+  final _buscar = TextEditingController();
+  String _q = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _equipo = EquipoRepo.de(widget.sesion)..cargar();
+  }
+
+  @override
+  void dispose() {
+    _buscar.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final titulo = widget.titulo;
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: BarraPivot(
+        title: CampoBusquedaBarra(controller: _buscar, hint: 'Buscar en personas', autofocus: true, onChanged: (v) => setState(() => _q = v.trim())),
+      ),
+      body: ListenableBuilder(
+        listenable: _equipo,
+        builder: (context, _) {
+          final gente = [
+            for (final x in _equipo.personas ?? const <Integrante>[])
+              if (_q.isEmpty || x.nombreMostrar.toLowerCase().contains(_q.toLowerCase())) x,
+          ]..sort((a, b) => a.nombreMostrar.toLowerCase().compareTo(b.nombreMostrar.toLowerCase()));
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (titulo != null)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 8),
+                  child: Text(titulo, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                ),
+              Expanded(
+                child: _equipo.personas == null
+                    ? Esqueleto(forma: FormaEsqueleto.lista, arriba: titulo == null ? aireArriba(context) : 8)
+                    : ListView(
+                        padding: EdgeInsets.fromLTRB(16, titulo == null ? aireArriba(context) : 0, 16, 16),
+                        children: [
+                          for (final x in gente)
+                            ListTile(
+                              leading: AvatarPersona(nombre: x.nombreMostrar, foto: x.foto, tamano: 36),
+                              title: Text(x.nombreMostrar),
+                              onTap: () => Navigator.of(context).pop(x),
+                            ),
+                          if (gente.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text(
+                                'No hay resultados con esa búsqueda',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: p.textoSecundario),
+                              ),
+                            ),
+                        ],
+                      ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
 
 /// Mi perfil → Tesorería (Pivots con Finanzas).
@@ -1057,13 +1097,12 @@ class _MovimientoScreenState extends State<MovimientoScreen> {
         title: Text(_titulo, style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: SafeArea(
+        bottom: false,
         child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16 + BarraAbajo.fundido),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(_titulo, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-              const SizedBox(height: 12),
               TextField(
                 controller: _monto,
                 autofocus: widget.corregir == null,
@@ -1158,12 +1197,19 @@ class _MovimientoScreenState extends State<MovimientoScreen> {
                     }
                   },
                 ),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: _ocupado || _cuenta == null || (widget.tipo == 'transferencia' && _destino == null) ? null : _guardar,
-                child: Text(widget.corregir != null ? 'Corregir' : 'Registrar'),
-              ),
             ],
+          ),
+        ),
+      ),
+      // El botón va fijo abajo y sube con el teclado (Victor, 2026-12-16),
+      // como en los formularios de la app.
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: BarraAbajo(
+          child: FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
+            onPressed: _ocupado || _cuenta == null || (widget.tipo == 'transferencia' && _destino == null) ? null : _guardar,
+            child: Text(widget.corregir != null ? 'Corregir' : 'Registrar'),
           ),
         ),
       ),
@@ -1582,6 +1628,19 @@ class _HojaFiltrosMovimientosState extends State<_HojaFiltrosMovimientos> {
     return '${Fechas.corta(r.start)} – ${Fechas.corta(r.end)}';
   }
 
+  /// Qué opción de fechas corresponde al rango elegido; 'rango' es el rango
+  /// de días exactos que se elige a mano (Victor, 2026-12-16).
+  String? _claveRango() {
+    final r = _rango;
+    if (r == null) return null;
+    final h = Fechas.hoy();
+    bool igual(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+    if (igual(r.start, DateTime(h.year, h.month, 1)) && igual(r.end, h)) return 'mes';
+    if (igual(r.start, DateTime(h.year, h.month - 1, 1)) && igual(r.end, DateTime(h.year, h.month, 0))) return 'mesPasado';
+    if (igual(r.start, DateTime(h.year, 1, 1)) && igual(r.end, h)) return 'anio';
+    return 'rango';
+  }
+
   String get _textoCuenta => widget.cuentas.where((c) => '${c['id']}' == _cuenta).map((c) => '${c['nombre']}').firstOrNull ?? 'Todas las cuentas';
 
   String get _textoCategoria => _categoria == null ? 'Todas las categorías' : (categoriasTesoreria[_categoria] ?? '');
@@ -1623,8 +1682,9 @@ class _HojaFiltrosMovimientosState extends State<_HojaFiltrosMovimientos> {
       onTap: alTocar,
     );
 
-    /// Las opciones de un filtro, en el mismo lugar de la hoja.
-    Widget opciones(String t, List<(String?, String)> ops, String? actual, void Function(String?) alElegir) => Column(
+    /// Las opciones de un filtro, en el mismo lugar de la hoja. [extra] va al
+    /// final con la misma forma de fila que las demás opciones.
+    Widget opciones(String t, List<(String?, String)> ops, String? actual, void Function(String?) alElegir, {Widget? extra}) => Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1656,17 +1716,19 @@ class _HojaFiltrosMovimientosState extends State<_HojaFiltrosMovimientos> {
                     });
                   },
                 ),
+              ?extra,
             ],
           ),
         ),
       ],
     );
 
+    final fechaElegida = _claveRango();
     final Widget cuerpo = switch (_paso) {
       1 => opciones(
         'Fechas',
         [(null, 'Todas las fechas'), ('mes', 'Este mes'), ('mesPasado', 'Mes pasado'), ('anio', 'Este año')],
-        _rango == null ? null : 'rango',
+        fechaElegida,
         (v) {
           final h = Fechas.hoy();
           _rango = switch (v) {
@@ -1676,6 +1738,14 @@ class _HojaFiltrosMovimientosState extends State<_HojaFiltrosMovimientos> {
             _ => null,
           };
         },
+        // Los días exactos son una opción más de Fechas, no un botón aparte
+        // (Victor, 2026-12-16).
+        extra: ListTile(
+          title: Text(fechaElegida == 'rango' ? 'Cambiar los días exactos' : 'Elegir días exactos'),
+          selected: fechaElegida == 'rango',
+          trailing: fechaElegida == 'rango' ? const Icon(Symbols.check_rounded) : null,
+          onTap: _elegirFechas,
+        ),
       ),
       2 => opciones('Cuenta', [(null, 'Todas las cuentas'), for (final c in widget.cuentas) ('${c['id']}', '${c['nombre']}')], _cuenta, (v) => _cuenta = v),
       3 => opciones(
@@ -1699,19 +1769,6 @@ class _HojaFiltrosMovimientosState extends State<_HojaFiltrosMovimientos> {
                 ? null
                 : IconButton(tooltip: 'Quitar las fechas', onPressed: () => setState(() => _rango = null), icon: const Icon(Symbols.close_rounded, size: 20)),
           ),
-          // Las fechas también se pueden elegir a mano, día por día.
-          if (_paso == 0)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.only(left: 12),
-                child: TextButton.icon(
-                  onPressed: _elegirFechas,
-                  icon: const Icon(Symbols.edit_calendar_rounded, size: 18),
-                  label: Text(_rango == null ? 'Elegir días exactos' : 'Cambiar los días exactos'),
-                ),
-              ),
-            ),
           fila(icono: Symbols.account_balance_wallet_rounded, texto: 'Cuenta', valor: _textoCuenta, alTocar: () => setState(() => _paso = 2)),
           fila(
             icono: Symbols.person_outline_rounded,
@@ -1747,7 +1804,9 @@ class _HojaFiltrosMovimientosState extends State<_HojaFiltrosMovimientos> {
       hayFiltros: _hay,
       alQuitar: _limpiar,
       alListo: _paso == 0 ? () => Navigator.of(context).pop(_resultado) : null,
-      child: cuerpo,
+      // La clave hace que la hoja anime el cambio entre la lista y cada
+      // subpantalla (Victor, 2026-12-16).
+      child: KeyedSubtree(key: ValueKey(_paso), child: cuerpo),
     );
   }
 }
@@ -2007,11 +2066,6 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
 
   String _error2(Object e) => e is ApiException ? e.message : 'No se pudo cargar. Revisa tu conexión.';
 
-  void _mover(int d) {
-    _mes = DateTime(_mes.year, _mes.month + d);
-    _cargar();
-  }
-
   /// Elegir el mes en una hoja de abajo (Victor, 2026-12-11): el año con sus
   /// flechas y los meses de ese año.
   Future<void> _elegirMes() async {
@@ -2128,133 +2182,84 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
           ],
         ),
       ),
-      body: Column(
-        children: [
-          // El mes que se está viendo, en un pill fijo debajo de la barra
-          // (Victor, 2026-12-11): los meses se eligen en el calendario de la
-          // barra y con las flechas se pasa de uno en uno.
-          Padding(
-            padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 0),
-            child: PillFlotante(
-              alto: 48,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    tooltip: 'Mes anterior',
-                    onPressed: () => _mover(-1),
-                    icon: const Icon(Symbols.chevron_left_rounded, size: 22),
-                    constraints: const BoxConstraints.tightFor(width: 40, height: 40),
-                    padding: EdgeInsets.zero,
-                  ),
-                  Flexible(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Text(
-                        '${Fechas.mesNombre(_mes)} ${_mes.year}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Mes siguiente',
-                    onPressed: () => _mover(1),
-                    icon: const Icon(Symbols.chevron_right_rounded, size: 22),
-                    constraints: const BoxConstraints.tightFor(width: 40, height: 40),
-                    padding: EdgeInsets.zero,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Expanded(
-            child: AnimatedSwitcher(
-              duration: Movimiento.corto,
-              child: _error != null
-                  ? Center(key: const ValueKey('e'), child: Text(_error!))
-                  : r == null
-                  ? const Esqueleto(forma: FormaEsqueleto.lista, key: ValueKey('c'))
-                  : Sincroniza(
-                      key: ValueKey(_clave),
-                      onRefresh: _cargar,
-                      child: ListView(
-                        padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
-                        children: [
-                          if (_futuro) ...[
-                            Material(
-                              color: p.tarjeta,
-                              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                              child: Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Row(
+      body: AnimatedSwitcher(
+        duration: Movimiento.corto,
+        child: _error != null
+            ? Center(key: const ValueKey('e'), child: Text(_error!))
+            : r == null
+            ? const Esqueleto(forma: FormaEsqueleto.lista, key: ValueKey('c'))
+            : Sincroniza(
+                key: ValueKey(_clave),
+                onRefresh: _cargar,
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
+                  children: [
+                    if (_futuro) ...[
+                      Material(
+                        color: p.tarjeta,
+                        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Row(
+                            children: [
+                              Icon(Symbols.schedule_rounded, color: p.marcaTexto),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Icon(Symbols.schedule_rounded, color: p.marcaTexto),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'Este mes todavía no empieza',
-                                            style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            'Nadie debe todavía. Aquí verás quién pagó por adelantado.',
-                                            style: TextStyle(fontSize: 13, color: p.textoSecundario),
-                                          ),
-                                        ],
-                                      ),
+                                    Text(
+                                      'Este mes todavía no empieza',
+                                      style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
                                     ),
+                                    const SizedBox(height: 2),
+                                    Text('Nadie debe todavía. Aquí verás quién pagó por adelantado.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
                                   ],
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 8),
-                          ],
-                          Text(
-                            _futuro
-                                ? 'Entró ${plata(r['total'] as num? ?? 0)} por adelantado para este mes.'
-                                : 'Entró ${plata(r['total'] as num? ?? 0)} por cuotas de este mes.',
-                            style: TextStyle(color: p.textoSecundario),
-                          ),
-                          for (final (clave, titulo) in _grupos)
-                            if (!(_futuro && clave == 'debe') && gente.any((x) => x['estado'] == clave)) ...[
-                              const SizedBox(height: 16),
-                              Text(
-                                '$titulo (${gente.where((x) => x['estado'] == clave).length})',
-                                style: TextStyle(fontWeight: FontWeight.w800, color: clave == 'debe' ? p.marcaTexto : p.texto),
-                              ),
-                              if (_explicacion[clave] != null)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 2),
-                                  child: Text(
-                                    clave == 'debe' && r['reglaAsistencia'] != true ? _porQueDebeAntes : _explicacion[clave]!,
-                                    style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
-                                  ),
-                                ),
-                              if (clave == 'debe' && (r['totalDeben'] as num? ?? 0) > 0)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 2),
-                                  child: Text(
-                                    'Por cobrar: ${plata(r['totalDeben'] as num)}',
-                                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.marcaTexto),
-                                  ),
-                                ),
-                              const SizedBox(height: 6),
-                              for (final x in gente.where((x) => x['estado'] == clave)) _persona(context, x),
                             ],
-                          ..._clases(context, r),
-                          ..._clases(context, r, cursos: true),
-                        ],
+                          ),
+                        ),
                       ),
+                      const SizedBox(height: 8),
+                    ],
+                    Text(
+                      _futuro
+                          ? 'Entró ${plata(r['total'] as num? ?? 0)} por adelantado para este mes.'
+                          : 'Entró ${plata(r['total'] as num? ?? 0)} por cuotas de este mes.',
+                      style: TextStyle(color: p.textoSecundario),
                     ),
-            ),
-          ),
-        ],
+                    for (final (clave, titulo) in _grupos)
+                      if (!(_futuro && clave == 'debe') && gente.any((x) => x['estado'] == clave)) ...[
+                        const SizedBox(height: 16),
+                        Text(
+                          '$titulo (${gente.where((x) => x['estado'] == clave).length})',
+                          style: TextStyle(fontWeight: FontWeight.w800, color: clave == 'debe' ? p.marcaTexto : p.texto),
+                        ),
+                        if (_explicacion[clave] != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              clave == 'debe' && r['reglaAsistencia'] != true ? _porQueDebeAntes : _explicacion[clave]!,
+                              style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                            ),
+                          ),
+                        if (clave == 'debe' && (r['totalDeben'] as num? ?? 0) > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              'Por cobrar: ${plata(r['totalDeben'] as num)}',
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.marcaTexto),
+                            ),
+                          ),
+                        const SizedBox(height: 6),
+                        for (final x in gente.where((x) => x['estado'] == clave)) _persona(context, x),
+                      ],
+                    ..._clases(context, r),
+                    ..._clases(context, r, cursos: true),
+                  ],
+                ),
+              ),
       ),
     );
   }
@@ -3142,8 +3147,9 @@ class _PlataDelEquipoScreenState extends State<PlataDelEquipoScreen> {
         title: Text(widget.devolver ? 'Devolví plata al equipo' : 'Usé plata del equipo', style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: SafeArea(
+        bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16 + BarraAbajo.fundido),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3196,6 +3202,7 @@ class _PlataDelEquipoScreenState extends State<PlataDelEquipoScreen> {
               if (!widget.devolver)
                 TextField(
                   controller: concepto,
+                  onChanged: (_) => setState(() {}),
                   decoration: const InputDecoration(labelText: '¿Para qué fue?'),
                 )
               else
@@ -3260,11 +3267,19 @@ class _PlataDelEquipoScreenState extends State<PlataDelEquipoScreen> {
                 ],
               ),
               const SizedBox(height: 20),
-              FilledButton(
-                onPressed: gente.isEmpty || total <= 0 || cuenta == null || concepto.text.trim().isEmpty ? null : _registrar,
-                child: const Text('Registrar'),
-              ),
             ],
+          ),
+        ),
+      ),
+      // El botón va fijo abajo y sube con el teclado (Victor, 2026-12-16),
+      // como en los formularios de la app.
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: BarraAbajo(
+          child: FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
+            onPressed: gente.isEmpty || total <= 0 || cuenta == null || concepto.text.trim().isEmpty ? null : _registrar,
+            child: const Text('Registrar'),
           ),
         ),
       ),
