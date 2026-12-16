@@ -10060,6 +10060,28 @@ async function _anioCerrado(fecha: unknown): Promise<boolean> {
   const a = Number(String(fecha ?? '').slice(0, 4));
   return !!a && (await _aniosCerrados()).has(a);
 }
+// Lista de años del cierre anual (Victor, 2026-12-16): los ya cerrados con su
+// resumen y los años pasados sin cerrar, desde el primer año con movimientos
+// en tesorería hasta el año pasado. El más reciente primero.
+async function _listaCierresAnuales(conResumen = true): Promise<any[]> {
+  const anioActual = Number(_hoyEcuadorISO().slice(0, 4));
+  const hasta = anioActual - 1;
+  const [cierres, { data: primero }] = await Promise.all([
+    supabase.from('cierres_anuales').select(conResumen ? 'anio, cerrado_en, cerrado_por, resumen' : 'anio, cerrado_en, cerrado_por').order('anio', { ascending: false }),
+    supabase.from('tesoreria_movimientos').select('fecha').eq('anulado', false).lt('fecha', `${anioActual}-01-01`).order('fecha', { ascending: true }).limit(1).maybeSingle(),
+  ]);
+  const porAnio = new Map<number, any>();
+  for (const c of cierres ?? []) {
+    const anio = Number(c.anio);
+    porAnio.set(anio, conResumen
+      ? { anio, cerrado: true, cerrado_en: c.cerrado_en, cerrado_por: c.cerrado_por, resumen: c.resumen }
+      : { anio, cerrado: true, cerrado_en: c.cerrado_en, cerrado_por: c.cerrado_por });
+  }
+  const primerAnio = Number(String(primero?.fecha ?? '').slice(0, 4)) || hasta;
+  const desde = Math.min(primerAnio, hasta);
+  for (let a = desde; a <= hasta; a++) if (!porAnio.has(a)) porAnio.set(a, { anio: a, cerrado: false });
+  return [...porAnio.values()].sort((a, b) => b.anio - a.anio);
+}
 
 async function _registrarMovimiento(m: Record<string, any>): Promise<string | null> {
   const { count } = await supabase.from('tesoreria_cuentas').select('id', { count: 'exact', head: true });
@@ -10674,13 +10696,16 @@ async function adminTesoreria(params: Record<string, any>): Promise<Record<strin
     const fila: Record<string, any> = {
       nombre: String(d.nombre ?? '').trim().slice(0, 60),
       tipo: ['efectivo', 'deuna', 'banco', 'otro'].includes(String(d.tipo)) ? String(d.tipo) : 'otro',
-      responsable: String(d.responsable ?? '').trim().slice(0, 60) || null,
       saldo_inicial: Number(d.saldoInicial) || 0,
       activa: d.activa !== false,
     };
     if (!fila.nombre) return { exito: false, error: 'Falta el nombre de la cuenta.' };
     let antes: any = null;
     if (d.id) ({ data: antes } = await supabase.from('tesoreria_cuentas').select('*').eq('id', d.id).maybeSingle());
+    // «¿Quién tiene la caja?» ya no se edita en la app (Victor, 2026-12-16):
+    // si el campo no viene, se conserva lo guardado para no borrar datos.
+    if (d.responsable !== undefined) fila.responsable = String(d.responsable ?? '').trim().slice(0, 60) || null;
+    else if (d.id) fila.responsable = antes?.responsable ?? null;
     // Fecha inicial (auditoría 2026-11-26): editar una cuenta ya no la pasa a
     // hoy (así Banco Pichincha quedó en $0 y dejó fuera sus movimientos), y
     // una cuenta nueva sin saldo inicial cuenta todos sus movimientos.
@@ -10998,6 +11023,9 @@ async function adminTesoreria(params: Record<string, any>): Promise<Record<strin
     return { exito: true };
   }
 
+  // Años para el cierre anual: cerrados y pendientes (Victor, 2026-12-16).
+  if (accion === 'cierres') return { exito: true, anios: await _listaCierresAnuales() };
+
   // Cierre anual: revisión, equipo técnico, saldos, resumen y candado.
   if (accion === 'cierre' || accion === 'cerrarAnio') {
     const anio = Number(d.anio) || Number(hoy.slice(0, 4)) - 1;
@@ -11034,7 +11062,8 @@ async function adminTesoreria(params: Record<string, any>): Promise<Record<strin
       aFavor: personas.filter((p) => p.saldo > 0).map((p) => ({ nombre: p.nombre, saldo: p.saldo })),
       tecnico: tecnico.map((x) => ({ nombre: x.nombre, monto: x.seLeDebe })),
     };
-    if (accion === 'cierre') return { exito: true, anio, cerrado: null, disponible: hoy.slice(5, 7) === '01', resumen };
+    // Un año pasado siempre se puede revisar y cerrar, no solo en enero (Victor, 2026-12-16).
+    if (accion === 'cierre') return { exito: true, anio, cerrado: null, disponible: true, resumen };
     if (!(await _areasDe(email)).includes('finanzas')) return { exito: false, error: 'Solo un Pivot de Finanzas puede cerrar las cuentas.' };
     const { error } = await supabase.from('cierres_anuales').insert({ anio, cerrado_por: email, resumen });
     if (error) return { exito: false, error: error.code === '23505' ? `Las cuentas de ${anio} ya estaban cerradas.` : 'No se pudo cerrar. Intenta de nuevo.' };
@@ -14271,7 +14300,7 @@ async function getMiBandeja(params: Record<string, any>): Promise<Record<string,
         supabase.from('solicitudes_excepcion').select('id, tipo, datos, estado, mes_aplicacion, nota_admin, created_at, vigente_hasta, indefinida, efecto').eq('nombre', yo).gte('created_at', desde),
     supabase.from('inventario_prestamos').select('id, detalle, motivo, estado, tipo, hasta, created_at, desde, devuelto_en').eq('username', yo).gte('created_at', desde),
     supabase.from('asignaciones_tareas').select('id, tarea_id, estado, nota_rechazo, fecha_envio, fecha_revision').eq('nombre_usuario', yo).not('fecha_envio', 'is', null).gte('fecha_envio', desde),
-    supabase.from('equipo').select('foto_perfil, fecha_nacimiento, emerg1_nombre, emerg1_telefono, necesita_patines, necesita_protecciones, push_notificaciones_activas, solicitud_lesion_pendiente, solicitud_estado, solicitud_estado_en').eq('username', yo).maybeSingle(),
+    supabase.from('equipo').select('email, foto_perfil, fecha_nacimiento, emerg1_nombre, emerg1_telefono, necesita_patines, necesita_protecciones, push_notificaciones_activas, solicitud_lesion_pendiente, solicitud_estado, solicitud_estado_en').eq('username', yo).maybeSingle(),
   ]);
   const idsEv = [...new Set((res.data ?? []).map((r: any) => r.id_evento).filter(Boolean))];
   const idsT = [...new Set((asig.data ?? []).map((a: any) => a.tarea_id))];
@@ -14371,6 +14400,18 @@ async function getMiBandeja(params: Record<string, any>): Promise<Record<string,
       if (!b) return [];
       const n = String(b.datos?.curso?.nombre ?? '').trim();
       return [{ clave: 'curso_borrador', titulo: 'Curso a medio armar', texto: n ? `${n}: toca para seguir armándolo.` : 'Toca para seguir armándolo donde lo dejaste.' }];
+    })().catch(() => [])),
+    // Año pasado sin cerrar (Victor, 2026-12-16): solo para Pivots de Finanzas.
+    ...(await (async () => {
+      if (!fila?.email || !(await _areasDe(String(fila.email))).includes('finanzas')) return [];
+      const pendiente = (await _listaCierresAnuales(false)).find((x) => !x.cerrado);
+      if (!pendiente) return [];
+      return [{
+        clave: 'cierre_anual',
+        titulo: `Cerrar las cuentas de ${pendiente.anio}`,
+        texto: `Las cuentas de ${pendiente.anio} están sin cerrar. Toca para revisarlas y cerrarlas.`,
+        pantalla: `cierre:${pendiente.anio}`,
+      }];
     })().catch(() => [])),
   ];
     return { exito: true, solicitudes: visibles, recomendaciones, novedades };

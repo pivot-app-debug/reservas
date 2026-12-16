@@ -1,11 +1,16 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../ajustes/componentes.dart';
 import '../core/api.dart';
 import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../core/xlsx.dart';
+import 'pago_coaches_screen.dart';
 import 'tesoreria_repo.dart';
+import 'tesoreria_screen.dart' show SaldosScreen;
 import '../core/movimiento.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
@@ -140,6 +145,103 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
     );
   }
 
+  /// Escapa un campo de CSV con comillas si hace falta (Victor, 2026-12-16).
+  static String _campoCsv(Object? v) {
+    final s = '${v ?? ''}';
+    return s.contains(RegExp(r'[",\n\r]')) ? '"${s.replaceAll('"', '""')}"' : s;
+  }
+
+  /// CSV de reemplazo por si el servidor no manda el texto (Victor, 2026-12-16).
+  static String _csvDesdeFilas(Object? filas) {
+    const cabecera = ['Fecha', 'Tipo', 'Monto', 'Cuenta', 'Cuenta destino', 'Categoría', 'Descripción', 'Persona', 'Anulado', 'Motivo anulación'];
+    final lineas = [cabecera.join(',')];
+    if (filas is List) {
+      for (final f in filas) {
+        if (f is List) lineas.add(f.map(_campoCsv).join(','));
+      }
+    }
+    return '\uFEFF${lineas.join('\n')}';
+  }
+
+  /// Movimientos del año en CSV (Victor, 2026-12-16), con la misma
+  /// exportación de Ver movimientos y el rango del año.
+  Future<void> _exportarMovimientosCsv() async {
+    try {
+      final r = await widget.repo.accion('exportar', {'desde': '${widget.anio}-01-01', 'hasta': '${widget.anio}-12-31'});
+      final csv = '${r['csv'] ?? ''}';
+      final bytes = utf8.encode(csv.isNotEmpty ? csv : _csvDesdeFilas(r['filas']));
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile.fromData(bytes, mimeType: 'text/csv', name: 'movimientos-${widget.anio}.csv')],
+          fileNameOverrides: ['movimientos-${widget.anio}.csv'],
+          subject: 'Movimientos de ${widget.anio}',
+        ),
+      );
+    } catch (e) {
+      if (mounted) Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo descargar. Revisa tu conexión.', error: true);
+    }
+  }
+
+  /// Saldos y deudas al 31/12 en CSV (Victor, 2026-12-16), armado con el
+  /// resumen del cierre: quién debe, quién tiene a favor y la deuda al equipo
+  /// técnico. No hace cuentas nuevas: usa los montos tal cual vienen.
+  Future<void> _exportarSaldosCsv() async {
+    final lineas = <String>['Tipo,Persona,Monto'];
+    for (final x in _lista('deben')) {
+      final s = ((x['saldo'] as num?) ?? 0).abs();
+      lineas.add([_campoCsv('Debe'), _campoCsv('${x['nombre'] ?? ''}'), _campoCsv(s.toStringAsFixed(2))].join(','));
+    }
+    for (final x in _lista('aFavor')) {
+      final s = (x['saldo'] as num?) ?? 0;
+      lineas.add([_campoCsv('A favor'), _campoCsv('${x['nombre'] ?? ''}'), _campoCsv(s.toStringAsFixed(2))].join(','));
+    }
+    for (final x in _lista('tecnico')) {
+      final s = (x['monto'] as num?) ?? 0;
+      lineas.add([_campoCsv('Se le debe (equipo técnico)'), _campoCsv('${x['nombre'] ?? ''}'), _campoCsv(s.toStringAsFixed(2))].join(','));
+    }
+    try {
+      final bytes = utf8.encode('\uFEFF${lineas.join('\n')}');
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile.fromData(bytes, mimeType: 'text/csv', name: 'saldos-${widget.anio}.csv')],
+          fileNameOverrides: ['saldos-${widget.anio}.csv'],
+          subject: 'Saldos y deudas al 31/12/${widget.anio}',
+        ),
+      );
+    } catch (e) {
+      if (mounted) Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo descargar. Revisa tu conexión.', error: true);
+    }
+  }
+
+  /// Abre el pago al equipo técnico y recarga el cierre al volver (Victor, 2026-12-16).
+  Future<void> _abrirPagoCoaches() async {
+    await SubAjustes.abrir<void>(context, PagoCoachesScreen(sesion: widget.repo.sesion));
+    if (mounted) await _cargar();
+  }
+
+  /// Abre Saldos de personas y recarga el cierre al volver (Victor, 2026-12-16).
+  Future<void> _abrirSaldos() async {
+    await SubAjustes.abrir<void>(context, SaldosScreen(repo: widget.repo, cuentas: _lista('cuentas')));
+    if (mounted) await _cargar();
+  }
+
+  /// Descargas del cierre (Victor, 2026-12-16). Están en el paso final y
+  /// también cuando el año ya está cerrado.
+  Widget _descargas() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      OutlinedButton.icon(onPressed: _exportar, icon: const Icon(Symbols.download_rounded), label: const Text('Descargar Excel')),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: _exportarMovimientosCsv,
+        icon: const Icon(Symbols.description_rounded),
+        label: const Text('Descargar movimientos del año (CSV)'),
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(onPressed: _exportarSaldosCsv, icon: const Icon(Symbols.description_rounded), label: const Text('Descargar saldos y deudas (CSV)')),
+    ],
+  );
+
   bool _adelante = true;
 
   void _ir(int d) => setState(() {
@@ -186,7 +288,7 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
       const SizedBox(height: 16),
       ..._resumen(p),
       const SizedBox(height: 16),
-      OutlinedButton.icon(onPressed: _exportar, icon: const Icon(Symbols.download_rounded), label: const Text('Descargar Excel')),
+      _descargas(),
     ],
   );
 
@@ -211,8 +313,13 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
           2 => _saldos(p),
           _ => [
             ..._resumen(p),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(onPressed: _exportar, icon: const Icon(Symbols.download_rounded), label: const Text('Descargar Excel')),
+            const SizedBox(height: 4),
+            _texto(
+              p,
+              'Después de cerrar no se pueden registrar, anular ni corregir movimientos de ${widget.anio}, y el año no se reabre. '
+              'Lo que no se cobre o pague queda para ${widget.anio + 1}.',
+            ),
+            _descargas(),
           ],
         },
       ),
@@ -242,6 +349,7 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
     final cuentas = _lista('cuentas');
     final faltan = cuentas.where((c) => c['conciliada'] != true).length;
     return [
+      _texto(p, 'Aquí solo se revisa y se cierra el año: nada se cobra ni se paga solo.'),
       _texto(
         p,
         faltan == 0
@@ -269,6 +377,10 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
             : 'Esto es lo que todavía se le debe al equipo técnico. Si no se paga antes de cerrar, la deuda pasa a ${widget.anio + 1}.',
       ),
       for (final x in l) _fila(p, Symbols.sports_rounded, '${x['nombre']}', plata((x['monto'] as num?) ?? 0)),
+      if (l.isNotEmpty) ...[
+        const SizedBox(height: 4),
+        OutlinedButton.icon(onPressed: _abrirPagoCoaches, icon: const Icon(Symbols.sports_rounded), label: const Text('Pagar al equipo técnico')),
+      ],
     ];
   }
 
@@ -279,6 +391,8 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
       if (deben.isEmpty && aFavor.isEmpty) _texto(p, 'Nadie tiene saldo pendiente.'),
       for (final x in deben) _fila(p, Symbols.trending_down_rounded, '${x['nombre']}', plata(((x['saldo'] as num?) ?? 0).abs()), sub: 'Debe'),
       for (final x in aFavor) _fila(p, Symbols.trending_up_rounded, '${x['nombre']}', plata((x['saldo'] as num?) ?? 0), sub: 'Tiene a favor'),
+      const SizedBox(height: 4),
+      OutlinedButton.icon(onPressed: _abrirSaldos, icon: const Icon(Symbols.account_balance_wallet_rounded), label: const Text('Ir a saldos de personas')),
     ];
   }
 

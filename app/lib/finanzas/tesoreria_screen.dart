@@ -23,6 +23,7 @@ import '../eventos/widgets_comunes.dart';
 import '../sesion/sesion.dart';
 import '../pivots/categorias_screen.dart' show cambiarFondosViaje;
 import 'cierre_anual_screen.dart';
+import 'cierres_anteriores_screen.dart';
 import 'cobros_screen.dart';
 import 'revision_screen.dart';
 import 'cobros_programados_screen.dart';
@@ -176,8 +177,9 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
   Map<String, dynamic>? _r;
   String? _error_;
 
-  /// En enero: si el año anterior sigue sin cerrar (Victor, 2026-11-27).
-  bool _cierrePendiente = false;
+  /// Año pasado más reciente que quedó sin cerrar (Victor, 2026-12-16):
+  /// mientras exista, la tarjeta de cierre aparece todo el año.
+  int? _anioCierre;
 
   /// Personas con saldo (debe o a favor) para las tarjetas del inicio.
   List<Map<String, dynamic>> _saldos = const [];
@@ -195,13 +197,14 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
     try {
       final rF = repo.accion('resumen');
       final sF = repo.accion('saldos').then<Map<String, dynamic>?>((x) => x).catchError((Object _) => null);
-      final cF = Fechas.hoy().month == 1 ? repo.accion('cierre').then<bool>((x) => x['cerrado'] == null).catchError((Object _) => false) : Future.value(false);
+      final cF = _anioPendiente();
       final r = await rF;
       final s = await sF;
-      _cierrePendiente = await cF;
+      final anioCierre = await cF;
       if (mounted) {
         setState(() {
           _r = r;
+          _anioCierre = anioCierre;
           if (s != null) _saldos = [for (final x in (s['personas'] as List? ?? const [])) x as Map<String, dynamic>];
           _error_ = null;
         });
@@ -213,6 +216,31 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
       }
     } catch (e) {
       if (mounted) setState(() => _error_ = _error(e));
+    }
+  }
+
+  /// Año pasado más reciente sin cerrar (Victor, 2026-12-16). Se saca de los
+  /// años de `cierres`; si esa acción no está, se usa `disponible` de `cierre`.
+  Future<int?> _anioPendiente() async {
+    final h = Fechas.hoy().year;
+    try {
+      final x = await repo.accion('cierres');
+      final anios = [
+        for (final a in (x['anios'] as List? ?? const []))
+          if (a is Map) Map<String, dynamic>.from(a),
+      ]..sort((a, b) => ((b['anio'] as num?) ?? 0).compareTo((a['anio'] as num?) ?? 0));
+      for (final a in anios) {
+        final anio = (a['anio'] as num?)?.toInt();
+        if (anio != null && anio < h && !anioCerrado(a)) return anio;
+      }
+      return null;
+    } catch (_) {
+      try {
+        final c = await repo.accion('cierre');
+        final anio = (c['anio'] as num?)?.toInt() ?? h - 1;
+        if (c['cerrado'] == null && c['disponible'] == true && anio < h) return anio;
+      } catch (_) {}
+      return null;
     }
   }
 
@@ -563,29 +591,23 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
   List<Widget> _contenido(BuildContext context, Map<String, dynamic> r, PivotPaleta p) {
     final mes = (r['mes'] as Map?) ?? const {};
     final saldos = (r['saldos'] as Map?) ?? const {};
-    final anioCierre = Fechas.hoy().year - 1;
     return [
-      // Cierre anual: solo en enero y mientras no esté cerrado; si no se
-      // cierra, en febrero desaparece y todo sigue acumulándose.
+      // Cierre anual: aparece todo el año mientras haya un año pasado sin
+      // cerrar; en enero es más grande y el resto del año, discreto (Victor, 2026-12-16).
       AnimatedSize(
         duration: Movimiento.medio,
-        child: !_cierrePendiente
+        child: _anioCierre == null
             ? const SizedBox(width: double.infinity)
-            : Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Card(
-                  child: ListTile(
-                    leading: Icon(Symbols.lock_clock_rounded, color: p.marcaTexto),
-                    title: Text('Cerrar las cuentas de $anioCierre', style: const TextStyle(fontWeight: FontWeight.w800)),
-                    subtitle: const Text('Revisa el año en cuatro pasos y ciérralo. Tienes todo enero.'),
-                    trailing: const Icon(Symbols.chevron_right_rounded),
-                    onTap: () async {
-                      await SubAjustes.abrir<void>(context, CierreAnualScreen(repo: repo, anio: anioCierre));
-                      await _cargar();
-                    },
-                  ),
-                ),
-              ),
+            : Padding(padding: const EdgeInsets.only(bottom: 12), child: _tarjetaCierre(context, p, _anioCierre!)),
+      ),
+      // Cierres anteriores (Victor, 2026-12-16): cerca del cierre del año, con
+      // los años cerrados y los que quedaron sin cerrar.
+      _fila(
+        context,
+        Symbols.history_rounded,
+        'Cierres anteriores',
+        'Los años cerrados y los que quedaron sin cerrar',
+        () => _abrir(CierresAnterioresScreen(sesion: widget.sesion)),
       ),
       // Los movimientos se abren desde aquí (Victor, 2026-11-18): ya no hay
       // lista de últimos movimientos en la portada.
@@ -628,7 +650,9 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
       _acciones(context),
       _titulo('CUENTAS', p),
       SizedBox(
-        height: 148,
+        // La tarjeta de la cuenta y, debajo, el botón para transferir desde
+        // ella (Victor, 2026-12-16).
+        height: 186,
         // Se desvanece en los bordes y llega al borde de la pantalla (Victor, 2026-12-09).
         child: BordesDifuminados(
           sangria: 16,
@@ -639,66 +663,84 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
             separatorBuilder: (_, _) => const SizedBox(width: 10),
             itemBuilder: (_, i) {
               // Agregar cuenta al final, como "Nuevo equipo" en Mi Liga (Victor, 2026-11-18).
-              if (i == _cuentas.length) return _tarjetaNuevaCuenta(context, p);
+              if (i == _cuentas.length) {
+                return Column(
+                  children: [
+                    Expanded(child: _tarjetaNuevaCuenta(context, p)),
+                    const SizedBox(height: 6),
+                    const SizedBox(height: 32),
+                  ],
+                );
+              }
               final c = _cuentas[i];
               final conc = c['conciliacion'] as Map?;
-              return Material(
-                color: c['activa'] == false ? PivotExpresivo.secundaria(p) : p.tarjeta,
-                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                  onTap: () => _opcionesCuenta(c),
-                  child: Container(
-                    width: 190,
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(_iconoCuenta('${c['tipo']}'), size: 20, color: p.marcaTexto),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                '${c['nombre']}',
+              // Transferir desde esta cuenta (Victor, 2026-12-16): queda debajo
+              // de la tarjeta y la card principal sigue abriendo sus opciones.
+              final puedeTransferir = c['activa'] != false && _cuentas.length > 1;
+              return Column(
+                children: [
+                  Expanded(
+                    child: Material(
+                      color: c['activa'] == false ? PivotExpresivo.secundaria(p) : p.tarjeta,
+                      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                        onTap: () => _opcionesCuenta(c),
+                        child: Container(
+                          width: 190,
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(_iconoCuenta('${c['tipo']}'), size: 20, color: p.marcaTexto),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      '${c['nombre']}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const Spacer(),
+                              Text(
+                                plata(c['saldo'] as num),
+                                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: p.texto),
+                              ),
+                              Text(
+                                conc == null
+                                    ? 'Sin conciliar'
+                                    : ((conc['diferencia'] as num) == 0
+                                          ? 'Cuadró el ${_corta('${conc['fecha']}')}'
+                                          : 'Diferencia ${plata(conc['diferencia'] as num)}'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                                style: TextStyle(fontSize: 12, color: p.textoSecundario),
                               ),
-                            ),
-                          ],
-                        ),
-                        const Spacer(),
-                        // Transferir desde la tarjeta (Victor, 2026-11-14): en
-                        // las cuentas que no son efectivo.
-                        if ('${c['tipo']}' != 'efectivo' && c['activa'] != false && _cuentas.length > 1)
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton.icon(
-                              onPressed: () => _registrar('transferencia', desde: '${c['id']}'),
-                              icon: const Icon(Symbols.swap_horiz_rounded, size: 18),
-                              label: const Text('Transferir'),
-                              style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 6)),
-                            ),
+                            ],
                           ),
-                        Text(
-                          plata(c['saldo'] as num),
-                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: p.texto),
                         ),
-                        Text(
-                          conc == null
-                              ? ('${c['responsable'] ?? ''}'.isNotEmpty ? 'La tiene ${c['responsable']}' : 'Sin conciliar')
-                              : ((conc['diferencia'] as num) == 0
-                                    ? 'Cuadró el ${_corta('${conc['fecha']}')}'
-                                    : 'Diferencia ${plata(conc['diferencia'] as num)}'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, color: p.textoSecundario),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    width: 190,
+                    height: 32,
+                    child: puedeTransferir
+                        ? TextButton.icon(
+                            onPressed: () => _registrar('transferencia', desde: '${c['id']}'),
+                            icon: const Icon(Symbols.swap_horiz_rounded, size: 18),
+                            label: const Text('Transferir'),
+                            style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ],
               );
             },
           ),
@@ -838,6 +880,47 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// Tarjeta del cierre anual pendiente (Victor, 2026-12-16): en enero se ve
+  /// más grande y el resto del año queda discreta.
+  Widget _tarjetaCierre(BuildContext context, PivotPaleta p, int anio) {
+    final enero = Fechas.hoy().month == 1;
+    Future<void> abrir() async {
+      await SubAjustes.abrir<void>(context, CierreAnualScreen(repo: repo, anio: anio));
+      await _cargar();
+    }
+
+    if (enero) {
+      return Card(
+        child: ListTile(
+          leading: Icon(Symbols.lock_clock_rounded, color: p.marcaTexto),
+          title: Text('Cerrar las cuentas de $anio', style: const TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: Text(
+            anio == Fechas.hoy().year - 1 ? 'Revisa el año en cuatro pasos y ciérralo. Tienes todo enero.' : 'Revisa el año en cuatro pasos y ciérralo.',
+          ),
+          trailing: const Icon(Symbols.chevron_right_rounded),
+          onTap: abrir,
+        ),
+      );
+    }
+    return Material(
+      color: p.tarjeta,
+      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        visualDensity: VisualDensity.compact,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+        leading: Icon(Symbols.lock_clock_rounded, color: p.marcaTexto, size: 20),
+        title: Text(
+          'Cerrar las cuentas de $anio',
+          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: p.texto),
+        ),
+        subtitle: Text('Quedó sin cerrar. Revísalo y ciérralo cuando quieras.', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+        trailing: const Icon(Symbols.chevron_right_rounded),
+        onTap: abrir,
       ),
     );
   }
@@ -2925,7 +3008,6 @@ class CuentaEdicionScreen extends StatefulWidget {
 
 class _CuentaEdicionScreenState extends State<CuentaEdicionScreen> {
   late final nombre = TextEditingController();
-  late final resp = TextEditingController();
   late final saldo = TextEditingController();
   late String tipo = 'efectivo';
   late DateTime fecha = DateTime.now();
@@ -2935,7 +3017,6 @@ class _CuentaEdicionScreenState extends State<CuentaEdicionScreen> {
   void initState() {
     super.initState();
     nombre.text = widget.cuenta?['nombre'] as String? ?? '';
-    resp.text = widget.cuenta?['responsable'] as String? ?? '';
     saldo.text = widget.cuenta == null ? '' : '${widget.cuenta!['saldoInicial']}';
     tipo = widget.cuenta?['tipo'] as String? ?? 'efectivo';
     fecha = DateTime.tryParse('${widget.cuenta?['fechaInicial'] ?? ''}') ?? Fechas.hoy();
@@ -2945,7 +3026,6 @@ class _CuentaEdicionScreenState extends State<CuentaEdicionScreen> {
   @override
   void dispose() {
     nombre.dispose();
-    resp.dispose();
     saldo.dispose();
     super.dispose();
   }
@@ -2955,7 +3035,6 @@ class _CuentaEdicionScreenState extends State<CuentaEdicionScreen> {
       'id': widget.cuenta?['id'],
       'nombre': nombre.text.trim(),
       'tipo': tipo,
-      'responsable': resp.text.trim(),
       'saldoInicial': num.tryParse(saldo.text.replaceAll(',', '.')) ?? 0,
       'fechaInicial': isoFecha(fecha),
       'activa': activa,
@@ -3001,14 +3080,6 @@ class _CuentaEdicionScreenState extends State<CuentaEdicionScreen> {
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(labelText: 'Nombre'),
               ),
-              if (tipo == 'efectivo') ...[
-                const SizedBox(height: 12),
-                TextField(
-                  controller: resp,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(labelText: '¿Quién tiene la caja?'),
-                ),
-              ],
               const SizedBox(height: 12),
               TextField(
                 controller: saldo,

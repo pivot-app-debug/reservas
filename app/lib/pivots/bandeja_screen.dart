@@ -28,6 +28,7 @@ import '../ajustes/identidad_screen.dart';
 import '../ajustes/notificaciones_screen.dart';
 import '../equipo/equipo_repo.dart';
 import '../equipo/inventario_asistentes.dart' show elegirPlazoPrestamo;
+import '../finanzas/cierre_anual_screen.dart';
 import '../finanzas/tesoreria_repo.dart';
 import '../equipo/persona_screen.dart';
 import 'bandeja_repo.dart';
@@ -147,6 +148,11 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
       case 'curso_borrador':
         // Curso a medio armar (Victor, 2026-11-27): abre Cursos y el asistente.
         if (s.adminToken != null) SubAjustes.abrir(context, CursosScreen(sesion: s, reanudar: true)).then((_) => repo.cargarMia());
+      case 'cierre_anual':
+        // Cierre anual (Victor, 2026-12-16): la pantalla trae el año con la
+        // forma `cierre:2025`.
+        final y = int.tryParse((r.pantalla ?? '').split(':').last);
+        if (y != null) SubAjustes.abrir<void>(context, CierreAnualScreen(repo: TesoreriaRepo(s), anio: y));
     }
   }
 
