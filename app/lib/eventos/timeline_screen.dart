@@ -1083,8 +1083,14 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           // Con un mes largo («Septiembre 2027») se achica en vez de cortarse.
+          // Las confirmaciones cortas salen aquí, en la pill de la barra
+          // (Victor, 2026-12-16); con la búsqueda abierta siguen por el toast.
           Flexible(
-            child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _tabsSecciones(context)),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: AvisoEnBarra(enBusqueda: _buscando || _buscandoTareas, hijo: _tabsSecciones(context)),
+            ),
           ),
           const SizedBox(width: 8),
           // El punto sigue hasta la barra de abajo (Victor, 2026-11-22).

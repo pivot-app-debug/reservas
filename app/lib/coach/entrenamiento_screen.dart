@@ -613,7 +613,9 @@ class _BarraPills extends StatelessWidget {
       bottom: false,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: margenLateralBarra, vertical: margenVerticalBarra),
-        child: _PillsProgreso(controller: controller),
+        // Las confirmaciones cortas salen en la pill de la barra (Victor,
+        // 2026-12-16), en lugar de las pestañas, y después vuelven.
+        child: AvisoEnBarra(enBusqueda: false, hijo: _PillsProgreso(controller: controller)),
       ),
     ),
   );

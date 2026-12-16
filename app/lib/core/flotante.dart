@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -5,9 +6,11 @@ import 'package:flutter/services.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
+import 'campo_busqueda.dart';
 import 'movimiento.dart';
 import 'fondo_pivot.dart';
 import 'tema.dart';
+import 'toast.dart';
 
 /// Piezas flotantes del estilo expresivo (Victor, 2026-12-10; mockups en el
 /// lienzo «Pivot — estilo nuevo»). Las barras de arriba dejan de ser una
@@ -149,6 +152,137 @@ class TituloFlotante extends StatelessWidget {
   );
 }
 
+/// Pill de confirmación que reemplaza a la de la cabecera (Victor,
+/// 2026-12-16): ícono de check y texto corto, en el tono de los avisos.
+class PillAvisoBarra extends StatelessWidget {
+  const PillAvisoBarra({super.key, required this.texto});
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Semantics(
+      liveRegion: true,
+      label: texto,
+      child: PillFlotante(
+        color: PivotExpresivo.informativa(p),
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Symbols.check_circle_rounded, size: 20, color: p.sobreSuave),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                texto,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.sobreSuave),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Muestra en su pill los avisos cortos de `Avisos.mostrar` (Victor,
+/// 2026-12-16): pasa a la pill de confirmación y a los dos segundos vuelve.
+/// Se anota en [AvisoBarra] mientras está montada; si no es la cabecera de
+/// adelante o hay una búsqueda abierta, el aviso sigue por el toast.
+class AvisoEnBarra extends StatefulWidget {
+  const AvisoEnBarra({super.key, required this.enBusqueda, required this.hijo});
+
+  /// La cabecera está en modo búsqueda: no se reemplaza su pill (Victor,
+  /// 2026-12-16).
+  final bool enBusqueda;
+  final Widget hijo;
+
+  @override
+  State<AvisoEnBarra> createState() => _AvisoEnBarraState();
+}
+
+class _AvisoEnBarraState extends State<AvisoEnBarra> {
+  ReceptorAvisoBarra? _receptor;
+  Timer? _vida;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_receptor != null) return;
+    _receptor = AvisoBarra.registrarReceptor(context: context, enBusqueda: () => widget.enBusqueda || _hayBuscador(context as Element));
+    AvisoBarra.actual.addListener(_alCambiar);
+    _alCambiar();
+  }
+
+  /// La pill actual tiene un buscador (también si viene envuelto, como el de
+  /// Liga): no se reemplaza, el aviso sigue por el toast (Victor, 2026-12-16).
+  /// Se ignora el buscador que es solo un botón (el de Mi perfil lo envuelve
+  /// en `IgnorePointer`).
+  bool _hayBuscador(Element raiz) {
+    var hay = false;
+    void visitar(Element e, {bool ignorado = false}) {
+      if (hay) return;
+      final w = e.widget;
+      final suyo = ignorado || (w is IgnorePointer && w.ignoring);
+      if (!suyo && (w is CampoBusqueda || w is CampoBusquedaBarra)) {
+        hay = true;
+        return;
+      }
+      e.visitChildren((hijo) => visitar(hijo, ignorado: suyo));
+    }
+
+    visitar(raiz);
+    return hay;
+  }
+
+  void _alCambiar() {
+    _vida?.cancel();
+    _vida = null;
+    final datos = AvisoBarra.actual.value;
+    final mio = datos != null && datos.receptor == _receptor?.id ? datos : null;
+    if (mio == null) return;
+    _vida = Timer(mio.duracion, () {
+      if (!mounted) return;
+      final actual = AvisoBarra.actual.value;
+      if (actual != null && actual.id == mio.id) AvisoBarra.limpiar();
+    });
+  }
+
+  @override
+  void dispose() {
+    _vida?.cancel();
+    AvisoBarra.actual.removeListener(_alCambiar);
+    _receptor?.liberar();
+    _receptor = null;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<AvisoBarraDatos?>(
+      valueListenable: AvisoBarra.actual,
+      builder: (context, datos, _) {
+        final aviso = datos != null && datos.receptor == _receptor?.id ? datos : null;
+        return AnimatedSwitcher(
+          duration: Movimiento.medio,
+          switchInCurve: Movimiento.curva,
+          switchOutCurve: Movimiento.curvaSalida,
+          layoutBuilder: (actual, previos) => Stack(alignment: AlignmentDirectional.centerStart, children: [...previos, ?actual]),
+          transitionBuilder: (hijo, a) => Movimiento.fundido(hijo, a),
+          child: aviso == null
+              ? KeyedSubtree(key: const ValueKey('normal'), child: widget.hijo)
+              : KeyedSubtree(
+                  key: ValueKey('aviso-${aviso.id}'),
+                  child: PillAvisoBarra(texto: aviso.texto),
+                ),
+        );
+      },
+    );
+  }
+}
+
 /// Barra de arriba de Pivot (Victor, 2026-12-11): sin banda ni borde de
 /// fondo. El atrás es un botón redondo flotante, el título va en un pill a
 /// su lado y las acciones juntas en otro pill a la derecha. Recibe los
@@ -225,6 +359,14 @@ class BarraPivot extends StatelessWidget implements PreferredSizeWidget {
     // Un título de texto (o de dos líneas, como fecha y nombre) va en su pill:
     // sin pill se leía encima de lo que pasaba por detrás (Victor, 2026-12-11).
     final esTexto = t is Text || t is Column;
+    // Las confirmaciones cortas cambian la pill de la barra por la suya
+    // (Victor, 2026-12-16); si la pill actual es un buscador, no se toca.
+    final Widget? titulo = t == null
+        ? null
+        : AvisoEnBarra(
+            enBusqueda: t is CampoBusqueda || t is CampoBusquedaBarra,
+            hijo: esTexto ? TituloFlotante(ocupado: ocupado || _abajoEsCarga, child: t) : t,
+          );
     final acciones = actions == null || actions!.isEmpty
         ? null
         : PillFlotante(
@@ -248,15 +390,12 @@ class BarraPivot extends StatelessWidget implements PreferredSizeWidget {
       children: [
         ?lead,
         if (lead != null && t != null) const SizedBox(width: 8),
-        if (t != null)
+        if (titulo != null)
           esTexto
               ? Flexible(
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TituloFlotante(ocupado: ocupado || _abajoEsCarga, child: t),
-                  ),
+                  child: Align(alignment: AlignmentDirectional.centerStart, child: titulo),
                 )
-              : Expanded(child: t)
+              : Expanded(child: titulo)
         else
           const Spacer(),
         if (acciones != null) ...[const SizedBox(width: 8), acciones],

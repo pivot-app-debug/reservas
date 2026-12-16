@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -17,10 +18,107 @@ class Avisos {
   final BuildContext context;
 
   /// Muestra un aviso. [error] pinta el ícono y el texto en el rojo de error.
+  /// Si es una confirmación corta y la pantalla tiene una cabecera anotada, sale
+  /// en la pill de la barra de arriba; si no, sale el toast flotante (Victor,
+  /// 2026-12-16).
   void mostrar(String texto, {bool error = false, Duration? duracion}) {
     if (!context.mounted) return;
+    final vida = duracion ?? const Duration(seconds: 2);
+    if (AvisoBarra._intentar(context, texto, error: error, duracion: vida)) return;
     mostrarToast(context, texto, error: error, duracion: duracion);
   }
+}
+
+/// Datos del aviso que la barra de arriba muestra en lugar de su pill
+/// (Victor, 2026-12-16).
+class AvisoBarraDatos {
+  const AvisoBarraDatos({required this.id, required this.texto, required this.receptor, required this.duracion});
+
+  final int id;
+  final String texto;
+
+  /// La cabecera que lo está mostrando (Victor, 2026-12-16).
+  final int receptor;
+  final Duration duracion;
+}
+
+/// Canal de los avisos cortos que salen en la barra de arriba (Victor,
+/// 2026-12-16). `Avisos.mostrar` lo usa cuando la pantalla tiene una cabecera
+/// anotada, que es la de adelante y no está en búsqueda; si no, usa el toast
+/// flotante de siempre.
+abstract final class AvisoBarra {
+  /// Largo máximo del texto que reemplaza a la pill de la barra (Victor,
+  /// 2026-12-16).
+  static const largoMaximo = 32;
+
+  static final _actual = ValueNotifier<AvisoBarraDatos?>(null);
+  static final _receptores = <ReceptorAvisoBarra>[];
+  static int _secuenciaAviso = 0;
+  static int _secuenciaReceptor = 0;
+
+  /// El aviso que está saliendo en la barra, o null (Victor, 2026-12-16).
+  static ValueListenable<AvisoBarraDatos?> get actual => _actual;
+
+  /// Anota una cabecera para recibir los avisos cortos (Victor, 2026-12-16).
+  /// La cabecera se libera al cerrarse con [ReceptorAvisoBarra.liberar].
+  static ReceptorAvisoBarra registrarReceptor({required BuildContext context, required bool Function() enBusqueda}) {
+    final receptor = ReceptorAvisoBarra._(context, enBusqueda, ++_secuenciaReceptor);
+    _receptores.add(receptor);
+    return receptor;
+  }
+
+  static void _liberar(ReceptorAvisoBarra receptor) {
+    _receptores.remove(receptor);
+    if (_actual.value?.receptor == receptor.id) _actual.value = null;
+  }
+
+  /// Si el aviso va a la barra lo muestra y devuelve true; si no, devuelve
+  /// false para que siga por el toast (Victor, 2026-12-16). Los errores, las
+  /// explicaciones y los textos largos nunca van a la barra.
+  static bool _intentar(BuildContext context, String texto, {required bool error, required Duration duracion}) {
+    if (error || _ToastPill._pareceError(texto) || _ToastPill._pareceInfo(texto)) return false;
+    final t = texto.trim();
+    if (t.isEmpty || t.length > largoMaximo || t.contains('\n')) return false;
+    final ruta = ModalRoute.of(context);
+    if (ruta == null) return false;
+    ReceptorAvisoBarra? receptor;
+    for (final r in _receptores.reversed) {
+      if (r._puede(ruta)) {
+        receptor = r;
+        break;
+      }
+    }
+    if (receptor == null) return false;
+    _actual.value = AvisoBarraDatos(id: ++_secuenciaAviso, texto: texto, receptor: receptor.id, duracion: duracion);
+    return true;
+  }
+
+  /// Quita el aviso que esté saliendo en la barra (Victor, 2026-12-16).
+  static void limpiar() {
+    if (_actual.value != null) _actual.value = null;
+  }
+}
+
+/// Cabecera anotada en [AvisoBarra] (Victor, 2026-12-16).
+class ReceptorAvisoBarra {
+  ReceptorAvisoBarra._(this._context, this._enBusqueda, this.id);
+
+  final BuildContext _context;
+  final bool Function() _enBusqueda;
+  final int id;
+
+  /// Solo la cabecera de la pantalla de adelante, visible y sin búsqueda
+  /// abierta puede mostrar el aviso (Victor, 2026-12-16).
+  bool _puede(ModalRoute<dynamic>? ruta) {
+    if (!_context.mounted) return false;
+    if (_enBusqueda()) return false;
+    if (!TickerMode.valuesOf(_context).enabled) return false;
+    final propia = ModalRoute.of(_context);
+    return propia != null && propia.isCurrent && identical(propia, ruta);
+  }
+
+  /// Deja de recibir avisos (la cabecera se cerró) (Victor, 2026-12-16).
+  void liberar() => AvisoBarra._liberar(this);
 }
 
 /// Muestra el aviso pill arriba de todo (Victor, 2026-12-16).
@@ -29,8 +127,12 @@ void mostrarToast(BuildContext context, String texto, {bool error = false, Durat
   _ToastPill.mostrar(context, texto, error: error, duracion: duracion);
 }
 
-/// Quita el aviso pill que esté en pantalla (Victor, 2026-12-16).
-void ocultarToast({bool inmediato = true}) => _ToastPill.ocultar(inmediato: inmediato);
+/// Quita el aviso pill que esté en pantalla (Victor, 2026-12-16). También
+/// limpia la pill de confirmación de la barra.
+void ocultarToast({bool inmediato = true}) {
+  AvisoBarra.limpiar();
+  _ToastPill.ocultar(inmediato: inmediato);
+}
 
 /// Quita el aviso al cambiar de pantalla (Victor, 2026-12-16): así un aviso
 /// de una pantalla no aparece en otra.
