@@ -45,7 +45,7 @@ extension ParteSocial on EstadoSocial {
   ];
 
   /// Si falta cubrir comida o bebida en el evento (para alertar si todxs llevan solo cosas).
-  bool get faltaComidaGeneral => seccionesComidaBebida.any((c) => !c.cerrada && (c.falta || (c.meta > 0 && c.aportado < c.meta)));
+  bool get faltaComidaGeneral => seccionesComidaBebida.any((c) => c.faltaTraer);
 
   /// Qué lleva una persona (Asistencia, Victor 2026-11-21).
   List<String> llevaDe(String usuario) {
@@ -79,6 +79,14 @@ extension ParteSocial on EstadoSocial {
     }
     return s;
   }
+}
+
+/// Si una sección todavía necesita que alguien lleve algo (Victor,
+/// 2026-12-16): las libres y las que no tienen meta no faltan aunque estén
+/// abiertas; las cerradas o ya cubiertas por otrxs tampoco. "Hace falta"
+/// marcado a mano cuenta siempre.
+extension FaltaDeComida on CategoriaComida {
+  bool get faltaTraer => !cerrada && (falta || (modo != 'libre' && meta > 0 && aportado < meta));
 }
 
 /// Lo que suele rendir algo que se lleva a una fiesta.

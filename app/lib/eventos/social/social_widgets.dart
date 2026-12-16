@@ -1521,14 +1521,14 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
     final abiertas = e.comida.where((c) => !c.cerrada).toList()..sort((a, b) => (b.falta ? 1 : 0) - (a.falta ? 1 : 0));
     final completas = e.comida.where((c) => c.cerrada).toList();
     // Lo que todavía le falta al grupo, con cuánto (Victor, 2026-11-20: "más directo").
-    bool falta(CategoriaComida c) => c.falta || (c.meta > 0 && c.aportado < c.meta);
+    // Las libres o sin meta no cuentan (Victor, 2026-12-16): no hace falta llevar nada.
     final faltan = [
       for (final c in abiertas)
-        if (falta(c)) c,
+        if (c.faltaTraer) c,
     ];
     final resto = [
       for (final c in abiertas)
-        if (!falta(c)) c,
+        if (!c.faltaTraer) c,
     ];
     final mias = [
       for (final c in e.comida)
@@ -1655,14 +1655,11 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
           ),
         const SizedBox(height: 4),
         // Falta (Victor, 2026-11-22): todo lo que falta a la vista, sin
-        // desplegables ni las completadas.
+        // desplegables ni las completadas. Las libres o sin meta no van acá:
+        // no hace falta llevar nada (Victor, 2026-12-16).
         if (t.vista == 'falta') ...[
-          if (faltan.isEmpty && resto.isEmpty && e.comida.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text('No falta nada: todo está cubierto.', style: TextStyle(color: p.textoSecundario)),
-            ),
-          for (final c in [...faltan, ...resto]) _seccion(context, p, c, admin, fija: true),
+          if (faltan.isEmpty && e.comida.isNotEmpty) _sinFaltas(p),
+          for (final c in faltan) _seccion(context, p, c, admin, fija: true),
         ] else ...[
           // Mismo formato en los tres grupos (Victor, 2026-11-20); solo "Falta aún" en rojo.
           if (faltan.isNotEmpty)
@@ -1701,6 +1698,33 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
   }
 
   bool _tuParteAbierta = false, _verFaltan = true, _verResto = true;
+
+  /// Falta vacía (Victor, 2026-12-16): una card con ícono y texto corto, del
+  /// mismo estilo que las cards de la fiesta, en lugar de un hueco.
+  Widget _sinFaltas(PivotPaleta p) => Container(
+    margin: const EdgeInsets.only(top: 10),
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.grande)),
+    child: Row(
+      children: [
+        const IconoTarjetaSocial(icono: Symbols.check_circle_rounded),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Ya no falta nada',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.texto),
+              ),
+              const SizedBox(height: 2),
+              Text('Todo lo que se necesita ya está cubierto.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 
   String _linea(CategoriaComida c, Map a) => [
     '${a['detalle'] ?? ''}'.isEmpty ? c.nombre : '${a['detalle']}',

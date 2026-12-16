@@ -496,7 +496,7 @@ class QueLlevaResumen extends StatelessWidget {
     final t = ComidaTarjeta(repo: repo, estado: e, alCambiar: alCambiar);
     final faltan = [
       for (final c in e.comida)
-        if (!c.cerrada && (c.falta || (c.meta > 0 && c.aportado < c.meta))) c.nombre,
+        if (c.faltaTraer) c.nombre,
     ];
     final cuenta = e.asiste && e.seccionesParte.isNotEmpty;
     final parte = e.miParte.clamp(0, 1).toDouble();
@@ -587,7 +587,7 @@ class QueLlevaResumen extends StatelessWidget {
                         separatorBuilder: (_, _) => const SizedBox(width: 8),
                         itemBuilder: (_, i) {
                           final c = paraAnotar[i];
-                          final hace = c.falta || (c.meta > 0 && c.aportado < c.meta);
+                          final hace = c.faltaTraer;
                           return Material(
                             color: hace ? PivotExpresivo.informativa(p) : PivotExpresivo.secundaria(p),
                             borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
@@ -658,6 +658,25 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
     });
   _ArrastrePestanas? _arrastre;
 
+  /// Índice visual de las pestañas (Victor, 2026-12-16): acompaña la
+  /// animación como en Progreso. Si se salta una pestaña (de Yo llevo a
+  /// Falta), la elegida va directo a la nueva para no mostrar El resto lleva
+  /// (Victor, 2026-12-11).
+  int get _indicePestanas {
+    final destino = _tabs.index;
+    final animacion = _tabs.animation;
+    if (animacion == null || !_tabs.indexIsChanging || (destino - _tabs.previousIndex).abs() > 1) return destino;
+    return animacion.value.round().clamp(0, _vistas.length - 1).toInt();
+  }
+
+  /// Cambia de pestaña con la misma animación y velocidad que Progreso
+  /// (Victor, 2026-12-16).
+  void _irA(int i) {
+    final destino = i.clamp(0, _vistas.length - 1).toInt();
+    if (destino == _tabs.index) return;
+    _tabs.animateTo(destino, duration: Movimiento.medio, curve: Movimiento.curva);
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -666,10 +685,7 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
     _arrastre?.olvidar();
     _arrastre = nuevo;
     // El gesto de toda la subsección cambia de pestaña (Victor, 2026-12-15).
-    nuevo?.registrar((direccion) {
-      final i = (_tabs.index + direccion).clamp(0, 2);
-      if (i != _tabs.index) _tabs.animateTo(i);
-    });
+    nuevo?.registrar((direccion) => _irA(_tabs.index + direccion));
   }
 
   @override
@@ -685,18 +701,21 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
     // (Victor, 2026-12-06), y que se lea completo El resto lleva.
     // Pestañas en un pill flotante, sin franja de fondo (estilo expresivo,
     // Victor 2026-12-11).
-    // La pestaña elegida va directo a la nueva: antes se armaba con el valor
-    // redondeado de la animación y, al pasar de Yo llevo a Falta, se veía un
-    // instante El resto lleva, que es la del medio (Victor, 2026-12-11).
-    final pestanas = TabsFlotantes(
-      ancho: true,
-      indice: _tabs.index,
-      alElegir: (i) => _tabs.animateTo(i),
-      tabs: const [
-        TabFlotante(icono: Symbols.shopping_bag_rounded, texto: 'Yo llevo'),
-        TabFlotante(icono: Symbols.groups_rounded, texto: 'El resto lleva'),
-        TabFlotante(icono: Symbols.playlist_add_rounded, texto: 'Falta'),
-      ],
+    // Siguen la animación del controlador como las de Progreso (Victor,
+    // 2026-12-16). Al saltar de Yo llevo a Falta, la elegida va directo a la
+    // nueva para no ver un instante El resto lleva (Victor, 2026-12-11).
+    final pestanas = AnimatedBuilder(
+      animation: _tabs.animation!,
+      builder: (context, _) => TabsFlotantes(
+        ancho: true,
+        indice: _indicePestanas,
+        alElegir: _irA,
+        tabs: const [
+          TabFlotante(icono: Symbols.shopping_bag_rounded, texto: 'Yo llevo'),
+          TabFlotante(icono: Symbols.groups_rounded, texto: 'El resto lleva'),
+          TabFlotante(icono: Symbols.playlist_add_rounded, texto: 'Falta'),
+        ],
+      ),
     );
     final marco = SinMarcoSocial.marco(context);
     final fijas = marco?.cabecera != null;
@@ -747,7 +766,7 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
                 alCambiar: widget.alCambiar,
                 vista: _vista,
                 asisten: widget.asisten,
-                alAgregar: () => _tabs.animateTo(2),
+                alAgregar: () => _irA(2),
               ),
             ),
           ),
@@ -1034,6 +1053,15 @@ class AvisoPreguntasAmigo extends StatelessWidget {
   }
 }
 
+/// Contacto de una invitadx para el aviso del anfitrión: correo cuando es un
+/// correo, o el teléfono en formato internacional (Victor, 2026-12-16).
+({String? correo, String telefono}) _contactoAviso(String contacto) {
+  final c = contacto.trim();
+  final correo = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(c) ? c : null;
+  if (correo != null) return (correo: correo, telefono: '');
+  return (correo: null, telefono: telefonoInternacional(c));
+}
+
 /// Card para el anfitrión: su invitadx tiene preguntas sin responder y puede
 /// responderlas o avisarle (Victor, 2026-12-16).
 class _AvisoInvitadxPreguntas extends StatelessWidget {
@@ -1053,25 +1081,37 @@ class _AvisoInvitadxPreguntas extends StatelessWidget {
 
   Future<void> _responder(BuildContext context) => abrirPreguntasInvitadx(context, repo: repo, invitadxId: invitadxId, nombre: nombre, alCambiar: alCambiar);
 
-  Future<void> _avisar(BuildContext context, String tel) async {
-    final whatsapp = ConfigLiga.de(sesion).canal == 'whatsapp';
+  Future<void> _avisar(BuildContext context) async {
+    final destino = _contactoAviso(contacto);
+    final correo = destino.correo;
+    if (correo == null && destino.telefono.length < 7) return;
     final n = nombre.trim();
-    final texto =
-        'Hola, ${n.isEmpty ? 'invitadx' : n}. Tienes preguntas de tu amigo secreto sin responder. Entra a tu invitación de la fiesta en Pivot y respóndelas.';
-    final uri = whatsapp ? Uri.https('wa.me', '/$tel', {'text': texto}) : Uri(scheme: 'tel', path: '+$tel');
+    final texto = 'Hola, ${n.isEmpty ? 'invitadx' : n}. Tienes preguntas de tu amigo secreto pendientes en Pivot; entra al evento para responderlas.';
+    final Uri uri;
+    final String donde;
+    if (correo != null) {
+      // Correo: asunto y texto preparados, sin revelar quién pregunta ni quién
+      // regala a quién (Victor, 2026-12-16).
+      uri = Uri(scheme: 'mailto', path: correo, queryParameters: {'subject': 'Tienes preguntas pendientes en Pivot', 'body': texto});
+      donde = 'el correo';
+    } else {
+      final whatsapp = ConfigLiga.de(sesion).canal == 'whatsapp';
+      uri = whatsapp ? Uri.https('wa.me', '/${destino.telefono}', {'text': texto}) : Uri(scheme: 'tel', path: '+${destino.telefono}');
+      donde = whatsapp ? 'WhatsApp' : 'el teléfono';
+    }
     try {
       final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!ok && context.mounted) Avisos(context).mostrar('No se pudo abrir ${whatsapp ? 'WhatsApp' : 'el teléfono'}.', error: true);
+      if (!ok && context.mounted) Avisos(context).mostrar('No se pudo abrir $donde.', error: true);
     } catch (_) {
-      if (context.mounted) Avisos(context).mostrar('No se pudo abrir ${whatsapp ? 'WhatsApp' : 'el teléfono'}.', error: true);
+      if (context.mounted) Avisos(context).mostrar('No se pudo abrir $donde.', error: true);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
-    final tel = telefonoInternacional(contacto);
-    final puedeAvisar = tel.length >= 7;
+    final destino = _contactoAviso(contacto);
+    final puedeAvisar = destino.correo != null || destino.telefono.length >= 7;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
       child: Container(
@@ -1104,7 +1144,7 @@ class _AvisoInvitadxPreguntas extends StatelessWidget {
               runSpacing: 8,
               children: [
                 FilledButton(onPressed: () => _responder(context), child: const Text('Responder')),
-                if (puedeAvisar) OutlinedButton(onPressed: () => _avisar(context, tel), child: const Text('Avisar')),
+                if (puedeAvisar) OutlinedButton(onPressed: () => _avisar(context), child: const Text('Avisar')),
               ],
             ),
           ],
