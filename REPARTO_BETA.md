@@ -413,3 +413,14 @@ Lo que quedó:
 7. **Salud y seguros: propuesta de rediseño** (para aprobar): dos cards (Salud pública y Seguros privados) con sus filas y su botón dentro, sin subtítulos en mayúscula con párrafo suelto, y se saca «Seguro Privado» de la lista de salud pública (se maneja aparte en la ficha). Mientras tanto no se toca la pantalla.
 
 Pendiente mío: la propuesta de Salud y seguros (espera OK), la auditoría de títulos flotantes y botones flotantes (Pro) y la versión desktop (asignada a mí por Victor; va cuando terminemos los pendientes). Progreso: los bugs ya están; los rediseños con mockup van en Pro.
+
+
+### Ronda 16-12 (parte 4, DeepSeek)
+
+Pedido textual: «filtros podemos unificar los estilos? ... auditemos todos los filtros de la app y busquemos unificar el estilo»; «en mi perfil ... identidad y direccion carga con retraso ... todo mi perfil debe estar precargado al abrir»; «Amigue secretx ... alguien esta haciendo preguntas a su amigux secretx pero la persona no las esta respondiendo ... deberia llegarle notificaciones push y en novedades ... sin que nadie se entere quien regala ... las preguntas deben aparecer en una card encima de la home del evento y en novedades ... push y card deben redirigir a responder».
+
+Hecho:
+1. **Filtros unificados** (399e954e + 562fe5b4): core/filtros.dart con boton (52, icono 27, punto de activos), chips sin iconos, hojas con Quitar filtros y Listo; migradas Reglas, Historial, Calendario, Tareas, Archivadas, Liga, Movimientos y Evaluar.
+2. **Precarga de Mi perfil** (562fe5b4): al abrir Mi perfil se piden en paralelo pais, pin de la direccion y equipo; Identidad y direccion abre con el pin, sin esqueleto ni pedidos duplicados; cache por liga.
+
+Pendiente mio, con diseno a confirmar: **Amigue secretx** (avisar al anfitrion de una invitadx que no responde y card de preguntas). Ver la propuesta en el chat; hasta que Victor confirme no se toca.
