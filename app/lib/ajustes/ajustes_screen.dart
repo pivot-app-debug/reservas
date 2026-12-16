@@ -65,16 +65,14 @@ class _AjustesScreenState extends State<AjustesScreen> {
   // Solo para mostrar el buscador de la barra; al tocarlo se abre la búsqueda
   // (Victor, 2026-12-15).
   final _busqueda = TextEditingController();
-  // Se recuerda la última regla de préstamo: la tarjeta de equipamiento sale
-  // apenas se abre Mi perfil, sin esperar (Victor, 2026-12-07).
-  static String? _reglaCache;
-  String? _reglaPrestamo = _reglaCache;
 
+  /// Equipamiento se pide al abrir Mi perfil y la fila sale desde el primer
+  /// cuadro, sin esperar la respuesta (Victor, 2026-12-16): antes la fila se
+  /// armaba con la regla de préstamo que solo se recordaba en memoria, así que
+  /// al abrir la app de nuevo esperaba un pedido (y si fallaba, no salía).
   void _cargarEquipamiento() {
-    LoQueTienesDeLaLiga.cargar(sesion, forzar: true).then((inv) {
-      if (inv == null) return;
-      _reglaCache = inv.reglaPrestamo;
-      if (mounted && _reglaPrestamo != _reglaCache) setState(() => _reglaPrestamo = _reglaCache);
+    LoQueTienesDeLaLiga.cargar(sesion).then((_) {
+      if (mounted) setState(() {});
     });
   }
 
@@ -185,19 +183,25 @@ class _AjustesScreenState extends State<AjustesScreen> {
   void initState() {
     super.initState();
     // Todo Mi perfil se precarga al abrir, en paralelo (Victor, 2026-12-16):
-    // cuota y pagos, notificaciones, cuentas de la liga, equipamiento, tu
-    // ficha de Equipo, reglas de la liga e identidad y dirección (país del
-    // equipo, pin del mapa). Así las secciones abren con sus datos puestos y
-    // sin repetir pedidos.
-    if (eventos.cuota == null) eventos.recargarCuota();
-    NotificacionesScreen.precargar(sesion.api);
+    // cuota y pagos, saldo, notificaciones, cuentas de la liga, excepciones,
+    // equipamiento (inventario y lo que usas de la liga), tu ficha de Equipo,
+    // reglas de la liga e identidad y dirección (país del equipo, pin del
+    // mapa). Así las secciones abren con sus datos puestos y sin repetir
+    // pedidos.
+    if (eventos.cuota == null) unawaited(eventos.recargarCuota());
+    unawaited(NotificacionesScreen.precargar(sesion.api));
     Navegacion.arriba.addListener(_subir);
-    revisarTransparencia(sesion);
+    unawaited(revisarTransparencia(sesion));
     _cargarEquipamiento();
     unawaited(EquipoRepo.de(sesion).cargar());
     ConfigLiga.de(sesion);
     unawaited(sesion.cargarPaisEquipo());
     unawaited(IdentidadScreen.precargar(sesion));
+    if (sesion.datos.isNotEmpty) {
+      unawaited(PagosScreen.precargar(sesion));
+      unawaited(sesion.precargarMiEquipoLiga());
+      unawaited(ExcepcionesPanelScreen.precargar(sesion));
+    }
   }
 
   @override
@@ -291,8 +295,10 @@ class _AjustesScreenState extends State<AjustesScreen> {
                       },
                     ),
                   // Sección Equipamiento (Victor, 2026-12-07): adentro, tu
-                  // equipamiento o la roja de emergencia, y lo que tienes de la liga.
-                  if (conFicha && _reglaPrestamo != null)
+                  // equipamiento o la roja de emergencia, y lo que tienes de la
+                  // liga. Sale siempre con ficha, sin esperar el pedido
+                  // (Victor, 2026-12-16).
+                  if (conFicha)
                     FilaAjuste(
                       icono: Symbols.roller_skating_rounded,
                       seccion: 'equipamiento',

@@ -343,6 +343,9 @@ class Sesion extends ChangeNotifier {
     coachEquipos = const [];
     areasPivot = const [];
     datos = const {};
+    miEquipoLiga = null;
+    _miEquipoLigaEnCurso = null;
+    _generacionMiEquipo++;
     _limpiarPuntosDireccion();
     try {
       await _almacen.delete(key: 'sesion');
@@ -424,10 +427,46 @@ class Sesion extends ChangeNotifier {
     return r['categoriaCambiada'] == true;
   }
 
+  // ─── Mi equipamiento (Victor, 2026-12-16) ───────────────────────────────
+  // `getMiEquipoLiga` se pide al abrir Mi perfil y la sección lo toma al
+  // instante, sin esqueleto ni pedido duplicado. Solo en memoria y se limpia
+  // al cambiar de cuenta o de liga.
+  Map<String, dynamic>? miEquipoLiga;
+  Future<Map<String, dynamic>>? _miEquipoLigaEnCurso;
+  int _generacionMiEquipo = 0;
+
+  Future<Map<String, dynamic>> cargarMiEquipoLiga({bool forzar = false}) {
+    if (forzar) miEquipoLiga = null;
+    final listo = miEquipoLiga;
+    if (listo != null) return Future.value(listo);
+    final enCurso = _miEquipoLigaEnCurso;
+    if (enCurso != null) return enCurso;
+    final generacion = _generacionMiEquipo;
+    late final Future<Map<String, dynamic>> f;
+    f = () async {
+      try {
+        final r = await api.get('getMiEquipoLiga');
+        if (generacion == _generacionMiEquipo) miEquipoLiga = r;
+        return r;
+      } finally {
+        if (identical(_miEquipoLigaEnCurso, f)) _miEquipoLigaEnCurso = null;
+      }
+    }();
+    _miEquipoLigaEnCurso = f;
+    return f;
+  }
+
+  Future<void> precargarMiEquipoLiga() async {
+    try {
+      await cargarMiEquipoLiga();
+    } catch (_) {}
+  }
+
   /// Lo que usas de la liga: {listaId: talla, piezas o ''} (Victor, 2026-11-17).
   /// Devuelve el equipo nuevo si cambiaste de equipo por eso.
   Future<String?> guardarEquipoLiga(Map<String, String> equipo) async {
     final r = _ok(await api.post('guardarMiEquipoLiga', {'equipo': jsonEncode(equipo)}), 'No se pudo guardar tu equipamiento.');
+    miEquipoLiga = null;
     if (r['datos'] is Map<String, dynamic>) {
       datos = {...datos, ...(r['datos'] as Map<String, dynamic>)};
     } else {
@@ -600,6 +639,9 @@ class Sesion extends ChangeNotifier {
     adminToken = res['adminToken'] as String?;
     cargarAreas();
     cargarCoach();
+    miEquipoLiga = null;
+    _miEquipoLigaEnCurso = null;
+    _generacionMiEquipo++;
     _limpiarPuntosDireccion();
     _paisCargado = false;
     _generacionPais++;

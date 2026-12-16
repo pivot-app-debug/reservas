@@ -27,6 +27,53 @@ class ExcepcionesPanelScreen extends StatefulWidget {
   const ExcepcionesPanelScreen({super.key, required this.sesion});
   final Sesion sesion;
 
+  // Panel precargado al abrir Mi perfil (Victor, 2026-12-16): la sección abre
+  // con lo que ya hay, sin esqueleto ni pedido duplicado.
+  static Map<String, dynamic>? _cacheDatos;
+  static String? _cacheClave;
+  static Future<Map<String, dynamic>>? _cargando;
+
+  static String _claveDe(Sesion s) => '${s.nombre ?? ''}|${s.api.token ?? ''}';
+
+  /// Datos ya pedidos, si son de esta sesión.
+  static Map<String, dynamic>? datosListos(Sesion s) => _cacheClave == _claveDe(s) ? _cacheDatos : null;
+
+  /// Pide las excepciones una sola vez: si hay un pedido en curso, todos
+  /// esperan el mismo; con datos cargados no repite salvo [forzar].
+  static Future<Map<String, dynamic>> cargarDatos(Sesion s, {bool forzar = false}) {
+    final clave = _claveDe(s);
+    if (clave != _cacheClave) {
+      _cacheClave = clave;
+      _cacheDatos = null;
+      _cargando = null;
+    }
+    if (!forzar) {
+      final listo = _cacheDatos;
+      if (listo != null) return Future.value(listo);
+    }
+    final enCurso = _cargando;
+    if (enCurso != null) return enCurso;
+    late final Future<Map<String, dynamic>> f;
+    f = () async {
+      try {
+        final r = await s.api.get('getMisExcepciones');
+        if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo cargar.'}');
+        if (clave == _cacheClave) _cacheDatos = r;
+        return r;
+      } finally {
+        if (identical(_cargando, f)) _cargando = null;
+      }
+    }();
+    _cargando = f;
+    return f;
+  }
+
+  static Future<void> precargar(Sesion s) async {
+    try {
+      await cargarDatos(s);
+    } catch (_) {}
+  }
+
   @override
   State<ExcepcionesPanelScreen> createState() => _ExcepcionesPanelScreenState();
 }
@@ -85,25 +132,31 @@ class _ExcepcionesPanelScreenState extends State<ExcepcionesPanelScreen> {
   @override
   void initState() {
     super.initState();
-    _cargar();
+    final listo = ExcepcionesPanelScreen.datosListos(widget.sesion);
+    if (listo != null) {
+      _aplicar(listo);
+    } else {
+      _cargar();
+    }
   }
 
-  Future<void> _cargar() async {
+  void _aplicar(Map<String, dynamic> r) {
+    _sols = [
+      for (final x in (r['solicitudes'] as List? ?? const []))
+        if (x is Map<String, dynamic>) _Solicitud(x),
+    ];
+    _excs = [
+      for (final x in (r['excepciones'] as List? ?? const []))
+        if (x is Map<String, dynamic>) _Excepcion(x),
+    ];
+  }
+
+  Future<void> _cargar({bool forzar = false}) async {
     setState(() => _error = null);
     try {
-      final r = await widget.sesion.api.get('getMisExcepciones');
-      if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo cargar.'}');
+      final r = await ExcepcionesPanelScreen.cargarDatos(widget.sesion, forzar: forzar);
       if (!mounted) return;
-      setState(() {
-        _sols = [
-          for (final x in (r['solicitudes'] as List? ?? const []))
-            if (x is Map<String, dynamic>) _Solicitud(x),
-        ];
-        _excs = [
-          for (final x in (r['excepciones'] as List? ?? const []))
-            if (x is Map<String, dynamic>) _Excepcion(x),
-        ];
-      });
+      setState(() => _aplicar(r));
     } catch (e) {
       if (mounted) setState(() => _error = e is ApiException ? e.message : 'No se pudo cargar. Revisa tu conexión.');
     }
@@ -111,7 +164,7 @@ class _ExcepcionesPanelScreenState extends State<ExcepcionesPanelScreen> {
 
   Future<void> _pedir() async {
     await SubAjustes.abrir(context, ExcepcionScreen(sesion: widget.sesion));
-    if (mounted) _cargar();
+    if (mounted) _cargar(forzar: true);
   }
 
   @override

@@ -39,9 +39,13 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
   Api get _api => widget.sesion.api;
 
   // Copia en memoria (Victor, 2026-11-12: la pantalla mostraba carga cada
-  // vez). Se precarga al abrir Ajustes y se refresca en segundo plano.
+  // vez). Se precarga al abrir Ajustes; la pantalla la toma al instante y no
+  // vuelve a pedirla si acaba de cargarse (Victor, 2026-12-16).
   static List<Map<String, dynamic>>? _cacheTipos;
   static Map<String, bool> _cachePrefs = {};
+  static DateTime? _cacheEn;
+  static String? _cacheClave;
+  static Future<void>? _cargando;
 
   /// Horas antes del evento para el resumen de Pivots (1, 2 o 3).
   static int _cacheHoras = 1;
@@ -55,6 +59,7 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
       _tipos = _cacheTipos;
       _prefs = Map.of(_cachePrefs);
       _activas = _cacheActivas;
+      _horas = _cacheHoras;
     }
     _cargar();
   }
@@ -64,22 +69,60 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
     return c.contains('admin') || c.contains('cuenta');
   }
 
-  /// Trae catálogo y preferencias y los deja en la copia en memoria.
-  static Future<void> precargar(Api api) async {
-    final r = await Future.wait([api.get('getCatalogoNotificaciones'), api.get('getPreferenciasPush')]);
-    final c = r[0], p = r[1];
-    if (p['exito'] == false) throw ApiException('${p['error']}');
-    _cacheTipos = [
-      for (final t in (c['tipos'] as List? ?? const []))
-        // Administración y Cuenta no se pueden apagar (Victor, 2026-11-08).
-        if (t is Map<String, dynamic> && t['soloAdmin'] != true && !_fija('${t['categoria'] ?? ''}')) t,
-    ];
-    _cacheActivas = p['activas'] != false;
-    _cachePrefs = {for (final e in ((p['preferencias'] as Map?) ?? const {}).entries) '${e.key}': e.value == true};
-    _cacheHoras = ((p['preferencias'] as Map?)?['resumenHoras'] as num?)?.toInt() ?? 1;
+  /// Trae catálogo y preferencias y los deja en la copia en memoria. Un solo
+  /// pedido a la vez para la misma sesión.
+  static Future<void> precargar(Api api) {
+    final clave = api.token ?? '';
+    if (clave != _cacheClave) {
+      _cacheClave = clave;
+      _cacheTipos = null;
+      _cachePrefs = {};
+      _cacheEn = null;
+      _cargando = null;
+    }
+    final enCurso = _cargando;
+    if (enCurso != null) return enCurso;
+    late final Future<void> f;
+    f = () async {
+      try {
+        final r = await Future.wait([api.get('getCatalogoNotificaciones'), api.get('getPreferenciasPush')]);
+        final c = r[0], p = r[1];
+        if (p['exito'] == false) throw ApiException('${p['error']}');
+        if (clave != _cacheClave) return;
+        _cacheTipos = [
+          for (final t in (c['tipos'] as List? ?? const []))
+            // Administración y Cuenta no se pueden apagar (Victor, 2026-11-08).
+            if (t is Map<String, dynamic> && t['soloAdmin'] != true && !_fija('${t['categoria'] ?? ''}')) t,
+        ];
+        _cacheActivas = p['activas'] != false;
+        _cachePrefs = {for (final e in ((p['preferencias'] as Map?) ?? const {}).entries) '${e.key}': e.value == true};
+        _cacheHoras = ((p['preferencias'] as Map?)?['resumenHoras'] as num?)?.toInt() ?? 1;
+        _cacheEn = DateTime.now();
+      } finally {
+        if (identical(_cargando, f)) _cargando = null;
+      }
+    }();
+    _cargando = f;
+    return f;
   }
 
   Future<void> _cargar() async {
+    // Al abrir Mi perfil ya se pidió (Victor, 2026-12-16): si acaba de llegar,
+    // se usa tal cual sin otro pedido. Pasado un rato se refresca en segundo
+    // plano, sin esqueleto.
+    final reciente = _cacheTipos != null && _cacheEn != null && DateTime.now().difference(_cacheEn!) < const Duration(minutes: 2);
+    if (reciente) {
+      if (mounted) {
+        setState(() {
+          _error = null;
+          _tipos = _cacheTipos;
+          _activas = _cacheActivas;
+          _prefs = Map.of(_cachePrefs);
+          _horas = _cacheHoras;
+        });
+      }
+      return;
+    }
     setState(() => _error = null);
     try {
       await precargar(_api);

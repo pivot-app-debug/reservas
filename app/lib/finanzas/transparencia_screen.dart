@@ -19,10 +19,56 @@ const _meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 
 /// vez por sesión para mostrar u ocultar la fila en Mi perfil.
 final transparenciaActiva = ValueNotifier<bool>(false);
 
-Future<void> revisarTransparencia(Sesion s) async {
+Map<String, dynamic>? _datosTransparencia;
+String? _claveTransparencia;
+Future<Map<String, dynamic>>? _transparenciaEnCurso;
+
+String _claveDe(Sesion s) => '${s.nombre ?? ''}|${s.api.token ?? ''}';
+
+/// Datos ya pedidos al abrir Mi perfil (Victor, 2026-12-16): la pantalla los
+/// toma al instante, sin esqueleto ni otro pedido.
+Map<String, dynamic>? datosTransparencia(Sesion s) => _claveTransparencia == _claveDe(s) ? _datosTransparencia : null;
+
+/// Pide las cuentas de la liga una sola vez: si hay un pedido en curso, todos
+/// esperan el mismo; con los datos ya cargados no se vuelve a pedir salvo que
+/// se indique [forzar]. Lanza error si el servidor o la red fallan.
+Future<Map<String, dynamic>> cargarTransparencia(Sesion s, {bool forzar = false}) {
+  final clave = _claveDe(s);
+  if (clave != _claveTransparencia) {
+    _claveTransparencia = clave;
+    _datosTransparencia = null;
+    _transparenciaEnCurso = null;
+    transparenciaActiva.value = false;
+  }
+  if (!forzar) {
+    final listo = _datosTransparencia;
+    if (listo != null) return Future.value(listo);
+  }
+  final enCurso = _transparenciaEnCurso;
+  if (enCurso != null) return enCurso;
+  late final Future<Map<String, dynamic>> f;
+  f = () async {
+    try {
+      final r = await s.api.post('getTransparencia');
+      if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo cargar.'}');
+      if (clave == _claveTransparencia) {
+        _datosTransparencia = r;
+        transparenciaActiva.value = r['activa'] == true;
+      }
+      return r;
+    } finally {
+      if (identical(_transparenciaEnCurso, f)) _transparenciaEnCurso = null;
+    }
+  }();
+  _transparenciaEnCurso = f;
+  return f;
+}
+
+/// Se llama al abrir Mi perfil: deja listos el aviso de la fila y los datos de
+/// la sección. Sin datos, la fila queda oculta y la sección lo explica al abrir.
+Future<void> revisarTransparencia(Sesion s, {bool forzar = false}) async {
   try {
-    final r = await s.api.post('getTransparencia');
-    transparenciaActiva.value = r['activa'] == true;
+    await cargarTransparencia(s, forzar: forzar);
   } catch (_) {}
 }
 
@@ -44,14 +90,25 @@ class _TransparenciaScreenState extends State<TransparenciaScreen> {
   @override
   void initState() {
     super.initState();
-    _cargar();
+    // Al abrir Mi perfil ya se pidió (Victor, 2026-12-16): si está, se muestra
+    // al instante sin esqueleto ni otro pedido.
+    final listo = datosTransparencia(widget.sesion);
+    if (listo != null) {
+      _r = listo;
+    } else {
+      _cargar();
+    }
   }
 
   Future<void> _cargar() async {
     try {
-      final r = await widget.sesion.api.post('getTransparencia');
-      if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo cargar.'}');
-      if (mounted) setState(() => _r = r);
+      final r = await cargarTransparencia(widget.sesion, forzar: true);
+      if (mounted) {
+        setState(() {
+          _r = r;
+          _error = null;
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _error = e is ApiException ? e.message : 'No se pudo cargar. Revisa tu conexión.');
     }

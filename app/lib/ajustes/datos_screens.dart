@@ -214,24 +214,33 @@ class _EquipamientoScreenState extends State<EquipamientoScreen> {
   @override
   void initState() {
     super.initState();
-    _cargar();
+    // Al abrir Mi perfil ya se pidió (Victor, 2026-12-16): si está, se muestra
+    // al instante sin esqueleto ni otro pedido.
+    final listo = s.miEquipoLiga;
+    if (listo != null && listo['exito'] != false) {
+      _aplicar(listo);
+    } else {
+      _cargar(forzar: listo != null);
+    }
   }
 
-  Future<void> _cargar() async {
+  void _aplicar(Map<String, dynamic> r) {
+    final mio = {for (final e in ((r['mio'] as Map?) ?? const {}).entries) '${e.key}': '${e.value ?? ''}'};
+    _listas = [for (final l in (r['listas'] as List? ?? const [])) Map<String, dynamic>.from(l as Map)];
+    _orig = mio;
+    _usa
+      ..clear()
+      ..addAll(mio);
+    _propio = [for (final x in (r['propio'] as List? ?? const [])) '$x'];
+    _equipo = '${r['equipo'] ?? ''}';
+  }
+
+  Future<void> _cargar({bool forzar = false}) async {
     try {
-      final r = await s.api.get('getMiEquipoLiga');
+      final r = await s.cargarMiEquipoLiga(forzar: forzar);
       if (r['exito'] == false) throw ApiException('${r['error']}');
-      final mio = {for (final e in ((r['mio'] as Map?) ?? const {}).entries) '${e.key}': '${e.value ?? ''}'};
       if (!mounted) return;
-      setState(() {
-        _listas = [for (final l in (r['listas'] as List? ?? const [])) Map<String, dynamic>.from(l as Map)];
-        _orig = mio;
-        _usa
-          ..clear()
-          ..addAll(mio);
-        _propio = [for (final x in (r['propio'] as List? ?? const [])) '$x'];
-        _equipo = '${r['equipo'] ?? ''}';
-      });
+      setState(() => _aplicar(r));
     } catch (e) {
       if (mounted) setState(() => _error = e is ApiException ? e.message : 'No se pudo cargar. Revisa tu conexión.');
     }

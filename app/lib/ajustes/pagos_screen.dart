@@ -10,6 +10,7 @@ import '../reservas/comprobante.dart';
 import '../reservas/gestionar_reserva.dart';
 import '../reservas/reserva_screen.dart';
 import '../reservas/reservas_repo.dart';
+import '../sesion/sesion.dart';
 import 'componentes.dart';
 import '../core/vidrio.dart';
 import '../core/moneda.dart';
@@ -38,6 +39,41 @@ class PagosScreen extends StatefulWidget {
   /// ¿Mostrar la fila en Ajustes?
   static bool tieneAlgo(Cuota? c) => c != null && (c.reservas.isNotEmpty || (c.pagaCuotaMensual && !c.alDia));
 
+  // Saldo a favor (Victor, 2026-12-04) y su carga al abrir Mi perfil (Victor,
+  // 2026-12-16): la pantalla lo muestra al instante, sin pedirlo de nuevo.
+  static double? _cacheSaldo;
+  static String? _cacheClave;
+  static Future<void>? _cargandoSaldo;
+
+  static String _claveDe(Sesion s) => '${s.nombre ?? ''}|${s.api.token ?? ''}';
+
+  /// Se llama al abrir Mi perfil. Un solo pedido a la vez; si ya está, no
+  /// repite.
+  static Future<void> precargar(Sesion s) {
+    final clave = _claveDe(s);
+    if (clave != _cacheClave) {
+      _cacheClave = clave;
+      _cacheSaldo = null;
+      _cargandoSaldo = null;
+    }
+    if (_cacheSaldo != null) return Future.value();
+    final enCurso = _cargandoSaldo;
+    if (enCurso != null) return enCurso;
+    late final Future<void> f;
+    f = () async {
+      try {
+        final r = await s.api.get('getMiSaldo');
+        if (clave == _cacheClave) _cacheSaldo = ((r['saldo'] as num?) ?? 0).toDouble();
+      } catch (_) {
+        // Sin saldo: la pantalla sigue funcionando como antes.
+      } finally {
+        if (identical(_cargandoSaldo, f)) _cargandoSaldo = null;
+      }
+    }();
+    _cargandoSaldo = f;
+    return f;
+  }
+
   @override
   State<PagosScreen> createState() => _PagosScreenState();
 }
@@ -49,13 +85,19 @@ class _PagosScreenState extends State<PagosScreen> {
   @override
   void initState() {
     super.initState();
-    widget.repo.recargarCuota();
-    widget.repo.sesion.api
-        .get('getMiSaldo')
-        .then((r) {
-          if (mounted) setState(() => _saldo = ((r['saldo'] as num?) ?? 0).toDouble());
-        })
-        .catchError((_) {});
+    // La cuota ya viene precargada de Mi perfil o del Calendario (Victor,
+    // 2026-12-16): solo se pide si todavía no está, sin borrar la que hay.
+    if (widget.repo.cuota == null) widget.repo.recargarCuota();
+    final s = widget.repo.sesion;
+    final listo = PagosScreen._cacheClave == PagosScreen._claveDe(s) ? PagosScreen._cacheSaldo : null;
+    _saldo = listo ?? 0;
+    if (listo == null) {
+      PagosScreen.precargar(s).then((_) {
+        if (!mounted) return;
+        final nuevo = PagosScreen._cacheSaldo;
+        if (nuevo != null && PagosScreen._cacheClave == PagosScreen._claveDe(s)) setState(() => _saldo = nuevo);
+      });
+    }
   }
 
   @override

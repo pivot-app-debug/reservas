@@ -90,6 +90,9 @@ class EquipoScreen extends StatefulWidget {
     unawaited(FilasDirectorio.precargar(s));
     unawaited(_precargarAreas(s));
     unawaited(_precargarAtajos(s));
+    // Inventario compartido con Mi perfil: se pide una sola vez para las dos
+    // secciones (Victor, 2026-12-16).
+    unawaited(LoQueTienesDeLaLiga.cargar(s));
     await carga;
     // Fotos y logos en caché antes de entrar a Liga (Victor, 2026-12-10).
     if (contexto != null && contexto.mounted) await repo.precargarImagenes(contexto);

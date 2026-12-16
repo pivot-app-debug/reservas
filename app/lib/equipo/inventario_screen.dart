@@ -1106,38 +1106,48 @@ class TuEquipamiento extends StatelessWidget {
                 ),
               ),
             ),
-          if (emergencia) ...[
-            Material(
-              color: p.marca,
-              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                onTap: alPedir,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-                  child: Row(
-                    children: [
-                      Icon(Symbols.inventory_2_rounded, color: p.sobreMarca),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+          // Con su regla cargada aparece o desaparece con fundido (Victor,
+          // 2026-12-16: la sección abre al instante y la regla llega después).
+          AnimatedSwitcher(
+            duration: Movimiento.medio,
+            transitionBuilder: Movimiento.fundido,
+            child: emergencia
+                ? Material(
+                    key: const ValueKey('emergencia'),
+                    color: p.marca,
+                    borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                      onTap: alPedir,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+                        child: Row(
                           children: [
-                            Text(
-                              'Solicitar equipamiento de emergencia',
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.sobreMarca),
+                            Icon(Symbols.inventory_2_rounded, color: p.sobreMarca),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Solicitar equipamiento de emergencia',
+                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.sobreMarca),
+                                  ),
+                                  Text(
+                                    'Si se te rompió o estás haciendo mantenimiento a tu equipamiento.',
+                                    style: TextStyle(fontSize: 13, color: p.sobreMarca),
+                                  ),
+                                ],
+                              ),
                             ),
-                            Text('Si se te rompió o estás haciendo mantenimiento a tu equipamiento.', style: TextStyle(fontSize: 13, color: p.sobreMarca)),
+                            Icon(Symbols.chevron_right_rounded, color: p.sobreMarca),
                           ],
                         ),
                       ),
-                      Icon(Symbols.chevron_right_rounded, color: p.sobreMarca),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
+                    ),
+                  )
+                : const SizedBox(key: ValueKey('sin-emergencia')),
+          ),
         ],
       ),
     );
@@ -1428,19 +1438,41 @@ class LoQueTienesDeLaLiga extends StatefulWidget {
   final bool soloAvisos;
 
   static InventarioRepo? _repo;
-  static Future<void>? _cargando;
+  static String? _clave;
+  static Future<InventarioRepo?>? _cargando;
 
-  /// Carga una vez para todas las pantallas; [forzar] vuelve a pedirlo.
-  static Future<InventarioRepo?> cargar(Sesion s, {bool forzar = false}) async {
-    if (forzar) _cargando = null;
-    final repo = _repo ?? InventarioRepo(s);
-    try {
-      await (_cargando ??= repo.cargar());
-      _repo = repo;
-    } catch (_) {
+  static String _claveDe(Sesion s) => '${s.nombre ?? ''}|${s.api.token ?? ''}';
+
+  /// Carga una vez para todas las pantallas (Victor, 2026-12-16): si ya está
+  /// cargado para esta sesión devuelve la copia sin pedir de nuevo, y si hay un
+  /// pedido en curso todos esperan ese mismo (sin pedidos duplicados). [forzar]
+  /// pide de nuevo pero solo cuando no hay nada en curso; se usa al guardar o
+  /// al deslizar para actualizar.
+  static Future<InventarioRepo?> cargar(Sesion s, {bool forzar = false}) {
+    final clave = _claveDe(s);
+    if (clave != _clave) {
+      _clave = clave;
+      _repo = null;
       _cargando = null;
     }
-    return _repo;
+    final enCurso = _cargando;
+    if (enCurso != null) return enCurso;
+    if (!forzar && _repo != null) return Future.value(_repo);
+    final repo = _repo ?? InventarioRepo(s);
+    late final Future<InventarioRepo?> f;
+    f = () async {
+      try {
+        await repo.cargar();
+        if (clave == _clave) _repo = repo;
+      } catch (_) {
+        // Se conserva lo último bueno; si no hay, se reintenta la próxima vez.
+      } finally {
+        if (identical(_cargando, f)) _cargando = null;
+      }
+      return clave == _clave ? _repo : null;
+    }();
+    _cargando = f;
+    return f;
   }
 
   @override
@@ -1454,7 +1486,9 @@ class _LoQueTienesDeLaLigaState extends State<LoQueTienesDeLaLiga> {
   @override
   void initState() {
     super.initState();
-    LoQueTienesDeLaLiga.cargar(widget.sesion, forzar: _repo != null).then((r) {
+    // Ya viene precargado de Mi perfil o de Novedades: no se pide otra vez
+    // (Victor, 2026-12-16).
+    LoQueTienesDeLaLiga.cargar(widget.sesion).then((r) {
       if (mounted) setState(() => _repo = r);
     });
   }
@@ -1479,8 +1513,9 @@ class _LoQueTienesDeLaLigaState extends State<LoQueTienesDeLaLiga> {
     setState(() => _guardando = true);
     try {
       await repo.responder(pr, devuelto: devuelto);
-      await LoQueTienesDeLaLiga.cargar(widget.sesion, forzar: true);
+      final actualizado = await LoQueTienesDeLaLiga.cargar(widget.sesion, forzar: true);
       if (mounted) {
+        setState(() => _repo = actualizado);
         Avisos(context).mostrar(devuelto ? 'Gracias, se avisó a los Pivots' : 'Te lo recordamos en 7 días');
       }
     } catch (e) {
@@ -1574,7 +1609,9 @@ class _MiEquipamientoScreenState extends State<MiEquipamientoScreen> {
   @override
   void initState() {
     super.initState();
-    LoQueTienesDeLaLiga.cargar(widget.sesion, forzar: _repo != null).then((r) {
+    // Lo ya cargado por Mi perfil se muestra al instante; no se vuelve a pedir
+    // (Victor, 2026-12-16).
+    LoQueTienesDeLaLiga.cargar(widget.sesion).then((r) {
       if (mounted) setState(() => _repo = r);
     });
   }
@@ -1606,46 +1643,55 @@ class _MiEquipamientoScreenState extends State<MiEquipamientoScreen> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     final repo = _repo;
+    // Lo que ya está en la sesión se muestra al instante (Victor, 2026-12-16):
+    // tu equipamiento sale de tus datos y lo demás aparece con fundido cuando
+    // llega, sin esqueleto.
     final nada = repo != null && !repo.prestamos.any((x) => x.mio && x.activo);
     return Scaffold(
       // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(title: const Text('Equipamiento')),
-      body: AnimatedSwitcher(
-        duration: Movimiento.medio,
-        child: repo == null
-            ? const Esqueleto(key: ValueKey('c'), forma: FormaEsqueleto.tarjetas)
-            : ListView(
-                key: const ValueKey('l'),
-                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
-                children: [
-                  TuEquipamiento(sesion: widget.sesion, regla: repo.reglaPrestamo, alPedir: _pedirPrestamo),
-                  LoQueTienesDeLaLiga(sesion: widget.sesion),
-                  if (nada)
-                    Container(
-                      margin: const EdgeInsets.only(top: 6),
-                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
-                      decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.grande)),
-                      child: Column(
-                        children: [
-                          const IconoRecuadro(icono: Symbols.roller_skating_rounded, seccion: 'equipamiento'),
-                          const SizedBox(height: 14),
-                          Text(
-                            'Sin equipamiento de la liga',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.texto),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'No tienes nada de equipamiento de la liga. Si usas equipamiento de la liga, aquí aparecerá la talla que usas y si necesitas protecciones. Si tienes algo del equipo, como insumos, también aparecerá aquí.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(height: 1.4, color: p.textoSecundario),
-                          ),
-                        ],
-                      ),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
+        children: [
+          TuEquipamiento(
+            sesion: widget.sesion,
+            // Hasta que llegue la regla no se ofrece pedir equipamiento de
+            // emergencia; si corresponde, aparece con fundido.
+            regla: repo?.reglaPrestamo ?? 'no',
+            alPedir: _pedirPrestamo,
+          ),
+          LoQueTienesDeLaLiga(sesion: widget.sesion),
+          AnimatedSwitcher(
+            duration: Movimiento.medio,
+            transitionBuilder: Movimiento.fundido,
+            child: nada
+                ? Container(
+                    key: const ValueKey('nada'),
+                    margin: const EdgeInsets.only(top: 6),
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
+                    decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.grande)),
+                    child: Column(
+                      children: [
+                        const IconoRecuadro(icono: Symbols.roller_skating_rounded, seccion: 'equipamiento'),
+                        const SizedBox(height: 14),
+                        Text(
+                          'Sin equipamiento de la liga',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.texto),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'No tienes nada de equipamiento de la liga. Si usas equipamiento de la liga, aquí aparecerá la talla que usas y si necesitas protecciones. Si tienes algo del equipo, como insumos, también aparecerá aquí.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(height: 1.4, color: p.textoSecundario),
+                        ),
+                      ],
                     ),
-                ],
-              ),
+                  )
+                : const SizedBox(key: ValueKey('sin-nada'), width: double.infinity),
+          ),
+        ],
       ),
     );
   }
