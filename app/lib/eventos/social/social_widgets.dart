@@ -3075,35 +3075,61 @@ class GirarRuletaTarjeta extends StatelessWidget {
 
 /// Escribir una pregunta o una respuesta en una ventana (no en una hoja de abajo).
 Future<String?> escribirTextoAmigo(BuildContext context, {required String titulo, String? arriba, required String pista, required String boton}) async {
-  final c = TextEditingController();
   final r = await mostrarDialogo<String>(
     context: context,
-    builder: (d) => AlertDialog(
-      title: Text(titulo),
+    builder: (_) => _VentanaEscribirTextoAmigo(titulo: titulo, arriba: arriba, pista: pista, boton: boton),
+  );
+  return (r == null || r.isEmpty) ? null : r;
+}
+
+/// La ventana de [escribirTextoAmigo] con su propio controlador: se libera
+/// cuando la ventana termina de salir, no antes (Victor, 2026-12-16).
+class _VentanaEscribirTextoAmigo extends StatefulWidget {
+  const _VentanaEscribirTextoAmigo({required this.titulo, this.arriba, required this.pista, required this.boton});
+  final String titulo;
+  final String? arriba, pista;
+  final String boton;
+
+  @override
+  State<_VentanaEscribirTextoAmigo> createState() => _VentanaEscribirTextoAmigoState();
+}
+
+class _VentanaEscribirTextoAmigoState extends State<_VentanaEscribirTextoAmigo> {
+  final _c = TextEditingController();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.titulo),
+      scrollable: true,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (arriba != null) ...[Text(arriba, style: const TextStyle(fontWeight: FontWeight.w700)), const SizedBox(height: 10)],
+          if (widget.arriba != null) ...[Text(widget.arriba!, style: const TextStyle(fontWeight: FontWeight.w700)), const SizedBox(height: 10)],
           TextField(
-            controller: c,
+            controller: _c,
             autofocus: true,
             maxLength: 300,
             minLines: 2,
             maxLines: 5,
             textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(hintText: pista),
+            decoration: InputDecoration(hintText: widget.pista),
           ),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
-        FilledButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: Text(boton)),
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+        FilledButton(onPressed: () => Navigator.pop(context, _c.text.trim()), child: Text(widget.boton)),
       ],
-    ),
-  );
-  c.dispose();
-  return (r == null || r.isEmpty) ? null : r;
+    );
+  }
 }
 
 /// Lo que le preguntaste a quien te tocó, con sus respuestas, y el botón
@@ -3191,52 +3217,86 @@ class _PreguntasAmigoTarjetaState extends State<PreguntasAmigoTarjeta> {
   }
 }
 
-/// Preguntas que te hizo tu amigo secreto, para responder (portada del evento).
+/// Texto del aviso de preguntas recibidas sin responder, con el número
+/// (Victor, 2026-12-16).
+String textoPreguntasSinResponder(int n) =>
+    n == 1 ? 'Tienes 1 pregunta de tu amigo secreto sin responder' : 'Tienes $n preguntas de tu amigo secreto sin responder';
+
+/// Texto del aviso para el anfitrión de unx invitadx con preguntas sin
+/// responder (Victor, 2026-12-16).
+String textoInvitadxPreguntas(String nombre) {
+  final n = nombre.trim();
+  return '${n.isEmpty ? 'Tu invitadx' : n} tiene preguntas sin responder';
+}
+
+/// Preguntas que te hizo tu amigo secreto, para responder. La card va arriba
+/// de todo en la fiesta y abre la ventana de responder (Victor, 2026-12-16).
 class PreguntasRecibidasTarjeta extends StatelessWidget {
   const PreguntasRecibidasTarjeta({super.key, required this.repo, required this.estado, required this.alCambiar});
   final SocialRepo repo;
   final EstadoSocial estado;
   final VoidCallback alCambiar;
 
-  static Future<void> responder(BuildContext context, SocialRepo repo, Map<String, dynamic> x, VoidCallback alCambiar) async {
+  /// Abre la ventana de responder una pregunta recibida. Devuelve true si se
+  /// respondió (Victor, 2026-12-16).
+  static Future<bool> responder(BuildContext context, SocialRepo repo, Map<String, dynamic> x, VoidCallback alCambiar) async {
     final t = await escribirTextoAmigo(context, titulo: 'Tu amigo secreto pregunta', arriba: '${x['pregunta']}', pista: 'Tu respuesta', boton: 'Responder');
-    if (t == null || !context.mounted) return;
+    if (t == null || !context.mounted) return false;
     final m = Avisos(context);
     try {
       await repo.responderAmigo('${x['id']}', t);
       m.mostrar('Respuesta enviada.');
       alCambiar();
+      return true;
     } catch (e) {
       m.mostrar('$e', error: true);
+      return false;
+    }
+  }
+
+  /// Responde las preguntas recibidas pendientes, una por una, con el mismo
+  /// flujo de [responder]. Se detiene si se cancela o si alguna falla
+  /// (Victor, 2026-12-16).
+  static Future<void> responderPendientes(BuildContext context, SocialRepo repo, EstadoSocial estado, VoidCallback alCambiar) async {
+    final quedan = [
+      for (final x in estado.preguntasRecibidas)
+        if ('${x['respuesta'] ?? ''}'.trim().isEmpty) x,
+    ];
+    for (final x in quedan) {
+      if (!context.mounted) break;
+      final ok = await responder(context, repo, x, alCambiar);
+      if (!ok) break;
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
-    final pendientes = estado.preguntasRecibidas.where((x) => '${x['respuesta'] ?? ''}'.isEmpty).toList();
-    if (pendientes.isEmpty) return const SizedBox.shrink();
+    final n = estado.preguntasSinResponder;
+    if (n == 0) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 10, 8),
-        decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.grande)),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(gradient: PivotExpresivo.tarjetaDestacada(p), borderRadius: BorderRadius.circular(PivotRadios.grande)),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              pendientes.length == 1 ? 'Tu amigo secreto te hizo una pregunta' : 'Tu amigo secreto te hizo ${pendientes.length} preguntas',
-              style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave),
-            ),
-            for (final x in pendientes)
-              Row(
-                children: [
-                  Expanded(
-                    child: Text('${x['pregunta']}', style: TextStyle(color: p.sobreSuave)),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Symbols.help_outline_rounded, color: p.marcaTexto),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    textoPreguntasSinResponder(n),
+                    style: TextStyle(fontSize: 15, height: 1.3, fontWeight: FontWeight.w800, color: p.texto),
                   ),
-                  TextButton(onPressed: () => responder(context, repo, x, alCambiar), child: const Text('Responder')),
-                ],
-              ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: () => responderPendientes(context, repo, estado, alCambiar), child: const Text('Responder')),
           ],
         ),
       ),

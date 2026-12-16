@@ -73,6 +73,10 @@ abstract final class RuletasPendientes {
     if (!setEquals(s, preguntas.value)) preguntas.value = s;
   }
 
+  /// Prende el punto si hay preguntas sin responder: las mías o las de mis
+  /// invitadxs (Victor, 2026-12-16).
+  static void marcarPreguntasDe(String id, EstadoSocial e) => marcarPreguntas(id, PendientesFiesta.hayPreguntas(e));
+
   static final _revisados = <String>{};
 
   static String _clave(String id) => 'ruleta_pendiente_$id';
@@ -107,7 +111,7 @@ abstract final class RuletasPendientes {
         final est = await SocialRepo.miembro(repo.sesion.api, idEvento: e.id, adminToken: repo.sesion.adminToken).cargar();
         guardarEstadoSocial(e.id, est);
         marcar(e.id, est.modulo('amigoSecreto') && est.estadoAmigo == 'por_revelar');
-        marcarPreguntas(e.id, est.preguntasSinResponder > 0);
+        marcarPreguntasDe(e.id, est);
         await marcarRespuestas(e.id, est);
         marcarFaltas(e.id, est);
       } catch (_) {}

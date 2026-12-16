@@ -7,7 +7,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 // Evento social (Naviquinde, 2026-11-19): acciones social* en su propio módulo.
 import { procesarReglamento } from './reglamento.ts';
 import { compararWftda, copiaWftda, WFTDA_BASE, WFTDA_PAGINAS } from './wftda.ts';
-import { ACCIONES_SOCIAL, accionSocial, alcanceSocial, cronSocialPendientes, cronSocialRecordatorios, type DepsSocial, filtrarEventosSociales, socialPorAprobar } from './social.ts';
+import { ACCIONES_SOCIAL, accionSocial, alcanceSocial, cronSocialPendientes, cronSocialPreguntasAmigo, cronSocialRecordatorios, type DepsSocial, filtrarEventosSociales, socialPorAprobar } from './social.ts';
 function _depsSocial(): DepsSocial {
     return { db: supabase, validarToken: _validarToken, validarAdminToken: _validarAdminToken, ligaEnCurso: _ligaEnCurso, push: sendPush, pivots: _administradorxs, appUrl: APP_URL, areasDe: _areasDe };
 }
@@ -1392,7 +1392,8 @@ const REGLAS_LIGA_BASE: Record<string, any> = {
   // «Seguro Privado» no va en la lista de salud pública: es la elección que
   // cada persona guarda en su ficha y se ofrece aparte si hay seguros
   // privados cargados (Victor, 2026-12-16).
-  atencionMedica: ['MSP (Ministerio de Salud Pública)', 'IESS'],
+  // Sin opciones por defecto: cada liga carga las suyas (Victor, 2026-12-16).
+  atencionMedica: [],
   segurosPrivados: ['Saludsa', 'Ecuasanitas', 'Humana', 'BMI del Ecuador', 'Confiamed', 'BUPA Ecuador', 'Pan American Life', 'CruzBlanca'],
   // Personal de liga y premios de racha y del mes (Victor, 2026-12-11):
   // periodos {desde, hasta} como `personalPuntos`. Hasta hoy los recibía; por
@@ -15480,6 +15481,8 @@ async function cronRecordatorioEvento(): Promise<Record<string, any>> {
   const ahora = Date.now();
     try { await _enviarAvisosProgramados(); } catch (e) { console.error('[avisos] programados:', e); }
   try { await _avisarReservasSinTerminar(); } catch (e) { console.error('[reservas] sin terminar:', e); }
+  // Preguntas del amigo secreto sin responder: cada 2 h hasta que se contesten (Victor, 2026-12-16).
+  try { await cronSocialPreguntasAmigo(_depsSocial()); } catch (e) { console.error('[social] preguntas amigo:', e); }
   const enVentana = await _eventosEnVentana(ahora + 55 * 60 * 1000, ahora + 65 * 60 * 1000, [0, 1]);
   if (!enVentana.length) return { exito: true, eventos: 0, enviados: 0 };
 

@@ -166,8 +166,9 @@ class _RaizState extends State<_Raiz> {
       final q = Uri.base.queryParameters;
       final ev = q['evento'] ?? '';
       final abrir = q['abrir'] ?? '';
+      final inv = q['inv'] ?? '';
       if (ev.isNotEmpty || abrir.isNotEmpty) {
-        _pendiente = AperturaPush(eventoId: ev, accion: q['accion'], pantalla: abrir.isEmpty ? null : abrir);
+        _pendiente = AperturaPush(eventoId: ev, accion: q['accion'], pantalla: abrir.isEmpty ? null : abrir, inv: inv.isEmpty ? null : inv);
         _abrirPendiente();
       }
       // Enlace de invitación a un curso (Victor, 2026-11-17).
@@ -221,6 +222,17 @@ class _RaizState extends State<_Raiz> {
   /// Abre el evento de una notificación tocada, una vez que hay sesión.
   String? _cursoPendiente;
 
+  /// Acción social de la notificación. Si es `amigo:invitadx` y el aviso trae
+  /// el invitadx, lo suma para abrir su ventana; los avisos viejos sin `inv`
+  /// quedan como estaban (Victor, 2026-12-16).
+  String? _accionSocialDe(AperturaPush a) {
+    final p = a.pantalla ?? '';
+    if (!p.startsWith('amigo:')) return null;
+    final inv = a.inv ?? '';
+    if (inv.isEmpty || p != 'amigo:invitadx') return p;
+    return '$p&inv=${Uri.encodeComponent(inv)}';
+  }
+
   void _abrirPendiente() {
     final curso = _cursoPendiente;
     if (curso != null && widget.sesion.activa) {
@@ -252,7 +264,7 @@ class _RaizState extends State<_Raiz> {
             eventoId: a.eventoId,
             abrirCancelar: a.accion == 'cancelar',
             abrirNoAsistire: a.accion == 'no-asistire',
-            accionSocial: (a.pantalla ?? '').startsWith('amigo:') ? a.pantalla : null,
+            accionSocial: _accionSocialDe(a),
           ),
         ),
       );

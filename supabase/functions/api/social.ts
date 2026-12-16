@@ -56,7 +56,7 @@ export const ACCIONES_SOCIAL = new Set([
   'socialEquipo', 'socialAprobar', 'socialRechazar',
         'socialAnotarTraer', 'socialQuitarTraer', 'socialMensaje', 'socialAportarRegalo', 'socialLiberarMensajes', 'socialComidaEditar', 'socialInvitadoNombre',
                   'socialJuego', 'socialEditarPieza', 'socialParticipar', 'socialSinRespuesta', 'socialDejaDeIr',
-  'socialPreguntarAmigo', 'socialResponderAmigo', 'avisosDiariosProgreso',
+  'socialPreguntarAmigo', 'socialResponderAmigo', 'socialPreguntasInvitadx', 'avisosDiariosProgreso',
   ...ACCIONES_PLAN,
   ...ACCIONES_CURSOS_PERSONA,
   ...ACCIONES_COACH_ESTADISTICAS,
@@ -204,6 +204,7 @@ export async function accionSocial(action: string, params: Record<string, any>, 
       case 'socialLiberarMensajes': return await socialLiberarMensajes(params, deps);
       case 'socialPreguntarAmigo': return await socialPreguntarAmigo(params, deps);
       case 'socialResponderAmigo': return await socialResponderAmigo(params, deps);
+      case 'socialPreguntasInvitadx': return await socialPreguntasInvitadx(params, deps);
       // Avisos diarios de Progreso (cron con secreto; Victor, 2026-12-06).
       case 'avisosDiariosProgreso': return await avisosDiariosProgreso(params, deps);
       case 'pedirPlanPago': case 'pedidosPlanPago': case 'cerrarPedidoPlan': return await accionPlan(action, params, deps);
@@ -594,6 +595,24 @@ async function socialGet(params: Record<string, any>, deps: DepsSocial): Promise
     out.invitadosAsistencia = deVan.map((i) => ({
       nombre: String(i.nombre ?? '').trim(), anfitrion: anf.get(i.anfitrion)?.nombre ?? i.anfitrion, confirmado: !!String(i.nombre ?? '').trim(),
     }));
+  }
+  // Invitadxs propios con preguntas del amigo secreto sin responder (Victor,
+  // 2026-12-16): solo para quien lxs invitó y sin decir quién pregunta.
+  if (q.tipo === 'miembro' && q.clave) {
+    out.invitadxsConPreguntas = [];
+    const mios = invitados.filter((i) => i.anfitrion === q.clave);
+    if (mios.length) {
+      try {
+        const claves = mios.map((i) => 'inv:' + i.id);
+        const { data: pend } = await db.from('social_preguntas_amigo').select('para')
+          .eq('id_evento', q.idEvento).is('respondida', null).in('para', claves);
+        const porPara = new Map<string, number>();
+        for (const x of pend ?? []) porPara.set(String(x.para), (porPara.get(String(x.para)) ?? 0) + 1);
+        out.invitadxsConPreguntas = mios
+          .map((i) => ({ id: i.id, nombre: i.nombre, pendientes: porPara.get('inv:' + i.id) ?? 0, contacto: i.contacto ?? '' }))
+          .filter((i) => i.pendientes > 0);
+      } catch { /* tabla nueva: si falta, se muestra vacío */ }
+    }
   }
   if (q.clave) out.perfil = await _perfil(db, liga, q.clave);
 
@@ -1617,7 +1636,13 @@ async function socialResponderAmigo(params: Record<string, any>, deps: DepsSocia
   const respuesta = _texto(params.respuesta, 300);
   if (!respuesta) return { exito: false, error: 'Escribe tu respuesta.' };
   const { data: pr } = await db.from('social_preguntas_amigo').select('id, de, para').eq('id', String(params.id ?? '')).eq('id_evento', q.idEvento).maybeSingle();
-  if (!pr || pr.para !== q.clave) return { exito: false, error: 'No encontramos esa pregunta.' };
+  // Quien la recibió, o quien invitó al +1 que la recibió (Victor, 2026-12-16).
+  let puedo = !!pr && pr.para === q.clave;
+  if (!puedo && pr && q.tipo === 'miembro' && String(pr.para ?? '').startsWith('inv:')) {
+    const { data: inv } = await db.from('social_invitados').select('anfitrion').eq('id', String(pr.para).substring(4)).eq('id_evento', q.idEvento).maybeSingle();
+    puedo = !!inv && inv.anfitrion === q.clave;
+  }
+  if (!pr || !puedo) return { exito: false, error: 'No encontramos esa pregunta.' };
   const { error } = await db.from('social_preguntas_amigo').update({ respuesta, respondida: new Date().toISOString() }).eq('id', pr.id);
   if (error) return { exito: false, error: 'No se pudo guardar: ' + error.message };
   if (deps.push && !String(pr.de).startsWith('inv:')) {
@@ -1634,6 +1659,27 @@ async function socialResponderAmigo(params: Record<string, any>, deps: DepsSocia
     } catch { /* el aviso no frena la respuesta */ }
   }
   return { exito: true };
+}
+
+/// Preguntas de un invitadx propio (Victor, 2026-12-16): quien lx invitó puede
+/// leerlas y responderlas. Nunca se devuelve quién pregunta.
+async function socialPreguntasInvitadx(params: Record<string, any>, deps: DepsSocial): Promise<Record<string, any>> {
+  const db = deps.db;
+  const q = await _quien(params, deps);
+  if ('error' in q) return { exito: false, error: q.error };
+  if (q.tipo !== 'miembro' || !q.clave) return { exito: false, error: 'Solo personas de la liga pueden ver estas preguntas.' };
+  const idInv = String(params.invitadxId ?? '').trim();
+  const { data: inv } = idInv
+    ? await db.from('social_invitados').select('id, nombre, contacto, anfitrion, id_evento').eq('id', idInv).maybeSingle()
+    : { data: null };
+  if (!inv || String(inv.id_evento) !== q.idEvento || inv.anfitrion !== q.clave) return { exito: false, error: 'No encontramos a tu invitadx.' };
+  const { data: preguntas } = await db.from('social_preguntas_amigo').select('id, pregunta, respuesta, respondida')
+    .eq('id_evento', q.idEvento).eq('para', 'inv:' + inv.id).order('creada');
+  return {
+    exito: true,
+    invitadx: { id: inv.id, nombre: inv.nombre, contacto: inv.contacto ?? '' },
+    preguntas: (preguntas ?? []).map((p: any) => ({ id: p.id, pregunta: p.pregunta, respuesta: p.respuesta, respondida: p.respondida })),
+  };
 }
 
 // ─── Comida compartida ────────────────────────────────────────────────────
@@ -2334,6 +2380,110 @@ export async function cronSocialRecordatorios(deps: DepsSocial): Promise<number>
     }
   }
   return enviados;
+}
+
+// ─── Recordatorios de preguntas del amigo secreto (Victor, 2026-12-16) ─────
+// Cada 2 horas avisa a quien tiene preguntas sin responder; si son de un +1,
+// avisa a quien lx invitó. Nunca dice quién pregunta ni quién regala. El
+// último envío por evento y destinatario se guarda en config_app
+// (`amigo_recordatorios`) para no repetir antes de 2 horas.
+export async function cronSocialPreguntasAmigo(deps: DepsSocial): Promise<number> {
+  if (!deps.push) return 0;
+  const db = deps.db;
+  const ahora = _ahoraEc();
+  const hm = ahora.substring(11, 16);
+  if (hm < '08:00' || hm >= '22:00') return 0; // solo de día, hora de Ecuador
+  try {
+    const { data: preguntas, error: errPreg } = await db.from('social_preguntas_amigo')
+      .select('id_evento, para').is('respondida', null);
+    if (errPreg || !(preguntas ?? []).length) return 0;
+    const ids = [...new Set((preguntas ?? []).map((p: any) => String(p.id_evento)))];
+    const { data: eventos } = await db.from('social_eventos').select('id_evento, amigo_secreto, sorteado_en').in('id_evento', ids);
+    const conSorteo = (eventos ?? []).filter((e: any) => e.amigo_secreto === true && e.sorteado_en).map((e: any) => String(e.id_evento));
+    if (!conSorteo.length) return 0;
+    const { data: filasEv } = await db.from('asistencias').select('id_evento, fecha, inicia, estado').in('id_evento', conSorteo);
+    const evPorId = new Map<string, any>((filasEv ?? []).map((e: any) => [String(e.id_evento), e]));
+    const minutoActual = ahora.substring(0, 16);
+    const vigentes = conSorteo.filter((idEvento: string) => {
+      const ev = evPorId.get(idEvento);
+      if (!ev || !ev.fecha) return false;
+      if (/cancel|eliminado/i.test(String(ev.estado ?? ''))) return false;
+      const fecha = String(ev.fecha).substring(0, 10);
+      const hora = String(ev.inicia ?? '').substring(0, 5);
+      // Sin hora: el evento sigue vigente hasta el final del día.
+      return minutoActual < `${fecha}T${hora || '23:59'}`;
+    });
+    if (!vigentes.length) return 0;
+    const vigentesSet = new Set(vigentes);
+    const cuenta = new Map<string, number>();
+    for (const p of preguntas ?? []) {
+      const idEvento = String(p.id_evento), para = String(p.para ?? '');
+      if (!vigentesSet.has(idEvento) || !para) continue;
+      const clave = `${idEvento}|${para}`;
+      cuenta.set(clave, (cuenta.get(clave) ?? 0) + 1);
+    }
+    if (!cuenta.size) return 0;
+    const { data: invs } = await db.from('social_invitados').select('id, nombre, anfitrion, id_evento').in('id_evento', vigentes);
+    const invPorClave = new Map<string, any>((invs ?? []).map((i: any) => [`inv:${i.id}`, i]));
+    const { data: filaCfg, error: errCfg } = await db.from('config_app').select('value').eq('key', 'amigo_recordatorios').maybeSingle();
+    if (errCfg) return 0;
+    const leido = _json(filaCfg?.value);
+    const mapa: Record<string, string> = leido && typeof leido === 'object' && !Array.isArray(leido) ? { ...leido } : {};
+    const ahoraMs = Date.now();
+    let cambio = false;
+    for (const [k, v] of Object.entries(mapa)) {
+      const t = Date.parse(String(v));
+      if (!Number.isFinite(t) || ahoraMs - t > 24 * 3600 * 1000) { delete mapa[k]; cambio = true; }
+    }
+    let enviados = 0;
+    for (const [clave, n] of cuenta) {
+      const corte = clave.indexOf('|');
+      const idEvento = clave.substring(0, corte), para = clave.substring(corte + 1);
+      const ultimo = mapa[clave] ? Date.parse(mapa[clave]) : NaN;
+      if (Number.isFinite(ultimo) && ahoraMs - ultimo < 2 * 3600 * 1000) continue;
+      let destinatario = para, headings = '', contents = '', url = '', pantalla = '', data: Record<string, any> | undefined;
+      if (para.startsWith('inv:')) {
+        const inv = invPorClave.get(para);
+        if (!inv || !inv.anfitrion) continue;
+        const nombre = String(inv.nombre ?? '').trim() || 'Tu invitadx';
+        destinatario = String(inv.anfitrion);
+        headings = `${nombre} tiene preguntas sin responder de su amigo secreto`;
+        contents = 'Puedes responderlas tú o avisarle para que entre al evento.';
+        url = _url(deps, idEvento) + '&abrir=amigo:invitadx&inv=' + encodeURIComponent(String(inv.id));
+        pantalla = 'amigo:invitadx';
+        data = { pantalla, inv: String(inv.id) };
+      } else {
+        headings = 'Tienes preguntas de tu amigo secreto sin responder';
+        contents = n === 1
+          ? 'Tienes 1 pregunta sin responder. Entra al evento y respóndela.'
+          : `Tienes ${n} preguntas sin responder. Entra al evento y respóndelas.`;
+        url = _url(deps, idEvento) + '&abrir=amigo:responder';
+        pantalla = 'amigo:responder';
+        data = { pantalla };
+      }
+      try {
+        await deps.push({
+          tipo: 'social',
+          include_external_user_ids: [destinatario],
+          headings: { es: headings },
+          contents: { es: contents },
+          url,
+          pantalla,
+          data,
+        });
+        mapa[clave] = new Date().toISOString();
+        cambio = true;
+        enviados++;
+      } catch { /* best-effort */ }
+    }
+    if (cambio) {
+      await db.from('config_app').upsert({ key: 'amigo_recordatorios', value: JSON.stringify(mapa) }, { onConflict: 'liga_id,key' }).then(() => {}, () => {});
+    }
+    return enviados;
+  } catch (e) {
+    console.error('[social] preguntas amigo:', e);
+    return 0;
+  }
 }
 
 // ─── Pendientes de una fiesta (Victor, 2026-11-21) ──────────────────────────

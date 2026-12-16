@@ -11,6 +11,7 @@ import '../../core/monedas_mundo.dart';
 import '../../core/tema.dart';
 import 'social_piezas.dart';
 import 'social_repo.dart';
+import 'social_vista.dart' show AvisoPreguntasAmigo;
 import 'social_widgets.dart';
 import '../../core/movimiento.dart';
 
@@ -158,6 +159,9 @@ class _InvitadoSocialScreenState extends State<InvitadoSocialScreen> {
         child: ListView(
           padding: EdgeInsets.fromLTRB(0, aireArriba(context), 0, aireAbajo(context)),
           children: [
+            // Preguntas del amigo secreto sin responder, arriba de todo
+            // (Victor, 2026-12-16).
+            AvisoPreguntasAmigo(repo: _repo, estado: e, alCambiar: _cargar),
             _encabezado(e),
             // Mini guía para quien llega por invitación (QA 2026-11-27).
             Padding(

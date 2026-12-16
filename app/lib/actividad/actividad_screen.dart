@@ -11,7 +11,7 @@ import '../core/movimiento.dart';
 import '../eventos/social/ruletas_pendientes.dart';
 import '../eventos/social/social_repo.dart';
 import '../eventos/social/social_vista.dart' show estadosSociales, guardarEstadoSocial, PendientesFiesta, versionSocial;
-import '../eventos/social/social_widgets.dart' show PreguntasRecibidasTarjeta, abrirAmigoDetalle, girarRuletaAmigo;
+import '../eventos/social/social_widgets.dart' show abrirAmigoDetalle, girarRuletaAmigo, textoInvitadxPreguntas, textoPreguntasSinResponder;
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -472,7 +472,7 @@ class _RuletaPendienteState extends State<_RuletaPendiente> {
       final e = await _repo!.cargar();
       guardarEstadoSocial(widget.evento.id, e);
       RuletasPendientes.marcar(widget.evento.id, e.modulo('amigoSecreto') && e.estadoAmigo == 'por_revelar');
-      RuletasPendientes.marcarPreguntas(widget.evento.id, e.preguntasSinResponder > 0);
+      RuletasPendientes.marcarPreguntasDe(widget.evento.id, e);
       await RuletasPendientes.marcarRespuestas(widget.evento.id, e);
       RuletasPendientes.marcarFaltas(widget.evento.id, e);
     } catch (_) {}
@@ -483,37 +483,33 @@ class _RuletaPendienteState extends State<_RuletaPendiente> {
     listenable: Listenable.merge([RuletasPendientes.ids, RuletasPendientes.preguntas, RuletasPendientes.respuestas, RuletasPendientes.faltas, versionSocial]),
     builder: (context, _) {
       final listo = _repo != null && RuletasPendientes.ids.value.contains(widget.evento.id);
-      // Preguntas de tu amigo secreto sin responder (Victor, 2026-12-06).
+      // Preguntas del amigo secreto sin responder, mías o de mis invitadxs
+      // (Victor, 2026-12-06 y 2026-12-16).
       final est = estadosSociales[widget.evento.id];
-      final pregunta = _repo == null || est == null || !RuletasPendientes.preguntas.value.contains(widget.evento.id)
-          ? null
-          : est.preguntasRecibidas.where((x) => '${x['respuesta'] ?? ''}'.isEmpty).firstOrNull;
-      final filaPregunta = AnimatedSize(
+      final activo = _repo != null && est != null && RuletasPendientes.preguntas.value.contains(widget.evento.id);
+      final mias = activo ? est.preguntasSinResponder : 0;
+      final invitadxs = activo
+          ? [
+              for (final x in est.invitadxsConPreguntas)
+                if ((x['pendientes'] as num? ?? 0) > 0) x,
+            ]
+          : const <Map<String, dynamic>>[];
+      final filaPreguntas = AnimatedSize(
         duration: Movimiento.medio,
         curve: Movimiento.curva,
         alignment: Alignment.topCenter,
-        child: pregunta == null
-            ? const SizedBox(width: double.infinity)
-            : Padding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 9,
-                      height: 9,
-                      margin: const EdgeInsets.only(right: 8),
-                      decoration: BoxDecoration(color: context.pivot.marca, shape: BoxShape.circle),
-                    ),
-                    Expanded(
-                      child: Text('Tu amigo secreto te hizo una pregunta.', style: TextStyle(fontSize: 13, color: context.pivot.texto)),
-                    ),
-                    FilledButton.tonal(
-                      onPressed: () => PreguntasRecibidasTarjeta.responder(context, _repo!, pregunta, _cargar),
-                      child: const Text('Responder'),
-                    ),
-                  ],
-                ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (mias > 0) _avisoPregunta(context, texto: textoPreguntasSinResponder(mias), accion: 'amigo:responder'),
+            for (final x in invitadxs)
+              _avisoPregunta(
+                context,
+                texto: textoInvitadxPreguntas('${x['nombre'] ?? ''}'),
+                accion: 'amigo:invitadx&inv=${Uri.encodeComponent('${x['id'] ?? ''}')}',
               ),
+          ],
+        ),
       );
       // Te respondieron (Victor, 2026-12-06): con punto hasta que abras la ficha de tu amigo.
       final respondio = _repo != null && est != null && est.ficha != null && RuletasPendientes.respuestas.value.contains(widget.evento.id);
@@ -585,9 +581,42 @@ class _RuletaPendienteState extends State<_RuletaPendiente> {
           ],
         ),
       );
-      return Column(mainAxisSize: MainAxisSize.min, children: [_ruleta(context, listo), filaPregunta, filaRespuesta, filasFaltan]);
+      return Column(mainAxisSize: MainAxisSize.min, children: [_ruleta(context, listo), filaPreguntas, filaRespuesta, filasFaltan]);
     },
   );
+
+  /// Aviso de preguntas sin responder en la card del evento: al tocarlo abre
+  /// el evento y la ventana de responder (Victor, 2026-12-16).
+  Widget _avisoPregunta(BuildContext context, {required String texto, required String accion}) {
+    final p = context.pivot;
+    void abrir() => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DetalleScreen(repo: widget.eventos, eventoId: widget.evento.id, accionSocial: accion),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        onTap: abrir,
+        child: Row(
+          children: [
+            Container(
+              width: 9,
+              height: 9,
+              margin: const EdgeInsets.only(right: 8),
+              decoration: BoxDecoration(color: p.marca, shape: BoxShape.circle),
+            ),
+            Expanded(
+              child: Text(texto, style: TextStyle(fontSize: 13, color: p.texto)),
+            ),
+            const SizedBox(width: 8),
+            FilledButton.tonal(onPressed: abrir, child: const Text('Responder')),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _ruleta(BuildContext context, bool listo) {
     return AnimatedSize(

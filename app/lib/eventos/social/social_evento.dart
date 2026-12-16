@@ -103,12 +103,28 @@ class SocialEnEventoState extends State<SocialEnEvento> {
 
   /// Lo que pidió una notificación del amigo secreto (Victor, 2026-12-06):
   /// 'amigo:responder' abre la ventana para responder la pregunta;
-  /// 'amigo:ver' abre la ficha de tu amigo con la respuesta.
+  /// 'amigo:invitadx' (con `inv=<id>`) abre la ventana para responder por unx
+  /// invitadx propio (Victor, 2026-12-16); 'amigo:ver' abre la ficha de tu
+  /// amigo con la respuesta.
   String? _accionPendiente;
 
   void ejecutar(String accion) {
     _accionPendiente = accion;
     _intentarAccion();
+  }
+
+  /// Id del invitadx en una acción 'amigo:invitadx': acepta
+  /// `amigo:invitadx&inv=<id>`, `amigo:invitadx:inv=<id>` y
+  /// `amigo:invitadx:<id>` (Victor, 2026-12-16).
+  static String _invitadxIdDe(String a) {
+    final m = RegExp(r'(?:^|[&:?|/])inv[=:]([^&:?|/]+)').firstMatch(a) ?? RegExp(r'^amigo:invitadx[:|/]([^&:?|/]+)$').firstMatch(a);
+    if (m == null) return '';
+    final id = m.group(1)!;
+    try {
+      return Uri.decodeComponent(id);
+    } catch (_) {
+      return id;
+    }
   }
 
   void _intentarAccion() {
@@ -118,8 +134,19 @@ class SocialEnEventoState extends State<SocialEnEvento> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (a == 'amigo:responder') {
-        final x = e.preguntasRecibidas.where((x) => '${x['respuesta'] ?? ''}'.isEmpty).firstOrNull;
+        final x = e.preguntasRecibidas.where((x) => '${x['respuesta'] ?? ''}'.trim().isEmpty).firstOrNull;
         if (x != null) PreguntasRecibidasTarjeta.responder(context, _social, x, _cargar);
+      } else if (a.startsWith('amigo:invitadx')) {
+        final id = _invitadxIdDe(a);
+        final invs = e.invitadxsConPreguntas;
+        final x = id.isEmpty ? (invs.length == 1 ? invs.first : null) : invs.where((i) => '${i['id'] ?? ''}' == id).firstOrNull;
+        if (x != null) {
+          abrirPreguntasInvitadx(context, repo: _social, invitadxId: '${x['id'] ?? ''}', nombre: '${x['nombre'] ?? ''}', alCambiar: _cargar);
+        } else if (id.isNotEmpty) {
+          // El estado pudo quedar viejo: abrimos igual la ventana para ese
+          // invitadx y ahí se carga lo último (Victor, 2026-12-16).
+          abrirPreguntasInvitadx(context, repo: _social, invitadxId: id, nombre: '', alCambiar: _cargar);
+        }
       } else if (a == 'amigo:ver' && e.ficha != null && e.estadoAmigo == 'revelado') {
         abrirAmigoDetalle(context, ficha: e.ficha!, idEvento: e.idEvento, tope: e.topeAmigo, repo: _social, alCambiar: _cargar);
       }

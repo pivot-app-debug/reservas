@@ -1,11 +1,17 @@
 import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/banner_ayuda.dart';
+import '../../core/config_liga.dart';
+import '../../core/dialogo.dart';
 import '../../core/fechas.dart';
 import '../../core/tabs_flotantes.dart';
 import '../../core/tema.dart';
+import '../../core/toast.dart';
+import '../../sesion/sesion.dart';
 import '../widgets_comunes.dart';
+import 'mensajeria.dart';
 import 'que_lleva_calculo.dart';
 import 'ruletas_pendientes.dart';
 import 'social_repo.dart';
@@ -32,7 +38,7 @@ void guardarEstadoSocial(String idEvento, EstadoSocial e) {
   estadosSociales[idEvento] = e;
   versionSocial.value++;
   // Los puntos de Novedades siguen al estado más reciente (Victor, 2026-12-06).
-  RuletasPendientes.marcarPreguntas(idEvento, e.preguntasSinResponder > 0);
+  RuletasPendientes.marcarPreguntasDe(idEvento, e);
   RuletasPendientes.marcarRespuestas(idEvento, e);
   RuletasPendientes.marcarFaltas(idEvento, e);
   if (e.modulo('amigoSecreto') && e.estadoAmigo == 'revelado') RuletasPendientes.marcar(idEvento, false);
@@ -854,8 +860,8 @@ class ActividadesSocial extends StatelessWidget {
             alCambiar: alCambiar,
           ),
         if (alPistas != null && e.modulo('amigoSecreto') && e.asiste && e.participaAmigo) MisPistasTarjeta(estado: e, alTocar: alPistas!),
-        // Lo que te preguntó tu amigo secreto, para responder (Victor, 2026-12-06).
-        if (repo != null && alCambiar != null && e.modulo('amigoSecreto')) PreguntasRecibidasTarjeta(repo: repo!, estado: e, alCambiar: alCambiar!),
+        // Las preguntas recibidas pasaron arriba de todo en la fiesta, en
+        // AvisoPreguntasAmigo (Victor, 2026-12-16): no se repiten acá.
         // Filas a lo ancho, con el título y el estado completos (Victor, 2026-12-04).
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -876,6 +882,11 @@ class PendientesFiesta extends StatelessWidget {
 
   /// Quien organiza: cerrar la inscripción y sortear (avisa a todxs).
   final VoidCallback? alSortear;
+
+  /// Hay preguntas del amigo secreto sin responder: las mías o las de mis
+  /// invitadxs, que puedo responder yo o avisarles (Victor, 2026-12-16).
+  static bool hayPreguntas(EstadoSocial e) =>
+      e.modulo('amigoSecreto') && (e.preguntasSinResponder > 0 || e.invitadxsConPreguntas.any((x) => (x['pendientes'] as num? ?? 0) > 0));
 
   static List<(IconData, String, String, String)> pendientes(EstadoSocial e) => [
     // El día del cierre (o después), a quien organiza (Victor, 2026-12-05).
@@ -958,6 +969,270 @@ class PendientesFiesta extends StatelessWidget {
                 ),
               ),
             ),
+    );
+  }
+}
+
+/// Avisos de preguntas del amigo secreto sin responder, arriba de todo en la
+/// fiesta: las mías y las de mis invitadxs (Victor, 2026-12-16).
+class AvisoPreguntasAmigo extends StatelessWidget {
+  const AvisoPreguntasAmigo({super.key, required this.repo, required this.estado, required this.alCambiar, this.sesion});
+
+  final SocialRepo repo;
+  final EstadoSocial estado;
+  final VoidCallback alCambiar;
+
+  /// Miembro: solo entonces se muestran lxs invitadxs con preguntas. Unx
+  /// invitadx +1 no ve las de nadie más.
+  final Sesion? sesion;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = estado;
+    final mias = e.modulo('amigoSecreto') && e.preguntasSinResponder > 0;
+    final invitadxs = e.modulo('amigoSecreto') && sesion != null
+        ? [
+            for (final x in e.invitadxsConPreguntas)
+              if ((x['pendientes'] as num? ?? 0) > 0) x,
+          ]
+        : const <Map<String, dynamic>>[];
+    final hay = mias || invitadxs.isNotEmpty;
+    return AnimatedSize(
+      duration: Movimiento.medio,
+      curve: Movimiento.curva,
+      alignment: Alignment.topCenter,
+      child: AnimatedSwitcher(
+        duration: Movimiento.medio,
+        switchInCurve: Movimiento.curva,
+        switchOutCurve: Movimiento.curvaSalida,
+        transitionBuilder: Movimiento.plegable,
+        child: !hay
+            ? const SizedBox(key: ValueKey('sin-preguntas'), width: double.infinity)
+            : KeyedSubtree(
+                key: const ValueKey('preguntas-amigo'),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (mias) PreguntasRecibidasTarjeta(repo: repo, estado: e, alCambiar: alCambiar),
+                      for (final x in invitadxs)
+                        _AvisoInvitadxPreguntas(
+                          repo: repo,
+                          alCambiar: alCambiar,
+                          sesion: sesion!,
+                          invitadxId: '${x['id'] ?? ''}',
+                          nombre: '${x['nombre'] ?? ''}',
+                          contacto: '${x['contacto'] ?? ''}',
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+/// Card para el anfitrión: su invitadx tiene preguntas sin responder y puede
+/// responderlas o avisarle (Victor, 2026-12-16).
+class _AvisoInvitadxPreguntas extends StatelessWidget {
+  const _AvisoInvitadxPreguntas({
+    required this.repo,
+    required this.alCambiar,
+    required this.sesion,
+    required this.invitadxId,
+    required this.nombre,
+    required this.contacto,
+  });
+
+  final SocialRepo repo;
+  final VoidCallback alCambiar;
+  final Sesion sesion;
+  final String invitadxId, nombre, contacto;
+
+  Future<void> _responder(BuildContext context) => abrirPreguntasInvitadx(context, repo: repo, invitadxId: invitadxId, nombre: nombre, alCambiar: alCambiar);
+
+  Future<void> _avisar(BuildContext context, String tel) async {
+    final whatsapp = ConfigLiga.de(sesion).canal == 'whatsapp';
+    final n = nombre.trim();
+    final texto =
+        'Hola, ${n.isEmpty ? 'invitadx' : n}. Tienes preguntas de tu amigo secreto sin responder. Entra a tu invitación de la fiesta en Pivot y respóndelas.';
+    final uri = whatsapp ? Uri.https('wa.me', '/$tel', {'text': texto}) : Uri(scheme: 'tel', path: '+$tel');
+    try {
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!ok && context.mounted) Avisos(context).mostrar('No se pudo abrir ${whatsapp ? 'WhatsApp' : 'el teléfono'}.', error: true);
+    } catch (_) {
+      if (context.mounted) Avisos(context).mostrar('No se pudo abrir ${whatsapp ? 'WhatsApp' : 'el teléfono'}.', error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final tel = telefonoInternacional(contacto);
+    final puedeAvisar = tel.length >= 7;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: PivotExpresivo.informativa(p), borderRadius: BorderRadius.circular(PivotRadios.grande)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Symbols.help_outline_rounded, color: p.marcaTexto),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    '${textoInvitadxPreguntas(nombre)} de su amigo secreto',
+                    style: TextStyle(fontSize: 15, height: 1.3, fontWeight: FontWeight.w800, color: p.sobreSuave),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Puedes responderlas tú o puede responderlas tu invitadx si no sabes las respuestas. Avísale a tu invitadx que tiene preguntas pendientes.',
+              style: TextStyle(fontSize: 13, height: 1.35, color: p.sobreSuave),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton(onPressed: () => _responder(context), child: const Text('Responder')),
+                if (puedeAvisar) OutlinedButton(onPressed: () => _avisar(context, tel), child: const Text('Avisar')),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Ventana para que el anfitrión responda las preguntas de su invitadx
+/// (Victor, 2026-12-16). Carga las preguntas con `socialPreguntasInvitadx` y
+/// nunca muestra quién pregunta.
+Future<void> abrirPreguntasInvitadx(
+  BuildContext context, {
+  required SocialRepo repo,
+  required String invitadxId,
+  required String nombre,
+  required VoidCallback alCambiar,
+}) => mostrarDialogo<void>(
+  context: context,
+  builder: (_) => _PreguntasInvitadxVentana(repo: repo, invitadxId: invitadxId, nombre: nombre, alCambiar: alCambiar),
+);
+
+class _PreguntasInvitadxVentana extends StatefulWidget {
+  const _PreguntasInvitadxVentana({required this.repo, required this.invitadxId, required this.nombre, required this.alCambiar});
+  final SocialRepo repo;
+  final String invitadxId, nombre;
+  final VoidCallback alCambiar;
+
+  @override
+  State<_PreguntasInvitadxVentana> createState() => _PreguntasInvitadxVentanaState();
+}
+
+class _PreguntasInvitadxVentanaState extends State<_PreguntasInvitadxVentana> {
+  List<Map<String, dynamic>>? _preguntas;
+  String? _error;
+  late String _nombre = widget.nombre;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargar();
+  }
+
+  Future<void> _cargar() async {
+    setState(() {
+      _error = null;
+      _preguntas = null;
+    });
+    try {
+      final r = await widget.repo.preguntasInvitadx(widget.invitadxId);
+      if (!mounted) return;
+      final inv = r['invitadx'] is Map ? Map<String, dynamic>.from(r['invitadx'] as Map) : const <String, dynamic>{};
+      final n = '${inv['nombre'] ?? ''}'.trim();
+      setState(() {
+        if (n.isNotEmpty) _nombre = n;
+        _preguntas = [for (final x in (r['preguntas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    }
+  }
+
+  bool _sinResponder(Map<String, dynamic> x) => '${x['respuesta'] ?? ''}'.trim().isEmpty && x['respondida'] != true;
+
+  Future<void> _responder(Map<String, dynamic> x) async {
+    final t = await escribirTextoAmigo(context, titulo: 'Responder la pregunta', arriba: '${x['pregunta']}', pista: 'Tu respuesta', boton: 'Responder');
+    if (t == null || !mounted) return;
+    final m = Avisos(context);
+    try {
+      await widget.repo.responderAmigo('${x['id']}', t);
+      m.mostrar('Respuesta enviada.');
+      widget.alCambiar();
+      await _cargar();
+    } catch (e) {
+      m.mostrar('$e', error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final preguntas = _preguntas;
+    final n = _nombre.trim();
+    return AlertDialog(
+      title: Text(n.isEmpty ? 'Preguntas sin responder' : 'Preguntas para $n'),
+      content: SizedBox(
+        width: 340,
+        child: _error != null && preguntas == null
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(_error!, style: TextStyle(color: p.textoSecundario)),
+                  const SizedBox(height: 8),
+                  TextButton(onPressed: _cargar, child: const Text('Reintentar')),
+                ],
+              )
+            : preguntas == null
+            ? const SizedBox(height: 80, child: Center(child: CircularProgressIndicator()))
+            : preguntas.isEmpty
+            ? Text('No hay preguntas sin responder.', style: TextStyle(color: p.textoSecundario))
+            : ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 360),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: preguntas.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  itemBuilder: (context, i) {
+                    final x = preguntas[i];
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${x['pregunta'] ?? ''}',
+                          style: TextStyle(fontWeight: FontWeight.w700, height: 1.3, color: p.texto),
+                        ),
+                        const SizedBox(height: 6),
+                        if (_sinResponder(x))
+                          FilledButton(onPressed: () => _responder(x), child: const Text('Responder'))
+                        else
+                          Text('${x['respuesta'] ?? ''}', style: TextStyle(color: p.marcaTexto)),
+                      ],
+                    );
+                  },
+                ),
+              ),
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cerrar'))],
     );
   }
 }

@@ -50,7 +50,14 @@ class SocialRepo {
 
   /// Preguntas anónimas al amigo secreto (Victor, 2026-12-06).
   Future<void> preguntarAmigo(String pregunta) => _post('socialPreguntarAmigo', {'pregunta': pregunta});
+
+  /// Responde una pregunta recibida. También puede responder el anfitrión de
+  /// unx invitadx sobre las preguntas de su +1 (Victor, 2026-12-16).
   Future<void> responderAmigo(String id, String respuesta) => _post('socialResponderAmigo', {'id': id, 'respuesta': respuesta});
+
+  /// Preguntas de unx invitadx propio (anfitrión), sin decir quién pregunta
+  /// (Victor, 2026-12-16).
+  Future<Map<String, dynamic>> preguntasInvitadx(String invitadxId) => _post('socialPreguntasInvitadx', {'invitadxId': invitadxId});
 
   /// El +1 escribe su nombre al abrir su enlace.
   Future<void> nombrarme(String nombre) => _post('socialInvitadoNombre', {'nombre': nombre});
@@ -314,7 +321,17 @@ class EstadoSocial {
   List<Map<String, dynamic>> get preguntasRecibidas => [
     for (final x in ((raw['preguntasAmigo'] as Map?)?['recibidas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map),
   ];
-  int get preguntasSinResponder => preguntasRecibidas.where((x) => '${x['respuesta'] ?? ''}'.isEmpty).length;
+
+  /// Preguntas que me hicieron y todavía no respondo: cuenta las de
+  /// [preguntasRecibidas] con la respuesta vacía (Victor, 2026-12-16).
+  int get preguntasSinResponder => preguntasRecibidas.where((x) => '${x['respuesta'] ?? ''}'.trim().isEmpty).length;
+
+  /// Mis +1 (invitadxs sin cuenta) con preguntas del amigo secreto sin
+  /// responder (Victor, 2026-12-16). Solo llega a miembros y nunca dice quién
+  /// pregunta.
+  List<Map<String, dynamic>> get invitadxsConPreguntas => [
+    for (final x in (raw['invitadxsConPreguntas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map),
+  ];
 
   FichaAmigo? get ficha => (raw['amigo'] as Map?)?['ficha'] is Map ? FichaAmigo(Map<String, dynamic>.from((raw['amigo'] as Map)['ficha'] as Map)) : null;
   List<CategoriaComida> get comida => [for (final x in (raw['comida'] as List? ?? const [])) CategoriaComida(Map<String, dynamic>.from(x as Map))];

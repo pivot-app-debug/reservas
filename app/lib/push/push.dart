@@ -24,7 +24,7 @@ import '../core/tema.dart';
 /// Lo que pide abrir una notificación tocada: un evento y, opcionalmente,
 /// una acción (`cancelar` = abrir la confirmación de cancelar, solo admins).
 class AperturaPush {
-  const AperturaPush({this.eventoId = '', this.accion, this.pantalla, this.liga});
+  const AperturaPush({this.eventoId = '', this.accion, this.pantalla, this.liga, this.inv});
   final String eventoId;
 
   /// Liga del aviso (varias ligas, 2026-12-04): si no es la actual, se cambia antes de abrir.
@@ -35,6 +35,10 @@ class AperturaPush {
   /// 'tareas', 'cursos', 'pagos', 'equipo', `suscribirse:clase:ID` o
   /// `suscribirse:mes:AAAA-MM`.
   final String? pantalla;
+
+  /// Invitadx +1 de la acción `amigo:invitadx` (Victor, 2026-12-16). Null en
+  /// los avisos viejos, que no lo traían.
+  final String? inv;
 }
 
 /// Mensaje de FCM recibido con la app cerrada o en segundo plano. Corre en
@@ -100,12 +104,15 @@ class Push {
           final ev = (d['evento_id'] ?? '').toString();
           final pantalla = (d['pantalla'] ?? '').toString();
           final liga = (d['liga'] ?? '').toString();
+          final inv = (d['inv'] ?? '').toString();
           mostrarAvisoWeb(
             '${d['titulo'] ?? 'Pivot'}',
             '${d['cuerpo'] ?? ''}',
             alTocar: ev.isEmpty && pantalla.isEmpty
                 ? null
-                : () => _aperturas.add(AperturaPush(eventoId: ev, pantalla: pantalla.isEmpty ? null : pantalla, liga: liga.isEmpty ? null : liga)),
+                : () => _aperturas.add(
+                    AperturaPush(eventoId: ev, pantalla: pantalla.isEmpty ? null : pantalla, liga: liga.isEmpty ? null : liga, inv: inv.isEmpty ? null : inv),
+                  ),
           );
         });
         disponible = true;
@@ -202,6 +209,8 @@ class Push {
       'token_accion': data['token_accion'] ?? '',
       'pantalla': data['pantalla'] ?? '',
       'liga': data['liga'] ?? '',
+      // Invitadx +1 de la acción amigo:invitadx (Victor, 2026-12-16).
+      'inv': data['inv'] ?? '',
     });
     await _notis.show(
       id: '${data['tipo']}|$eventoId|$titulo'.hashCode & 0x7fffffff,
@@ -259,12 +268,14 @@ class Push {
       final id = (p['evento_id'] ?? '').toString();
       final pantalla = (p['pantalla'] ?? '').toString();
       final liga = (p['liga'] ?? '').toString();
+      final inv = (p['inv'] ?? '').toString();
       if (id.isEmpty && pantalla.isEmpty && liga.isEmpty) return null;
       return AperturaPush(
         liga: liga.isEmpty ? null : liga,
         eventoId: id,
         accion: r.actionId == 'cancelar' || r.actionId == 'no-asistire' ? r.actionId : null,
         pantalla: pantalla.isEmpty ? null : pantalla,
+        inv: inv.isEmpty ? null : inv,
       );
     } catch (_) {
       return null;

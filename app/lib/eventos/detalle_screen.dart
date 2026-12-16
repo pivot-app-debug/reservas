@@ -62,7 +62,8 @@ enum _Grupo { asisten, noAsisten, noJugador, sinRespuesta }
 class DetalleScreen extends StatefulWidget {
   const DetalleScreen({super.key, required this.repo, required this.eventoId, this.abrirCancelar = false, this.abrirNoAsistire = false, this.accionSocial});
 
-  /// Lo que pide una notificación de la fiesta (por ejemplo 'amigo:responder').
+  /// Lo que pide una notificación de la fiesta (por ejemplo
+  /// 'amigo:responder' o `amigo:invitadx&inv=<id>`).
   final String? accionSocial;
   final EventosRepo repo;
   final String eventoId;
@@ -539,6 +540,22 @@ class _DetalleScreenState extends State<DetalleScreen> {
               // La fecha completa, en un pill arriba de la primera tarjeta
               // (Victor, 2026-12-11: en la barra se cortaba).
               _pillFecha(context, ev),
+              // Preguntas del amigo secreto sin responder: arriba de todo en
+              // la fiesta, antes que las demás cards (Victor, 2026-12-16).
+              if (ev.tipo == kTipoSocial && !ev.cancelado)
+                ValueListenableBuilder<int>(
+                  valueListenable: versionSocial,
+                  builder: (context, _, _) {
+                    final e = estadosSociales[ev.id];
+                    if (e == null) return const SizedBox.shrink();
+                    return AvisoPreguntasAmigo(
+                      repo: SocialRepo.miembro(repo.sesion.api, idEvento: ev.id, adminToken: repo.sesion.adminToken),
+                      estado: e,
+                      sesion: repo.sesion,
+                      alCambiar: () => _kSocial.currentState?.recargar(),
+                    );
+                  },
+                ),
               // Por qué se canceló (Victor, 2026-12-09): el motivo se ve al abrir.
               if (ev.cancelado && textoMotivoCancelacion(ev.motivoCancelacion).isNotEmpty)
                 Padding(
