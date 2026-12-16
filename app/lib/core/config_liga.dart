@@ -146,7 +146,8 @@ class ConfigLiga extends ChangeNotifier {
   List<PeriodoSinCobro> get periodosSinCobro => PeriodoSinCobro.lista(reglas['periodosSinCobro']);
 
   /// Salud: opciones de "Dónde te atiendes" y seguros privados (Mi Liga, por país).
-  static const atencionPorDefecto = ['MSP (Ministerio de Salud Pública)', 'IESS'];
+  /// Sin opciones por defecto: cada Pivot carga las suyas (Victor, 2026-12-16).
+  static const atencionPorDefecto = [];
   static const segurosPorDefecto = ['Saludsa', 'Ecuasanitas', 'Humana', 'BMI del Ecuador', 'Confiamed', 'BUPA Ecuador', 'Pan American Life', 'CruzBlanca'];
 
   /// Marca con la que se guarda la elección del seguro privado en la ficha de

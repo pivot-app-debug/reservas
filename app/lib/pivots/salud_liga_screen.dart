@@ -273,7 +273,7 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
           _tarjeta(
             context,
             titulo: 'Salud pública',
-            texto: 'Los sistemas a los que puede ir tu gente: obra social, seguridad social o ministerio.',
+            texto: 'Obra social pública, seguridad social o ministerio de salud pública',
             vacio: 'Todavía no hay',
             lista: _atencion,
             icono: Symbols.local_hospital_rounded,
@@ -281,7 +281,7 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
           _tarjeta(
             context,
             titulo: 'Seguros privados',
-            texto: 'Las aseguradoras que se pueden elegir en la ficha de emergencia.',
+            texto: 'Prestadoras de servicios de salud que no sean de instituciones públicas',
             vacio: 'Todavía no hay',
             lista: _seguros,
             icono: Symbols.shield_rounded,

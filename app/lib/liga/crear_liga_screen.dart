@@ -1645,12 +1645,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       FilaResumen(titulo: 'Recompensas', valor: _textoPremios, alEditar: () => _editar(_Paso.premios)),
       const FilaResumen(titulo: 'Inicio de sesión', valor: 'Con Google o con un código por correo.'),
       const FilaResumen(titulo: 'Solicitudes para ser Pivot', valor: 'Se aprueban automáticamente. Se cambia en Ajustes de la liga.'),
-      FilaResumen(
-        titulo: 'Atención médica',
-        valor: _pais == 'EC'
-            ? 'Lista de Ecuador: MSP, IESS y seguros privados (Saludsa, Ecuasanitas, Humana y otros).'
-            : 'Lista básica: sistema público de salud o seguro privado. Se completa en Ajustes de la liga.',
-      ),
+      FilaResumen(titulo: 'Atención médica', valor: 'Vacía: se completa después en Ajustes de la liga, en Salud y seguros.'),
     ];
   }
 

@@ -35,9 +35,9 @@ void main() {
     await t.pumpAndSettle();
 
     expect(find.text('Salud pública'), findsOneWidget);
-    expect(find.text('Los sistemas a los que puede ir tu gente: obra social, seguridad social o ministerio.'), findsOneWidget);
+    expect(find.text('Obra social pública, seguridad social o ministerio de salud pública'), findsOneWidget);
     expect(find.text('Seguros privados'), findsOneWidget);
-    expect(find.text('Las aseguradoras que se pueden elegir en la ficha de emergencia.'), findsOneWidget);
+    expect(find.text('Prestadoras de servicios de salud que no sean de instituciones públicas'), findsOneWidget);
     expect(find.text('Todavía no hay'), findsNWidgets(2));
     expect(find.text('Agregar'), findsNWidgets(2));
     expect(find.byType(TarjetaCrear), findsNothing);
@@ -50,6 +50,15 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Quitar una opción no cambia lo que ya eligió cada persona.'), findsOneWidget);
     expect(t.takeException(), isNull);
+  });
+
+  test('Una liga sin salud pública guardada arranca sin sistemas', () async {
+    final s = Sesion(_ApiFalsa({}))..adminToken = 'x';
+    final c = ConfigLiga.de(s);
+    await c.cargar();
+    // Ya no se agregan sistemas por defecto: cada Pivot carga los suyos
+    // (Victor, 2026-12-16).
+    expect(c.atencionMedica, isEmpty);
   });
 
   testWidgets('Salud y seguros muestra la salud pública sin la marca fija de Seguro Privado', (t) async {
