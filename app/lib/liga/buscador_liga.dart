@@ -29,7 +29,7 @@ enum AccesoLiga {
 
 /// Qué secciones puede abrir quien busca (mismas reglas que el resto de Liga).
 class PermisosBuscador {
-  const PermisosBuscador({this.finanzas = false, this.pivot = false});
+  const PermisosBuscador({this.finanzas = false, this.pivot = false, this.inventario = true});
 
   /// Pivot con el área de Finanzas y la función activa en la liga.
   final bool finanzas;
@@ -37,8 +37,13 @@ class PermisosBuscador {
   /// Pivot con sesión de administración.
   final bool pivot;
 
+  /// Se muestra la sección Inventario (Victor, 2026-12-15): para quien no es
+  /// Pivot puede quedar oculta si no tiene algo del equipo y la liga no presta.
+  final bool inventario;
+
   bool permite(AccesoLiga a) => switch (a) {
     AccesoLiga.finanzas => finanzas,
+    AccesoLiga.inventario || AccesoLiga.emergencia => inventario,
     AccesoLiga.ajustesLiga || AccesoLiga.archivadas => pivot,
     _ => true,
   };

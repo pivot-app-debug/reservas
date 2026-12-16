@@ -87,6 +87,19 @@ class _EmergenciaScreenState extends State<EmergenciaScreen> {
   String _v(String k) => '${_f?[k] ?? ''}'.trim();
   bool _hay(String k) => _v(k).isNotEmpty && _v(k).toLowerCase() != 'no';
 
+  /// Número de socio si la ficha ya lo trae en algún campo con «socio»
+  /// (Victor, 2026-12-15). No existe todavía en el servidor: si no viene,
+  /// queda vacío y no se muestra.
+  String _numeroSocio() {
+    for (final e in (_f ?? const <String, dynamic>{}).entries) {
+      if (e.key.toLowerCase().contains('socio')) {
+        final v = '${e.value ?? ''}'.trim();
+        if (v.isNotEmpty && v.toLowerCase() != 'no') return v;
+      }
+    }
+    return '';
+  }
+
   static String _soloDigitos(String s) => s.replaceAll(RegExp(r'[^0-9+]'), '');
 
   void _llamar(String numero) => launchUrl(Uri.parse('tel:${_soloDigitos(numero)}'));
@@ -184,13 +197,19 @@ class _EmergenciaScreenState extends State<EmergenciaScreen> {
       ('Edad', _edad()),
       ('Dirección', direccion),
     ].where((x) => x.$2.trim().isNotEmpty).toList();
+    final nombreSeguro = _v('seguro');
     final seguro = _hay('seguro');
+    // Número de socio: solo si la ficha ya lo trae (Victor, 2026-12-15). Hoy
+    // no existe la columna; no se inventa un campo.
+    final socioSeguro = _numeroSocio();
     // Teléfonos que la liga puso en Mi Liga → Salud y seguros (Victor, 2026-11-14).
     final cfg = ConfigLiga.de(widget.repo.sesion);
     final atencion = _v('atencion_medica');
     final telAtencion = atencion.isNotEmpty && atencion != 'Seguro Privado' ? cfg.telefonoSalud(atencion) : null;
-    final telSeguro = _hay('seguro_contacto') ? _v('seguro_contacto') : (seguro ? cfg.telefonoSalud(_v('seguro')) : null);
-    if (!seguro && telAtencion == null && contactos.isEmpty && medica.isEmpty && identidad.isEmpty) {
+    final contactoSeguro = _hay('seguro_contacto') ? _v('seguro_contacto') : (seguro ? cfg.telefonoSalud(nombreSeguro) : null);
+    // Al menos un dato del seguro: nombre, número de socio o contacto.
+    final hayDatosSeguro = seguro || socioSeguro.isNotEmpty || (contactoSeguro != null && contactoSeguro.isNotEmpty);
+    if (!hayDatosSeguro && telAtencion == null && contactos.isEmpty && medica.isEmpty && identidad.isEmpty) {
       // Sin datos de salud: la tarjeta de estado vacío, como Cursos cuando no
       // hay cursos (Victor, 2026-12-13). Quien mira la ficha no puede crear
       // estos datos: los completa la persona desde Mi perfil.
@@ -204,14 +223,18 @@ class _EmergenciaScreenState extends State<EmergenciaScreen> {
       ];
     }
     return [
-      if (seguro) ...[
+      if (hayDatosSeguro) ...[
         const SizedBox(height: 12),
         _botonGrande(
           p,
           icono: Symbols.health_and_safety_rounded,
-          titulo: _v('seguro'),
-          subtitulo: telSeguro != null ? 'Seguro privado · $telSeguro' : 'Seguro privado',
-          alTocar: telSeguro != null ? () => _llamar(telSeguro) : null,
+          titulo: seguro ? nombreSeguro : 'Seguro privado',
+          subtitulo: [
+            if (seguro) 'Seguro privado',
+            if (socioSeguro.isNotEmpty) 'Socio $socioSeguro',
+            if (contactoSeguro != null && contactoSeguro.isNotEmpty) contactoSeguro,
+          ].join(' · '),
+          alTocar: contactoSeguro != null && RegExp(r'\d').hasMatch(contactoSeguro) ? () => _llamar(contactoSeguro) : null,
         ),
       ],
       if (telAtencion != null) ...[

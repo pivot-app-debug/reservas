@@ -41,6 +41,28 @@ String textoCobroEquipo(ConfigLiga c, String equipo) {
   return precios.isEmpty ? m : '$m · ${precios.join(', ')}';
 }
 
+/// Texto de la sección «No pagan cuota» según lo que cobra la liga o el
+/// equipo (Victor, 2026-12-15): no dice que todo el equipo paga si no se cobra.
+String textoNoPaganCuota(ConfigLiga c, String equipo) {
+  final x = c.cobroEquipo(equipo);
+  final modo = '${x['modo']}';
+  final mensual = (x['precioMensual'] as num?) ?? c.precioMensual;
+  final clase = (x['precioClase'] as num?) ?? c.precioPorClase;
+  final cobraMes = (mensual ?? 0) > 0, cobraClase = (clase ?? 0) > 0;
+  if (!cobraMes && !cobraClase) return 'No se cobra en este equipo.';
+  return switch (modo) {
+    'sin_cobro' => 'No se cobra en este equipo.',
+    'mes' => cobraMes ? 'Todo el equipo paga cuota.' : 'No se cobra en este equipo.',
+    'clase' => cobraClase ? 'En este equipo se cobra por clase.' : 'No se cobra en este equipo.',
+    'elige' =>
+      cobraMes && cobraClase
+          ? 'En este equipo se cobra por clase o por mes.'
+          : (cobraMes ? 'En este equipo se cobra por mes.' : 'En este equipo se cobra por clase.'),
+    'segun_equipamiento' => 'En este equipo se cobra según su equipamiento.',
+    _ => cobraMes ? 'Todo el equipo paga cuota.' : 'No se cobra en este equipo.',
+  };
+}
+
 class CobroEquipoScreen extends StatefulWidget {
   const CobroEquipoScreen({super.key, required this.config, required this.equipo});
   final ConfigLiga config;
@@ -274,7 +296,7 @@ class _CobroEquipoScreenState extends State<CobroEquipoScreen> {
                     : l.isEmpty
                     ? Padding(
                         padding: const EdgeInsets.all(16),
-                        child: Text('Todo el equipo paga cuota.', style: TextStyle(color: p.textoSecundario)),
+                        child: Text(textoNoPaganCuota(widget.config, widget.equipo), style: TextStyle(color: p.textoSecundario)),
                       )
                     : Column(
                         children: [
@@ -656,10 +678,10 @@ class _SeccionRegla extends StatelessWidget {
 /// de la cuota; Ausente nunca congela. Los nuevos se pueden apagar.
 const estadosEditables = <String, (IconData, String)>{
   'Lesionadx': (Symbols.healing_rounded, 'Lesión. Lesionadx siempre deja de pagar la cuota mientras dure.'),
-  'De viaje': (Symbols.flight_takeoff_rounded, 'Con fecha de salida y de regreso.'),
-  'Enfermedad': (Symbols.sick_rounded, 'El equipo solo ve "Fuera por un tiempo"; el motivo solo lo ven los Pivots.'),
-  'Situación personal': (Symbols.support_rounded, 'Situación personal o fuerza mayor. El equipo no ve el motivo.'),
-  'Otro': (Symbols.more_horiz_rounded, 'Otro motivo. El equipo no ve el motivo.'),
+  'De viaje': (Symbols.flight_takeoff_rounded, 'De viaje por un tiempo definido'),
+  'Enfermedad': (Symbols.sick_rounded, 'El motivo solo lo ven los Pivots.'),
+  'Situación personal': (Symbols.support_rounded, 'Situación personal o fuerza mayor.'),
+  'Otro': (Symbols.more_horiz_rounded, 'Otro motivo.'),
 };
 const _estadosNuevos = ['Enfermedad', 'Situación personal', 'Otro'];
 

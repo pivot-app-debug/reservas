@@ -10,6 +10,7 @@ import '../core/sincroniza.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api.dart';
+import '../core/banner_ayuda.dart';
 import '../core/config_liga.dart';
 import '../core/encabezado_seccion.dart';
 import '../core/fechas.dart';
@@ -104,26 +105,32 @@ class _FichaState extends State<_Ficha> {
     final estado = datosRelevantes(p, Fechas.hoy()).where((d) => d.fijo).firstOrNull;
     // Puede no haber acciones (tu propia ficha, sin teléfono): así no deja aire de más.
     final acciones = _acciones(context, pal, yo);
+    // «En la liga desde» y «Editar mi perfil» (Victor, 2026-12-15): si no se ve
+    // ninguno, no queda un grupo vacío con aire de más.
+    final filasFicha = [
+      if (p.fechaIngreso != null)
+        // "En la liga": la persona puede cambiar de equipo (Victor, 2026-11-17).
+        FilaAjuste(icono: Symbols.event_available_rounded, seccion: 'ingreso', titulo: 'En la liga desde', valor: Fechas.corta(p.fechaIngreso!)),
+      // Tu perfil se edita en Ajustes (Victor, 2026-11-17).
+      if (yo)
+        FilaAjuste(
+          icono: Symbols.edit_rounded,
+          seccion: 'cuenta',
+          titulo: 'Editar mi perfil',
+          valor: 'Foto, nombre, número, roles y más',
+          // Se abre como una subsección, deslizando (Victor, 2026-11-17).
+          // Bug del QA (2026-11-26): abría Ajustes encima de Liga y te
+          // dejaba ahí. Ahora cierra tu ficha y va a la pestaña Mi perfil.
+          alTocar: () {
+            Navigator.of(context).maybePop();
+            Navegacion.ir.value = Pestana.perfil;
+          },
+        ),
+    ];
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
-        title: AnimatedOpacity(
-          opacity: _tituloEnBarra ? 1 : 0,
-          duration: Movimiento.corto,
-          child: Row(
-            children: [
-              AvatarPersona(nombre: p.nombreMostrar, foto: p.foto, tamano: 30),
-              const SizedBox(width: 10),
-              Flexible(
-                child: Text(
-                  p.nombreMostrar,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ],
-          ),
-        ),
+        title: _PillPersona(nombre: p.nombreMostrar, foto: p.foto, visible: _tituloEnBarra),
         actions: [
           if (!yo)
             IconButton(
@@ -224,29 +231,7 @@ class _FichaState extends State<_Ficha> {
               // Las estadísticas salieron de la ficha (Victor, 2026-12-09): ahora
               // viven en Progreso › Resumen («Yo» y «La liga»). La ficha queda
               // para los datos de la persona y lo que se gestiona desde acá.
-              GrupoAjustes(
-                filas: [
-                  if (p.fechaIngreso != null)
-                    // "En la liga": la persona puede cambiar de equipo (Victor, 2026-11-17).
-                    FilaAjuste(icono: Symbols.event_available_rounded, seccion: 'ingreso', titulo: 'En la liga desde', valor: Fechas.corta(p.fechaIngreso!)),
-                  // Tu perfil se edita en Ajustes (Victor, 2026-11-17).
-                  if (yo)
-                    FilaAjuste(
-                      icono: Symbols.edit_rounded,
-                      seccion: 'cuenta',
-                      titulo: 'Editar mi perfil',
-                      valor: 'Foto, nombre, número, roles y más',
-                      // Se abre como una subsección, deslizando (Victor, 2026-11-17).
-                      // Bug del QA (2026-11-26): abría Ajustes encima de Liga y te
-                      // dejaba ahí. Ahora cierra tu ficha y va a la pestaña Mi perfil.
-                      alTocar: () {
-                        Navigator.of(context).maybePop();
-                        Navegacion.ir.value = Pestana.perfil;
-                      },
-                    ),
-                ],
-              ),
-              const SizedBox(height: 18),
+              if (filasFicha.isNotEmpty) ...[GrupoAjustes(filas: filasFicha), const SizedBox(height: 18)],
               // Siempre abierto y visible para cualquier persona; los controles
               // solo se pueden tocar si quien mira es Pivot (Victor, 2026-12-09).
               KeyedSubtree(
@@ -313,6 +298,71 @@ class _Accion extends StatelessWidget {
   }
 }
 
+/// Si la liga tiene reglas para subir o bajar de equipo (Victor,
+/// 2026-12-15): algún equipo pide clases, puntos, un curso aprobado o
+/// equipamiento propio. Sin reglas, el selector de equipo no ofrece
+/// «Automático»: solo se elige a qué equipo va la persona.
+bool _ligaConReglasDeEquipo(Iterable<Map<String, dynamic>> tiers) {
+  for (final t in tiers) {
+    int n(Object? v) => v is num ? v.toInt() : int.tryParse('${v ?? ''}') ?? 0;
+    if (n(t['min_clases']) > 0 || n(t['min_puntos']) > 0) return true;
+    final req = t['requisitos'];
+    if (req is Map) {
+      if ('${req['cursoId'] ?? ''}'.trim().isNotEmpty) return true;
+      final propio = req['propio'];
+      if (propio is List && propio.isNotEmpty) return true;
+    }
+  }
+  return false;
+}
+
+/// Avatar y nombre en un pill al scrollear la ficha (Victor, 2026-12-15).
+/// El avatar va a la izquierda y el nombre a la derecha; si el nombre no
+/// entra en el ancho disponible, queda solo el avatar.
+class _PillPersona extends StatelessWidget {
+  const _PillPersona({required this.nombre, required this.foto, required this.visible});
+  final String nombre;
+  final String foto;
+  final bool visible;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return AnimatedOpacity(
+      opacity: visible ? 1 : 0,
+      duration: Movimiento.corto,
+      child: LayoutBuilder(
+        builder: (context, c) {
+          const tamano = 42.0;
+          const izquierda = 8.0, derecha = 18.0, separacion = 10.0;
+          final estilo = TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.texto);
+          final tp = TextPainter(
+            text: TextSpan(text: nombre, style: estilo),
+            maxLines: 1,
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout();
+          final anchoNombre = tp.width;
+          final conNombre = izquierda + tamano + separacion + anchoNombre + derecha <= c.maxWidth;
+          return Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: PillFlotante(
+              padding: EdgeInsets.only(left: izquierda, right: conNombre ? derecha : izquierda),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AvatarPersona(nombre: nombre, foto: foto, tamano: tamano),
+                  if (conNombre) ...[const SizedBox(width: separacion), Text(nombre, maxLines: 1, style: estilo)],
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
 /// Sección de administración (web `_eqAdminBloqueHtml()`). En la ficha se ve
 /// siempre abierta y la puede leer cualquier persona; si quien mira no es
 /// Pivot, los controles quedan deshabilitados (Victor, 2026-12-09).
@@ -356,19 +406,26 @@ class _AdministracionState extends State<_Administracion> {
   /// Automático (según puntos) o fijo en un equipo de la liga.
   Future<void> _elegirEquipo() async {
     final p = widget.p;
-    List<String> equipos = const [];
+    // Equipos de la liga con sus reglas: sin reglas no existe «Automático»
+    // (Victor, 2026-12-15).
+    List<Map<String, dynamic>> filas = const [];
     try {
       final r = await widget.repo.sesion.api.get('getTiers', {'adminToken': widget.repo.sesion.adminToken});
-      equipos = [
-        for (final t in (r['tiers'] as List? ?? const []))
-          if (t is Map) '${t['nombre']}',
+      filas = [
+        for (final t in ((r['tiers'] as List?) ?? const []))
+          if (t is Map) Map<String, dynamic>.from(t),
       ];
     } catch (_) {}
+    if (filas.isEmpty) {
+      filas = [for (final t in widget.repo.tiers.values) Map<String, dynamic>.from(t)];
+    }
     if (!mounted) return;
+    final equipos = [for (final t in filas) '${t['nombre']}'];
     if (equipos.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudieron cargar los equipos. Revisa tu conexión.')));
       return;
     }
+    final conReglas = _ligaConReglasDeEquipo(filas);
     final v = await abrirHoja<String>(
       context,
       builder: (h) => SafeArea(
@@ -379,18 +436,21 @@ class _AdministracionState extends State<_Administracion> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text('Equipo de ${p.nombreMostrar}', style: Theme.of(h).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             ),
-            ListTile(
-              leading: const Icon(Symbols.auto_mode_rounded),
-              title: const Text('Automático'),
-              subtitle: const Text('Sube o baja según los requisitos de cada equipo'),
-              trailing: p.tierModo == 'auto' ? Icon(Symbols.check_rounded, color: h.pivot.marcaTexto) : null,
-              onTap: () => Navigator.of(h).pop(''),
-            ),
+            if (conReglas)
+              ListTile(
+                leading: const Icon(Symbols.auto_mode_rounded),
+                title: const Text('Automático'),
+                subtitle: const Text('Sube o baja según los requisitos de cada equipo'),
+                trailing: p.tierModo == 'auto' ? Icon(Symbols.check_rounded, color: h.pivot.marcaTexto) : null,
+                onTap: () => Navigator.of(h).pop(''),
+              ),
             for (final e in equipos)
               ListTile(
                 leading: const Icon(Symbols.push_pin_rounded),
-                title: Text('Fijo en $e'),
-                trailing: p.tierModo != 'auto' && p.categoria == e ? Icon(Symbols.check_rounded, color: h.pivot.marcaTexto) : null,
+                title: Text(conReglas ? 'Fijo en $e' : 'En $e'),
+                trailing: (conReglas ? (p.tierModo != 'auto' && p.categoria == e) : p.categoria == e)
+                    ? Icon(Symbols.check_rounded, color: h.pivot.marcaTexto)
+                    : null,
                 onTap: () => Navigator.of(h).pop(e),
               ),
             const SizedBox(height: 8),
@@ -492,11 +552,11 @@ class _AdministracionState extends State<_Administracion> {
 
   static const _estados = {
     'Activx': (Symbols.directions_run_rounded, 'Entrena con normalidad.'),
-    'Ausente': (Symbols.event_busy_rounded, 'Fuera por un tiempo, avisado.'),
+    'Ausente': (Symbols.event_busy_rounded, 'Fuera por un tiempo.'),
     'Lesionadx': (Symbols.healing_rounded, 'En recuperación de una lesión.'),
-    'Enfermedad': (Symbols.sick_rounded, 'Fuera por enfermedad. El equipo solo ve "Fuera por un tiempo".'),
-    'Situación personal': (Symbols.support_rounded, 'Situación personal o fuerza mayor. El equipo no ve el motivo.'),
-    'Otro': (Symbols.more_horiz_rounded, 'Fuera por otro motivo. El equipo no ve el motivo.'),
+    'Enfermedad': (Symbols.sick_rounded, 'Fuera por enfermedad.'),
+    'Situación personal': (Symbols.support_rounded, 'Situación personal o fuerza mayor.'),
+    'Otro': (Symbols.more_horiz_rounded, 'Fuera por otro motivo.'),
   };
 
   Future<void> _elegirEstado() async {
@@ -504,60 +564,68 @@ class _AdministracionState extends State<_Administracion> {
     // Solo los estados encendidos y el texto de congelar según Reglas → Estados,
     // lo mismo que lee el servidor (Victor, 2026-12-10).
     final cfg = ConfigLiga.de(widget.repo.sesion);
-    bool congela(String e) => cfgEstado(cfg, e)['congela'] == true;
     final visibles = [
       for (final x in _estados.entries)
         if (cfgEstado(cfg, x.key)['activo'] != false || x.key == p.estado) x,
     ];
-    final congelan = [
-      for (final x in visibles)
-        if (congela(x.key)) conPronombres(x.key, p.pronombres),
-      if (congela('De viaje')) 'De viaje',
-    ];
+    // Según si la liga usa reglas para subir o bajar de equipo (Victor,
+    // 2026-12-15): la explicación de abajo cambia con eso.
+    if (widget.repo.tiers.isEmpty) {
+      await widget.repo.cargarEquipos();
+      if (!mounted) return;
+    }
+    final conReglas = widget.repo.tiers.isEmpty || _ligaConReglasDeEquipo(widget.repo.tiers.values);
     final e = await abrirHoja<String>(
       context,
       builder: (c) {
         final pal = c.pivot;
         return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Text('Estado de ${p.nombreMostrar}', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-              ),
-              for (final x in visibles)
-                ListTile(
-                  leading: Icon(x.value.$1, color: x.key == p.estado ? pal.marcaTexto : pal.textoSecundario),
-                  title: Text(conPronombres(x.key, p.pronombres), style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text(x.value.$2),
-                  trailing: x.key == p.estado ? Icon(Symbols.check_rounded, color: pal.marcaTexto) : null,
-                  onTap: () => Navigator.of(c).pop(x.key),
-                ),
-              // El viaje va dentro de Estado, con sus fechas (Victor, 2026-12-09).
-              const SizedBox(height: 8),
-              ListTile(
-                leading: Icon(Symbols.flight_takeoff_rounded, color: p.deViaje ? pal.marcaTexto : pal.textoSecundario),
-                title: Text(p.deViaje ? 'Cambiar las fechas del viaje' : 'De viaje', style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text(congela('De viaje') ? 'Con fechas. Mientras dura, su equipo queda congelado.' : 'Con fechas de salida y de regreso.'),
-                trailing: p.deViaje ? Icon(Symbols.check_rounded, color: pal.marcaTexto) : null,
-                onTap: () => Navigator.of(c).pop('__viaje__'),
-              ),
-              // Qué significa congelar el equipo (Victor, 2026-12-09); solo los
-              // estados que la liga deja congelando (Victor, 2026-12-10).
-              if (congelan.isNotEmpty)
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                  child: Text(
-                    '${congelan.length == 1 ? 'Este estado congela' : 'Estos estados congelan'} el equipo: ${congelan.join(', ')}. '
-                    'No sube ni baja mientras dure, y el mes en que vuelve tampoco cuenta para cambiarlo. '
-                    'Si viene a un entrenamiento, vuelve a Activx de forma automática.',
-                    style: TextStyle(fontSize: 12.5, height: 1.35, color: pal.textoSecundario),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Text('Estado de ${p.nombreMostrar}', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                ),
+                for (final x in visibles)
+                  ListTile(
+                    leading: Icon(x.value.$1, color: x.key == p.estado ? pal.marcaTexto : pal.textoSecundario),
+                    title: Text(conPronombres(x.key, p.pronombres), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text(x.value.$2),
+                    trailing: x.key == p.estado ? Icon(Symbols.check_rounded, color: pal.marcaTexto) : null,
+                    onTap: () => Navigator.of(c).pop(x.key),
+                  ),
+                // El viaje va dentro de Estado, con sus fechas (Victor, 2026-12-09).
+                const SizedBox(height: 8),
+                ListTile(
+                  leading: Icon(Symbols.flight_takeoff_rounded, color: p.deViaje ? pal.marcaTexto : pal.textoSecundario),
+                  title: Text(p.deViaje ? 'Cambiar las fechas del viaje' : 'De viaje', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: const Text('De viaje por un tiempo definido'),
+                  trailing: p.deViaje ? Icon(Symbols.check_rounded, color: pal.marcaTexto) : null,
+                  onTap: () => Navigator.of(c).pop('__viaje__'),
+                ),
+                // Los estados y el cambio de equipo (Victor, 2026-12-15): antes
+                // era un párrafo suelto debajo de la lista; ahora va en tarjeta.
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: BannerAyuda(
+                    clave: 'ficha_estados',
+                    titulo: '¿Cómo funcionan los estados?',
+                    texto: conReglas
+                        ? 'Mientras la persona tenga un estado distinto de Activx y de Ausente, su equipo no cambia. Ausente es el único estado en el que el equipo puede cambiar.'
+                        : 'Esta liga no usa reglas para subir o bajar de equipo, así que estos estados no cambian el equipo de la persona.',
+                    pasos: const [
+                      (
+                        Symbols.directions_run_rounded,
+                        'Sin importar su estado, si la persona asiste a un evento tarde o a horario pasa automáticamente a Activx.',
+                      ),
+                    ],
                   ),
                 ),
-              const SizedBox(height: 8),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -621,6 +689,9 @@ class _AdministracionState extends State<_Administracion> {
     final cuotaAplica = !sinCobro && !p.personalLiga;
     // "Equipo congelado" solo si la liga deja ese estado congelando (Victor, 2026-12-10).
     final congelado = p.estado != 'Activx' && cfgEstado(cfg, p.estado)['congela'] == true;
+    // Sin reglas de subir o bajar de equipo no se muestra «Automático»
+    // (Victor, 2026-12-15).
+    final conReglasEquipo = widget.repo.tiers.isEmpty || _ligaConReglasDeEquipo(widget.repo.tiers.values);
     return Material(
       color: pal.tarjeta,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
@@ -667,11 +738,13 @@ class _AdministracionState extends State<_Administracion> {
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       child: Row(
                         children: [
-                          Icon(p.tierModo == 'auto' ? Symbols.auto_mode_rounded : Symbols.push_pin_rounded, color: pal.sobreSuave),
+                          Icon(p.tierModo == 'auto' && conReglasEquipo ? Symbols.auto_mode_rounded : Symbols.push_pin_rounded, color: pal.sobreSuave),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              p.tierModo == 'auto' ? 'Automático · ahora en ${p.categoria}' : 'Fijo en ${p.categoria}',
+                              conReglasEquipo
+                                  ? (p.tierModo == 'auto' ? 'Automático · ahora en ${p.categoria}' : 'Fijo en ${p.categoria}')
+                                  : 'En ${p.categoria}',
                               style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: pal.sobreSuave),
                             ),
                           ),

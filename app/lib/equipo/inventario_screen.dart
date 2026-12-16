@@ -47,6 +47,15 @@ class InventarioScreen extends StatefulWidget {
   /// Dentro de la pestaña Inventario de Liga: sin barra propia.
   final bool embebida;
 
+  /// Si esta persona debe ver la sección Inventario (Victor, 2026-12-15):
+  /// para Pivots siempre; para el resto, si tiene un préstamo activo propio o
+  /// si su equipo presta equipamiento. Si no se pudo cargar, se deja visible.
+  static Future<bool> visiblePara(Sesion sesion, {bool forzar = false}) async {
+    if (sesion.esAdmin && sesion.adminToken != null) return true;
+    final repo = await LoQueTienesDeLaLiga.cargar(sesion, forzar: forzar);
+    return repo?.visible ?? true;
+  }
+
   @override
   State<InventarioScreen> createState() => _InventarioScreenState();
 }

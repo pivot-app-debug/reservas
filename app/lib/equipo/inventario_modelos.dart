@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/api.dart';
 import '../sesion/sesion.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Íconos para elegir al crear una lista (se guarda la clave).
@@ -214,6 +215,11 @@ class InventarioRepo {
 
   /// Id de la regla de préstamo que le aplica; null = no hay ninguna creada (Victor, 2026-12-10).
   String? reglaPrestamoId;
+
+  /// Si esta persona debe ver la sección Inventario (Victor, 2026-12-15): para
+  /// los Pivots sigue como está; quien no es Pivot la ve solo si tiene algo del
+  /// equipo (un préstamo activo propio) o si su equipo presta equipamiento.
+  bool get visible => (sesion.esAdmin && sesion.adminToken != null) || esPivot || prestamos.any((p) => p.mio && p.activo) || reglaPrestamo != 'no';
 
   Future<void> cargar() async {
     final r = await _api.get('getInventario', {if (esPivot) ..._admin});
