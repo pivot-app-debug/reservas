@@ -468,3 +468,24 @@ Investigacion (respuestas a Victor):
 
 Pendiente de decision: cierre del ano (acceso a anos anteriores, CSV, aviso en Novedades, liquidar o no), Quien tiene la caja (renombrar o quitar), transferir debajo de cada cuenta en la home de Finanzas, respuesta sobre Femme Fatale (revisar en su ficha / Reglas Equipos).
 Pro: auditoria de disenos y desktop cuando se cierre todo lo de Flash.
+
+
+### Ronda 16-12 (parte 8, DeepSeek): investigacion y propuestas
+
+Respuestas a Victor (sin cambios de codigo todavia):
+1. **Ubicacion**: no hay GPS ni permisos de ubicacion. Crear liga propone pais y zona con el locale/zona horaria del telefono (moneda derivada del pais; Ecuador solo como ultimo recurso). Mi perfil NO usa el dispositivo: usa el pais de la liga para el pais del documento, prefijo y busqueda de direcciones; la ciudad se escribe o sale del pin del mapa.
+2. **Dos monedas (Costa Rica)**: hoy no se puede. Una sola moneda por liga; las cuentas de tesoreria no tienen moneda; los montos son numeros; todos los totales suman con el mismo simbolo; no hay conversion. Para USD+CRC habria que agregar moneda a cada cuenta, totales separados por moneda, decidir transferencias entre monedas y que pasa con cuotas/reservas, y tocar app y servidor. Se recomienda dejarlo para despues de la beta y para la beta elegir una moneda por liga.
+3. **Varias ligas y Mi perfil**: los datos de Mi perfil son por liga (cada ficha en equipo con su liga): nombre derby, numero, direccion, salud, emergencia, equipamiento, roles y foto pueden ser distintos en cada liga. Compartidos: correo e identidad de Google. Contrasena y PIN son por ficha (no de la cuenta); el acceso con correo elige una ficha sin orden claro; eliminar cuenta solo archiva la ficha de la liga actual; el @usuario es unico en todo Pivot; para entrar a una liga existente se usa la pagina vieja de inscripcion. Puntos a definir antes de la beta (cuentas) para Claude.
+4. **Asistencia de invitadxs (+1)**: hoy no existe campo de asistencia para +1 (se deriva de la asistencia del anfitrion); no hay accion para editarla; solo el anfitrion agrega/quita. Para permitir que la editen el anfitrion y lxs encargadxs hace falta migracion aditiva (social_invitados.asiste nullable), accion nueva con permisos, aplicarla en todos los calculos derivados (conteo, sorteo, asistencia, comida, invitadosAsistencia) y UI en Quienes van / tarjeta de invitadxs. A definir quien cuenta como encargadx.
+5. **Vasos/platos (libre)**: las sugerencias de Pavo/Pernil/Pollo relleno son ideas locales de la app cuando detecta navidad en el titulo/festividad y la seccion es de platos salados; no son secciones del server. Propuesta: mostrar las libres al final de El resto lleva como opcionales para que se vean; marcar cubierta cuando alguien se anota; y NO contar las libres en Tu parte (hoy cuentan 1/N y es inconsistente).
+
+Propuesta de **Cierre del ano (Finanzas)** (para aprobar):
+- Aparece como tarjeta en Finanzas desde enero; si no se cierra, queda una tarjeta discreta todo el ano; item en Novedades para Pivots de Finanzas mientras no se cierre (ademas del push del 1/1); se puede ignorar o posponer, nunca obliga.
+- Asistente: 1) Revision del ano (ingresos, gastos, resultado, cuentas y sin conciliar, movimientos sin categoria, saldos de personas, deuda con coaches); 2) Personas con saldo/deuda: por defecto queda igual; solo por eleccion explicita se puede condonar o registrar el cobro (toca dinero); 3) Equipo tecnico: ver lo que se debe a cada coach y elegir Pagar ahora (crea los pagos) o dejar para el ano siguiente; 4) Resumen: explica que el ano queda bloqueado y que lo que llegue tarde pasa al 1 de enero siguiente; boton Cerrar.
+- Reportes: ademas del Excel del cierre, boton para bajar un CSV completo de movimientos del ano (fecha, tipo, cuenta, categoria, persona, monto, saldo, nota) y un CSV de saldos/deudas al 31/12.
+- Cierres anteriores: lista en Finanzas/Transparencia con Ver y Descargar (Excel/CSV); permitir cerrar un ano viejo pendiente desde ahi.
+- No se agrega reabrir; si hace falta corregir, se hace con un movimiento de ajuste del ano nuevo.
+- Puntos en los que Victor decide si el cierre mueve dinero (condonar/pagar coaches) o solo informa.
+
+Pendiente de Flash para la proxima tanda: quitar el campo Quien tiene la caja; transferir debajo de cada cuenta en la home de Finanzas (saca el general); lo que apruebe de cierre del ano; libras en El resto lleva / Tu parte; pavo/pernil; asistencia de +1 (con migracion); Femme Fatale (falta acceso a datos de Quindes).
+Pro: auditoria de estilos (incluye Finanzas si Victor quiere) y desktop.
