@@ -439,3 +439,17 @@ Pendiente de confirmar con Victor antes de implementar:
 
 Kilo: Victor pidió que lo pendiente de Kilo lo haga DeepSeek; el botón de Google es el último que quedaba (hecho).
 
+### Ronda 16-12 (parte 6, DeepSeek)
+
+Aprobado y hecho:
+1. **Salud y seguros** (1856d39a): la liga nueva ya no trae sistemas de salud pública por defecto (lista vacía en app y servidor; lo guardado se conserva); Subtítulos: «Obra social pública, seguridad social o ministerio de salud pública» y «Prestadoras de servicios de salud que no sean de instituciones públicas»; el resumen de crear liga dice que la lista queda vacía para completar en Ajustes.
+2. **Toast en la pill de la barra** (09fabb26): las confirmaciones cortas (Guardado, Enlace copiado, etc.) ahora cambian la pill de la barra por «Guardado» 2 s y vuelven; los errores, textos largos, hojas y búsquedas abiertas siguen con el toast flotante.
+3. **Amigo secreto** (9bbc7db0): 
+   - Servidor: `invitadxsConPreguntas` en `socialGet`; nueva accion `socialPreguntasInvitadx`; el anfitrion puede responder por su invitadx; recordatorios cada 2 h (de 8 a 22, hasta la hora del evento) al miembro y al anfitrion, con anti-spam en `config_app` (`amigo_recordatorios`), sin revelar quien pregunta.
+   - App: card arriba de la home de la fiesta (responder propio; para el anfitrion, responder o avisar por WhatsApp/telefono), aviso en la card del evento en Novedades, deep link `amigo:invitadx&inv=<id>` y `inv` en la push.
+
+Falta chico: en la web, el service worker (`firebase-messaging-sw.js` y su copia en `app/web/`) solo arma `?evento=<id>` y descarta `pantalla` e `inv`; con la app cerrada la push del anfitrion abre el evento (con la card arriba) pero no directo la ventana del invitadx. Pendiente de arreglar en el service worker.
+
+Proxima tanda en Pro (cuando Victor diga): auditoria de diseños/estilos (navs, hojas, ventanas, cards, tabs, botones, campos, vacios, esqueletos) y propuesta; despues desktop.
+
+
