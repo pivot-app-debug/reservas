@@ -1821,6 +1821,12 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
       for (final c in e.comida)
         if (c.aportes.any((a) => a['mio'] != true)) c,
     ];
+    // Secciones libres abiertas que todavía no tienen aportes de otras
+    // personas: van al final como opcionales para anotarse (Victor, 2026-12-16).
+    final opcionales = [
+      for (final c in e.comida)
+        if (c.modo == 'libre' && !c.cerrada && !c.aportes.any((a) => a['mio'] != true)) c,
+    ];
     final faltaA = e.organiza && e.seccionesParte.isNotEmpty
         ? [
             for (final (u, n) in widget.t.asisten)
@@ -1895,10 +1901,25 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                         style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.texto),
                       ),
                     ),
-                    Text(
-                      '${c.aportes.where((a) => a['mio'] != true).length}',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.textoSecundario),
-                    ),
+                    if (c.modo == 'libre')
+                      // La libre que ya tiene alguna anotación se marca cubierta
+                      // (Victor, 2026-12-16), sin porcentaje ni tope.
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Symbols.check_circle_rounded, size: 18, color: p.marcaTexto),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Cubierto',
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.marcaTexto),
+                          ),
+                        ],
+                      )
+                    else
+                      Text(
+                        '${c.aportes.where((a) => a['mio'] != true).length}',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.textoSecundario),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -1928,6 +1949,70 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
               ],
             ),
           ),
+        AnimatedSize(
+          duration: Movimiento.medio,
+          curve: Movimiento.curva,
+          alignment: Alignment.topCenter,
+          child: opcionales.isEmpty
+              ? const SizedBox(width: double.infinity)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 16),
+                    Text(
+                      'Opcionales',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+                    ),
+                    const SizedBox(height: 2),
+                    Text('Secciones libres: anótate si quieres llevar algo.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+                    for (final c in opcionales)
+                      Container(
+                        margin: const EdgeInsets.only(top: 10),
+                        padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+                        decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                        child: Row(
+                          children: [
+                            Icon(ComidaTarjeta.iconoPara(c), size: 24, color: p.marcaTexto),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    c.nombre,
+                                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.texto),
+                                  ),
+                                  if (c.aportes.isEmpty)
+                                    Text('Libre', style: TextStyle(fontSize: 13, color: p.textoSecundario))
+                                  else
+                                    Row(
+                                      children: [
+                                        Icon(Symbols.check_circle_rounded, size: 16, color: p.marcaTexto),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          'Cubierto',
+                                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.marcaTexto),
+                                        ),
+                                      ],
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Tooltip(
+                              message: 'Me anoto',
+                              child: OutlinedButton.icon(
+                                onPressed: e.asiste ? () => widget.t.anotarEn(context, c) : null,
+                                icon: const Icon(Symbols.add_rounded, size: 18),
+                                label: const Text('Me anoto'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+        ),
       ],
     );
   }
@@ -1987,6 +2072,9 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
       _ => '${cantidadSocial(c.porPersona)} ${c.unidad} por persona',
     }; // Cupo de las cosas: "· Cupo: 5". Las de dieta dicen de dónde salen.
     final pideConCupo = c.dieta ? '$pide · por la dieta de quienes van' : (c.limite > 0 ? '$pide · Cupo: ${cantidadSocial(c.limite)}' : pide);
+    // Una sección libre queda cubierta cuando ya tiene alguna anotación
+    // (Victor, 2026-12-16): se marca con un tilde, sin porcentaje ni tope.
+    final libreCubierta = c.modo == 'libre' && c.aportes.isNotEmpty;
     // Un solo indicador a la derecha.
     final Widget indicador = c.cerrada
         ? Icon(Symbols.check_circle_rounded, size: 22, color: p.marcaTexto)
@@ -1997,6 +2085,18 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
             'Te ${(c.porPersona - c.mias).ceil() == 1 ? 'falta 1' : 'faltan ${(c.porPersona - c.mias).ceil()}'}',
             style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.marcaTexto),
           )
+        : libreCubierta
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Symbols.check_circle_rounded, size: 18, color: p.marcaTexto),
+              const SizedBox(width: 4),
+              Text(
+                'Cubierto',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.marcaTexto),
+              ),
+            ],
+          )
         : Text(
             c.limite > 0
                 ? '${cantidadSocial(c.aportado)} de ${cantidadSocial(c.limite)}'
@@ -2006,56 +2106,11 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
             style: TextStyle(fontSize: 14, color: p.textoSecundario),
           );
 
-    /// Sugerencias contextuales según la categoría y festividad/plantilla (Victor, 2026-11-23).
-    List<String> sugerenciasParaCategoria(CategoriaComida c, EstadoSocial estado) {
-      final base = c.sugerencias;
-      if (base.isNotEmpty) return base;
-
-      final nombre = c.nombre.toLowerCase();
-      final evNombre = '${estado.evento['nombre'] ?? ''} ${estado.titulo} ${estado.social?['festividad'] ?? ''}'.toLowerCase();
-      final esNavidad = evNombre.contains('navi') || evNombre.contains('navidad');
-      final esAnoNuevo = evNombre.contains('año nuevo') || evNombre.contains('fin de año') || evNombre.contains('ano nuevo');
-      final esHalloween = evNombre.contains('halloween') || evNombre.contains('miedo');
-
-      if (nombre.contains('acompañ')) {
-        if (esNavidad) return const ['Arroz navideño', 'Puré de manzana', 'Ensalada rusa'];
-        if (esAnoNuevo) return const ['Arroz con frutos secos', 'Ensalada waldorf', 'Papas rústicas'];
-        return const ['Arroz', 'Papas fritas', 'Ensalada'];
-      }
-      if (nombre.contains('salado') || nombre.contains('plato') || nombre.contains('comida')) {
-        if (esNavidad) return const ['Pavo', 'Pernil', 'Pollo relleno'];
-        if (esAnoNuevo) return const ['Pernil', 'Lasaña', 'Picadas'];
-        return const ['Pizza', 'Lasaña', 'Empanadas', 'Pollo asado'];
-      }
-      if (nombre.contains('bebida') || nombre.contains('trago') || nombre.contains('tomar') || nombre.contains('alcohol')) {
-        if (esNavidad) return const ['Ponche navideño', 'Vino tinto', 'Gaseosas'];
-        if (esAnoNuevo) return const ['Vino espumante', 'Champaña', 'Cerveza', 'Gaseosas'];
-        return const ['Gaseosa', 'Cerveza', 'Agua mineral', 'Jugo'];
-      }
-      if (nombre.contains('postre') || nombre.contains('dulce')) {
-        if (esNavidad) return const ['Panetón', 'Galletas navideñas', 'Tronco navideño'];
-        if (esAnoNuevo) return const ['Uvas para las 12', 'Mousse', 'Torta'];
-        return const ['Torta', 'Brownies', 'Cheesecake', 'Helado'];
-      }
-      if (nombre.contains('snack') || nombre.contains('bocadito')) {
-        return const ['Papas fritas', 'Doritos', 'Nachos con queso', 'Frutos secos'];
-      }
-      if (nombre.contains('vaso') || nombre.contains('plato') || nombre.contains('cubierto') || nombre.contains('vajilla')) {
-        return const ['Vasos descartables', 'Platos descartables', 'Cubiertos'];
-      }
-      if (nombre.contains('adorno') || nombre.contains('decor')) {
-        if (esNavidad) return const ['Luces navideñas', 'Guirnalda', 'Gorro navideño'];
-        if (esAnoNuevo) return const ['Globos dorados', 'Cotillón', 'Serpentinas'];
-        if (esHalloween) return const ['Telarañas', 'Calabazas', 'Velas'];
-        return const ['Globos', 'Cartel de bienvenida', 'Mantel'];
-      }
-      return const [];
-    }
-
+    // Solo las ideas que escribió quien organiza (Victor, 2026-12-16): ya no
+    // se arman ideas automáticas según la categoría o la festividad.
     final tomadas = {for (final a in c.aportes) '${a['detalle'] ?? ''}'.trim().toLowerCase()};
-    final rawIdeas = c.sugerencias.isNotEmpty ? c.sugerencias : sugerenciasParaCategoria(c, _e);
     final ideas = [
-      for (final s in rawIdeas)
+      for (final s in c.sugerencias)
         if (!tomadas.contains(s.trim().toLowerCase())) s,
     ];
     return Container(

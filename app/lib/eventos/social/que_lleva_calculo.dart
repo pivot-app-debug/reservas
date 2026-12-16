@@ -5,8 +5,8 @@ import 'social_repo.dart';
 /// A cada persona le toca lo que come o toma una persona en cada sección de
 /// comida (porciones) o bebida (litros). Lo que llevas para todxs se mide en
 /// personas que alcanza y compensa entre secciones: con una sola cosa que
-/// rinda bastante puedes cubrir el 100 %. Las secciones de cosas (hielo,
-/// decoración) y las libres no cuentan.
+/// rinda bastante puedes cubrir el 100 %. Las secciones libres (sin meta) no
+/// cuentan (Victor, 2026-12-16).
 extension ParteSocial on EstadoSocial {
   int get _personas => ((conteo['total'] as num?) ?? 0).toInt();
 
@@ -21,10 +21,11 @@ extension ParteSocial on EstadoSocial {
     return c.porPersona > 0 ? c.porPersona : 1;
   }
 
-  /// Secciones que cuentan para tu parte (comida, bebida y cosas que se llevan como vasos o adornos).
+  /// Secciones que cuentan para tu parte: solo las que tienen meta (Victor, 2026-12-16).
+  /// Las libres no cuentan, así que anotarse en una no sube ni baja el porcentaje.
   List<CategoriaComida> get seccionesParte => [
     for (final c in comida)
-      if (refDe(c) > 0) c,
+      if (c.modo != 'libre' && c.meta > 0 && refDe(c) > 0) c,
   ];
 
   bool cuentaParaParte(CategoriaComida c) => seccionesParte.any((s) => s.id == c.id);
