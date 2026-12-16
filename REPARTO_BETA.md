@@ -453,3 +453,18 @@ Hecho (3c136b0b): el service worker web (`firebase-messaging-sw.js` y su copia e
 Proxima tanda en Pro (cuando Victor diga): auditoria de diseños/estilos (navs, hojas, ventanas, cards, tabs, botones, campos, vacios, esqueletos) y propuesta; despues desktop.
 
 
+### Ronda 16-12 (parte 7, DeepSeek)
+
+Hecho (Flash, commits 5d842be0, fe57ca03, bfbef2ce):
+1. Finanzas: Registrar pago de cuotas sin las flechas de mes (queda el calendario); Transferencia, Ingreso y gasto, Use y Devolvi plata con boton fijo que sube con el teclado, sin titulo duplicado y con la barra nueva; Movimientos con filtros animados, buscar por persona en la barra con lista scrollable y Elegir dias exactos con el mismo formato.
+2. Liga: se quita el acceso Panel de Pivot; en Ligas en Pivot (tu liga) pasa a icono (workspace_premium, color de marca, tooltip Tu liga); Consultas o dudas: prefetch/cache, excluye a la persona vista y se oculta si no hay a quien escribir.
+3. Que llevar: Falta mostraba secciones libres/cubiertas (bug); ahora solo lo que falta, pestanas y contenido animan como Progreso/Liga y, si no falta nada, card Ya no falta nada.
+4. Amigo secreto: Avisar usa correo si el contacto es correo (mailto con texto sin revelar a nadie).
+
+Investigacion (respuestas a Victor):
+- Cierre del ano: tarjeta arriba de Finanzas solo en enero; asistente de 4 pasos; no liquida deudas ni paga coaches (solo foto en cierres_anuales y bloquea el ano); se puede ignorar; descarga Excel cierre-ano.xlsx (4 hojas), no CSV; no hay acceso a cierres de anos anteriores desde la interfaz (solo totales en Transparencia); sin aviso en Novedades (solo push del 1 de enero).
+- Nueva cuenta: Quien tiene la caja es un texto libre responsable, solo para cuentas de efectivo, se muestra como La tiene X; no es obligatorio ni da permisos. Se propone renombrarlo con ayuda o quitarlo (a decidir).
+- Panel de Pivot: fila solo visible para el equipo dueno; abre PanelPivotScreen (todas las ligas y numeros). Se quita el acceso.
+
+Pendiente de decision: cierre del ano (acceso a anos anteriores, CSV, aviso en Novedades, liquidar o no), Quien tiene la caja (renombrar o quitar), transferir debajo de cada cuenta en la home de Finanzas, respuesta sobre Femme Fatale (revisar en su ficha / Reglas Equipos).
+Pro: auditoria de disenos y desktop cuando se cierre todo lo de Flash.
