@@ -51,7 +51,7 @@ export interface DepsSocial {
 }
 
 export const ACCIONES_SOCIAL = new Set([
-  'socialGet', 'socialCrear', 'socialGuardarConfig', 'socialAgregarInvitado', 'socialQuitarInvitado', 'socialGuardarPerfil',
+  'socialGet', 'socialCrear', 'socialGuardarConfig', 'socialAgregarInvitado', 'socialQuitarInvitado', 'socialAsistenciaInvitado', 'socialGuardarPerfil',
   'socialRevelar', 'socialAnotarComida', 'socialQuitarAporte', 'socialSortear',
   'socialEquipo', 'socialAprobar', 'socialRechazar',
         'socialAnotarTraer', 'socialQuitarTraer', 'socialMensaje', 'socialAportarRegalo', 'socialLiberarMensajes', 'socialComidaEditar', 'socialInvitadoNombre',
@@ -105,6 +105,7 @@ const MAX_FAVORITOS = 2;
 const DIAS_CIERRE = 14;
 const DIAS_CIERRE_MIN = 1;
 const FALTA_MIGRACION = 'Falta aplicar la migración del Social o fiesta (20261120100000). Avísale a un Pivot.';
+const FALTA_MIGRACION_INVITADOS = 'Falta aplicar la migración de la asistencia de invitadxs (20261216220000). Avísale a un Pivot.';
 
 function _texto(v: unknown, max: number): string {
   return String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -184,6 +185,7 @@ export async function accionSocial(action: string, params: Record<string, any>, 
       case 'socialInvitadoNombre': return await socialInvitadoNombre(params, deps);
       case 'socialAgregarInvitado': return await socialAgregarInvitado(params, deps);
       case 'socialQuitarInvitado': return await socialQuitarInvitado(params, deps);
+      case 'socialAsistenciaInvitado': return await socialAsistenciaInvitado(params, deps);
       case 'socialGuardarPerfil': return await socialGuardarPerfil(params, deps);
       case 'socialRevelar': return await socialRevelar(params, deps);
       case 'socialAnotarComida': return await socialAnotarComida(params, deps);
@@ -415,11 +417,21 @@ async function _participacion(db: any, idEvento: string): Promise<Map<string, { 
   return new Map((data ?? []).map((r: any) => [String(r.clave), { amigo: r.amigo !== false, robado: r.robado !== false }]));
 }
 
+/// Asistencia efectiva de un +1 (Victor, 2026-12-16): si `asiste` tiene un
+/// valor manual manda; si es null (o falta la columna) sigue a quien lx invitó.
+function _asisteInvitado(i: any, asisten: Set<string>): boolean {
+  if (typeof i?.asiste === 'boolean') return i.asiste;
+  return asisten.has(String(i?.anfitrion ?? ''));
+}
+
 /// Un aporte cuenta si su dueñx va (o su anfitrión, para un +1) o si lo envía igual.
 function _aporteVigente(a: any, asisten: Set<string>, invitados: any[]): boolean {
   if (String(a.detalle ?? '').includes('(lo envía)')) return true;
   const k = String(a.clave ?? '');
-  if (k.startsWith('inv:')) return asisten.has(invitados.find((i: any) => 'inv:' + i.id === k)?.anfitrion ?? '');
+  if (k.startsWith('inv:')) {
+    const i = invitados.find((x: any) => 'inv:' + x.id === k);
+    return !!i && _asisteInvitado(i, asisten);
+  }
   return asisten.has(k);
 }
 
@@ -469,7 +481,7 @@ async function _ficha(db: any, liga: string, clave: string): Promise<Record<stri
 function _participantes(asisten: Set<string>, invitados: any[]): ParticipanteSorteo[] {
   return [
     ...[...asisten].map((u) => ({ clave: u, grupo: u })),
-        ...invitados.filter((i) => asisten.has(i.anfitrion) && !!i.nombre).map((i) => ({ clave: 'inv:' + i.id, grupo: i.anfitrion })),
+        ...invitados.filter((i) => _asisteInvitado(i, asisten) && !!i.nombre).map((i) => ({ clave: 'inv:' + i.id, grupo: i.anfitrion })),
   ];
 }
 
@@ -477,10 +489,21 @@ function _enlace(deps: DepsSocial, token: string): string {
   return `${deps.appUrl.replace(/\/+$/, '')}/?social=${encodeURIComponent(token)}`;
 }
 
-/// Si quien pide participa del evento: Asistiré, o +1 de alguien que asiste.
+/// Si quien pide participa del evento: Asistiré, o +1 de alguien que asiste
+/// (o su decisión manual, Victor, 2026-12-16).
 function _asiste(q: Quien, asisten: Set<string>): boolean {
-  if (q.tipo === 'invitado') return asisten.has(q.invitado.anfitrion);
+  if (q.tipo === 'invitado') return _asisteInvitado(q.invitado, asisten);
   return !!q.clave && asisten.has(q.clave);
+}
+
+/// Quién puede cambiar la asistencia de un +1 (Victor, 2026-12-16): quien lo
+/// invitó, o quien crea, organiza, es Pivot o es encargadx del evento.
+function _puedeAsistenciaInvitado(q: Quien, cfg: any, inv: any): boolean {
+  if (q.tipo === 'invitado') return false;
+  if (q.tipo === 'miembro' && q.clave && inv?.anfitrion === q.clave) return true;
+  if (q.esPivot) return true;
+  if (_organiza(q, cfg)) return true;
+  return !!q.username && (q.username === cfg?.creador || encargadxs(cfg).includes(q.username));
 }
 
 /// ¿Ya terminó el evento? (hora de pared de Ecuador).
@@ -531,7 +554,7 @@ async function socialGet(params: Record<string, any>, deps: DepsSocial): Promise
   ]);
   const nombreDe = (u: string) => personas.get(u)?.nombre ?? u;
     // Un +1 cuenta desde que abre su enlace y escribe su nombre.
-  const invitadosQueCuentan = invitados.filter((i) => asisten.has(i.anfitrion) && !!i.nombre);
+  const invitadosQueCuentan = invitados.filter((i) => _asisteInvitado(i, asisten) && !!i.nombre);
   const total = asisten.size + invitadosQueCuentan.length;
     const cierre = cfg.cierre ?? _cierreDefecto(ev.fecha);
   // Lo que ve la vista neutral: nada del motivo, del homenaje ni de la sorpresa.
@@ -584,16 +607,23 @@ async function socialGet(params: Record<string, any>, deps: DepsSocial): Promise
   // Lxs +1 no ven la lista de asistentes, solo cuántxs son (para la comida).
   out.conteo = { asistentes: asisten.size, invitados: invitadosQueCuentan.length, total };
 
-  if (q.tipo !== 'invitado' && q.clave) {
-    out.misInvitados = invitados.filter((i) => i.anfitrion === q.clave).map((i) => ({
-            id: i.id, nombre: i.nombre, contacto: i.contacto ?? '', enlace: _enlace(deps, i.token), entro: !!i.nombre,
-      enSorteo: sorteo.some((s: any) => s.da === 'inv:' + i.id),
-    }));
-    // +1 en la asistencia (Victor, 2026-12-04): de quienes van; si no abrió su enlace, «Sin respuesta».
-    const deVan = invitados.filter((i) => asisten.has(i.anfitrion));
-    const anf = await _personas(db, deVan.map((i) => i.anfitrion));
-    out.invitadosAsistencia = deVan.map((i) => ({
+  if (q.tipo !== 'invitado') {
+    if (q.clave) {
+      out.misInvitados = invitados.filter((i) => i.anfitrion === q.clave).map((i) => ({
+              id: i.id, nombre: i.nombre, contacto: i.contacto ?? '', enlace: _enlace(deps, i.token), entro: !!i.nombre,
+        enSorteo: sorteo.some((s: any) => s.da === 'inv:' + i.id),
+        asiste: _asisteInvitado(i, asisten),
+      }));
+    }
+    // +1 en la asistencia (Victor, 2026-12-04): todos, con su asistencia
+    // efectiva (Victor, 2026-12-16); si no abrió su enlace, «Sin respuesta».
+    const anf = await _personas(db, invitados.map((i) => i.anfitrion));
+    out.invitadosAsistencia = invitados.map((i) => ({
+      id: i.id,
       nombre: String(i.nombre ?? '').trim(), anfitrion: anf.get(i.anfitrion)?.nombre ?? i.anfitrion, confirmado: !!String(i.nombre ?? '').trim(),
+      asiste: _asisteInvitado(i, asisten), manual: typeof i.asiste === 'boolean' ? i.asiste : null,
+      // Sin la columna `asiste` (migración sin aplicar) queda como hoy: solo lectura.
+      puedeEditar: 'asiste' in i && _puedeAsistenciaInvitado(q, cfg, i),
     }));
   }
   // Invitadxs propios con preguntas del amigo secreto sin responder (Victor,
@@ -1508,6 +1538,31 @@ async function socialInvitadoNombre(params: Record<string, any>, deps: DepsSocia
   return { exito: true };
 }
 
+/// Cambia la asistencia de un +1 (Victor, 2026-12-16). `asiste` true/false es
+/// decisión manual; null vuelve a seguir la asistencia de quien lx invitó.
+async function socialAsistenciaInvitado(params: Record<string, any>, deps: DepsSocial): Promise<Record<string, any>> {
+  const db = deps.db;
+  const q = await _quien(params, deps);
+  if ('error' in q) return { exito: false, error: q.error };
+  if (q.tipo === 'invitado') return { exito: false, error: 'Solo personas de la liga pueden cambiar la asistencia de un invitadx.' };
+  const { data: inv } = await db.from('social_invitados').select('id, anfitrion, id_evento').eq('id', String(params.invitadoId ?? '')).maybeSingle();
+  if (!inv || String(inv.id_evento) !== q.idEvento) return { exito: false, error: 'No encontramos a ese invitadx en este evento.' };
+  const cfg = await _config(db, q.idEvento);
+  if (!_puedeAsistenciaInvitado(q, cfg, inv)) return { exito: false, error: 'Solo quien invitó o quienes organizan pueden cambiar la asistencia de un invitadx.' };
+  const valor = params.asiste;
+  let asiste: boolean | null;
+  // La app no manda los parámetros null: si no viene `asiste`, vuelve a seguir
+  // la asistencia de quien lx invitó (Victor, 2026-12-16).
+  if (valor === null || valor === undefined) asiste = null;
+  else if (valor === true || valor === 'true') asiste = true;
+  else if (valor === false || valor === 'false') asiste = false;
+  else return { exito: false, error: 'Indica si el invitadx asiste o no.' };
+  const { error } = await db.from('social_invitados').update({ asiste }).eq('id', inv.id);
+  if (error) return { exito: false, error: _esFaltaColumna(error) ? FALTA_MIGRACION_INVITADOS : 'No se pudo guardar: ' + error.message };
+  const efectivo = asiste === null ? (await _asistentes(db, q.idEvento)).has(String(inv.anfitrion)) : asiste;
+  return { exito: true, asiste: efectivo };
+}
+
 async function socialQuitarInvitado(params: Record<string, any>, deps: DepsSocial): Promise<Record<string, any>> {
   const db = deps.db, liga = deps.ligaEnCurso();
   const q = await _quien(params, deps);
@@ -1798,7 +1853,7 @@ async function socialAnotarComida(params: Record<string, any>, deps: DepsSocial)
       _invitados(db, cat.id_evento),
       db.from('social_comida_aportes').select('cantidad').eq('categoria_id', cat.id),
     ]);
-    const total = asisten.size + invitados.filter((i: any) => asisten.has(i.anfitrion) && i.nombre).length;
+    const total = asisten.size + invitados.filter((i: any) => _asisteInvitado(i, asisten) && i.nombre).length;
     const limite = _limiteSeccion(cat, total);
     const aportado = (aps ?? []).reduce((s: number, a: any) => s + Number(a.cantidad ?? 0), 0);
     if (limite > 0 && aportado + cantidad > limite) {

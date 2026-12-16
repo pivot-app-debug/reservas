@@ -415,6 +415,10 @@ class SocialEnEventoState extends State<SocialEnEvento> {
               title: Text(inv['entro'] == false ? 'Invitación pendiente' : '${inv['nombre']}'),
               subtitle: Text(
                 [
+                  // Estado de asistencia del +1 (Victor, 2026-12-16). Si todavía
+                  // no abre su enlace sigue de forma automática a quien invita:
+                  // solo se muestra cuando ya hay una respuesta o decisión.
+                  if (inv['asiste'] is bool && (inv['asiste'] == false || inv['entro'] != false)) inv['asiste'] == true ? 'Asiste' : 'No asiste',
                   if (inv['entro'] == false) 'Todavía no abre su enlace',
                   if ('${inv['contacto'] ?? ''}'.isNotEmpty) '${inv['contacto']}',
                   if (inv['enSorteo'] == true) 'En el amigo secreto',

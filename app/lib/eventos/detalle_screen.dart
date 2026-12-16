@@ -1249,6 +1249,69 @@ class _DetalleScreenState extends State<DetalleScreen> {
     );
   }
 
+  /// Quien invitó, encargadxs o quien organiza cambian la asistencia de un +1
+  /// (Victor, 2026-12-16). El servidor manda `puedeEditar` por fila.
+  bool _puedeCambiarInvitado(Evento ev, Map<String, dynamic> i) {
+    if (i['puedeEditar'] is bool) return i['puedeEditar'] == true;
+    final e = estadosSociales[ev.id];
+    if (e == null) return false;
+    if (e.organiza) return true;
+    final id = '${i['id'] ?? ''}';
+    return id.isNotEmpty && e.misInvitados.any((m) => '${m['id'] ?? ''}' == id);
+  }
+
+  Future<void> _cambiarAsistenciaInvitado(Evento ev, Map<String, dynamic> inv) async {
+    final actual = inv.containsKey('manual') ? (inv['manual'] is bool ? inv['manual'] as bool : null) : (inv['asiste'] is bool ? inv['asiste'] as bool : null);
+    final nombre = '${inv['nombre'] ?? ''}'.trim();
+    final elegido = await abrirHoja<(bool?,)>(
+      context,
+      builder: (c) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Text(
+                'Asistencia de ${nombre.isEmpty ? 'tu invitadx' : nombre}',
+                style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              ),
+            ),
+            for (final (valor, texto, icono) in const <(bool?, String, IconData)>[
+              (true, 'Asiste', Symbols.check_circle_rounded),
+              (false, 'No asiste', Symbols.cancel_rounded),
+              (null, 'Seguir a quien invita', Symbols.group_rounded),
+            ])
+              ListTile(
+                leading: Icon(icono),
+                title: Text(texto),
+                trailing: actual == valor ? const Icon(Symbols.check_rounded) : null,
+                onTap: () => Navigator.pop(c, (valor,)),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (elegido == null || elegido.$1 == actual || !mounted) return;
+    try {
+      await SocialRepo.miembro(repo.sesion.api, idEvento: ev.id, adminToken: repo.sesion.adminToken).asistenciaInvitado('${inv['id'] ?? ''}', elegido.$1);
+      await _recargarSocial(ev);
+    } catch (e) {
+      _avisar(e.toString(), error: true);
+    }
+  }
+
+  Future<void> _recargarSocial(Evento ev) async {
+    final s = _kSocial.currentState;
+    if (s != null) {
+      await s.recargar();
+      return;
+    }
+    final e = await SocialRepo.miembro(repo.sesion.api, idEvento: ev.id, adminToken: repo.sesion.adminToken).cargar();
+    guardarEstadoSocial(ev.id, e);
+  }
+
   /// Admins: cambiar o quitar la respuesta de alguien (Victor, 2026-11-12).
   Future<void> _cambiarRespuesta(Evento ev, Persona per) async {
     final actual = ev.rsvps.where((r) => r.persona.username == per.username).firstOrNull?.estado;
@@ -1516,23 +1579,29 @@ class _DetalleScreenState extends State<DetalleScreen> {
   Widget _equipo(BuildContext context, Evento ev, {bool embebido = false}) {
     final p = context.pivot;
     final noAsisten = ev.con(EstadoRsvp.noAsistire).map((r) => r.persona).toList();
+    // Fiesta: lxs +1 también aparecen y cuentan (Victor, 2026-12-04).
+    final invs = embebido ? (estadosSociales[ev.id]?.invitadosAsistencia ?? const <Map<String, dynamic>>[]) : const <Map<String, dynamic>>[];
+    final hayInvitadosNoAsisten = invs.any((i) => i['asiste'] == false);
     final grupos = <(_Grupo, String, List<Persona>?)>[
       (_Grupo.asisten, 'Asisten', ev.con(EstadoRsvp.asistire).map((r) => r.persona).toList()),
       // En fiestas, sin «0 no asisten» si nadie dijo que no (QA Victor, 2026-12-03).
-      if (!embebido || noAsisten.isNotEmpty) (_Grupo.noAsisten, 'No asisten', noAsisten),
+      // Lxs +1 también van a "No asisten" (Victor, 2026-12-16).
+      if (!embebido || noAsisten.isNotEmpty || hayInvitadosNoAsisten) (_Grupo.noAsisten, 'No asisten', noAsisten),
       if (!embebido) (_Grupo.noJugador, 'No jugador', ev.con(EstadoRsvp.noJugador).map((r) => r.persona).toList()),
       if ((_esAdmin || embebido) && !ev.yaEmpezo) (_Grupo.sinRespuesta, 'Sin respuesta', _sinRespuesta),
     ];
-    // Fiesta: lxs +1 también aparecen y cuentan (Victor, 2026-12-04).
-    final invs = embebido ? (estadosSociales[ev.id]?.invitadosAsistencia ?? const <Map<String, dynamic>>[]) : const <Map<String, dynamic>>[];
     List<Map<String, dynamic>> invitadxsDe(_Grupo g) => switch (g) {
       _Grupo.asisten => [
         for (final i in invs)
-          if (i['confirmado'] == true) i,
+          if (i['confirmado'] == true && i['asiste'] != false) i,
+      ],
+      _Grupo.noAsisten => [
+        for (final i in invs)
+          if (i['asiste'] == false) i,
       ],
       _Grupo.sinRespuesta => [
         for (final i in invs)
-          if (i['confirmado'] != true) i,
+          if (i['confirmado'] != true && i['asiste'] != false) i,
       ],
       _ => const [],
     };
@@ -1694,6 +1763,12 @@ class _DetalleScreenState extends State<DetalleScreen> {
                                                 ],
                                               ),
                                             ),
+                                            if (_puedeCambiarInvitado(ev, i) && !ev.yaEmpezo)
+                                              IconButton(
+                                                tooltip: 'Cambiar asistencia',
+                                                icon: Icon(Symbols.edit_note_rounded, color: p.textoSecundario),
+                                                onPressed: () => _cambiarAsistenciaInvitado(ev, i),
+                                              ),
                                           ],
                                         ),
                                       ),

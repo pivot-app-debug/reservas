@@ -69,6 +69,14 @@ class SocialRepo {
 
   Future<void> quitarInvitado(String id) => _post('socialQuitarInvitado', {'id': id});
 
+  /// Cambia la asistencia de un +1 (Victor, 2026-12-16): true/false es
+  /// decisión manual y null vuelve a seguir la asistencia de quien lx invitó.
+  /// Devuelve la asistencia efectiva que quedó.
+  Future<bool> asistenciaInvitado(String invitadoId, bool? asiste) async {
+    final r = await _post('socialAsistenciaInvitado', {'invitadoId': invitadoId, 'asiste': asiste});
+    return r['asiste'] == true;
+  }
+
   Future<PerfilSocial> guardarPerfil(PerfilSocial p) async {
     final r = await _post('socialGuardarPerfil', {'perfil': jsonEncode(p.aJson())});
     return PerfilSocial.desde(r['perfil']);
@@ -300,6 +308,9 @@ class EstadoSocial {
     var suman = 0;
     for (final i in invitadosAsistencia) {
       if (i['confirmado'] != true) continue;
+      // Asistencia manual del +1 (Victor, 2026-12-16): si marcó "No asiste",
+      // no suma aunque haya escrito su nombre. Sin el campo, sigue como antes.
+      if (i['asiste'] is bool && i['asiste'] != true) continue;
       final nombre = '${i['nombre'] ?? ''}'.trim().toLowerCase();
       if (nombre.isEmpty || ya.contains(nombre)) continue;
       suman++;
