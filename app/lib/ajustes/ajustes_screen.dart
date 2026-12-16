@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../equipo/inventario_screen.dart' show LoQueTienesDeLaLiga, MiEquipamientoScreen;
@@ -7,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import '../coach/coach_screen.dart';
 import '../core/actualizacion.dart';
 import '../core/campo_busqueda.dart';
+import '../core/config_liga.dart';
 import '../core/datos_pendientes.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
@@ -181,11 +184,20 @@ class _AjustesScreenState extends State<AjustesScreen> {
   @override
   void initState() {
     super.initState();
+    // Todo Mi perfil se precarga al abrir, en paralelo (Victor, 2026-12-16):
+    // cuota y pagos, notificaciones, cuentas de la liga, equipamiento, tu
+    // ficha de Equipo, reglas de la liga e identidad y dirección (país del
+    // equipo, pin del mapa). Así las secciones abren con sus datos puestos y
+    // sin repetir pedidos.
     if (eventos.cuota == null) eventos.recargarCuota();
     NotificacionesScreen.precargar(sesion.api);
     Navegacion.arriba.addListener(_subir);
     revisarTransparencia(sesion);
     _cargarEquipamiento();
+    unawaited(EquipoRepo.de(sesion).cargar());
+    ConfigLiga.de(sesion);
+    unawaited(sesion.cargarPaisEquipo());
+    unawaited(IdentidadScreen.precargar(sesion));
   }
 
   @override

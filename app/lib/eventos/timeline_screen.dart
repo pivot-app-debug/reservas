@@ -21,6 +21,7 @@ import '../core/campo_busqueda.dart';
 import '../core/encabezado_seccion.dart';
 import '../core/barra_superior.dart';
 import '../core/flotante.dart';
+import '../core/filtros.dart';
 import '../core/hoja_vidrio.dart';
 import '../core/fechas.dart';
 import '../core/reloj.dart';
@@ -1118,14 +1119,8 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                         return Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            IconoFlotante(
-                              tooltip: 'Filtrar tareas',
-                              icono: Badge(
-                                isLabelVisible: t?.hayFiltros ?? false,
-                                smallSize: 8,
-                                backgroundColor: p.marca,
-                                child: const Icon(Symbols.tune_rounded),
-                              ),
+                            BotonFiltros(
+                              activos: t?.hayFiltros ?? false,
                               alTocar: () async {
                                 await _kTareasPestana.currentState?.abrirFiltros();
                                 if (mounted) setState(() {});
@@ -1147,15 +1142,9 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        IconoFlotante(
+                        BotonFiltros(
                           key: _kFiltros,
-                          tooltip: _cantidadFiltros > 0 ? 'Filtros (${_cantidadFiltros == 1 ? '1 activo' : '$_cantidadFiltros activos'})' : 'Filtros',
-                          icono: Badge(
-                            isLabelVisible: _cantidadFiltros > 0,
-                            backgroundColor: p.marca,
-                            label: Text('$_cantidadFiltros'),
-                            child: const Icon(Symbols.tune_rounded),
-                          ),
+                          activos: _cantidadFiltros > 0,
                           alTocar: () {
                             _cerrarCalendario();
                             _abrirFiltros();
@@ -1253,7 +1242,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                             style: TextStyle(fontSize: 13.5, color: p.textoSecundario),
                           ),
                         ),
-                        TextButton(onPressed: () => _cambiarFiltros(_quitarFiltros), child: const Text('Quitar')),
+                        TextButton(onPressed: () => _cambiarFiltros(_quitarFiltros), child: const Text('Quitar filtros')),
                       ],
                     ),
                   ),
@@ -1273,37 +1262,22 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
       context,
       builder: (hoja) => StatefulBuilder(
         builder: (hoja, refrescar) {
-          final p = hoja.pivot;
           void elegir(VoidCallback cambio) {
             _cambiarFiltros(cambio);
             refrescar(() {});
           }
 
-          Widget titulo(String texto, IconData icono) => Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
-              children: [
-                Icon(icono, size: 20, color: p.textoSecundario),
-                const SizedBox(width: 8),
-                Text(
-                  texto,
-                  style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
-                ),
-              ],
-            ),
-          );
-
           // Una fila que se desliza de lado, con varios elegibles a la vez
           // (Victor, 2026-11-12): la hoja no crece con muchos tipos o lugares.
-          Widget grupo(String texto, IconData icono, Set<String> valor, List<String> opciones) {
+          Widget grupo(String texto, Set<String> valor, List<String> opciones) {
             final todas = {...opciones, ...valor}.toList();
-            return Padding(
-              padding: const EdgeInsets.only(top: 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  titulo(texto, icono),
-                  SizedBox(
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TituloFiltro(texto),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: SizedBox(
                     height: 40,
                     // Se desvanece en los bordes en vez de cortarse (Victor, 2026-12-09).
                     // Sin sangria: el AnimatedSize de arriba recorta en su borde.
@@ -1314,11 +1288,10 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                           for (final (i, o) in [null, ...todas].indexed)
                             Padding(
                               padding: EdgeInsets.only(left: i == 0 ? 0 : 8),
-                              child: FilterChip(
-                                showCheckmark: false,
-                                label: Text(o == null ? 'Todos' : etiquetaTipoEvento(o)),
-                                selected: o == null ? valor.isEmpty : valor.contains(o),
-                                onSelected: (_) => elegir(() {
+                              child: ChipFiltro(
+                                texto: o == null ? 'Todos' : etiquetaTipoEvento(o),
+                                elegido: o == null ? valor.isEmpty : valor.contains(o),
+                                alTocar: (_) => elegir(() {
                                   if (o == null) {
                                     valor.clear();
                                   } else if (!valor.remove(o)) {
@@ -1331,67 +1304,55 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             );
           }
 
           final areas = <String>{for (final m in _tareas.mias) m.tarea.area, for (final t in _tareas.tablero) t.area}.toList()..sort();
-          return SafeArea(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(hoja).height * 0.85),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text('Filtros', style: Theme.of(hoja).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 16),
-                    titulo('Mostrar', Symbols.visibility_rounded),
-                    GrupoConectado<_Vista>(
-                      showSelectedIcon: false,
-                      segments: const [
-                        ButtonSegment(value: _Vista.todo, label: Text('Todo')),
-                        ButtonSegment(value: _Vista.eventos, label: Text('Eventos')),
-                        ButtonSegment(value: _Vista.tareas, label: Text('Tareas')),
-                      ],
-                      selected: {_vista},
-                      onSelectionChanged: (s) => elegir(() {
-                        _vista = s.first;
-                        if (_vista == _Vista.tareas) {
-                          _filtroLugar = {};
-                          _filtroTipo = {};
-                        }
-                        if (_vista == _Vista.eventos) _filtroArea = {};
-                      }),
-                    ),
-                    AnimatedSize(
-                      duration: Movimiento.medio,
-                      curve: Movimiento.curva,
-                      alignment: Alignment.topCenter,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (_vista != _Vista.tareas) ...[
-                            grupo('Tipo de evento', Symbols.category_rounded, _filtroTipo, _opcionesTipo()),
-                            grupo('Lugar', Symbols.place_rounded, _filtroLugar, _opcionesLugar()),
-                          ],
-                          if (_vista != _Vista.eventos && areas.isNotEmpty) grupo('Área de tarea', Symbols.checklist_rounded, _filtroArea, areas),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    Row(
-                      children: [
-                        TextButton(onPressed: _cantidadFiltros == 0 ? null : () => elegir(_quitarFiltros), child: const Text('Quitar filtros')),
-                        const Spacer(),
-                        FilledButton(onPressed: () => Navigator.of(hoja).pop(), child: const Text('Listo')),
-                      ],
-                    ),
-                  ],
+          return HojaFiltros(
+            hayFiltros: _cantidadFiltros > 0,
+            alQuitar: () => elegir(_quitarFiltros),
+            alListo: () => Navigator.of(hoja).pop(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const TituloFiltro('Mostrar'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: GrupoConectado<_Vista>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(value: _Vista.todo, label: Text('Todo')),
+                      ButtonSegment(value: _Vista.eventos, label: Text('Eventos')),
+                      ButtonSegment(value: _Vista.tareas, label: Text('Tareas')),
+                    ],
+                    selected: {_vista},
+                    onSelectionChanged: (s) => elegir(() {
+                      _vista = s.first;
+                      if (_vista == _Vista.tareas) {
+                        _filtroLugar = {};
+                        _filtroTipo = {};
+                      }
+                      if (_vista == _Vista.eventos) _filtroArea = {};
+                    }),
+                  ),
                 ),
-              ),
+                AnimatedSize(
+                  duration: Movimiento.medio,
+                  curve: Movimiento.curva,
+                  alignment: Alignment.topCenter,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_vista != _Vista.tareas) ...[grupo('Tipo de evento', _filtroTipo, _opcionesTipo()), grupo('Lugar', _filtroLugar, _opcionesLugar())],
+                      if (_vista != _Vista.eventos && areas.isNotEmpty) grupo('Área de tarea', _filtroArea, areas),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
             ),
           );
         },

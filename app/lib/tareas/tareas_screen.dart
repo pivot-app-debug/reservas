@@ -5,6 +5,7 @@ import '../core/api.dart' show ApiException;
 import '../core/banner_ayuda.dart';
 import '../core/campo_busqueda.dart';
 import '../core/selector_personas.dart';
+import '../core/filtros.dart';
 import '../core/hoja_vidrio.dart';
 import '../core/encabezado_seccion.dart';
 import '../core/esqueleto.dart';
@@ -260,15 +261,9 @@ class TareasScreenState extends State<TareasScreen> {
     onLimpiar: () => setState(() => _q = ''),
   );
 
-  /// Punto cuando hay algún filtro activo (Victor, 2026-12-09).
-  Widget _botonFiltros(BuildContext context) {
-    final p = context.pivot;
-    return IconButton(
-      tooltip: _hayFiltros ? 'Filtros (activos)' : 'Filtros',
-      icon: Badge(isLabelVisible: _hayFiltros, smallSize: 8, backgroundColor: p.marca, child: const Icon(Symbols.tune_rounded)),
-      onPressed: _abrirFiltros,
-    );
-  }
+  /// Punto cuando hay algún filtro activo (Victor, 2026-12-09); mismo botón
+  /// que el resto de la app (Victor, 2026-12-16).
+  Widget _botonFiltros(BuildContext context) => BotonFiltros(activos: _hayFiltros, alTocar: _abrirFiltros);
 
   void _abrirBusqueda() {
     setState(() => _buscando = true);
@@ -540,123 +535,101 @@ class TareasScreenState extends State<TareasScreen> {
             refrescar(() {});
           }
 
-          Widget titulo(String texto, IconData icono) => Padding(
-            padding: const EdgeInsets.only(top: 18, bottom: 8),
-            child: Row(
-              children: [
-                Icon(icono, size: 20, color: p.textoSecundario),
-                const SizedBox(width: 8),
-                Text(
-                  texto,
-                  style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
-                ),
-              ],
-            ),
-          );
-
-          return HojaBase(
-            titulo: 'Filtros',
-            ayuda: 'Se aplican a lo que estás viendo.',
-            accion: ('Listo', () => Navigator.pop(hoja)),
-            secundaria: _hayFiltros ? ('Quitar filtros', () => cambiar(_limpiarFiltros)) : null,
+          return HojaFiltros(
+            hayFiltros: _hayFiltros,
+            alQuitar: () => cambiar(_limpiarFiltros),
+            alListo: () => Navigator.of(hoja).pop(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                titulo('Área', Symbols.category_rounded),
-                if (op.areas.isEmpty)
-                  Text('No hay áreas en esta vista.', style: TextStyle(color: p.textoSecundario))
-                else
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final a in op.areas)
-                        FilterChip(
-                          avatar: Icon(AreaTarea.de(a).icono, size: 18),
-                          label: Text(a),
-                          selected: _areasFiltro.contains(a),
-                          showCheckmark: false,
-                          onSelected: (si) => cambiar(() => si ? _areasFiltro.add(a) : _areasFiltro.remove(a)),
-                        ),
-                    ],
-                  ),
-                titulo('Fechas', Symbols.date_range_rounded),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    FilterChip(
-                      avatar: const Icon(Symbols.calendar_month_rounded, size: 18),
-                      label: Text(_mes == null ? 'Mes y año' : Fechas.mesAnio(_mes!)),
-                      selected: _mes != null,
-                      showCheckmark: false,
-                      onSelected: (_) async {
-                        await _elegirMes();
-                        refrescar(() {});
-                      },
-                      onDeleted: _mes == null ? null : () => cambiar(() => _mes = null),
-                    ),
-                    FilterChip(
-                      avatar: const Icon(Symbols.date_range_rounded, size: 18),
-                      label: Text(_textoRango),
-                      selected: _rango != null,
-                      showCheckmark: false,
-                      onSelected: (_) async {
-                        await _elegirRango();
-                        refrescar(() {});
-                      },
-                      onDeleted: _rango == null ? null : () => cambiar(() => _rango = null),
-                    ),
-                  ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 2),
+                  child: Text('Se aplican a lo que estás viendo.', style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario)),
                 ),
-                titulo('Persona', Symbols.person_outline_rounded),
-                if (op.personas.isEmpty)
-                  Text('Nadie tiene tareas en esta vista.', style: TextStyle(color: p.textoSecundario))
-                // Con muchas personas, un selector con buscador para elegir
-                // una o varias (Victor, 2026-12-11 noche).
-                else if (op.personas.length > 8)
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      FilterChip(
-                        avatar: const Icon(Symbols.person_search_rounded, size: 18),
-                        label: Text(
-                          _personasFiltro.isEmpty
-                              ? 'Elegir personas'
-                              : _personasFiltro.length == 1
-                              ? (op.personas[_personasFiltro.first] ?? '1 persona')
-                              : '${_personasFiltro.length} personas',
+                const TituloFiltro('Área'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: op.areas.isEmpty
+                      ? Text('No hay áreas en esta vista.', style: TextStyle(color: p.textoSecundario))
+                      : ChipsFiltro(
+                          children: [
+                            for (final a in op.areas)
+                              ChipFiltro(
+                                texto: a,
+                                elegido: _areasFiltro.contains(a),
+                                alTocar: (si) => cambiar(() => si ? _areasFiltro.add(a) : _areasFiltro.remove(a)),
+                              ),
+                          ],
                         ),
-                        selected: _personasFiltro.isNotEmpty,
-                        showCheckmark: false,
-                        onSelected: (_) async {
-                          final r = await elegirVariasPersonas(hoja, opciones: op.personas, elegidas: _personasFiltro, titulo: 'Filtrar por persona');
-                          if (r == null) return;
-                          cambiar(() {
-                            _personasFiltro
-                              ..clear()
-                              ..addAll(r);
-                          });
+                ),
+                const TituloFiltro('Fechas'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: ChipsFiltro(
+                    children: [
+                      ChipFiltro(
+                        texto: _mes == null ? 'Mes y año' : Fechas.mesAnio(_mes!),
+                        elegido: _mes != null,
+                        alTocar: (_) async {
+                          await _elegirMes();
+                          refrescar(() {});
                         },
-                        onDeleted: _personasFiltro.isEmpty ? null : () => cambiar(_personasFiltro.clear),
+                        alQuitar: _mes == null ? null : () => cambiar(() => _mes = null),
+                      ),
+                      ChipFiltro(
+                        texto: _textoRango,
+                        elegido: _rango != null,
+                        alTocar: (_) async {
+                          await _elegirRango();
+                          refrescar(() {});
+                        },
+                        alQuitar: _rango == null ? null : () => cambiar(() => _rango = null),
                       ),
                     ],
-                  )
-                else
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final x in op.personas.entries)
-                        FilterChip(
-                          label: Text(x.value),
-                          selected: _personasFiltro.contains(x.key),
-                          showCheckmark: false,
-                          onSelected: (si) => cambiar(() => si ? _personasFiltro.add(x.key) : _personasFiltro.remove(x.key)),
-                        ),
-                    ],
                   ),
+                ),
+                const TituloFiltro('Persona'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: op.personas.isEmpty
+                      ? Text('Nadie tiene tareas en esta vista.', style: TextStyle(color: p.textoSecundario))
+                      // Con muchas personas, un selector con buscador para
+                      // elegir una o varias (Victor, 2026-12-11 noche).
+                      : op.personas.length > 8
+                      ? ChipsFiltro(
+                          children: [
+                            ChipFiltro(
+                              texto: _personasFiltro.isEmpty
+                                  ? 'Elegir personas'
+                                  : _personasFiltro.length == 1
+                                  ? (op.personas[_personasFiltro.first] ?? '1 persona')
+                                  : '${_personasFiltro.length} personas',
+                              elegido: _personasFiltro.isNotEmpty,
+                              alTocar: (_) async {
+                                final r = await elegirVariasPersonas(hoja, opciones: op.personas, elegidas: _personasFiltro, titulo: 'Filtrar por persona');
+                                if (r == null) return;
+                                cambiar(() {
+                                  _personasFiltro
+                                    ..clear()
+                                    ..addAll(r);
+                                });
+                              },
+                              alQuitar: _personasFiltro.isEmpty ? null : () => cambiar(_personasFiltro.clear),
+                            ),
+                          ],
+                        )
+                      : ChipsFiltro(
+                          children: [
+                            for (final x in op.personas.entries)
+                              ChipFiltro(
+                                texto: x.value,
+                                elegido: _personasFiltro.contains(x.key),
+                                alTocar: (si) => cambiar(() => si ? _personasFiltro.add(x.key) : _personasFiltro.remove(x.key)),
+                              ),
+                          ],
+                        ),
+                ),
+                const SizedBox(height: 12),
               ],
             ),
           );

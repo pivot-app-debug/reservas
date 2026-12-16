@@ -47,6 +47,7 @@ import 'reglas_liga_screen.dart' show ReglasLigaScreen;
 import 'recompensas_screen.dart' show RecompensasPagoScreen, textoRecompensa;
 import 'vencimiento_screen.dart' show VencimientoScreen;
 import '../core/movimiento.dart';
+import '../core/filtros.dart';
 import '../core/hoja_vidrio.dart';
 import '../reservas/reservas_repo.dart' show ReservasRepo, TipoReserva;
 
@@ -959,15 +960,8 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
           hint: 'Buscar en cambios',
           onChanged: (v) => setState(() => _q = v),
           onLimpiar: () => setState(() => _q = ''),
-          // Botón de filtros grande, como en la home de Reglas (Victor, 2026-12-16).
-          accion: IconButton(
-            tooltip: _hayFiltrosHistorial ? 'Filtros (activos)' : 'Filtros',
-            iconSize: 27,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints.tightFor(width: 52, height: 52),
-            icon: Badge(isLabelVisible: _hayFiltrosHistorial, smallSize: 8, backgroundColor: p.marca, child: const Icon(Symbols.tune_rounded)),
-            onPressed: _abrirFiltrosHistorial,
-          ),
+          // Mismo botón de filtros que el resto de la app (Victor, 2026-12-16).
+          accion: BotonFiltros(activos: _hayFiltrosHistorial, alTocar: _abrirFiltrosHistorial),
         ),
       ),
       body: AnimatedSwitcher(
@@ -1172,34 +1166,13 @@ class _HojaFiltrosHistorialState extends State<_HojaFiltrosHistorial> {
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
-    Widget titulo(String t) => Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
-      child: Text(
-        t,
-        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: p.textoSecundario),
-      ),
-    );
     final cuerpo = _paso == 1
         ? _fechas()
         : Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Row(
-                  children: [
-                    Text('Filtros', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                    const Spacer(),
-                    AnimatedOpacity(
-                      opacity: _hay ? 1 : 0,
-                      duration: Movimiento.corto,
-                      child: TextButton(onPressed: _hay ? _limpiar : null, child: const Text('Limpiar')),
-                    ),
-                  ],
-                ),
-              ),
-              titulo('FECHAS'),
+              const TituloFiltro('Fechas'),
               ListTile(
                 leading: Icon(Symbols.date_range_rounded, color: p.marcaTexto),
                 title: const Text('Fechas'),
@@ -1232,46 +1205,25 @@ class _HojaFiltrosHistorialState extends State<_HojaFiltrosHistorial> {
                   ),
                 ),
               ),
-              titulo('GRUPO'),
+              const TituloFiltro('Grupo'),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
+                child: ChipsFiltro(
                   children: [
-                    FilterChip(showCheckmark: false, label: const Text('Todos'), selected: _grupo.isEmpty, onSelected: (_) => setState(() => _grupo = '')),
+                    ChipFiltro(texto: 'Todos', elegido: _grupo.isEmpty, alTocar: (_) => setState(() => _grupo = '')),
                     for (final e in widget.grupos.entries)
-                      FilterChip(
-                        showCheckmark: false,
-                        avatar: Icon(e.value.$2, size: 18),
-                        label: Text(e.value.$1),
-                        selected: _grupo == e.key,
-                        onSelected: (v) => setState(() => _grupo = v ? e.key : ''),
-                      ),
+                      ChipFiltro(texto: e.value.$1, elegido: _grupo == e.key, alTocar: (v) => setState(() => _grupo = v ? e.key : '')),
                   ],
                 ),
               ),
             ],
           );
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // La lista puede ser más alta que la hoja en un teléfono chico: se
-          // desliza (Victor, 2026-12-12).
-          Flexible(child: SingleChildScrollView(child: cuerpo)),
-          if (_paso == 0)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-              child: FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                onPressed: () => Navigator.of(context).pop(_resultado),
-                child: const Text('Listo'),
-              ),
-            ),
-        ],
-      ),
+    return HojaFiltros(
+      encabezado: _paso == 0,
+      hayFiltros: _hay,
+      alQuitar: _limpiar,
+      alListo: _paso == 0 ? () => Navigator.of(context).pop(_resultado) : null,
+      child: cuerpo,
     );
   }
 }

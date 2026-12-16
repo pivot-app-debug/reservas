@@ -5,11 +5,13 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../core/api.dart';
 import '../push/push.dart';
 import '../core/moneda.dart';
 import '../core/instalar_web.dart' show limpiarEnlace;
+import '../core/geocodificacion.dart';
 
 /// Resultado de un intento de inicio de sesión que no terminó en sesión.
 class LoginFallido implements Exception {
@@ -341,6 +343,7 @@ class Sesion extends ChangeNotifier {
     coachEquipos = const [];
     areasPivot = const [];
     datos = const {};
+    _limpiarPuntosDireccion();
     try {
       await _almacen.delete(key: 'sesion');
       if (usuario != null) await _almacen.delete(key: 'coach.$usuario');
@@ -478,10 +481,28 @@ class Sesion extends ChangeNotifier {
   /// 'sin_cobro'); null hasta cargarlo (se usa el criterio de siempre).
   String? modoCobro;
   bool _paisCargado = false;
-  Future<void> cargarPaisEquipo() async {
-    if (_paisCargado) return;
+  Future<void>? _paisEnCurso;
+  int _generacionPais = 0;
+
+  /// Una sola carga a la vez (Victor, 2026-12-16): Mi perfil y la sección de
+  /// identidad la piden al abrir y las dos esperan la misma respuesta.
+  Future<void> cargarPaisEquipo() {
+    if (_paisCargado) return Future.value();
+    final actual = _paisEnCurso;
+    if (actual != null) return actual;
+    final generacion = _generacionPais;
+    late final Future<void> buscando;
+    buscando = _cargarPaisEquipo(generacion).whenComplete(() {
+      if (generacion == _generacionPais) _paisEnCurso = null;
+    });
+    _paisEnCurso = buscando;
+    return buscando;
+  }
+
+  Future<void> _cargarPaisEquipo(int generacion) async {
     try {
       final r = await api.get('getConfigEquipo');
+      if (generacion != _generacionPais) return;
       if (r['exito'] == true) {
         paisEquipo = '${r['paisEquipo'] ?? 'EC'}';
         modoCobro = r['modoCobro'] as String?;
@@ -490,6 +511,60 @@ class Sesion extends ChangeNotifier {
       _paisCargado = true;
       notifyListeners();
     } catch (_) {}
+  }
+
+  // ─── Pin de la dirección propia (Victor, 2026-12-16) ───────────────────
+  // Al abrir Mi perfil se busca el punto de tu dirección en paralelo; la
+  // sección de identidad lo toma al instante y no lo pide otra vez. Se guarda
+  // solo en memoria y se limpia al cambiar de cuenta o de liga.
+
+  final Map<String, LatLng?> _puntosDireccion = {};
+  final Map<String, Future<LatLng?>> _puntosDireccionEnCurso = {};
+  int _generacionDireccion = 0;
+
+  /// ¿Ya se buscó el punto de esa dirección (aunque no se encontrara)?
+  bool tienePuntoDireccion(String clave) => _puntosDireccion.containsKey(clave);
+
+  /// Punto encontrado, para mostrarlo sin esperar (null = no se encontró).
+  LatLng? puntoDireccionListo(String clave) => _puntosDireccion[clave];
+
+  /// Busca la dirección con geocodificación una sola vez (Victor, 2026-12-16):
+  /// quien la pida dos veces espera la misma búsqueda. [intentos] va de lo más
+  /// preciso a lo más general, como antes.
+  Future<LatLng?> puntoDeDireccion(String clave, List<String> intentos) {
+    if (_puntosDireccion.containsKey(clave)) return Future.value(_puntosDireccion[clave]);
+    final enCurso = _puntosDireccionEnCurso[clave];
+    if (enCurso != null) return enCurso;
+    final generacion = _generacionDireccion;
+    final f = () async {
+      // La búsqueda usa el país del equipo: si todavía no llegó, se espera.
+      await cargarPaisEquipo();
+      for (final q in intentos) {
+        final p = await Geocodificacion.buscar(q, pais: paisEquipo);
+        if (p != null) return p;
+      }
+      return null;
+    }();
+    _puntosDireccionEnCurso[clave] = f;
+    return f.then(
+      (p) {
+        if (generacion == _generacionDireccion) {
+          _puntosDireccion[clave] = p;
+          _puntosDireccionEnCurso.remove(clave);
+        }
+        return p;
+      },
+      onError: (Object _) {
+        if (generacion == _generacionDireccion) _puntosDireccionEnCurso.remove(clave);
+        return null;
+      },
+    );
+  }
+
+  void _limpiarPuntosDireccion() {
+    _generacionDireccion++;
+    _puntosDireccion.clear();
+    _puntosDireccionEnCurso.clear();
   }
 
   /// PIN de 4 dígitos, mismo hash que la web: sha256(pin + '|' + username).
@@ -525,7 +600,10 @@ class Sesion extends ChangeNotifier {
     adminToken = res['adminToken'] as String?;
     cargarAreas();
     cargarCoach();
+    _limpiarPuntosDireccion();
     _paisCargado = false;
+    _generacionPais++;
+    _paisEnCurso = null;
     cargarPaisEquipo();
   }
 }

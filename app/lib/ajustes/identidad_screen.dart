@@ -34,6 +34,46 @@ class IdentidadScreen extends StatefulWidget {
   static bool completa(Sesion s) =>
       const ['nombreLegal', 'tipoDocumento', 'numeroDocumento', 'callePrincipal', 'sector', 'canton'].every((campo) => valorDe(s, campo).isNotEmpty);
 
+  /// Dirección como texto, igual que se muestra en el mapa (Victor, 2026-12-16).
+  static String _direccionDe(Sesion s) => [
+    [valorDe(s, 'callePrincipal'), valorDe(s, 'numeracion')].where((x) => x.isNotEmpty).join(' '),
+    valorDe(s, 'calleSecundaria'),
+    valorDe(s, 'sector'),
+    valorDe(s, 'canton'),
+  ].where((x) => x.isNotEmpty).join(', ');
+
+  /// Clave para no repetir la búsqueda del pin: cambia si cambia la dirección.
+  static String _claveDe(Sesion s) =>
+      [valorDe(s, 'callePrincipal'), valorDe(s, 'numeracion'), valorDe(s, 'calleSecundaria'), valorDe(s, 'sector'), valorDe(s, 'canton')].join('|');
+
+  /// Búsquedas del pin, de lo más preciso a lo más general: las mismas que
+  /// usaba el mapa antes (Victor, 2026-12-16).
+  static List<String> _intentosDe(Sesion s) {
+    final d = _direccionDe(s);
+    final principal = valorDe(s, 'callePrincipal'), secundaria = valorDe(s, 'calleSecundaria');
+    final sector = valorDe(s, 'sector'), canton = valorDe(s, 'canton');
+    String unir(List<String> l) => l.where((x) => x.isNotEmpty).join(', ');
+    return <String>{
+      d,
+      unir([if (principal.isNotEmpty && secundaria.isNotEmpty) '$principal y $secundaria', sector, canton]),
+      unir([principal, sector, canton]),
+      unir([principal, canton]),
+      unir([sector, canton]),
+    }.where((x) => x.length >= 4).toList();
+  }
+
+  /// Precarga el pin de la dirección al abrir Mi perfil (Victor, 2026-12-16):
+  /// la sección abre con el mapa en su lugar, sin esperar la búsqueda. Con el
+  /// pin guardado o sin dirección no hay nada que pedir.
+  static Future<void> precargar(Sesion s) async {
+    final lat = double.tryParse(valorDe(s, 'direccionLat'));
+    final lng = double.tryParse(valorDe(s, 'direccionLng'));
+    if (lat != null && lng != null) return;
+    final intentos = _intentosDe(s);
+    if (intentos.isEmpty) return;
+    await s.puntoDeDireccion(_claveDe(s), intentos);
+  }
+
   /// Edita un dato de identidad o dirección, uno por uno. Público para que el
   /// buscador de Mi perfil abra directo la edición de ese dato (Victor,
   /// 2026-12-11).
@@ -83,12 +123,7 @@ class _IdentidadScreenState extends State<IdentidadScreen> {
   /// lo sobrescribe (Victor, 2026-11-13).
   String get _calles => [valorDe(s, 'callePrincipal'), valorDe(s, 'numeracion'), valorDe(s, 'calleSecundaria')].join('|');
 
-  String get _direccion => [
-    [valorDe(s, 'callePrincipal'), valorDe(s, 'numeracion')].where((x) => x.isNotEmpty).join(' '),
-    valorDe(s, 'calleSecundaria'),
-    valorDe(s, 'sector'),
-    valorDe(s, 'canton'),
-  ].where((x) => x.isNotEmpty).join(', ');
+  String get _direccion => IdentidadScreen._direccionDe(s);
 
   /// Centra la vista previa en la dirección guardada (si se encuentra).
   /// Prueba de lo más preciso a lo más general (bug, Victor 2026-11-12: con
@@ -115,21 +150,19 @@ class _IdentidadScreenState extends State<IdentidadScreen> {
       if (mounted) setState(() => _buscandoPunto = false);
       return;
     }
-    final principal = valorDe(s, 'callePrincipal'), secundaria = valorDe(s, 'calleSecundaria');
-    final sector = valorDe(s, 'sector'), canton = valorDe(s, 'canton');
-    String unir(List<String> l) => l.where((x) => x.isNotEmpty).join(', ');
-    final intentos = <String>{
-      d,
-      unir([if (principal.isNotEmpty && secundaria.isNotEmpty) '$principal y $secundaria', sector, canton]),
-      unir([principal, sector, canton]),
-      unir([principal, canton]),
-      unir([sector, canton]),
-    }.where((x) => x.length >= 4);
-    LatLng? p;
-    for (final q in intentos) {
-      p = await Geocodificacion.buscar(q, pais: s.paisEquipo);
-      if (p != null || !mounted) break;
+    final clave = IdentidadScreen._claveDe(s);
+    // Al abrir Mi perfil ya se buscó (Victor, 2026-12-16): se muestra sin
+    // esperar, aunque no se haya encontrado ningún punto.
+    if (s.tienePuntoDireccion(clave)) {
+      if (mounted) {
+        setState(() {
+          _punto = s.puntoDireccionListo(clave);
+          _buscandoPunto = false;
+        });
+      }
+      return;
     }
+    final p = await s.puntoDeDireccion(clave, IdentidadScreen._intentosDe(s));
     if (mounted) {
       setState(() {
         _punto = p;

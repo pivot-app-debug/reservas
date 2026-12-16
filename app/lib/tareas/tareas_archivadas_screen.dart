@@ -11,6 +11,7 @@ import 'tareas_modelos.dart';
 import 'tareas_repo.dart';
 import 'tareas_widgets.dart';
 import '../core/esqueleto.dart';
+import '../core/filtros.dart';
 import '../core/movimiento.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
@@ -176,12 +177,7 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
         title: CampoBusquedaBarra(controller: _buscar, hint: 'Buscar en tareas archivadas', autofocus: false, onChanged: (v) => setState(() => _q = v)),
         actions: [
           // Sin tareas cargadas no hay nada que filtrar.
-          if (l?.isNotEmpty ?? false)
-            IconoFlotante(
-              tooltip: _hayFiltros ? 'Filtros (activos)' : 'Filtros',
-              icono: Badge(isLabelVisible: _hayFiltros, smallSize: 8, backgroundColor: context.pivot.marca, child: const Icon(Symbols.tune_rounded)),
-              alTocar: () => setState(() => _filtrosAbiertos = !_filtrosAbiertos),
-            ),
+          if (l?.isNotEmpty ?? false) BotonFiltros(activos: _hayFiltros, alTocar: () => setState(() => _filtrosAbiertos = !_filtrosAbiertos)),
         ],
       ),
       body: AnimatedSwitcher(
@@ -285,10 +281,6 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
     required List<MapEntry<String, String>> gente,
   }) {
     final p = context.pivot;
-    Widget rotulo(String texto) => Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(texto.toUpperCase(), style: PivotEstilos.tituloSeccion(p)),
-    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
@@ -299,43 +291,32 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              rotulo('Fecha'),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              const TituloFiltro('Fecha', arriba: 0, izquierda: 0),
+              ChipsFiltro(
                 children: [
-                  FilterChip(
-                    avatar: const Icon(Symbols.date_range_rounded, size: 18),
-                    label: Text(_textoRango),
-                    selected: _rango != null,
-                    showCheckmark: false,
-                    onSelected: (_) => _elegirFechas(),
-                    onDeleted: _rango == null ? null : () => setState(() => _rango = null),
+                  ChipFiltro(
+                    texto: _textoRango,
+                    elegido: _rango != null,
+                    alTocar: (_) => _elegirFechas(),
+                    alQuitar: _rango == null ? null : () => setState(() => _rango = null),
                   ),
                 ],
               ),
               if (personas.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                rotulo('Personas'),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                const TituloFiltro('Personas', izquierda: 0),
+                ChipsFiltro(
                   children: [
                     // Personas (Victor, 2026-12-15): con muchas, un selector con
                     // buscador; con pocas, una por persona.
                     if (gente.length > 8)
-                      FilterChip(
-                        avatar: const Icon(Symbols.person_search_rounded, size: 18),
-                        label: Text(
-                          _personasFiltro.isEmpty
-                              ? 'Personas'
-                              : _personasFiltro.length == 1
-                              ? (personas[_personasFiltro.first] ?? '1 persona')
-                              : '${_personasFiltro.length} personas',
-                        ),
-                        selected: _personasFiltro.isNotEmpty,
-                        showCheckmark: false,
-                        onSelected: (_) async {
+                      ChipFiltro(
+                        texto: _personasFiltro.isEmpty
+                            ? 'Personas'
+                            : _personasFiltro.length == 1
+                            ? (personas[_personasFiltro.first] ?? '1 persona')
+                            : '${_personasFiltro.length} personas',
+                        elegido: _personasFiltro.isNotEmpty,
+                        alTocar: (_) async {
                           final r = await elegirVariasPersonas(context, opciones: personas, elegidas: _personasFiltro, titulo: 'Filtrar por persona');
                           if (r == null || !mounted) return;
                           setState(() {
@@ -344,33 +325,27 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
                               ..addAll(r);
                           });
                         },
-                        onDeleted: _personasFiltro.isEmpty ? null : () => setState(_personasFiltro.clear),
+                        alQuitar: _personasFiltro.isEmpty ? null : () => setState(_personasFiltro.clear),
                       )
                     else
                       for (final x in gente)
-                        FilterChip(
-                          label: Text(x.value),
-                          selected: _personasFiltro.contains(x.key),
-                          showCheckmark: false,
-                          onSelected: (si) => setState(() => si ? _personasFiltro.add(x.key) : _personasFiltro.remove(x.key)),
+                        ChipFiltro(
+                          texto: x.value,
+                          elegido: _personasFiltro.contains(x.key),
+                          alTocar: (si) => setState(() => si ? _personasFiltro.add(x.key) : _personasFiltro.remove(x.key)),
                         ),
                   ],
                 ),
               ],
               if (areas.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                rotulo('Áreas'),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                const TituloFiltro('Áreas', izquierda: 0),
+                ChipsFiltro(
                   children: [
                     for (final a in areas)
-                      FilterChip(
-                        avatar: Icon(AreaTarea.de(a).icono, size: 18),
-                        label: Text(a),
-                        selected: _areasFiltro.contains(a),
-                        showCheckmark: false,
-                        onSelected: (si) => setState(() => si ? _areasFiltro.add(a) : _areasFiltro.remove(a)),
+                      ChipFiltro(
+                        texto: a,
+                        elegido: _areasFiltro.contains(a),
+                        alTocar: (si) => setState(() => si ? _areasFiltro.add(a) : _areasFiltro.remove(a)),
                       ),
                   ],
                 ),

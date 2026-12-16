@@ -5,6 +5,7 @@ import '../core/api.dart';
 import '../core/aviso_sin_conexion.dart';
 import '../core/banner_ayuda.dart';
 import '../core/esqueleto.dart';
+import '../core/filtros.dart';
 import '../core/tema.dart';
 import '../core/campo_busqueda.dart';
 import '../core/hoja_vidrio.dart';
@@ -1168,15 +1169,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
               _buscando = v.trim().isNotEmpty;
             }),
             onLimpiar: _cerrarBusqueda,
-            // Mismo tamaño que el botón de Historial (Victor, 2026-12-15).
-            accion: IconButton(
-              tooltip: _hayFiltrosReglas ? 'Filtros (activos)' : 'Filtros',
-              iconSize: 27,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints.tightFor(width: 52, height: 52),
-              icon: Badge(isLabelVisible: _hayFiltrosReglas, smallSize: 8, backgroundColor: context.pivot.marca, child: const Icon(Symbols.tune_rounded)),
-              onPressed: _abrirFiltrosReglas,
-            ),
+            // Mismo botón de filtros que el resto de la app (Victor, 2026-12-16).
+            accion: BotonFiltros(activos: _hayFiltrosReglas, alTocar: _abrirFiltrosReglas),
           ),
           actions: [
             if (_gestiona)
@@ -1592,35 +1586,16 @@ class _HojaFiltrosReglasState extends State<_HojaFiltrosReglas> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pivot;
-    Widget titulo(String t) => Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
-      child: Text(
-        t,
-        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: p.textoSecundario),
-      ),
-    );
-    return SafeArea(
+    return HojaFiltros(
+      hayFiltros: _hay,
+      alQuitar: _limpiar,
+      alListo: () => Navigator.of(context).pop(),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: [
-                Text('Filtros', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                const Spacer(),
-                AnimatedOpacity(
-                  opacity: _hay ? 1 : 0,
-                  duration: Movimiento.corto,
-                  child: TextButton(onPressed: _hay ? _limpiar : null, child: const Text('Limpiar')),
-                ),
-              ],
-            ),
-          ),
           if (widget.equipos.isNotEmpty) ...[
-            titulo('DE QUIÉN SON LAS REGLAS'),
+            const TituloFiltro('De quién son las reglas'),
             ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 268),
               child: ListView(
@@ -1644,19 +1619,16 @@ class _HojaFiltrosReglasState extends State<_HojaFiltrosReglas> {
               ),
             ),
           ],
-          titulo('ESTADO'),
+          const TituloFiltro('Estado'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 6,
+            child: ChipsFiltro(
               children: [
                 for (final (valor, texto) in const [(_EstadoReglas.todas, 'Todas'), (_EstadoReglas.activas, 'Activas'), (_EstadoReglas.inactivas, 'Inactivas')])
-                  FilterChip(
-                    showCheckmark: false,
-                    label: Text(texto),
-                    selected: _estado == valor,
-                    onSelected: (_) {
+                  ChipFiltro(
+                    texto: texto,
+                    elegido: _estado == valor,
+                    alTocar: (_) {
                       setState(() => _estado = valor);
                       widget.alElegirEstado(valor);
                     },
@@ -1664,28 +1636,24 @@ class _HojaFiltrosReglasState extends State<_HojaFiltrosReglas> {
               ],
             ),
           ),
-          titulo('TIPO DE REGLA'),
+          const TituloFiltro('Tipo de regla'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 6,
+            child: ChipsFiltro(
               children: [
-                FilterChip(
-                  showCheckmark: false,
-                  label: const Text('Todas'),
-                  selected: _tipos.isEmpty,
-                  onSelected: (_) {
+                ChipFiltro(
+                  texto: 'Todas',
+                  elegido: _tipos.isEmpty,
+                  alTocar: (_) {
                     setState(_tipos.clear);
                     widget.alAlternarTipo(null);
                   },
                 ),
                 for (final t in widget.opcionesTipo.entries)
-                  FilterChip(
-                    showCheckmark: false,
-                    label: Text(t.value),
-                    selected: _tipos.contains(t.key),
-                    onSelected: (_) {
+                  ChipFiltro(
+                    texto: t.value,
+                    elegido: _tipos.contains(t.key),
+                    alTocar: (_) {
                       setState(() => _tipos.contains(t.key) ? _tipos.remove(t.key) : _tipos.add(t.key));
                       widget.alAlternarTipo(t.key);
                     },
@@ -1693,14 +1661,7 @@ class _HojaFiltrosReglasState extends State<_HojaFiltrosReglas> {
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-            child: FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Listo'),
-            ),
-          ),
+          const SizedBox(height: 12),
         ],
       ),
     );

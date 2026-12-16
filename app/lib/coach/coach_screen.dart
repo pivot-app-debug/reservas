@@ -41,6 +41,7 @@ import '../ajustes/herramientas_liga.dart';
 import '../sesion/sesion.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import '../core/filtros.dart';
 import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
@@ -1141,8 +1142,8 @@ class _CoachScreenState extends State<CoachScreen> {
     }
 
     Widget chip(String t, bool sel, VoidCallback f) => Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: FilterChip(showCheckmark: false, label: Text(t), selected: sel, onSelected: (_) => setState(f)),
+      padding: const EdgeInsets.only(right: 8),
+      child: ChipFiltro(texto: t, elegido: sel, alTocar: (_) => setState(f)),
     );
     // Con menos de 3 personas para sugerir, los filtros sobran (Victor, 2026-12-06).
     final candidatas = todas.where((x) => _diasDesde(x) > 14 && ((x['asistencias30'] as num?) ?? 0) > 0).length;

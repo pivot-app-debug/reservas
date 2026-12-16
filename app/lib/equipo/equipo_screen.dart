@@ -19,6 +19,7 @@ import '../core/tema.dart';
 import '../core/tour.dart';
 import '../core/vidrio.dart';
 import '../core/flotante.dart';
+import '../core/filtros.dart';
 import '../eventos/widgets_comunes.dart';
 import '../ajustes/componentes.dart';
 import '../ajustes/campos.dart' show elegirCiudad, elegirPais;
@@ -509,11 +510,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                     child: PillFlotante(
                       alto: CampoBusqueda.alto,
                       circulo: true,
-                      child: IconoFlotante(
-                        tooltip: 'Filtros',
-                        alTocar: _abrirFiltros,
-                        icono: Badge(isLabelVisible: _hayFiltrosVista(vista), smallSize: 8, child: const Icon(Symbols.tune_rounded)),
-                      ),
+                      child: BotonFiltros(activos: _hayFiltrosVista(vista), alTocar: _abrirFiltros),
                     ),
                   )
                 : const SizedBox.shrink(),
@@ -914,14 +911,14 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     if (filtros.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 6,
+      child: ChipsFiltro(
         children: [
           for (final (clave, etiqueta) in filtros)
-            InputChip(
-              label: Text(etiqueta),
-              onDeleted: () {
+            ChipFiltro(
+              texto: etiqueta,
+              elegido: true,
+              alTocar: (_) => _abrirFiltros(),
+              alQuitar: () {
                 if (_esEquipo(vista)) {
                   repo.alternarRol(clave);
                   setState(() {});
@@ -929,7 +926,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                   _alternarFiltroVista(vista, clave);
                 }
               },
-              onPressed: _abrirFiltros,
             ),
         ],
       ),
@@ -2064,52 +2060,27 @@ class _HojaFiltrosState extends State<_HojaFiltros> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pivot;
-    return SafeArea(
+    return HojaFiltros(
+      hayFiltros: _sel.isNotEmpty,
+      alQuitar: () {
+        setState(_sel.clear);
+        widget.alLimpiar();
+      },
+      alListo: () => Navigator.of(context).pop(),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: [
-                Text('Filtros', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                const Spacer(),
-                AnimatedOpacity(
-                  opacity: _sel.isEmpty ? 0 : 1,
-                  duration: Movimiento.corto,
-                  child: TextButton(
-                    onPressed: _sel.isEmpty
-                        ? null
-                        : () {
-                            setState(_sel.clear);
-                            widget.alLimpiar();
-                          },
-                    child: const Text('Limpiar'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-            child: Text(
-              widget.titulo,
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: p.textoSecundario),
-            ),
-          ),
+          TituloFiltro(widget.titulo),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 6,
+            child: ChipsFiltro(
               children: [
                 for (final (clave, etiqueta) in widget.opciones)
-                  FilterChip(
-                    label: Text(etiqueta),
-                    selected: _sel.contains(clave),
-                    onSelected: (_) {
+                  ChipFiltro(
+                    texto: etiqueta,
+                    elegido: _sel.contains(clave),
+                    alTocar: (_) {
                       setState(() => _sel.contains(clave) ? _sel.remove(clave) : _sel.add(clave));
                       widget.alAlternar(clave);
                     },
@@ -2117,14 +2088,7 @@ class _HojaFiltrosState extends State<_HojaFiltros> {
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-            child: FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Listo'),
-            ),
-          ),
+          const SizedBox(height: 12),
         ],
       ),
     );

@@ -32,6 +32,7 @@ import '../core/vidrio.dart';
 import '../core/moneda.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import '../core/filtros.dart';
 import '../core/hoja_vidrio.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
@@ -1398,11 +1399,7 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                IconoFlotante(
-                  tooltip: _hayFiltros ? 'Filtros (activos)' : 'Filtros',
-                  icono: Badge(isLabelVisible: _hayFiltros, smallSize: 8, backgroundColor: p.marca, child: const Icon(Symbols.tune_rounded)),
-                  alTocar: _abrirFiltros,
-                ),
+                BotonFiltros(activos: _hayFiltros, alTocar: _abrirFiltros),
                 if (!_buscando) IconoFlotante(tooltip: 'Buscar', icono: const Icon(Symbols.search_rounded), alTocar: _abrirBusqueda),
               ],
             ),
@@ -1618,13 +1615,6 @@ class _HojaFiltrosMovimientosState extends State<_HojaFiltrosMovimientos> {
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
-    Widget titulo(String t) => Padding(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
-      child: Text(
-        t,
-        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: p.textoSecundario),
-      ),
-    );
     Widget fila({required IconData icono, required String texto, required String valor, required VoidCallback alTocar, Widget? extra}) => ListTile(
       leading: Icon(icono, color: p.marcaTexto),
       title: Text(texto),
@@ -1699,21 +1689,7 @@ class _HojaFiltrosMovimientosState extends State<_HojaFiltrosMovimientos> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: [
-                Text('Filtros', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                const Spacer(),
-                AnimatedOpacity(
-                  opacity: _hay ? 1 : 0,
-                  duration: Movimiento.corto,
-                  child: TextButton(onPressed: _hay ? _limpiar : null, child: const Text('Limpiar')),
-                ),
-              ],
-            ),
-          ),
-          titulo('DE QUÉ MOVIMIENTO'),
+          const TituloFiltro('De qué movimiento'),
           fila(
             icono: Symbols.date_range_rounded,
             texto: 'Fechas',
@@ -1766,25 +1742,12 @@ class _HojaFiltrosMovimientosState extends State<_HojaFiltrosMovimientos> {
       ),
     };
 
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // La lista de filtros puede ser más alta que la hoja en un teléfono
-          // chico: se desliza (Victor, 2026-12-11).
-          Flexible(child: SingleChildScrollView(child: cuerpo)),
-          if (_paso == 0)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-              child: FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                onPressed: () => Navigator.of(context).pop(_resultado),
-                child: const Text('Listo'),
-              ),
-            ),
-        ],
-      ),
+    return HojaFiltros(
+      encabezado: _paso == 0,
+      hayFiltros: _hay,
+      alQuitar: _limpiar,
+      alListo: _paso == 0 ? () => Navigator.of(context).pop(_resultado) : null,
+      child: cuerpo,
     );
   }
 }

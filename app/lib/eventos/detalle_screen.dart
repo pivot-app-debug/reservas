@@ -1705,11 +1705,12 @@ class _Contador extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pivot;
     final color = elegido ? p.sobreSuave : p.texto;
+    // Mismos tonos y forma que los chips de filtro (Victor, 2026-12-16).
     return Material(
-      color: elegido ? PivotExpresivo.activo(p) : p.apagadoFondo,
-      borderRadius: BorderRadius.circular(PivotRadios.contador),
+      color: elegido ? PivotExpresivo.activo(p) : PivotExpresivo.secundaria(p),
+      borderRadius: BorderRadius.circular(PivotRadios.chip),
       child: InkWell(
-        borderRadius: BorderRadius.circular(PivotRadios.contador),
+        borderRadius: BorderRadius.circular(PivotRadios.chip),
         onTap: alTocar,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
