@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../core/encabezado_seccion.dart' show TarjetaCrear;
-import '../liga/directorio_screen.dart' show FilasDirectorio;
 
 import '../core/vidrio.dart' show altoBarra, aireArriba;
 
+import '../core/banner_ayuda.dart';
 import '../core/config_liga.dart';
 import '../pivots/editores_liga.dart';
 import '../pivots/avisos_screen.dart';
@@ -281,7 +281,8 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
           } else if (!repo.cargado) {
             cuerpo = Center(key: const ValueKey('e'), child: Text(repo.error!));
           } else {
-            // Dos secciones marcadas y, para Pivots, Otras ligas en Pivot (Victor, 2026-12-05).
+            // Dos secciones marcadas. Ligas en Pivot y su panel viven en
+            // Ajustes de la liga (Victor, 2026-12-16).
             final n = repo.enlaces.length;
             const deGrupo = {'whatsapp', 'telegram', 'signal', 'discord', 'messenger'};
             final grupos = [
@@ -306,6 +307,32 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
               key: const ValueKey('lista'),
               padding: EdgeInsets.fromLTRB(16, widget.embebida ? altoBarra(context) : aireArriba(context), 16, aireAbajo(context)),
               children: [
+                // Explicación de Comunidad, del canal y de quién ve qué
+                // (Victor, 2026-12-16).
+                const BannerAyuda(
+                  clave: 'ayuda.comunidad',
+                  titulo: '¿Qué hay en Comunidad?',
+                  texto: 'Aquí la liga reúne sus grupos y redes para que todo el equipo los encuentre en un solo lugar. Toca uno para abrirlo en su app.',
+                  margenAbajo: 0,
+                  pasos: [
+                    (
+                      Symbols.groups_2_rounded,
+                      'Cada grupo o red es un enlace. Los Pivots los agregan con el botón +: pegan el enlace, Pivot reconoce la red y le ponen un nombre. Mantén presionado uno para editarlo o eliminarlo.',
+                    ),
+                    (
+                      Symbols.visibility_rounded,
+                      'Todas las personas de la liga con sesión ven los grupos y redes. Solo los Pivots pueden agregarlos, editarlos o eliminarlos.',
+                    ),
+                    (
+                      Symbols.chat_rounded,
+                      'Canal de comunicación: es la app con la que se abre el botón para escribirle a una persona desde su ficha. Si eliges WhatsApp, ese botón abre WhatsApp; si eliges Solo teléfono, abre el marcador para llamar. Así cada liga usa la app con la que ya escribe a su equipo.',
+                    ),
+                    (
+                      Symbols.info_rounded,
+                      'El canal no cambia los avisos ni lo que se ve en Comunidad: solo define con qué app se abre el contacto directo. Esa opción solo la ven y editan los Pivots.',
+                    ),
+                  ],
+                ),
                 titulo(
                   'COMUNIDADES',
                   accion: repo.esPivot
@@ -405,8 +432,6 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  FilasDirectorio(sesion: repo.sesion),
                 ],
               ],
             );
@@ -440,7 +465,7 @@ class _FilaCanal extends StatelessWidget {
           ConfigLiga.canales,
           c.canal,
           'canal',
-          ayuda: 'La app con la que se escribe a las personas del equipo desde su ficha.',
+          ayuda: 'La app que se abre para escribirle a una persona desde su ficha. Por ejemplo, WhatsApp abre WhatsApp y Solo teléfono abre el marcador para llamar.',
         ),
       ),
     );

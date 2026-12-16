@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../ajustes/componentes.dart' show abrirFormulario;
 
 import '../core/api.dart';
+import '../core/banner_ayuda.dart';
 import '../core/config_liga.dart';
 import '../core/encabezado_seccion.dart' show TarjetaCrear;
 import '../core/tema.dart';
@@ -194,6 +195,34 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
+          // Explicación de la sección (Victor, 2026-12-16): qué son, cómo se
+          // usan en la ficha de emergencia y quién ve los datos.
+          const BannerAyuda(
+            clave: 'ayuda.salud_liga',
+            titulo: '¿Para qué sirven la salud y los seguros?',
+            texto:
+                'Aquí defines los sistemas de atención (salud pública o seguridad social) y los seguros privados que puede usar tu liga, con sus teléfonos de emergencia. '
+                'Son las opciones que cada persona elige en Mi perfil, en Salud y emergencia, y lo que los Pivots ven en la ficha de emergencia.',
+            pasos: [
+              (
+                Symbols.local_hospital_rounded,
+                'Sistemas de atención: dónde se atiende cada persona. Si le agregas su teléfono, en la ficha de emergencia aparece para llamar directo.',
+              ),
+              (
+                Symbols.shield_rounded,
+                'Seguros privados: las aseguradoras que ofrece la liga. Se muestran cuando la persona elige Seguro Privado en su ficha.',
+              ),
+              (
+                Symbols.emergency_rounded,
+                'La ficha de emergencia la abren solo los Pivots, desde la ficha de una persona o con el botón Emergencia en la asistencia de un evento. Arriba tiene el botón para llamar al número de emergencias del país de la liga, aunque falten datos o no cargue la ficha, y después muestra alergias, medicamentos, contactos, atención, seguro e identidad.',
+              ),
+              (
+                Symbols.lock_rounded,
+                'Cada persona ve y completa sus propios datos en Mi perfil, en Salud y emergencia. La ficha se pide al servidor cada vez: no se guarda en el teléfono, no se abre en la web y bloquea las capturas.',
+              ),
+              (Symbols.flag_rounded, 'Las opciones son las de tu liga: parten de una lista de ejemplo y cambiar el país no las cambia solo. Las editas aquí.'),
+            ],
+          ),
           if (sinSalud)
             TarjetaCrear(
               icono: Symbols.health_and_safety_rounded,
@@ -201,7 +230,7 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
               titulo: 'Todavía no hay sistemas de atención ni seguros',
               texto:
                   'Agrega los sistemas de atención y los seguros privados que puede usar tu liga, con sus teléfonos de emergencia. '
-                  'Aparecen en la ficha de emergencia de cada persona, que ven los Pivots.',
+                  'Cada persona los elige en Mi perfil, en Salud y emergencia, y se muestran en su ficha de emergencia, que ven solo los Pivots.',
               boton: 'Agregar un sistema de atención',
               alTocar: () => _editar(_atencion),
             )
@@ -209,7 +238,7 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
             _seccion(
               context,
               'SISTEMAS DE ATENCIÓN',
-              'Salud pública o seguridad social del país.',
+              'Salud pública o seguridad social del país. Se muestra en la ficha de emergencia con su teléfono de emergencias.',
               _atencion,
               Symbols.local_hospital_rounded,
               tituloVacio: 'Todavía no hay sistemas de atención',
@@ -219,7 +248,7 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
             _seccion(
               context,
               'SEGUROS PRIVADOS',
-              'Aparecen cuando alguien elige "Seguro Privado".',
+              'Se muestran cuando alguien elige Seguro Privado en su ficha de emergencia.',
               _seguros,
               Symbols.shield_rounded,
               tituloVacio: 'Todavía no hay seguros privados',

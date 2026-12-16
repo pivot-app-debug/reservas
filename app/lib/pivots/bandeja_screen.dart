@@ -68,6 +68,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
   BandejaRepo get repo => widget.repo;
   final _saliendo = <String>{};
   final _novSaliendo = <String>{};
+  final _recomSaliendo = <String>{};
 
   /// X en un aviso "Del equipo": sale con fundido y deslizamiento, luego se quita.
   Future<void> _descartarNovedad(Map<String, dynamic> n) async {
@@ -79,6 +80,35 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
     if (mounted) setState(() => _novSaliendo.remove(c));
   }
 
+  /// Clave con que se recuerda una recomendación oculta. La `clave` de cada
+  /// recomendación ya es estable (`foto`, `contacto`, `equipamiento`…); se le
+  /// antepone el prefijo para no mezclarla con las tarjetas informativas
+  /// (Victor, 2026-12-16).
+  static String _claveRecomendacion(Recomendacion r) => 'recomendacion.${r.clave}';
+
+  /// X en una recomendación: se oculta con el mismo patrón de las tarjetas
+  /// informativas (`TarjetasOcultas`: teléfono y servidor) y no vuelve a
+  /// aparecer hasta restablecer las tarjetas informativas (Victor, 2026-12-16).
+  Future<void> _ocultarRecomendacion(Recomendacion r) async {
+    if (_recomSaliendo.contains(r.clave)) return;
+    final si = await mostrarDialogo<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('¿Ocultar esta recomendación?'),
+        content: const Text('Deja de aparecer. Si después la quieres de vuelta, ve a Mi perfil, Cuenta y acceso, y toca Restablecer tarjetas informativas.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Ocultar')),
+        ],
+      ),
+    );
+    if (si != true || !mounted) return;
+    setState(() => _recomSaliendo.add(r.clave));
+    await Future<void>.delayed(Movimiento.largo);
+    await TarjetasOcultas.instancia.ocultar(_claveRecomendacion(r));
+    if (mounted) setState(() => _recomSaliendo.remove(r.clave));
+  }
+
   static String _clave(Pedido x) => '${x.tipo.name}-${x.id}';
 
   /// Excepciones de cuota aprobadas y vigentes (carrusel al final).
@@ -87,6 +117,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
   @override
   void initState() {
     super.initState();
+    TarjetasOcultas.instancia.cargar();
     _recargar();
   }
 
@@ -482,7 +513,7 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
               title: const Text('Notificaciones', style: TextStyle(fontWeight: FontWeight.w700)),
             ),
       body: ListenableBuilder(
-        listenable: repo,
+        listenable: Listenable.merge([repo, TarjetasOcultas.instancia]),
         builder: (context, _) {
           if (!repo.cargado && repo.cargando) return const Esqueleto(forma: FormaEsqueleto.lista);
           if (!repo.cargado && repo.error != null) {
@@ -591,10 +622,39 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
               );
             }
           }
-          if (repo.recomendaciones.isNotEmpty) {
-            hijos.add(_Encabezado(titulo: 'Te recomendamos', icono: Symbols.lightbulb_outline_rounded, cantidad: repo.recomendaciones.length));
-            for (final r in repo.recomendaciones) {
-              hijos.add(_TarjetaRecomendacion(r: r, alTocar: () => _abrirRecomendacion(r)));
+          // Las recomendaciones que la persona ocultó con la X no se muestran
+          // y no cuentan en el título (Victor, 2026-12-16).
+          final recomendaciones = [
+            for (final r in repo.recomendaciones)
+              if (!TarjetasOcultas.instancia.oculta(_claveRecomendacion(r))) r,
+          ];
+          if (recomendaciones.isNotEmpty) {
+            hijos.add(_Encabezado(titulo: 'Te recomendamos', icono: Symbols.lightbulb_outline_rounded, cantidad: recomendaciones.length));
+            for (final r in recomendaciones) {
+              final sale = _recomSaliendo.contains(r.clave);
+              hijos.add(
+                // Sale deslizándose y desvaneciéndose mientras se cierra su
+                // lugar, como los avisos "Del equipo" (Victor, 2026-12-16).
+                ClipRect(
+                  key: ValueKey('recom-${r.clave}'),
+                  child: AnimatedAlign(
+                    alignment: Alignment.topCenter,
+                    heightFactor: sale ? 0 : 1,
+                    duration: Movimiento.largo,
+                    curve: Curves.easeInOutCubic,
+                    child: AnimatedSlide(
+                      offset: sale ? const Offset(0.12, 0) : Offset.zero,
+                      duration: Movimiento.medio,
+                      curve: Movimiento.curva,
+                      child: AnimatedOpacity(
+                        opacity: sale ? 0 : 1,
+                        duration: Movimiento.corto,
+                        child: _TarjetaRecomendacion(r: r, alTocar: () => _abrirRecomendacion(r), alOcultar: sale ? null : () => _ocultarRecomendacion(r)),
+                      ),
+                    ),
+                  ),
+                ),
+              );
             }
           }
           final vacia = hijos.isEmpty && delEquipo.isEmpty && pagos.isEmpty && repo.sinTerminar.isEmpty;
@@ -1432,9 +1492,10 @@ class _TarjetaNovedad extends StatelessWidget {
 }
 
 class _TarjetaRecomendacion extends StatelessWidget {
-  const _TarjetaRecomendacion({required this.r, required this.alTocar});
+  const _TarjetaRecomendacion({required this.r, required this.alTocar, this.alOcultar});
   final Recomendacion r;
   final VoidCallback alTocar;
+  final VoidCallback? alOcultar;
 
   @override
   Widget build(BuildContext context) {
@@ -1464,6 +1525,12 @@ class _TarjetaRecomendacion extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (alOcultar != null)
+                  IconButton(
+                    tooltip: 'Ocultar recomendación',
+                    icon: Icon(Symbols.close_rounded, size: 20, color: p.sobreSuave),
+                    onPressed: alOcultar,
+                  ),
                 Icon(Symbols.chevron_right_rounded, color: p.sobreSuave),
               ],
             ),
