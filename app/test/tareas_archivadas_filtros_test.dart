@@ -53,6 +53,10 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Tarea de Ana'), findsOneWidget);
     expect(find.text('Tarea de Beto'), findsOneWidget);
+    // Los filtros se abren con la tuerca de la barra (Victor, 2026-12-15).
+    expect(find.widgetWithText(FilterChip, 'Logística'), findsNothing);
+    await t.tap(find.byTooltip('Filtros'));
+    await t.pumpAndSettle();
     expect(find.widgetWithText(FilterChip, 'Logística'), findsOneWidget);
     expect(find.text('Ana'), findsOneWidget);
 

@@ -12,6 +12,7 @@ import '../coach/armar_plan_screen.dart';
 import '../coach/coach_screen.dart';
 import '../core/api.dart';
 import '../core/banner_ayuda.dart';
+import '../core/config_liga.dart';
 import '../core/deporte.dart';
 import '../core/fechas.dart';
 import '../core/moneda.dart';
@@ -405,7 +406,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([repo, RelojMinuto.instancia]),
+      listenable: Listenable.merge([repo, RelojMinuto.instancia, ConfigLiga.de(repo.sesion)]),
       builder: (context, _) {
         final ev = repo.porId(widget.eventoId);
         if (ev == null) {
@@ -1310,13 +1311,14 @@ class _DetalleScreenState extends State<DetalleScreen> {
     final fueron = [...ev.asistentes]..sort((a, b) => a.persona.nombreMostrar.toLowerCase().compareTo(b.persona.nombreMostrar.toLowerCase()));
     final yo = (repo.sesion.nombre ?? '').toLowerCase();
     final mia = ev.asistentes.where((a) => a.persona.username.toLowerCase() == yo).firstOrNull?.estado;
+    final rectificacion = BotonRectificacion(repo: repo, ev: ev);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Tu asistencia real y "¿Es correcto?" (rectificaciones, 2026-11-12).
-          if (BotonRectificacion.aplica(ev))
+          if (rectificacion.aplica(ev))
             // Toda la tarjeta se toca para pedir la revisión.
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
@@ -1325,7 +1327,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                 borderRadius: BorderRadius.circular(PivotRadios.grande),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(PivotRadios.grande),
-                  onTap: () => BotonRectificacion(repo: repo, ev: ev).tocar(context),
+                  onTap: () => rectificacion.tocar(context),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
                     child: Row(
@@ -1349,7 +1351,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                             ],
                           ),
                         ),
-                        BotonRectificacion(repo: repo, ev: ev),
+                        rectificacion,
                       ],
                     ),
                   ),

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../core/api.dart';
+import '../core/config_liga.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import 'eventos_repo.dart';
 import 'modelos.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Rectificaciones (Victor, 2026-11-12): en un evento pasado con la lista
@@ -19,8 +21,10 @@ class BotonRectificacion extends StatelessWidget {
   final EventosRepo repo;
   final Evento ev;
 
-  /// Solo eventos terminados con asistencia tomada, de los últimos 30 días.
-  static bool aplica(Evento ev) => !ev.cancelado && ev.finalizado && ev.asistentes.isNotEmpty && Fechas.hoy().difference(ev.fecha).inDays <= 30;
+  /// Solo eventos terminados con asistencia tomada y dentro de los días que
+  /// la liga tiene para pedir una corrección (Victor, 2026-12-15).
+  bool aplica(Evento ev) =>
+      !ev.cancelado && ev.finalizado && ev.asistentes.isNotEmpty && Fechas.diasEntre(ev.fecha, Fechas.hoy()) <= ConfigLiga.de(repo.sesion).rectificacionDias;
 
   EstadoReal? _mio() {
     final yo = (repo.sesion.nombre ?? '').toLowerCase();
@@ -39,7 +43,9 @@ class BotonRectificacion extends StatelessWidget {
       EstadoReal.tarde => 'Tarde',
       null => 'Sin registrar',
     };
-    final elegido = await abrirHoja<String>(context, builder: (hoja) => SafeArea(
+    final elegido = await abrirHoja<String>(
+      context,
+      builder: (hoja) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -79,7 +85,9 @@ class BotonRectificacion extends StatelessWidget {
   void _info(BuildContext context, Map<String, dynamic> r) {
     final pendiente = r['decision'] == 'Pendiente';
     final dias = (r['diasQuedan'] as num?)?.toInt() ?? 0;
-    abrirHoja<void>(context, builder: (hoja) {
+    abrirHoja<void>(
+      context,
+      builder: (hoja) {
         final p = hoja.pivot;
         return SafeArea(
           child: Padding(
@@ -131,7 +139,7 @@ class BotonRectificacion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: repo,
+    listenable: Listenable.merge([repo, ConfigLiga.de(repo.sesion)]),
     builder: (context, _) {
       final txt = aplica(ev) ? accion() : null;
       if (txt == null) return const SizedBox.shrink();
@@ -179,9 +187,9 @@ class PillAsistencia extends StatelessWidget {
     final p = context.pivot;
     final b = BotonRectificacion(repo: repo, ev: ev);
     return ListenableBuilder(
-      listenable: repo,
+      listenable: Listenable.merge([repo, ConfigLiga.de(repo.sesion)]),
       builder: (context, _) {
-        final accion = BotonRectificacion.aplica(ev) ? b.accion() : null;
+        final accion = b.aplica(ev) ? b.accion() : null;
         return Material(
           color: p.suave,
           shape: const StadiumBorder(),

@@ -40,6 +40,9 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
   DateTimeRange? _rango;
   final _buscar = TextEditingController();
 
+  /// Los filtros se abren debajo del buscador (Victor, 2026-12-15).
+  bool _filtrosAbiertos = false;
+
   @override
   void dispose() {
     _buscar.dispose();
@@ -167,7 +170,18 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
-        title: const Text('Tareas archivadas', style: TextStyle(fontWeight: FontWeight.w700)),
+        // El buscador va en la barra (Victor, 2026-12-15), como en Reglas, y
+        // la tuerca grande abre todos los filtros debajo.
+        title: CampoBusquedaBarra(controller: _buscar, hint: 'Buscar por título, área o persona', autofocus: false, onChanged: (v) => setState(() => _q = v)),
+        actions: [
+          // Sin tareas cargadas no hay nada que filtrar.
+          if (l?.isNotEmpty ?? false)
+            IconoFlotante(
+              tooltip: _hayFiltros ? 'Filtros (activos)' : 'Filtros',
+              icono: Badge(isLabelVisible: _hayFiltros, smallSize: 8, backgroundColor: context.pivot.marca, child: const Icon(Symbols.tune_rounded)),
+              alTocar: () => setState(() => _filtrosAbiertos = !_filtrosAbiertos),
+            ),
+        ],
       ),
       body: AnimatedSwitcher(
         duration: Movimiento.medio,
@@ -203,81 +217,11 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
             child: Text('No hay tareas archivadas.', style: TextStyle(color: p.textoSecundario)),
           )
         else ...[
-          CampoBusqueda(controller: _buscar, hint: 'Buscar por título, área o persona', onChanged: (v) => setState(() => _q = v)),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 40,
-            // Se desvanece en los bordes y llega al borde de la pantalla (Victor, 2026-12-09).
-            child: BordesDifuminados(
-              sangria: 16,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: FilterChip(
-                      avatar: const Icon(Symbols.date_range_rounded, size: 18),
-                      label: Text(_textoRango),
-                      selected: _rango != null,
-                      showCheckmark: false,
-                      onSelected: (_) => _elegirFechas(),
-                      onDeleted: _rango == null ? null : () => setState(() => _rango = null),
-                    ),
-                  ),
-                  // Personas (Victor, 2026-12-15): con muchas, un selector con
-                  // buscador; con pocas, una por persona.
-                  if (gente.length > 8)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: FilterChip(
-                        avatar: const Icon(Symbols.person_search_rounded, size: 18),
-                        label: Text(
-                          _personasFiltro.isEmpty
-                              ? 'Personas'
-                              : _personasFiltro.length == 1
-                              ? (personas[_personasFiltro.first] ?? '1 persona')
-                              : '${_personasFiltro.length} personas',
-                        ),
-                        selected: _personasFiltro.isNotEmpty,
-                        showCheckmark: false,
-                        onSelected: (_) async {
-                          final r = await elegirVariasPersonas(context, opciones: personas, elegidas: _personasFiltro, titulo: 'Filtrar por persona');
-                          if (r == null || !mounted) return;
-                          setState(() {
-                            _personasFiltro
-                              ..clear()
-                              ..addAll(r);
-                          });
-                        },
-                        onDeleted: _personasFiltro.isEmpty ? null : () => setState(_personasFiltro.clear),
-                      ),
-                    )
-                  else
-                    for (final x in gente)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: FilterChip(
-                          label: Text(x.value),
-                          selected: _personasFiltro.contains(x.key),
-                          showCheckmark: false,
-                          onSelected: (si) => setState(() => si ? _personasFiltro.add(x.key) : _personasFiltro.remove(x.key)),
-                        ),
-                      ),
-                  for (final a in areas)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: FilterChip(
-                        avatar: Icon(AreaTarea.de(a).icono, size: 18),
-                        label: Text(a),
-                        selected: _areasFiltro.contains(a),
-                        showCheckmark: false,
-                        onSelected: (si) => setState(() => si ? _areasFiltro.add(a) : _areasFiltro.remove(a)),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+          // Al abrir la tuerca, todos los filtros quedan debajo del buscador
+          // (Victor, 2026-12-15), sin ninguno escondido en una fila que se desliza.
+          Plegable(
+            abierto: _filtrosAbiertos,
+            child: _panelFiltros(context, areas: areas, personas: personas, gente: gente),
           ),
           AnimatedSize(
             duration: Movimiento.corto,
@@ -328,6 +272,112 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
           ),
         ],
       ],
+    );
+  }
+
+  /// Todos los filtros debajo del buscador (Victor, 2026-12-15): fecha, áreas
+  /// y personas, cada grupo completo y en varias filas si hace falta.
+  Widget _panelFiltros(
+    BuildContext context, {
+    required List<String> areas,
+    required Map<String, String> personas,
+    required List<MapEntry<String, String>> gente,
+  }) {
+    final p = context.pivot;
+    Widget rotulo(String texto) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(texto.toUpperCase(), style: PivotEstilos.tituloSeccion(p)),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: p.tarjeta,
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              rotulo('Fecha'),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilterChip(
+                    avatar: const Icon(Symbols.date_range_rounded, size: 18),
+                    label: Text(_textoRango),
+                    selected: _rango != null,
+                    showCheckmark: false,
+                    onSelected: (_) => _elegirFechas(),
+                    onDeleted: _rango == null ? null : () => setState(() => _rango = null),
+                  ),
+                ],
+              ),
+              if (personas.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                rotulo('Personas'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    // Personas (Victor, 2026-12-15): con muchas, un selector con
+                    // buscador; con pocas, una por persona.
+                    if (gente.length > 8)
+                      FilterChip(
+                        avatar: const Icon(Symbols.person_search_rounded, size: 18),
+                        label: Text(
+                          _personasFiltro.isEmpty
+                              ? 'Personas'
+                              : _personasFiltro.length == 1
+                              ? (personas[_personasFiltro.first] ?? '1 persona')
+                              : '${_personasFiltro.length} personas',
+                        ),
+                        selected: _personasFiltro.isNotEmpty,
+                        showCheckmark: false,
+                        onSelected: (_) async {
+                          final r = await elegirVariasPersonas(context, opciones: personas, elegidas: _personasFiltro, titulo: 'Filtrar por persona');
+                          if (r == null || !mounted) return;
+                          setState(() {
+                            _personasFiltro
+                              ..clear()
+                              ..addAll(r);
+                          });
+                        },
+                        onDeleted: _personasFiltro.isEmpty ? null : () => setState(_personasFiltro.clear),
+                      )
+                    else
+                      for (final x in gente)
+                        FilterChip(
+                          label: Text(x.value),
+                          selected: _personasFiltro.contains(x.key),
+                          showCheckmark: false,
+                          onSelected: (si) => setState(() => si ? _personasFiltro.add(x.key) : _personasFiltro.remove(x.key)),
+                        ),
+                  ],
+                ),
+              ],
+              if (areas.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                rotulo('Áreas'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final a in areas)
+                      FilterChip(
+                        avatar: Icon(AreaTarea.de(a).icono, size: 18),
+                        label: Text(a),
+                        selected: _areasFiltro.contains(a),
+                        showCheckmark: false,
+                        onSelected: (si) => setState(() => si ? _areasFiltro.add(a) : _areasFiltro.remove(a)),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 
