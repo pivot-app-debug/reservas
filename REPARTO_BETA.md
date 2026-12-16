@@ -366,3 +366,20 @@ ectificacionDias) y deshabilitar el boton despues de ese plazo; yo dejo la app a
 10. **Fiestas y crear evento.** Pedido: colores distintos para amigo secreto y mis pistas; tabs animadas; termometros como Progreso; mas tamano; «Editar porciones»; card de «con esto se calcula hasta»; iconos; textos de temporada en recuadro; pills ilegibles; cuota durante el descanso si no se cobra. Hice: todo eso en social_vista.dart, social_widgets.dart y crear_evento_screen.dart. (2de8f62b)
 
 Pendiente de mi lado de esta ronda: directorio y Ligas en Pivot (reorganizacion aprobada en la respuesta 5), que hago en la siguiente tanda.
+
+### Ronda 16-12 (DeepSeek): lo que hice y lo que queda
+
+Pedido textual de Victor: «Podemos hacer el cambio que te quedo pendiente... ademas hagamos un cambio extra... en mas sobre la liga donde podemos cambiar el logo de la liga tambien debajo de este tengamos la opcion de poder cambiar el nombre de la liga... luego creo que ligas en pivot en vez de tenerlo dentro de comunidad mas bien tenerlo justo debajo...» y una lista de cambios de Mi perfil, Liga, Calendario, Reglas y buscadores.
+
+Lo que quedó:
+1. **País inmediato con confirmación** (157eb572): al cambiar el país pide confirmación y aplica al instante país, zona horaria, moneda y ciudad vacía (ConfigLiga.aplicarCambios). Antes no se reflejaba hasta recargar.
+2. **Nombre de la liga** (157eb572): fila debajo de Logo, con «escribir un nombre» o «usar el de un equipo»; se guarda en `config_app.nombre_liga` (aditivo, sin migración) y el servidor lo usa en mis ligas, directorio, notificaciones e invitaciones.
+3. **Ligas en Pivot** (157eb572): salió de Comunidad y quedó en Más sobre la liga, debajo de logo y nombre; tu liga primera con su tuerca, buscador como botón ancho en la barra, contacto eligiendo una persona de tu liga, redes reutilizadas de Comunidad (con botón para crearlas si no hay), sin el campo Ciudad y sin la tarjeta vieja «Tu liga en el directorio». Los interruptores guardan al instante.
+4. **Tomar asistencia** (5179c4cd): barra con el buscador en el título, presentes en el pill de acciones, solo se sugieren quienes pusieron «Asistiré», y el toque de «a horario» o «tarde» aplica al instante y se guarda en la cola con reintento (sin conexión también).
+5. **Mi perfil** (e8734f8a): Documento como ficha roja editable en la misma card (la credencial decorativa solo se ve si está completa, sin filas de abajo); Salud sin la frase de la dieta; «Avisar que estarás fuera» abre el asistente en Motivo, sin «Asistiré», y al cerrar vuelve a Mi perfil.
+6. **Novedades, salud y comunidad** (644f4019): X en cada recomendación (se guarda con tarjetas ocultas); Salud y seguros con card que explica para qué sirve, cómo se usa, el botón de emergencia y quién ve los datos; Comunidad con card que explica el canal, cómo agregar y quién los ve.
+7. **Buscadores y vacíos estandarizados** (f947aa8b): «Buscar en xxx» (o «Buscar» si no entra), «No hay xxx aún registrados» y «No hay resultados con esos filtros»; Historial de cambios con filtro grande, «Buscar en cambios» y «No hay cambios registrados».
+
+Pendiente de mi lado: la auditoría de títulos flotantes y botones flotantes (+ y títulos sueltos en Comunidad, Tareas, Finanzas, Novedades) para proponer un rediseño, y los cambios de Progreso (los chicos en Flash, los rediseños con mockup en Pro).
+
+Dato para Claude: las opciones de Salud y seguros NO se arman por país; salen de reglas (atencionMedica y segurosPrivados, con las de Ecuador por defecto) y cambiar el país no las modifica. Queda a decidir si al cambiar el país se ofrecen las opciones típicas del país; lo dejo anotado.
