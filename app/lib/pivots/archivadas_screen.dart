@@ -15,6 +15,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Personas archivadas por un Pivot (web "Usuarios"): se pueden restaurar.
 /// Quien borró su propia cuenta no aparece como restaurable.
@@ -46,7 +47,7 @@ class _ArchivadasScreenState extends State<ArchivadasScreen> {
   }
 
   Future<void> _restaurar(Map<String, dynamic> x) async {
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
@@ -61,17 +62,17 @@ class _ArchivadasScreenState extends State<ArchivadasScreen> {
     if (ok != true) return;
     try {
       await widget.repo.restaurar('${x['nombre']}');
-      m.showSnackBar(SnackBar(content: Text('${x['nombreDerby']} volvió al equipo')));
+      m.mostrar('${x['nombreDerby']} volvió al equipo');
       await _cargar();
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo restaurar.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo restaurar.', error: true);
     }
   }
 
   /// Sugeridas (Victor, QA 2026-11-26): quienes están sin actividad y se
   /// pueden archivar desde aquí mismo.
   Future<void> _archivar(Integrante x) async {
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     final ok = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
@@ -88,17 +89,17 @@ class _ArchivadasScreenState extends State<ArchivadasScreen> {
     if (ok != true) return;
     try {
       await widget.repo.archivar(x);
-      m.showSnackBar(SnackBar(content: Text('${x.nombreMostrar} quedó archivadx')));
+      m.mostrar('${x.nombreMostrar} quedó archivadx');
       await _cargar();
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo archivar.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo archivar.', error: true);
     }
   }
 
   /// Último recurso (Victor, 2026-11-16): se borra todo menos su nombre,
   /// sus pagos y sus asistencias. Pide escribir BORRAR para confirmar.
   Future<void> _borrar(Map<String, dynamic> x) async {
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     final ctl = TextEditingController();
     final ok = await mostrarDialogo<bool>(
       context: context,
@@ -139,10 +140,10 @@ class _ArchivadasScreenState extends State<ArchivadasScreen> {
     if (ok != true) return;
     try {
       await widget.repo.borrarDatos('${x['nombre']}');
-      m.showSnackBar(SnackBar(content: Text('Se borraron los datos de ${x['nombreDerby']}')));
+      m.mostrar('Se borraron los datos de ${x['nombreDerby']}');
       await _cargar();
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo eliminar.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo eliminar.', error: true);
     }
   }
 

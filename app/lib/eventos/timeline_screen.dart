@@ -62,6 +62,7 @@ import '../core/tabs_flotantes.dart';
 import '../core/tarjeta_viva.dart';
 import '../core/vidrio.dart' show AltoCabecera;
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Timeline de Eventos (maqueta aprobada + pedido 2026-11-06):
 /// - Barra: "Noviembre ⌄" despliega el calendario del mes hacia abajo (como
@@ -2012,7 +2013,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
       if (r['social'] != null) await _alCrearSocial(r);
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Evento creado. Se avisó al equipo.')));
+    Avisos(context).mostrar('Evento creado. Se avisó al equipo.');
     if (r is DateTime) {
       _cambiarFiltros(_limpiarFiltros);
       WidgetsBinding.instance.addPostFrameCallback((_) => _irA(r));
@@ -2022,7 +2023,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
   /// Social o fiesta: lo crea cualquiera; queda por aprobar hasta que un Pivot lo apruebe.
 
   Future<void> _alCrearSocial(Map r) async {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${r['mensaje'] ?? 'Evento creado.'}')));
+    Avisos(context).mostrar('${r['mensaje'] ?? 'Evento creado.'}');
     await repo.cargar(forzar: true);
     final f = r['fecha'];
     if (f is DateTime && mounted) {
@@ -2515,7 +2516,7 @@ class _TarjetaDescanso extends StatelessWidget {
       ),
     );
     if (accion == null || !context.mounted) return;
-    final mensajero = ScaffoldMessenger.of(context);
+    final mensajero = Avisos(context);
     if (accion == 'editar') {
       await Navigator.of(context).push(
         MaterialPageRoute(
@@ -2538,9 +2539,9 @@ class _TarjetaDescanso extends StatelessWidget {
     if (ok != true) return;
     try {
       await repo.eliminarDescanso(temporada);
-      mensajero.showSnackBar(const SnackBar(content: Text('Temporada eliminada.')));
+      mensajero.mostrar('Temporada eliminada.');
     } catch (e) {
-      mensajero.showSnackBar(SnackBar(content: Text(e.toString())));
+      mensajero.mostrar(e.toString(), error: true);
     }
   }
 

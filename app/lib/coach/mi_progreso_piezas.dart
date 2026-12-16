@@ -14,6 +14,7 @@ import '../core/hoja_vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/grupo_conectado.dart';
+import '../core/toast.dart';
 
 /// Piezas de Mi progreso (Victor, 2026-12-05, mockup de la tanda 2): la curva
 /// de los últimos meses, por qué avanzas lento y cada grupo con lo que falta.
@@ -182,7 +183,7 @@ class PorQueAvanzas extends StatelessWidget {
     ];
     if (!context.mounted) return;
     if (coaches.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Nadie del equipo técnico tiene WhatsApp en su perfil todavía.')));
+      Avisos(context).mostrar('Nadie del equipo técnico tiene WhatsApp en su perfil todavía.');
       return;
     }
     var elegido = coaches.length == 1 ? coaches.first : null;

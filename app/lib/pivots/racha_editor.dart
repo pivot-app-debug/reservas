@@ -10,6 +10,7 @@ import '../core/selector_plazo.dart';
 import '../core/tema.dart';
 import '../core/espacio_barra.dart';
 import '../core/vidrio.dart' show aireArriba;
+import '../core/toast.dart';
 
 /// Editor de la racha de asistencia como subsección (Victor, 2026-12-15):
 /// interruptor para activarla o desactivarla; apagada se guarda `cada: 0`.
@@ -33,15 +34,15 @@ class _RachaAsistenciaScreenState extends State<RachaAsistenciaScreen> {
 
   Future<void> _guardar() async {
     setState(() => _guardando = true);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await c.guardarReglas({
         'racha': {'cada': _activa ? _cada : 0, 'puntos': _puntos},
       });
-      m.showSnackBar(const SnackBar(content: Text('Guardado. Rige desde hoy; los puntos ya ganados no cambian.')));
+      m.mostrar('Guardado. Rige desde hoy; los puntos ya ganados no cambian.');
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     } finally {
       if (mounted) setState(() => _guardando = false);
     }

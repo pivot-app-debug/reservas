@@ -54,6 +54,7 @@ import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Grupos de asistencia del detalle (mismo orden que la web).
 enum _Grupo { asisten, noAsisten, noJugador, sinRespuesta }
@@ -186,7 +187,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
     EmergenciaScreen.abrir(context, eq, x);
   }
 
-  void _avisar(String texto) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
+  void _avisar(String texto, {bool error = false}) => Avisos(context).mostrar(texto, error: error);
 
   // ─── Acciones de admin ──────────────────────────────────────────────────
 
@@ -275,7 +276,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
       await repo.cancelar(ev, motivo: motivo);
       _avisar(ev.finalizado ? 'Evento cancelado.' : 'Evento cancelado. Se avisó al equipo.');
     } catch (e) {
-      _avisar(e.toString());
+      _avisar(e.toString(), error: true);
       return;
     }
     if (planes > 0 && mounted) await _moverPlanes(ev, planes);
@@ -320,7 +321,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
       await repo.reactivar(ev);
       _avisar('Evento reactivado.');
     } catch (e) {
-      _avisar(e.toString());
+      _avisar(e.toString(), error: true);
     }
   }
 
@@ -381,7 +382,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
             : (sf > 0 ? 'Listo. $sf quedó sin fecha porque ese evento ya tenía plan de ese equipo.' : 'Plan pasado al otro evento.'),
       );
     } catch (e) {
-      _avisar(e is ApiException ? e.message : 'No se pudo pasar el plan. Revisa tu conexión.');
+      _avisar(e is ApiException ? e.message : 'No se pudo pasar el plan. Revisa tu conexión.', error: true);
     }
   }
 
@@ -397,7 +398,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
       if (mounted) Navigator.of(context).pop();
       _avisar('Evento eliminado.');
     } catch (e) {
-      _avisar(e.toString());
+      _avisar(e.toString(), error: true);
     }
   }
 
@@ -434,7 +435,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
               final sinSenal = await repo.marcar(ev, EstadoRsvp.noAsistire);
               _avisar(sinSenal ? 'Sin señal: tu respuesta quedó guardada y se sube sola cuando vuelva la conexión.' : 'Listo: no asistirás.');
             } catch (e) {
-              _avisar(e.toString());
+              _avisar(e.toString(), error: true);
             }
           });
         }
@@ -446,9 +447,9 @@ class _DetalleScreenState extends State<DetalleScreen> {
           _confirmacionPedida = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!_esAdmin) {
-              _avisar('Solo Pivots pueden cancelar el evento.');
+              _avisar('Solo Pivots pueden cancelar el evento.', error: true);
             } else if (ev.cancelado) {
-              _avisar('Este evento ya está cancelado.');
+              _avisar('Este evento ya está cancelado.', error: true);
             } else {
               _confirmarCancelar(ev);
             }
@@ -1045,7 +1046,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                       } on CuotaPendiente catch (e) {
                         if (mounted) await _pagarCuota(e);
                       } catch (e) {
-                        _avisar(e.toString());
+                        _avisar(e.toString(), error: true);
                       }
                     },
             ),
@@ -1263,7 +1264,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
       await repo.cambiarRespuesta(ev, per, elegido.$1);
       _avisar(elegido.$1 == null ? 'Respuesta quitada.' : 'Respuesta cambiada a "${elegido.$1!.valor}".');
     } catch (e) {
-      _avisar(e.toString());
+      _avisar(e.toString(), error: true);
     }
   }
 
@@ -1301,7 +1302,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
       await repo.marcarReal(ev, a.persona, elegido.$1);
       _avisar('Asistencia de ${a.persona.nombreMostrar} actualizada.');
     } catch (e) {
-      _avisar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.');
+      _avisar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     }
   }
 
@@ -1765,7 +1766,7 @@ class _BotonAcceso extends StatelessWidget {
         final uri = Uri.tryParse(url);
         if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
           if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo abrir el enlace.')));
+            Avisos(context).mostrar('No se pudo abrir el enlace.', error: true);
           }
         }
       },

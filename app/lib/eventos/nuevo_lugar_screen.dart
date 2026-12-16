@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import '../core/asistente.dart';
 import '../core/selector_ubicacion.dart';
 import 'eventos_repo.dart';
+import '../core/toast.dart';
 
 enum _Paso { nombre, ubicacion, video }
 
@@ -94,7 +95,7 @@ class _NuevoLugarScreenState extends State<NuevoLugarScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _guardando = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo crear el lugar: $e')));
+        Avisos(context).mostrar('No se pudo crear el lugar: $e', error: true);
       }
     }
   }

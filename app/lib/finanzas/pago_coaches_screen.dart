@@ -17,6 +17,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Pago a coaches (Victor, 2026-11-26): regla editable de la liga y por
 /// equipo, y el cálculo del año mes por mes. Todo lo calcula el servidor
@@ -52,15 +53,13 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
       setState(() => _r = r);
       if (accion != 'ver') _aviso(accion == 'recalcular' ? 'Recalculado' : 'Guardado y recalculado');
     } catch (e) {
-      if (mounted) _aviso(e is ApiException ? e.message : 'No se pudo completar. Revisa tu conexión.');
+      if (mounted) _aviso(e is ApiException ? e.message : 'No se pudo completar. Revisa tu conexión.', error: true);
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
   }
 
-  void _aviso(String t) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(t)));
+  void _aviso(String t, {bool error = false}) => Avisos(context).mostrar(t, error: error);
 
   Map<String, dynamic> get _regla => Map<String, dynamic>.from(_r?['regla'] as Map? ?? const {});
 
@@ -186,7 +185,7 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
   Future<void> _pagar(Map<String, dynamic> d) async {
     final cuentas = [for (final c in (_r?['cuentas'] as List? ?? const [])) Map<String, dynamic>.from(c as Map)];
     if (cuentas.isEmpty) {
-      _aviso('Primero crea una cuenta en Finanzas.');
+      _aviso('Primero crea una cuenta en Finanzas.', error: true);
       return;
     }
     final debe = (d['seLeDebe'] as num?) ?? 0;
@@ -237,7 +236,7 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
     nota.dispose();
     if (ok != true) return;
     if (!(m > 0) || m > debe + 0.001) {
-      _aviso(m > debe ? 'No puede ser más de lo que se le debe (${plata(debe)}).' : 'Indica el monto.');
+      _aviso(m > debe ? 'No puede ser más de lo que se le debe (${plata(debe)}).' : 'Indica el monto.', error: true);
       return;
     }
     setState(() => _ocupado = true);
@@ -257,7 +256,7 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
       if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo registrar.'}');
       if (mounted) _aviso('Pago registrado');
     } catch (e) {
-      if (mounted) _aviso(e is ApiException ? e.message : 'No se pudo completar. Revisa tu conexión.');
+      if (mounted) _aviso(e is ApiException ? e.message : 'No se pudo completar. Revisa tu conexión.', error: true);
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }

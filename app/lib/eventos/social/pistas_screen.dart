@@ -13,6 +13,7 @@ import '../../core/flotante.dart';
 import '../../core/dialogo.dart';
 import '../../core/vidrio.dart';
 import '../../core/espacio_barra.dart';
+import '../../core/toast.dart';
 
 /// Pistas sobre mí y wishlist (como Drawnames). Quedan guardadas para el año
 /// siguiente; se pueden actualizar cuando quieras.
@@ -77,7 +78,7 @@ class _PistasScreenState extends State<PistasScreen> {
     try {
       await widget.repo.guardarPerfil(_p);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pistas guardadas. Quedan listas también para el próximo año.')));
+      Avisos(context).mostrar('Pistas guardadas. Quedan listas también para el próximo año.');
       setState(() => _cambios = false);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) Navigator.of(context).pop(true);
@@ -85,7 +86,7 @@ class _PistasScreenState extends State<PistasScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _guardando = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      Avisos(context).mostrar(e.toString(), error: true);
     }
   }
 

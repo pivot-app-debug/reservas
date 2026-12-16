@@ -24,6 +24,7 @@ import '../core/hoja_vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
+import '../core/toast.dart';
 
 enum _Paso { elegir, pago }
 
@@ -148,7 +149,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
           if (c != null && c.disponible) _clasesSel.add(c.id);
           if (ci != null && c != null && !c.elegible) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(c.razon)));
+              if (mounted) Avisos(context).mostrar(c.razon);
             });
           }
         }
@@ -447,7 +448,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
     } catch (_) {}
     if (!mounted) return;
     if (listas.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tu liga no presta equipamiento para entrenar.')));
+      Avisos(context).mostrar('Tu liga no presta equipamiento para entrenar.');
       return;
     }
     final usa = Map<String, String>.of(_r.equipoEsta ?? mio);
@@ -531,9 +532,9 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
         _r.tallaEsta = null;
         _r.protecEsta = null;
         _r.equipoEsta = null;
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guardado en tu perfil')));
+        if (mounted) Avisos(context).mostrar('Guardado en tu perfil');
       } catch (e) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar en tu perfil.')));
+        if (mounted) Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo guardar en tu perfil.', error: true);
         return;
       }
     } else {
@@ -1055,7 +1056,7 @@ class _ReservaScreenState extends State<ReservaScreen> with WidgetsBindingObserv
     if (!mounted) return;
     if (resultado.guardados.isEmpty) {
       setState(() => _guardando = false);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo guardar tu reserva. Intenta de nuevo.')));
+      Avisos(context).mostrar('No se pudo guardar tu reserva. Intenta de nuevo.', error: true);
       return;
     }
     // La reserva ya quedó registrada; recién ahí se abre el enlace de pago.

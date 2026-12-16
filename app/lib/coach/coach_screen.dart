@@ -47,6 +47,7 @@ import '../core/dialogo.dart';
 import '../core/asistente.dart';
 import '../core/espacio_barra.dart' show RutaPivot, aireAbajo;
 import '../core/fondo_pivot.dart';
+import '../core/toast.dart';
 
 /// Coach (Victor, 2026-11-16; rediseño 2026-11-19): portada con atajos
 /// (en Ajustes → Herramientas de la liga), ficha deportiva, plan y evaluación
@@ -426,14 +427,14 @@ class _CoachScreenState extends State<CoachScreen> {
       ),
     );
     if (e == null || !mounted) return;
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       final r = await s.api.post('coachGuardar', {'accion': 'asignarPlan', 'id': '${pl['id']}', 'idEvento': e.id, 'fecha': Fechas.iso(e.fecha)});
       if (r['exito'] == false) throw ApiException('${r['error']}');
-      m.showSnackBar(const SnackBar(content: Text('Plan asignado.')));
+      m.mostrar('Plan asignado.');
       _cargar();
     } catch (err) {
-      m.showSnackBar(SnackBar(content: Text(errorCoach(err))));
+      m.mostrar(errorCoach(err), error: true);
     }
   }
 
@@ -1543,7 +1544,7 @@ class _PlanEventoScreenState extends State<PlanEventoScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _guardando = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorCoach(e))));
+      Avisos(context).mostrar(errorCoach(e), error: true);
     }
   }
 
@@ -1993,7 +1994,7 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
       await _cargar();
       return true;
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorCoach(e))));
+      if (mounted) Avisos(context).mostrar(errorCoach(e), error: true);
       return false;
     }
   }
@@ -2038,14 +2039,14 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
         ),
       ),
     );
-    if (ok == true && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Marca guardada')));
+    if (ok == true && mounted) Avisos(context).mostrar('Marca guardada');
   }
 
   Future<void> _nuevaNota() async {
     final r = await abrirHoja<(String, bool, String)>(context, builder: (_) => const _EditorNota());
     if (r == null) return;
     if (await _guardar({'accion': 'nota', 'texto': r.$1, 'porVoz': r.$2, 'visible': r.$3}) && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Nota guardada')));
+      Avisos(context).mostrar('Nota guardada');
     }
   }
 
@@ -2559,7 +2560,7 @@ class _CoachesScreenState extends State<CoachesScreen> {
       if (r['exito'] == false) throw ApiException('${r['error']}');
       if (mounted) setState(() => _l = [for (final c in (r['coaches'] as List? ?? const [])) Map<String, dynamic>.from(c as Map)]);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorCoach(e))));
+      if (mounted) Avisos(context).mostrar(errorCoach(e), error: true);
     }
   }
 
@@ -2979,9 +2980,9 @@ class FilaSerCoach extends StatelessWidget {
       final r = await sesion.api.post('pedirCoach', {'mensaje': mensaje.text.trim()});
       if (r['exito'] == false) throw ApiException('${r['error']}');
       await sesion.cargarCoach();
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pedido enviado. Te avisamos cuando un Pivot lo revise.')));
+      if (context.mounted) Avisos(context).mostrar('Pedido enviado. Te avisamos cuando un Pivot lo revise.');
     } catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorCoach(e))));
+      if (context.mounted) Avisos(context).mostrar(errorCoach(e), error: true);
     }
   }
 
@@ -3004,9 +3005,9 @@ class FilaSerCoach extends StatelessWidget {
       final r = await sesion.api.post('dejarDeSerCoach', {});
       if (r['exito'] == false) throw ApiException('${r['error']}');
       await sesion.cargarCoach();
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ya no estás en el equipo técnico.')));
+      if (context.mounted) Avisos(context).mostrar('Ya no estás en el equipo técnico.');
     } catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorCoach(e))));
+      if (context.mounted) Avisos(context).mostrar(errorCoach(e), error: true);
     }
   }
 
@@ -3564,7 +3565,7 @@ class _PruebasCoachState extends State<_PruebasCoach> {
       if (mounted) setState(() => _l = lista);
       if (q['accion'] != 'listar') widget.alCambiar?.call();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorCoach(e))));
+      if (mounted) Avisos(context).mostrar(errorCoach(e), error: true);
     }
   }
 
@@ -3870,7 +3871,7 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
     final u = '${x['username']}';
     if (_tieneAlgo(u)) {
       setState(() => _guardando = true);
-      final m = ScaffoldMessenger.of(context);
+      final m = Avisos(context);
       try {
         final temas = (_temasDe[u]?.isNotEmpty ?? false) ? _temasDe[u]!.toList() : ['General'];
         final com = _c(u).text.trim();
@@ -3906,7 +3907,7 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
         _marcas.remove(u);
         _niveles.remove(u);
       } catch (e) {
-        m.showSnackBar(SnackBar(content: Text(errorCoach(e))));
+        m.mostrar(errorCoach(e), error: true);
         if (mounted) setState(() => _guardando = false);
         return;
       }
@@ -3922,8 +3923,7 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
     } else {
       final n = _hechos.length;
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Listo: $n de ${_personas.length} ${_personas.length == 1 ? 'persona evaluada' : 'personas evaluadas'}.')));
+      Avisos(context).mostrar('Listo: $n de ${_personas.length} ${_personas.length == 1 ? 'persona evaluada' : 'personas evaluadas'}.');
     }
   }
 
@@ -4209,7 +4209,7 @@ class _BotonDictarState extends State<BotonDictar> {
 
   Future<void> _empezar() async {
     if (_escuchando || _iniciando) return;
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     // Aviso al empezar, como en WhatsApp (Victor, 2026-12-11).
     SystemSound.play(SystemSoundType.click);
     HapticFeedback.mediumImpact();
@@ -4228,7 +4228,7 @@ class _BotonDictarState extends State<BotonDictar> {
     if (!mounted) return;
     if (!ok) {
       setState(() => _escuchando = false);
-      m.showSnackBar(const SnackBar(content: Text('Este teléfono no permite dictar. Revisa el permiso del micrófono.')));
+      m.mostrar('Este teléfono no permite dictar. Revisa el permiso del micrófono.');
       return;
     }
     if (_soltarPendiente) return;
@@ -4405,7 +4405,7 @@ class _NuevaMarcaScreenState extends State<NuevaMarcaScreen> {
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorCoach(e))));
+      if (mounted) Avisos(context).mostrar(errorCoach(e), error: true);
     }
   }
 
@@ -4470,7 +4470,7 @@ class _NombrarCoachScreenState extends State<NombrarCoachScreen> {
       final r = await widget.sesion.api.get('adminGetRosterEquipo', {'adminToken': widget.sesion.adminToken});
       if (mounted) setState(() => _personas = [for (final x in (r['personas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)]);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorCoach(e))));
+      if (mounted) Avisos(context).mostrar(errorCoach(e), error: true);
     }
   }
 

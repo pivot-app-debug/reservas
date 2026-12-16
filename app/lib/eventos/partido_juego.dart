@@ -19,6 +19,7 @@ import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/vidrio.dart';
 import '../core/espacio_barra.dart' show aireAbajo;
+import '../core/toast.dart';
 
 /// Partidos, parte 2: coaching (Victor, 2026-11-28; solo roller derby). Para
 /// el equipo técnico y el Bench, varias personas a la vez: Antes (estrategia y
@@ -264,7 +265,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
       return true;
     } catch (_) {
       if (mounted && accion != 'ver') {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sin conexión: no se guardó, intenta de nuevo.')));
+        Avisos(context).mostrar('Sin conexión: no se guardó, intenta de nuevo.', error: true);
       }
       return false;
     } finally {
@@ -871,14 +872,10 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
     if (!ok || !mounted) return;
     final total = antes + 1;
     if (total >= kFaltasCese - 1) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            total >= kFaltasCese
-                ? '${j.nombre(quien)} llegó a $kFaltasCese faltas: queda fuera del partido.'
-                : '${j.nombre(quien)} tiene $total faltas: con una más queda fuera del partido.',
-          ),
-        ),
+      Avisos(context).mostrar(
+        total >= kFaltasCese
+            ? '${j.nombre(quien)} llegó a $kFaltasCese faltas: queda fuera del partido.'
+            : '${j.nombre(quien)} tiene $total faltas: con una más queda fuera del partido.',
       );
     }
   }
@@ -1019,7 +1016,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
                 for (final x in j.roster) {'username': x.username, 'cansancio': x.cansancio, 'rendimiento': x.rendimiento, 'nota': x.nota},
               ],
             });
-            if (ok && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guardado. Lo verán al preparar el próximo partido.')));
+            if (ok && mounted) Avisos(context).mostrar('Guardado. Lo verán al preparar el próximo partido.');
           },
           icon: const Icon(Symbols.check_rounded),
           label: const Text('Guardar el cierre'),

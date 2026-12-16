@@ -25,18 +25,19 @@ import '../core/flotante.dart';
 import '../core/espacio_barra.dart';
 import '../core/dialogo.dart';
 import '../core/vidrio.dart';
+import '../core/toast.dart';
 
 /// Editores de los ajustes de la liga, compartidos por Mi Liga, Reglas,
 /// Cobros y los ajustes de cada equipo (Victor, 2026-11-14).
 String plataLiga(num? v) => v == null ? 'Sin definir' : '${Moneda.s}${v % 1 == 0 ? v.toInt() : v.toStringAsFixed(2)}';
 
 Future<void> guardarLiga(BuildContext context, ConfigLiga c, Map<String, Object?> cambios) async {
-  final m = ScaffoldMessenger.of(context);
+  final m = Avisos(context);
   try {
     await c.guardar(cambios);
-    m.showSnackBar(const SnackBar(content: Text('Guardado')));
+    m.mostrar('Guardado');
   } catch (e) {
-    m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+    m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
   }
 }
 
@@ -66,7 +67,7 @@ Future<bool> cambiarPaisLiga(BuildContext context, ConfigLiga c, String pais) as
     ),
   );
   if (si != true || !context.mounted) return false;
-  final m = ScaffoldMessenger.of(context);
+  final m = Avisos(context);
   final antes = <String, Object?>{'pais': c.pais, 'ciudad': c.ciudad, 'zonaHoraria': c.zonaHoraria, 'moneda': c.moneda, 'monedaCodigo': c.monedaCodigo};
   final cambios = cambiosDePais(pais);
   c.aplicarCambios(cambios);
@@ -75,11 +76,11 @@ Future<bool> cambiarPaisLiga(BuildContext context, ConfigLiga c, String pais) as
   } catch (e) {
     c.aplicarCambios(antes);
     if (context.mounted) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     }
     return false;
   }
-  if (context.mounted) m.showSnackBar(const SnackBar(content: Text('Guardado')));
+  if (context.mounted) m.mostrar('Guardado');
   return true;
 }
 
@@ -216,12 +217,12 @@ Future<void> numeroLiga(BuildContext context, ConfigLiga c, String titulo, Strin
     ),
   );
   if (ok != true || v == actual || !context.mounted) return;
-  final m = ScaffoldMessenger.of(context);
+  final m = Avisos(context);
   try {
     await c.guardarReglas({clave: v});
-    m.showSnackBar(const SnackBar(content: Text('Guardado')));
+    m.mostrar('Guardado');
   } catch (e) {
-    m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+    m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
   }
 }
 
@@ -295,12 +296,12 @@ Future<void> guardarReglaLiga(BuildContext context, ConfigLiga c, Map<String, Ob
     );
     if (!seguir || !context.mounted) return;
   }
-  final m = ScaffoldMessenger.of(context);
+  final m = Avisos(context);
   try {
     await c.guardarReglas(cambios);
-    m.showSnackBar(const SnackBar(content: Text('Guardado')));
+    m.mostrar('Guardado');
   } catch (e) {
-    m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+    m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
   }
 }
 
@@ -316,13 +317,13 @@ String textoGracia(ConfigLiga c) {
 
 /// Clases de gracia por equipo (Victor, 2026-11-14).
 Future<void> editarGracia(BuildContext context, Sesion sesion, ConfigLiga c, {String? soloEquipo}) async {
-  final m = ScaffoldMessenger.of(context);
+  final m = Avisos(context);
   List<String> equipos;
   try {
     final r = await sesion.api.get('getTiers', {'adminToken': sesion.adminToken});
     equipos = [for (final t in (r['tiers'] as List? ?? const [])) '${(t as Map)['nombre']}'];
   } catch (_) {
-    m.showSnackBar(const SnackBar(content: Text('No se pudieron cargar los equipos. Revisa tu conexión.')));
+    m.mostrar('No se pudieron cargar los equipos. Revisa tu conexión.', error: true);
     return;
   }
   if (!context.mounted) return;

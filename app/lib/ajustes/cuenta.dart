@@ -15,6 +15,7 @@ import '../core/movimiento.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/dialogo.dart';
+import '../core/toast.dart';
 
 /// Cuenta y acceso (Victor, 2026-11-07): con qué entras (usuario y correo o
 /// Google, que no se cambian), la contraseña (crear o cambiar; reemplaza al
@@ -34,9 +35,7 @@ class CuentaScreen extends StatelessWidget {
         final tienePassword = d['tienePassword'] == true;
         final tienePin = d['tienePin'] == true;
         final email = '${d['email'] ?? ''}'.trim();
-        void fijo(String t) => ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(t)));
+        void fijo(String t, {bool error = false}) => Avisos(context).mostrar(t, error: error);
         final candado = Icon(Symbols.lock_outline_rounded, size: 18, color: p.textoSecundario);
         return SubAjustes(
           titulo: 'Cuenta y acceso',
@@ -105,13 +104,13 @@ class CuentaScreen extends StatelessWidget {
                   icono: Symbols.restart_alt_rounded,
                   titulo: 'Ver de nuevo los tours guiados',
                   alTocar: () async {
-                    final m = ScaffoldMessenger.of(context);
+                    final m = Avisos(context);
                     final prefs = await SharedPreferences.getInstance();
                     // Todos los tours (Calendario, evento, Equipo, ficha, Mi perfil, Mi Liga, Bandeja).
                     for (final k in prefs.getKeys().where((k) => k.startsWith('tour.')).toList()) {
                       await prefs.remove(k);
                     }
-                    m.showSnackBar(const SnackBar(content: Text('Tours guiados restablecidos')));
+                    m.mostrar('Tours guiados restablecidos');
                   },
                 ),
                 FilaAjuste(
@@ -121,7 +120,7 @@ class CuentaScreen extends StatelessWidget {
                   alTocar: () async {
                     await TarjetasOcultas.instancia.restablecer();
                     if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tarjetas informativas restablecidas')));
+                      Avisos(context).mostrar('Tarjetas informativas restablecidas');
                     }
                   },
                 ),

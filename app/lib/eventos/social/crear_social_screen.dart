@@ -23,6 +23,8 @@ import '../../core/movimiento.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../core/toast.dart';
+
 // Nombre, lugar, día y horario en pasos separados, como Nuevo evento (Victor, 2026-11-20).
 enum _P { plantilla, nombre, lugar, fecha, hora, invitados, piezas, config, homenaje, encargados, resumen }
 
@@ -1833,13 +1835,13 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
 
   Future<void> _enviar() async {
     setState(() => _guardando = true);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       if (_editando) {
         final r = await widget.repo!.guardar(_datos(), reenviar: widget.actual?.estadoAprobacion == 'rechazado');
         if (!mounted) return;
         final avisos = [for (final x in (r['avisos'] as List? ?? const [])) '$x'];
-        m.showSnackBar(SnackBar(content: Text(avisos.isEmpty ? 'Cambios guardados.' : avisos.join('\n'))));
+        m.mostrar(avisos.isEmpty ? 'Cambios guardados.' : avisos.join('\n'));
         Navigator.of(context).pop(true);
       } else {
         final r = await SocialRepo.crear(widget.sesion.api, _datos(), adminToken: widget.sesion.adminToken);
@@ -1849,7 +1851,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _guardando = false);
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     }
   }
 }

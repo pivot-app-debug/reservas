@@ -11,31 +11,32 @@ import '../eventos/eventos_repo.dart';
 import 'reservas_repo.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/toast.dart';
 
 /// Elige la captura del pago y la sube a esas reservas (Victor, 2026-11-14).
 /// Devuelve true si se subió. La copia temporal que deja el selector se
 /// borra enseguida: los comprobantes no se guardan en el teléfono.
 Future<bool> subirComprobante(BuildContext context, ReservasRepo repo, List<String> ids) async {
-  final m = ScaffoldMessenger.of(context);
+  final m = Avisos(context);
   final XFile? x;
   try {
     x = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 72, maxWidth: 1600, maxHeight: 2400);
   } catch (_) {
-    m.showSnackBar(const SnackBar(content: Text('No pudimos abrir tus fotos. Revisa los permisos de la app.')));
+    m.mostrar('No pudimos abrir tus fotos. Revisa los permisos de la app.', error: true);
     return false;
   }
   if (x == null) return false;
-  m.showSnackBar(const SnackBar(content: Text('Subiendo el comprobante…'), duration: Duration(seconds: 20)));
+  m.mostrar('Subiendo el comprobante…', duracion: Duration(seconds: 20));
   try {
     final bytes = await x.readAsBytes();
     await repo.subirComprobante(ids, bytes);
-    m.hideCurrentSnackBar();
-    m.showSnackBar(const SnackBar(content: Text('¡Listo! Un Pivot revisará tu pago.')));
+    m.mostrar('¡Listo! Un Pivot revisará tu pago.');
     return true;
   } catch (e) {
-    m.hideCurrentSnackBar();
-    m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo subir. Revisa tu conexión e intenta de nuevo.')));
+    m.mostrar(e is ApiException ? e.message : 'No se pudo subir. Revisa tu conexión e intenta de nuevo.', error: true);
     return false;
   } finally {
     if (!kIsWeb) {
@@ -49,12 +50,12 @@ Future<bool> subirComprobante(BuildContext context, ReservasRepo repo, List<Stri
 /// Elige la captura del pago sin subirla todavía (Victor, 2026-11-27): la
 /// suscripción con transferencia o billetera no se crea sin la foto.
 Future<List<int>?> elegirFotoPago(BuildContext context) async {
-  final m = ScaffoldMessenger.of(context);
+  final m = Avisos(context);
   final XFile? x;
   try {
     x = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 72, maxWidth: 1600, maxHeight: 2400);
   } catch (_) {
-    m.showSnackBar(const SnackBar(content: Text('No pudimos abrir tus fotos. Revisa los permisos de la app.')));
+    m.mostrar('No pudimos abrir tus fotos. Revisa los permisos de la app.', error: true);
     return null;
   }
   if (x == null) return null;
@@ -127,7 +128,9 @@ Future<void> recordarComprobante(BuildContext context, EventosRepo eventos) asyn
   final faltan = ReservasRepo.activas(c).where((r) => r.faltaComprobante && r.id.isNotEmpty).toList();
   if (faltan.isEmpty) return;
   final p = context.pivot;
-  final si = await abrirHoja<bool>(context, builder: (h) => SafeArea(
+  final si = await abrirHoja<bool>(
+    context,
+    builder: (h) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
         child: Column(

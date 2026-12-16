@@ -20,6 +20,7 @@ import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/esqueleto.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Cómo paga cada equipo (Victor, 2026-11-15): por mes, por clase, elige,
 /// según su equipamiento o sin cobro, y precio propio opcional.
@@ -96,13 +97,13 @@ class _CobroEquipoScreenState extends State<CobroEquipoScreen> {
       ),
     );
     if (ok != true || !mounted) return;
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     setState(() => _cambiando.add(x.username));
     try {
       await _equipo.cambiarPagaCuota(x, true);
-      m.showSnackBar(SnackBar(content: Text('${x.nombreMostrar} ahora paga cuota')));
+      m.mostrar('${x.nombreMostrar} ahora paga cuota');
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     } finally {
       if (mounted) setState(() => _cambiando.remove(x.username));
     }
@@ -119,17 +120,17 @@ class _CobroEquipoScreenState extends State<CobroEquipoScreen> {
 
   Future<void> _guardar() async {
     setState(() => _guardando = true);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await widget.config.guardarReglas({
         'cobroEquipos': {
           widget.equipo: {'modo': _modo, 'precioMensual': _propioMes ? _n(_mes) : null, 'precioClase': _propioClase ? _n(_clase) : null},
         },
       });
-      m.showSnackBar(const SnackBar(content: Text('Guardado. Rige para los pagos desde ahora.')));
+      m.mostrar('Guardado. Rige para los pagos desde ahora.');
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -366,13 +367,13 @@ class _ReservasReglasScreenState extends State<ReservasReglasScreen> {
 
   Future<void> _guardar() async {
     setState(() => _guardando = true);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await c.guardarReglas({'reservaClasesVisibles': _visibles, 'reservaCierraHoras': _cierreFinal, 'sinAprobarHoras': _sinAprobar});
-      m.showSnackBar(const SnackBar(content: Text('Guardado. Rige desde ahora.')));
+      m.mostrar('Guardado. Rige desde ahora.');
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -539,13 +540,13 @@ class _ClaseBienvenidaScreenState extends State<ClaseBienvenidaScreen> {
 
   Future<void> _guardar() async {
     setState(() => _guardando = true);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await c.guardarReglas({'cuponBienvenida': _activa, 'cuponVuelve': _vuelve, 'cuponCancelarMin': _min});
-      m.showSnackBar(const SnackBar(content: Text('Guardado. Rige desde ahora; las clases gratis ya dadas no cambian.')));
+      m.mostrar('Guardado. Rige desde ahora; las clases gratis ya dadas no cambian.');
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -726,7 +727,7 @@ class _EstadosScreenState extends State<EstadosScreen> {
 
   Future<void> _cambiar(String e, String k, bool v) async {
     setState(() => _local[e] = {...?_local[e], k: v});
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await c.guardarReglas({
         'estados': {
@@ -734,7 +735,7 @@ class _EstadosScreenState extends State<EstadosScreen> {
         },
       });
     } catch (err) {
-      m.showSnackBar(SnackBar(content: Text(err is ApiException ? err.message : 'No se pudo guardar. Revisa tu conexión.')));
+      m.mostrar(err is ApiException ? err.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     }
     if (mounted) setState(() => _local[e]?.remove(k));
   }
@@ -881,13 +882,13 @@ class _TiposEventoScreenState extends State<TiposEventoScreen> {
 
   Future<void> _guardar() async {
     setState(() => _guardando = true);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await widget.config.guardarReglas({'tiposEventoExtra': _extra});
-      m.showSnackBar(const SnackBar(content: Text('Guardado.')));
+      m.mostrar('Guardado.');
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     } finally {
       if (mounted) setState(() => _guardando = false);
     }

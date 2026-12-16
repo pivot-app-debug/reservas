@@ -22,6 +22,7 @@ import '../core/vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
+import '../core/toast.dart';
 
 /// Ficha de emergencia (solo admins, Victor 2026-11-07): de acceso rápido
 /// desde la fila de Equipo o la ficha de la persona. Arriba, a quién llamar
@@ -36,7 +37,7 @@ class EmergenciaScreen extends StatefulWidget {
   static Future<void> abrir(BuildContext context, EquipoRepo repo, Integrante p) async {
     // Datos sensibles: nunca en la web (Victor, acordado para Flutter web).
     if (kIsWeb) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La ficha de emergencia solo se abre en la app de Android.')));
+      Avisos(context).mostrar('La ficha de emergencia solo se abre en la app de Android.');
       return;
     }
     await Navigator.of(context).push(

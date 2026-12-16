@@ -29,6 +29,7 @@ import '../../core/hoja_vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/dialogo.dart';
+import '../../core/toast.dart';
 
 /// Secciones del "Social o fiesta" en su detalle (NAVIQUINDE.md): encabezado
 /// (nombre, sorpresa, aprobación), +1, amigo secreto, regalo robado, comida,
@@ -590,7 +591,7 @@ class SocialEnEventoState extends State<SocialEnEvento> {
       });
       await _cargar();
     } catch (err) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err.toString())));
+      if (mounted) Avisos(context).mostrar(err.toString(), error: true);
     }
   }
 
@@ -862,7 +863,7 @@ Future<bool?> editarSocial(BuildContext context, EventosRepo repo, Evento ev) as
       ),
     );
   } catch (e) {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo abrir: $e')));
+    if (context.mounted) Avisos(context).mostrar('No se pudo abrir: $e', error: true);
     return null;
   }
 }

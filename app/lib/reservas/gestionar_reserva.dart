@@ -18,6 +18,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// "Cancelar o reagendar" una reserva (web: `abrirGestionar()` y su hoja
 /// `#sheet-gestionar`): primero las dos opciones; cancelar pide
@@ -72,7 +73,7 @@ class _HojaGestionarState extends State<_HojaGestionar> {
 
   /// Cambiar el resto del equipamiento de la liga (Victor, 2026-11-22).
   Future<void> _cambiarEquipo() async {
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     final nav = Navigator.of(context);
     final usa = Map<String, String>.of(widget.reserva.equipo);
     final ok = await abrirHoja<bool>(
@@ -139,43 +140,43 @@ class _HojaGestionarState extends State<_HojaGestionar> {
       await ReservasRepo(widget.repo.sesion).cambiarEquipo(widget.reserva, usa);
       await widget.repo.recargarCuota();
       nav.pop();
-      m.showSnackBar(const SnackBar(content: Text('Equipamiento actualizado')));
+      m.mostrar('Equipamiento actualizado');
     } catch (e) {
       if (mounted) setState(() => _ocupado = false);
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar.', error: true);
     }
   }
 
   Future<void> _cancelar() async {
     setState(() => _ocupado = true);
-    final mensajero = ScaffoldMessenger.of(context);
+    final mensajero = Avisos(context);
     final nav = Navigator.of(context);
     try {
       final cupon = await ReservasRepo(widget.repo.sesion).cancelar(widget.reserva);
       await widget.repo.recargarCuota();
       widget.repo.cargar(forzar: true);
       nav.pop();
-      mensajero.showSnackBar(SnackBar(content: Text(cupon ? 'Reserva cancelada. Tu cupón vuelve a estar disponible.' : 'Reserva cancelada')));
+      mensajero.mostrar(cupon ? 'Reserva cancelada. Tu cupón vuelve a estar disponible.' : 'Reserva cancelada');
     } catch (e) {
       if (mounted) setState(() => _ocupado = false);
-      mensajero.showSnackBar(SnackBar(content: Text(e.toString())));
+      mensajero.mostrar(e.toString(), error: true);
     }
   }
 
   Future<void> _cambiarTalla() async {
     final repo = ReservasRepo(widget.repo.sesion);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     final nav = Navigator.of(context);
     List<String> libres;
     try {
       libres = await repo.tallasLibres(widget.reserva.clave);
     } catch (_) {
-      m.showSnackBar(const SnackBar(content: Text('No se pudieron cargar las tallas. Revisa tu conexión.')));
+      m.mostrar('No se pudieron cargar las tallas. Revisa tu conexión.', error: true);
       return;
     }
     if (!mounted) return;
     if (libres.isEmpty) {
-      m.showSnackBar(const SnackBar(content: Text('No quedan otras tallas libres para esa clase.')));
+      m.mostrar('No quedan otras tallas libres para esa clase.');
       return;
     }
     final t = await elegirOpciones(
@@ -190,15 +191,15 @@ class _HojaGestionarState extends State<_HojaGestionar> {
       await repo.cambiarTalla(widget.reserva, t);
       widget.repo.cargar(forzar: true);
       nav.pop();
-      m.showSnackBar(SnackBar(content: Text('Listo: patines talla $t')));
+      m.mostrar('Listo: patines talla $t');
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar.', error: true);
     }
   }
 
   Future<void> _cambiarProtecciones() async {
     final repo = ReservasRepo(widget.repo.sesion);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     final nav = Navigator.of(context);
     final actual = widget.reserva.protecciones == 'Sí' ? 'Casco, Muñequeras, Rodilleras, Coderas' : widget.reserva.protecciones;
     final v = await elegirOpciones(
@@ -214,9 +215,9 @@ class _HojaGestionarState extends State<_HojaGestionar> {
       await repo.cambiarProtecciones(widget.reserva, v.trim().isEmpty ? 'No' : v);
       widget.repo.cargar(forzar: true);
       nav.pop();
-      m.showSnackBar(const SnackBar(content: Text('Protecciones actualizadas')));
+      m.mostrar('Protecciones actualizadas');
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar.', error: true);
     }
   }
 
@@ -411,17 +412,17 @@ class _ReagendarScreenState extends State<ReagendarScreen> {
     );
     if (ok != true || !mounted) return;
     setState(() => _guardando = true);
-    final mensajero = ScaffoldMessenger.of(context);
+    final mensajero = Avisos(context);
     final nav = Navigator.of(context);
     try {
       await _r.reagendar(_res, evento: _eventoSel, mes: _mesSel);
       await widget.repo.recargarCuota();
       widget.repo.cargar(forzar: true);
       nav.pop();
-      mensajero.showSnackBar(SnackBar(content: Text(_res.mensual ? 'Mes cambiado' : 'Fecha cambiada')));
+      mensajero.mostrar(_res.mensual ? 'Mes cambiado' : 'Fecha cambiada');
     } catch (e) {
       if (mounted) setState(() => _guardando = false);
-      mensajero.showSnackBar(SnackBar(content: Text(e.toString())));
+      mensajero.mostrar(e.toString(), error: true);
     }
   }
 

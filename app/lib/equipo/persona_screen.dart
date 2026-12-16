@@ -32,6 +32,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Ficha de una persona del equipo (web: `_eqRenderPerfil()`): encabezado,
 /// acciones (WhatsApp, llamar, favorito y, para admins, Emergencia), datos de
@@ -384,12 +385,12 @@ class _AdministracionState extends State<_Administracion> {
 
   Future<void> _hacer(Future<void> Function() f, String ok) async {
     setState(() => _ocupado = true);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await f();
-      m.showSnackBar(SnackBar(content: Text(ok)));
+      m.mostrar(ok);
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e.toString())));
+      m.mostrar(e.toString(), error: true);
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
@@ -422,7 +423,7 @@ class _AdministracionState extends State<_Administracion> {
     if (!mounted) return;
     final equipos = [for (final t in filas) '${t['nombre']}'];
     if (equipos.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudieron cargar los equipos. Revisa tu conexión.')));
+      Avisos(context).mostrar('No se pudieron cargar los equipos. Revisa tu conexión.', error: true);
       return;
     }
     final conReglas = _ligaConReglasDeEquipo(filas);
@@ -502,7 +503,7 @@ class _AdministracionState extends State<_Administracion> {
   /// mensualidad de uno o varios meses (Victor, 2026-12-12).
   Future<void> _registrarPago() async {
     final ok = await SubAjustes.abrir<bool>(context, RegistrarPagoScreen(repo: widget.repo, persona: widget.p));
-    if (ok == true && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pago registrado')));
+    if (ok == true && mounted) Avisos(context).mostrar('Pago registrado');
   }
 
   Future<void> _noPagaMes() async {
@@ -539,12 +540,12 @@ class _AdministracionState extends State<_Administracion> {
     );
     if (r == null || !mounted) return;
     setState(() => _ocupado = true);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       final aviso = await widget.repo.marcarViaje(widget.p, r.start, r.end);
-      m.showSnackBar(SnackBar(content: Text(aviso ?? 'Viaje guardado')));
+      m.mostrar(aviso ?? 'Viaje guardado');
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e.toString())));
+      m.mostrar(e.toString(), error: true);
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
@@ -987,13 +988,13 @@ class _AdministracionState extends State<_Administracion> {
                     onChanged: puede
                         ? (v) async {
                             setState(() => _cupon = v);
-                            final m = ScaffoldMessenger.of(context);
+                            final m = Avisos(context);
                             try {
                               await repo.cambiarCupon(p, v);
-                              m.showSnackBar(SnackBar(content: Text(v ? 'Tiene una clase gratis' : 'Ya no tiene clase gratis')));
+                              m.mostrar(v ? 'Tiene una clase gratis' : 'Ya no tiene clase gratis');
                             } catch (e) {
                               if (mounted) setState(() => _cupon = !v);
-                              m.showSnackBar(SnackBar(content: Text(e.toString())));
+                              m.mostrar(e.toString(), error: true);
                             }
                           }
                         : null,
@@ -1054,7 +1055,7 @@ class _ExternasScreenState extends State<_ExternasScreen> {
     }
   }
 
-  void _aviso(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+  void _aviso(String t, {bool error = false}) => Avisos(context).mostrar(t, error: error);
 
   Future<void> _nueva() async {
     final res = await abrirFormulario<(DateTime, String)>(context, builder: (_) => const _HojaAsistenciaExterna());
@@ -1064,7 +1065,7 @@ class _ExternasScreenState extends State<_ExternasScreen> {
       _aviso('Asistencia externa registrada');
       await _cargar();
     } catch (e) {
-      _aviso(e.toString());
+      _aviso(e.toString(), error: true);
     }
   }
 
@@ -1086,7 +1087,7 @@ class _ExternasScreenState extends State<_ExternasScreen> {
       setState(() => _l?.remove(x));
       _aviso('Asistencia externa borrada');
     } catch (e) {
-      _aviso(e is ApiException ? e.message : 'No se pudo borrar.');
+      _aviso(e is ApiException ? e.message : 'No se pudo borrar.', error: true);
     }
   }
 

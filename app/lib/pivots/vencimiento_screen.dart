@@ -17,6 +17,7 @@ import '../core/asistente.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Fecha límite de pago de la cuota (Victor, 2026-11-15): se elige el día
 /// en un calendario (sin + y -), y el mes de ejemplo se arma con ese día:
@@ -99,7 +100,7 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
       if (!seguir || !mounted) return;
     }
     setState(() => _guardando = true);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await c.guardarReglas({
         'cuotaVenceDia': _dia,
@@ -108,10 +109,10 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
         'cuotaRecargoTipo': _porcentaje ? 'porcentaje' : 'fijo',
         'cuotaRecargoModo': _mensual ? 'mensual' : 'unico',
       });
-      m.showSnackBar(const SnackBar(content: Text('Guardado. Rige desde ahora; los pagos y puntos anteriores no cambian.')));
+      m.mostrar('Guardado. Rige desde ahora; los pagos y puntos anteriores no cambian.');
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     } finally {
       if (mounted) setState(() => _guardando = false);
     }

@@ -17,6 +17,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/dialogo.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Prueba en vivo (Victor, 2026-11-26, etapa 3 de Entrenamiento): con
 /// temporizador. Si más es mejor (ej. vueltas en 5 minutos), cuenta hacia
@@ -168,7 +169,7 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
 
   Future<void> _guardar() async {
     setState(() => _guardando = true);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     final nav = Navigator.of(context);
     var n = 0;
     try {
@@ -183,12 +184,12 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
         if (r['exito'] == false) throw ApiException('${r['error']}');
         n++;
       }
-      m.showSnackBar(SnackBar(content: Text(n == 1 ? 'Se guardó 1 resultado.' : 'Se guardaron $n resultados.')));
+      m.mostrar(n == 1 ? 'Se guardó 1 resultado.' : 'Se guardaron $n resultados.');
       nav.pop(true);
     } catch (e) {
       if (!mounted) return;
       setState(() => _guardando = false);
-      m.showSnackBar(SnackBar(content: Text('${errorCoach(e)} Se guardaron $n.')));
+      m.mostrar('${errorCoach(e)} Se guardaron $n.', error: true);
     }
   }
 

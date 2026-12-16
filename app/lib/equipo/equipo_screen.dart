@@ -56,6 +56,7 @@ import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
 import '../sesion/sesion.dart';
 import '../core/dialogo.dart';
+import '../core/toast.dart';
 
 /// Pestaña Equipo (Victor, 2026-11-07; plan en el Claude Doc "Pivot app —
 /// Equipo, Tareas, Ajustes y Mi Liga"): favoritos en una fila de avatares y,
@@ -1059,7 +1060,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     } else if (titulo == 'Inactivxs') {
       // Solo Pivots pueden ver personas archivadas
       if (!s.esAdmin) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Solo Pivots pueden ver personas archivadas.')));
+        Avisos(context).mostrar('Solo Pivots pueden ver personas archivadas.');
         return;
       }
       Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => ArchivadasScreen(repo: repo)));
@@ -1404,7 +1405,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   /// Archivar desde la lista de Inactivxs (el servidor lo impide con reservas
   /// activas o cuotas pendientes y explica por qué).
   Future<void> _archivar(Integrante x) async {
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     final si = await mostrarDialogo<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -1419,11 +1420,11 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       ),
     );
     if (si != true) return;
-    m.showSnackBar(SnackBar(content: Text('${x.nombreMostrar} quedó archivadx')));
+    m.mostrar('${x.nombreMostrar} quedó archivadx');
     try {
       await repo.archivar(x);
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e.toString())));
+      m.mostrar(e.toString(), error: true);
     }
   }
 

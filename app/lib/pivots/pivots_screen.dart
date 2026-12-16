@@ -26,6 +26,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Áreas que puede tener un Pivot (Victor, 2026-11-13). El servidor bloquea
 /// cada acción según su área (`AREA_DE_ACCION`) y filtra la Bandeja y los avisos.
@@ -176,9 +177,7 @@ class _PivotsScreenState extends State<PivotsScreen> {
     }
   }
 
-  void _aviso(String t) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(t)));
+  void _aviso(String t, {bool error = false}) => Avisos(context).mostrar(t, error: error);
 
   Future<void> _nombrar([Integrante? persona]) async {
     final ok = await Navigator.of(context).push<bool>(
@@ -205,7 +204,7 @@ class _PivotsScreenState extends State<PivotsScreen> {
         _aviso('Guardado');
       } else {
         if ((_pivots?.length ?? 0) <= 1) {
-          _aviso('La liga no puede quedarse sin Pivots.');
+          _aviso('La liga no puede quedarse sin Pivots.', error: true);
           return;
         }
         final ok = await mostrarDialogo<bool>(
@@ -226,7 +225,7 @@ class _PivotsScreenState extends State<PivotsScreen> {
       if (x.yo) widget.sesion.cargarAreas();
       await _cargar();
     } catch (e) {
-      _aviso(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.');
+      _aviso(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     }
   }
 
@@ -385,7 +384,7 @@ class _NombrarPivotAsistenteState extends State<NombrarPivotAsistente> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _ocupado = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar.')));
+      Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo guardar.', error: true);
     }
   }
 

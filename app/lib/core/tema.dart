@@ -642,7 +642,19 @@ ThemeData construirTema(Brightness brillo) {
       fillColor: p.tarjeta,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(PivotRadios.boton), borderSide: BorderSide.none),
     ),
-    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+    // Avisos de excepción (Victor, 2026-12-16): los avisos normales son el
+    // toast pill de core/toast.dart; los que llevan acción siguen con SnackBar.
+    // Mismo tono informativo, redondos y flotantes, con aire abajo para no
+    // pegarse a los botones fijos.
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: PivotExpresivo.informativa(p),
+      contentTextStyle: fuente(13, FontWeight.w600, p.sobreSuave),
+      actionTextColor: p.marcaTexto,
+      elevation: 0,
+      shape: const StadiumBorder(),
+      insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 84),
+    ),
     // Con espacio para la barra de abajo en las subsecciones (Victor, 2026-11-22).
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {

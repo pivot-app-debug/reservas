@@ -23,6 +23,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Habilidades en Equipo (Victor, 2026-11-19): salieron de Coach. Una sola
 /// sección con dos vistas: "Personas" (buscador con filtros por nivel, equipo
@@ -365,10 +366,10 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
       final r = await s.api.post('coachGuardar', params);
       if (r['exito'] == false) throw Exception('${r['error']}');
       await _cargar();
-      if (ok != null && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok)));
+      if (ok != null && mounted) Avisos(context).mostrar(ok);
       return true;
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorCoach(e))));
+      if (mounted) Avisos(context).mostrar(errorCoach(e), error: true);
       return false;
     } finally {
       if (mounted) setState(() => _ocupado = false);
@@ -1287,7 +1288,7 @@ class _EditarHabilidadScreenState extends State<EditarHabilidadScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _guardando = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorCoach(e))));
+        Avisos(context).mostrar(errorCoach(e), error: true);
       }
     }
   }
@@ -1495,7 +1496,7 @@ class _NivelesScreenState extends State<NivelesScreen> {
       _cambio = true;
       await _recargar();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorCoach(e))));
+      if (mounted) Avisos(context).mostrar(errorCoach(e), error: true);
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }

@@ -35,8 +35,10 @@ import 'core/navegacion.dart';
 import 'reservas/reserva_screen.dart';
 import 'reservas/reservas_repo.dart' show TipoReserva;
 import 'core/movimiento.dart';
+import 'core/toast.dart';
 
 final _navegador = GlobalKey<NavigatorState>();
+final _toastObservador = ObservadorToast();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -79,6 +81,7 @@ class PivotApp extends StatelessWidget {
     return MaterialApp(
       title: 'Pivot',
       navigatorKey: _navegador,
+      navigatorObservers: [_toastObservador],
       debugShowCheckedModeBanner: false,
       scrollBehavior: const PivotScrollBehavior(),
       theme: construirTema(Brightness.light),
@@ -112,6 +115,7 @@ class PivotInvitadoApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Pivot',
+      navigatorObservers: [_toastObservador],
       debugShowCheckedModeBanner: false,
       scrollBehavior: const PivotScrollBehavior(),
       theme: construirTema(Brightness.light),
@@ -200,12 +204,16 @@ class _RaizState extends State<_Raiz> {
   void _alCambiarSesion() {
     final s = widget.sesion;
     if (s.activa && _registradoPara != s.nombre) {
+      // Un aviso de la sesión anterior no pasa a la siguiente (Victor, 2026-12-16).
+      ocultarToast();
       // Cambio de liga (varias ligas, 2026-12-04): otra ficha, otros eventos.
       if (_registradoPara != null) _repo.cargar(forzar: true);
       _registradoPara = s.nombre;
       Push.registrar(s.api);
       _abrirPendiente();
     } else if (!s.activa) {
+      // Al cerrar sesión no queda ningún aviso de la sesión anterior (Victor, 2026-12-16).
+      ocultarToast();
       _registradoPara = null;
     }
   }

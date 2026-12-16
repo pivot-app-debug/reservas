@@ -18,6 +18,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/dialogo.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Recompensas automáticas (Victor, 2026-11-15): reglas que un Pivot arma
 /// para premiar la asistencia. Se otorgan solas y avisan a la persona.
@@ -218,7 +219,7 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
     );
     if (!seguir || !mounted) return;
     setState(() => _guardando = true);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await widget.repo.guardar({
         if (widget.regla?.id != null) 'id': widget.regla!.id,
@@ -234,10 +235,10 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
           'descuentoPct': _conDescuento ? _descuento : 0,
         },
       });
-      m.showSnackBar(SnackBar(content: Text(widget.regla == null ? 'Recompensa creada. Rige desde hoy.' : 'Guardado. Rige desde ahora.')));
+      m.mostrar(widget.regla == null ? 'Recompensa creada. Rige desde hoy.' : 'Guardado. Rige desde ahora.');
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -256,13 +257,13 @@ class _RecompensaAsistenteScreenState extends State<RecompensaAsistenteScreen> {
       ),
     );
     if (ok != true || !mounted) return;
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await widget.repo.eliminar(widget.regla!.id!);
-      m.showSnackBar(const SnackBar(content: Text('Recompensa borrada.')));
+      m.mostrar('Recompensa borrada.');
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo borrar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo borrar. Revisa tu conexión.', error: true);
     }
   }
 

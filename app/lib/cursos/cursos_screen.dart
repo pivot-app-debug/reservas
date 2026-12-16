@@ -46,6 +46,7 @@ import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/espacio_barra.dart';
 import '../core/dialogo.dart';
+import '../core/toast.dart';
 
 part 'asistente_curso.dart';
 
@@ -345,7 +346,7 @@ class _CursosAbiertosScreenState extends State<CursosAbiertosScreen> {
       if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo guardar.'}');
       if (!mounted) return;
       if (c.precio == 0 || r['id'] == null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('¡Listo! Te inscribiste en ${c.nombre}.')));
+        Avisos(context).mostrar('¡Listo! Te inscribiste en ${c.nombre}.');
         setState(() => _guardando = false);
         _cargar();
         return;
@@ -365,7 +366,7 @@ class _CursosAbiertosScreenState extends State<CursosAbiertosScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _guardando = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+      Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     }
   }
 
@@ -571,7 +572,7 @@ class _CursosScreenState extends State<CursosScreen> {
       if (_cursos == null) {
         setState(() => _error = e is ApiException ? e.message : 'No se pudo cargar. Revisa tu conexión.');
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+        Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
       }
       return false;
     }
@@ -616,7 +617,7 @@ class _CursosScreenState extends State<CursosScreen> {
     if (await _llamar({'accion': 'guardar', 'curso': ok}) && mounted) {
       if (c == null) await _guardarBorrador(null);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Curso guardado. Sus fechas ya están en el calendario.')));
+      Avisos(context).mostrar('Curso guardado. Sus fechas ya están en el calendario.');
     }
   }
 
@@ -968,7 +969,7 @@ class _DetalleCursoState extends State<_DetalleCurso> {
                 }),
               });
               if (ok && context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guardado en Pre-armados: aparece al crear un curso nuevo.')));
+                Avisos(context).mostrar('Guardado en Pre-armados: aparece al crear un curso nuevo.');
               }
             },
           ),
@@ -1018,7 +1019,7 @@ class _DetalleCursoState extends State<_DetalleCurso> {
                         child: OutlinedButton.icon(
                           onPressed: () async {
                             await Clipboard.setData(ClipboardData(text: curso.enlace));
-                            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enlace copiado')));
+                            if (context.mounted) Avisos(context).mostrar('Enlace copiado');
                           },
                           icon: const Icon(Symbols.content_copy_rounded, size: 18),
                           label: const Text('Copiar'),

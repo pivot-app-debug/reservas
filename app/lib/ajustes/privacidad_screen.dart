@@ -9,6 +9,8 @@ import 'componentes.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../core/toast.dart';
+
 // ─── Privacidad ──────────────────────────────────────────────────────────
 
 class PrivacidadScreen extends StatelessWidget {
@@ -52,7 +54,7 @@ class PrivacidadScreen extends StatelessWidget {
         Future<void> guardar({String? f, bool? c, bool? e}) async {
           final nueva = f ?? fecha;
           if (nueva.isEmpty) {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Primero elige tu fecha de nacimiento.')));
+            Avisos(context).mostrar('Primero elige tu fecha de nacimiento.');
             return;
           }
           await guardarConAviso(context, () => s.guardarPrivacidad(fechaNacimiento: nueva, fechaPublica: c ?? cumple, edadPublica: e ?? edad));

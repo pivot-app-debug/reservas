@@ -31,6 +31,7 @@ import '../../core/flotante.dart';
 import '../../core/dialogo.dart';
 import '../../core/vidrio.dart';
 import '../../ajustes/componentes.dart' show abrirFormulario, HojaBase;
+import '../../core/toast.dart';
 
 /// Piezas del evento Social que comparten la cuenta del equipo (detalle del
 /// evento) y lx invitadx +1 sin cuenta (InvitadoSocialScreen).
@@ -408,7 +409,7 @@ Future<bool?> pantallaFormulario(
 }
 
 void avisarSocial(BuildContext context, String texto) {
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
+  Avisos(context).mostrar(texto);
 }
 
 // ─── Ficha del amigo secreto ──────────────────────────────────────────────
@@ -3130,13 +3131,13 @@ class _PreguntasAmigoTarjetaState extends State<PreguntasAmigoTarjeta> {
     );
     if (t == null || !mounted) return;
     setState(() => _ocupado = true);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await widget.repo.preguntarAmigo(t);
-      m.showSnackBar(const SnackBar(content: Text('Pregunta enviada. Te avisamos cuando responda.')));
+      m.mostrar('Pregunta enviada. Te avisamos cuando responda.');
       widget.alCambiar();
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text('$e')));
+      m.mostrar('$e', error: true);
     }
     if (mounted) setState(() => _ocupado = false);
   }
@@ -3200,13 +3201,13 @@ class PreguntasRecibidasTarjeta extends StatelessWidget {
   static Future<void> responder(BuildContext context, SocialRepo repo, Map<String, dynamic> x, VoidCallback alCambiar) async {
     final t = await escribirTextoAmigo(context, titulo: 'Tu amigo secreto pregunta', arriba: '${x['pregunta']}', pista: 'Tu respuesta', boton: 'Responder');
     if (t == null || !context.mounted) return;
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await repo.responderAmigo('${x['id']}', t);
-      m.showSnackBar(const SnackBar(content: Text('Respuesta enviada.')));
+      m.mostrar('Respuesta enviada.');
       alCambiar();
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text('$e')));
+      m.mostrar('$e', error: true);
     }
   }
 

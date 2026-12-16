@@ -495,17 +495,17 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
 
   /// Clases desde un Excel o .csv: se ven antes de agregarlas.
   Future<void> _subirExcel() async {
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     ClasesImportadas? r;
     try {
       r = await importarClases();
     } catch (_) {
-      m.showSnackBar(const SnackBar(content: Text('No se pudo leer el archivo. Usa la plantilla (Excel o .csv).')));
+      m.mostrar('No se pudo leer el archivo. Usa la plantilla (Excel o .csv).', error: true);
       return;
     }
     if (r == null || !mounted) return;
     if (r.clases.isEmpty) {
-      m.showSnackBar(const SnackBar(content: Text('No encontramos clases. Revisa que la primera fila diga Fecha, Hora, Lugar y Temas.')));
+      m.mostrar('No encontramos clases. Revisa que la primera fila diga Fecha, Hora, Lugar y Temas.', error: true);
       return;
     }
     final l = r.clases, saltadas = r.saltadas;

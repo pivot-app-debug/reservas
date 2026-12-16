@@ -16,6 +16,8 @@ import '../core/hoja_vidrio.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../core/toast.dart';
+
 /// Pantallas de datos propios de Ajustes. Cada fila abre una hoja y guarda
 /// ese campo solo (`actualizarDatosPersona`); la fila se actualiza al toque.
 
@@ -24,7 +26,7 @@ Future<bool> guardarCampos(BuildContext context, Sesion s, Map<String, String> c
   String? aviso;
   final ok = await guardarConAviso(context, () async => aviso = await s.guardarDatos(cambios));
   if (ok) unawaited(EquipoRepo.de(s).cargar(forzar: true));
-  if (ok && aviso != null && context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(aviso!)));
+  if (ok && aviso != null && context.mounted) Avisos(context).mostrar(aviso!);
   return ok;
 }
 

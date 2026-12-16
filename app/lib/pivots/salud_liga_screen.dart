@@ -13,6 +13,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Salud y seguros de la liga (Victor, 2026-11-14): pantalla propia en vez
 /// de hoja inferior. Dos listas con nombre y teléfono de emergencias; el
@@ -34,12 +35,12 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
 
   Future<void> _guardar() async {
     setState(() => _guardando = true);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await widget.config.guardarReglas({'atencionMedica': _atencion, 'segurosPrivados': _seguros, 'telefonosSalud': _tels});
-      m.showSnackBar(const SnackBar(content: Text('Guardado')));
+      m.mostrar('Guardado');
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     } finally {
       if (mounted) setState(() => _guardando = false);
     }

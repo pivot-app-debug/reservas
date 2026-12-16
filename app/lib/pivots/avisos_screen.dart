@@ -25,6 +25,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Avisos de los Pivots al equipo (Victor, 2026-11-14; antes en Mi Liga web):
 /// ahora o programados, a todo el equipo o a algunas personas. Llegan por la
@@ -64,9 +65,7 @@ class _AvisosScreenState extends State<AvisosScreen> {
     }
   }
 
-  void _aviso(String t) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(t)));
+  void _aviso(String t, {bool error = false}) => Avisos(context).mostrar(t, error: error);
 
   String _cuando(String iso) {
     final d = DateTime.tryParse(iso)?.toLocal();
@@ -220,7 +219,7 @@ class _AvisosScreenState extends State<AvisosScreen> {
       if (r['exito'] == false) throw ApiException('${r['error']}');
       _aviso(r['programado'] == true ? 'Aviso programado.' : 'Aviso enviado.');
     } catch (e) {
-      _aviso(e is ApiException ? e.message : 'No se pudo enviar. Revisa tu conexión.');
+      _aviso(e is ApiException ? e.message : 'No se pudo enviar. Revisa tu conexión.', error: true);
     }
     await _cargar();
   }
@@ -243,7 +242,7 @@ class _AvisosScreenState extends State<AvisosScreen> {
       if (r['exito'] == false) throw ApiException('${r['error']}');
       _aviso('Aviso cancelado.');
     } catch (e) {
-      _aviso(e is ApiException ? e.message : 'No se pudo cancelar.');
+      _aviso(e is ApiException ? e.message : 'No se pudo cancelar.', error: true);
     }
     await _cargar();
   }

@@ -16,6 +16,7 @@ import '../core/asistente.dart' show EstiloBoton;
 import '../core/esqueleto.dart';
 import '../core/vidrio.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Mis ligas (varias ligas por cuenta, Victor 2026-12-04): tus ligas, la
 /// actual marcada; tocar otra entra a esa liga sin cerrar sesión. Cada liga
@@ -51,16 +52,16 @@ class _MisLigasScreenState extends State<MisLigasScreen> {
   Future<void> _entrar(Map<String, dynamic> l) async {
     setState(() => _cambiando = '${l['id']}');
     final nav = Navigator.of(context, rootNavigator: true);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await widget.sesion.cambiarLiga('${l['id']}');
       // La app se arma de nuevo en la otra liga (con un fundido).
       nav.popUntil((r) => r.isFirst);
-      m.showSnackBar(SnackBar(content: Text('Ahora estás en ${l['nombre']}.')));
+      m.mostrar('Ahora estás en ${l['nombre']}.');
     } catch (e) {
       if (!mounted) return;
       setState(() => _cambiando = null);
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo cambiar de liga. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo cambiar de liga. Revisa tu conexión.', error: true);
     }
   }
 

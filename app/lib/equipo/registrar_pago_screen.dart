@@ -15,6 +15,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/vidrio.dart';
+import '../core/toast.dart';
 
 /// Registrar un pago a mano (Victor, 2026-11-21). Subsección (antes era un
 /// panel que tardaba en abrir): se abre al instante y carga precios y meses
@@ -199,9 +200,9 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
   }
 
   Future<void> _guardar() async {
-    if (_valor <= 0) return _aviso('Indica el monto.');
-    if (_tipo == 'clase' && _clase == null) return _aviso('Elige la clase.');
-    if (_tipo == 'mensual' && _meses.isEmpty) return _aviso('Elige al menos un mes.');
+    if (_valor <= 0) return _aviso('Indica el monto.', error: true);
+    if (_tipo == 'clase' && _clase == null) return _aviso('Elige la clase.', error: true);
+    if (_tipo == 'mensual' && _meses.isEmpty) return _aviso('Elige al menos un mes.', error: true);
     setState(() {
       _guardando = true;
       _error = null;
@@ -253,7 +254,7 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
     return DateTime(d.year, d.month);
   }
 
-  void _aviso(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+  void _aviso(String t, {bool error = false}) => Avisos(context).mostrar(t, error: error);
 
   @override
   Widget build(BuildContext context) {

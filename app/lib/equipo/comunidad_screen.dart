@@ -27,6 +27,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Un enlace de la comunidad (grupo de WhatsApp, Instagram…).
 class EnlaceComunidad {
@@ -160,7 +161,7 @@ Future<void> abrirEnlace(BuildContext context, String url) async {
     mode: LaunchMode.externalApplication,
   ).catchError((_) => false);
   if (!ok && context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo abrir el enlace.')));
+    Avisos(context).mostrar('No se pudo abrir el enlace.', error: true);
   }
 }
 
@@ -195,7 +196,7 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
       await repo.guardar(nueva);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+        Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
       }
     } finally {
       if (mounted) setState(() => _guardando = false);

@@ -14,6 +14,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Ajustes → Notificaciones: interruptor general y uno por tipo, generados
 /// desde el catálogo del servidor (`getCatalogoNotificaciones`). Guardado
@@ -105,7 +106,7 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(revertir);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo guardar. Revisa tu conexión.')));
+      Avisos(context).mostrar('No se pudo guardar. Revisa tu conexión.', error: true);
     }
   }
 
@@ -127,7 +128,7 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
       setState(() {
         antes.forEach((k, x) => x == null ? _prefs.remove(k) : _prefs[k] = x);
       });
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo guardar. Revisa tu conexión.')));
+      Avisos(context).mostrar('No se pudo guardar. Revisa tu conexión.', error: true);
     }
   }
 

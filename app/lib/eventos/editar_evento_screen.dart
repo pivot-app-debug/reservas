@@ -15,6 +15,8 @@ import '../core/hoja_vidrio.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../core/toast.dart';
+
 enum _Paso { cambios, alcance }
 
 /// Edición de un evento (solo admins), como asistente de 2 pasos con el
@@ -114,7 +116,7 @@ class _EditarEventoScreenState extends State<EditarEventoScreen> {
   Future<String?> _editarLugar(BuildContext hoja) async {
     final antes = _lugar;
     final mapa = _lugares?.where((l) => l.nombre == antes && l.mapsUrl.isNotEmpty).firstOrNull?.mapsUrl ?? (antes == _ev.lugar ? _ev.mapsUrl : '');
-    final nav = Navigator.of(hoja), aviso = ScaffoldMessenger.of(context);
+    final nav = Navigator.of(hoja), aviso = Avisos(context);
     final nuevo = await nav.push<Map<String, dynamic>>(
       MaterialPageRoute(
         builder: (_) => NuevoLugarScreen(repo: widget.repo, guardar: false, nombreInicial: antes, mapaInicial: mapa),
@@ -124,9 +126,9 @@ class _EditarEventoScreenState extends State<EditarEventoScreen> {
     final nombre = '${nuevo['lugar'] ?? ''}'.trim();
     try {
       await widget.repo.editarLugar(antes: antes, nombre: nombre, mapa: '${nuevo['google_maps'] ?? ''}');
-      aviso.showSnackBar(const SnackBar(content: Text('Lugar actualizado en la lista y en los próximos eventos que lo usan.')));
+      aviso.mostrar('Lugar actualizado en la lista y en los próximos eventos que lo usan.');
     } catch (e) {
-      aviso.showSnackBar(SnackBar(content: Text('No se pudo actualizar el lugar: $e')));
+      aviso.mostrar('No se pudo actualizar el lugar: $e', error: true);
       return null;
     }
     await _cargarLugares();
@@ -149,7 +151,7 @@ class _EditarEventoScreenState extends State<EditarEventoScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _guardando = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+        Avisos(context).mostrar(e.toString(), error: true);
       }
     }
   }

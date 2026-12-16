@@ -15,6 +15,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
+import '../core/toast.dart';
 
 /// "Tomar asistencia" (solo admins, desde que el evento empieza). Mismo
 /// comportamiento que la subpantalla de la web (`_evAbrirMarcarAsistencia()`):
@@ -59,8 +60,7 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
     final cola = widget.repo.cola;
     if (!cola.sinConexion || cola.pendientes == 0) return;
     _avisoSinSenal = true;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Sin señal: la asistencia se guarda en el teléfono y se sube sola cuando vuelva la conexión.')));
+    Avisos(context).mostrar('Sin señal: la asistencia se guarda en el teléfono y se sube sola cuando vuelva la conexión.');
   }
 
   Future<void> _cargar() async {
@@ -86,7 +86,7 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
       // cola; la subida sigue en segundo plano (Victor, 2026-12-16).
       await widget.repo.marcarReal(ev, persona, estado);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      if (mounted) Avisos(context).mostrar(e.toString(), error: true);
     }
   }
 

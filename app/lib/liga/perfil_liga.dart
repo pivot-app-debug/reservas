@@ -18,6 +18,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/vidrio.dart';
+import '../core/toast.dart';
 
 /// Perfil de la liga (Victor, 2026-12-04, Bloque 4 de la hoja de ruta del
 /// asistente): preguntas que prenden o apagan partes de Pivot. Se responden
@@ -368,7 +369,7 @@ class _PerfilLigaScreenState extends State<PerfilLigaScreen> {
       _guardando = true;
       _error = null;
     });
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await ConfigLiga.de(s).guardarReglas({'coachActivo': _x.equipoTecnico, 'finanzasActiva': _x.finanzas, 'personalPagaCuota': false});
       final regla = _regla;
@@ -386,7 +387,7 @@ class _PerfilLigaScreenState extends State<PerfilLigaScreen> {
         final r = await s.api.post('adminPagoCoaches', {'adminToken': s.adminToken, 'accion': 'guardarRegla', 'regla': jsonEncode(nueva)});
         if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo guardar el pago al equipo técnico.'}');
       }
-      m.showSnackBar(const SnackBar(content: Text('Perfil de la liga guardado.')));
+      m.mostrar('Perfil de la liga guardado.');
       await marcarPerfilLigaPendiente(false);
       if (!mounted) return;
       // Se reconstruye antes de salir para que no pregunte por cambios sin guardar.

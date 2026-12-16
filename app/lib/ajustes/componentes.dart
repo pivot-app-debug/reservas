@@ -12,6 +12,7 @@ import '../core/hoja_vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
+import '../core/toast.dart';
 
 /// Piezas comunes de Ajustes: grupos en tarjeta, filas con valor y hojas
 /// de edición (texto, opciones). Mismo lenguaje visual que Equipo.
@@ -198,19 +199,15 @@ class SubAjustes extends StatelessWidget {
   }
 }
 
-/// Ejecuta un guardado y avisa con un snackbar ("Guardado" o el error).
+/// Ejecuta un guardado y avisa con el toast pill ("Guardado" o el error) (Victor, 2026-12-16).
 Future<bool> guardarConAviso(BuildContext context, Future<void> Function() accion, {String ok = 'Guardado'}) async {
-  final m = ScaffoldMessenger.of(context);
+  final m = Avisos(context);
   try {
     await accion();
-    m
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(ok)));
+    m.mostrar(ok);
     return true;
   } catch (e) {
-    m
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(e is ApiException ? e.toString() : 'No se pudo guardar. Revisa tu conexión.')));
+    m.mostrar(e is ApiException ? e.toString() : 'No se pudo guardar. Revisa tu conexión.', error: true);
     return false;
   }
 }

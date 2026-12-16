@@ -35,6 +35,7 @@ import 'ajustes/retiro_pin.dart';
 import 'ajustes/completar_perfil.dart';
 import 'finanzas/deuda_screen.dart';
 import 'core/movimiento.dart';
+import 'core/toast.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -66,6 +67,7 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
   // 2026-11-19 son siempre tres: Calendario, Equipo y Ajustes.
   final _navs = <String, GlobalKey<NavigatorState>>{};
   final _heroes = <String, HeroController>{};
+  final _toastObservadores = <String, ObservadorToast>{};
   final _visitadas = <String>{};
   String _actual = '';
   GlobalKey<NavigatorState> _nav(String i) => _navs[i] ??= GlobalKey<NavigatorState>(debugLabel: 'pestana-$i');
@@ -77,7 +79,7 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
     onPopWithResult: (_) => _nav(i).currentState?.maybePop(),
     child: Navigator(
       key: _nav(i),
-      observers: [_heroes[i] ??= HeroController()],
+      observers: [_heroes[i] ??= HeroController(), _toastObservadores[i] ??= ObservadorToast()],
       onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => pagina),
     ),
   );
@@ -177,6 +179,7 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
     final p = Navegacion.ir.value;
     if (p == null || !mounted) return;
     Navegacion.ir.value = null;
+    ocultarToast();
     Navigator.of(context).popUntil((r) => r.isFirst);
     // La pestaña que se deja queda donde estaba (Victor, 2026-11-17): solo
     // vuelve a su inicio al tocar de nuevo su ícono o al ir atrás.
@@ -203,6 +206,7 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
     // Si la pestaña tiene una subsección abierta, atrás la cierra (lo maneja
     // su propio Navigator).
     if (_nav(_actual).currentState?.canPop() ?? false) return;
+    ocultarToast();
     setState(() => _indice = _historial.removeLast());
   }
 
@@ -415,7 +419,7 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
                   _irAHoy.disparar();
                 } else {
                   // El Calendario queda donde estaba (con su flecha hacia hoy si corresponde).
-
+                  ocultarToast();
                   setState(() => _indice = i);
                 }
               },

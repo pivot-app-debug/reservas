@@ -19,6 +19,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// "a" y "b" / "a, b y c".
 String _unir(List<String> p) => p.length > 1 ? '${p.sublist(0, p.length - 1).join(', ')} y ${p.last}' : (p.isEmpty ? '' : p.first);
@@ -325,13 +326,13 @@ class _RecompensasPagoScreenState extends State<RecompensasPagoScreen> {
 
   Future<void> _guardar() async {
     setState(() => _guardando = true);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await widget.config.guardarReglas({'recompensaPago': _nueva});
-      m.showSnackBar(const SnackBar(content: Text('Guardado. Rige para los pagos que se aprueben desde ahora.')));
+      m.mostrar('Guardado. Rige para los pagos que se aprueben desde ahora.');
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     } finally {
       if (mounted) setState(() => _guardando = false);
     }

@@ -20,6 +20,7 @@ import '../core/flotante.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/grupo_conectado.dart';
+import '../core/toast.dart';
 
 enum ModoTarea { crear, editar, duplicar, proponer }
 
@@ -136,7 +137,7 @@ class _CrearTareaScreenState extends State<CrearTareaScreen> {
     setState(() => _ocupado = true);
     final repo = widget.repo;
     final titulo = _titulo.text.trim(), notas = _notas.text.trim(), area = AreaTarea.unir(_areas);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     final nav = Navigator.of(context);
     try {
       switch (widget.modo) {
@@ -169,22 +170,14 @@ class _CrearTareaScreenState extends State<CrearTareaScreen> {
             asignarA: _personas.toList(),
           );
       }
-      m
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(switch (widget.modo) {
-              ModoTarea.editar => 'Cambios guardados',
-              ModoTarea.proponer => 'Tarea creada y asignada a ti',
-              _ => 'Tarea creada',
-            }),
-          ),
-        );
+      m.mostrar(switch (widget.modo) {
+        ModoTarea.editar => 'Cambios guardados',
+        ModoTarea.proponer => 'Tarea creada y asignada a ti',
+        _ => 'Tarea creada',
+      });
       nav.pop();
     } catch (e) {
-      m
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
       if (mounted) setState(() => _ocupado = false);
     }
   }

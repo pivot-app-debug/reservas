@@ -25,6 +25,7 @@ import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/vidrio.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Encuentros, parte 3 (Victor, 2026-11-28; solo roller derby): lo que
 /// organiza la liga en un evento «Partido» o «Torneo». Lo gestionan los
@@ -166,9 +167,7 @@ Future<String?> _accion(Sesion s, String accion, {String? id, Map<String, Object
   }
 }
 
-void _avisar(BuildContext c, String t) => ScaffoldMessenger.of(c)
-  ..hideCurrentSnackBar()
-  ..showSnackBar(SnackBar(content: Text(t)));
+void _avisar(BuildContext c, String t, {bool error = false}) => Avisos(c).mostrar(t, error: error);
 
 /// Tarjeta en el detalle del evento.
 class EncuentroEnEvento extends StatefulWidget {
@@ -210,7 +209,7 @@ class _EncuentroEnEventoState extends State<EncuentroEnEvento> {
       },
     );
     if (!mounted) return;
-    if (err != null) return _avisar(context, err);
+    if (err != null) return _avisar(context, err, error: true);
     await _recargar();
     if (mounted && _d?.existe == true) _abrir();
   }
@@ -378,7 +377,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
   Future<void> _hacer(String accion, Map<String, Object?> datos, {String? ok}) async {
     final err = await _accion(s, accion, id: widget.id, datos: datos);
     if (!mounted) return;
-    if (err != null) return _avisar(context, err);
+    if (err != null) return _avisar(context, err, error: true);
     if (ok != null) _avisar(context, ok);
     await _recargar();
   }
@@ -621,12 +620,12 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
           'datos': jsonEncode({'encuentroPartidoId': x['id']}),
         });
         if (r['exito'] != true) {
-          if (mounted) _avisar(context, '${r['error'] ?? 'No se pudo abrir el marcador.'}');
+          if (mounted) _avisar(context, '${r['error'] ?? 'No se pudo abrir el marcador.'}', error: true);
           return;
         }
         id = '${r['id']}';
       } catch (_) {
-        if (mounted) _avisar(context, 'Sin conexión: intenta de nuevo.');
+        if (mounted) _avisar(context, 'Sin conexión: intenta de nuevo.', error: true);
         return;
       }
     }
@@ -1556,11 +1555,11 @@ class CajaEncuentro extends StatelessWidget {
         'datos': jsonEncode({'concepto': concepto, 'monto': monto.text, 'cuentaId': cuenta, 'detalle': detalle.text}),
       });
       if (!context.mounted) return;
-      if (r['exito'] != true) return _avisar(context, '${r['error'] ?? 'No se pudo guardar.'}');
+      if (r['exito'] != true) return _avisar(context, '${r['error'] ?? 'No se pudo guardar.'}', error: true);
       _avisar(context, 'Venta anotada.');
       await alCambiar();
     } catch (_) {
-      if (context.mounted) _avisar(context, 'Sin conexión: la venta no se guardó.');
+      if (context.mounted) _avisar(context, 'Sin conexión: la venta no se guardó.', error: true);
     }
   }
 
@@ -1751,10 +1750,14 @@ class _InvitacionesTorneoScreenState extends State<InvitacionesTorneoScreen> {
         'adminToken': widget.sesion.adminToken,
       });
       if (!mounted) return;
-      _avisar(context, r['exito'] == true ? (acepta ? '¡Listo! Ya figuran como inscritos.' : 'Invitación rechazada.') : '${r['error']}');
+      _avisar(
+        context,
+        r['exito'] == true ? (acepta ? '¡Listo! Ya figuran como inscritos.' : 'Invitación rechazada.') : '${r['error']}',
+        error: r['exito'] != true,
+      );
       await _cargar();
     } catch (_) {
-      if (mounted) _avisar(context, 'Sin conexión: intenta de nuevo.');
+      if (mounted) _avisar(context, 'Sin conexión: intenta de nuevo.', error: true);
     }
   }
 

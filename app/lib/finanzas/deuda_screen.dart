@@ -11,6 +11,7 @@ import '../reservas/reservas_repo.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Pantalla de pago cuando alguien le debe al equipo (Victor, 2026-11-26).
 /// Solo si la liga eligió "Pantalla de pago al abrir la app" (reglas →
@@ -52,12 +53,12 @@ class _PantallaDeudaState extends State<PantallaDeuda> {
       if (!mounted) return;
       if (r['bloquea'] != true) {
         Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Listo, ya puedes usar la app.')));
+        Avisos(context).mostrar('Listo, ya puedes usar la app.');
         return;
       }
       setState(() => _r = r);
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo revisar. Revisa tu conexión.')));
+      if (mounted) Avisos(context).mostrar('No se pudo revisar. Revisa tu conexión.', error: true);
     } finally {
       if (mounted) setState(() => _cargando = false);
     }

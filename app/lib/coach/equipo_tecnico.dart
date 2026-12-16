@@ -17,6 +17,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/vidrio.dart';
+import '../core/toast.dart';
 
 /// Equipo técnico en Entreno (Victor, 2026-11-27): antes era un botón de la
 /// barra. Un carrusel con cada persona del equipo técnico y los equipos que
@@ -65,7 +66,7 @@ class _EquipoTecnicoSeccionState extends State<EquipoTecnicoSeccion> {
         if (c != null) WidgetsBinding.instance.addPostFrameCallback((_) => _abrir(c));
       }
     } catch (e) {
-      if (mounted && q['accion'] != 'listar') ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorCoach(e))));
+      if (mounted && q['accion'] != 'listar') Avisos(context).mostrar(errorCoach(e), error: true);
       if (mounted && _l == null) setState(() => _l = const []);
     }
   }
@@ -97,9 +98,9 @@ class _EquipoTecnicoSeccionState extends State<EquipoTecnicoSeccion> {
       final r = await s.api.post('dejarDeSerCoach', {});
       if (r['exito'] == false) throw Exception('${r['error']}');
       await s.cargarCoach();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ya no estás en el equipo técnico.')));
+      if (mounted) Avisos(context).mostrar('Ya no estás en el equipo técnico.');
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorCoach(e))));
+      if (mounted) Avisos(context).mostrar(errorCoach(e), error: true);
     }
   }
 

@@ -24,6 +24,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/grupo_conectado.dart';
 import '../core/dialogo.dart';
+import '../core/toast.dart';
 
 enum _Paso { tipo, lugar, detalles, frecuencia, fecha, hora, descanso, descansoReglas }
 
@@ -262,7 +263,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _guardando = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo crear el evento: $e')));
+        Avisos(context).mostrar('No se pudo crear el evento: $e', error: true);
       }
     }
   }
@@ -393,22 +394,18 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
         conservar: conservar,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '${widget.temporada != null ? 'Temporada actualizada.' : 'Temporada creada. Se avisó al equipo.'} ${n == 0
-                ? ''
-                : n == 1
-                ? 'Se eliminó 1 evento.'
-                : 'Se eliminaron $n eventos.'}',
-          ),
-        ),
+      Avisos(context).mostrar(
+        '${widget.temporada != null ? 'Temporada actualizada.' : 'Temporada creada. Se avisó al equipo.'} ${n == 0
+            ? ''
+            : n == 1
+            ? 'Se eliminó 1 evento.'
+            : 'Se eliminaron $n eventos.'}',
       );
       Navigator.of(context).pop({'descanso': _descDesde});
     } catch (e) {
       if (mounted) {
         setState(() => _guardando = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+        Avisos(context).mostrar(e.toString(), error: true);
       }
     }
   }

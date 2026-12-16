@@ -16,6 +16,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/toast.dart';
 
 /// Detalle de una tarea: datos, quiénes la tienen y lo que se puede hacer
 /// (tomar, soltar, enviar a revisión, rescatar). Admins además editan,
@@ -49,18 +50,14 @@ class _TareaScreenState extends State<TareaScreen> {
   Future<void> _hacer(Future<void> Function() accion, String ok, {bool cerrar = false}) async {
     if (_ocupado) return;
     setState(() => _ocupado = true);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     final nav = Navigator.of(context);
     try {
       await accion();
-      m
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(ok)));
+      m.mostrar(ok);
       if (cerrar) nav.pop();
     } catch (e) {
-      m
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo completar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo completar. Revisa tu conexión.', error: true);
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
@@ -311,13 +308,13 @@ class _TareaScreenState extends State<TareaScreen> {
             );
           }
           if (objetivo == null) {
-            if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se seleccionó ninguna persona.')));
+            if (mounted) Avisos(context).mostrar('No se seleccionó ninguna persona.');
             return;
           }
           final idAsig = objetivo.idAsignacion;
           if (idAsig.isEmpty) {
             if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La asignación no tiene ID. Refresca la tarea e inténtalo de nuevo.')));
+              Avisos(context).mostrar('La asignación no tiene ID. Refresca la tarea e inténtalo de nuevo.');
             }
             return;
           }
@@ -325,10 +322,10 @@ class _TareaScreenState extends State<TareaScreen> {
           if (ok) {
             final r = await repo.finalizarDirecto(idAsig);
             if (r && mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tarea finalizada')));
+              Avisos(context).mostrar('Tarea finalizada');
               Navigator.of(context).pop(true);
             } else if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo finalizar. Verifica la conexión o recarga la tarea.')));
+              Avisos(context).mostrar('No se pudo finalizar. Verifica la conexión o recarga la tarea.', error: true);
             }
           }
         }),

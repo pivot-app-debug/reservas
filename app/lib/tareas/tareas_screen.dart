@@ -28,6 +28,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/toast.dart';
 
 export 'tareas_widgets.dart' show HeroOpcional, PillPuntos, PilaAvatares, IconosAreas;
 
@@ -181,12 +182,12 @@ class TareasScreenState extends State<TareasScreen> {
   Future<void> _tomar(Tarea t) async {
     if (_tomando != null) return;
     setState(() => _tomando = t.id);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await repo.tomar(t);
-      m.showSnackBar(const SnackBar(content: Text('Tarea tomada')));
+      m.mostrar('Tarea tomada');
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo completar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo completar. Revisa tu conexión.', error: true);
     } finally {
       if (mounted) setState(() => _tomando = null);
     }

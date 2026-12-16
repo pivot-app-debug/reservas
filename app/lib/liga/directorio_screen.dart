@@ -22,6 +22,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/asistente.dart' show EstiloBoton;
+import '../core/toast.dart';
 
 /// "Ligas en Pivot" (Victor, 2026-11-17): directorio para Pivots con la
 /// información básica de cada liga y lo que cada una decide mostrar
@@ -402,7 +403,7 @@ class _MiLigaDirectorioScreenState extends State<MiLigaDirectorioScreen> {
     } catch (e) {
       if (!mounted) return false;
       setState(() => _guardando = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_err(e))));
+      Avisos(context).mostrar(_err(e), error: true);
       return false;
     }
   }

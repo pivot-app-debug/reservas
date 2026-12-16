@@ -15,6 +15,7 @@ import '../core/dialogo.dart';
 import '../core/asistente.dart';
 import '../core/vidrio.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Cierre anual de cuentas (Victor, 2026-11-27). En enero, cualquier Pivot de
 /// Finanzas revisa el año anterior en cuatro pasos y lo cierra con candado:
@@ -78,9 +79,9 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
       final r = await widget.repo.accion('cerrarAnio', {'anio': widget.anio});
       if (!mounted) return;
       setState(() => _r = r);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Listo: las cuentas de ${widget.anio} quedaron cerradas.')));
+      Avisos(context).mostrar('Listo: las cuentas de ${widget.anio} quedaron cerradas.');
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo cerrar.')));
+      if (mounted) Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo cerrar.', error: true);
     } finally {
       if (mounted) setState(() => _cerrando = false);
     }

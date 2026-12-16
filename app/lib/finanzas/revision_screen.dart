@@ -11,6 +11,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Revisar cuentas (auditoría de Finanzas, 2026-11-26): lo que no cuadra en
 /// Tesorería. Solo lee (`adminTesoreria` acción 'salud'); cada caso explica
@@ -40,9 +41,7 @@ class _RevisionTesoreriaScreenState extends State<RevisionTesoreriaScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _r = const {'total': 0});
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo completar. Revisa tu conexión.')));
+      Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo completar. Revisa tu conexión.', error: true);
     }
   }
 

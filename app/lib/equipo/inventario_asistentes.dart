@@ -15,6 +15,7 @@ import '../core/hoja_vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/dialogo.dart';
+import '../core/toast.dart';
 
 String _enLista(List<String> l) => l.length <= 1 ? l.join() : '${l.sublist(0, l.length - 1).join(', ')} y ${l.last}';
 
@@ -258,7 +259,7 @@ class _NuevaListaAsistenteState extends State<NuevaListaAsistente> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _ocupado = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo crear. Revisa tu conexión.')));
+      Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo crear. Revisa tu conexión.', error: true);
     }
   }
 
@@ -747,7 +748,7 @@ class _PrestamoAsistenteState extends State<PrestamoAsistente> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _ocupado = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo enviar. Revisa tu conexión.')));
+      Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo enviar. Revisa tu conexión.', error: true);
     }
   }
 

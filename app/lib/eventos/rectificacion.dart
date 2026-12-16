@@ -11,6 +11,8 @@ import '../core/hoja_vidrio.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../core/toast.dart';
+
 /// Rectificaciones (Victor, 2026-11-12): en un evento pasado con la lista
 /// tomada, "¿Es correcto?" deja pedir a los Pivots que corrijan tu
 /// asistencia. Mientras espera, el botón dice "Revisión pendiente" y al
@@ -73,12 +75,12 @@ class BotonRectificacion extends StatelessWidget {
       ),
     );
     if (elegido == null || !context.mounted) return;
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await repo.pedirRectificacion(ev, elegido);
-      m.showSnackBar(const SnackBar(content: Text('Pedido enviado. Un Pivot lo revisará.')));
+      m.mostrar('Pedido enviado. Un Pivot lo revisará.');
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo enviar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo enviar. Revisa tu conexión.', error: true);
     }
   }
 

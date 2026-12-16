@@ -13,7 +13,10 @@ import 'package:url_launcher/url_launcher.dart';
 import 'recargar_web.dart';
 import 'tema.dart';
 import 'movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import 'toast.dart';
 
 /// Actualización obligatoria (pedido explícito 2026-11-06): si hay una
 /// versión más nueva, la app no se puede usar hasta actualizar.
@@ -318,7 +321,7 @@ class _VersionAppState extends State<VersionApp> {
 
   Future<void> _buscar() async {
     setState(() => _buscando = true);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       final t = DateTime.now().millisecondsSinceEpoch;
       if (kIsWeb) {
@@ -326,7 +329,7 @@ class _VersionAppState extends State<VersionApp> {
         final r = await http.get(Uri.base.resolve('web_version.json?t=$t')).timeout(const Duration(seconds: 15));
         final remota = ((jsonDecode(utf8.decode(r.bodyBytes)) as Map)['build'] as num?)?.toInt() ?? 0;
         if (remota > local) {
-          m.showSnackBar(const SnackBar(content: Text('Hay una versión nueva: actualizando…')));
+          m.mostrar('Hay una versión nueva: actualizando…');
           await recargarWebNueva(remota);
           return;
         }
@@ -352,9 +355,9 @@ class _VersionAppState extends State<VersionApp> {
           return;
         }
       }
-      m.showSnackBar(const SnackBar(content: Text('Tienes la última versión.')));
+      m.mostrar('Tienes la última versión.');
     } catch (_) {
-      m.showSnackBar(const SnackBar(content: Text('No se pudo revisar. Revisa tu conexión.')));
+      m.mostrar('No se pudo revisar. Revisa tu conexión.', error: true);
     } finally {
       if (mounted) setState(() => _buscando = false);
     }
@@ -370,7 +373,9 @@ class _VersionAppState extends State<VersionApp> {
           Text(_texto, style: TextStyle(fontSize: 12, color: p.textoSecundario)),
           TextButton.icon(
             onPressed: _buscando ? null : _buscar,
-            icon: _buscando ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Symbols.system_update_rounded),
+            icon: _buscando
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Symbols.system_update_rounded),
             label: const Text('Buscar actualización'),
           ),
         ],

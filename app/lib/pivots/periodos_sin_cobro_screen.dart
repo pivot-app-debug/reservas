@@ -17,6 +17,7 @@ import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Meses y periodos sin cobro (Victor, 2026-11-20), en Reglas de la liga → Pagos.
 /// Para toda la liga o algunos equipos. Se guarda la lista completa en
@@ -211,7 +212,7 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
     );
     if (r != null && mounted) {
       if (r.end.isBefore(_hoy)) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('El periodo tiene que terminar hoy o después.')));
+        Avisos(context).mostrar('El periodo tiene que terminar hoy o después.');
         return;
       }
       setState(() => _rango = r);
@@ -220,7 +221,7 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
 
   Future<void> _guardar({bool borrar = false}) async {
     setState(() => _guardando = true);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     final otros = [
       for (final x in widget.config.periodosSinCobro)
         if (x.id != _orig?.id || _orig == null) x.aMapa(),
@@ -229,10 +230,10 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
       await widget.config.guardarReglas({
         'periodosSinCobro': [...otros, if (!borrar) _nuevo.aMapa()],
       });
-      m.showSnackBar(SnackBar(content: Text(borrar ? 'Eliminado. Desde ahora se cobra como siempre.' : 'Guardado. Rige desde ahora; lo ya pagado no cambia.')));
+      m.mostrar(borrar ? 'Eliminado. Desde ahora se cobra como siempre.' : 'Guardado. Rige desde ahora; lo ya pagado no cambia.');
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     } finally {
       if (mounted) setState(() => _guardando = false);
     }

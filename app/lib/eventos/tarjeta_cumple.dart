@@ -17,6 +17,8 @@ import '../core/hoja_vidrio.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../core/toast.dart';
+
 /// Tarjeta de cumpleaños (timeline y Novedades). Por venir u hoy: tan
 /// llamativa como el offseason; el confeti solo cae el mismo día. Ya pasó:
 /// fondo apagado y el confeti quieto (Victor, 2026-11-22).
@@ -142,10 +144,10 @@ class _MensajeGrupoState extends State<_MensajeGrupo> {
 
   /// Mensaje privado por WhatsApp con el saludo ya escrito (QA Victor, 2026-12-03).
   Future<void> _privado(String numero) async {
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     final saludo = Uri.encodeComponent('¡Feliz cumpleaños, ${widget.cumple.nombre}! 🎉');
     final ok = await launchUrl(Uri.parse('https://wa.me/$numero?text=$saludo'), mode: LaunchMode.externalApplication);
-    if (!ok) m.showSnackBar(const SnackBar(content: Text('No se pudo abrir WhatsApp.')));
+    if (!ok) m.mostrar('No se pudo abrir WhatsApp.', error: true);
   }
 
   Future<void> _enviar(List<EnlaceComunidad> grupos) async {
@@ -185,10 +187,10 @@ class _MensajeGrupoState extends State<_MensajeGrupo> {
       );
     }
     if (elegido == null || !mounted) return;
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     // WhatsApp no deja escribir en un grupo desde un enlace: el saludo queda copiado.
     await Clipboard.setData(ClipboardData(text: '¡Feliz cumpleaños, ${widget.cumple.nombre}! 🎉'));
-    m.showSnackBar(const SnackBar(content: Text('Copiamos un saludo para que lo pegues en el grupo.')));
+    m.mostrar('Copiamos un saludo para que lo pegues en el grupo.');
     await launchUrl(Uri.parse(elegido.url), mode: LaunchMode.externalApplication);
   }
 

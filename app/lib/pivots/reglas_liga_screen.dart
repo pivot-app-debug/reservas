@@ -29,6 +29,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/flotante.dart';
 import '../core/vidrio.dart' show aireArriba;
 import '../core/dialogo.dart';
+import '../core/toast.dart';
 
 /// Reglas de la liga en tarjetas (Victor, 2026-12-04; claude/reglas-en-tarjetas.md):
 /// seis temas en frases completas. El servidor (`reglasLiga`) arma los textos:
@@ -812,10 +813,10 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     try {
       await ConfigLiga.de(s).guardarReglas(q.$3);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Listo. La regla ya no se aplica.')));
+      Avisos(context).mostrar('Listo. La regla ya no se aplica.');
       await _cargar();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo quitar.')));
+      if (mounted) Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo quitar.', error: true);
     }
   }
 

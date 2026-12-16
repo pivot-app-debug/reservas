@@ -6,6 +6,7 @@ import '../core/moneda.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import '../core/flotante.dart';
+import '../core/toast.dart';
 
 /// Pedir un plan de pago (Victor, 2026-12-06): desde Asistiré, quien debe
 /// pagar dice cuánto puede pagar por mes y por cuántos meses. Pivots reciben
@@ -39,12 +40,12 @@ class _PedirPlanScreenState extends State<PedirPlanScreen> {
       final r = await widget.sesion.api.post('pedirPlanPago', {'monto': _valor, 'meses': _meses, 'nota': _nota.text.trim()});
       if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo enviar.'}');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${r['mensaje'] ?? 'Pedido enviado.'}')));
+      Avisos(context).mostrar('${r['mensaje'] ?? 'Pedido enviado.'}');
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
       setState(() => _enviando = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo enviar. Revisa tu conexión.')));
+      Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo enviar. Revisa tu conexión.', error: true);
     }
   }
 

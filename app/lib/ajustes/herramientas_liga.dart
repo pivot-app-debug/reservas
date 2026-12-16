@@ -6,7 +6,10 @@ import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import 'componentes.dart';
 import '../core/hoja_vidrio.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
+
+import '../core/toast.dart';
 
 /// Funciones que cada liga activa o desactiva (Victor, 2026-11-19): Finanzas
 /// y Coach salieron de la barra de abajo y viven en Ajustes → Herramientas de
@@ -27,18 +30,18 @@ class FuncionesLiga {
 
   /// Guarda la activación. Si el servidor no la recuerda, avisa y devuelve false.
   static Future<bool> cambiar(BuildContext context, Sesion s, String clave, bool valor) async {
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     final config = ConfigLiga.de(s);
     try {
       await config.guardarReglas({clave: valor});
       if ((config.reglas[clave] != false) != valor) {
-        m.showSnackBar(const SnackBar(content: Text('No se pudo guardar este cambio todavía. Inténtalo más tarde.')));
+        m.mostrar('No se pudo guardar este cambio todavía. Inténtalo más tarde.', error: true);
         return false;
       }
-      m.showSnackBar(SnackBar(content: Text(valor ? 'Activado para toda la liga.' : 'Desactivado para toda la liga.')));
+      m.mostrar(valor ? 'Activado para toda la liga.' : 'Desactivado para toda la liga.');
       return true;
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
       return false;
     }
   }
@@ -54,7 +57,9 @@ class GrupoHerramientasLiga extends StatelessWidget {
   static bool visible(Sesion s) => (s.esAdmin && s.adminToken != null) || s.tieneArea('finanzas');
 
   Future<void> _activar(BuildContext context, String clave, String nombre, String que) async {
-    final ok = await abrirHoja<bool>(context, builder: (h) => SafeArea(
+    final ok = await abrirHoja<bool>(
+      context,
+      builder: (h) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Column(

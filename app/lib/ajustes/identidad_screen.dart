@@ -18,6 +18,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Identidad y dirección (Victor, 2026-11-07): tu documento como una
 /// credencial y tu dirección con mapa (OpenStreetMap). Ubicar el pin llena
@@ -148,7 +149,7 @@ class _IdentidadScreenState extends State<IdentidadScreen> {
     final campos = await Geocodificacion.inversa(elegido);
     if (!mounted) return;
     if (campos.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No reconocimos la calle en ese punto. Escríbela abajo.')));
+      Avisos(context).mostrar('No reconocimos la calle en ese punto. Escríbela abajo.', error: true);
       return;
     }
     // El pin que pusiste manda: al guardar la calle no se vuelve a buscar

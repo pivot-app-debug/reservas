@@ -9,6 +9,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Roles del equipo (Victor, 2026-11-12): catálogo de la liga con los del
 /// deporte precargados. Solo Pivots. Renombrar cambia el nombre en todas las
@@ -39,9 +40,7 @@ class _RolesScreenState extends State<RolesScreen> {
     setState(() => _guardando = false);
     final texto = error ?? ok;
     if (texto != null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(texto)));
+      Avisos(context).mostrar(texto);
     }
   }
 

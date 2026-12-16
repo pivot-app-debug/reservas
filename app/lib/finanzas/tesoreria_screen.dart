@@ -39,6 +39,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 IconData _iconoCuenta(String t) => switch (t) {
   'efectivo' => Symbols.payments_rounded,
@@ -47,9 +48,7 @@ IconData _iconoCuenta(String t) => switch (t) {
   _ => Symbols.savings_rounded,
 };
 
-void _aviso(BuildContext context, String t) => ScaffoldMessenger.of(context)
-  ..hideCurrentSnackBar()
-  ..showSnackBar(SnackBar(content: Text(t)));
+void _aviso(BuildContext context, String t, {bool error = false}) => Avisos(context).mostrar(t, error: error);
 
 String _error(Object e) => e is ApiException ? e.message : 'No se pudo completar. Revisa tu conexión.';
 
@@ -182,7 +181,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
       if (mounted) _aviso(context, ok);
       await _cargar();
     } catch (e) {
-      if (mounted) _aviso(context, _error(e));
+      if (mounted) _aviso(context, _error(e), error: true);
     }
   }
 
@@ -270,7 +269,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
       if (mounted) _aviso(context, r['archivada'] == true ? '${c['nombre']} quedó archivada con su historial.' : '${c['nombre']} borrada.');
       await _cargar();
     } catch (e) {
-      if (mounted) _aviso(context, _error(e));
+      if (mounted) _aviso(context, _error(e), error: true);
     }
   }
 
@@ -303,7 +302,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
       if (mounted) _aviso(context, 'Cuenta recuperada');
       await _cargar();
     } catch (e) {
-      if (mounted) _aviso(context, _error(e));
+      if (mounted) _aviso(context, _error(e), error: true);
     }
   }
 
@@ -948,7 +947,7 @@ Future<void> detalleMovimiento(
       if (context.mounted) _aviso(context, 'Anulado');
       await alCambiar();
     } catch (e) {
-      if (context.mounted) _aviso(context, _error(e));
+      if (context.mounted) _aviso(context, _error(e), error: true);
     }
   }
 }
@@ -1037,7 +1036,7 @@ class _MovimientoScreenState extends State<MovimientoScreen> {
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       setState(() => _ocupado = false);
-      if (mounted) _aviso(context, _error(e));
+      if (mounted) _aviso(context, _error(e), error: true);
     }
   }
 
@@ -1300,7 +1299,7 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _movs = const []);
-        _aviso(context, _error(e));
+        _aviso(context, _error(e), error: true);
       }
     }
   }
@@ -1350,7 +1349,7 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
         ),
       );
     } catch (e) {
-      if (mounted) _aviso(context, _error(e));
+      if (mounted) _aviso(context, _error(e), error: true);
     }
   }
 
@@ -1816,7 +1815,7 @@ class _SaldosScreenState extends State<SaldosScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _personas = const []);
-        _aviso(context, _error(e));
+        _aviso(context, _error(e), error: true);
       }
     }
   }
@@ -1904,7 +1903,7 @@ class _SaldoPersonaScreenState extends State<SaldoPersonaScreen> {
       final r = await widget.repo.accion('saldoPersona', {'username': widget.username});
       if (mounted) setState(() => _r = r);
     } catch (e) {
-      if (mounted) _aviso(context, _error(e));
+      if (mounted) _aviso(context, _error(e), error: true);
     }
   }
 
@@ -1985,7 +1984,7 @@ class _SaldoPersonaScreenState extends State<SaldoPersonaScreen> {
                               await widget.repo.accion('anularSaldo', {'id': m['id']});
                               await _cargar();
                             } catch (e) {
-                              if (context.mounted) _aviso(context, _error(e));
+                              if (context.mounted) _aviso(context, _error(e), error: true);
                             }
                           },
                   ),
@@ -2509,7 +2508,7 @@ class _FondosViajeScreenState extends State<FondosViajeScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => t['califica_fondos_viaje'] = !v);
-        _aviso(context, _error(e));
+        _aviso(context, _error(e), error: true);
       }
     }
   }
@@ -2521,7 +2520,7 @@ class _FondosViajeScreenState extends State<FondosViajeScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _fondos = const []);
-        _aviso(context, _error(e));
+        _aviso(context, _error(e), error: true);
       }
     }
   }
@@ -2666,7 +2665,7 @@ class _FondoScreenState extends State<_FondoScreen> {
       final r = await widget.repo.accion('previsualizarFondo', _datos);
       if (mounted) setState(() => _vista = r);
     } catch (e) {
-      if (mounted) _aviso(context, _error(e));
+      if (mounted) _aviso(context, _error(e), error: true);
     }
   }
 
@@ -2678,7 +2677,7 @@ class _FondoScreenState extends State<_FondoScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _ocupado = false);
-        _aviso(context, _error(e));
+        _aviso(context, _error(e), error: true);
       }
     }
   }
@@ -2906,7 +2905,7 @@ class _RepartoViajeScreenState extends State<RepartoViajeScreen> {
         Navigator.of(context).pop();
       }
     } catch (e) {
-      if (mounted) _aviso(context, _error(e));
+      if (mounted) _aviso(context, _error(e), error: true);
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -3166,7 +3165,7 @@ class _PlataDelEquipoScreenState extends State<PlataDelEquipoScreen> {
       _aviso(context, widget.devolver ? 'Registrado: baja lo que deben.' : 'Registrado: queda como deuda con el equipo.');
       Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) _aviso(context, _error(e));
+      if (mounted) _aviso(context, _error(e), error: true);
     }
   }
 
@@ -3369,7 +3368,7 @@ class _RegistrarSaldoScreenState extends State<RegistrarSaldoScreen> {
       widget.alGuardar();
       Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) _aviso(context, _error(e));
+      if (mounted) _aviso(context, _error(e), error: true);
     }
   }
 
@@ -3517,7 +3516,7 @@ class _ConciliarCuentaScreenState extends State<ConciliarCuentaScreen> {
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) _aviso(context, _error(e));
+      if (mounted) _aviso(context, _error(e), error: true);
     } finally {
       if (mounted) setState(() => ocupado = false);
     }

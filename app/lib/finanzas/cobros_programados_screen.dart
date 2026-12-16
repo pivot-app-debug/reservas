@@ -15,6 +15,7 @@ import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Cobros del banco (Victor, 2026-11-26): mantenimiento, notificaciones SMS y
 /// otras comisiones que el banco descuenta solo. Cada mes (o cada año) la app
@@ -48,13 +49,11 @@ class _CobrosProgramadosScreenState extends State<CobrosProgramadosScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _cobros ??= const []);
-      _aviso(e is ApiException ? e.message : 'No se pudo cargar. Revisa tu conexión.');
+      _aviso(e is ApiException ? e.message : 'No se pudo cargar. Revisa tu conexión.', error: true);
     }
   }
 
-  void _aviso(String t) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(t)));
+  void _aviso(String t, {bool error = false}) => Avisos(context).mostrar(t, error: error);
 
   String _cuenta(Object? id) => '${widget.cuentas.where((c) => '${c['id']}' == '$id').firstOrNull?['nombre'] ?? 'Cuenta'}';
 
@@ -62,7 +61,7 @@ class _CobrosProgramadosScreenState extends State<CobrosProgramadosScreen> {
 
   Future<void> _editar([Map<String, dynamic>? c]) async {
     if (widget.cuentas.isEmpty) {
-      _aviso('Primero crea una cuenta en Finanzas.');
+      _aviso('Primero crea una cuenta en Finanzas.', error: true);
       return;
     }
     final nombre = TextEditingController(text: '${c?['nombre'] ?? ''}');
@@ -163,7 +162,7 @@ class _CobrosProgramadosScreenState extends State<CobrosProgramadosScreen> {
       _aviso(g == 0 ? 'Guardado' : (g == 1 ? 'Guardado: se registró 1 cobro' : 'Guardado: se registraron $g cobros'));
       await _cargar();
     } catch (e) {
-      _aviso(e is ApiException ? e.message : 'No se pudo guardar.');
+      _aviso(e is ApiException ? e.message : 'No se pudo guardar.', error: true);
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
@@ -186,7 +185,7 @@ class _CobrosProgramadosScreenState extends State<CobrosProgramadosScreen> {
       await widget.repo.accion('quitarCobro', {'id': c['id']});
       await _cargar();
     } catch (e) {
-      _aviso(e is ApiException ? e.message : 'No se pudo completar.');
+      _aviso(e is ApiException ? e.message : 'No se pudo completar.', error: true);
     }
   }
 

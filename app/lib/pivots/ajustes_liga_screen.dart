@@ -26,6 +26,7 @@ import '../liga/perfil_liga.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Mi perfil → Ajustes de la liga (solo Pivots, Victor 2026-11-13): un solo
 /// lugar para lo que configura la liga. Los roles se editan desde la hoja de
@@ -381,7 +382,7 @@ Future<bool> elegirLogoDeLaLiga(BuildContext context, Sesion sesion, ConfigLiga 
     }
   } catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar el logo. Revisa tu conexión.')));
+      Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo guardar el logo. Revisa tu conexión.', error: true);
     }
     return false;
   }

@@ -6,6 +6,7 @@ import 'tema.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import 'dialogo.dart';
+import 'toast.dart';
 
 /// Ventana al abrir la app después de un cambio de equipo (Victor,
 /// 2026-11-16): a qué equipo pasa y por qué, con sus números. Si sube, en
@@ -81,7 +82,7 @@ Future<void> mostrarAvisoCambioEquipo(BuildContext context, Sesion s) async {
     await s.api.post('responderCambioEquipo', {'accion': eleccion == 'revision' ? 'revision' : 'entiendo', 'mensaje': mensaje});
     s.datos = {...s.datos, 'avisoCambioEquipo': null, if (eleccion == 'revision') 'revisionCambio': a};
     if (eleccion == 'revision' && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Listo. Un Pivot revisará tu cambio y te avisará.')));
+      Avisos(context).mostrar('Listo. Un Pivot revisará tu cambio y te avisará.');
     }
   } catch (_) {}
 }

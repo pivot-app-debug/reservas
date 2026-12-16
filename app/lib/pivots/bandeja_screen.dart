@@ -45,6 +45,7 @@ import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Bandeja de Pivots (etapa 3, Victor 2026-11-12): todo lo que espera una
 /// decisión, agrupado. Aprobar o rechazar quita la tarjeta con una
@@ -161,13 +162,13 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
   Future<void> _editarExcepcion(ExcepcionVigente e) async {
     final cambios = await elegirDuracionExcepcion(context, Pedido(TipoPedido.excepcion, {...e.m, 'mesAplicacion': e.desde}), editar: true);
     if (cambios == null || !mounted) return;
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await repo.editarExcepcion(e, cambios);
-      m.showSnackBar(SnackBar(content: Text('Guardado. Se le avisó a ${e.nombreMostrar}.')));
+      m.mostrar('Guardado. Se le avisó a ${e.nombreMostrar}.');
       await _cargarVigentes();
     } catch (x) {
-      m.showSnackBar(SnackBar(content: Text(x is ApiException ? x.message : 'No se pudo guardar.')));
+      m.mostrar(x is ApiException ? x.message : 'No se pudo guardar.', error: true);
     }
   }
 
@@ -185,13 +186,13 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
       ),
     );
     if (ok != true || !mounted) return;
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await repo.cancelarExcepcion(e);
-      m.showSnackBar(SnackBar(content: Text('Cancelada. Termina el fin de ${Fechas.mes(h)}.')));
+      m.mostrar('Cancelada. Termina el fin de ${Fechas.mes(h)}.');
       await _cargarVigentes();
     } catch (x) {
-      m.showSnackBar(SnackBar(content: Text(x is ApiException ? x.message : 'No se pudo cancelar.')));
+      m.mostrar(x is ApiException ? x.message : 'No se pudo cancelar.', error: true);
     }
   }
 
@@ -212,34 +213,34 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
       ),
     );
     if (ok != true || !mounted) return;
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await repo.pasarADeuda(x);
-      m.showSnackBar(SnackBar(content: Text('${x.nombreMostrar} queda debiendo ${plata(monto)}.')));
+      m.mostrar('${x.nombreMostrar} queda debiendo ${plata(monto)}.');
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo. Revisa tu conexión.', error: true);
     }
   }
 
   Future<void> _pedirComprobante(Pedido x) async {
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await repo.pedirComprobante(x);
-      m.showSnackBar(SnackBar(content: Text('Le pedimos el comprobante a ${x.nombreMostrar}. Tiene 24 h para adjuntarlo.')));
+      m.mostrar('Le pedimos el comprobante a ${x.nombreMostrar}. Tiene 24 h para adjuntarlo.');
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo avisar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo avisar. Revisa tu conexión.', error: true);
     }
   }
 
   /// Cambiar la clase de una reserva o el motivo de una solicitud propia.
   Future<void> _editarMio(MiPedido x) async {
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       if (x.m['editable'] == 'clase') {
         final ops = await repo.opcionesCambio(x);
         if (!mounted) return;
         if (ops.isEmpty) {
-          m.showSnackBar(const SnackBar(content: Text('No hay otras clases próximas para cambiar.')));
+          m.mostrar('No hay otras clases próximas para cambiar.');
           return;
         }
         final p = context.pivot;
@@ -271,15 +272,15 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
         );
         if (elegida == null || !mounted) return;
         await repo.editarMio(x, idEvento: elegida);
-        m.showSnackBar(const SnackBar(content: Text('Listo: tu reserva cambió de clase.')));
+        m.mostrar('Listo: tu reserva cambió de clase.');
       } else {
         final v = await editarTexto(context, titulo: 'Motivo', valor: '${x.m['motivo'] ?? ''}', maxLength: 500, lineas: 4);
         if (v == null || v.trim().isEmpty || !mounted) return;
         await repo.editarMio(x, motivo: v.trim());
-        m.showSnackBar(const SnackBar(content: Text('Motivo actualizado.')));
+        m.mostrar('Motivo actualizado.');
       }
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     }
   }
 
@@ -304,12 +305,12 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
       ),
     );
     if (ok != true || !mounted) return;
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await repo.cancelarMio(x);
-      m.showSnackBar(const SnackBar(content: Text('Solicitud cancelada.')));
+      m.mostrar('Solicitud cancelada.');
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo cancelar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo cancelar. Revisa tu conexión.', error: true);
     }
   }
 
@@ -368,33 +369,25 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
       extra = r;
     }
     if (!mounted) return;
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     // La tarjeta se cierra con una animación antes de salir de la lista.
     setState(() => _saliendo.add(_clave(p)));
     await Future<void>.delayed(const Duration(milliseconds: 260));
     try {
       await repo.resolver(p, aprobar: aprobar, nota: nota, extra: extra);
-      m
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              p.tipo == TipoPedido.revisionEquipo
-                  ? (aprobar ? 'Se mantiene el cambio' : 'Vuelve a su equipo anterior')
-                  : (aprobar
-                        ? (p.tipo == TipoPedido.social ? 'Publicado en el calendario' : 'Aprobado')
-                        : (p.tipo == TipoPedido.equipo
-                              ? 'Se queda en su equipo este mes'
-                              : p.tipo == TipoPedido.social
-                              ? 'Se pidieron cambios'
-                              : 'Rechazado')),
-            ),
-          ),
-        );
+      m.mostrar(
+        p.tipo == TipoPedido.revisionEquipo
+            ? (aprobar ? 'Se mantiene el cambio' : 'Vuelve a su equipo anterior')
+            : (aprobar
+                  ? (p.tipo == TipoPedido.social ? 'Publicado en el calendario' : 'Aprobado')
+                  : (p.tipo == TipoPedido.equipo
+                        ? 'Se queda en su equipo este mes'
+                        : p.tipo == TipoPedido.social
+                        ? 'Se pidieron cambios'
+                        : 'Rechazado')),
+      );
     } catch (e) {
-      m
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     } finally {
       if (mounted) setState(() => _saliendo.remove(_clave(p)));
     }

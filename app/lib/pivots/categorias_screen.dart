@@ -55,6 +55,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Persona con clases y puntos por mes calendario (`adminDatosCategorias`):
 /// índice 0 = mes en curso, 1 = último mes cerrado… hasta 12.
@@ -213,7 +214,7 @@ Future<String?> elegirYSubirLogo(BuildContext context, Sesion s, String destino)
   try {
     img = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200, maxHeight: 1200, imageQuality: 92);
   } catch (_) {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo abrir la galería.')));
+    if (context.mounted) Avisos(context).mostrar('No se pudo abrir la galería.', error: true);
     return null;
   }
   if (img == null || !context.mounted) return null;
@@ -334,9 +335,7 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
     }
   }
 
-  void _aviso(String t) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(t)));
+  void _aviso(String t, {bool error = false}) => Avisos(context).mostrar(t, error: error);
 
   Future<void> _abrirEquipo(int i) async {
     await Navigator.of(context).push(
@@ -2032,12 +2031,12 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     if (v) {
       await SubAjustes.abrir(context, pantalla());
     } else if (propia) {
-      final m = ScaffoldMessenger.of(context);
+      final m = Avisos(context);
       try {
         await ConfigEquipo(c, _nombre).igualQueLaLiga(claves);
-        m.showSnackBar(const SnackBar(content: Text('Listo: usa lo de la liga desde ahora.')));
+        m.mostrar('Listo: usa lo de la liga desde ahora.');
       } catch (e) {
-        m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+        m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
       }
     }
     if (mounted) setState(() {});
@@ -2047,9 +2046,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
   List<_Persona> get _miembros => widget.gente.where((x) => x.categoria == _nombre && x.evaluable && !x.usaEquipo).toList();
   List<_Persona> get _candidatos => _debajo == null ? const [] : widget.gente.where((x) => x.categoria == _nombreDebajo && x.evaluable).toList();
 
-  void _aviso(String m) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(m)));
+  void _aviso(String m, {bool error = false}) => Avisos(context).mostrar(m, error: error);
 
   /// Frases del repaso para los requisitos del equipo (sin flechas, con lo de antes).
   List<String> _repasoEquipo(Map<String, Object?> cambios) {
@@ -2099,7 +2096,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _ocupado = false);
-      _aviso(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.');
+      _aviso(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     }
   }
 
@@ -2166,7 +2163,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     if (n == null || n.isEmpty || n == _nombre) return;
     final nuevo = normalizarNombreEquipo(n);
     if (widget.tiers.any((x) => x['id'] != t['id'] && normalizarNombreEquipo('${x['nombre']}') == nuevo)) {
-      _aviso('Ya hay un equipo con ese nombre en la liga.');
+      _aviso('Ya hay un equipo con ese nombre en la liga.', error: true);
       return;
     }
     await _guardar({'nombre': n}, ok: 'Ahora se llama $n. Quienes estaban en $_nombre siguen en el equipo.');
@@ -2180,7 +2177,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
         _aviso('Logo actualizado');
       }
     } catch (e) {
-      _aviso(e is ApiException ? e.message : 'No se pudo subir el logo.');
+      _aviso(e is ApiException ? e.message : 'No se pudo subir el logo.', error: true);
     }
   }
 
@@ -2201,7 +2198,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
       _aviso(d < 0 ? '${nuevo['nombre']} quedó más arriba' : '${nuevo['nombre']} quedó más abajo');
     } catch (e) {
       if (mounted) setState(() => _ocupado = false);
-      _aviso(e is ApiException ? e.message : 'No se pudo cambiar el orden.');
+      _aviso(e is ApiException ? e.message : 'No se pudo cambiar el orden.', error: true);
     }
   }
 
@@ -2225,7 +2222,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     if (ok != true || !mounted) return;
     final r = await s.api.post('deleteTier', {'adminToken': s.adminToken, 'id': t['id']});
     if (r['error'] != null) {
-      _aviso('${r['error']}');
+      _aviso('${r['error']}', error: true);
       return;
     }
     if (mounted) Navigator.of(context).pop();
@@ -2677,7 +2674,7 @@ class _NuevoEquipoAsistenteState extends State<_NuevoEquipoAsistente> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _ocupado = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+      Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     }
   }
 
@@ -3523,17 +3520,17 @@ Future<bool> editarEquipamientoPropio(BuildContext context, Sesion s, Map<String
     ],
   );
   if (ok != true || !context.mounted) return false;
-  final m = ScaffoldMessenger.of(context);
+  final m = Avisos(context);
   try {
     final cambios = {
       'requisitos': {...req, 'propio': elegidas.toList()},
     };
     final base = _Regla.de(t).params({...t, ...cambios});
     await _guardarTier(s, {...base, ...cambios.map((k, v) => MapEntry(k, jsonEncode(v)))});
-    m.showSnackBar(const SnackBar(content: Text('Guardado')));
+    m.mostrar('Guardado');
     return true;
   } catch (e) {
-    m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+    m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     return false;
   }
 }
@@ -3574,7 +3571,7 @@ Future<bool> editarCursoRequerido(BuildContext context, Sesion s, Map<String, dy
     ],
   );
   if (ok != true || !context.mounted) return false;
-  final m = ScaffoldMessenger.of(context);
+  final m = Avisos(context);
   try {
     final nombre = cursos.where((c) => '${c['id']}' == elegido).map((c) => '${c['nombre'] ?? ''}').firstOrNull ?? '';
     final nuevo = {...req}
@@ -3584,10 +3581,10 @@ Future<bool> editarCursoRequerido(BuildContext context, Sesion s, Map<String, dy
     final cambios = {'requisitos': nuevo};
     final base = _Regla.de(t).params({...t, ...cambios});
     await _guardarTier(s, {...base, ...cambios.map((k, v) => MapEntry(k, jsonEncode(v)))});
-    m.showSnackBar(const SnackBar(content: Text('Guardado')));
+    m.mostrar('Guardado');
     return true;
   } catch (e) {
-    m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+    m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     return false;
   }
 }
@@ -3730,7 +3727,7 @@ Future<Map<String, dynamic>?> editarCorteEquipos(
       final base = propio is Map ? propio : datos['corte'];
       c0 = base is Map ? Map<String, dynamic>.from(base) : const <String, dynamic>{};
     } catch (_) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo cargar. Revisa tu conexión.')));
+      if (context.mounted) Avisos(context).mostrar('No se pudo cargar. Revisa tu conexión.', error: true);
       return null;
     }
     if (!context.mounted) return null;
@@ -3813,14 +3810,14 @@ Future<Map<String, dynamic>> _reglasDeLiga(Sesion s) async {
 }
 
 Future<bool> _guardarReglasLiga(BuildContext context, Sesion s, Map<String, Object?> cambios, String ok) async {
-  final m = ScaffoldMessenger.of(context);
+  final m = Avisos(context);
   try {
     final r = await s.api.post('adminReglasLiga', {'adminToken': s.adminToken, ...cambios});
     if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo guardar.'}');
-    m.showSnackBar(SnackBar(content: Text(ok)));
+    m.mostrar(ok);
     return true;
   } catch (e) {
-    m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+    m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     return false;
   }
 }
@@ -3830,7 +3827,7 @@ Future<bool> editarPuntosEquipo(BuildContext context, Sesion s, String equipo) a
   try {
     datos = await _reglasDeLiga(s);
   } catch (_) {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo cargar. Revisa tu conexión.')));
+    if (context.mounted) Avisos(context).mostrar('No se pudo cargar. Revisa tu conexión.', error: true);
     return false;
   }
   if (!context.mounted) return false;
@@ -3913,7 +3910,7 @@ Future<bool> editarQueCuentaEquipo(BuildContext context, Sesion s, String equipo
   try {
     datos = await _reglasDeLiga(s);
   } catch (_) {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo cargar. Revisa tu conexión.')));
+    if (context.mounted) Avisos(context).mostrar('No se pudo cargar. Revisa tu conexión.', error: true);
     return false;
   }
   if (!context.mounted) return false;
@@ -4183,7 +4180,7 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
             TextButton.icon(
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: _enlace));
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enlace copiado')));
+                if (mounted) Avisos(context).mostrar('Enlace copiado');
               },
               icon: const Icon(Symbols.content_copy_rounded),
               label: const Text('Copiar enlace'),
@@ -4264,7 +4261,7 @@ class _InvitarPersonalScreenState extends State<_InvitarPersonalScreen> {
       await _repo.cambiarPersonalLiga(x, !x.personalLiga);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+        Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
       }
     } finally {
       if (mounted) setState(() => _cambiando = null);

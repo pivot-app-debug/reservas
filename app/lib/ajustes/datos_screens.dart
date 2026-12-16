@@ -28,6 +28,7 @@ import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/cambios_sin_guardar.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 // ─── Mis datos ───────────────────────────────────────────────────────────
 
@@ -250,7 +251,7 @@ class _EquipamientoScreenState extends State<EquipamientoScreen> {
     for (final l in _listas ?? const <Map<String, dynamic>>[]) {
       final id = '${l['id']}';
       if (_usa.containsKey(id) && l['tipo'] == 'tallas' && (_usa[id] ?? '').isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Elige tu talla de ${'${l['nombre']}'.toLowerCase()}.')));
+        Avisos(context).mostrar('Elige tu talla de ${'${l['nombre']}'.toLowerCase()}.');
         return;
       }
     }
@@ -287,7 +288,7 @@ class _EquipamientoScreenState extends State<EquipamientoScreen> {
       if (ok) _orig = Map.of(_usa);
     });
     if (ok && nuevo != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Equipamiento guardado. Ahora estás en $nuevo.')));
+      Avisos(context).mostrar('Equipamiento guardado. Ahora estás en $nuevo.');
       EquipoRepo.de(s).cargar(forzar: true);
     }
   }
@@ -305,7 +306,7 @@ class _EquipamientoScreenState extends State<EquipamientoScreen> {
       ),
     );
     if (ok == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pedido enviado. Un Pivot decidirá por cuánto tiempo.')));
+      Avisos(context).mostrar('Pedido enviado. Un Pivot decidirá por cuánto tiempo.');
     }
   }
 

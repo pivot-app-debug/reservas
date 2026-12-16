@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../core/tema.dart';
+import '../core/toast.dart';
 
 /// "Ver video" dentro de Pivot (pedido 2026-11-07): los videos de YouTube
 /// (también Shorts) se reproducen acá mismo; cualquier otro enlace se abre en
@@ -26,7 +27,7 @@ class VideoScreen extends StatefulWidget {
     }
     final uri = Uri.tryParse(url);
     if (uri == null || !await launchUrl(uri, mode: LaunchMode.inAppBrowserView)) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo abrir el video.')));
+      if (context.mounted) Avisos(context).mostrar('No se pudo abrir el video.', error: true);
     }
   }
 

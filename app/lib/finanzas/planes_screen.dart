@@ -20,6 +20,7 @@ import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Planes de pago (Victor, 2026-11-16): N meses o N clases con precio
 /// propio, para todos, algunos equipos o algunas personas. Quitar un plan lo
@@ -82,7 +83,7 @@ class _PlanesScreenState extends State<PlanesScreen> {
     if (ok == null) return;
     if (await _llamar({'accion': 'guardar', 'plan': ok})) {
       await _cerrarPedido(x, avisar: true);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Plan guardado. Le avisamos a ${x['nombre']}.')));
+      if (mounted) Avisos(context).mostrar('Plan guardado. Le avisamos a ${x['nombre']}.');
     }
   }
 
@@ -162,7 +163,7 @@ class _PlanesScreenState extends State<PlanesScreen> {
       if (_planes == null) {
         setState(() => _error = e is ApiException ? e.message : 'No se pudo cargar. Revisa tu conexión.');
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+        Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
       }
       return false;
     }
@@ -176,7 +177,7 @@ class _PlanesScreenState extends State<PlanesScreen> {
     );
     if (ok == null) return;
     if (await _llamar({'accion': 'guardar', 'plan': ok}) && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Plan guardado')));
+      Avisos(context).mostrar('Plan guardado');
     }
   }
 

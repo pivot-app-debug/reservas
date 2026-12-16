@@ -32,6 +32,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Inventario del equipo (Victor, 2026-11-13): listas personalizables
 /// (con tallas, sets de piezas, unidades o insumos), quién tiene qué
@@ -101,13 +102,13 @@ class _InventarioScreenState extends State<InventarioScreen> {
 
   Future<void> _hacer(Future<void> Function() f, {String? ok}) async {
     setState(() => _guardando = true);
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await f();
       await _cargar();
-      if (ok != null) m.showSnackBar(SnackBar(content: Text(ok)));
+      if (ok != null) m.mostrar(ok);
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -117,7 +118,7 @@ class _InventarioScreenState extends State<InventarioScreen> {
     final r = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => pantalla));
     if (r == true && mounted) {
       await _cargar();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok)));
+      if (mounted) Avisos(context).mostrar(ok);
     }
   }
 
@@ -651,7 +652,7 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _ocupado = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar.')));
+      Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo guardar.', error: true);
     }
   }
 
@@ -674,7 +675,7 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
       await repo.editarLista(l, nombre: n);
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar.')));
+      if (mounted) Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo guardar.', error: true);
     }
   }
 
@@ -743,7 +744,7 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
       await repo.borrarLista(l);
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo borrar.')));
+      if (mounted) Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo borrar.', error: true);
     }
   }
 
@@ -806,7 +807,7 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
       await repo.registrarUso(l, f.variante, n);
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo registrar.')));
+      if (mounted) Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo registrar.', error: true);
     }
   }
 
@@ -946,14 +947,14 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
                 subtitle: const Text('Cada persona dice en "Mi equipamiento" si la usa de la liga, y cada equipo puede pedirla propia.'),
                 value: _paraEntrenar,
                 onChanged: (v) async {
-                  final m = ScaffoldMessenger.of(context);
+                  final m = Avisos(context);
                   setState(() => _paraEntrenar = v);
                   try {
                     await repo.paraEntrenar(l, v);
                   } catch (e) {
                     if (!mounted) return;
                     setState(() => _paraEntrenar = !v);
-                    m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar.')));
+                    m.mostrar(e is ApiException ? e.message : 'No se pudo guardar.', error: true);
                   }
                 },
               ),
@@ -1362,7 +1363,7 @@ class _ReglasPrestamoScreenState extends State<ReglasPrestamoScreen> {
       _cambio = true;
       await _cargar();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar.')));
+      if (mounted) Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo guardar.', error: true);
     }
   }
 
@@ -1480,10 +1481,10 @@ class _LoQueTienesDeLaLigaState extends State<LoQueTienesDeLaLiga> {
       await repo.responder(pr, devuelto: devuelto);
       await LoQueTienesDeLaLiga.cargar(widget.sesion, forzar: true);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(devuelto ? 'Gracias, se avisó a los Pivots' : 'Te lo recordamos en 7 días')));
+        Avisos(context).mostrar(devuelto ? 'Gracias, se avisó a los Pivots' : 'Te lo recordamos en 7 días');
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      if (mounted) Avisos(context).mostrar('$e', error: true);
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -1595,7 +1596,7 @@ class _MiEquipamientoScreenState extends State<MiEquipamientoScreen> {
       ),
     );
     if (ok != true || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pedido enviado. Un Pivot decidirá por cuánto tiempo.')));
+    Avisos(context).mostrar('Pedido enviado. Un Pivot decidirá por cuánto tiempo.');
     LoQueTienesDeLaLiga.cargar(widget.sesion, forzar: true).then((r) {
       if (mounted) setState(() => _repo = r);
     });

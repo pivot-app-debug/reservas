@@ -17,6 +17,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Logo de un medio de pago (o su ícono sobre su color de énfasis).
 class LogoMedio extends StatelessWidget {
@@ -141,13 +142,11 @@ class _FormasPagoScreenState extends State<FormasPagoScreen> {
         _medios = [for (final m in c.medios) Map.of(m.m)];
         _ocupado = false;
       });
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(ok)));
+      Avisos(context).mostrar(ok);
     } catch (e) {
       if (!mounted) return;
       setState(() => _ocupado = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar.')));
+      Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo guardar.', error: true);
     }
   }
 
@@ -372,7 +371,7 @@ class _MedioScreenState extends State<_MedioScreen> {
       final u = await elegirYSubirLogo(context, widget.config.sesion, 'medio-${_m['id']}');
       if (u != null && mounted) setState(() => _m['logo'] = u);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo subir el logo.')));
+      if (mounted) Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo subir el logo.', error: true);
     } finally {
       if (mounted) setState(() => _subiendo = false);
     }
@@ -608,7 +607,5 @@ class _MedioScreenState extends State<_MedioScreen> {
 /// Copiar un dato de pago con aviso.
 void copiarDato(BuildContext context, String etiqueta, String valor) {
   Clipboard.setData(ClipboardData(text: valor));
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text('$etiqueta copiado')));
+  Avisos(context).mostrar('$etiqueta copiado');
 }

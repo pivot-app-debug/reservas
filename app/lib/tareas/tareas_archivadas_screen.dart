@@ -17,6 +17,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/toast.dart';
 
 /// Tareas archivadas (Pivots): quién las hizo y cómo quedó. Se pueden
 /// borrar como último recurso; eso quita los puntos que dieron. Buscador y
@@ -149,13 +150,13 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
       ),
     );
     if (ok != true || !mounted) return;
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     try {
       await widget.repo.eliminarArchivada(t['idTarea'] as Object);
       if (mounted) setState(() => _l = [...?_l]..remove(t));
-      m.showSnackBar(const SnackBar(content: Text('Tarea borrada.')));
+      m.mostrar('Tarea borrada.');
     } catch (e) {
-      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo borrar. Revisa tu conexión.')));
+      m.mostrar(e is ApiException ? e.message : 'No se pudo borrar. Revisa tu conexión.', error: true);
     }
   }
 
