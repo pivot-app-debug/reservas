@@ -1000,17 +1000,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     }
     return [
       _titulo('Primero, tu cuenta', 'Con ella entrarás a Pivot y quedarás como Pivot de tu liga.'),
-      if (kIsWeb)
-        LayoutBuilder(
-          builder: (_, c) => Center(child: botonGoogleWeb(ancho: c.maxWidth) ?? const SizedBox.shrink()),
-        )
-      else
-        FilledButton.icon(
-          style: EstiloBoton.principal,
-          onPressed: _ocupado ? null : _conGoogle,
-          icon: const Icon(Symbols.account_circle_rounded),
-          label: const Text('Continuar con Google'),
-        ),
+      BotonGoogle(alTocar: _ocupado ? null : _conGoogle, cargando: _ocupado),
       const SizedBox(height: 18),
       // Sin líneas a los lados (DISENO.md 5: nada de divisores).
       Text(

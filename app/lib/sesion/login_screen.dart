@@ -7,7 +7,6 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../liga/crear_liga_screen.dart';
 import '../core/api.dart';
 import 'boton_google.dart';
-import '../core/iconos_marca.dart';
 import '../core/tema.dart';
 import 'sesion.dart';
 import '../core/movimiento.dart';
@@ -206,44 +205,12 @@ class _LoginScreenState extends State<LoginScreen> {
       key: const ValueKey('inicio'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (kIsWeb)
-          // Web: el botón oficial de Google (no se puede abrir desde uno
-          // propio), con el mismo ancho que los demás.
-          // El botón queda montado mientras se espera (QA-008): solo se tapa,
-          // así no se vuelve a armar ni parpadea al cancelar.
-          LayoutBuilder(
-            builder: (context, c) => SizedBox(
-              height: 56,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  if (_googleWebListo)
-                    AnimatedOpacity(
-                      opacity: _ocupado ? 0 : 1,
-                      duration: Movimiento.medio,
-                      child: IgnorePointer(
-                        ignoring: _ocupado,
-                        child: Center(child: botonGoogleWeb(ancho: c.maxWidth)),
-                      ),
-                    ),
-                  AnimatedOpacity(
-                    opacity: _googleWebListo && !_ocupado ? 0 : 1,
-                    duration: Movimiento.medio,
-                    child: const Center(child: CircularProgressIndicator(strokeWidth: 2.5)),
-                  ),
-                ],
-              ),
-            ),
-          )
-        else
-          FilledButton.icon(
-            style: EstiloBoton.principal,
-            onPressed: _ocupado ? null : () => _ejecutar(widget.sesion.conGoogle),
-            icon: _ocupado ? null : Icon(IconosMarca.google, size: 18),
-            label: _ocupado
-                ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: context.pivot.sobreMarca))
-                : const Text('Continuar con Google'),
-          ),
+        // Mismo botón en Android y en la web (Victor, 2026-12-16).
+        BotonGoogle(
+          alTocar: () => _ejecutar(widget.sesion.conGoogle),
+          cargando: _ocupado || (kIsWeb && !_googleWebListo),
+          webListo: !kIsWeb || _googleWebListo,
+        ),
         const SizedBox(height: 12),
         OutlinedButton(
           style: EstiloBoton.secundario(context.pivot),
