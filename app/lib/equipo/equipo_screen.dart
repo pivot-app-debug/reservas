@@ -309,7 +309,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         appBar: BarraPivot(
           // Liga, opción B del mockup (Victor, 2026-11-27): el buscador con
           // filtros va en la barra y los atajos en tarjetas debajo.
-          toolbarHeight: 68,
+          // Sin alto propio (Victor, 2026-12-16): usa el de `BarraPivot`, el
+          // mismo de las otras secciones.
           automaticallyImplyLeading: false,
           title: KeyedSubtree(
             key: ClavesTour.ligaBuscador,
@@ -1541,9 +1542,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     EntradaAjuste('clases', 'Clases sueltas y reservas', 'Reglas de la liga', 'cobro cobros pago reservar clases sueltas cierre sin aprobar cupón cancelar'),
     EntradaAjuste(
       'premios',
-      'Recompensas por pagar a tiempo',
+      'Recompensas',
       'Reglas de la liga',
-      'premio recompensa punto extra clase gratis saldo a favor racha pronto pago',
+      'premio recompensa recompensas punto extra clase gratis saldo a favor racha pronto pago asistencia tareas',
     ),
     EntradaAjuste('puntos', 'Puntos por asistencia', 'Reglas de la liga', 'puntos a tiempo tarde asistencia'),
     EntradaAjuste('equipos', 'Cómo se sube o baja de equipo', 'Reglas de la liga', 'equipos ascenso descenso subir bajar requisitos gracia'),

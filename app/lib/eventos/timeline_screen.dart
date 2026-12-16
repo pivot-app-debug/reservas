@@ -19,6 +19,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/banner_ayuda.dart';
 import '../core/campo_busqueda.dart';
 import '../core/encabezado_seccion.dart';
+import '../core/barra_superior.dart';
 import '../core/flotante.dart';
 import '../core/hoja_vidrio.dart';
 import '../core/fechas.dart';
@@ -910,7 +911,11 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                 // con fundido (Victor, 2026-11-14: antes pasaba de golpe).
                 // Estilo expresivo (2026-12-10): sin franja; los controles flotan
                 // en pills de vidrio y el contenido se desvanece arriba.
+                // Mismos márgenes que la barra común (`BarraPivot`): la barra
+                // no queda más arriba ni más abajo al cambiar de sección
+                // (Victor, 2026-12-16).
                 final cabecera = VeloArriba(
+                  margenAbajo: margenVerticalBarra,
                   child: SizedBox(
                     child: SafeArea(
                       bottom: false,
@@ -1071,7 +1076,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     final p = context.pivot;
     return Padding(
       key: const ValueKey('normal'),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      padding: const EdgeInsets.fromLTRB(margenLateralBarra, margenVerticalBarra, margenLateralBarra, margenVerticalBarra),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -1185,7 +1190,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     final t = _kTareasPestana.currentState;
     return Padding(
       key: const ValueKey('busqueda-tareas'),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      padding: const EdgeInsets.fromLTRB(margenLateralBarra, margenVerticalBarra, margenLateralBarra, margenVerticalBarra),
       // Sin botón de cerrar al lado: la × del buscador hace las dos cosas
       // (Victor, 2026-12-11).
       child: t == null
@@ -1216,7 +1221,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     final p = context.pivot;
     return Padding(
       key: const ValueKey('busqueda'),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      padding: const EdgeInsets.fromLTRB(margenLateralBarra, margenVerticalBarra, margenLateralBarra, margenVerticalBarra),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

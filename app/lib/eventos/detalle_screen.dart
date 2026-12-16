@@ -465,8 +465,8 @@ class _DetalleScreenState extends State<DetalleScreen> {
         return Scaffold(
           extendBodyBehindAppBar: true,
           appBar: BarraPivot(
-            toolbarHeight: 68,
-            titleSpacing: 0,
+            // Sin alto propio (Victor, 2026-12-16): la barra mide lo mismo que
+            // la de las demás pantallas.
             title: _titulo(context, ev),
             actions: [
               // El estado «Cancelado» va junto al título, en su pill completa:

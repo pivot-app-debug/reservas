@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderSliver;
 
 import '../core/banner_ayuda.dart';
+import '../core/barra_superior.dart';
 import '../core/desplegable.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
@@ -105,18 +106,18 @@ const infoPlanes = (
   'El plan de cada entrenamiento: qué se va a trabajar, con ejercicios y tiempos. El equipo técnico lo arma y todo el equipo lo puede consultar antes de ir.',
 );
 
-/// Alto de la fila de pills de Progreso (Victor, 2026-12-10): 46, como las
-/// pills grandes de la app.
-const altoPillsProgreso = 58.0;
+/// Alto de la fila de pills de Progreso: el de la barra común de arriba
+/// (Victor, 2026-12-16).
+const altoPillsProgreso = PillFlotante.altoBase;
 
 /// Aire entre la barra de pills y el comienzo del contenido de cada pestaña
-/// (Victor, 2026-12-10): así nada se ve por detrás de las pills.
-const aireBajoPillsProgreso = 11.0;
+/// (Victor, 2026-12-16): el mismo `aireBajoBarra` de todas las pantallas.
+const aireBajoPillsProgreso = aireBajoBarra;
 
 /// De arriba de la pantalla al borde de abajo de la barra de vidrio de
-/// Progreso: barra de estado, aire, pills y el aire de abajo (Victor,
-/// 2026-12-10). El contenido pasa por detrás y se desenfoca en el vidrio.
-double bordeBarraPills(BuildContext context) => MediaQuery.paddingOf(context).top + 8 + altoPillsProgreso + 8;
+/// Progreso: barra de estado, margen, pills y margen, como `BarraPivot`
+/// (Victor, 2026-12-16). El contenido pasa por detrás y se desenfoca en ella.
+double bordeBarraPills(BuildContext context) => MediaQuery.paddingOf(context).top + margenVerticalBarra + altoPillsProgreso + margenVerticalBarra;
 
 /// De arriba de la pantalla al comienzo del contenido de Progreso: la barra
 /// más el aire de abajo (Victor, 2026-12-10). Es lo que se aparta cada
@@ -312,6 +313,8 @@ class _CoachScreenState extends State<CoachScreen> {
   @override
   void initState() {
     super.initState();
+    NivelesCoach.activar(s);
+    _PruebasCoachState._activar(s);
     _cargar();
     widget.eventos.cargar();
     widget.herramienta?.addListener(_abrirHerramienta);
@@ -376,7 +379,7 @@ class _CoachScreenState extends State<CoachScreen> {
     try {
       final pruebas = s.api.post('coachPruebas', {'accion': 'listar'}).then<Map<String, dynamic>?>((x) => x, onError: (_) => null);
       final r = await s.api.get('getCoach');
-      NivelesCoach.actualizar(r['niveles']);
+      NivelesCoach.actualizar(r['niveles'], s);
       final rp = await pruebas;
       if (mounted && rp != null && rp['exito'] != false) {
         _pruebasL = [for (final x in (rp['pruebas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
@@ -1461,9 +1464,10 @@ class _PlanEventoScreenState extends State<PlanEventoScreen> {
   @override
   void initState() {
     super.initState();
+    NivelesCoach.activar(widget.sesion);
     if (_coaches.isEmpty) {
       widget.sesion.api.get('getCoach').then((r) {
-        NivelesCoach.actualizar(r['niveles']);
+        NivelesCoach.actualizar(r['niveles'], widget.sesion);
         if (mounted) setState(() => _coaches = [for (final c in (r['coaches'] as List? ?? const [])) Map<String, dynamic>.from(c as Map)]);
       }, onError: (_) {});
     }
@@ -1954,6 +1958,7 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
   @override
   void initState() {
     super.initState();
+    NivelesCoach.activar(s);
     _cargar();
     _cargarRoles();
   }
@@ -1973,7 +1978,7 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
   Future<void> _cargar() async {
     try {
       final r = await s.api.get('getFichaDeportiva', {'username': ?widget.username, if (s.adminToken != null) 'adminToken': s.adminToken});
-      NivelesCoach.actualizar(r['niveles']);
+      NivelesCoach.actualizar(r['niveles'], s);
       if (r['exito'] == false) throw ApiException('${r['error']}');
       if (mounted) setState(() => _d = r);
     } catch (e) {
@@ -2729,6 +2734,7 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
   @override
   void initState() {
     super.initState();
+    NivelesCoach.activar(widget.sesion);
     widget.sesion.api
         .get('getFichaDeportiva', {'username': widget.username})
         .then(
@@ -3292,7 +3298,14 @@ class _TarjetaTema extends StatelessWidget {
       final d = notas.last - notas[notas.length - 2];
       tendencia = d == 0 ? 'igual que la vez anterior' : (d > 0 ? 'mejoró ${d > 0 ? '+$d' : '$d'}' : 'bajó $d');
     }
-    final ultimo = items.isEmpty ? null : items.last;
+    // Todo el historial del tema, de la más nueva a la más vieja (Victor,
+    // 2026-12-16): antes solo se mostraba la última entrada.
+    final entradas = [...items]..sort((a, b) => '${a['fecha']}'.compareTo('${b['fecha']}'));
+    String pieDe(Map<String, dynamic> x) {
+      final fecha = DateTime.tryParse('${x['fecha'] ?? ''}');
+      return [if ('${x['coachNombre'] ?? ''}'.trim().isNotEmpty) '${x['coachNombre']}', if (fecha != null) Fechas.corta(fecha)].join(' · ');
+    }
+
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(14),
@@ -3316,19 +3329,23 @@ class _TarjetaTema extends StatelessWidget {
             ],
           ),
           if (tendencia != null) Text('${notas.length} notas · $tendencia', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
-          if (ultimo != null && '${ultimo['comentario'] ?? ''}'.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text('"${ultimo['comentario']}"', style: TextStyle(height: 1.35, color: p.texto)),
-            ),
-          if (ultimo != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                '${ultimo['coachNombre']} · ${Fechas.corta(DateTime.parse('${ultimo['fecha']}'))}',
-                style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+          for (final x in entradas.reversed) ...[
+            const SizedBox(height: 8),
+            if (x['nota'] != null)
+              Text(
+                '${(x['nota'] as num).toInt()}/10',
+                style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
               ),
+            if ('${x['comentario'] ?? ''}'.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text('"${x['comentario']}"', style: TextStyle(height: 1.35, color: p.texto)),
+              ),
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(pieDe(x), style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
             ),
+          ],
         ],
       ),
     );
@@ -3478,32 +3495,49 @@ class _PruebasCoach extends StatefulWidget {
 }
 
 class _PruebasCoachState extends State<_PruebasCoach> {
-  // Precargadas: al abrir el desplegable ya están, sin esqueleto (Victor, 2026-12-07).
-  static List<Map<String, dynamic>>? _cache;
-  static Future<void>? _cargando;
-  List<Map<String, dynamic>>? _l = _cache;
+  // Precargadas por liga/sesión: al abrir el desplegable ya están, sin
+  // esqueleto, y no se mezclan con las de otra liga (Victor, 2026-12-16).
+  static final Map<String, List<Map<String, dynamic>>> _caches = {};
+  static final Map<String, Future<void>> _cargando = {};
+  static String _claveDe(Sesion s) => '${s.api.token ?? ''}|${s.nombre ?? ''}';
+  static List<Map<String, dynamic>>? _cacheDe(Sesion s) => _caches[_claveDe(s)];
+  static String? _claveActiva;
+  static void _activar(Sesion s) {
+    final k = _claveDe(s);
+    if (_claveActiva == k) return;
+    _claveActiva = k;
+    hay.value = _cacheDe(s)?.isNotEmpty ?? false;
+  }
+
+  List<Map<String, dynamic>>? _l;
 
   /// Si ya hay pruebas creadas: «Nueva prueba» va como FAB solo cuando la
   /// sección tiene contenido (Victor, 2026-12-12); vacía queda el botón de
   /// siempre para poder empezar.
-  static final hay = ValueNotifier<bool>(_cache?.isNotEmpty ?? false);
+  static final hay = ValueNotifier<bool>(false);
 
   /// La sección abierta en Contenidos pide una prueba nueva desde el FAB: se
   /// usa su formulario y su lista se refresca sola (Victor, 2026-12-12).
   static final _pedirNueva = ValueNotifier<int>(0);
   static void pedirNueva() => _pedirNueva.value++;
 
-  static Future<void> precargar(Sesion s) => _cargando ??= () async {
-    try {
-      final r = await s.api.post('coachPruebas', {'accion': 'listar'});
-      if (r['exito'] != false) _cache = [for (final x in (r['pruebas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
-      hay.value = _cache?.isNotEmpty ?? false;
-    } catch (_) {}
-  }();
+  static Future<void> precargar(Sesion s) {
+    _activar(s);
+    final k = _claveDe(s);
+    return _cargando[k] ??= () async {
+      try {
+        final r = await s.api.post('coachPruebas', {'accion': 'listar'});
+        if (r['exito'] != false) _caches[k] = [for (final x in (r['pruebas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+        if (_claveActiva == k) hay.value = _caches[k]?.isNotEmpty ?? false;
+      } catch (_) {}
+    }();
+  }
 
   @override
   void initState() {
     super.initState();
+    _activar(widget.sesion);
+    _l = _cacheDe(widget.sesion);
     _pedirNueva.addListener(_alPedirNueva);
     _llamar({'accion': 'listar'});
     if (widget.nueva) WidgetsBinding.instance.addPostFrameCallback((_) => _editar());
@@ -3520,12 +3554,14 @@ class _PruebasCoachState extends State<_PruebasCoach> {
   }
 
   Future<void> _llamar(Map<String, Object?> q) async {
+    final k = _claveDe(widget.sesion);
     try {
       final r = await widget.sesion.api.post('coachPruebas', q);
       if (r['exito'] == false) throw ApiException('${r['error']}');
-      _cache = [for (final x in (r['pruebas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
-      hay.value = _cache?.isNotEmpty ?? false;
-      if (mounted) setState(() => _l = _cache);
+      final lista = [for (final x in (r['pruebas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+      _caches[k] = lista;
+      if (_claveActiva == k) hay.value = lista.isNotEmpty;
+      if (mounted) setState(() => _l = lista);
       if (q['accion'] != 'listar') widget.alCambiar?.call();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorCoach(e))));
@@ -3772,6 +3808,7 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
   @override
   void initState() {
     super.initState();
+    NivelesCoach.activar(s);
     _cargar();
   }
 

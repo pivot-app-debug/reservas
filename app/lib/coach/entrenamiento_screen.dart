@@ -9,6 +9,7 @@ import '../core/fechas.dart';
 import '../core/navegacion.dart';
 import '../core/tour.dart';
 import '../core/banner_ayuda.dart';
+import '../core/barra_superior.dart';
 import '../core/tema.dart';
 import '../cursos/cursos_screen.dart';
 import '../eventos/detalle_screen.dart' show DetalleScreen;
@@ -60,6 +61,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
   @override
   void initState() {
     super.initState();
+    NivelesCoach.activar(s);
     s.addListener(_refrescar);
     Navegacion.entrenamiento.addListener(_irAVista);
     WidgetsBinding.instance.addPostFrameCallback((_) => _irAVista());
@@ -79,7 +81,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
     if (!FuncionesLiga.coach(s)) return;
     try {
       final r = await s.api.get('getFichaDeportiva', const {});
-      NivelesCoach.actualizar(r['niveles']);
+      NivelesCoach.actualizar(r['niveles'], s);
       if (!mounted || r['exito'] == false) return;
       setState(() => _ficha = r);
     } catch (_) {}
@@ -603,10 +605,16 @@ class _BarraPills extends StatelessWidget {
   @override
   // Estilo expresivo (2026-12-10): sin franja; las pestañas flotan en un pill
   // de vidrio (como el control de Liga) y el contenido se desvanece arriba.
+  // Mismas medidas que `BarraPivot` (Victor, 2026-12-16): los 72 de la barra
+  // con las pills de 58 centradas, y la barra de estado en `SafeArea`.
   Widget build(BuildContext context) => VeloArriba(
-    child: Padding(
-      padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 8, 16, 12),
-      child: _PillsProgreso(controller: controller),
+    margenAbajo: margenVerticalBarra,
+    child: SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: margenLateralBarra, vertical: margenVerticalBarra),
+        child: _PillsProgreso(controller: controller),
+      ),
     ),
   );
 }

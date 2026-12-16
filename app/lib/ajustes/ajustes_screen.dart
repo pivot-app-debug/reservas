@@ -194,12 +194,8 @@ class _AjustesScreenState extends State<AjustesScreen> {
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         // Buscador a todo el ancho de la barra (Victor, 2026-11-27).
-        // Mismo alto que la barra de búsqueda de Calendario (Victor,
-        // 2026-12-15): 58 del buscador más 8 arriba y 4 abajo.
-        toolbarHeight: 70,
-        // Mismo margen que el resto de las barras (Victor, 2026-12-10): antes
-        // quedaba 4 px más ancho que el buscador de las otras pantallas.
-        titleSpacing: 16,
+        // Sin alto propio (Victor, 2026-12-16): el campo de 58 va centrado en
+        // los 72 de `BarraPivot`, como las pills de las otras secciones.
         title: Semantics(
           button: true,
           label: 'Buscar un ajuste',
@@ -209,12 +205,9 @@ class _AjustesScreenState extends State<AjustesScreen> {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _buscar,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 8, bottom: 4),
-              child: IgnorePointer(
-                child: ExcludeSemantics(
-                  child: CampoBusquedaBarra(controller: _busqueda, hint: 'Buscar en perfil', autofocus: false),
-                ),
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: CampoBusquedaBarra(controller: _busqueda, hint: 'Buscar en perfil', autofocus: false),
               ),
             ),
           ),
