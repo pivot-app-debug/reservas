@@ -398,3 +398,18 @@ Lo que quedó:
 Decisiones de Victor que quedan anotadas: Salud y seguros no se autocompleta por país (cada Pivot carga lo suyo); el FAB de crear regla se quita; la versión desktop se propone con mockup (Pro).
 
 Pendiente de mi lado: auditoría de títulos flotantes y botones flotantes (Pro), y la propuesta de la versión desktop para viewports grandes.
+
+### Ronda 16-12 (parte 3, DeepSeek): lo que hice
+
+Pedido textual de Victor: «suaviza la transición como dices en “Avisar que estás fuera”»; «la versión de desktop dejémosla para cuando terminemos todos los pendientes, esa tarea te la asignas vos para que claude sepa»; «la lista del doc: ok, hagamos lo que sí podrías hacer»; «toasts encima de interacciones… cambiamos los toasts de lugar… o los quitamos… rediseñar el estilo de los toasts a botones tipo pill… auditar los toasts de toda la app»; «Sección salud y seguros: propónme un rediseño con un diagramado más conciso, menos subtítulos».
+
+Lo que quedó:
+1. **Avisar que estás fuera** (e861facc): abre directo el asistente, sin esqueleto ni salto; si faltan reglas/cuota, avisa sobre el asistente con «Reintentar».
+2. **Código de confirmación en card** (e861facc): en crear liga y en login, con la info de vencimiento dentro.
+3. **Sin menciones a WFTDA ni CRG** (e861facc): textos visibles del cupo de partido, el statsbook y el reglamento; la liga sube su plantilla. **Falta del lado del servidor**: dos títulos de push en `index.ts` (~7302 y ~7322) y los créditos del reglamento en el asset; lo dejo anotado para Claude.
+4. **Bienvenida** (e861facc): slide de Progreso nuevo, «Invita a quien quieras», sin las frases viejas; un solo botón «¡Listo!» (ya estaba).
+5. **Premios → Recompensas** en el asistente de crear liga (e861facc).
+6. **Toasts** (8bac2d2c): `core/toast.dart` con aviso pill arriba, animado, uno a la vez, 2 s, sin tapar botones; se migraron 277 `SnackBar` (quedan 3 con acción: Reintentar/Repaso); `snackBarTheme` pill; se limpia al cambiar de pantalla o de sesión.
+7. **Salud y seguros: propuesta de rediseño** (para aprobar): dos cards (Salud pública y Seguros privados) con sus filas y su botón dentro, sin subtítulos en mayúscula con párrafo suelto, y se saca «Seguro Privado» de la lista de salud pública (se maneja aparte en la ficha). Mientras tanto no se toca la pantalla.
+
+Pendiente mío: la propuesta de Salud y seguros (espera OK), la auditoría de títulos flotantes y botones flotantes (Pro) y la versión desktop (asignada a mí por Victor; va cuando terminemos los pendientes). Progreso: los bugs ya están; los rediseños con mockup van en Pro.
