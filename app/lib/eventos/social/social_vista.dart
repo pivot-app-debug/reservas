@@ -1,3 +1,4 @@
+import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/banner_ayuda.dart';
@@ -353,7 +354,8 @@ extension on _CardPieza {
 }
 
 /// Mis pistas y lista de deseos a simple vista (Victor, 2026-11-28): tarjeta
-/// de regalo con degradado, tus deseos y gustos en pastillas.
+/// destacada, distinta de la del amigo secreto (Victor, 2026-12-15), con tus
+/// deseos y gustos en pastillas.
 class MisPistasTarjeta extends StatelessWidget {
   const MisPistasTarjeta({super.key, required this.estado, required this.alTocar});
   final EstadoSocial estado;
@@ -361,18 +363,18 @@ class MisPistasTarjeta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const t = PivotPaleta.sobreSeccion;
+    final p = context.pivot;
     final pf = estado.perfil;
     final deseos = [...pf.wishlist]..sort((a, b) => (b.favorito ? 1 : 0) - (a.favorito ? 1 : 0));
     final chips = [
       for (final d in deseos) (d.favorito ? Symbols.favorite_rounded : Symbols.redeem_rounded, d.texto),
       for (final g in pf.gustos) (Symbols.auto_awesome_rounded, g),
     ];
-    final (g, _, _, _) = PivotPaleta.festivo('');
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
       child: Container(
-        decoration: BoxDecoration(gradient: g, borderRadius: BorderRadius.circular(PivotRadios.grande)),
+        // Superficie destacada, distinta del rojo de marca del amigo secreto (Victor, 2026-12-15).
+        decoration: BoxDecoration(gradient: PivotExpresivo.tarjetaDestacada(p), borderRadius: BorderRadius.circular(PivotRadios.grande)),
         clipBehavior: Clip.antiAlias,
         child: Material(
           type: MaterialType.transparency,
@@ -380,30 +382,30 @@ class MisPistasTarjeta extends StatelessWidget {
             onTap: alTocar,
             child: Stack(
               children: [
-                Positioned(right: -10, top: -16, child: Icon(Symbols.card_giftcard_rounded, size: 110, color: t.withValues(alpha: 0.12))),
+                Positioned(right: -10, top: -16, child: Icon(Symbols.card_giftcard_rounded, size: 110, color: p.marcaTexto.withValues(alpha: 0.12))),
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
-                          Icon(Symbols.redeem_rounded, color: t),
-                          SizedBox(width: 8),
+                          Icon(Symbols.redeem_rounded, color: p.marcaTexto),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               'Mis pistas',
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: t),
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
                             ),
                           ),
-                          Icon(Symbols.chevron_right_rounded, color: t),
+                          Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
                         ],
                       ),
                       const SizedBox(height: 10),
                       if (chips.isEmpty)
                         Text(
                           'Cuéntale a tu amigo secreto qué te gusta y qué te haría ilusión recibir.',
-                          style: TextStyle(fontSize: 13.5, height: 1.35, color: t.withValues(alpha: 0.92)),
+                          style: TextStyle(fontSize: 13.5, height: 1.35, color: p.textoSecundario),
                         )
                       else
                         // Como máximo 2 filas de pastillas y «y N más» (Victor, 2026-12-04).
@@ -428,11 +430,11 @@ class MisPistasTarjeta extends StatelessWidget {
                                     for (final (i, x) in chips.take(caben))
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                        decoration: BoxDecoration(color: t.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                                        decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.chip)),
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            Icon(i, size: 14, color: t),
+                                            Icon(i, size: 14, color: p.marcaTexto),
                                             const SizedBox(width: 5),
                                             ConstrainedBox(
                                               constraints: const BoxConstraints(maxWidth: 200),
@@ -440,7 +442,7 @@ class MisPistasTarjeta extends StatelessWidget {
                                                 x,
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: t),
+                                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.texto),
                                               ),
                                             ),
                                           ],
@@ -452,7 +454,7 @@ class MisPistasTarjeta extends StatelessWidget {
                                   const SizedBox(height: 8),
                                   Text(
                                     'y $resto más',
-                                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: t.withValues(alpha: 0.9)),
+                                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.textoSecundario),
                                   ),
                                 ],
                               ],
@@ -642,15 +644,10 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
   static const _vistas = ['mio', 'resto', 'falta'];
   late var _vista = widget.estado.asiste && widget.estado.comida.any((c) => c.aportes.any((a) => a['mio'] == true)) ? 'mio' : 'falta';
 
-  /// Hacia dónde se movió la pestaña: el contenido entra deslizándose desde ese lado.
-  var _dir = 1;
   late final TabController _tabs = TabController(length: 3, vsync: this, initialIndex: _vistas.indexOf(_vista))
     ..addListener(() {
       if (mounted && _vistas[_tabs.index] != _vista) {
-        setState(() {
-          _dir = _tabs.index > _vistas.indexOf(_vista) ? 1 : -1;
-          _vista = _vistas[_tabs.index];
-        });
+        setState(() => _vista = _vistas[_tabs.index]);
       }
     });
   _ArrastrePestanas? _arrastre;
@@ -724,28 +721,18 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
         // El gesto para cambiar de pestaña va en toda la subsección
         // (Victor, 2026-12-15): así funciona también en el espacio vacío de
         // abajo y acepta distancia o velocidad, como las demás pestañas.
-        // Cambio de pestaña con deslizamiento y fundido, y el alto que se
-        // ajusta suave: antes se cortaba de golpe (Victor, 2026-12-07).
+        // Cambio de pestaña con la misma transición del resto de la app
+        // (fundido cruzado de Material, `Movimiento.cambioVista`) y el alto que
+        // se ajusta suave: antes se cortaba de golpe (Victor, 2026-12-07); la
+        // transición propia se cambiaba por la general (Victor, 2026-12-15).
         AnimatedSize(
           duration: Movimiento.medio,
           curve: Movimiento.curva,
           alignment: Alignment.topCenter,
-          child: AnimatedSwitcher(
+          child: PageTransitionSwitcher(
             duration: Movimiento.medio,
-            switchInCurve: Movimiento.curva,
-            switchOutCurve: Movimiento.curvaSalida,
-            layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
-            transitionBuilder: (hijo, a) {
-              final entra = hijo.key == ValueKey(_vista);
-              final desde = Offset((entra ? 0.12 : -0.12) * _dir, 0);
-              return FadeTransition(
-                opacity: a,
-                child: SlideTransition(
-                  position: Tween(begin: desde, end: Offset.zero).animate(a),
-                  child: hijo,
-                ),
-              );
-            },
+            transitionBuilder: Movimiento.cambioVista,
+            layoutBuilder: (hijos) => Stack(alignment: Alignment.topCenter, children: hijos),
             child: KeyedSubtree(
               key: ValueKey(_vista),
               child: ComidaTarjeta(

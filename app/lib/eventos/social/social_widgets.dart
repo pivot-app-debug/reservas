@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/moneda.dart';
 import '../../core/pronombres.dart';
 import '../../core/fechas.dart';
+import '../../core/onda_avance.dart';
 import '../../core/tema.dart';
 import '../widgets_comunes.dart';
 import 'mensajeria.dart';
@@ -1146,6 +1147,31 @@ class ComidaTarjeta extends StatelessWidget {
     ('Adornos', 'cosas', Symbols.celebration_rounded),
   ];
 
+  /// Ícono representativo de lo que se lleva en una sección (Victor,
+  /// 2026-12-15): comida, bebida, hielo, vajilla, adornos… Usa los mismos
+  /// íconos de las sugerencias para que todo se vea igual.
+  static IconData iconoPara(CategoriaComida c) {
+    final n = c.nombre.toLowerCase();
+    if (n.contains('hielo')) return Symbols.ac_unit_rounded;
+    if (n.contains('alcohol') || n.contains('vino') || n.contains('cerveza') || n.contains('trago')) return Symbols.wine_bar_rounded;
+    if (n.contains('jugo') || n.contains('gaseosa') || n.contains('refresco')) return Symbols.emoji_food_beverage_rounded;
+    if (n.contains('bebida') || n.contains('agua')) return Symbols.local_drink_rounded;
+    if (n.contains('vaso') || n.contains('vajilla')) return Symbols.local_cafe_rounded;
+    if (n.contains('cubierto')) return Symbols.restaurant_rounded;
+    if (n.contains('servilleta') || n.contains('mantel')) return Symbols.layers_rounded;
+    if (n.contains('adorno') || n.contains('decor') || n.contains('glob')) return Symbols.celebration_rounded;
+    if (n.contains('postre') || n.contains('dulce') || n.contains('torta')) return Symbols.cake_rounded;
+    if (n.contains('snack') || n.contains('bocadito')) return Symbols.cookie_rounded;
+    if (n.contains('pan')) return Symbols.bakery_dining_rounded;
+    if (n.contains('acompañ') || n.contains('arroz') || n.contains('papa') || n.contains('ensalada')) return Symbols.rice_bowl_rounded;
+    if (n.contains('salado') || n.contains('plato') || n.contains('comida')) return Symbols.dinner_dining_rounded;
+    if (c.dieta) return Symbols.restaurant_rounded;
+    if (c.liquida) return Symbols.local_drink_rounded;
+    if (c.enPorciones) return Symbols.dinner_dining_rounded;
+    if (c.porCosa) return Symbols.inventory_2_rounded;
+    return Symbols.restaurant_rounded;
+  }
+
   /// "+": sugiere lo que todavía no está; o una sección propia.
   Future<void> _agregar(BuildContext context) async {
     final hay = {for (final c in estado.comida) c.nombre.trim().toLowerCase()};
@@ -1213,14 +1239,29 @@ class ComidaTarjeta extends StatelessWidget {
     final litros = TextEditingController(text: cantidadSocial(estado.consumoLitros));
     final ok = await pantallaFormulario(
       context,
-      titulo: 'Cuánto come y toma cada persona',
+      // Título corto: el largo se cortaba en la barra (Victor, 2026-12-15).
+      titulo: 'Porciones',
       accion: 'Guardar',
       contenido: (d, set) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Con esto se calcula cuánto pedir según cuántas personas asisten. Si se suma alguien, se ajusta solo para que no falte nada.',
-            style: TextStyle(fontSize: 13, color: d.pivot.textoSecundario),
+          // Explicación en tarjeta, con el mismo formato que las ayudas (Victor, 2026-12-15).
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: PivotExpresivo.informativa(d.pivot), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Symbols.info_rounded, size: 20, color: d.pivot.sobreSuave),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Con esto se calcula cuánto pedir según cuántas personas asisten. Si se suma alguien, se ajusta solo para que no falte nada.',
+                    style: TextStyle(fontSize: 13.5, height: 1.35, color: d.pivot.sobreSuave),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
           TextField(
@@ -1520,7 +1561,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                       children: [
                         ListTile(
                           leading: const Icon(Symbols.tune_rounded),
-                          title: const Text('Editar las porciones'),
+                          title: const Text('Porciones'),
                           subtitle: const Text('Cuánto come y toma cada persona'),
                           onTap: () => Navigator.pop(h, 'porciones'),
                         ),
@@ -1679,50 +1720,50 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
               Expanded(
                 child: Text(
                   'Tu parte',
-                  style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.texto),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(PivotRadios.chip),
-                  child: LinearProgressIndicator(value: v, minHeight: 6, backgroundColor: p.suave, color: p.marca),
-                ),
+                child: _TermometroAvance(valor: v, fondo: PivotExpresivo.secundaria(p)),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Text(
                 '${(v * 100).round()} %',
-                style: TextStyle(fontWeight: FontWeight.w700, color: p.marcaTexto),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.marcaTexto),
               ),
             ],
           ),
           if (v < 1) ...[
-            const SizedBox(height: 6),
-            Text('Con comida o bebida en cualquier sección cubres tu parte.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+            const SizedBox(height: 8),
+            Text('Con comida o bebida en cualquier sección cubres tu parte.', style: TextStyle(fontSize: 14, color: p.textoSecundario)),
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
         ],
         if (!e.asiste)
-          Text('Confirma tu asistencia para anotarte.', style: TextStyle(color: p.textoSecundario))
+          Text('Confirma tu asistencia para anotarte.', style: TextStyle(fontSize: 15, color: p.textoSecundario))
         else if (mias.isEmpty)
-          Text('Todavía no te anotaste en ninguna sección.', style: TextStyle(color: p.textoSecundario))
+          Text('Todavía no te anotaste en ninguna sección.', style: TextStyle(fontSize: 15, color: p.textoSecundario))
         else
           for (final (c, a) in mias)
             Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
               decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
               child: Row(
                 children: [
+                  // Ícono según lo que se lleva (Victor, 2026-12-15).
+                  Icon(ComidaTarjeta.iconoPara(c), size: 24, color: p.marcaTexto),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(c.nombre, style: TextStyle(fontSize: 12, color: p.textoSecundario)),
+                        Text(c.nombre, style: TextStyle(fontSize: 13, color: p.textoSecundario)),
                         Text(
                           _linea(c, a),
-                          style: TextStyle(fontWeight: FontWeight.w600, color: p.texto),
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.texto),
                         ),
                       ],
                     ),
@@ -1732,9 +1773,9 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
               ),
             ),
         if (e.asiste) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
             onPressed: t.alAgregar,
             icon: const Icon(Symbols.add_rounded),
             label: const Text('Agregar algo'),
@@ -1771,15 +1812,15 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
         if (faltaA.isNotEmpty) ...[
           Text(
             faltaA.length == 1 ? 'A 1 persona le falta completar su parte' : 'A ${faltaA.length} personas les falta completar su parte',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.marcaTexto),
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.marcaTexto),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           for (final (u, n, parte) in faltaA)
             Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(bottom: 12),
               child: Row(
                 children: [
-                  AvatarPersona(nombre: n, foto: fotos[u.toLowerCase()] ?? '', tamano: 40),
+                  AvatarPersona(nombre: n, foto: fotos[u.toLowerCase()] ?? '', tamano: 42),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -1790,59 +1831,59 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                             Expanded(
                               child: Text(
                                 n,
-                                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.texto),
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.texto),
                               ),
                             ),
                             Text(
                               parte <= 0 ? 'Sin anotar' : 'Le falta ${((1 - parte) * 100).round()} %',
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.marcaTexto),
+                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.marcaTexto),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(PivotRadios.chip),
-                          child: LinearProgressIndicator(value: parte.clamp(0, 1).toDouble(), minHeight: 6, backgroundColor: p.suave, color: p.marca),
-                        ),
+                        const SizedBox(height: 8),
+                        _TermometroAvance(valor: parte.clamp(0, 1).toDouble(), fondo: PivotExpresivo.secundaria(p)),
                       ],
                     ),
                   ),
                 ],
               ),
             ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
         ],
         if (secciones.isEmpty) Text('Nadie más se anotó todavía.', style: TextStyle(fontSize: 15, color: p.textoSecundario)),
         for (final c in secciones)
           Container(
-            margin: const EdgeInsets.only(top: 10),
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+            margin: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
             decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
+                    // Ícono según lo que se lleva (Victor, 2026-12-15).
+                    Icon(ComidaTarjeta.iconoPara(c), size: 24, color: p.marcaTexto),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         c.nombre,
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.texto),
                       ),
                     ),
                     Text(
                       '${c.aportes.where((a) => a['mio'] != true).length}',
-                      style: TextStyle(fontWeight: FontWeight.w700, color: p.textoSecundario),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.textoSecundario),
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 for (final a in c.aportes)
                   if (a['mio'] != true)
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Row(
                         children: [
-                          AvatarPersona(nombre: '${a['nombre'] ?? ''}', foto: '${a['foto'] ?? ''}', tamano: 36),
+                          AvatarPersona(nombre: '${a['nombre'] ?? ''}', foto: '${a['foto'] ?? ''}', tamano: 38),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -1850,9 +1891,9 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                               children: [
                                 Text(
                                   '${a['nombre']}',
-                                  style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.texto),
                                 ),
-                                Text(_linea(c, a), style: TextStyle(color: p.textoSecundario)),
+                                Text(_linea(c, a), style: TextStyle(fontSize: 14, color: p.textoSecundario)),
                               ],
                             ),
                           ),
@@ -1881,15 +1922,15 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
         onTap: alTocar,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 12),
           child: Row(
             children: [
-              Icon(icono, size: 20, color: color),
-              const SizedBox(width: 8),
+              Icon(icono, size: 22, color: color),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   titulo,
-                  style: TextStyle(fontWeight: FontWeight.w600, color: color),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: color),
                 ),
               ),
               AnimatedRotation(
@@ -1929,7 +1970,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
         : teFalta
         ? Text(
             'Te ${(c.porPersona - c.mias).ceil() == 1 ? 'falta 1' : 'faltan ${(c.porPersona - c.mias).ceil()}'}',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.marcaTexto),
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.marcaTexto),
           )
         : Text(
             c.limite > 0
@@ -1937,7 +1978,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                 : c.meta > 0
                 ? '${cantidadSocial(c.aportado)} de ${cantidadSocial(c.meta)}'
                 : (c.aportes.isEmpty ? 'Nadie aún' : '${c.aportes.length}'),
-            style: TextStyle(fontSize: 13, color: p.textoSecundario),
+            style: TextStyle(fontSize: 14, color: p.textoSecundario),
           );
 
     /// Sugerencias contextuales según la categoría y festividad/plantilla (Victor, 2026-11-23).
@@ -1993,7 +2034,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
         if (!tomadas.contains(s.trim().toLowerCase())) s,
     ];
     return Container(
-      margin: const EdgeInsets.only(top: 8),
+      margin: const EdgeInsets.only(top: 10),
       decoration: BoxDecoration(
         // Sin bordes (estilo expresivo): lo que falta va en el tono informativo.
         color: c.falta && !c.cerrada ? PivotExpresivo.informativa(p) : PivotExpresivo.secundaria(p),
@@ -2006,32 +2047,39 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
             borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
             onTap: fija ? null : () => setState(() => _abierta[c.id] = !abierta),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+              padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
               child: Row(
                 children: [
+                  // Ícono según lo que se lleva (Victor, 2026-12-15).
+                  Icon(ComidaTarjeta.iconoPara(c), size: 22, color: p.marcaTexto),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           c.nombre,
-                          style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.texto),
                         ),
-                        Text(pideConCupo, style: TextStyle(fontSize: 12, color: p.textoSecundario)),
+                        Text(pideConCupo, style: TextStyle(fontSize: 13, color: p.textoSecundario)),
                       ],
                     ),
                   ),
                   indicador,
                   // Siempre se puede llevar de más, salvo las cosas con el cupo lleno (Victor, 2026-11-20).
+                  // Botones compactos: con el ícono de la sección, el título
+                  // tiene más lugar en pantallas angostas (Victor, 2026-12-15).
                   if (!c.llena)
                     IconButton(
                       tooltip: c.cerrada ? 'Llevar más' : 'Me anoto',
+                      style: IconButton.styleFrom(minimumSize: const Size(40, 40), padding: EdgeInsets.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                       icon: Icon(Symbols.add_circle_outline_rounded, color: _e.asiste ? p.marcaTexto : p.textoSecundario),
                       onPressed: _e.asiste ? () => t._anotar(context, c) : null,
                     ),
                   if (admin)
                     PopupMenuButton<String>(
                       tooltip: 'Opciones',
+                      style: IconButton.styleFrom(minimumSize: const Size(40, 40), padding: EdgeInsets.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                       iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
                       position: PopupMenuPosition.under,
                       onSelected: (a) => t._accionSeccion(context, c, a),
@@ -2047,16 +2095,10 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
           ),
           if (c.meta > 0)
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(PivotRadios.chip),
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: c.avance),
-                  duration: const Duration(milliseconds: 600),
-                  curve: Movimiento.curva,
-                  builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 4, backgroundColor: p.suave, color: p.marca),
-                ),
-              ),
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+              // Termómetro como el de Progreso › Resumen (Victor, 2026-12-15);
+              // completo se ve como barra llena de Material You.
+              child: _TermometroAvance(valor: c.avance, fondo: c.falta && !c.cerrada ? p.tarjeta : p.suave),
             ),
           AnimatedSize(
             duration: Movimiento.medio,
@@ -2065,18 +2107,18 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
             child: !abierta
                 ? const SizedBox(width: double.infinity)
                 : Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (c.aportes.isEmpty) Text('Nadie se anotó todavía.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+                        if (c.aportes.isEmpty) Text('Nadie se anotó todavía.', style: TextStyle(fontSize: 14, color: p.textoSecundario)),
                         // Quién lleva qué, con su avatar.
                         for (final a in c.aportes)
                           Padding(
-                            padding: const EdgeInsets.only(top: 6),
+                            padding: const EdgeInsets.only(top: 8),
                             child: Row(
                               children: [
-                                AvatarPersona(nombre: '${a['nombre'] ?? ''}', foto: '${a['foto'] ?? ''}', tamano: 28),
+                                AvatarPersona(nombre: '${a['nombre'] ?? ''}', foto: '${a['foto'] ?? ''}', tamano: 30),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
@@ -2086,7 +2128,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                                       if (!c.porCosa) '${cantidadSocial(a['cantidad'] as num)} ${c.unidad}',
                                       if (ComidaTarjeta._para(a['paraTodxs']).isNotEmpty) ComidaTarjeta._para(a['paraTodxs']),
                                     ].join(' · '),
-                                    style: TextStyle(fontSize: 13, color: p.texto),
+                                    style: TextStyle(fontSize: 14, color: p.texto),
                                   ),
                                 ),
                               ],
@@ -2456,7 +2498,7 @@ class _TuParte extends StatelessWidget {
                   Expanded(
                     child: Text(
                       'Tu parte',
-                      style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.sobreSuave),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -2465,7 +2507,7 @@ class _TuParte extends StatelessWidget {
                   else if (v != null)
                     Text(
                       '${(v * 100).round()} %',
-                      style: TextStyle(fontWeight: FontWeight.w700, color: p.marcaTexto),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.marcaTexto),
                     ),
                   const SizedBox(width: 4),
                   AnimatedRotation(
@@ -2480,15 +2522,8 @@ class _TuParte extends StatelessWidget {
           if (v != null)
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(PivotRadios.chip),
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: v.clamp(0, 1).toDouble()),
-                  duration: const Duration(milliseconds: 600),
-                  curve: Movimiento.curva,
-                  builder: (_, x, _) => LinearProgressIndicator(value: x, minHeight: 6, backgroundColor: p.tarjeta, color: p.marca),
-                ),
-              ),
+              // Termómetro como el de Progreso › Resumen (Victor, 2026-12-15).
+              child: _TermometroAvance(valor: v, fondo: p.tarjeta),
             ),
           AnimatedSize(
             duration: Movimiento.medio,
@@ -2509,21 +2544,21 @@ class _TuParte extends StatelessWidget {
                                 : v <= 0
                                 ? 'Te toca llevar algo: con comida o bebida para ${_personas(v)} ${_personas(v) == 1 ? 'persona' : 'personas'} en cualquier sección cubres tu parte.'
                                 : 'Te falta poco: con comida o bebida para ${_personas(v)} ${_personas(v) == 1 ? 'persona' : 'personas'} más cubres tu parte.',
-                            style: TextStyle(fontSize: 13, color: p.sobreSuave),
+                            style: TextStyle(fontSize: 14, color: p.sobreSuave),
                           ),
                         ),
                       if (lleva.isNotEmpty) ...[
                         Padding(
-                          padding: const EdgeInsets.only(top: 6),
+                          padding: const EdgeInsets.only(top: 8),
                           child: Text(
                             'Tú llevas',
-                            style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave),
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.sobreSuave),
                           ),
                         ),
                         ...lleva,
-                        Text('Te lo recordamos el día anterior.', style: TextStyle(fontSize: 12, color: p.sobreSuave)),
+                        Text('Te lo recordamos el día anterior.', style: TextStyle(fontSize: 13, color: p.sobreSuave)),
                       ] else
-                        Text('Todavía no te anotaste en ninguna sección.', style: TextStyle(fontSize: 12, color: p.sobreSuave)),
+                        Text('Todavía no te anotaste en ninguna sección.', style: TextStyle(fontSize: 13, color: p.sobreSuave)),
                     ],
                   ),
           ),
@@ -3256,6 +3291,44 @@ class PreguntaAmigoTarjeta extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Termómetro de Qué llevar (Victor, 2026-12-15): como el avance de
+/// Progreso › Resumen (`OndaAvance`, línea más ancha y en movimiento mientras
+/// está en curso); completo se ve como barra llena redondeada, al estilo
+/// Material You de las barras de progreso.
+class _TermometroAvance extends StatelessWidget {
+  const _TermometroAvance({required this.valor, required this.fondo});
+  final double valor;
+  final Color fondo;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final v = valor.clamp(0, 1).toDouble();
+    return AnimatedSize(
+      duration: Movimiento.medio,
+      curve: Movimiento.curva,
+      alignment: Alignment.topCenter,
+      child: AnimatedSwitcher(
+        duration: Movimiento.medio,
+        switchInCurve: Movimiento.curva,
+        switchOutCurve: Movimiento.curvaSalida,
+        transitionBuilder: Movimiento.fundido,
+        layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
+        child: v >= 1
+            ? LinearProgressIndicator(
+                key: const ValueKey('completo'),
+                value: 1,
+                minHeight: 10,
+                color: p.marca,
+                backgroundColor: fondo,
+                borderRadius: BorderRadius.circular(PivotRadios.chip),
+              )
+            : OndaAvance(key: const ValueKey('onda'), valor: v, color: p.marca, fondo: fondo),
       ),
     );
   }

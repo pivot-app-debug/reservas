@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/asistente.dart';
 import '../core/banner_ayuda.dart';
+import '../core/config_liga.dart';
 
 import '../core/fechas.dart';
 import '../core/tema.dart';
@@ -111,6 +112,8 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
   @override
   void initState() {
     super.initState();
+    // La configuración de la liga dice si hay cuota mensual (Victor, 2026-12-15).
+    ConfigLiga.de(widget.repo.sesion);
     final t = widget.temporada;
     if (t != null) {
       _descanso = true;
@@ -533,49 +536,113 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
     );
   }
 
+  /// ¿La liga cobra una cuota mensual? (Victor, 2026-12-15): se mira cómo paga
+  /// cada equipo (mismo criterio que `_cobroEquipo` del servidor). Si ningún
+  /// equipo tiene un modo con cuota mensual, la temporada no toca la cuota.
+  bool _ligaCobraCuotaMensual() {
+    final cobros = ConfigLiga.de(widget.repo.sesion).reglas['cobroEquipos'];
+    if (cobros is Map && cobros.isNotEmpty) {
+      return cobros.values.any((x) => x is Map && const {'mes', 'elige', 'segun_equipamiento'}.contains('${x['modo']}'));
+    }
+    // Ligas anteriores a la configuración por equipo: Quindes paga por mes.
+    return true;
+  }
+
+  /// Recuadro con formato para una explicación (Victor, 2026-12-15).
+  Widget _recuadroTexto(BuildContext context, String texto, {Key? clave}) {
+    final p = context.pivot;
+    return Container(
+      key: clave,
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(color: PivotExpresivo.informativa(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Symbols.info_rounded, size: 18, color: p.sobreSuave),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(texto, style: TextStyle(fontSize: 13, height: 1.35, color: p.sobreSuave)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Explicación de la opción elegida, en su recuadro y con fundido al cambiar (Victor, 2026-12-15).
+  Widget _explicacionOpcion(BuildContext context, String texto, Object clave) => AnimatedSize(
+    duration: Movimiento.medio,
+    curve: Movimiento.curva,
+    alignment: Alignment.topCenter,
+    child: AnimatedSwitcher(
+      duration: Movimiento.corto,
+      transitionBuilder: Movimiento.fundido,
+      layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
+      child: _recuadroTexto(context, texto, clave: ValueKey(clave)),
+    ),
+  );
+
   /// Reglas de la temporada, en su propio paso (Victor, 2026-12-12: el
   /// calendario y los interruptores juntos no entraban en el teléfono).
   Widget _pasoDescansoReglas(BuildContext context) {
     final p = context.pivot;
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        const BannerAyuda(
-          titulo: '¿Y si empieza a mitad de mes?',
-          texto: 'La cuota de un mes con descanso depende de lo que elijas:',
-          pasos: [
-            (Symbols.payments_rounded, 'Completa: el mes se cobra entero aunque haya descanso.'),
-            (Symbols.percent_rounded, 'Proporcional: se cobra lo que se entrena. Si el mes tenía 8 entrenamientos y el descanso quita 4, se cobra la mitad.'),
-            (
-              Symbols.money_off_rounded,
-              'No se cobra: los meses que quedan enteros dentro del descanso no se cobran; si empieza o termina a mitad de mes, ese mes se cobra completo.',
+    final config = ConfigLiga.de(widget.repo.sesion);
+    return ListenableBuilder(
+      listenable: config,
+      builder: (context, _) {
+        final cobraCuota = _ligaCobraCuotaMensual();
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (cobraCuota) ...[
+              const BannerAyuda(
+                titulo: '¿Y si empieza a mitad de mes?',
+                texto: 'La cuota de un mes con descanso depende de lo que elijas:',
+                pasos: [
+                  (Symbols.payments_rounded, 'Completa: el mes se cobra entero aunque haya descanso.'),
+                  (
+                    Symbols.percent_rounded,
+                    'Proporcional: se cobra lo que se entrena. Si el mes tenía 8 entrenamientos y el descanso quita 4, se cobra la mitad.',
+                  ),
+                  (
+                    Symbols.money_off_rounded,
+                    'No se cobra: los meses que quedan enteros dentro del descanso no se cobran; si empieza o termina a mitad de mes, ese mes se cobra completo.',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ] else ...[
+              // Sin cuota no hay nada que elegir sobre la cuota (Victor, 2026-12-15).
+              _recuadroTexto(context, 'La cuota no aplica: esta liga no cobra cuota mensual.'),
+              const SizedBox(height: 12),
+            ],
+            Material(
+              color: p.tarjeta,
+              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+              child: Padding(padding: const EdgeInsets.fromLTRB(14, 10, 14, 12), child: _modoEquiposDescanso(context)),
             ),
+            if (cobraCuota) ...[
+              const SizedBox(height: 12),
+              Material(
+                color: p.tarjeta,
+                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                  child: _descCuota == null
+                      ? SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Sin cuota', style: TextStyle(fontWeight: FontWeight.w700)),
+                          subtitle: const Text('Los meses completos dentro del descanso no se cobran.'),
+                          value: _descSinCuota,
+                          onChanged: (v) => setState(() => _descSinCuota = v),
+                        )
+                      : _cuotaDescanso(context),
+                ),
+              ),
+            ],
           ],
-        ),
-        const SizedBox(height: 12),
-        Material(
-          color: p.tarjeta,
-          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-            child: Column(
-              children: [
-                _modoEquiposDescanso(context),
-                if (_descCuota == null)
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Sin cuota', style: TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: const Text('Los meses completos dentro del descanso no se cobran.'),
-                    value: _descSinCuota,
-                    onChanged: (v) => setState(() => _descSinCuota = v),
-                  )
-                else
-                  _cuotaDescanso(context),
-              ],
-            ),
-          ),
-        ),
-      ],
+        );
+      },
     );
   }
 
@@ -585,35 +652,35 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
     'no': 'Los meses enteros dentro del descanso no se cobran; uno que empieza o termina a mitad se cobra completo.',
   };
 
-  /// Entera / proporcional / no se cobra, con su explicación.
+  /// Entera / proporcional / no se cobra, con su explicación en un recuadro (Victor, 2026-12-15).
   Widget _cuotaDescanso(BuildContext context) {
-    final p = context.pivot;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Cuota durante el descanso', style: TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
+          const Text('Cuota durante el descanso', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 10),
           GrupoConectado<String>(
             showSelectedIcon: false,
             segments: const [
               ButtonSegment(value: 'entera', label: Text('Completa')),
-              ButtonSegment(value: 'proporcional', label: Text('Proporcional')),
-              ButtonSegment(value: 'no', label: Text('No se cobra')),
+              // Etiquetas en dos líneas: en un teléfono angosto no se leía
+              // «Proporcional» ni «No se cobra» (Victor, 2026-12-15).
+              ButtonSegment(
+                value: 'proporcional',
+                label: Text('Propor-\ncional', textAlign: TextAlign.center, maxLines: 2, style: TextStyle(height: 1.15)),
+              ),
+              ButtonSegment(
+                value: 'no',
+                label: Text('No se\ncobra', textAlign: TextAlign.center, maxLines: 2, style: TextStyle(height: 1.15)),
+              ),
             ],
             selected: {_descCuota ?? 'entera'},
             onSelectionChanged: (s) => setState(() => _descCuota = s.first),
           ),
-          const SizedBox(height: 6),
-          AnimatedSwitcher(
-            duration: Movimiento.corto,
-            child: Text(
-              _textosCuota[_descCuota] ?? '',
-              key: ValueKey(_descCuota),
-              style: TextStyle(fontSize: 13, color: p.textoSecundario),
-            ),
-          ),
+          const SizedBox(height: 10),
+          _explicacionOpcion(context, _textosCuota[_descCuota] ?? '', _descCuota ?? ''),
         ],
       ),
     );
@@ -627,20 +694,26 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
 
   /// Pausa / sigue contando / reiniciar al terminar, con su explicación.
   Widget _modoEquiposDescanso(BuildContext context) {
-    final p = context.pivot;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Equipos durante el descanso', style: TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
+          const Text('Equipos durante el descanso', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 10),
           GrupoConectado<String>(
             showSelectedIcon: false,
             segments: const [
               ButtonSegment(value: 'pausa', label: Text('Pausa')),
-              ButtonSegment(value: 'sigue', label: Text('Sigue contando')),
-              ButtonSegment(value: 'reiniciar', label: Text('Reiniciar al terminar')),
+              // Etiquetas en dos líneas: antes se cortaban (Victor, 2026-12-15).
+              ButtonSegment(
+                value: 'sigue',
+                label: Text('Sigue\ncontando', textAlign: TextAlign.center, maxLines: 2, style: TextStyle(height: 1.15)),
+              ),
+              ButtonSegment(
+                value: 'reiniciar',
+                label: Text('Reiniciar\nal terminar', textAlign: TextAlign.center, maxLines: 2, style: TextStyle(height: 1.15)),
+              ),
             ],
             selected: {_descModoEquipos},
             onSelectionChanged: (s) => setState(() {
@@ -648,15 +721,8 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
               _descReinicia = s.first == 'reiniciar';
             }),
           ),
-          const SizedBox(height: 6),
-          AnimatedSwitcher(
-            duration: Movimiento.corto,
-            child: Text(
-              _textosModoEquipos[_descModoEquipos] ?? '',
-              key: ValueKey(_descModoEquipos),
-              style: TextStyle(fontSize: 13, color: p.textoSecundario),
-            ),
-          ),
+          const SizedBox(height: 10),
+          _explicacionOpcion(context, _textosModoEquipos[_descModoEquipos] ?? '', _descModoEquipos),
         ],
       ),
     );
@@ -864,15 +930,7 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
                 ),
         ),
         const SizedBox(height: 16),
-        AnimatedSwitcher(
-          duration: Movimiento.corto,
-          child: Text(
-            _textoFrecuencia,
-            key: ValueKey(_textoFrecuencia),
-            textAlign: TextAlign.center,
-            style: TextStyle(color: p.textoSecundario),
-          ),
-        ),
+        _explicacionOpcion(context, _textoFrecuencia, _textoFrecuencia),
       ],
     );
   }
