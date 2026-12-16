@@ -57,6 +57,9 @@ const entradasLiga = [
     dentro: 'archivadas',
   ),
   EntradaAjuste('salud', 'Salud y seguros', 'Ajustes · Salud y seguros', 'seguro médico privado salud pública emergencia atención iess msp'),
+  EntradaAjuste('logo', 'Logo de la liga', 'Ajustes · Identidad', 'logo imagen escudo equipo propia subir quitar'),
+  EntradaAjuste('nombre', 'Nombre de la liga', 'Ajustes · Identidad', 'nombre llamar liga equipo personalizado texto'),
+  EntradaAjuste('directorio', 'Ligas en Pivot', 'Ajustes · Ligas en Pivot', 'directorio otras ligas panel aparecer comunidad contacto pública'),
   EntradaAjuste('pais', 'País', 'Ajustes · País y región', 'país región teléfono prefijo'),
   EntradaAjuste('ciudad', 'Ciudad', 'Ajustes · País y región', 'ciudad municipio localidad'),
   EntradaAjuste('zona', 'Zona horaria', 'Ajustes · País y región', 'hora horario reloj'),
@@ -293,7 +296,7 @@ class BuscadorLigaScreen extends StatefulWidget {
     super.key,
     this.tesoreria = true,
     this.solo,
-    this.donde = 'Ajustes',
+    this.donde = 'ajustes',
     this.entradas = entradasLiga,
     this.ejemplo,
     this.ayuda = true,
@@ -357,7 +360,7 @@ class _BuscadorLigaScreenState extends State<BuscadorLigaScreen> {
             : r.isEmpty
             ? Center(
                 key: const ValueKey('n'),
-                child: Text('No hay ajustes con "${_q.trim()}".', style: TextStyle(color: p.textoSecundario)),
+                child: Text('No hay resultados con esos filtros', style: TextStyle(color: p.textoSecundario)),
               )
             : ListView(
                 key: const ValueKey('l'),

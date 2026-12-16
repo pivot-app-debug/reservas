@@ -3,13 +3,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../ajustes/componentes.dart';
-import '../ajustes/campos.dart';
 import '../core/api.dart';
 import '../core/campo_busqueda.dart';
 import '../core/config_liga.dart';
+import '../core/encabezado_seccion.dart' show EncabezadoSeccion, TarjetaCrear;
 import '../core/esqueleto.dart';
+import '../core/espacio_barra.dart';
+import '../core/paises.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
+import '../equipo/comunidad_screen.dart' show ComunidadRepo, ComunidadScreen, EnlaceComunidad, abrirEnlace;
+import '../finanzas/tesoreria_screen.dart' show elegirPersona;
 import '../sesion/sesion.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
@@ -40,11 +44,14 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
   List<Map<String, dynamic>>? _l;
   String? _error;
   final _buscar = TextEditingController();
+  final _focoBusqueda = FocusNode();
   String _q = '';
+  bool _buscando = false;
 
   @override
   void dispose() {
     _buscar.dispose();
+    _focoBusqueda.dispose();
     super.dispose();
   }
 
@@ -58,14 +65,41 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
     try {
       final r = await widget.sesion.api.get('getDirectorioLigas', {'adminToken': ?widget.sesion.adminToken});
       if (r['exito'] == false) throw ApiException('${r['error']}');
-      if (mounted) setState(() => _l = [for (final x in (r['ligas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)]);
+      if (mounted) {
+        setState(() {
+          _l = [for (final x in (r['ligas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+          _error = null;
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _error = _err(e));
     }
   }
 
+  void _abrirBusqueda() {
+    setState(() => _buscando = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focoBusqueda.requestFocus();
+    });
+  }
+
+  void _cerrarBusqueda() {
+    _focoBusqueda.unfocus();
+    setState(() {
+      _buscando = false;
+      _buscar.clear();
+      _q = '';
+    });
+  }
+
+  Future<void> _editarMiLiga() async {
+    await SubAjustes.abrir<void>(context, MiLigaDirectorioScreen(sesion: widget.sesion));
+    if (mounted) await _cargar();
+  }
+
   void _ver(Map<String, dynamic> l) {
     final contacto = Map<String, dynamic>.from(l['contacto'] as Map? ?? const {});
+    final nombreContacto = '${contacto['nombre'] ?? ''}'.trim();
     final comunidad = [for (final c in (l['comunidad'] as List? ?? const [])) Map<String, dynamic>.from(c as Map)];
     abrirHoja<void>(
       context,
@@ -80,33 +114,47 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
               Text([l['ciudad'], l['pais']].where((x) => '${x ?? ''}'.isNotEmpty).join(', '), style: TextStyle(color: c.pivot.textoSecundario)),
               const SizedBox(height: 10),
               if (contacto.isEmpty && comunidad.isEmpty) Text('Esta liga todavía no compartió su contacto.', style: TextStyle(color: c.pivot.textoSecundario)),
-              for (final e in contacto.entries)
+              if (nombreContacto.isNotEmpty)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(switch (e.key) {
-                    'correo' => Symbols.mail_outline_rounded,
-                    'telefono' => Symbols.phone_rounded,
-                    'instagram' => Symbols.camera_alt_rounded,
-                    _ => Symbols.public_rounded,
-                  }),
-                  title: Text('${e.value}'),
-                  onTap: () {
-                    final v = '${e.value}';
-                    final u = switch (e.key) {
-                      'correo' => 'mailto:$v',
-                      'telefono' => 'tel:$v',
-                      'instagram' => 'https://instagram.com/${v.replaceAll('@', '')}',
-                      _ => v.startsWith('http') ? v : 'https://$v',
-                    };
-                    launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication);
-                  },
+                  leading: const Icon(Symbols.person_rounded),
+                  title: Text(nombreContacto),
+                  subtitle: const Text('Contacto de la liga'),
                 ),
+              for (final e in contacto.entries)
+                if (e.key != 'nombre' && e.key != 'persona')
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(switch (e.key) {
+                      'correo' => Symbols.mail_outline_rounded,
+                      'telefono' => Symbols.phone_rounded,
+                      'instagram' => Symbols.camera_alt_rounded,
+                      _ => Symbols.public_rounded,
+                    }),
+                    title: Text('${e.value}'),
+                    onTap: () {
+                      final v = '${e.value}';
+                      final u = switch (e.key) {
+                        'correo' => 'mailto:$v',
+                        'telefono' => 'tel:$v',
+                        'instagram' => 'https://instagram.com/${v.replaceAll('@', '')}',
+                        _ => v.startsWith('http') ? v : 'https://$v',
+                      };
+                      launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication);
+                    },
+                  ),
               for (final x in comunidad)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Symbols.groups_rounded),
-                  title: Text('${x['nombre'] ?? x['red']}'),
-                  onTap: () => launchUrl(Uri.parse('${x['url']}'), mode: LaunchMode.externalApplication),
+                Builder(
+                  builder: (context) {
+                    final enlace = EnlaceComunidad('${x['red'] ?? 'otro'}', '${x['nombre'] ?? ''}', '${x['url'] ?? ''}');
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(enlace.icono),
+                      title: Text(enlace.nombreVisible),
+                      subtitle: enlace.nombreVisible == enlace.nombreRed ? null : Text(enlace.nombreRed),
+                      onTap: () => abrirEnlace(context, enlace.url),
+                    );
+                  },
                 ),
               // Pedir entrar (varias ligas, 2026-12-04): un mensaje listo para que
               // un Pivot de esa liga te mande su enlace de inscripción.
@@ -145,63 +193,127 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
     final p = context.pivot;
     final q = _q.trim().toLowerCase();
     final l = _l?.where((x) => q.isEmpty || '${x['nombre']} ${x['ciudad']} ${x['pais']}'.toLowerCase().contains(q)).toList();
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: _barra('Ligas en Pivot'),
-      body: AnimatedSwitcher(
-        duration: Movimiento.medio,
-        child: l == null
-            ? (_error == null ? const Esqueleto(key: ValueKey('c')) : Center(key: const ValueKey('e'), child: Text(_error!)))
-            : ListView(
-                key: const ValueKey('l'),
-                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
-                children: [
-                  if (widget.sesion.esAdmin)
-                    Material(
-                      color: p.suave,
-                      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                      clipBehavior: Clip.antiAlias,
-                      child: ListTile(
-                        leading: Icon(Symbols.storefront_rounded, color: p.sobreSuave),
-                        title: Text(
-                          'Tu liga en el directorio',
-                          style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave),
-                        ),
-                        subtitle: Text('Qué ven las otras ligas: contacto y comunidad', style: TextStyle(color: p.sobreSuave)),
-                        trailing: Icon(Symbols.chevron_right_rounded, color: p.sobreSuave),
-                        onTap: () async {
-                          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => MiLigaDirectorioScreen(sesion: widget.sesion)));
-                          _cargar();
-                        },
-                      ),
-                    ),
-                  const SizedBox(height: 12),
-                  CampoBusqueda(controller: _buscar, hint: 'Buscar liga o ciudad', onChanged: (v) => setState(() => _q = v)),
-                  const SizedBox(height: 8),
-                  // Cada liga en su tarjeta, como en Mis ligas (punto 27, 2026-12-11).
-                  for (final x in l)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Material(
-                        color: p.tarjeta,
-                        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                        clipBehavior: Clip.antiAlias,
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                          leading: CircleAvatar(
-                            backgroundColor: p.suave,
-                            backgroundImage: '${x['logo'] ?? ''}'.isNotEmpty ? NetworkImage('${x['logo']}') : null,
-                            child: '${x['logo'] ?? ''}'.isNotEmpty ? null : Icon(Symbols.shield_rounded, color: p.sobreSuave),
+    // Tu liga primero y después por nombre (Victor, 2026-12-16).
+    l?.sort((a, b) {
+      final ma = a['mia'] == true ? 0 : 1;
+      final mb = b['mia'] == true ? 0 : 1;
+      if (ma != mb) return ma.compareTo(mb);
+      return '${a['nombre']}'.toLowerCase().compareTo('${b['nombre']}'.toLowerCase());
+    });
+    return PopScope(
+      canPop: !_buscando,
+      onPopInvokedWithResult: (hizo, _) {
+        if (!hizo && _buscando) _cerrarBusqueda();
+      },
+      child: Scaffold(
+        extendBodyBehindAppBar: true,
+        appBar: BarraPivot(
+          leading: _buscando ? IconButton(tooltip: 'Cerrar búsqueda', icon: const Icon(Symbols.arrow_back_rounded), onPressed: _cerrarBusqueda) : null,
+          title: _buscando
+              ? CampoBusquedaBarra(
+                  controller: _buscar,
+                  focusNode: _focoBusqueda,
+                  hint: 'Buscar en ligas',
+                  autofocus: true,
+                  onChanged: (v) => setState(() => _q = v),
+                  onLimpiar: () => setState(() => _q = ''),
+                  onCerrar: _cerrarBusqueda,
+                )
+              : _BotonBuscarNav(alTocar: _abrirBusqueda),
+        ),
+        body: AnimatedSwitcher(
+          duration: Movimiento.medio,
+          child: l == null
+              ? (_error == null ? const Esqueleto(key: ValueKey('c')) : Center(key: const ValueKey('e'), child: Text(_error!)))
+              : ListView(
+                  key: const ValueKey('l'),
+                  padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
+                  children: [
+                    // Cada liga en su tarjeta, como en Mis ligas (punto 27, 2026-12-11).
+                    for (final x in l)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Material(
+                          color: p.tarjeta,
+                          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                          clipBehavior: Clip.antiAlias,
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                            leading: CircleAvatar(
+                              backgroundColor: p.suave,
+                              backgroundImage: '${x['logo'] ?? ''}'.isNotEmpty ? NetworkImage('${x['logo']}') : null,
+                              child: '${x['logo'] ?? ''}'.isNotEmpty ? null : Icon(Symbols.shield_rounded, color: p.sobreSuave),
+                            ),
+                            title: Text('${x['nombre']}${x['mia'] == true ? ' (tu liga)' : ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                            subtitle: Text(
+                              [
+                                'Roller derby',
+                                x['ciudad'],
+                                x['pais'],
+                                if (x['mia'] == true && x['visible'] == false) 'Oculta',
+                              ].where((v) => '${v ?? ''}'.isNotEmpty).join(' · '),
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (x['mia'] == true && widget.sesion.esAdmin)
+                                  IconButton(
+                                    tooltip: 'Editar tu liga en el directorio',
+                                    onPressed: _editarMiLiga,
+                                    icon: Icon(Symbols.settings_rounded, color: p.textoSecundario),
+                                  ),
+                                Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
+                              ],
+                            ),
+                            onTap: () => _ver(x),
                           ),
-                          title: Text('${x['nombre']}${x['mia'] == true ? ' (tu liga)' : ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                          subtitle: Text(['Roller derby', x['ciudad'], x['pais']].where((v) => '${v ?? ''}'.isNotEmpty).join(' · ')),
-                          trailing: const Icon(Symbols.chevron_right_rounded),
-                          onTap: () => _ver(x),
                         ),
                       ),
-                    ),
-                ],
-              ),
+                    if (l.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+                        child: Text(
+                          q.isEmpty ? 'No hay ligas aún registradas' : 'No hay resultados con esos filtros',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: p.textoSecundario),
+                        ),
+                      ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Botón ancho «Buscar» de la barra (Victor, 2026-12-16): reemplaza al título
+/// de Ligas en Pivot y abre el buscador.
+class _BotonBuscarNav extends StatelessWidget {
+  const _BotonBuscarNav({required this.alTocar});
+  final VoidCallback alTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Material(
+      color: PivotExpresivo.buscador(p),
+      borderRadius: BorderRadius.circular(PivotRadios.chip),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: alTocar,
+        child: SizedBox(
+          height: CampoBusqueda.alto,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Row(
+              children: [
+                Icon(Symbols.search_rounded, size: 26, color: p.sobreSuave),
+                const SizedBox(width: 10),
+                Text('Buscar', style: TextStyle(fontSize: 16.5, color: p.sobreSuave)),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -218,65 +330,150 @@ class MiLigaDirectorioScreen extends StatefulWidget {
 class _MiLigaDirectorioScreenState extends State<MiLigaDirectorioScreen> {
   bool? _visible;
   bool _comunidad = false;
-  String _pais = '';
-  final _c = {
-    for (final k in ['ciudad', 'correo', 'telefono', 'web', 'instagram']) k: TextEditingController(),
-  };
   bool _guardando = false;
+  String? _error;
+  final _contacto = <String, dynamic>{};
+  String _contactoNombre = '';
+  String _contactoTelefono = '';
+  String _contactoPersona = '';
+  late final ComunidadRepo _redes = ComunidadRepo.de(widget.sesion);
 
   @override
   void initState() {
     super.initState();
-    widget.sesion.api.get('adminMiLigaDirectorio', {'adminToken': widget.sesion.adminToken}).then((r) {
+    _cargar();
+    _redes.cargar();
+  }
+
+  Future<void> _cargar() async {
+    try {
+      final r = await widget.sesion.api.get('adminMiLigaDirectorio', {'adminToken': widget.sesion.adminToken});
+      if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo cargar.'}');
       final l = Map<String, dynamic>.from(r['liga'] as Map? ?? const {});
       final co = Map<String, dynamic>.from(l['contacto'] as Map? ?? const {});
       if (!mounted) return;
       setState(() {
         _visible = l['visible'] != false;
         _comunidad = l['mostrar_comunidad'] == true;
-        _pais = '${l['pais'] ?? ''}';
-        _c['ciudad']!.text = '${l['ciudad'] ?? ''}';
-        for (final k in ['correo', 'telefono', 'web', 'instagram']) {
-          _c[k]!.text = '${co[k] ?? ''}';
-        }
+        _contacto
+          ..clear()
+          ..addAll(co);
+        _contactoNombre = '${co['nombre'] ?? ''}'.trim();
+        _contactoTelefono = '${co['telefono'] ?? ''}'.trim();
+        _contactoPersona = '${co['persona'] ?? ''}'.trim();
+        _error = null;
       });
-    }, onError: (_) {});
-  }
-
-  @override
-  void dispose() {
-    for (final c in _c.values) {
-      c.dispose();
+    } catch (e) {
+      if (mounted) setState(() => _error = _err(e));
     }
-    super.dispose();
   }
 
-  Future<void> _elegirCiudad() async {
-    final pais = _pais.trim().isNotEmpty ? _pais : ConfigLiga.de(widget.sesion).pais;
-    final v = await elegirCiudad(context, pais: pais, actual: _c['ciudad']!.text.trim(), titulo: 'Ciudad de la liga');
-    if (v != null && mounted) setState(() => _c['ciudad']!.text = v);
+  String get _textoContacto => [_contactoNombre, _contactoTelefono].where((x) => x.trim().isNotEmpty).join(' · ');
+
+  Map<String, dynamic> _contactoParaGuardar() {
+    final m = <String, dynamic>{};
+    for (final e in _contacto.entries) {
+      final k = e.key;
+      final v = '${e.value ?? ''}'.trim();
+      if (v.isEmpty || const {'nombre', 'telefono', 'persona'}.contains(k)) continue;
+      m[k] = v;
+    }
+    if (_contactoNombre.trim().isNotEmpty) m['nombre'] = _contactoNombre.trim();
+    if (_contactoTelefono.trim().isNotEmpty) m['telefono'] = _contactoTelefono.trim();
+    if (_contactoPersona.trim().isNotEmpty) m['persona'] = _contactoPersona.trim();
+    return m;
   }
 
-  Future<void> _guardar() async {
+  Future<bool> _guardar() async {
+    if (_guardando) return false;
     setState(() => _guardando = true);
     try {
-      await widget.sesion.api.post('adminMiLigaDirectorio', {
+      final r = await widget.sesion.api.post('adminMiLigaDirectorio', {
         'adminToken': widget.sesion.adminToken,
         'accion': 'guardar',
         'visible': _visible ?? true,
         'mostrarComunidad': _comunidad,
-        'ciudad': _c['ciudad']!.text.trim(),
-        'contacto': {
-          for (final k in ['correo', 'telefono', 'web', 'instagram'])
-            if (_c[k]!.text.trim().isNotEmpty) k: _c[k]!.text.trim(),
-        },
+        'contacto': _contactoParaGuardar(),
       });
-      if (mounted) Navigator.of(context).pop();
+      if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo guardar.'}');
+      if (!mounted) return true;
+      setState(() => _guardando = false);
+      return true;
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted) return false;
       setState(() => _guardando = false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_err(e))));
+      return false;
     }
+  }
+
+  Future<void> _cambiarVisible(bool x) async {
+    final antes = _visible;
+    setState(() => _visible = x);
+    if (!await _guardar() && mounted) setState(() => _visible = antes);
+  }
+
+  Future<void> _cambiarComunidad(bool x) async {
+    final antes = _comunidad;
+    setState(() => _comunidad = x);
+    if (!await _guardar() && mounted) setState(() => _comunidad = antes);
+  }
+
+  Future<void> _elegirContacto() async {
+    final x = await elegirPersona(context, widget.sesion, titulo: 'Contacto de la liga');
+    if (x == null || !mounted) return;
+    final pre = x.prefijo.isNotEmpty ? x.prefijo : Paises.porCodigo(ConfigLiga.de(widget.sesion).pais).prefijo;
+    final numero = x.telefono.startsWith('0') ? x.telefono.substring(1) : x.telefono;
+    final antes = <String>[_contactoNombre, _contactoTelefono, _contactoPersona];
+    setState(() {
+      _contactoNombre = x.nombreMostrar;
+      _contactoTelefono = x.telefono.isEmpty ? '' : '+$pre$numero';
+      _contactoPersona = x.username;
+    });
+    if (!await _guardar() && mounted) {
+      setState(() {
+        _contactoNombre = antes[0];
+        _contactoTelefono = antes[1];
+        _contactoPersona = antes[2];
+      });
+    }
+  }
+
+  Future<void> _abrirComunidad() async {
+    await SubAjustes.abrir<void>(context, ComunidadScreen(repo: _redes));
+    if (mounted) await _redes.cargar();
+  }
+
+  Widget _bloqueRedes(BuildContext context) {
+    final p = context.pivot;
+    if (!_redes.cargado) return const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: EsqueletoFilas(filas: 2));
+    if (_redes.error != null) {
+      return Padding(
+        padding: const EdgeInsets.all(8),
+        child: Text(_redes.error!, style: TextStyle(color: p.textoSecundario)),
+      );
+    }
+    if (_redes.enlaces.isEmpty) {
+      return TarjetaCrear(
+        icono: Symbols.groups_2_rounded,
+        titulo: 'Todavía no hay redes en Comunidad',
+        texto: 'Agrega los grupos y redes de la liga (correo, Instagram y más) para que se vean aquí y en el directorio.',
+        boton: 'Crear comunidades',
+        alTocar: _guardando ? null : _abrirComunidad,
+      );
+    }
+    return GrupoAjustes(
+      filas: [
+        for (final e in _redes.enlaces)
+          FilaAjuste(
+            icono: e.icono,
+            titulo: e.nombreVisible,
+            valor: e.nombreVisible == e.nombreRed ? null : e.nombreRed,
+            alTocar: () => abrirEnlace(context, e.url),
+          ),
+        FilaAjuste(icono: Symbols.edit_rounded, titulo: 'Editar en Comunidad', alTocar: _guardando ? null : _abrirComunidad),
+      ],
+    );
   }
 
   @override
@@ -284,60 +481,44 @@ class _MiLigaDirectorioScreenState extends State<MiLigaDirectorioScreen> {
     final v = _visible;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: _barra('Tu liga en el directorio'),
+      appBar: BarraPivot(title: const Text('Tu liga en el directorio'), ocupado: _guardando),
       body: v == null
-          ? const Esqueleto(forma: FormaEsqueleto.ajustes)
+          ? (_error == null ? const Esqueleto(forma: FormaEsqueleto.ajustes) : Center(child: Text(_error!)))
           : ListView(
-              padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
               children: [
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Aparecer en Ligas en Pivot', style: TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: const Text('Con nombre, logo, deporte, ciudad y país.'),
-                  value: v,
-                  onChanged: (x) => setState(() => _visible = x),
+                GrupoAjustes(
+                  filas: [
+                    SwitchListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                      title: const Text('Aparecer en Ligas en Pivot', style: TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: const Text('Tu liga aparece en el directorio con su nombre, logo, ciudad y país.'),
+                      value: v,
+                      onChanged: _guardando ? null : _cambiarVisible,
+                    ),
+                    SwitchListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                      title: const Text('Mostrar la comunidad', style: TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: const Text('Los enlaces de Comunidad (grupos, redes y correo) que ya cargaste.'),
+                      value: _comunidad,
+                      onChanged: _guardando ? null : _cambiarComunidad,
+                    ),
+                  ],
                 ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Mostrar la comunidad', style: TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: const Text('Los enlaces de Comunidad (grupo, redes) que ya cargaste.'),
-                  value: _comunidad,
-                  onChanged: (x) => setState(() => _comunidad = x),
+                const EncabezadoSeccion(titulo: 'Contacto', arriba: 8),
+                GrupoAjustes(
+                  filas: [
+                    FilaAjuste(
+                      icono: Symbols.person_rounded,
+                      seccion: 'identidad',
+                      titulo: 'Persona de contacto',
+                      valor: _textoContacto,
+                      alTocar: _guardando ? null : _elegirContacto,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _c['ciudad'],
-                  readOnly: true,
-                  onTap: _elegirCiudad,
-                  decoration: const InputDecoration(labelText: 'Ciudad', suffixIcon: Icon(Symbols.expand_more_rounded)),
-                ),
-                const SizedBox(height: 14),
-                const Text('Contacto (opcional)', style: TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _c['correo'],
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(labelText: 'Correo'),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _c['telefono'],
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: 'Teléfono o WhatsApp'),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _c['instagram'],
-                  decoration: const InputDecoration(labelText: 'Instagram'),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _c['web'],
-                  keyboardType: TextInputType.url,
-                  decoration: const InputDecoration(labelText: 'Página web'),
-                ),
-                const SizedBox(height: 20),
-                FilledButton(onPressed: _guardando ? null : _guardar, child: const Text('Guardar')),
+                const EncabezadoSeccion(titulo: 'Redes de contacto', arriba: 8),
+                ListenableBuilder(listenable: _redes, builder: (context, _) => _bloqueRedes(context)),
               ],
             ),
     );
@@ -580,7 +761,8 @@ class _PrimerosPasosState extends State<PrimerosPasos> {
   }
 }
 
-/// Fila "Ligas en Pivot" (y el panel para el equipo de Pivot) en Mi Liga.
+/// Fila "Ligas en Pivot" (y el panel para el equipo de Pivot) en Ajustes de la liga
+/// (Victor, 2026-12-16: pasó de Comunidad a Más sobre la liga).
 class FilasDirectorio extends StatefulWidget {
   const FilasDirectorio({super.key, required this.sesion});
   final Sesion sesion;
@@ -601,7 +783,7 @@ class FilasDirectorio extends StatefulWidget {
 }
 
 class _FilasDirectorioState extends State<FilasDirectorio> {
-  // Se recuerda la respuesta: así el panel no aparece tarde al abrir Comunidad
+  // Se recuerda la respuesta: así el panel no aparece tarde al abrir Ajustes de la liga
   // (Victor, 2026-12-07). [precargar] la pide antes, al abrir Liga.
   static bool? _cache;
   bool _duenx = _cache ?? false;

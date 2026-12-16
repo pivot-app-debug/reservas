@@ -33,6 +33,10 @@ class ConfigLiga extends ChangeNotifier {
   String solicitudesPivots = 'otro';
   String pais = 'EC';
 
+  /// Nombre visible de la liga: el elegido en Ajustes (Victor, 2026-12-16);
+  /// si no hay, el de creación (`ligas.nombre`).
+  String nombreLiga = '';
+
   /// Ciudad de la liga elegida de la lista de su país (Victor, 2026-12-15).
   String ciudad = '';
   String zonaHoraria = 'America/Guayaquil';
@@ -164,6 +168,7 @@ class ConfigLiga extends ChangeNotifier {
     canal = '${r['canal'] ?? canal}';
     solicitudesPivots = '${r['solicitudesPivots'] ?? solicitudesPivots}';
     pais = '${r['pais'] ?? pais}';
+    nombreLiga = '${r['nombreLiga'] ?? nombreLiga}'.trim();
     ciudad = '${r['ciudad'] ?? ciudad}'.trim();
     zonaHoraria = '${r['zonaHoraria'] ?? zonaHoraria}';
     moneda = Moneda.s = '${r['moneda'] ?? moneda}';
@@ -202,6 +207,21 @@ class ConfigLiga extends ChangeNotifier {
     final r = await sesion.api.post('adminGuardarConfigLiga', {'adminToken': sesion.adminToken, ...cambios});
     if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo guardar.'}');
     _leer(r);
+  }
+
+  /// Aplica en memoria los cambios dados y avisa a quien escucha (Victor,
+  /// 2026-12-16): el cambio de país se ve al instante y el servidor lo
+  /// confirma al guardar.
+  void aplicarCambios(Map<String, Object?> cambios) {
+    if (cambios['pais'] != null) pais = '${cambios['pais']}';
+    if (cambios['ciudad'] != null) ciudad = '${cambios['ciudad']}'.trim();
+    if (cambios['zonaHoraria'] != null) zonaHoraria = '${cambios['zonaHoraria']}';
+    if (cambios['moneda'] != null) moneda = Moneda.s = '${cambios['moneda']}';
+    if (cambios['monedaCodigo'] != null) monedaCodigo = '${cambios['monedaCodigo']}';
+    if (cambios['nombreLiga'] != null) nombreLiga = '${cambios['nombreLiga']}'.trim();
+    if (cambios['logo'] != null) logo = '${cambios['logo']}';
+    if (cambios['logoEquipo'] != null) logoEquipo = '${cambios['logoEquipo']}';
+    notifyListeners();
   }
 
   // Sin SMS (Victor, 2026-11-13): si la liga no usa ninguna app, "Solo teléfono" (llamar).

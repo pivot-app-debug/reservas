@@ -1,4 +1,5 @@
 import 'package:coach/core/api.dart';
+import 'package:coach/core/config_liga.dart';
 import 'package:coach/core/tema.dart';
 import 'package:coach/pivots/ajustes_liga_screen.dart';
 import 'package:coach/pivots/editores_liga.dart';
@@ -48,12 +49,24 @@ void main() {
     await t.tap(find.widgetWithText(ListTile, 'Argentina'));
     await t.pumpAndSettle();
 
+    // Cambiar el país pide confirmación (Victor, 2026-12-16).
+    expect(find.text('¿Cambiar el país?'), findsOneWidget);
+    expect(find.textContaining('restablece la ciudad'), findsOneWidget);
+    await t.tap(find.widgetWithText(FilledButton, 'Cambiar'));
+    await t.pumpAndSettle();
+
     final guardado = api.ultimoGuardado;
     expect(guardado?['pais'], 'AR');
     expect(guardado?['ciudad'], '');
     expect(guardado?['monedaCodigo'], 'ARS');
     expect(guardado?['moneda'], r'$');
     expect(guardado?['zonaHoraria'], 'America/Argentina/Buenos_Aires');
+    // La pantalla muestra los valores nuevos sin recargar (Victor, 2026-12-16).
+    expect(find.text('Argentina'), findsOneWidget);
+    expect(ConfigLiga.de(s).pais, 'AR');
+    expect(ConfigLiga.de(s).ciudad, '');
+    expect(ConfigLiga.de(s).monedaCodigo, 'ARS');
+    expect(ConfigLiga.de(s).zonaHoraria, 'America/Argentina/Buenos_Aires');
     expect(t.takeException(), isNull);
   });
 }

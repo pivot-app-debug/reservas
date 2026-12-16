@@ -124,6 +124,20 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
     if (await elegirLogoDeLaLiga(context, sesion, c, _equipos) && mounted) setState(() {});
   }
 
+  /// Fila Nombre de la liga (Victor, 2026-12-16): debajo del logo.
+  Widget _filaNombre(ConfigLiga c) => FilaAjuste(
+    icono: Symbols.badge_rounded,
+    seccion: 'identidad',
+    titulo: 'Nombre de la liga',
+    valor: c.nombreLiga.isEmpty ? 'Sin definir' : c.nombreLiga,
+    alTocar: () => _elegirNombre(c),
+  );
+
+  Future<void> _elegirNombre(ConfigLiga c) async {
+    await elegirNombreDeLaLiga(context, sesion, c, _equipos);
+    if (mounted) setState(() {});
+  }
+
   Future<void> _abrir(Widget w) async {
     await SubAjustes.abrir(context, w);
     if (mounted) _cargarInicio();
@@ -207,8 +221,10 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                       ),
                     ),
                     if (_pivot) Resaltable(id: 'logo', resaltado: _resaltado, child: _filaLogo(c)),
+                    if (_pivot) Resaltable(id: 'nombre', resaltado: _resaltado, child: _filaNombre(c)),
                   ],
                 ),
+                if (_pivot) FilasDirectorio(sesion: sesion),
                 GrupoAjustes(
                   titulo: 'PAÍS Y REGIÓN',
                   filas: [
@@ -222,7 +238,7 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                         valor: Paises.porCodigo(c.pais).nombre,
                         alTocar: () async {
                           final p = await elegirPais(context, paisEquipo: c.pais, actual: Paises.porCodigo(c.pais), titulo: 'País de la liga');
-                          if (p != null && p.codigo != c.pais && context.mounted) await guardarLiga(context, c, cambiosDePais(p.codigo));
+                          if (p != null && p.codigo != c.pais && context.mounted) await cambiarPaisLiga(context, c, p.codigo);
                         },
                       ),
                     ),
@@ -264,7 +280,6 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                     ),
                   ],
                 ),
-                // Ligas en Pivot y el panel pasaron a Comunidad (Victor, 2026-12-05).
               ],
             ),
           ),
@@ -371,4 +386,68 @@ Future<bool> elegirLogoDeLaLiga(BuildContext context, Sesion sesion, ConfigLiga 
     return false;
   }
   return true;
+}
+
+/// Elige el nombre visible de la liga (Victor, 2026-12-16): el de uno de sus
+/// equipos o uno escrito a mano. Si no se guarda nada, queda el de creación.
+Future<void> elegirNombreDeLaLiga(BuildContext context, Sesion sesion, ConfigLiga c, List<Map<String, dynamic>> equipos) async {
+  final p = context.pivot;
+  final actual = c.nombreLiga;
+  final opcion = await abrirHoja<String>(
+    context,
+    builder: (s) => SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Nombre de la liga', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 2),
+                Text(actual.isEmpty ? 'Ahora no tiene nombre.' : 'Ahora se llama $actual.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+              ],
+            ),
+          ),
+          ListTile(leading: const Icon(Symbols.edit_rounded), title: const Text('Escribir un nombre'), onTap: () => Navigator.of(s).pop('texto')),
+          if (equipos.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
+              child: Text(
+                'Usar el nombre de un equipo',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: p.textoSecundario),
+              ),
+            ),
+            for (final t in equipos)
+              ListTile(
+                leading: Icon(Symbols.groups_rounded, color: p.textoSecundario),
+                title: Text('${t['nombre']}'),
+                trailing: actual == '${t['nombre']}' ? Icon(Symbols.check_rounded, color: p.marcaTexto) : null,
+                onTap: () => Navigator.of(s).pop('equipo:${t['nombre']}'),
+              ),
+          ],
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
+  if (opcion == null || !context.mounted) return;
+  String? nombre;
+  if (opcion == 'texto') {
+    nombre = await editarTexto(
+      context,
+      titulo: 'Nombre de la liga',
+      valor: actual,
+      maxLength: 60,
+      ayuda: 'Este es el nombre que se ve en Mis ligas y en Ligas en Pivot.',
+      validar: (v) => v.trim().isEmpty ? 'Escribe el nombre de la liga.' : null,
+    );
+  } else if (opcion.startsWith('equipo:')) {
+    nombre = opcion.substring('equipo:'.length);
+  }
+  if (nombre == null || !context.mounted) return;
+  nombre = nombre.trim();
+  if (nombre.isEmpty || nombre == c.nombreLiga) return;
+  await guardarLiga(context, c, {'nombreLiga': nombre});
 }

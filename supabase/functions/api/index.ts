@@ -2038,19 +2038,19 @@ async function getConfigLiga(params: Record<string, any>): Promise<Record<string
   if (!(await _validarToken(params.token)) && !(params.adminToken && await _validarAdminToken(String(params.adminToken)))) {
     return { exito: false, error: 'Sesión inválida.' };
   }
-        const { data: extra } = await supabase.from('config_app').select('key, value').in('key', ['logo_liga', 'logo_liga_equipo']);
+        const { data: extra } = await supabase.from('config_app').select('key, value').in('key', ['logo_liga', 'logo_liga_equipo', 'nombre_liga']);
   const v = (k: string) => (extra ?? []).find((r: any) => r.key === k)?.value ?? '';
   const formasPago = await _formasPago();
     // Deporte de la liga: la app usa palabras de ese deporte (Victor, 2026-11-17).
   const liga = _ligaEnCurso();
-  const { data: filaLiga } = await supabaseServicio.from('ligas').select('deporte, logo, ciudad').eq('id', liga).maybeSingle();
+  const { data: filaLiga } = await supabaseServicio.from('ligas').select('nombre, deporte, logo, ciudad').eq('id', liga).maybeSingle();
   const deporte = filaLiga?.deporte ?? 'roller_derby';
   // Logo con el que se ve la liga: el propio y, si no hay, el de un equipo
   // (Victor, 2026-12-12).
   const logos = await _logosDeLigas([liga], { [liga]: filaLiga?.logo ?? null });
   // El propio: el que guarda la app o, si nunca se guardó, el de la creación.
   const propia = (extra ?? []).find((r: any) => r.key === 'logo_liga');
-  return { exito: true, ...(await _configLiga()), ...(await getPreciosClases()), reglas: await _reglasLiga(), logo: propia ? String(propia.value ?? '') : String(filaLiga?.logo ?? ''), logoEquipo: v('logo_liga_equipo'), logoLiga: logos[liga] ?? '', formasPago, deporte, ciudad: filaLiga?.ciudad ?? '' };
+  return { exito: true, ...(await _configLiga()), ...(await getPreciosClases()), reglas: await _reglasLiga(), logo: propia ? String(propia.value ?? '') : String(filaLiga?.logo ?? ''), logoEquipo: v('logo_liga_equipo'), logoLiga: logos[liga] ?? '', nombreLiga: String(v('nombre_liga')).trim() || String(filaLiga?.nombre ?? ''), formasPago, deporte, ciudad: filaLiga?.ciudad ?? '' };
 }
 
 async function adminGuardarConfigLiga(params: Record<string, any>): Promise<Record<string, any>> {
@@ -2126,6 +2126,11 @@ async function adminGuardarConfigLiga(params: Record<string, any>): Promise<Reco
     const id = String(params.logoEquipo).trim();
     if (id && !/^[0-9a-f-]{36}$/i.test(id)) return { exito: false, error: 'Equipo inválido.' };
     filas.push({ key: 'logo_liga_equipo', value: id });
+  }
+  // Nombre visible de la liga (Victor, 2026-12-16): vacío vuelve al de creación.
+  if (params.nombreLiga != null) {
+    const nombre = String(params.nombreLiga).trim().slice(0, 60);
+    filas.push({ key: 'nombre_liga', value: nombre });
   }
   if (filas.length) await supabase.from('config_app').upsert(filas, { onConflict: 'liga_id,key' });
   return getConfigLiga({ adminToken: params.adminToken });
@@ -5615,6 +5620,21 @@ async function _logosDeLigas(ids: string[], propios: Record<string, any> = {}): 
   return res;
 }
 
+/** Nombre con el que se ve una liga (Victor, 2026-12-16): el elegido en
+ *  Ajustes de la liga (`config_app.nombre_liga`) o, si no hay, el de creación
+ *  (`ligas.nombre`). */
+async function _nombresLigaVisibles(ids: string[]): Promise<Record<string, string>> {
+  const unicos = [...new Set(ids.filter(Boolean))];
+  if (!unicos.length) return {};
+  const { data } = await supabaseServicio.from('config_app').select('liga_id, value').in('liga_id', unicos).eq('key', 'nombre_liga');
+  const res: Record<string, string> = {};
+  for (const r of data ?? []) {
+    const n = String(r.value ?? '').trim();
+    if (n) res[r.liga_id] = n;
+  }
+  return res;
+}
+
 /** Tus ligas (para «Cambiar de liga»). */
 async function misLigas(params: Record<string, any>): Promise<Record<string, any>> {
   const yo = await _validarToken(String(params.token ?? ''));
@@ -5626,11 +5646,12 @@ async function misLigas(params: Record<string, any>): Promise<Record<string, any
   const actual = _ligaEnCurso();
   // Sin logo propio, el de un equipo de la liga (Victor, 2026-12-12).
   const logos = await _logosDeLigas(ids, Object.fromEntries((ligas ?? []).map((l: any) => [l.id, l.logo])));
+  const nombres = await _nombresLigaVisibles(ids);
   return {
     exito: true, max: MAX_LIGAS_CUENTA,
     ligas: fichas.map((f) => {
       const l = (ligas ?? []).find((x: any) => x.id === f.liga_id) ?? {};
-      return { id: f.liga_id, nombre: l.nombre ?? '', logo: logos[f.liga_id] ?? l.logo ?? '', ciudad: l.ciudad ?? '', pais: l.pais ?? '', usuario: f.username, actual: f.liga_id === actual };
+      return { id: f.liga_id, nombre: nombres[f.liga_id] ?? l.nombre ?? '', logo: logos[f.liga_id] ?? l.logo ?? '', ciudad: l.ciudad ?? '', pais: l.pais ?? '', usuario: f.username, actual: f.liga_id === actual };
     }).sort((a, b) => (a.actual === b.actual ? a.nombre.localeCompare(b.nombre) : a.actual ? -1 : 1)),
   };
 }
@@ -6224,16 +6245,21 @@ async function getDirectorioLigas(params: Record<string, any>): Promise<Record<s
   const { data } = await supabaseServicio.from('ligas').select('id, nombre, slug, deporte, ciudad, pais, logo, contacto, mostrar_comunidad, visible').order('nombre');
   // Cada liga con su logo propio o, si no tiene, el de un equipo (Victor, 2026-12-12).
   const logos = await _logosDeLigas((data ?? []).map((l: any) => l.id), Object.fromEntries((data ?? []).map((l: any) => [l.id, l.logo])));
+  const nombres = await _nombresLigaVisibles((data ?? []).map((l: any) => l.id));
   const conComunidad = (data ?? []).filter((l: any) => l.visible && l.mostrar_comunidad).map((l: any) => l.id);
   const { data: com } = conComunidad.length ? await supabaseServicio.from('config_app').select('liga_id, value').eq('key', 'comunidad').in('liga_id', conComunidad) : { data: [] };
   const mia = _ligaEnCurso();
+  const esPivot = !!email;
   return {
     exito: true,
-    ligas: (data ?? []).filter((l: any) => l.visible || l.id === mia).map((l: any) => {
+    ligas: (data ?? []).filter((l: any) => l.visible || (esPivot && l.id === mia)).map((l: any) => {
       let comunidad: any[] = [];
       try { comunidad = JSON.parse((com ?? []).find((c: any) => c.liga_id === l.id)?.value ?? '[]'); } catch { comunidad = []; }
-      return { id: l.id, nombre: l.nombre, deporte: l.deporte, ciudad: l.ciudad ?? '', pais: l.pais ?? '', logo: logos[l.id] ?? l.logo ?? '', contacto: l.contacto ?? {}, comunidad, mia: l.id === mia };
-    }),
+      return {
+        id: l.id, nombre: nombres[l.id] ?? l.nombre, deporte: l.deporte, ciudad: l.ciudad ?? '', pais: l.pais ?? '', logo: logos[l.id] ?? l.logo ?? '',
+        contacto: l.contacto ?? {}, comunidad, mia: l.id === mia, visible: l.visible !== false,
+      };
+    }).sort((a: any, b: any) => (a.mia === b.mia ? String(a.nombre).localeCompare(String(b.nombre)) : a.mia ? -1 : 1)),
   };
 }
 
@@ -6245,14 +6271,18 @@ async function adminMiLigaDirectorio(params: Record<string, any>): Promise<Recor
     let contacto: any = params.contacto;
     if (typeof contacto === 'string') { try { contacto = JSON.parse(contacto); } catch { contacto = {}; } }
     const limpio: Record<string, string> = {};
-    for (const k of ['correo', 'telefono', 'web', 'instagram']) if (contacto?.[k]) limpio[k] = String(contacto[k]).trim().slice(0, 120);
-    await supabaseServicio.from('ligas').update({
+    for (const k of ['nombre', 'persona', 'correo', 'telefono', 'web', 'instagram']) if (contacto?.[k]) limpio[k] = String(contacto[k]).trim().slice(0, 120);
+    const upd: Record<string, any> = {
       visible: params.visible !== false && params.visible !== 'false', mostrar_comunidad: params.mostrarComunidad === true || params.mostrarComunidad === 'true',
-      contacto: limpio, ciudad: String(params.ciudad ?? '').trim().slice(0, 60) || null,
-    }).eq('id', id);
+      contacto: limpio,
+    };
+    // La ciudad se edita en País y región; si no viene, no se toca (Victor, 2026-12-16).
+    if (params.ciudad != null) upd.ciudad = String(params.ciudad).trim().slice(0, 60) || null;
+    await supabaseServicio.from('ligas').update(upd).eq('id', id);
   }
   const { data } = await supabaseServicio.from('ligas').select('nombre, ciudad, pais, visible, contacto, mostrar_comunidad').eq('id', id).maybeSingle();
-  return { exito: true, liga: data };
+  const nombres = await _nombresLigaVisibles([id]);
+  return { exito: true, liga: data ? { ...data, nombre: nombres[id] ?? data.nombre } : data };
 }
 
 // Panel del dueño de Pivot: todas las ligas.
@@ -6262,11 +6292,12 @@ async function superLigas(params: Record<string, any>): Promise<Record<string, a
   const { data: duenx } = await supabaseServicio.from('pivot_duenos').select('email').ilike('email', email).maybeSingle();
   if (!duenx) return { exito: false, error: 'Solo para el equipo de Pivot.' };
   const { data: ligas } = await supabaseServicio.from('ligas').select('id, nombre, slug, deporte, ciudad, pais, logo, creada_en, creada_por, visible').order('creada_en', { ascending: false });
+  const nombres = await _nombresLigaVisibles((ligas ?? []).map((l: any) => l.id));
   const { data: gente } = await supabaseServicio.from('equipo').select('liga_id').is('eliminado_en', null);
   const desde = new Date(Date.now() - 30 * 86400000).toISOString();
   const { data: act } = await supabaseServicio.from('log_asistencias').select('liga_id').gte('marca_temporal', desde).limit(20000);
   const contar = (l: any[] | null, id: string) => (l ?? []).filter((r: any) => r.liga_id === id).length;
-  return { exito: true, ligas: (ligas ?? []).map((l: any) => ({ ...l, personas: contar(gente, l.id), marcas30: contar(act, l.id) })) };
+  return { exito: true, ligas: (ligas ?? []).map((l: any) => ({ ...l, nombre: nombres[l.id] ?? l.nombre, personas: contar(gente, l.id), marcas30: contar(act, l.id) })) };
 }
 
 async function esDuenxPivot(params: Record<string, any>): Promise<Record<string, any>> {
@@ -6708,7 +6739,8 @@ async function getEncuentro(params: Record<string, any>): Promise<Record<string,
     const { data: inv } = await supabase.from('encuentro_invitaciones').select('id, liga_invitada, estado, equipo_id, creado_en').eq('encuentro_id', enc.id);
     const ids = (inv ?? []).map((x: any) => x.liga_invitada);
     const { data: ls } = ids.length ? await supabaseServicio.from('ligas').select('id, nombre, ciudad').in('id', ids) : { data: [] as any[] };
-    invitaciones = (inv ?? []).map((x: any) => ({ ...x, liga: (ls ?? []).find((l: any) => l.id === x.liga_invitada)?.nombre ?? 'Liga' }));
+    const nombres = await _nombresLigaVisibles(ids);
+    invitaciones = (inv ?? []).map((x: any) => ({ ...x, liga: nombres[x.liga_invitada] ?? (ls ?? []).find((l: any) => l.id === x.liga_invitada)?.nombre ?? 'Liga' }));
   }
   return {
     exito: true, existe: true, puedeGestionar: !!pivot, puedoCaja: cajero || !!pivot, roles: ROLES_OFICIALES, conceptos: CONCEPTOS_CAJA,
@@ -6743,8 +6775,10 @@ async function adminEncuentro(params: Record<string, any>): Promise<Record<strin
       const { data: pt } = await supabase.from('partidos').select('equipo, rival').eq('id_evento', String(d.idEvento)).maybeSingle();
       if (pt) {
         const { data: liga } = await supabaseServicio.from('ligas').select('nombre').eq('id', _ligaEnCurso()).maybeSingle();
+        const nombres = await _nombresLigaVisibles([_ligaEnCurso()]);
+        const nombreLiga = nombres[_ligaEnCurso()] ?? liga?.nombre;
         await supabase.from('encuentro_equipos').insert([
-          { encuentro_id: data.id, nombre: pt.equipo || liga?.nombre || 'Nuestro equipo', propio: true, equipo: pt.equipo, estado: 'inscrito', orden: 0 },
+          { encuentro_id: data.id, nombre: pt.equipo || nombreLiga || 'Nuestro equipo', propio: true, equipo: pt.equipo, estado: 'inscrito', orden: 0 },
           ...(pt.rival ? [{ encuentro_id: data.id, nombre: pt.rival, propio: false, estado: 'inscrito', orden: 1 }] : []),
         ]);
       }
@@ -6868,24 +6902,30 @@ async function adminEncuentro(params: Record<string, any>): Promise<Record<strin
     case 'ligasPivot': {
       // Otras ligas de roller derby que usan Pivot (para invitarlas).
       const { data: ls } = await supabaseServicio.from('ligas').select('id, nombre, ciudad, pais, logo, deporte').neq('id', _ligaEnCurso()).order('nombre');
-      return { exito: true, ligas: (ls ?? []).filter((l: any) => (l.deporte ?? 'roller_derby') === 'roller_derby').map((l: any) => ({ id: l.id, nombre: l.nombre, ciudad: l.ciudad, pais: l.pais, logo: l.logo })) };
+      const nombres = await _nombresLigaVisibles((ls ?? []).map((l: any) => l.id));
+      return {
+        exito: true,
+        ligas: (ls ?? []).filter((l: any) => (l.deporte ?? 'roller_derby') === 'roller_derby').map((l: any) => ({ id: l.id, nombre: nombres[l.id] ?? l.nombre, ciudad: l.ciudad, pais: l.pais, logo: l.logo })),
+      };
     }
     case 'invitarLiga': {
       const otra = String(d.ligaId ?? '');
       const { data: lg } = await supabaseServicio.from('ligas').select('id, nombre, deporte').eq('id', otra).maybeSingle();
       if (!lg || otra === _ligaEnCurso()) return { exito: false, error: 'Elige otra liga.' };
+      const nombres = await _nombresLigaVisibles([otra, _ligaEnCurso()]);
+      const nombreOtra = nombres[otra] ?? lg.nombre;
       const { data: ya } = await supabase.from('encuentro_invitaciones').select('id').eq('encuentro_id', id).eq('liga_invitada', otra).maybeSingle();
       if (ya) return { exito: false, error: 'Esa liga ya está invitada.' };
-      const { data: eq } = await supabase.from('encuentro_equipos').insert({ encuentro_id: id, nombre: lg.nombre, liga: lg.nombre, liga_pivot: otra, estado: 'invitado', orden: 50 }).select('id').single();
+      const { data: eq } = await supabase.from('encuentro_equipos').insert({ encuentro_id: id, nombre: nombreOtra, liga: nombreOtra, liga_pivot: otra, estado: 'invitado', orden: 50 }).select('id').single();
       const { error } = await supabase.from('encuentro_invitaciones').insert({ encuentro_id: id, liga_invitada: otra, equipo_id: eq?.id ?? null, mensaje: txt(d.mensaje, 500) });
       if (error) return { exito: false, error: error.message };
-      const { data: mia } = await supabaseServicio.from('ligas').select('nombre').eq('id', _ligaEnCurso()).maybeSingle();
+      const nombreMia = nombres[_ligaEnCurso()] ?? (await _nombreLigaActual());
       try {
         const cliente = await _clienteDeLiga(otra);
         await _alsLiga.run({ cliente, ligaId: otra }, async () => {
           const dest = await _adminDestinatariosPush();
           if (dest.length) {
-            await sendPush({ tipo: 'avisos_admin', personal: true, include_external_user_ids: dest, pantalla: 'torneos', headings: { es: `🏆 ${mia?.nombre ?? 'Una liga'} los invita: ${enc.nombre}` }, contents: { es: 'Acepta o rechaza la invitación desde Pivot y elige qué equipo va.' } });
+            await sendPush({ tipo: 'avisos_admin', personal: true, include_external_user_ids: dest, pantalla: 'torneos', headings: { es: `🏆 ${nombreMia} los invita: ${enc.nombre}` }, contents: { es: 'Acepta o rechaza la invitación desde Pivot y elige qué equipo va.' } });
           }
         });
       } catch (e) { console.error('[encuentro] aviso invitación:', e); }
@@ -6931,25 +6971,26 @@ async function invitacionesTorneo(params: Record<string, any>): Promise<Record<s
   if (!pivot) return { exito: false, error: 'Solo los Pivots.' };
   const mia = _ligaEnCurso();
   const s = supabaseServicio;
+  const { data: ligaMia } = await s.from('ligas').select('nombre').eq('id', mia).maybeSingle();
+  const nombresMia = await _nombresLigaVisibles([mia]);
+  const nombreMia = nombresMia[mia] ?? ligaMia?.nombre ?? 'Liga';
   if (params.accion === 'responder') {
     const { data: inv } = await s.from('encuentro_invitaciones').select('*').eq('id', String(params.id ?? '')).eq('liga_invitada', mia).maybeSingle();
     if (!inv) return { exito: false, error: 'No encontramos la invitación.' };
     const acepta = params.acepta === true || params.acepta === 'true';
     await s.from('encuentro_invitaciones').update({ estado: acepta ? 'aceptada' : 'rechazada', respondido_en: new Date().toISOString(), respondido_por: pivot }).eq('id', inv.id);
     if (inv.equipo_id) {
-      const { data: lg } = await s.from('ligas').select('nombre').eq('id', mia).maybeSingle();
       const equipo = String(params.equipo ?? '').trim();
-      if (acepta) await s.from('encuentro_equipos').update({ estado: 'inscrito', nombre: equipo ? `${lg?.nombre ?? ''} · ${equipo}`.replace(/^ · /, '') : (lg?.nombre ?? 'Equipo'), personas: Number(params.personas) || null }).eq('id', inv.equipo_id);
+      if (acepta) await s.from('encuentro_equipos').update({ estado: 'inscrito', nombre: equipo ? `${nombreMia} · ${equipo}` : nombreMia, personas: Number(params.personas) || null }).eq('id', inv.equipo_id);
       else await s.from('encuentro_equipos').delete().eq('id', inv.equipo_id);
     }
     // Aviso a los Pivots de la liga que organiza.
     try {
       const { data: enc } = await s.from('encuentros').select('nombre, id_evento').eq('id', inv.encuentro_id).maybeSingle();
-      const { data: lg } = await s.from('ligas').select('nombre').eq('id', mia).maybeSingle();
       const cliente = await _clienteDeLiga(inv.liga_id);
       await _alsLiga.run({ cliente, ligaId: inv.liga_id }, async () => {
         const dest = await _adminDestinatariosPush();
-        if (dest.length) await sendPush({ tipo: 'avisos_admin', personal: true, include_external_user_ids: dest, headings: { es: acepta ? `🏆 ${lg?.nombre} va a ${enc?.nombre}` : `${lg?.nombre} no puede ir a ${enc?.nombre}` }, contents: { es: acepta ? 'Ya figura como inscrito en Equipos.' : 'Rechazó la invitación.' }, data: enc?.id_evento ? { evento_id: enc.id_evento } : undefined });
+        if (dest.length) await sendPush({ tipo: 'avisos_admin', personal: true, include_external_user_ids: dest, headings: { es: acepta ? `🏆 ${nombreMia} va a ${enc?.nombre}` : `${nombreMia} no puede ir a ${enc?.nombre}` }, contents: { es: acepta ? 'Ya figura como inscrito en Equipos.' : 'Rechazó la invitación.' }, data: enc?.id_evento ? { evento_id: enc.id_evento } : undefined });
       });
     } catch (e) { console.error('[encuentro] aviso respuesta:', e); }
     return { exito: true };
@@ -6965,13 +7006,14 @@ async function invitacionesTorneo(params: Record<string, any>): Promise<Record<s
   ]);
   const ligaIds = [...new Set((encs ?? []).map((e: any) => e.liga_id))];
   const { data: ls } = await s.from('ligas').select('id, nombre').in('id', ligaIds);
+  const nombresLigas = await _nombresLigaVisibles(ligaIds);
   const nombreEq = (id: string) => (equipos ?? []).find((e: any) => e.id === id)?.nombre ?? 'Por definir';
   return {
     exito: true,
     invitaciones: (invs ?? []).map((x: any) => {
       const e = (encs ?? []).find((y: any) => y.id === x.encuentro_id) ?? {};
       return {
-        id: x.id, estado: x.estado, mensaje: x.mensaje, organiza: (ls ?? []).find((l: any) => l.id === e.liga_id)?.nombre ?? 'Liga',
+        id: x.id, estado: x.estado, mensaje: x.mensaje, organiza: nombresLigas[(e as any).liga_id] ?? (ls ?? []).find((l: any) => l.id === e.liga_id)?.nombre ?? 'Liga',
         encuentro: { nombre: e.nombre, formato: e.formato, lugar: e.lugar, inicio: e.inicio, estado: e.estado, cuota: e.cuota_inscripcion },
         equipos: (equipos ?? []).filter((q: any) => q.encuentro_id === x.encuentro_id && q.estado !== 'invitado').map((q: any) => q.nombre),
         partidos: x.estado === 'aceptada' ? (partidos ?? []).filter((p: any) => p.encuentro_id === x.encuentro_id).map((p: any) => ({ a: nombreEq(p.equipo_a), b: nombreEq(p.equipo_b), inicio: p.inicio_plan, estado: p.estado, puntosA: p.puntos_a, puntosB: p.puntos_b })) : [],
@@ -6986,6 +7028,8 @@ async function torneoPublico(params: Record<string, any>): Promise<Record<string
   const { data: enc } = codigo ? await supabase.from('encuentros').select('*').eq('codigo_inscripcion', codigo).maybeSingle() : { data: null };
   if (!enc) return { exito: false, error: 'Este enlace de inscripción no existe o ya no está activo.' };
   const { data: lg } = await supabaseServicio.from('ligas').select('nombre, logo, ciudad, moneda').eq('id', _ligaEnCurso()).maybeSingle();
+  const nombres = await _nombresLigaVisibles([_ligaEnCurso()]);
+  const nombreLiga = nombres[_ligaEnCurso()] ?? lg?.nombre ?? '';
   const abierta = enc.inscripcion_abierta && (!enc.inscripcion_hasta || new Date(enc.inscripcion_hasta).getTime() > Date.now());
   const { data: equipos } = await supabase.from('encuentro_equipos').select('nombre, liga, estado').eq('encuentro_id', enc.id).neq('estado', 'invitado').order('orden');
   if (params.accion === 'inscribir') {
@@ -7004,7 +7048,7 @@ async function torneoPublico(params: Record<string, any>): Promise<Record<string
     return { exito: true };
   }
   return {
-    exito: true, organiza: lg?.nombre ?? '', logo: lg?.logo ?? '', ciudad: lg?.ciudad ?? '', moneda: lg?.moneda || 'USD',
+    exito: true, organiza: nombreLiga, logo: lg?.logo ?? '', ciudad: lg?.ciudad ?? '', moneda: lg?.moneda || 'USD',
     encuentro: { nombre: enc.nombre, formato: enc.formato, lugar: enc.lugar, inicio: enc.inicio, cuota: enc.cuota_inscripcion, hasta: enc.inscripcion_hasta, abierta },
     equipos: (equipos ?? []).map((e: any) => e.liga ? `${e.nombre} (${e.liga})` : e.nombre),
   };
@@ -8985,7 +9029,8 @@ async function _asistenciaExternaEnOtrasLigas(username: string, idEvento: string
     if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return;
     // El "lugar" de la externa es la liga donde entrenó (la del evento).
     const { data: ligaEv } = await supabaseServicio.from('ligas').select('nombre').eq('id', _ligaEnCurso()).maybeSingle();
-    const lugar = String(ligaEv?.nombre ?? '').trim().slice(0, 60) || null;
+    const nombresEv = await _nombresLigaVisibles([_ligaEnCurso()]);
+    const lugar = String(nombresEv[_ligaEnCurso()] ?? ligaEv?.nombre ?? '').trim().slice(0, 60) || null;
     const idExterno = 'ext_' + idEvento;
     for (const ficha of otras) {
       try {
@@ -15109,14 +15154,12 @@ async function _conVariasLigas(usuarios: string[]): Promise<Set<string>> {
   } catch { return new Set(); }
 }
 
-const _nombresLiga = new Map<string, string>();
 async function _nombreLigaActual(): Promise<string> {
   const id = _ligaEnCurso();
-  if (!_nombresLiga.has(id)) {
-    const { data } = await supabaseServicio.from('ligas').select('nombre').eq('id', id).maybeSingle();
-    _nombresLiga.set(id, String(data?.nombre ?? 'Pivot'));
-  }
-  return _nombresLiga.get(id)!;
+  const nombres = await _nombresLigaVisibles([id]);
+  if (nombres[id]) return nombres[id];
+  const { data } = await supabaseServicio.from('ligas').select('nombre').eq('id', id).maybeSingle();
+  return String(data?.nombre ?? 'Pivot');
 }
 
 const DIAS_ES  = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];

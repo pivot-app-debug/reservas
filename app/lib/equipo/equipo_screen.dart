@@ -2,9 +2,8 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../finanzas/tesoreria_repo.dart' show TesoreriaRepo, plata;
 import '../liga/perfil_liga.dart' show recordarPerfilLiga;
-import '../liga/directorio_screen.dart' show FilasDirectorio;
+import '../liga/directorio_screen.dart' show DirectorioLigasScreen, FilasDirectorio;
 import '../core/navegacion.dart';
-import '../core/deporte.dart';
 import '../core/campo_busqueda.dart';
 
 import 'dart:async';
@@ -32,10 +31,10 @@ import '../eventos/eventos_repo.dart';
 import '../finanzas/tesoreria_screen.dart';
 import '../pivots/categorias_screen.dart' show LogoEquipo, NuevoEquipoScreen, PersonalLigaScreen, ReglasDeEquipo, VerEquipoScreen;
 import '../core/encabezado_seccion.dart' show IconoRecuadro;
-import '../pivots/ajustes_liga_screen.dart' show AjustesLigaScreen, elegirLogoDeLaLiga;
+import '../pivots/ajustes_liga_screen.dart' show AjustesLigaScreen, elegirLogoDeLaLiga, elegirNombreDeLaLiga;
 import '../pivots/archivadas_screen.dart' show ArchivadasScreen;
 import '../pivots/buscador_liga.dart' show EntradaAjuste, buscarAjustes, entradasLiga;
-import '../pivots/editores_liga.dart' show cambiosDePais, elegirMonedaLiga, elegirZonaLiga, guardarLiga, textoMonedaLiga;
+import '../pivots/editores_liga.dart' show cambiarPaisLiga, elegirMonedaLiga, elegirZonaLiga, guardarLiga, textoMonedaLiga;
 import '../pivots/pivots_screen.dart' show PivotsRepo, PivotsScreen, areasPivot;
 import '../pivots/salud_liga_screen.dart' show SaludLigaScreen;
 import '../ajustes/datos_screens.dart' show EquipamientoScreen;
@@ -264,7 +263,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     _cargarAreasPivots();
     // Perfil de la liga sin responder: se recuerda de vez en cuando (2026-12-05).
     if (_pivot) {
-      // Para que Comunidad abra con todo ya cargado (Victor, 2026-12-07).
+      // Para que Ligas en Pivot abra con el panel ya listo (Victor, 2026-12-16).
       FilasDirectorio.precargar(repo.sesion);
       // Personal de liga: el desplegable se abre con el enlace ya puesto.
       PersonalLigaScreen.precargar(repo.sesion);
@@ -339,7 +338,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   }
 
   Widget _comunidad(BuildContext context, PivotPaleta p) => ListenableBuilder(
-    listenable: Listenable.merge([repo, _avisos, ComunidadRepo.de(repo.sesion)]),
+    listenable: Listenable.merge([repo, _avisos, ComunidadRepo.de(repo.sesion), ConfigLiga.de(repo.sesion)]),
     builder: (context, _) {
       final personas = repo.personas;
       final enLista = personas != null && _busqueda.text.trim().isEmpty;
@@ -443,7 +442,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         key: const ValueKey('buscar'),
         controller: _busqueda,
         focusNode: _focoBusqueda,
-        hint: 'Buscar en la liga',
+        hint: 'Buscar en liga',
         onChanged: (_) => setState(() {}),
         // Una sola ×: borra el texto y, sin texto, cierra la búsqueda.
         onCerrar: personas == null ? null : _cerrarBusqueda,
@@ -805,8 +804,16 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                   ),
                   alTocar: () => _elegirLogo(c),
                 ),
+                FilaAjuste(
+                  icono: Symbols.badge_rounded,
+                  seccion: 'identidad',
+                  titulo: 'Nombre de la liga',
+                  valor: c.nombreLiga.isEmpty ? 'Sin definir' : c.nombreLiga,
+                  alTocar: () => _elegirNombre(c),
+                ),
               ],
             ),
+            FilasDirectorio(sesion: s),
             GrupoAjustes(
               titulo: 'PAÍS Y REGIÓN',
               filas: [
@@ -860,9 +867,14 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     if (await elegirLogoDeLaLiga(context, repo.sesion, c, [for (final t in repo.tiers.values) t]) && mounted) setState(() {});
   }
 
+  Future<void> _elegirNombre(ConfigLiga c) async {
+    await elegirNombreDeLaLiga(context, repo.sesion, c, [for (final t in repo.tiers.values) t]);
+    if (mounted) setState(() {});
+  }
+
   Future<void> _editarPais(ConfigLiga c) async {
     final p = await elegirPais(context, paisEquipo: c.pais, actual: Paises.porCodigo(c.pais), titulo: 'País de la liga');
-    if (p != null && p.codigo != c.pais && mounted) await guardarLiga(context, c, cambiosDePais(p.codigo));
+    if (p != null && p.codigo != c.pais && mounted) await cambiarPaisLiga(context, c, p.codigo);
   }
 
   Future<void> _editarCiudad(ConfigLiga c) async {
@@ -967,7 +979,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   Widget _nadieCoincide(PivotPaleta p) => Padding(
     padding: const EdgeInsets.all(32),
     child: Text(
-      'Nadie coincide con estos filtros.',
+      'No hay resultados con esos filtros',
       textAlign: TextAlign.center,
       style: TextStyle(color: p.textoSecundario),
     ),
@@ -1257,7 +1269,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   }
 
   Widget _masSobreLaLiga(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([repo, _avisos, ComunidadRepo.de(repo.sesion)]),
+    listenable: Listenable.merge([repo, _avisos, ComunidadRepo.de(repo.sesion), ConfigLiga.de(repo.sesion)]),
     builder: (c, _) => ListView(
       padding: EdgeInsets.only(top: altoBarra(c), bottom: 24 + MediaQuery.paddingOf(c).bottom),
       children: [_ajustesLigaVista()],
@@ -1556,7 +1568,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       const EntradaAjuste('inventario', 'Inventario', 'Ajustes de la liga', 'equipamiento préstamos patines protecciones material tallas'),
     if (_conFinanzas) const EntradaAjuste('tesoreria', 'Finanzas', 'Ajustes de la liga', 'dinero cuentas caja banco saldo plata cuotas cobros movimientos'),
     const EntradaAjuste('reglas', 'Reglas', 'Ajustes de la liga', 'cuota puntos equipos premios ausencias reglas de la liga'),
-    if (_pivot) ...entradasLiga.where((e) => const {'salud', 'pais', 'ciudad', 'zona', 'moneda'}.contains(e.id)),
+    if (_pivot) ...entradasLiga.where((e) => const {'salud', 'logo', 'nombre', 'directorio', 'pais', 'ciudad', 'zona', 'moneda'}.contains(e.id)),
   ];
 
   static IconData _iconoAjuste(String id) => switch (id) {
@@ -1565,6 +1577,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     'tesoreria' || 'finanzas' => Symbols.account_balance_wallet_rounded,
     'reglas' => Symbols.rule_rounded,
     'salud' => Symbols.health_and_safety_rounded,
+    'logo' => Symbols.image_rounded,
+    'nombre' => Symbols.badge_rounded,
+    'directorio' => Symbols.travel_explore_rounded,
     'pais' => Symbols.flag_rounded,
     'ciudad' => Symbols.location_city_rounded,
     'zona' => Symbols.schedule_rounded,
@@ -1622,6 +1637,12 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         SubAjustes.abrir<void>(context, ReglasLigaScreen(sesion: s));
       case 'salud':
         SubAjustes.abrir<void>(context, SaludLigaScreen(config: ConfigLiga.de(s)));
+      case 'logo':
+        unawaited(_elegirLogo(ConfigLiga.de(s)));
+      case 'nombre':
+        unawaited(_elegirNombre(ConfigLiga.de(s)));
+      case 'directorio':
+        SubAjustes.abrir<void>(context, DirectorioLigasScreen(sesion: s));
       case 'pais':
         unawaited(_editarPais(ConfigLiga.de(s)));
       case 'ciudad':
@@ -1659,15 +1680,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           Icon(Symbols.search_off_rounded, size: 40, color: p.textoSecundario),
           const SizedBox(height: 12),
           Text(
-            'No hay resultados para "${_busqueda.text.trim()}".',
+            'No hay resultados con esos filtros',
             textAlign: TextAlign.center,
             style: TextStyle(color: p.texto),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Prueba con un nombre, un rol (${Deporte.ejemploRolBusqueda}), un mes ("diciembre"), "cumpleaños", "whatsapp", "grupos" o una sección como "inventario" o "tareas".',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: p.textoSecundario),
           ),
         ],
       );

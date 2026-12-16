@@ -8,6 +8,7 @@ import '../core/api.dart';
 import '../core/banner_ayuda.dart';
 import '../core/campo_busqueda.dart';
 import '../core/config_liga.dart';
+import '../core/paises.dart';
 import '../core/selector_plazo.dart';
 import '../liga/crear_liga_datos.dart' show monedaCodigoDe, monedaInfo, zonaDePais;
 import '../core/tema.dart';
@@ -47,6 +48,41 @@ Map<String, Object?> cambiosDePais(String pais) {
   return {'pais': pais, 'ciudad': '', 'zonaHoraria': zonaDePais(pais), 'moneda': monedaInfo(moneda).$2, 'monedaCodigo': moneda};
 }
 
+/// Cambia el país con confirmación (Victor, 2026-12-16): explica que se
+/// ajustan la zona horaria y la moneda y que se restablece la ciudad. Al
+/// aceptar aplica los valores al instante y los guarda; si falla, los revierte.
+Future<bool> cambiarPaisLiga(BuildContext context, ConfigLiga c, String pais) async {
+  if (pais == c.pais) return false;
+  final destino = Paises.porCodigo(pais);
+  final si = await mostrarDialogo<bool>(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: const Text('¿Cambiar el país?'),
+      content: Text('Se ajustan la zona horaria y la moneda a ${destino.nombre}, y se restablece la ciudad para que la elijas de nuevo.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(d).pop(false), child: const Text('Cancelar')),
+        FilledButton(onPressed: () => Navigator.of(d).pop(true), child: const Text('Cambiar')),
+      ],
+    ),
+  );
+  if (si != true || !context.mounted) return false;
+  final m = ScaffoldMessenger.of(context);
+  final antes = <String, Object?>{'pais': c.pais, 'ciudad': c.ciudad, 'zonaHoraria': c.zonaHoraria, 'moneda': c.moneda, 'monedaCodigo': c.monedaCodigo};
+  final cambios = cambiosDePais(pais);
+  c.aplicarCambios(cambios);
+  try {
+    await c.guardar(cambios);
+  } catch (e) {
+    c.aplicarCambios(antes);
+    if (context.mounted) {
+      m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
+    }
+    return false;
+  }
+  if (context.mounted) m.showSnackBar(const SnackBar(content: Text('Guardado')));
+  return true;
+}
+
 /// Todas las zonas horarias del mundo con buscador (Victor, 2026-11-14).
 Future<void> elegirZonaLiga(BuildContext context, ConfigLiga c) async {
   var q = '';
@@ -75,7 +111,7 @@ Future<void> elegirZonaLiga(BuildContext context, ConfigLiga c) async {
                 // Buscador compartido (Victor, 2026-12-10).
                 child: CampoBusqueda(
                   controller: ctl,
-                  hint: 'País o ciudad',
+                  hint: 'Buscar en zonas horarias',
                   autofocus: true,
                   onChanged: (x) => set(() => q = x.trim()),
                   onLimpiar: () => set(() => q = ''),
@@ -460,7 +496,7 @@ Future<void> elegirMonedaLiga(BuildContext context, ConfigLiga c) async {
                 // Buscador compartido (Victor, 2026-12-10).
                 child: CampoBusqueda(
                   controller: ctl,
-                  hint: 'País, moneda o código',
+                  hint: 'Buscar en monedas',
                   autofocus: true,
                   onChanged: (x) => set(() => q = x.trim()),
                   onLimpiar: () => set(() => q = ''),
