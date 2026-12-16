@@ -1,13 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../core/geocodificacion.dart';
+import '../core/movimiento.dart';
 import '../core/paises.dart';
 import '../core/selector_ubicacion.dart';
 import '../core/tema.dart';
+import '../eventos/widgets_comunes.dart' show TextoDeslizante;
 import '../sesion/sesion.dart';
 import 'campos.dart';
 import 'componentes.dart';
@@ -25,6 +26,12 @@ import '../core/espacio_barra.dart';
 class IdentidadScreen extends StatefulWidget {
   const IdentidadScreen({super.key, required this.sesion});
   final Sesion sesion;
+
+  /// Identidad y dirección completas (Victor, 2026-12-16): hasta entonces no
+  /// se muestra la credencial decorativa. Son los mismos datos que pide el
+  /// recordatorio de perfil.
+  static bool completa(Sesion s) =>
+      const ['nombreLegal', 'tipoDocumento', 'numeroDocumento', 'callePrincipal', 'sector', 'canton'].every((campo) => valorDe(s, campo).isNotEmpty);
 
   /// Edita un dato de identidad o dirección, uno por uno. Público para que el
   /// buscador de Mi perfil abra directo la edición de ese dato (Victor,
@@ -171,59 +178,22 @@ class _IdentidadScreenState extends State<IdentidadScreen> {
           titulo: 'Identidad y dirección',
           hijos: [
             const AvisoPrivado(),
-            _Credencial(sesion: s, pais: pais),
-            const SizedBox(height: 12),
-            GrupoAjustes(
-              filas: [
-                FilaAjuste(
-                  icono: Symbols.person_outline_rounded,
-                  titulo: 'Nombre legal',
-                  valor: valorDe(s, 'nombreLegal'),
-                  alTocar: () => IdentidadScreen.editarDato(context, s, 'nombreLegal'),
-                ),
-                FilaAjuste(
-                  icono: Symbols.badge_rounded,
-                  titulo: 'Tipo de documento',
-                  valor: valorDe(s, 'tipoDocumento'),
-                  alTocar: () => IdentidadScreen.editarDato(context, s, 'tipoDocumento'),
-                ),
-                FilaAjuste(
-                  icono: Symbols.numbers_rounded,
-                  titulo: 'Número de documento',
-                  valor: valorDe(s, 'numeroDocumento'),
-                  alTocar: () => IdentidadScreen.editarDato(context, s, 'numeroDocumento'),
-                ),
-                FilaAjuste(
-                  icono: Symbols.public_rounded,
-                  titulo: 'País de emisión',
-                  valor: pais == null ? valorDe(s, 'paisExpedicion') : pais.nombre,
-                  alTocar: () => IdentidadScreen.editarDato(context, s, 'paisExpedicion'),
-                ),
-              ],
+            // La credencial decorativa solo se ve cuando identidad y dirección
+            // están completas (Victor, 2026-12-16). La ficha de abajo se
+            // muestra siempre y se edita dato por dato, como en Salud y
+            // emergencia, así que ya no hay filas de formulario más abajo.
+            AnimatedSwitcher(
+              duration: Movimiento.medio,
+              transitionBuilder: Movimiento.fundido,
+              child: IdentidadScreen.completa(s)
+                  ? Padding(
+                      key: const ValueKey('credencial'),
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _Credencial(sesion: s, pais: pais),
+                    )
+                  : const SizedBox(key: ValueKey('sin-credencial'), width: double.infinity),
             ),
-            const SizedBox(height: 4),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-              child: Text(
-                'Dirección',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.pivot.texto),
-              ),
-            ),
-            // Mapa y campos en una sola tarjeta: es todo la misma dirección.
-            // Al escribir la dirección a mano, el pin se vuelve a ubicar solo.
-            GrupoAjustes(
-              cabecera: _VistaMapa(punto: _punto, cargando: _buscandoPunto, alTocar: _abrirMapa),
-              filas: [
-                for (final (campo, icono, titulo) in const [
-                  ('callePrincipal', Symbols.signpost_rounded, 'Calle principal'),
-                  ('numeracion', Symbols.pin_rounded, 'Numeración'),
-                  ('calleSecundaria', Symbols.alt_route_rounded, 'Calle secundaria'),
-                  ('sector', Symbols.holiday_village_rounded, 'Sector o barrio'),
-                  ('canton', Symbols.location_city_rounded, 'Ciudad'),
-                ])
-                  FilaAjuste(icono: icono, titulo: titulo, valor: valorDe(s, campo), alTocar: () => IdentidadScreen.editarDato(context, s, campo)),
-              ],
-            ),
+            _FichaDocumento(sesion: s, pais: pais, punto: _punto, alEditar: (campo) => IdentidadScreen.editarDato(context, s, campo), alAbrirMapa: _abrirMapa),
           ],
         );
       },
@@ -273,81 +243,124 @@ class _Credencial extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
-          if (numero.isEmpty || nombre.isEmpty) ...[
-            const SizedBox(height: 10),
-            Text('Complétalo abajo.', style: TextStyle(color: sobre.withValues(alpha: 0.85), fontSize: 12.5)),
-          ],
         ],
       ),
     );
   }
 }
 
-/// Vista previa del mapa (sin gestos); tocarla abre el mapa completo.
-class _VistaMapa extends StatelessWidget {
-  const _VistaMapa({required this.punto, required this.cargando, required this.alTocar});
+/// Ficha de identidad y dirección en la tarjeta roja (Victor, 2026-12-16):
+/// como la ficha de Salud y emergencia, cada dato se toca para editarlo o
+/// completarlo ahí mismo. Es la única forma de cargar estos datos: no hay
+/// filas de formulario debajo.
+class _FichaDocumento extends StatelessWidget {
+  const _FichaDocumento({required this.sesion, required this.pais, required this.punto, required this.alEditar, required this.alAbrirMapa});
+  final Sesion sesion;
+  final Pais? pais;
   final LatLng? punto;
-  final bool cargando;
-  final VoidCallback alTocar;
+  final void Function(String campo) alEditar;
+  final VoidCallback alAbrirMapa;
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pivot;
-    return ClipRect(
-      child: SizedBox(
-        height: 170,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            AbsorbPointer(
-              child: FlutterMap(
-                key: ValueKey(punto),
-                options: MapOptions(initialCenter: punto ?? SelectorUbicacion.quito, initialZoom: punto == null ? 11 : 16),
+    final s = sesion;
+    const sobre = PivotPaleta.sobreSeccion;
+    String corto(String v) => v.isEmpty ? 'Sin completar' : v;
+    final datos = [
+      ('nombreLegal', Symbols.person_outline_rounded, 'Nombre legal', corto(valorDe(s, 'nombreLegal'))),
+      ('tipoDocumento', Symbols.badge_rounded, 'Tipo de documento', corto(valorDe(s, 'tipoDocumento'))),
+      ('numeroDocumento', Symbols.numbers_rounded, 'Número de documento', corto(valorDe(s, 'numeroDocumento'))),
+      ('paisExpedicion', Symbols.public_rounded, 'País de emisión', corto(pais?.nombre ?? valorDe(s, 'paisExpedicion'))),
+      ('callePrincipal', Symbols.signpost_rounded, 'Calle principal', corto(valorDe(s, 'callePrincipal'))),
+      ('numeracion', Symbols.pin_rounded, 'Numeración', corto(valorDe(s, 'numeracion'))),
+      ('calleSecundaria', Symbols.alt_route_rounded, 'Calle secundaria', corto(valorDe(s, 'calleSecundaria'))),
+      ('sector', Symbols.holiday_village_rounded, 'Sector o barrio', corto(valorDe(s, 'sector'))),
+      ('canton', Symbols.location_city_rounded, 'Ciudad', corto(valorDe(s, 'canton'))),
+      ('mapa', Symbols.edit_location_alt_rounded, 'Ubicación en el mapa', punto == null ? 'Ubicar en el mapa' : 'Mover el pin'),
+    ];
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(gradient: PivotPaleta.degradadoIdentidad, borderRadius: BorderRadius.circular(PivotRadios.grande)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Symbols.badge_rounded, color: sobre, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Tu documento',
+                  style: TextStyle(color: sobre, fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text('Lo que los Pivots ven para un seguro, un viaje o una emergencia.', style: TextStyle(color: sobre.withValues(alpha: 0.85), fontSize: 12.5)),
+          const SizedBox(height: 14),
+          for (var i = 0; i < datos.length; i += 2)
+            Padding(
+              padding: EdgeInsets.only(bottom: i + 2 < datos.length ? 10 : 0),
+              // Sin IntrinsicHeight: el texto deslizante usa LayoutBuilder;
+              // las tarjetas ya miden lo mismo (una línea cada una).
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.pivotapp.coach'),
-                  if (punto != null)
-                    MarkerLayer(
-                      markers: [
-                        Marker(
-                          point: punto!,
-                          width: 40,
-                          height: 40,
-                          alignment: Alignment.topCenter,
-                          child: Icon(Symbols.location_on_rounded, size: 40, color: p.marca),
+                  for (final (j, d) in datos.skip(i).take(2).indexed) ...[
+                    if (j > 0) const SizedBox(width: 10),
+                    Expanded(
+                      child: Material(
+                        color: sobre.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 4),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 4),
+                          onTap: () {
+                            if (d.$1 == 'mapa') {
+                              alAbrirMapa();
+                            } else {
+                              alEditar(d.$1);
+                            }
+                          },
+                          // Alto fijo: todas las celdas iguales, con o sin texto deslizante.
+                          child: Container(
+                            height: 76,
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(d.$2, color: sobre, size: 16),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        d.$3,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(color: sobre.withValues(alpha: 0.85), fontSize: 12, fontWeight: FontWeight.w700),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                TextoDeslizante(
+                                  texto: d.$4,
+                                  alineacion: TextAlign.left,
+                                  estilo: TextStyle(color: sobre, fontSize: 14.5, fontWeight: FontWeight.w700),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ],
+                      ),
                     ),
+                  ],
                 ],
               ),
             ),
-            Material(
-              color: Colors.transparent,
-              child: InkWell(onTap: alTocar),
-            ),
-            Positioned(
-              right: 10,
-              bottom: 10,
-              child: IgnorePointer(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.chip)),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Symbols.edit_location_alt_rounded, size: 18, color: p.marcaTexto),
-                      const SizedBox(width: 6),
-                      Text(
-                        punto == null ? 'Ubicar en el mapa' : 'Mover el pin',
-                        style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            if (cargando) const Positioned(left: 10, top: 10, child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))),
-          ],
-        ),
+        ],
       ),
     );
   }

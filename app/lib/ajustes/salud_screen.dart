@@ -427,7 +427,7 @@ class _Restricciones extends StatelessWidget {
         const BannerAyuda(
           clave: 'ayuda.restricciones',
           titulo: '¿Para qué sirve?',
-          texto: 'En fiestas y reuniones, quien lleva comida ve un aviso con las restricciones de quienes van, sin tu nombre. Tu dieta suma un plato para ti.',
+          texto: 'En fiestas y reuniones, quien lleva comida ve un aviso con las restricciones de quienes van, sin tu nombre.',
         ),
         const SizedBox(height: 10),
         GrupoAjustes(

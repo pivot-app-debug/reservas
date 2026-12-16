@@ -100,7 +100,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
             for (final e in entradasPerfil)
               if (e.dentro != 'excepcion' || _muestraExcepcion) e,
           ],
-          donde: 'Mi perfil',
+          donde: 'perfil',
           // Sin texto de ayuda al abrir (Victor, 2026-12-11).
           ayuda: false,
         ),
@@ -213,7 +213,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
               padding: const EdgeInsets.only(top: 8, bottom: 4),
               child: IgnorePointer(
                 child: ExcludeSemantics(
-                  child: CampoBusquedaBarra(controller: _busqueda, hint: 'Buscar en Mi perfil', autofocus: false),
+                  child: CampoBusquedaBarra(controller: _busqueda, hint: 'Buscar en perfil', autofocus: false),
                 ),
               ),
             ),
@@ -266,16 +266,23 @@ class _AjustesScreenState extends State<AjustesScreen> {
                       alTocar: () => SubAjustes.abrir(context, ExcepcionesPanelScreen(sesion: sesion)),
                     ),
                   // Avisar que estarás fuera (Victor, 2026-12-09): enfermedad,
-                  // viaje o lesión desde Mi perfil. Abre Asistencia anticipada
-                  // con No asistiré y el motivo; si la liga pide aprobación,
-                  // queda como pedido para un Pivot en Notificaciones.
+                  // viaje o lesión desde Mi perfil. Abre directo el asistente
+                  // de ausencias, sin lista ni «Asistiré» (Victor,
+                  // 2026-12-16). Al cerrarlo vuelve a Mi perfil; si la liga
+                  // pide aprobación, queda como pedido para un Pivot en
+                  // Notificaciones.
                   if (conFicha)
                     FilaAjuste(
                       icono: Symbols.event_busy_rounded,
                       seccion: 'salud',
                       titulo: 'Avisar que estarás fuera',
                       valor: 'Viaje, enfermedad, lesión u otro motivo',
-                      alTocar: () => SubAjustes.abrir(context, AnticipadaScreen(repo: eventos, abrirNueva: true)),
+                      alTocar: () async {
+                        final guardado = await SubAjustes.abrir<bool>(context, AnticipadaScreen(repo: eventos, soloAusencias: true));
+                        if (guardado == true && mounted) {
+                          ScaffoldMessenger.of(this.context).showSnackBar(const SnackBar(content: Text('Asistencia anticipada aplicada.')));
+                        }
+                      },
                     ),
                   // Sección Equipamiento (Victor, 2026-12-07): adentro, tu
                   // equipamiento o la roja de emergencia, y lo que tienes de la liga.

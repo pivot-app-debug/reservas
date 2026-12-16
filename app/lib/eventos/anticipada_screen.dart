@@ -24,11 +24,15 @@ import '../core/espacio_barra.dart';
 /// Asistencia anticipada: lista de reglas. Crear o editar abre el asistente
 /// por pasos (mismo marco que el resto de la app, pedido 2026-11-06).
 class AnticipadaScreen extends StatefulWidget {
-  const AnticipadaScreen({super.key, required this.repo, this.abrirNueva = false});
+  const AnticipadaScreen({super.key, required this.repo, this.abrirNueva = false, this.soloAusencias = false});
   final EventosRepo repo;
 
   /// Desde el menú "+": si no hay reglas, abre directo el asistente.
   final bool abrirNueva;
+
+  /// Desde Mi perfil, «Avisar que estarás fuera» (Victor, 2026-12-16): abre
+  /// directo el asistente de ausencias, sin lista y sin ofrecer «Asistiré».
+  final bool soloAusencias;
 
   @override
   State<AnticipadaScreen> createState() => _AnticipadaScreenState();
@@ -45,7 +49,7 @@ class _AnticipadaScreenState extends State<AnticipadaScreen> {
   @override
   void initState() {
     super.initState();
-    _cargar(abrirSiVacio: widget.abrirNueva);
+    _cargar(abrirSiVacio: widget.abrirNueva && !widget.soloAusencias);
   }
 
   Future<void> _cargar({bool abrirSiVacio = false}) async {
@@ -119,8 +123,39 @@ class _AnticipadaScreenState extends State<AnticipadaScreen> {
     }
   }
 
+  /// Desde Mi perfil: abre el asistente directo para avisar una ausencia
+  /// (Victor, 2026-12-16). Al cerrarlo se vuelve a Mi perfil, sin pasar por
+  /// la lista de Asistencia anticipada.
+  Widget _soloAusencias() {
+    if (_error != null) {
+      return Scaffold(
+        extendBodyBehindAppBar: true,
+        appBar: BarraPivot(title: const Text('Avisar que estarás fuera')),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_error!),
+              const SizedBox(height: 12),
+              OutlinedButton(onPressed: _cargar, child: const Text('Reintentar')),
+            ],
+          ),
+        ),
+      );
+    }
+    if (_reglas == null || _cuota == null) {
+      return Scaffold(
+        extendBodyBehindAppBar: true,
+        appBar: BarraPivot(title: const Text('Avisar que estarás fuera')),
+        body: const Esqueleto(forma: FormaEsqueleto.tarjetas),
+      );
+    }
+    return AnticipadaAsistente(repo: widget.repo, cuota: _cuota!, reglas: _reglas!, soloAusencias: true);
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (widget.soloAusencias) return _soloAusencias();
     final p = context.pivot;
     final Widget cuerpo;
     // Las reglas que ya terminaron (p. ej. de un mes pasado) no se muestran.
@@ -209,22 +244,26 @@ enum _Paso { estado, motivo, tipo, fechas, alcance, criterio, dias, lugares, hor
 /// con "No asistiré", con "Asistiré" y cuota mensual solo meses pagados y
 /// sin "Indefinido", una sola regla indefinida.
 class AnticipadaAsistente extends StatefulWidget {
-  const AnticipadaAsistente({super.key, required this.repo, required this.cuota, required this.reglas, this.editando});
+  const AnticipadaAsistente({super.key, required this.repo, required this.cuota, required this.reglas, this.editando, this.soloAusencias = false});
   final EventosRepo repo;
   final Cuota? cuota;
   final List<ReglaAnticipada> reglas;
   final ReglaAnticipada? editando;
+
+  /// Desde Mi perfil (Victor, 2026-12-16): solo avisar una ausencia. El
+  /// asistente empieza en el motivo y no ofrece «Asistiré» ni «No jugador».
+  final bool soloAusencias;
 
   @override
   State<AnticipadaAsistente> createState() => _AnticipadaAsistenteState();
 }
 
 class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
-  _Paso _paso = _Paso.estado;
+  late _Paso _paso = widget.soloAusencias ? _Paso.motivo : _Paso.estado;
   bool _adelante = true;
   bool _ocupado = false;
 
-  late EstadoRsvp? _estado = widget.editando?.estado;
+  late EstadoRsvp? _estado = widget.soloAusencias ? EstadoRsvp.noAsistire : widget.editando?.estado;
   late String? _motivo = widget.editando?.estado == EstadoRsvp.noAsistire ? widget.editando?.motivo : null;
   late TipoRango? _tipo = widget.editando?.tipo;
   // aaaamm; una regla vieja (solo el mes) pasa a tener año al editarla.
@@ -279,7 +318,7 @@ class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
   bool get _restringe => _cuota?.restringe(_estado) ?? false;
 
   List<_Paso> get _pasos => [
-    _Paso.estado,
+    if (!widget.soloAusencias) _Paso.estado,
     if (_estado == EstadoRsvp.noAsistire) _Paso.motivo,
     _Paso.tipo,
     _Paso.fechas,
@@ -456,7 +495,7 @@ class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
     final pasos = _pasos;
     final idx = pasos.indexOf(_paso);
     return Asistente(
-      titulo: widget.editando == null ? 'Nueva asistencia anticipada' : 'Editar asistencia anticipada',
+      titulo: widget.soloAusencias ? 'Avisar que estarás fuera' : (widget.editando == null ? 'Nueva asistencia anticipada' : 'Editar asistencia anticipada'),
       indice: idx,
       total: pasos.length,
       tituloPaso: switch (_paso) {
