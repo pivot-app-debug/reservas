@@ -27,7 +27,11 @@ firebase.messaging().onBackgroundMessage(function (m) {
     icon: APP + 'icons/Icon-192.png',
     badge: APP + 'icons/Icon-192.png',
     // Cada aviso abre su pantalla (Victor, 2026-11-22): un evento o ?abrir=<pantalla>.
-    data: { url: APP + (d.evento_id ? '?evento=' + encodeURIComponent(d.evento_id) : d.pantalla ? '?abrir=' + encodeURIComponent(d.pantalla) : '') },
+    // Con evento y pantalla: ?evento=<id>&abrir=<pantalla>[&inv=<id>] (Victor, 2026-12-16).
+    data: {
+      url: APP + (d.evento_id ? '?evento=' + encodeURIComponent(d.evento_id) : '') +
+        (d.pantalla ? (d.evento_id ? '&abrir=' : '?abrir=') + encodeURIComponent(d.pantalla) + (d.inv ? '&inv=' + encodeURIComponent(d.inv) : '') : ''),
+    },
   });
 });
 
