@@ -1,6 +1,7 @@
 import 'package:coach/core/api.dart';
 import 'package:coach/core/tema.dart';
 import 'package:coach/liga/directorio_screen.dart';
+import 'package:coach/pivots/buscador_liga.dart';
 import 'package:coach/sesion/sesion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -86,7 +87,7 @@ Sesion _sesion(_ApiFalsa api) => Sesion(api)
 Widget _app(Widget home) => MaterialApp(theme: construirTema(Brightness.dark), home: home);
 
 void main() {
-  testWidgets('directorio: Buscar en la barra, tu liga primero y tuerca para tu panel', (t) async {
+  testWidgets('directorio: Buscar en la barra, tu liga primero con su ícono y tuerca para tu panel', (t) async {
     SharedPreferences.setMockInitialValues({});
     t.view.physicalSize = const Size(390 * 3, 900 * 3);
     t.view.devicePixelRatio = 3;
@@ -98,15 +99,18 @@ void main() {
 
     expect(find.text('Ligas en Pivot'), findsNothing);
     expect(find.text('Buscar'), findsOneWidget);
+    expect(find.byTooltip('Tu liga'), findsOneWidget);
+    expect(find.textContaining('(tu liga)'), findsNothing);
     expect(find.byTooltip('Editar tu liga en el directorio'), findsOneWidget);
-    expect(t.getTopLeft(find.text('Mi Liga (tu liga)')).dy, lessThan(t.getTopLeft(find.text('Otra Liga')).dy));
+    expect(t.getTopLeft(find.text('Mi Liga')).dy, lessThan(t.getTopLeft(find.text('Otra Liga')).dy));
 
     await t.tap(find.text('Buscar'));
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField), 'Otra');
     await t.pumpAndSettle();
     expect(find.text('Otra Liga'), findsOneWidget);
-    expect(find.text('Mi Liga (tu liga)'), findsNothing);
+    expect(find.text('Mi Liga'), findsNothing);
+    expect(find.byTooltip('Tu liga'), findsNothing);
     expect(t.takeException(), isNull);
   });
 
@@ -132,5 +136,19 @@ void main() {
     expect(guardado?['visible'], isFalse);
     expect(guardado?.containsKey('ciudad'), isFalse);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('ajustes de la liga: Ligas en Pivot sin el Panel de Pivot', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    final api = _ApiFalsa();
+    await t.pumpWidget(_app(Scaffold(body: FilasDirectorio(sesion: _sesion(api)))));
+    await t.pumpAndSettle();
+    expect(find.text('Ligas en Pivot'), findsOneWidget);
+    expect(find.text('Panel de Pivot'), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
+  test('el buscador de ajustes ya no encuentra el Panel de Pivot', () {
+    expect(buscarAjustes('panel'), isEmpty);
   });
 }

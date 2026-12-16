@@ -59,7 +59,7 @@ const entradasLiga = [
   EntradaAjuste('salud', 'Salud y seguros', 'Ajustes · Salud y seguros', 'seguro médico privado salud pública emergencia atención iess msp'),
   EntradaAjuste('logo', 'Logo de la liga', 'Ajustes · Identidad', 'logo imagen escudo equipo propia subir quitar'),
   EntradaAjuste('nombre', 'Nombre de la liga', 'Ajustes · Identidad', 'nombre llamar liga equipo personalizado texto'),
-  EntradaAjuste('directorio', 'Ligas en Pivot', 'Ajustes · Ligas en Pivot', 'directorio otras ligas panel aparecer comunidad contacto pública'),
+  EntradaAjuste('directorio', 'Ligas en Pivot', 'Ajustes · Ligas en Pivot', 'directorio otras ligas aparecer comunidad contacto pública'),
   EntradaAjuste('pais', 'País', 'Ajustes · País y región', 'país región teléfono prefijo'),
   EntradaAjuste('ciudad', 'Ciudad', 'Ajustes · País y región', 'ciudad municipio localidad'),
   EntradaAjuste('zona', 'Zona horaria', 'Ajustes · País y región', 'hora horario reloj'),

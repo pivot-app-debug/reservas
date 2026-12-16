@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../core/navegacion.dart';
 import '../ajustes/componentes.dart';
 
@@ -47,6 +49,9 @@ class PersonaScreen extends StatelessWidget {
 
   static Future<void> abrir(BuildContext context, EquipoRepo repo, String username) {
     repo.cargar();
+    // La hoja "Consultas o dudas" sale de esta ficha: se adelanta la lista de
+    // Pivots para que abra sin esperar al servidor (Victor, 2026-12-16).
+    unawaited(PivotsRepo.precargarConsultas(repo.sesion));
     return Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => PersonaScreen(repo: repo, username: username),
@@ -382,6 +387,38 @@ class _Administracion extends StatefulWidget {
 class _AdministracionState extends State<_Administracion> {
   bool _ocupado = false;
   bool? _cupon;
+  List<PivotInfo>? _consultasPivots;
+
+  @override
+  void initState() {
+    super.initState();
+    final cargadas = PivotsRepo.consultasCargadas(widget.repo.sesion);
+    if (cargadas != null) {
+      _consultasPivots = cargadas.$1;
+    } else {
+      _cargarConsultasPivots();
+    }
+  }
+
+  Future<void> _cargarConsultasPivots() async {
+    try {
+      final (l, _) = await PivotsRepo.consultas(widget.repo.sesion);
+      if (mounted) setState(() => _consultasPivots = l);
+    } catch (_) {}
+  }
+
+  /// ¿Queda algún Pivot a quien escribir? (Victor, 2026-12-16): no se sugiere
+  /// a quien mira ni a la persona cuya ficha se está viendo.
+  bool get _hayConsultas {
+    final l = _consultasPivots;
+    if (l == null) return false;
+    final yo = (widget.repo.sesion.nombre ?? '').toLowerCase();
+    final viendo = widget.p.username.toLowerCase();
+    return l.any((x) {
+      final u = x.username.toLowerCase();
+      return u != yo && u != viendo;
+    });
+  }
 
   Future<void> _hacer(Future<void> Function() f, String ok) async {
     setState(() => _ocupado = true);
@@ -959,18 +996,22 @@ class _AdministracionState extends State<_Administracion> {
                 ),
                 // Consultas o dudas (Victor, 2026-12-09): siempre activo, para
                 // cualquier persona; abre la lista de Pivots con sus áreas.
-                Padding(
-                  padding: const EdgeInsets.only(top: 8, bottom: 4),
-                  child: Material(
-                    color: pal.suave,
-                    borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                    clipBehavior: Clip.antiAlias,
-                    child: ListTile(
-                      leading: Icon(Symbols.help_outline_rounded, color: pal.marcaTexto),
-                      title: const Text('¿Consultas o dudas?', style: TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: const Text('Si crees que algo está mal o necesitas ayuda con algún ajuste, puedes contactar al Pivot que corresponda.'),
-                      trailing: const Icon(Symbols.chevron_right_rounded),
-                      onTap: () => _abrirConsultas(context, repo),
+                // Sin nadie a quien escribir no se muestra (Victor, 2026-12-16).
+                Plegable(
+                  abierto: _hayConsultas,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 8, bottom: 4),
+                    child: Material(
+                      color: pal.suave,
+                      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        leading: Icon(Symbols.help_outline_rounded, color: pal.marcaTexto),
+                        title: const Text('¿Consultas o dudas?', style: TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: const Text('Si crees que algo está mal o necesitas ayuda con algún ajuste, puedes contactar al Pivot que corresponda.'),
+                        trailing: const Icon(Symbols.chevron_right_rounded),
+                        onTap: () => _abrirConsultas(context, repo, widget.p.username),
+                      ),
                     ),
                   ),
                 ),
@@ -1297,7 +1338,7 @@ class _FuncionesPivot extends StatelessWidget {
 /// teléfono y el correo, de su ficha en la lista de equipo que ya está cargada.
 /// Lista de Pivots para preguntar, en una hoja (Victor, 2026-12-09). Solo
 /// opciones: no se escribe nada.
-void _abrirConsultas(BuildContext context, EquipoRepo repo) {
+void _abrirConsultas(BuildContext context, EquipoRepo repo, String excluir) {
   final p = context.pivot;
   abrirHoja<void>(
     context,
@@ -1314,7 +1355,9 @@ void _abrirConsultas(BuildContext context, EquipoRepo repo) {
             Text('Escríbele al Pivot que tenga el área que necesitas.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
             const SizedBox(height: 12),
             Flexible(
-              child: SingleChildScrollView(child: _ContactoPivots(repo: repo, enHoja: true)),
+              child: SingleChildScrollView(
+                child: _ContactoPivots(repo: repo, enHoja: true, excluir: excluir),
+              ),
             ),
           ],
         ),
@@ -1324,11 +1367,15 @@ void _abrirConsultas(BuildContext context, EquipoRepo repo) {
 }
 
 class _ContactoPivots extends StatefulWidget {
-  const _ContactoPivots({required this.repo, this.enHoja = false});
+  const _ContactoPivots({required this.repo, this.enHoja = false, this.excluir});
   final EquipoRepo repo;
 
   /// Dentro de la hoja de consultas: sin el título ni el texto de arriba.
   final bool enHoja;
+
+  /// Usuario de la persona cuya ficha se está viendo: no se sugiere a sí misma
+  /// (Victor, 2026-12-16).
+  final String? excluir;
 
   @override
   State<_ContactoPivots> createState() => _ContactoPivotsState();
@@ -1344,7 +1391,12 @@ class _ContactoPivotsState extends State<_ContactoPivots> {
     widget.repo.addListener(_refrescar);
     // Si la lista de equipo todavía no está, se pide acá; EquipoRepo la guarda.
     widget.repo.cargar();
-    _cargar();
+    final cargadas = PivotsRepo.consultasCargadas(widget.repo.sesion);
+    if (cargadas != null) {
+      _pivots = cargadas.$1;
+    } else {
+      _cargar();
+    }
   }
 
   @override
@@ -1359,7 +1411,7 @@ class _ContactoPivotsState extends State<_ContactoPivots> {
 
   Future<void> _cargar() async {
     try {
-      final (l, _) = await PivotsRepo(widget.repo.sesion).listar();
+      final (l, _) = await PivotsRepo.consultas(widget.repo.sesion);
       if (mounted) setState(() => _pivots = l);
     } catch (_) {
       // Sin esto la ficha se ve igual: las tarjetas de contacto son un extra.
@@ -1373,12 +1425,15 @@ class _ContactoPivotsState extends State<_ContactoPivots> {
     final s = widget.repo.sesion;
     final l = _pivots;
     if (_error || (l != null && l.isEmpty)) return const SizedBox.shrink();
-    // Sin tarjeta para quien mira: a sí mismx no hace falta escribirle.
+    // Sin tarjeta para quien mira ni para la persona que se está viendo
+    // (Victor, 2026-12-16): a sí mismx no hace falta escribirle.
+    final yo = (s.nombre ?? '').toLowerCase();
+    final excluir = (widget.excluir ?? '').toLowerCase();
     final otros = l == null
         ? null
         : [
             for (final x in l)
-              if (x.username.toLowerCase() != (s.nombre ?? '').toLowerCase()) x,
+              if (x.username.toLowerCase() != yo && x.username.toLowerCase() != excluir) x,
           ];
     if (otros != null && otros.isEmpty) return const SizedBox.shrink();
     final canal = ConfigLiga.de(s);

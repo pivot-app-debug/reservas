@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:coach/core/api.dart';
 import 'package:coach/core/banner_ayuda.dart';
 import 'package:coach/core/flotante.dart';
+import 'package:coach/core/movimiento.dart';
 import 'package:coach/core/tema.dart';
 import 'package:coach/equipo/emergencia_screen.dart';
 import 'package:coach/equipo/equipo_modelos.dart';
@@ -23,11 +24,12 @@ void main() {
 
   http.Response json(Map<String, dynamic> m) => http.Response(jsonEncode(m), 200, headers: {'content-type': 'application/json; charset=utf-8'});
 
-  (Sesion, EquipoRepo) armar({bool conReglas = false}) {
+  (Sesion, EquipoRepo) armar({bool conReglas = false, List<Map<String, dynamic>> pivots = const [], List<String>? llamadas}) {
     SharedPreferences.setMockInitialValues({});
     final api = Api(
       client: MockClient((r) async {
         final p = r.method == 'POST' ? Uri.splitQueryString(r.body) : r.url.queryParameters;
+        if (llamadas != null && p['action'] != null) llamadas.add(p['action']!);
         switch (p['action']) {
           case 'getConfigLiga':
             return json({'exito': true, 'reglas': const <String, dynamic>{}});
@@ -38,6 +40,8 @@ void main() {
                 {'nombre': 'Mirlxs', 'es_default': true, 'min_clases': 0, 'min_puntos': 0, 'requisitos': const <String, dynamic>{}},
               ],
             });
+          case 'adminPivots':
+            return json({'exito': true, 'pivots': pivots, 'misAreas': const <String>[]});
         }
         return json({'exito': true});
       }),
@@ -154,6 +158,63 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Saludsa'), findsOneWidget);
     expect(find.text('Seguro privado · 0991234567'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Consultas o dudas: la lista se adelanta con la ficha, no sugiere a quien se ve y no vuelve a pedirse', (tester) async {
+    tester.view.physicalSize = const Size(390, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final llamadas = <String>[];
+    final (_, repo) = armar(
+      pivots: [
+        {'username': 'lola', 'nombre': 'Lola Pivot', 'areas': const <String>[]},
+        {'username': 'mara', 'nombre': 'Mara Pivot', 'areas': const <String>[]},
+      ],
+      llamadas: llamadas,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: construirTema(Brightness.light),
+        home: PersonaScreen(repo: repo, username: 'lola'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(llamadas.where((a) => a == 'adminPivots').length, 1);
+    await tester.scrollUntilVisible(find.text('¿Consultas o dudas?'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Plegable>(find.byType(Plegable)).abierto, isTrue);
+
+    await tester.tap(find.text('¿Consultas o dudas?'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mara Pivot'), findsOneWidget);
+    expect(find.text('Lola Pivot'), findsNothing);
+    // La hoja usa la lista que ya se había adelantado al abrir la ficha.
+    expect(llamadas.where((a) => a == 'adminPivots').length, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Consultas o dudas: no aparece si no queda nadie a quien escribir', (tester) async {
+    tester.view.physicalSize = const Size(390, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final (_, repo) = armar(
+      pivots: [
+        {'username': 'ana', 'nombre': 'Ana Pivot', 'areas': const <String>[]},
+        {'username': 'lola', 'nombre': 'Lola Pivot', 'areas': const <String>[]},
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: construirTema(Brightness.light),
+        home: PersonaScreen(repo: repo, username: 'lola'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Asistencias externas'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Plegable>(find.byType(Plegable)).abierto, isFalse);
+    expect(find.text('¿Consultas o dudas?'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

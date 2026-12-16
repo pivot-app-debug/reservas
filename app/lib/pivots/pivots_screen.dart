@@ -92,6 +92,61 @@ class PivotsRepo {
   final Sesion sesion;
   Map<String, Object?> get _t => {'adminToken': ?sesion.adminToken};
 
+  /// Lista de Pivots para la hoja "Consultas o dudas" (Victor, 2026-12-16):
+  /// se pide al abrir la ficha y queda en la sesión, para que la hoja abra
+  /// sin esperar al servidor. Se olvida al nombrar o quitar Pivots.
+  static Sesion? _sesionConsultas;
+  static String? _claveConsultas;
+  static Future<(List<PivotInfo>, List<String>)>? _enCursoConsultas;
+  static (List<PivotInfo>, List<String>)? _datosConsultas;
+
+  static String _claveSesion(Sesion s) => '${s.nombre ?? ''}|${s.adminToken ?? ''}';
+
+  static bool _mismaSesion(Sesion s) => identical(_sesionConsultas, s) && _claveConsultas == _claveSesion(s);
+
+  static (List<PivotInfo>, List<String>)? consultasCargadas(Sesion s) => _mismaSesion(s) ? _datosConsultas : null;
+
+  static Future<(List<PivotInfo>, List<String>)> consultas(Sesion s) {
+    if (_mismaSesion(s)) {
+      final datos = _datosConsultas;
+      if (datos != null) return Future.value(datos);
+      final enCurso = _enCursoConsultas;
+      if (enCurso != null) return enCurso;
+    }
+    _sesionConsultas = s;
+    _claveConsultas = _claveSesion(s);
+    _datosConsultas = null;
+    late final Future<(List<PivotInfo>, List<String>)> f;
+    f = PivotsRepo(s).listar().then(
+      (r) {
+        if (identical(_sesionConsultas, s) && _enCursoConsultas == f) {
+          _datosConsultas = r;
+          _enCursoConsultas = null;
+        }
+        return r;
+      },
+      onError: (Object e) {
+        if (identical(_sesionConsultas, s) && _enCursoConsultas == f) _enCursoConsultas = null;
+        throw e;
+      },
+    );
+    _enCursoConsultas = f;
+    return f;
+  }
+
+  static Future<void> precargarConsultas(Sesion s) async {
+    try {
+      await consultas(s);
+    } catch (_) {}
+  }
+
+  static void _olvidarConsultas() {
+    _sesionConsultas = null;
+    _claveConsultas = null;
+    _enCursoConsultas = null;
+    _datosConsultas = null;
+  }
+
   Future<(List<PivotInfo>, List<String>)> listar() async {
     final r = await sesion.api.get('adminPivots', {..._t, 'accion': 'listar'});
     if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo cargar.'}');
@@ -107,11 +162,13 @@ class PivotsRepo {
   Future<void> guardar(String username, List<String> areas) async {
     final r = await sesion.api.post('adminPivots', {..._t, 'accion': 'guardar', 'username': username, 'areas': jsonEncode(areas)});
     if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo guardar.'}');
+    _olvidarConsultas();
   }
 
   Future<void> quitar(String username) async {
     final r = await sesion.api.post('adminPivots', {..._t, 'accion': 'quitar', 'username': username});
     if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo quitar.'}');
+    _olvidarConsultas();
   }
 }
 

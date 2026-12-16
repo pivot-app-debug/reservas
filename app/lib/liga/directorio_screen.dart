@@ -245,7 +245,20 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
                               backgroundImage: '${x['logo'] ?? ''}'.isNotEmpty ? NetworkImage('${x['logo']}') : null,
                               child: '${x['logo'] ?? ''}'.isNotEmpty ? null : Icon(Symbols.shield_rounded, color: p.sobreSuave),
                             ),
-                            title: Text('${x['nombre']}${x['mia'] == true ? ' (tu liga)' : ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                            title: Row(
+                              children: [
+                                Flexible(
+                                  child: Text('${x['nombre']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                                ),
+                                if (x['mia'] == true) ...[
+                                  const SizedBox(width: 6),
+                                  Tooltip(
+                                    message: 'Tu liga',
+                                    child: Icon(Symbols.workspace_premium_rounded, size: 20, color: p.marca),
+                                  ),
+                                ],
+                              ],
+                            ),
                             subtitle: Text(
                               [
                                 'Roller derby',
@@ -762,40 +775,12 @@ class _PrimerosPasosState extends State<PrimerosPasos> {
   }
 }
 
-/// Fila "Ligas en Pivot" (y el panel para el equipo de Pivot) en Ajustes de la liga
-/// (Victor, 2026-12-16: pasó de Comunidad a Más sobre la liga).
-class FilasDirectorio extends StatefulWidget {
+/// Fila "Ligas en Pivot" en Ajustes de la liga (Victor, 2026-12-16: pasó de
+/// Comunidad a Más sobre la liga). El Panel de Pivot salió de aquí
+/// (Victor, 2026-12-16): la pantalla sigue existiendo, pero ya no se ofrece.
+class FilasDirectorio extends StatelessWidget {
   const FilasDirectorio({super.key, required this.sesion});
   final Sesion sesion;
-
-  /// Si quien usa la app es dueñx de Pivot (ve el Panel de Pivot).
-  static Future<bool> precargar(Sesion s) async {
-    if (_FilasDirectorioState._cache != null) return _FilasDirectorioState._cache!;
-    try {
-      final r = await s.api.get('esDuenxPivot', {'adminToken': s.adminToken});
-      return _FilasDirectorioState._cache = r['duenx'] == true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  @override
-  State<FilasDirectorio> createState() => _FilasDirectorioState();
-}
-
-class _FilasDirectorioState extends State<FilasDirectorio> {
-  // Se recuerda la respuesta: así el panel no aparece tarde al abrir Ajustes de la liga
-  // (Victor, 2026-12-07). [precargar] la pide antes, al abrir Liga.
-  static bool? _cache;
-  bool _duenx = _cache ?? false;
-
-  @override
-  void initState() {
-    super.initState();
-    FilasDirectorio.precargar(widget.sesion).then((v) {
-      if (mounted && v != _duenx) setState(() => _duenx = v);
-    });
-  }
 
   @override
   Widget build(BuildContext context) => GrupoAjustes(
@@ -805,16 +790,8 @@ class _FilasDirectorioState extends State<FilasDirectorio> {
         seccion: 'liga',
         titulo: 'Ligas en Pivot',
         valor: 'Otras ligas, su contacto y lo que muestra la tuya',
-        alTocar: () => SubAjustes.abrir(context, DirectorioLigasScreen(sesion: widget.sesion)),
+        alTocar: () => SubAjustes.abrir(context, DirectorioLigasScreen(sesion: sesion)),
       ),
-      if (_duenx)
-        FilaAjuste(
-          icono: Symbols.insights_rounded,
-          seccion: 'liga',
-          titulo: 'Panel de Pivot',
-          valor: 'Todas las ligas creadas',
-          alTocar: () => SubAjustes.abrir(context, PanelPivotScreen(sesion: widget.sesion)),
-        ),
     ],
   );
 }

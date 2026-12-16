@@ -87,7 +87,6 @@ class EquipoScreen extends StatefulWidget {
     // Lo demás corre en paralelo y no bloquea la lista de personas (Victor,
     // 2026-12-10).
     unawaited(PersonalLigaScreen.precargar(s));
-    unawaited(FilasDirectorio.precargar(s));
     unawaited(_precargarAreas(s));
     unawaited(_precargarAtajos(s));
     // Inventario compartido con Mi perfil: se pide una sola vez para las dos
@@ -268,8 +267,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     _cargarAreasPivots();
     // Perfil de la liga sin responder: se recuerda de vez en cuando (2026-12-05).
     if (_pivot) {
-      // Para que Ligas en Pivot abra con el panel ya listo (Victor, 2026-12-16).
-      FilasDirectorio.precargar(repo.sesion);
       // Personal de liga: el desplegable se abre con el enlace ya puesto.
       PersonalLigaScreen.precargar(repo.sesion);
       Future.delayed(const Duration(seconds: 2), () {
