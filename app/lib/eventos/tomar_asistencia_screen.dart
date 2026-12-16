@@ -31,13 +31,13 @@ class TomarAsistenciaScreen extends StatefulWidget {
 
 class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
   List<MiembroRoster>? _roster;
-  Set<String> _sugeridos = const {};
   String? _error;
   final _buscar = TextEditingController();
   String _busqueda = '';
 
   @override
   void dispose() {
+    widget.repo.cola.removeListener(_alCambiarCola);
     _buscar.dispose();
     super.dispose();
   }
@@ -45,11 +45,23 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
   @override
   void initState() {
     super.initState();
+    widget.repo.cola.addListener(_alCambiarCola);
     _cargar();
   }
 
   /// El aviso de "sin señal" sale una sola vez por pantalla.
   bool _avisoSinSenal = false;
+
+  /// Avisa cuando un cambio queda guardado en el teléfono por falta de red
+  /// (Victor, 2026-12-16).
+  void _alCambiarCola() {
+    if (!mounted || _avisoSinSenal) return;
+    final cola = widget.repo.cola;
+    if (!cola.sinConexion || cola.pendientes == 0) return;
+    _avisoSinSenal = true;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Sin señal: la asistencia se guarda en el teléfono y se sube sola cuando vuelva la conexión.')));
+  }
 
   Future<void> _cargar() async {
     setState(() => _error = null);
@@ -60,11 +72,6 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
     try {
       final r = await widget.repo.roster(forzar: true);
       if (mounted) setState(() => _roster = r);
-      final ev = widget.repo.porId(widget.eventoId);
-      if (ev != null) {
-        final s = await widget.repo.sugeridosAsistencia(ev);
-        if (mounted) setState(() => _sugeridos = s);
-      }
     } catch (_) {
       // Con la lista guardada en pantalla, se sigue; sin ella, el error.
       if (mounted && _roster == null) {
@@ -75,12 +82,9 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
 
   Future<void> _marcar(Evento ev, Persona persona, EstadoReal? estado) async {
     try {
-      final sinSenal = await widget.repo.marcarReal(ev, persona, estado);
-      if (sinSenal && mounted && !_avisoSinSenal) {
-        _avisoSinSenal = true;
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Sin señal: la asistencia se guarda en el teléfono y se sube sola cuando vuelva la conexión.')));
-      }
+      // La repo aplica la marca en la pantalla al instante y la guarda en la
+      // cola; la subida sigue en segundo plano (Victor, 2026-12-16).
+      await widget.repo.marcarReal(ev, persona, estado);
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
     }
@@ -104,21 +108,21 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
         return Scaffold(
           extendBodyBehindAppBar: true,
           appBar: BarraPivot(
-            titleSpacing: 0,
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Tomar asistencia', style: TextStyle(fontWeight: FontWeight.w700)),
-                Text('${ev.tipo} · ${Fechas.encabezado(ev.fecha)} · ${ev.horaInicio}', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
-              ],
-            ),
+            // El buscador va en la barra en vez del título (Victor, 2026-12-16).
+            title: CampoBusquedaBarra(controller: _buscar, hint: 'Buscar en personas', autofocus: false, onChanged: (v) => setState(() => _busqueda = v)),
             actions: [
-              Padding(
-                padding: const EdgeInsets.only(right: 16),
-                child: AnimatedSwitcher(
-                  duration: Movimiento.corto,
-                  transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-                  child: Etiqueta(key: ValueKey(marcados.length), texto: '${marcados.length} ${marcados.length == 1 ? 'presente' : 'presentes'}'),
+              // El contador va en el pill de las acciones, sin otro pill adentro
+              // (estilo nuevo, Victor, 2026-12-16).
+              AnimatedSwitcher(
+                duration: Movimiento.corto,
+                transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+                child: Padding(
+                  key: ValueKey(marcados.length),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    '${marcados.length} ${marcados.length == 1 ? 'presente' : 'presentes'}',
+                    style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: p.texto),
+                  ),
                 ),
               ),
             ],
@@ -127,7 +131,7 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
             children: [
               Padding(
                 padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 8),
-                child: CampoBusqueda(controller: _buscar, hint: 'Buscar persona', onChanged: (v) => setState(() => _busqueda = v)),
+                child: Text('${ev.tipo} · ${Fechas.encabezado(ev.fecha)} · ${ev.horaInicio}', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
               ),
               _AvisoTolerancia(ev: ev, minutos: ConfigLiga.de(widget.repo.sesion).toleranciaMin),
               Expanded(child: _lista(context, ev, marcados)),
@@ -155,31 +159,25 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
     if (_roster == null) return const Esqueleto(forma: FormaEsqueleto.lista);
     final q = _busqueda.trim().toLowerCase();
     bool coincide(MiembroRoster m) => q.isEmpty || m.persona.nombreMostrar.toLowerCase().contains(q) || m.persona.username.toLowerCase().contains(q);
-    bool sugerido(MiembroRoster m) => _sugeridos.contains(m.persona.username.trim().toUpperCase());
-    // Arriba, quienes dijeron "Asistiré" a este evento y después quienes
-    // suelen venir ese día de la semana (Victor, 2026-11-12 y 2026-11-16).
+    // Arriba van solo quienes dijeron "Asistiré" a este evento; el resto del
+    // equipo va abajo (Victor, 2026-12-16).
     final dijeron = {
       for (final r in ev.rsvps)
         if (r.estado == EstadoRsvp.asistire) r.persona.username.trim().toUpperCase(),
     };
     final asistiran = q.isEmpty ? _roster!.where((m) => dijeron.contains(m.persona.username.trim().toUpperCase())).toList() : const <MiembroRoster>[];
-    final suelen = q.isEmpty ? _roster!.where((m) => sugerido(m) && coincide(m) && !asistiran.contains(m)).toList() : const <MiembroRoster>[];
-    final activos = _roster!.where((m) => !m.inactivo && coincide(m) && !suelen.contains(m) && !asistiran.contains(m)).toList();
+    final activos = _roster!.where((m) => !m.inactivo && coincide(m) && !asistiran.contains(m)).toList();
     final inactivos = _roster!.where((m) => m.inactivo && coincide(m) && !asistiran.contains(m)).toList();
-    if (asistiran.isEmpty && suelen.isEmpty && activos.isEmpty && inactivos.isEmpty) {
+    if (_roster!.isEmpty || (asistiran.isEmpty && activos.isEmpty && inactivos.isEmpty)) {
       return Center(
-        child: Text('Sin resultados.', style: TextStyle(color: p.textoSecundario)),
+        child: Text(_roster!.isEmpty ? 'No hay personas aún registradas' : 'No hay resultados con esos filtros', style: TextStyle(color: p.textoSecundario)),
       );
     }
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
       children: [
         if (asistiran.isNotEmpty) ...[_separador(p, 'Dijeron que asistirán'), for (final m in asistiran) _fila(context, ev, m, marcados)],
-        if (suelen.isNotEmpty) ...[
-          _separador(p, 'Suelen venir los ${Fechas.dia(ev.fecha).toLowerCase()}'),
-          for (final m in suelen) _fila(context, ev, m, marcados),
-        ],
-        if (asistiran.isNotEmpty || suelen.isNotEmpty) _separador(p, 'Resto del equipo'),
+        if (asistiran.isNotEmpty) _separador(p, 'Resto del equipo'),
         for (final m in activos) _fila(context, ev, m, marcados),
         if (inactivos.isNotEmpty) ...[
           // Título chico sin líneas (estilo expresivo, 2026-12-11).

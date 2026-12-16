@@ -31,8 +31,11 @@ class ColaOffline extends ChangeNotifier {
 
   final List<Map<String, dynamic>> _items = [];
   bool _cargada = false;
+  Future<void>? _cargando;
   bool _subiendo = false;
   Timer? _reintento;
+  int _secuencia = 0;
+  Future<void> _guardando = Future<void>.value();
 
   /// Hay acciones esperando conexión.
   int get pendientes => _items.length;
@@ -56,9 +59,14 @@ class ColaOffline extends ChangeNotifier {
   /// ¿Es un error de red (no de la app)? Un servidor caído (502, HTML) también.
   static bool esDeRed(Object e) => e is! ApiException || e.deRed;
 
-  Future<void> cargar() async {
-    if (_cargada) return;
-    _cargada = true;
+  /// La carga se hace una sola vez; quien llegue mientras tanto espera a la
+  /// misma carga para no leer ni escribir la cola a medias (Victor, 2026-12-16).
+  Future<void> cargar() {
+    if (_cargada) return Future<void>.value();
+    return _cargando ??= _cargarDeAlmacen();
+  }
+
+  Future<void> _cargarDeAlmacen() async {
     try {
       final raw = await _almacen.read(key: _llave);
       if (raw != null && raw.isNotEmpty) {
@@ -67,6 +75,7 @@ class ColaOffline extends ChangeNotifier {
       final rech = await _almacen.read(key: _llaveRechazos);
       if (rech != null && rech.isNotEmpty) rechazos.addAll((jsonDecode(rech) as List).map((e) => '$e'));
     } catch (_) {}
+    _cargada = true;
     if (rechazos.isNotEmpty) notifyListeners();
     if (_items.isNotEmpty) {
       notifyListeners();
@@ -74,19 +83,40 @@ class ColaOffline extends ChangeNotifier {
     }
   }
 
-  Future<void> _guardar() async {
-    try {
-      await _almacen.write(key: _llave, value: jsonEncode(_items));
-      await _almacen.write(key: _llaveRechazos, value: jsonEncode(rechazos));
-    } catch (_) {}
+  /// Guarda en orden: si dos toques se cruzan, la última escritura es la que
+  /// queda en el teléfono (Victor, 2026-12-16).
+  Future<void> _guardar() {
+    _guardando = _guardando.then((_) async {
+      try {
+        await _almacen.write(key: _llave, value: jsonEncode(_items));
+        await _almacen.write(key: _llaveRechazos, value: jsonEncode(rechazos));
+      } catch (_) {}
+    });
+    return _guardando;
   }
 
   /// Deja una acción para subir después. Reemplaza la anterior con la misma clave.
-  Future<void> encolar(String accion, Map<String, Object?> params, {required String clave, Map<String, Object?>? despues}) async {
+  /// [marcarSinConexion] en false cuando todavía no se intentó subir: así el
+  /// aviso muestra "Subiendo" y no "Sin conexión" si hay red (Victor, 2026-12-16).
+  Future<void> encolar(
+    String accion,
+    Map<String, Object?> params, {
+    required String clave,
+    Map<String, Object?>? despues,
+    bool marcarSinConexion = true,
+  }) async {
     await cargar();
     _items.removeWhere((x) => x['clave'] == clave);
-    _items.add({'accion': accion, 'params': params, 'clave': clave, 'despues': ?despues, 'token': ?api.token, 'creado': DateTime.now().toIso8601String()});
-    sinConexion = true;
+    _items.add({
+      'accion': accion,
+      'params': params,
+      'clave': clave,
+      'uid': '${DateTime.now().microsecondsSinceEpoch}-${++_secuencia}',
+      'despues': ?despues,
+      'token': ?api.token,
+      'creado': DateTime.now().toIso8601String(),
+    });
+    if (marcarSinConexion) sinConexion = true;
     await _guardar();
     notifyListeners();
     _programar();
@@ -121,11 +151,15 @@ class ColaOffline extends ChangeNotifier {
     try {
       while (_items.isNotEmpty) {
         final x = _items.first;
+        final uid = x['uid'];
+        // Quita solo lo que se subió: si mientras tanto hubo otro toque con la
+        // misma clave, el nuevo queda en la cola y se sube después (Victor, 2026-12-16).
+        void quitarX() => _items.removeWhere((y) => identical(y, x) || (uid != null && y['uid'] == uid));
         // Lo guardó otra cuenta que ya no está en este teléfono: no se sube con
         // la sesión de quien entró ahora (QA-020).
         final tokenDe = x['token'];
         if (tokenDe is String && api.token != null && tokenDe != api.token) {
-          _items.removeAt(0);
+          quitarX();
           cambio = true;
           continue;
         }
@@ -139,7 +173,7 @@ class ColaOffline extends ChangeNotifier {
           if (despues is Map && r['exito'] != false) {
             unawaited(api.post('${despues['accion']}', Map<String, Object?>.from(despues['params'] as Map)).catchError((_) => <String, dynamic>{}));
           }
-          _items.removeAt(0);
+          quitarX();
           cambio = true;
           sinConexion = false;
         } catch (e) {
@@ -148,7 +182,7 @@ class ColaOffline extends ChangeNotifier {
             break;
           }
           rechazos.add(e.toString());
-          _items.removeAt(0);
+          quitarX();
           cambio = true;
         }
       }

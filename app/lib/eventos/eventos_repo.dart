@@ -663,43 +663,35 @@ class EventosRepo extends ChangeNotifier {
     ]..sort((a, b) => a.persona.nombreMostrar.toLowerCase().compareTo(b.persona.nombreMostrar.toLowerCase()));
   }
 
-  /// Marca (o quita, con null) la asistencia real de una persona. Optimista:
-  /// si el servidor falla, vuelve atrás y lanza (`_evMarcarAsistenciaAdmin()`).
-  Future<bool> marcarReal(Evento ev, Persona persona, EstadoReal? estado) async {
+  /// Marca (o quita, con null) la asistencia real de una persona. Se aplica al
+  /// instante en la pantalla y se guarda en la cola del teléfono; la subida va
+  /// aparte y se reintenta sin bloquear el toque (Victor, 2026-12-16).
+  Future<void> marcarReal(Evento ev, Persona persona, EstadoReal? estado) async {
     final token = sesion.adminToken;
     if (token == null && !sesion.esCoach) throw ApiException('Esta acción es solo para Pivots.');
     final clave = persona.username.trim().toUpperCase();
-    final anterior = List<AsistenciaReal>.of(ev.asistentes);
     ev.asistentes.removeWhere((a) => a.persona.username.trim().toUpperCase() == clave);
     if (estado != null) ev.asistentes.add(AsistenciaReal(persona: persona, estado: estado));
     notifyListeners();
     // Coach sin ser Pivot: su propia acción, con su sesión (Victor, 2026-11-16).
     final accion = token == null && sesion.esCoach ? 'coachMarcarAsistencia' : 'adminMarcarAsistencia';
-    try {
-      final res = await _api.post(accion, {'adminToken': token, 'idEvento': ev.id, 'nombre': persona.username, 'estado': estado?.valor ?? 'Ninguno'});
-      if (res['exito'] == false) throw ApiException((res['error'] ?? 'No se pudo guardar la asistencia.').toString());
-      cola.hayConexion();
-      return false;
-    } catch (e) {
-      // Sin señal en el entrenamiento: queda guardada y se sube después.
-      if (ColaOffline.esDeRed(e)) {
-        await cola.encolar(accion, {
-          'adminToken': token,
-          'idEvento': ev.id,
-          'nombre': persona.username,
-          'estado': estado?.valor ?? 'Ninguno',
-          // Para mostrarla al volver sin señal (QA-022); el servidor no los lee.
-          'derby': persona.nombreDerby,
-          'foto': persona.fotoPerfil,
-        }, clave: 'real|${ev.id}|$clave');
-        return true;
-      }
-      ev.asistentes
-        ..clear()
-        ..addAll(anterior);
-      notifyListeners();
-      rethrow;
-    }
+    // Se guarda de una vez en la cola (sobrevive a cerrar la app) y la subida
+    // corre en segundo plano; si no hay red, queda pendiente y se reintenta.
+    await cola.encolar(
+      accion,
+      {
+        'adminToken': token,
+        'idEvento': ev.id,
+        'nombre': persona.username,
+        'estado': estado?.valor ?? 'Ninguno',
+        // Para mostrarla al volver sin señal (QA-022); el servidor no los lee.
+        'derby': persona.nombreDerby,
+        'foto': persona.fotoPerfil,
+      },
+      clave: 'real|${ev.id}|$clave',
+      marcarSinConexion: false,
+    );
+    unawaited(cola.sincronizar());
   }
 
   // ─── Temporadas de descanso y lugares (admins) ──────────────────────────
