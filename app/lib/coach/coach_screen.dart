@@ -3971,7 +3971,7 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                       child: Row(
                         children: [
-                          TextButton(onPressed: _guardando ? null : _siguiente, child: const Text('Saltar')),
+                          TextButton(onPressed: _guardando ? null : _siguiente, child: const Text('Omitir')),
                           const SizedBox(width: 8),
                           Expanded(
                             child: FilledButton(
