@@ -489,3 +489,15 @@ Propuesta de **Cierre del ano (Finanzas)** (para aprobar):
 
 Pendiente de Flash para la proxima tanda: quitar el campo Quien tiene la caja; transferir debajo de cada cuenta en la home de Finanzas (saca el general); lo que apruebe de cierre del ano; libras en El resto lleva / Tu parte; pavo/pernil; asistencia de +1 (con migracion); Femme Fatale (falta acceso a datos de Quindes).
 Pro: auditoria de estilos (incluye Finanzas si Victor quiere) y desktop.
+
+
+### Ronda 16-12 (parte 9, DeepSeek): cierre de Flash
+
+Hecho (commits e59ac8c3, e35706da, cd0a58b6):
+1. **Finanzas**: Transferir debajo de cada cuenta (la card abre movimientos); se quita el campo Quien tiene la caja (el servidor conserva lo guardado); cierre del ano con tarjeta todo el ano, Cierres anteriores con descarga, recomendacion en la bandeja, CSV de movimientos del ano y CSV de saldos/deudas, textos claros y accesos a Pago al equipo tecnico y Saldos de personas.
+2. **Que llevar**: se quitan las ideas automaticas (Pavo, Pernil, Pollo relleno); las libres van en Opcionales de El resto lleva, se marcan Cubierto y quedan fuera de Tu parte.
+3. **Invitadxs +1**: migracion 20261216220000_social_invitados_asiste.sql (asiste boolean; null sigue al anfitrion). Accion socialAsistenciaInvitado; anfitrion, creador, Pivot, organizador y encargadxs pueden editar; estado efectivo en conteos, sorteo, comida y asistencia; Quienes van con No asisten y control de edicion; tarjeta de invitadxs con el estado.
+
+**Pendiente de Victor**: aplicar la migracion 20261216220000_social_invitados_asiste.sql en el SQL Editor (hasta que se aplique, los +1 siguen heredando la asistencia del anfitrion y el control queda de solo lectura).
+
+Decisiones de Victor: una moneda por liga para la beta (multimoneda despues, anotado); varias ligas y Mi perfil anotado para Claude; ubicacion como esta; cerrar el ano con el asistente (condonar/cobrar/pagar se hacen en sus pantallas, no en el asistente); Pro para auditoria de estilos (incluye Finanzas) y desktop.
