@@ -20,7 +20,7 @@ void main() {
 
   tearDown(TarjetasOcultas.instancia.reiniciar);
 
-  testWidgets('Salud y seguros sin nada configurado muestra una sola TarjetaCrear', (t) async {
+  testWidgets('Salud y seguros sin nada configurado muestra las dos cards vacías', (t) async {
     _pantallaGrande(t);
     final s = Sesion(_ApiFalsa({'atencionMedica': [], 'segurosPrivados': []}))..adminToken = 'x';
     final c = ConfigLiga.de(s);
@@ -34,15 +34,25 @@ void main() {
     );
     await t.pumpAndSettle();
 
-    expect(find.byType(TarjetaCrear), findsOneWidget);
-    expect(find.text('Todavía no hay sistemas de atención ni seguros'), findsOneWidget);
-    expect(find.text('Agregar un sistema de atención'), findsOneWidget);
+    expect(find.text('Salud pública'), findsOneWidget);
+    expect(find.text('Los sistemas a los que puede ir tu gente: obra social, seguridad social o ministerio.'), findsOneWidget);
+    expect(find.text('Seguros privados'), findsOneWidget);
+    expect(find.text('Las aseguradoras que se pueden elegir en la ficha de emergencia.'), findsOneWidget);
+    expect(find.text('Todavía no hay'), findsNWidgets(2));
+    expect(find.text('Agregar'), findsNWidgets(2));
+    expect(find.byType(TarjetaCrear), findsNothing);
     expect(find.text('SISTEMAS DE ATENCIÓN'), findsNothing);
     expect(find.text('SEGUROS PRIVADOS'), findsNothing);
+    // El aviso de que quitar una opción no cambia lo elegido vive en la
+    // tarjeta informativa, no como párrafo suelto al final (Victor, 2026-12-16).
+    expect(find.text('Quitar una opción no cambia lo que ya eligió cada persona.'), findsNothing);
+    await t.tap(find.text('¿Para qué sirven la salud y los seguros?'));
+    await t.pumpAndSettle();
+    expect(find.text('Quitar una opción no cambia lo que ya eligió cada persona.'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('Salud y seguros con algo configurado mantiene sus dos secciones', (t) async {
+  testWidgets('Salud y seguros muestra la salud pública sin la marca fija de Seguro Privado', (t) async {
     _pantallaGrande(t);
     final s = Sesion(
       _ApiFalsa({
@@ -53,6 +63,10 @@ void main() {
     final c = ConfigLiga.de(s);
     await c.cargar();
 
+    // La marca vieja sigue guardada en la liga, pero no es una opción de
+    // salud pública (Victor, 2026-12-16).
+    expect(c.atencionMedica, ['MSP (Ministerio de Salud Pública)']);
+
     await t.pumpWidget(
       MaterialApp(
         theme: construirTema(Brightness.light),
@@ -61,10 +75,98 @@ void main() {
     );
     await t.pumpAndSettle();
 
-    expect(find.text('SISTEMAS DE ATENCIÓN'), findsOneWidget);
-    expect(find.text('SEGUROS PRIVADOS'), findsOneWidget);
-    expect(find.byType(TarjetaCrear), findsOneWidget);
-    expect(find.text('Todavía no hay seguros privados'), findsOneWidget);
+    expect(find.text('Salud pública'), findsOneWidget);
+    expect(find.text('MSP (Ministerio de Salud Pública)'), findsOneWidget);
+    expect(find.text('Seguro Privado'), findsNothing);
+    expect(find.text('Seguro privado'), findsNothing);
+    expect(find.byTooltip('Editar'), findsOneWidget);
+    expect(find.byTooltip('Quitar'), findsOneWidget);
+    expect(find.text('Todavía no hay'), findsOneWidget);
+    expect(find.text('Agregar'), findsNWidgets(2));
+    expect(find.text('SISTEMAS DE ATENCIÓN'), findsNothing);
+    expect(find.text('SEGUROS PRIVADOS'), findsNothing);
+
+    // Quitar la fila la saca de la liga (Victor, 2026-12-16).
+    await t.tap(find.byTooltip('Quitar'));
+    await t.pumpAndSettle();
+    expect(find.text('MSP (Ministerio de Salud Pública)'), findsNothing);
+    expect(find.text('Todavía no hay'), findsNWidgets(2));
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Dónde te atiendes muestra Seguro privado aparte y después la lista de aseguradoras', (t) async {
+    _pantallaGrande(t);
+    final api = _ApiFalsa({
+      'atencionMedica': ['MSP (Ministerio de Salud Pública)'],
+      'segurosPrivados': ['Saludsa'],
+    });
+    final s = Sesion(api)
+      ..adminToken = 'x'
+      ..datos = {'atencionMedica': 'MSP (Ministerio de Salud Pública)'};
+    final c = ConfigLiga.de(s);
+    await c.cargar();
+
+    await t.pumpWidget(
+      MaterialApp(
+        theme: construirTema(Brightness.light),
+        home: SaludEmergenciaScreen(sesion: s),
+      ),
+    );
+    await t.pumpAndSettle();
+
+    await t.tap(find.text('Atención'));
+    await t.pumpAndSettle();
+    expect(find.widgetWithText(ChoiceChip, 'MSP (Ministerio de Salud Pública)'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Seguro privado'), findsOneWidget);
+    expect(find.text('Saludsa'), findsNothing);
+
+    // Al elegirlo, se abre la lista de aseguradoras (Victor, 2026-12-16).
+    await t.tap(find.widgetWithText(ChoiceChip, 'Seguro privado'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Guardar'));
+    await t.pumpAndSettle();
+    expect(s.datos['atencionMedica'], 'Seguro Privado');
+    expect(find.text('Saludsa'), findsOneWidget);
+    await t.tap(find.text('Saludsa'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Guardar'));
+    await t.pumpAndSettle();
+    expect(s.datos['seguro'], 'Saludsa');
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Dónde te atiendes sin aseguradoras no muestra Seguro privado y conserva la elección vieja', (t) async {
+    _pantallaGrande(t);
+    final api = _ApiFalsa({
+      'atencionMedica': ['MSP (Ministerio de Salud Pública)'],
+      'segurosPrivados': [],
+    });
+    final s = Sesion(api)
+      ..adminToken = 'x'
+      ..datos = {'atencionMedica': 'Seguro Privado', 'seguro': 'Saludsa'};
+    final c = ConfigLiga.de(s);
+    await c.cargar();
+
+    await t.pumpWidget(
+      MaterialApp(
+        theme: construirTema(Brightness.light),
+        home: SaludEmergenciaScreen(sesion: s),
+      ),
+    );
+    await t.pumpAndSettle();
+
+    await t.tap(find.text('Atención'));
+    await t.pumpAndSettle();
+    expect(find.widgetWithText(ChoiceChip, 'MSP (Ministerio de Salud Pública)'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Seguro privado'), findsNothing);
+
+    // Guardar sin elegir no borra lo que la persona ya había elegido ni abre
+    // una lista de aseguradoras que la liga no tiene (Victor, 2026-12-16).
+    await t.tap(find.text('Guardar'));
+    await t.pumpAndSettle();
+    expect(s.datos['atencionMedica'], 'Seguro Privado');
+    expect(find.text('Otro (opcional)'), findsNothing);
+    expect(api.llamadas.where((x) => x == 'actualizarDatosPersona'), isEmpty);
     expect(t.takeException(), isNull);
   });
 
@@ -149,6 +251,7 @@ void _pantallaGrande(WidgetTester t) {
 class _ApiFalsa extends Api {
   _ApiFalsa(this.reglas);
   final Map<String, Object?> reglas;
+  final llamadas = <String>[];
 
   @override
   Future<Map<String, dynamic>> get(String action, [Map<String, Object?> params = const {}]) async {
@@ -158,6 +261,7 @@ class _ApiFalsa extends Api {
 
   @override
   Future<Map<String, dynamic>> post(String action, [Map<String, Object?> params = const {}, bool sinCola = false]) async {
+    llamadas.add(action);
     if (action == 'adminAvisosProgramados') return {'exito': true, 'programados': [], 'enviados': []};
     if (action == 'adminReglasLiga') return {'exito': true, 'reglas': reglas};
     return {'exito': true};

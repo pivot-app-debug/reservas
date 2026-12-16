@@ -1389,7 +1389,10 @@ const REGLAS_LIGA_BASE: Record<string, any> = {
     graciaClases: { 'Quindes': 1 },
   // Salud (Victor, 2026-11-14): las opciones de "Dónde te atiendes" y los
   // seguros privados dependen del país; cada liga los edita en Mi Liga.
-  atencionMedica: ['MSP (Ministerio de Salud Pública)', 'IESS', 'Seguro Privado'],
+  // «Seguro Privado» no va en la lista de salud pública: es la elección que
+  // cada persona guarda en su ficha y se ofrece aparte si hay seguros
+  // privados cargados (Victor, 2026-12-16).
+  atencionMedica: ['MSP (Ministerio de Salud Pública)', 'IESS'],
   segurosPrivados: ['Saludsa', 'Ecuasanitas', 'Humana', 'BMI del Ecuador', 'Confiamed', 'BUPA Ecuador', 'Pan American Life', 'CruzBlanca'],
   // Personal de liga y premios de racha y del mes (Victor, 2026-12-11):
   // periodos {desde, hasta} como `personalPuntos`. Hasta hoy los recibía; por
@@ -1678,8 +1681,8 @@ async function adminReglasLiga(params: Record<string, any>): Promise<Record<stri
       ? [...new Set(v.map((x) => String(x ?? '').trim().slice(0, 60)).filter(Boolean))].slice(0, 25)
       : null;
     const atencion = lista(reglasNuevas.atencionMedica);
-    if (atencion) r.atencionMedica = atencion.includes('Seguro Privado') ? atencion : [...atencion, 'Seguro Privado'];
-        const seguros = lista(reglasNuevas.segurosPrivados);
+    if (atencion) r.atencionMedica = atencion;
+    const seguros = lista(reglasNuevas.segurosPrivados);
     if (seguros) r.segurosPrivados = seguros;
     // Teléfono de emergencias opcional por opción de atención o seguro.
     if (reglasNuevas.telefonosSalud && typeof reglasNuevas.telefonosSalud === 'object') {

@@ -146,9 +146,20 @@ class ConfigLiga extends ChangeNotifier {
   List<PeriodoSinCobro> get periodosSinCobro => PeriodoSinCobro.lista(reglas['periodosSinCobro']);
 
   /// Salud: opciones de "Dónde te atiendes" y seguros privados (Mi Liga, por país).
-  static const atencionPorDefecto = ['MSP (Ministerio de Salud Pública)', 'IESS', 'Seguro Privado'];
+  static const atencionPorDefecto = ['MSP (Ministerio de Salud Pública)', 'IESS'];
   static const segurosPorDefecto = ['Saludsa', 'Ecuasanitas', 'Humana', 'BMI del Ecuador', 'Confiamed', 'BUPA Ecuador', 'Pan American Life', 'CruzBlanca'];
-  List<String> get atencionMedica => [for (final x in (reglas['atencionMedica'] as List?) ?? atencionPorDefecto) '$x'];
+
+  /// Marca con la que se guarda la elección del seguro privado en la ficha de
+  /// cada persona (Victor, 2026-12-16). No es una opción de salud pública.
+  static const marcaSeguroPrivado = 'Seguro Privado';
+
+  /// Opciones de salud pública de la liga. La marca vieja de «Seguro Privado»
+  /// no se muestra como opción: el seguro privado es aparte y depende de los
+  /// seguros de la liga (Victor, 2026-12-16).
+  List<String> get atencionMedica => [
+    for (final x in (reglas['atencionMedica'] as List?) ?? atencionPorDefecto)
+      if ('$x'.trim() != marcaSeguroPrivado) '$x',
+  ];
 
   /// Teléfono de emergencias de una opción de atención o seguro (si la liga lo puso).
   String? telefonoSalud(String opcion) {

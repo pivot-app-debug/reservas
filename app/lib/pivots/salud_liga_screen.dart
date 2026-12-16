@@ -5,7 +5,8 @@ import '../ajustes/componentes.dart' show abrirFormulario;
 import '../core/api.dart';
 import '../core/banner_ayuda.dart';
 import '../core/config_liga.dart';
-import '../core/encabezado_seccion.dart' show TarjetaCrear;
+import '../core/encabezado_seccion.dart' show BotonCrear;
+import '../core/movimiento.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
 
@@ -16,7 +17,7 @@ import '../core/espacio_barra.dart';
 import '../core/toast.dart';
 
 /// Salud y seguros de la liga (Victor, 2026-11-14): pantalla propia en vez
-/// de hoja inferior. Dos listas con nombre y teléfono de emergencias; el
+/// de hoja inferior. Dos tarjetas con nombre y teléfono de emergencias; el
 /// teléfono aparece en la ficha de emergencia de quien elige esa opción.
 class SaludLigaScreen extends StatefulWidget {
   const SaludLigaScreen({super.key, required this.config});
@@ -27,7 +28,6 @@ class SaludLigaScreen extends StatefulWidget {
 }
 
 class _SaludLigaScreenState extends State<SaludLigaScreen> {
-  static const _fija = 'Seguro Privado'; // abre la lista de seguros privados
   late final _atencion = [...widget.config.atencionMedica];
   late final _seguros = [...widget.config.segurosPrivados];
   late final _tels = {...widget.config.telefonosSalud};
@@ -50,7 +50,6 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
   Future<void> _editar(List<String> lista, {String? actual}) async {
     final nombre = TextEditingController(text: actual ?? '');
     final tel = TextEditingController(text: actual == null ? '' : (_tels[actual] ?? ''));
-    final fija = actual == _fija;
     final r = await abrirFormulario<String>(
       context,
       builder: (h) => SafeArea(
@@ -64,10 +63,9 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
               const SizedBox(height: 14),
               TextField(
                 controller: nombre,
-                enabled: !fija,
                 autofocus: actual == null,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(labelText: 'Nombre', helperText: fija ? 'Esta opción abre la lista de seguros privados.' : null),
+                decoration: const InputDecoration(labelText: 'Nombre'),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -78,7 +76,7 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
               const SizedBox(height: 20),
               Row(
                 children: [
-                  if (actual != null && !fija) TextButton(onPressed: () => Navigator.of(h).pop('\u0000quitar'), child: const Text('Quitar')),
+                  if (actual != null) TextButton(onPressed: () => Navigator.of(h).pop('\u0000quitar'), child: const Text('Quitar')),
                   const Spacer(),
                   FilledButton(onPressed: () => Navigator.of(h).pop(nombre.text.trim()), child: const Text('Listo')),
                 ],
@@ -89,13 +87,17 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
       ),
     );
     if (r == null || !mounted) return;
+    if (r == ConfigLiga.marcaSeguroPrivado) {
+      Avisos(context).mostrar('El seguro privado se agrega en Seguros privados.');
+      return;
+    }
     setState(() {
       if (r == '\u0000quitar') {
         lista.remove(actual);
         _tels.remove(actual);
         return;
       }
-      final n = fija ? _fija : r;
+      final n = r;
       if (n.isEmpty) return;
       if (actual == null) {
         if (lista.contains(n)) return;
@@ -111,82 +113,125 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
     await _guardar();
   }
 
-  /// Una lista de la pantalla. Sin opciones va la tarjeta de crear, como Cursos
-  /// cuando no hay cursos (Victor, 2026-12-13): el Agregar del título aparece
-  /// solo cuando ya hay algo, para no tenerlo dos veces.
-  Widget _seccion(
-    BuildContext context,
-    String titulo,
-    String ayuda,
-    List<String> lista,
-    IconData icono, {
-    required String tituloVacio,
-    required String textoVacio,
-    required String botonVacio,
-  }) {
+  /// Quita una opción de la liga (Victor, 2026-12-16): lo que ya eligió cada
+  /// persona no cambia.
+  Future<void> _quitar(List<String> lista, String actual) async {
+    setState(() {
+      lista.remove(actual);
+      _tels.remove(actual);
+    });
+    await _guardar();
+  }
+
+  /// Una fila de la tarjeta: nombre, teléfono y las acciones de editar y
+  /// quitar (Victor, 2026-12-16).
+  Widget _fila(BuildContext context, List<String> lista, String nombre, IconData icono) {
     final p = context.pivot;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final tel = _tels[nombre];
+    return Row(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 18, 0, 4),
-          child: Row(
+        Icon(icono, size: 20, color: p.marcaTexto),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: Text(titulo, style: PivotEstilos.tituloSeccion(p))),
-              if (lista.isNotEmpty)
-                TextButton.icon(onPressed: () => _editar(lista), icon: const Icon(Symbols.add_rounded, size: 18), label: const Text('Agregar')),
+              Text(
+                nombre,
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.texto),
+              ),
+              const SizedBox(height: 2),
+              if (tel == null)
+                Text('Sin teléfono de emergencias', style: TextStyle(fontSize: 13, color: p.textoSecundario))
+              else
+                Row(
+                  children: [
+                    Icon(Symbols.phone_rounded, size: 14, color: p.marcaTexto),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        tel,
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.marcaTexto),
+                      ),
+                    ),
+                  ],
+                ),
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-          child: Text(ayuda, style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+        IconButton(
+          tooltip: 'Editar',
+          icon: const Icon(Symbols.edit_rounded, size: 20),
+          onPressed: () => _editar(lista, actual: nombre),
         ),
-        if (lista.isEmpty)
-          TarjetaCrear(icono: icono, seccion: 'salud', titulo: tituloVacio, texto: textoVacio, boton: botonVacio, alTocar: () => _editar(lista)),
-        for (final x in lista)
+        IconButton(tooltip: 'Quitar', icon: const Icon(Symbols.delete_outline_rounded, size: 20), onPressed: () => _quitar(lista, nombre)),
+      ],
+    );
+  }
+
+  /// Tarjeta de una lista (Victor, 2026-12-16): título y una línea de
+  /// explicación dentro de la tarjeta, las filas y «Agregar» al pie. Sin
+  /// opciones dice «Todavía no hay» con el mismo botón.
+  Widget _tarjeta(
+    BuildContext context, {
+    required String titulo,
+    required String texto,
+    required String vacio,
+    required List<String> lista,
+    required IconData icono,
+  }) {
+    final p = context.pivot;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 12, 8),
+      decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Material(
-              color: p.tarjeta,
-              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-              clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                leading: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.contador)),
-                  child: Icon(icono, size: 20, color: p.marcaTexto),
+            padding: const EdgeInsets.only(right: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  titulo,
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.texto),
                 ),
-                title: Text(x, style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: _tels[x] == null
-                    ? Text('Sin teléfono de emergencias', style: TextStyle(color: p.textoSecundario))
-                    : Row(
-                        children: [
-                          Icon(Symbols.phone_rounded, size: 14, color: p.marcaTexto),
-                          const SizedBox(width: 4),
-                          Text(
-                            _tels[x]!,
-                            style: TextStyle(fontWeight: FontWeight.w700, color: p.marcaTexto),
-                          ),
-                        ],
-                      ),
-                trailing: const Icon(Symbols.edit_rounded),
-                onTap: () => _editar(lista, actual: x),
-              ),
+                const SizedBox(height: 4),
+                Text(texto, style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario)),
+              ],
             ),
           ),
-      ],
+          const SizedBox(height: 4),
+          AnimatedSize(
+            duration: Movimiento.medio,
+            curve: Movimiento.curva,
+            alignment: Alignment.topCenter,
+            child: AnimatedSwitcher(
+              duration: Movimiento.corto,
+              switchInCurve: Movimiento.curva,
+              switchOutCurve: Movimiento.curvaSalida,
+              transitionBuilder: Movimiento.fundido,
+              child: lista.isEmpty
+                  ? Padding(
+                      key: ValueKey('$titulo-vacio'),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(vacio, style: TextStyle(fontSize: 14, color: p.textoSecundario)),
+                    )
+                  : Column(key: ValueKey('$titulo-${lista.length}'), children: [for (final x in lista) _fila(context, lista, x, icono)]),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4, right: 4),
+            child: BotonCrear(texto: 'Agregar', alTocar: () => _editar(lista)),
+          ),
+        ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pivot;
-    // «Seguro Privado» siempre está en la lista, aunque la liga no haya
-    // agregado ningún sistema real: no cuenta como salud configurada
-    // (Victor, 2026-12-15).
-    final sinSalud = _atencion.every((x) => x == _fija) && _seguros.isEmpty;
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
@@ -222,43 +267,25 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
                 'Cada persona ve y completa sus propios datos en Mi perfil, en Salud y emergencia. La ficha se pide al servidor cada vez: no se guarda en el teléfono, no se abre en la web y bloquea las capturas.',
               ),
               (Symbols.flag_rounded, 'Las opciones son las de tu liga: parten de una lista de ejemplo y cambiar el país no las cambia solo. Las editas aquí.'),
+              (Symbols.person_rounded, 'Quitar una opción no cambia lo que ya eligió cada persona.'),
             ],
           ),
-          if (sinSalud)
-            TarjetaCrear(
-              icono: Symbols.health_and_safety_rounded,
-              seccion: 'salud',
-              titulo: 'Todavía no hay sistemas de atención ni seguros',
-              texto:
-                  'Agrega los sistemas de atención y los seguros privados que puede usar tu liga, con sus teléfonos de emergencia. '
-                  'Cada persona los elige en Mi perfil, en Salud y emergencia, y se muestran en su ficha de emergencia, que ven solo los Pivots.',
-              boton: 'Agregar un sistema de atención',
-              alTocar: () => _editar(_atencion),
-            )
-          else ...[
-            _seccion(
-              context,
-              'SISTEMAS DE ATENCIÓN',
-              'Salud pública o seguridad social del país. Se muestra en la ficha de emergencia con su teléfono de emergencias.',
-              _atencion,
-              Symbols.local_hospital_rounded,
-              tituloVacio: 'Todavía no hay sistemas de atención',
-              textoVacio: 'Agrega la salud pública o la seguridad social del país, con su teléfono de emergencias.',
-              botonVacio: 'Agregar un sistema de atención',
-            ),
-            _seccion(
-              context,
-              'SEGUROS PRIVADOS',
-              'Se muestran cuando alguien elige Seguro Privado en su ficha de emergencia.',
-              _seguros,
-              Symbols.shield_rounded,
-              tituloVacio: 'Todavía no hay seguros privados',
-              textoVacio: 'Agrega los seguros que se pueden elegir en la ficha de emergencia, con su teléfono de emergencias.',
-              botonVacio: 'Agregar un seguro privado',
-            ),
-            const SizedBox(height: 8),
-            Text('Quitar una opción no cambia lo que ya eligió cada persona.', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
-          ],
+          _tarjeta(
+            context,
+            titulo: 'Salud pública',
+            texto: 'Los sistemas a los que puede ir tu gente: obra social, seguridad social o ministerio.',
+            vacio: 'Todavía no hay',
+            lista: _atencion,
+            icono: Symbols.local_hospital_rounded,
+          ),
+          _tarjeta(
+            context,
+            titulo: 'Seguros privados',
+            texto: 'Las aseguradoras que se pueden elegir en la ficha de emergencia.',
+            vacio: 'Todavía no hay',
+            lista: _seguros,
+            icono: Symbols.shield_rounded,
+          ),
         ],
       ),
     );

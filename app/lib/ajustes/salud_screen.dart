@@ -89,11 +89,12 @@ class SaludEmergenciaScreen extends StatelessWidget {
       sesion: s,
       titulo: 'Salud y emergencia',
       hijos: (context) {
-        // Si la liga no configuró salud ni seguros (públicos ni privados), no
-        // se muestra la sección de seguros (Victor, 2026-12-15).
+        // Si la liga no tiene seguros privados cargados, no se muestra la
+        // sección de seguros (Victor, 2026-12-15). La elección vieja «Seguro
+        // Privado» se conserva aunque la liga ya no tenga aseguradoras
+        // (Victor, 2026-12-16).
         final config = ConfigLiga.de(s);
-        final ligaConSalud = config.atencionMedica.any((x) => x.trim().isNotEmpty && x != 'Seguro Privado') || config.segurosPrivados.isNotEmpty;
-        final privado = ligaConSalud && (valorDe(s, 'atencionMedica') == 'Seguro Privado' || valorDe(s, 'seguro').isNotEmpty);
+        final privado = config.segurosPrivados.isNotEmpty && (valorDe(s, 'atencionMedica') == ConfigLiga.marcaSeguroPrivado || valorDe(s, 'seguro').isNotEmpty);
         return [
           const AvisoPrivado(),
           // Contactos, antecedentes y seguro van dentro de la misma ficha
@@ -142,7 +143,34 @@ class SaludEmergenciaScreen extends StatelessWidget {
     final s = sesion;
     switch (clave) {
       case 'atencion':
-        await elegirCampo(context, s, 'atencionMedica', 'Dónde te atiendes', ConfigLiga.de(s).atencionMedica);
+        // Salud pública y, aparte, «Seguro privado» solo si la liga tiene
+        // aseguradoras cargadas. Al elegirlo se muestra la lista de
+        // aseguradoras (Victor, 2026-12-16). Se guarda la marca de siempre
+        // para conservar lo que ya eligieron las personas.
+        final cfg = ConfigLiga.de(s);
+        final actual = valorDe(s, 'atencionMedica');
+        final privados = cfg.segurosPrivados;
+        final v = await elegirOpciones(
+          context,
+          titulo: 'Dónde te atiendes',
+          opciones: [...cfg.atencionMedica, if (privados.isNotEmpty) ConfigLiga.marcaSeguroPrivado],
+          valor: actual,
+          etiqueta: (x) => x == ConfigLiga.marcaSeguroPrivado ? 'Seguro privado' : x,
+        );
+        if (v == null || v.trim().isEmpty || !context.mounted) return;
+        if (v == ConfigLiga.marcaSeguroPrivado) {
+          if (v != actual) {
+            final ok = await guardarCampos(context, s, {'atencionMedica': v});
+            if (!ok || !context.mounted) return;
+          }
+          if (privados.isEmpty) return;
+          final seguro = await elegirOpciones(context, titulo: 'Seguro privado', opciones: privados, valor: valorDe(s, 'seguro'), otro: true);
+          if (seguro == null || !context.mounted) return;
+          if (seguro != valorDe(s, 'seguro')) await guardarCampos(context, s, {'seguro': seguro});
+          return;
+        }
+        if (v == actual) return;
+        await guardarCampos(context, s, {'atencionMedica': v});
       case 'enfermedad':
         await elegirCampo(context, s, 'enfermedad', 'Enfermedades', _enfermedades, multi: true, otro: true, ayuda: 'Déjalo vacío si no tienes ninguna.');
       case 'alergias':
