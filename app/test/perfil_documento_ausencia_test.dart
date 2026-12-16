@@ -12,9 +12,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Mi perfil (Victor, 2026-12-16): documento editable en su tarjeta roja,
-/// tarjeta de restricciones sin la frase de la dieta y aviso de ausencia sin
-/// «Asistiré».
+/// Mi perfil (Victor, 2026-12-16): la credencial solo aparece completa y los
+/// datos se cargan en las filas, la ficha de salud reúne todo dentro de la
+/// tarjeta roja, la tarjeta de restricciones no dice que la dieta suma un
+/// plato y el aviso de ausencia no ofrece «Asistiré».
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -23,7 +24,7 @@ void main() {
 
   tearDown(TarjetasOcultas.instancia.reiniciar);
 
-  testWidgets('Documento sin completar: la credencial no se ve y la ficha se edita en la tarjeta', (t) async {
+  testWidgets('Documento sin completar: la credencial no se ve y los datos se llenan en las filas', (t) async {
     _pantallaGrande(t);
     final s = Sesion(_ApiFalsa());
     await t.pumpWidget(
@@ -34,23 +35,29 @@ void main() {
     );
     await t.pumpAndSettle();
 
-    // Ni la credencial decorativa ni su texto de espera; la ficha roja sí está.
+    // Sin completar, la credencial decorativa no se ve (Victor, 2026-12-16).
+    expect(find.byKey(const ValueKey('credencial')), findsNothing);
     expect(find.text('Documento'), findsNothing);
     expect(find.text('Complétalo abajo.'), findsNothing);
-    expect(find.text('Tu documento'), findsOneWidget);
-    // Las nueve celdas de datos vacías dicen Sin completar.
+    expect(find.text('Tu documento'), findsNothing);
+    // Las filas de identidad y el grupo Dirección con mapa están para llenar
+    // (Victor, 2026-12-16).
+    expect(find.text('Nombre legal'), findsOneWidget);
+    expect(find.text('País de emisión'), findsOneWidget);
+    expect(find.text('Dirección'), findsOneWidget);
+    expect(find.text('Ubicar en el mapa'), findsOneWidget);
+    expect(find.byType(FilaAjuste), findsNWidgets(9));
     expect(find.text('Sin completar'), findsNWidgets(9));
-    // Ya no hay filas de formulario debajo de la ficha.
-    expect(find.byType(FilaAjuste), findsNothing);
 
-    // Tocar una celda abre la edición del dato en el momento.
+    // Tocar una fila abre la edición del dato en el momento
+    // (Victor, 2026-12-16).
     await t.tap(find.text('Nombre legal'));
     await t.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('Documento completo: aparece la credencial y la ficha sigue siendo la edición', (t) async {
+  testWidgets('Documento completo: aparece la credencial y las filas siguen para editar', (t) async {
     _pantallaGrande(t);
     final s = Sesion(_ApiFalsa())
       ..datos = {
@@ -73,9 +80,13 @@ void main() {
     );
     await t.pumpAndSettle();
 
+    expect(find.byKey(const ValueKey('credencial')), findsOneWidget);
     expect(find.text('CÉDULA'), findsOneWidget);
-    expect(find.text('Tu documento'), findsOneWidget);
-    expect(find.byType(FilaAjuste), findsNothing);
+    expect(find.text('Tu documento'), findsNothing);
+    // Las filas siguen debajo para corregir cualquier dato, con el pin puesto
+    // (Victor, 2026-12-16).
+    expect(find.byType(FilaAjuste), findsNWidgets(9));
+    expect(find.text('Mover el pin'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -93,6 +104,16 @@ void main() {
     final banner = t.widget<BannerAyuda>(find.byWidgetPredicate((w) => w is BannerAyuda && w.clave == 'ayuda.restricciones'));
     expect(banner.texto, 'En fiestas y reuniones, quien lleva comida ve un aviso con las restricciones de quienes van, sin tu nombre.');
     expect(banner.texto, isNot(contains('Tu dieta suma un plato')));
+    // Contactos y antecedentes viven dentro de la ficha roja; fuera solo
+    // queda la sección de comida (dos filas: dieta y restricciones)
+    // (Victor, 2026-12-16).
+    expect(find.text('Tu ficha de emergencia'), findsOneWidget);
+    expect(find.text('Contactos de emergencia'), findsOneWidget);
+    expect(find.text('Antecedentes'), findsOneWidget);
+    expect(find.text('Otros datos de salud'), findsNothing);
+    expect(find.text('Agrega tu contacto principal'), findsOneWidget);
+    expect(find.text('Agrega un segundo contacto'), findsOneWidget);
+    expect(find.byType(FilaAjuste), findsNWidgets(2));
     expect(t.takeException(), isNull);
   });
 

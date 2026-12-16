@@ -18,14 +18,14 @@ import 'package:material_symbols_icons/symbols.dart';
 
 /// Salud y emergencia (antes "Contactos de emergencia" + "Ficha de salud",
 /// Victor 2026-11-07). Arriba, tu ficha de emergencia de un vistazo, como la
-/// ve admins si te pasa algo; debajo, los contactos como tarjetas y los datos
-/// médicos. Todo se edita tocándolo y se guarda al momento.
+/// ve admins si te pasa algo, con todos los datos de salud, los contactos y
+/// los seguros; debajo, solo la comida. Todo se edita tocándolo y se guarda
+/// al momento.
 class SaludEmergenciaScreen extends StatelessWidget {
   const SaludEmergenciaScreen({super.key, required this.sesion});
   final Sesion sesion;
 
   // Las listas las edita cada liga en Mi Liga → Salud y seguros (Victor, 2026-11-14).
-  List<String> get _seguros => ConfigLiga.de(sesion).segurosPrivados;
   static const _enfermedades = [
     'Diabetes',
     'Hipertensión arterial',
@@ -96,40 +96,13 @@ class SaludEmergenciaScreen extends StatelessWidget {
         final privado = ligaConSalud && (valorDe(s, 'atencionMedica') == 'Seguro Privado' || valorDe(s, 'seguro').isNotEmpty);
         return [
           const AvisoPrivado(),
-          _FichaRapida(sesion: s, alEditar: (clave) => SaludEmergenciaScreen.editarDato(context, s, clave)),
-          const SizedBox(height: 22),
-          _titulo(context, 'Contactos de emergencia'),
-          // Una fila por contacto, compacta (Victor, 2026-11-12).
-          _TarjetaContacto(sesion: s, n: '1', alTocar: () => _editarContacto(context, '1')),
-          const SizedBox(height: 10),
-          _TarjetaContacto(sesion: s, n: '2', alTocar: () => _editarContacto(context, '2')),
-          const SizedBox(height: 22),
-          // Alergias, medicamentos, enfermedades y atención se editan en la
-          // ficha de arriba; aquí solo lo que no está en ella.
-          _titulo(context, 'Otros datos de salud'),
-          GrupoAjustes(
-            filas: [
-              if (privado) ...[
-                FilaAjuste(
-                  icono: Symbols.health_and_safety_rounded,
-                  titulo: 'Seguro privado',
-                  valor: valorDe(s, 'seguro'),
-                  alTocar: () => elegirCampo(context, s, 'seguro', 'Seguro privado', _seguros, otro: true),
-                ),
-                FilaAjuste(
-                  icono: Symbols.support_agent_rounded,
-                  titulo: 'Contacto del seguro',
-                  valor: valorDe(s, 'seguroContacto'),
-                  alTocar: () => editarCampo(context, s, 'seguroContacto', 'Contacto del seguro', ayuda: 'Teléfono o correo para emergencias.'),
-                ),
-              ],
-              FilaAjuste(
-                icono: Symbols.history_rounded,
-                titulo: 'Antecedentes',
-                valor: vacioComo(s, 'antecedentes', 'Ninguno'),
-                alTocar: () => elegirCampo(context, s, 'antecedentes', 'Antecedentes médicos', _antecedentes, multi: true, otro: true),
-              ),
-            ],
+          // Contactos, antecedentes y seguro van dentro de la misma ficha
+          // roja (Victor, 2026-12-16): fuera solo queda la comida.
+          _FichaRapida(
+            sesion: s,
+            mostrarSeguro: privado,
+            alEditar: (clave) => SaludEmergenciaScreen.editarDato(context, s, clave),
+            alEditarContacto: (n) => _editarContacto(context, n),
           ),
           // Dieta y restricciones juntas, con la explicación arriba (Victor, 2026-11-28).
           const SizedBox(height: 22),
@@ -225,9 +198,11 @@ class SaludEmergenciaScreen extends StatelessWidget {
 
 /// Resumen tipo "ficha médica" en la tarjeta roja de la sección.
 class _FichaRapida extends StatelessWidget {
-  const _FichaRapida({required this.sesion, required this.alEditar});
+  const _FichaRapida({required this.sesion, required this.alEditar, required this.alEditarContacto, required this.mostrarSeguro});
   final Sesion sesion;
   final void Function(String clave) alEditar;
+  final void Function(String n) alEditarContacto;
+  final bool mostrarSeguro;
 
   @override
   Widget build(BuildContext context) {
@@ -315,7 +290,85 @@ class _FichaRapida extends StatelessWidget {
                 ],
               ),
             ),
+          const SizedBox(height: 10),
+          _FilaFicha(
+            icono: Symbols.history_rounded,
+            titulo: 'Antecedentes',
+            valor: vacioComo(s, 'antecedentes', 'Ninguno'),
+            alTocar: () => alEditar('antecedentes'),
+          ),
+          if (mostrarSeguro) ...[
+            const SizedBox(height: 10),
+            _FilaFicha(icono: Symbols.health_and_safety_rounded, titulo: 'Seguro privado', valor: valorDe(s, 'seguro'), alTocar: () => alEditar('seguro')),
+            const SizedBox(height: 10),
+            _FilaFicha(
+              icono: Symbols.support_agent_rounded,
+              titulo: 'Contacto del seguro',
+              valor: valorDe(s, 'seguroContacto'),
+              alTocar: () => alEditar('seguroContacto'),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Text(
+            'Contactos de emergencia',
+            style: TextStyle(color: sobre.withValues(alpha: 0.9), fontSize: 13, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 8),
+          _TarjetaContacto(sesion: s, n: '1', alTocar: () => alEditarContacto('1')),
+          const SizedBox(height: 8),
+          _TarjetaContacto(sesion: s, n: '2', alTocar: () => alEditarContacto('2')),
         ],
+      ),
+    );
+  }
+}
+
+/// Fila de la ficha de emergencia: se toca para editar el dato en el lugar
+/// (Victor, 2026-12-16).
+class _FilaFicha extends StatelessWidget {
+  const _FilaFicha({required this.icono, required this.titulo, required this.valor, required this.alTocar});
+  final IconData icono;
+  final String titulo;
+  final String valor;
+  final VoidCallback alTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    const sobre = PivotPaleta.sobreSeccion;
+    return Material(
+      color: sobre.withValues(alpha: 0.14),
+      borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 4),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 4),
+        onTap: alTocar,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Icon(icono, color: sobre, size: 18),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      titulo,
+                      style: TextStyle(color: sobre.withValues(alpha: 0.85), fontSize: 12, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 2),
+                    TextoDeslizante(
+                      texto: valor.isEmpty ? 'Sin completar' : valor,
+                      alineacion: TextAlign.left,
+                      estilo: TextStyle(color: sobre, fontSize: 14.5, fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(Symbols.chevron_right_rounded, color: sobre.withValues(alpha: 0.85), size: 20),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -330,7 +383,8 @@ class _TarjetaContacto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pivot;
+    const sobre = PivotPaleta.sobreSeccion;
+    final secundario = sobre.withValues(alpha: 0.85);
     final nombre = valorDe(sesion, 'emerg${n}Nombre');
     final relacion = valorDe(sesion, 'emerg${n}Relacion');
     final pref = valorDe(sesion, 'emerg${n}Prefijo').replaceAll(RegExp(r'[^0-9]'), '');
@@ -339,20 +393,21 @@ class _TarjetaContacto extends StatelessWidget {
     final completo = num.isEmpty ? '' : '${pref.isEmpty ? '593' : pref}${num.startsWith('0') ? num.substring(1) : num}';
     final vacio = nombre.isEmpty;
     return Material(
-      // Vacío: superficie secundaria, sin borde (DISENO.md 0).
-      color: vacio ? PivotExpresivo.secundaria(p) : p.tarjeta,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+      // Misma celda translúcida que los datos de salud de la ficha
+      // (Victor, 2026-12-16).
+      color: sobre.withValues(alpha: vacio ? 0.10 : 0.14),
+      borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 4),
       child: InkWell(
-        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 4),
         onTap: alTocar,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+          padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
           child: Row(
             children: [
               // Sin avatar de iniciales (Victor, 2026-11-28).
               Expanded(
                 child: vacio
-                    ? Text(n == '1' ? 'Agrega tu contacto principal' : 'Agrega un segundo contacto', style: TextStyle(fontSize: 14, color: p.textoSecundario))
+                    ? Text(n == '1' ? 'Agrega tu contacto principal' : 'Agrega un segundo contacto', style: TextStyle(fontSize: 14, color: secundario))
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -361,39 +416,39 @@ class _TarjetaContacto extends StatelessWidget {
                               children: [
                                 TextSpan(
                                   text: nombre,
-                                  style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
+                                  style: const TextStyle(fontWeight: FontWeight.w800, color: sobre),
                                 ),
                                 if (relacion.isNotEmpty)
                                   TextSpan(
                                     text: ' · $relacion',
-                                    style: TextStyle(color: p.textoSecundario),
+                                    style: TextStyle(color: secundario),
                                   ),
                               ],
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 15),
+                            style: const TextStyle(fontSize: 15, color: sobre),
                           ),
                           const SizedBox(height: 2),
-                          Text(tel.ifEmpty('Falta el teléfono'), style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+                          Text(tel.ifEmpty('Falta el teléfono'), style: TextStyle(fontSize: 13, color: secundario)),
                         ],
                       ),
               ),
               if (!vacio && completo.isNotEmpty) ...[
                 IconButton(
                   tooltip: 'Llamar',
-                  icon: Icon(Symbols.call_rounded, color: p.marcaTexto),
+                  icon: const Icon(Symbols.call_rounded, color: sobre),
                   onPressed: () => launchUrl(Uri.parse('tel:+$completo')),
                 ),
                 IconButton(
                   tooltip: 'WhatsApp',
-                  icon: Icon(IconosMarca.whatsapp, color: p.marcaTexto),
+                  icon: Icon(IconosMarca.whatsapp, color: sobre),
                   onPressed: () => launchUrl(Uri.parse('https://wa.me/$completo'), mode: LaunchMode.externalApplication),
                 ),
               ] else
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
+                  child: Icon(Symbols.chevron_right_rounded, color: secundario),
                 ),
             ],
           ),
