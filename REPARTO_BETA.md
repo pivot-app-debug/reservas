@@ -302,7 +302,7 @@ Hechos y publicados, con tests:
 1. Finanzas Movimientos: buscador y filtros en un solo pill de iconos, titulo en su pill, sin campo visible ni icono de descarga; el contenido pasa por debajo del resumen (MascaraFija). (1233481d)
 2. Tabs dinamicos: GrupoConectado anima el elegido (1.0) y achica los otros (0.9), como la nav inferior. Aplica a Error/Idea/Otro, Yo/Liga y asistencia. (13e5c4f3)
 3. Nuevo evento, detalle: vista previa de la tarjeta y «Descripcion» en vez de «Descripcion (opcional)». Los textos viejos («Opcional. Asi se vera en el calendario», «Nota para el equipo») ya no existian en el codigo. (7d7d50ce)
-4. Fecha vacia: elegirFecha abre en modo anio; los llamadores pasan el valor real. Arregla lo de «nuevo en el equipo» por aceptar el calendario sin cambiar el anio. (5b47618)
+4. Fecha vacia: elegirFecha abre en modo anio; los llamadores pasan el valor real. Arregla lo de «nuevo en el equipo» por aceptar el calendario sin cambiar el anio. (b5b47618)
 5. Tareas Archivadas: ultimas 3 con «Ver todas» (subseccion con buscador y filtros por fecha, area y personas); borde solido al hacer scroll corregido en SeccionesFijas y en Contenidos. (e76aea9a)
 
 ### Auditoria de lo de Kilo (15-12-2026, DeepSeek)
@@ -324,7 +324,7 @@ Hechos y publicados, con tests:
 - Finanzas Movimientos: buscador y filtros en un solo pill de iconos, titulo en su pill, sin campo visible ni icono de descarga, contenido pasando bajo el resumen (1233481d).
 - Tabs dinamicos: GrupoConectado anima el elegido (1.0) y achica los otros (0.9) (13e5c4f3).
 - Nuevo evento: vista previa en Detalles y campo «Descripcion» (7d7d50ce).
-- Fecha vacia: elegirFecha abre en modo anio; los llamadores pasan el valor real (5b47618).
+- Fecha vacia: elegirFecha abre en modo anio; los llamadores pasan el valor real (b5b47618).
 - Tareas Archivadas: ultimas 3 con «Ver todas»; borde solido al scrollear corregido en SeccionesFijas y Contenidos (e76aea9a).
 - Auditoria de Kilo: los tres puntos bien (crear liga con Omitir y ¡Listo!, Tu feedback/Feedback, buscador de Retenido con aire arriba).
 
@@ -351,3 +351,18 @@ Ya aprobado por Victor (respuestas 1, 2, 3, 7 y 11):
 ectificacionDias) y deshabilitar el boton despues de ese plazo; yo dejo la app alineada hoy.
 11. **Inventario**: Victor aprobo que para quien no es Pivot se vea solo si tiene algo del equipo o si la liga presta equipamiento; lo hago yo.
 12. **Directorio y Ligas en Pivot**: reorganizar (logo y nombre de la liga a Comunidad, tu liga primera con tuerca, contacto eligiendo una persona, redes de Comunidad, toggle «mostrar mi liga en el directorio», quitar la pantalla «Tu liga en el directorio» y el campo ciudad). Lo hago yo.
+
+### Ronda 15-12 (parte 2): lo que hice, con pedido textual, interpretacion y donde
+
+1. **Pais y region.** Pedido: «Cuando cambias el pais en Mas sobre la liga deberia cambiar automaticamente la moneda, restablecerse la ciudad... y la zona horaria... podriamos poner una seccion llamada Pais y region». Entendi: agrupar pais, ciudad, zona horaria y moneda; al cambiar pais, ciudad vacia y moneda/zona automaticas. Hice: grupo Pais y region en equipo_screen.dart y ajustes_liga_screen.dart; cambiosDePais en editores_liga.dart reutiliza monedaCodigoDe, zonaDePais y monedaInfo; rutas del buscador. (9b1df85d)
+2. **Salud y seguros.** Pedido: «si no hay seguros ni privados ni publicos deberia estar vacio y decirte que agregues el uno o el otro... para que sirve esto y como se usa. Si aca no hay seguros en mi perfil no debe mostrar esa seccion». Hice: TarjetaCrear en salud_liga_screen.dart; salud_screen.dart (ficha de emergencia) oculta las filas de seguro si la liga no tiene. (9b1df85d)
+3. **Avisos al equipo.** Pedido: «el parrafo que aparece debajo del titulo armalo como una card desplegable informativa.. quita el boton llega por la app y por la web». Hice: BannerAyuda con clave en avisos_screen.dart; el boton no existia en el codigo y el texto entro en la card. (9b1df85d)
+4. **Estados.** Pedido: textos exactos y «el parrafo de abajo de todo del bottom sheet ponlo en una card...». Hice: textos en cobro_equipo_screen.dart (EstadosScreen) y persona_screen.dart; BannerAyuda con clave ficha_estados con los avisos de subir/bajar y el paso automatico a Activx. (d4cf43d5)
+5. **Ficha de persona.** Pedido: avatar y nombre en pill al scrollear; «si mi liga no tiene reglas de subir o bajar... aca solo deberias seleccionar a que equipo va cada uno»; «entre las opciones de pivot y los roles... se crea un espacio extra». Hice: pill con avatar/nombre, selector sin Automatico cuando ningun equipo tiene reglas, sin grupo vacio; ficha de emergencia con nombre/contacto/socio si existe. (d4cf43d5)
+6. **Inventario.** Pedido: «lo unico que sirve aca para que vean usuarios no pivots es si estos tienen algo del equipo... caso contrario seria solo para pivots». Hice: InventarioRepo.visible y InventarioScreen.visiblePara (Pivot, prestamo activo o liga presta); oculta fila en equipo y buscador. (d4cf43d5)
+7. **Reglas.** Pedido: filtro del tamano de Historial; «Clases sueltas» incoherente; «no pagan cuota» dice todo el equipo paga; «cuando se aplican los cambios» confuso; racha con interruptor; llegar tarde (queda para Claude, respuesta 7). Hice: filtro grande, textos del servidor y de la app, subseccion de racha con interruptor (cada 0) y el servidor acepta 0. (d5511f1a)
+8. **Tareas archivadas.** Pedido: «cuando tocas ver todas... buscador en la nav y... icono de filtro en tamano grande». Hice: buscador en la barra y todos los filtros debajo. (0e9ab5e2)
+9. **Correcciones.** Pedido: «Debe respetar el valor en reglas pero creo que ahora no lo hace... el boton debe estar deshabilitado si ya pasaron 7 dias». Hice: BotonRectificacion usa rectificacionDias; el servidor rechaza fuera de plazo. (0e9ab5e2)
+10. **Fiestas y crear evento.** Pedido: colores distintos para amigo secreto y mis pistas; tabs animadas; termometros como Progreso; mas tamano; «Editar porciones»; card de «con esto se calcula hasta»; iconos; textos de temporada en recuadro; pills ilegibles; cuota durante el descanso si no se cobra. Hice: todo eso en social_vista.dart, social_widgets.dart y crear_evento_screen.dart. (2de8f62b)
+
+Pendiente de mi lado de esta ronda: directorio y Ligas en Pivot (reorganizacion aprobada en la respuesta 5), que hago en la siguiente tanda.
