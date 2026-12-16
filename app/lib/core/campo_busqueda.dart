@@ -155,66 +155,89 @@ class _CampoBusquedaState extends State<CampoBusqueda> {
     widget.onLimpiar?.call();
   }
 
+  /// Si «Buscar en xxx» no cabe en el campo, muestra solo «Buscar»
+  /// (Victor, 2026-12-16).
+  String _textoQueCabe(BuildContext context, double ancho, bool hayTexto) {
+    const base = 'Buscar';
+    if (widget.hint == base) return base;
+    final reservado = 54.0 + (widget.accion != null ? 52.0 : 0) + (widget.onCerrar != null ? 48.0 : 0) + (widget.cargando && !hayTexto ? 34.0 : 0) + 8.0;
+    final disponible = ancho - reservado;
+    if (disponible <= 0) return base;
+    final estilo = (Theme.of(context).textTheme.bodyLarge ?? const TextStyle()).merge(const TextStyle(fontSize: 16.5));
+    final texto = TextPainter(
+      text: TextSpan(text: widget.hint, style: estilo),
+      maxLines: 1,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    return texto.width <= disponible ? widget.hint : base;
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
     // Buscadores redondos y en rojo sutil (estilo expresivo, 2026-12-10).
     final borde = OutlineInputBorder(borderRadius: BorderRadius.circular(PivotRadios.chip), borderSide: BorderSide.none);
     final hayTexto = widget.controller.text.isNotEmpty;
-    // Vidrio con desenfoque real y casi opaco (Victor, 2026-12-11): en modo
-    // búsqueda el contenido de atrás se leía a través del texto.
-    final campo = SizedBox(
-      height: CampoBusqueda.alto,
-      child: TextField(
-        controller: widget.controller,
-        focusNode: widget.focusNode,
-        autofocus: widget.autofocus,
-        onChanged: widget.onChanged,
-        onSubmitted: widget.onSubmitted,
-        textCapitalization: widget.textCapitalization,
-        textInputAction: TextInputAction.search,
-        textAlignVertical: TextAlignVertical.center,
-        inputFormatters: [if (widget.maxLength != null) LengthLimitingTextInputFormatter(widget.maxLength)],
-        style: TextStyle(fontSize: 16.5, color: p.texto),
-        decoration: InputDecoration(
-          hintText: widget.hint,
-          hintStyle: TextStyle(fontSize: 16.5, color: p.sobreSuave.withValues(alpha: 0.7)),
-          filled: true,
-          fillColor: widget.suave ? PivotExpresivo.secundaria(p) : PivotExpresivo.buscador(p),
-          isDense: true,
-          contentPadding: EdgeInsets.zero,
-          prefixIcon: Icon(Symbols.search_rounded, size: 26, color: p.sobreSuave),
-          prefixIconConstraints: const BoxConstraints(minWidth: 54, minHeight: CampoBusqueda.alto),
-          suffixIcon: (widget.accion != null || widget.cargando || hayTexto || widget.onCerrar != null)
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (widget.cargando)
-                      const Padding(
-                        padding: EdgeInsets.only(right: 16),
-                        child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-                      )
-                    else if (hayTexto || widget.onCerrar != null)
-                      IconButton(
-                        tooltip: hayTexto ? 'Borrar' : 'Cerrar la búsqueda',
-                        icon: const Icon(Symbols.close_rounded, size: 24),
-                        color: p.textoSecundario,
-                        onPressed: _limpiar,
-                      ),
-                    if (widget.accion != null) widget.accion!,
-                  ],
-                )
-              : null,
-          suffixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: CampoBusqueda.alto),
-          border: borde,
-          enabledBorder: borde,
-          focusedBorder: borde,
-          disabledBorder: borde,
-        ),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final hint = _textoQueCabe(context, constraints.maxWidth, hayTexto);
+        // Vidrio con desenfoque real y casi opaco (Victor, 2026-12-11): en modo
+        // búsqueda el contenido de atrás se leía a través del texto.
+        final campo = SizedBox(
+          height: CampoBusqueda.alto,
+          child: TextField(
+            controller: widget.controller,
+            focusNode: widget.focusNode,
+            autofocus: widget.autofocus,
+            onChanged: widget.onChanged,
+            onSubmitted: widget.onSubmitted,
+            textCapitalization: widget.textCapitalization,
+            textInputAction: TextInputAction.search,
+            textAlignVertical: TextAlignVertical.center,
+            inputFormatters: [if (widget.maxLength != null) LengthLimitingTextInputFormatter(widget.maxLength)],
+            style: TextStyle(fontSize: 16.5, color: p.texto),
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: TextStyle(fontSize: 16.5, color: p.sobreSuave.withValues(alpha: 0.7)),
+              filled: true,
+              fillColor: widget.suave ? PivotExpresivo.secundaria(p) : PivotExpresivo.buscador(p),
+              isDense: true,
+              contentPadding: EdgeInsets.zero,
+              prefixIcon: Icon(Symbols.search_rounded, size: 26, color: p.sobreSuave),
+              prefixIconConstraints: const BoxConstraints(minWidth: 54, minHeight: CampoBusqueda.alto),
+              suffixIcon: (widget.accion != null || widget.cargando || hayTexto || widget.onCerrar != null)
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (widget.cargando)
+                          const Padding(
+                            padding: EdgeInsets.only(right: 16),
+                            child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                          )
+                        else if (hayTexto || widget.onCerrar != null)
+                          IconButton(
+                            tooltip: hayTexto ? 'Borrar' : 'Cerrar la búsqueda',
+                            icon: const Icon(Symbols.close_rounded, size: 24),
+                            color: p.textoSecundario,
+                            onPressed: _limpiar,
+                          ),
+                        if (widget.accion != null) widget.accion!,
+                      ],
+                    )
+                  : null,
+              suffixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: CampoBusqueda.alto),
+              border: borde,
+              enabledBorder: borde,
+              focusedBorder: borde,
+              disabledBorder: borde,
+            ),
+          ),
+        );
+        if (widget.suave) return campo;
+        // Sólido y sin sombra (Victor, 2026-12-11 tarde).
+        return ClipRRect(borderRadius: BorderRadius.circular(PivotRadios.chip), child: campo);
+      },
     );
-    if (widget.suave) return campo;
-    // Sólido y sin sombra (Victor, 2026-12-11 tarde).
-    return ClipRRect(borderRadius: BorderRadius.circular(PivotRadios.chip), child: campo);
   }
 }

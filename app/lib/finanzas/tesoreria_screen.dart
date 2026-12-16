@@ -79,7 +79,7 @@ Future<Integrante?> elegirPersona(BuildContext context, Sesion s, {String titulo
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: CampoBusqueda(controller: buscar, hint: 'Buscar por nombre', autofocus: true, onChanged: (v) => set(() => q = v.trim())),
+                    child: CampoBusqueda(controller: buscar, hint: 'Buscar en personas', autofocus: true, onChanged: (v) => set(() => q = v.trim())),
                   ),
                   Expanded(
                     child: equipo.personas == null
@@ -476,7 +476,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
           ? null
           : BarraPivot(
               title: const Text('Finanzas', style: TextStyle(fontWeight: FontWeight.w700)),
-              actions: [LupaSeccion(seccion: 'tesoreria', donde: 'Finanzas', resaltado: _resaltado)],
+              actions: [LupaSeccion(seccion: 'tesoreria', donde: 'finanzas', resaltado: _resaltado)],
             ),
       body: AnimatedSwitcher(
         duration: Movimiento.medio,
@@ -1358,6 +1358,7 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     final movs = _q.trim().isEmpty ? _movs : _movs?.where(_coincide).toList();
+    final vacioConFiltros = _hayFiltros || _q.trim().isNotEmpty;
     final arribaResumen = aireArriba(context) + _altoResumen + _aireResumen;
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -1379,7 +1380,7 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
                     child: CampoBusquedaBarra(
                       controller: _buscar,
                       focusNode: _focoBusqueda,
-                      hint: 'Buscar movimiento',
+                      hint: 'Buscar en movimientos',
                       onChanged: (v) => setState(() => _q = v.trim()),
                       onCerrar: _cerrarBusqueda,
                     ),
@@ -1424,7 +1425,7 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
                         child: Padding(
                           padding: const EdgeInsets.all(24),
                           child: Text(
-                            _q.trim().isEmpty ? 'Sin movimientos con estos filtros.' : 'Ningún movimiento coincide con esa búsqueda.',
+                            vacioConFiltros ? 'No hay resultados con esos filtros' : 'No hay movimientos aún registrados',
                             textAlign: TextAlign.center,
                             style: TextStyle(color: p.textoSecundario),
                           ),
@@ -2145,7 +2146,7 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
         title: Row(
           children: [
             Expanded(
-              child: CampoBusqueda(controller: _buscar, hint: 'Buscar persona', onChanged: (v) => setState(() => _q = v.trim())),
+              child: CampoBusqueda(controller: _buscar, hint: 'Buscar en personas', onChanged: (v) => setState(() => _q = v.trim())),
             ),
             const SizedBox(width: 8),
             PillFlotante(

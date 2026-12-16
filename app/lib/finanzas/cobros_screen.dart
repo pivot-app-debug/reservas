@@ -101,7 +101,7 @@ class _CobrosScreenState extends State<CobrosScreen> {
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         title: const Text('Cobros', style: TextStyle(fontWeight: FontWeight.w700)),
-        actions: [LupaSeccion(seccion: 'cobros', donde: 'Cobros', resaltado: _resaltado)],
+        actions: [LupaSeccion(seccion: 'cobros', donde: 'cobros', resaltado: _resaltado)],
       ),
       body: ListenableBuilder(
         listenable: c,

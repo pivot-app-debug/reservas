@@ -64,7 +64,7 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
               height: 380,
               child: Column(
                 children: [
-                  CampoBusqueda(controller: busca, hint: 'Buscar', onChanged: (_) => set(() {})),
+                  CampoBusqueda(controller: busca, hint: 'Buscar en personas', onChanged: (_) => set(() {})),
                   const SizedBox(height: 8),
                   Expanded(
                     child: ListView(

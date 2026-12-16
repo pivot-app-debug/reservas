@@ -66,7 +66,7 @@ class _SelectorPersonasState extends State<_SelectorPersonas> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CampoBusqueda(controller: _q, hint: 'Buscar persona', onChanged: (_) => setState(() {})),
+          CampoBusqueda(controller: _q, hint: 'Buscar en personas', onChanged: (_) => setState(() {})),
           const SizedBox(height: 12),
           AnimatedSize(
             duration: Movimiento.medio,
@@ -76,7 +76,7 @@ class _SelectorPersonasState extends State<_SelectorPersonas> {
                 ? Padding(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Text(
-                      'Nadie con ese nombre.',
+                      widget.opciones.isEmpty ? 'No hay personas aún registradas' : 'No hay resultados con esos filtros',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: p.textoSecundario),
                     ),

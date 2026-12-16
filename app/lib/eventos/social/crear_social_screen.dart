@@ -943,7 +943,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
                           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: p.texto),
                         ),
                         const SizedBox(height: 8),
-                        CampoBusqueda(controller: buscar, hint: 'Buscar por nombre o equipo', onChanged: (_) => set(() {})),
+                        CampoBusqueda(controller: buscar, hint: 'Buscar en personas', onChanged: (_) => set(() {})),
                       ],
                     ),
                   ),

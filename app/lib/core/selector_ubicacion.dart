@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'campo_busqueda.dart';
 import 'tema.dart';
 import 'movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Buscador + mapa con pin, todo dentro de la app (decisión 2026-11-07:
@@ -103,7 +104,7 @@ class _SelectorUbicacionState extends State<SelectorUbicacion> {
       if (!mounted || _busqueda.text.trim() != q) return;
       setState(() {
         _resultados = res;
-        _aviso = res.isEmpty ? 'Sin resultados. Prueba con la calle o el barrio, o mueve el mapa hasta el lugar.' : null;
+        _aviso = res.isEmpty ? 'No hay resultados con esos filtros' : null;
       });
     } catch (_) {
       if (mounted) setState(() => _aviso = 'No se pudo buscar. Revisa tu conexión o mueve el mapa hasta el lugar.');
@@ -131,7 +132,7 @@ class _SelectorUbicacionState extends State<SelectorUbicacion> {
         CampoBusqueda(
           controller: _busqueda,
           focusNode: _foco,
-          hint: 'Buscar dirección o lugar',
+          hint: 'Buscar en direcciones',
           cargando: _buscando,
           onChanged: _alEscribir,
           onSubmitted: (q) {

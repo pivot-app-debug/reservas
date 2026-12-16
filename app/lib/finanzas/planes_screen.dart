@@ -497,7 +497,7 @@ class _ElegirPersonasScreenState extends State<ElegirPersonasScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-              child: CampoBusqueda(controller: _buscar, hint: 'Buscar persona', onChanged: (v) => setState(() => q = v)),
+              child: CampoBusqueda(controller: _buscar, hint: 'Buscar en personas', onChanged: (v) => setState(() => q = v)),
             ),
             Expanded(
               child: ListView(

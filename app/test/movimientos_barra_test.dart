@@ -72,7 +72,7 @@ void main() {
     await tester.tap(buscar);
     await tester.pumpAndSettle();
     expect(find.byType(CampoBusquedaBarra), findsOneWidget);
-    expect(find.text('Buscar movimiento'), findsOneWidget);
+    expect(find.text('Buscar en movimientos'), findsOneWidget);
     expect(find.text('Movimientos'), findsNothing);
     // El filtro sigue en su pill mientras se busca.
     expect(find.byIcon(Symbols.tune_rounded), findsOneWidget);

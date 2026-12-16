@@ -386,7 +386,7 @@ class _HojaLugaresState extends State<_HojaLugares> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: CampoBusqueda(controller: _buscar, hint: 'Buscar lugar', onChanged: (v) => setState(() => _q = v.trim())),
+            child: CampoBusqueda(controller: _buscar, hint: 'Buscar en lugares', onChanged: (v) => setState(() => _q = v.trim())),
           ),
           Expanded(
             child: ListView(
@@ -447,7 +447,7 @@ class _HojaLugaresState extends State<_HojaLugares> {
                 if (lista.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(12),
-                    child: Text('Ningún lugar coincide.', style: TextStyle(color: p.textoSecundario)),
+                    child: Text('No hay resultados con esos filtros', style: TextStyle(color: p.textoSecundario)),
                   ),
                 TextButton.icon(
                   onPressed: () async {

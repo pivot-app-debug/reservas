@@ -251,7 +251,7 @@ class TareasScreenState extends State<TareasScreen> {
   Widget _campoBusqueda(BuildContext context) => CampoBusqueda(
     controller: _buscar,
     focusNode: _focoBusqueda,
-    hint: 'Buscar por título, notas, área o persona',
+    hint: 'Buscar en tareas',
     autofocus: true,
     onChanged: (v) {
       setState(() => _q = v);
@@ -1049,12 +1049,8 @@ class TareasScreenState extends State<TareasScreen> {
     );
   }
 
-  Widget _sinResultados({required IconData icono}) => _VacioVista(
-    icono: icono,
-    titulo: 'No hay tareas que coincidan',
-    texto: 'Prueba con otra búsqueda o quita los filtros.',
-    accion: (_textoQuitar, _limpiarTodo),
-  );
+  Widget _sinResultados({required IconData icono}) =>
+      _VacioVista(icono: icono, titulo: 'No hay resultados con esos filtros', texto: '', accion: (_textoQuitar, _limpiarTodo));
 
   // ─── Recurrentes: las mismas opciones que su carrusel ──────────────────
   // La vista Recurrentes ahora es una lista de tarjetas (Victor,
@@ -1240,12 +1236,14 @@ class _VacioVista extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: p.texto),
           ),
-          const SizedBox(height: 4),
-          Text(
-            texto,
-            textAlign: TextAlign.center,
-            style: TextStyle(height: 1.4, color: p.textoSecundario),
-          ),
+          if (texto.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              texto,
+              textAlign: TextAlign.center,
+              style: TextStyle(height: 1.4, color: p.textoSecundario),
+            ),
+          ],
           if (accion != null) ...[const SizedBox(height: 12), TextButton(onPressed: accion!.$2, child: Text(accion!.$1))],
         ],
       ),

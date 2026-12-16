@@ -147,7 +147,7 @@ class _ListaLugaresState extends State<ListaLugares> {
               padding: const EdgeInsets.all(16),
               children: [
                 if (porNombre.length > 5) ...[
-                  CampoBusqueda(controller: _buscar, hint: 'Buscar lugar', onChanged: (v) => setState(() => _busqueda = v)),
+                  CampoBusqueda(controller: _buscar, hint: 'Buscar en lugares', onChanged: (v) => setState(() => _busqueda = v)),
                   const SizedBox(height: 12),
                 ],
                 OpcionAsistente(
@@ -160,7 +160,7 @@ class _ListaLugaresState extends State<ListaLugares> {
                 if (lista.isEmpty && q.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.all(16),
-                    child: Text('Ningún lugar coincide con la búsqueda.', style: TextStyle(color: p.textoSecundario)),
+                    child: Text('No hay resultados con esos filtros', style: TextStyle(color: p.textoSecundario)),
                   ),
                 for (final v in resto) opcion(v),
               ],

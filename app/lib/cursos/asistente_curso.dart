@@ -688,7 +688,7 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
                   ],
                 ),
         ),
-        CampoBusqueda(controller: _buscaPersona, hint: 'Buscar persona', onChanged: (_) => setState(() {})),
+        CampoBusqueda(controller: _buscaPersona, hint: 'Buscar en personas', onChanged: (_) => setState(() {})),
         const SizedBox(height: 4),
         ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 320),
@@ -699,7 +699,10 @@ class _AsistenteCursoState extends State<_AsistenteCurso> {
               if (resto.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(widget.personas.isEmpty ? 'Cargando personas…' : 'Nadie con ese nombre.', style: TextStyle(color: p.textoSecundario)),
+                  child: Text(
+                    widget.personas.isEmpty ? 'Cargando personas…' : 'No hay resultados con esos filtros',
+                    style: TextStyle(color: p.textoSecundario),
+                  ),
                 ),
             ],
           ),
@@ -1343,7 +1346,7 @@ class _HojaTemasState extends State<_HojaTemas> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: CampoBusqueda(
                   controller: _q,
-                  hint: 'Busca o escribe un tema nuevo',
+                  hint: 'Buscar en temas',
                   autofocus: true,
                   maxLength: 40,
                   textCapitalization: TextCapitalization.sentences,

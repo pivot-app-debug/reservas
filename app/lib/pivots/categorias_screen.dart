@@ -957,11 +957,15 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
       appBar: BarraPivot(
         title: CampoBusqueda(
           controller: _ctlHistorial,
-          hint: 'Buscar (persona, equipo, regla…)',
+          hint: 'Buscar en cambios',
           onChanged: (v) => setState(() => _q = v),
           onLimpiar: () => setState(() => _q = ''),
+          // Botón de filtros grande, como en la home de Reglas (Victor, 2026-12-16).
           accion: IconButton(
             tooltip: _hayFiltrosHistorial ? 'Filtros (activos)' : 'Filtros',
+            iconSize: 27,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 52, height: 52),
             icon: Badge(isLabelVisible: _hayFiltrosHistorial, smallSize: 8, backgroundColor: p.marca, child: const Icon(Symbols.tune_rounded)),
             onPressed: _abrirFiltrosHistorial,
           ),
@@ -975,7 +979,11 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
             ? Center(
                 child: Padding(
                   padding: EdgeInsets.only(top: aireArriba(context)),
-                  child: Text(_error ?? 'Sin cambios con estos filtros.', style: TextStyle(color: p.textoSecundario)),
+                  child: Text(
+                    _error ?? (todos!.isEmpty ? 'No hay cambios registrados' : 'No hay resultados con esos filtros'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: p.textoSecundario),
+                  ),
                 ),
               )
             : ListView.builder(
@@ -2295,7 +2303,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
       Padding(
         padding: const EdgeInsets.only(top: 40),
         child: Text(
-          'No hay ajustes con "${_q!.trim()}" en este equipo.',
+          'No hay resultados con esos filtros',
           textAlign: TextAlign.center,
           style: TextStyle(color: context.pivot.textoSecundario),
         ),
@@ -4299,7 +4307,7 @@ class _InvitarPersonalScreenState extends State<_InvitarPersonalScreen> {
                 child: CampoBusqueda(
                   controller: _busqueda,
                   focusNode: _foco,
-                  hint: 'Buscar por nombre o usuario',
+                  hint: 'Buscar en personas',
                   autofocus: true,
                   onChanged: (v) => setState(() => _q = v),
                   onLimpiar: () => setState(() => _q = ''),
@@ -4325,7 +4333,7 @@ class _InvitarPersonalScreenState extends State<_InvitarPersonalScreen> {
                       Padding(
                         padding: const EdgeInsets.all(32),
                         child: Text(
-                          'No hay personas que coincidan con la búsqueda.',
+                          personas.isEmpty ? 'No hay personas aún registradas' : 'No hay resultados con esos filtros',
                           textAlign: TextAlign.center,
                           style: TextStyle(color: p.textoSecundario),
                         ),

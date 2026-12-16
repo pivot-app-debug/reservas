@@ -1192,7 +1192,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
           ? const SizedBox.shrink()
           : CampoBusquedaBarra(
               controller: t.controladorBusqueda,
-              hint: 'Buscar por título, notas, área o persona',
+              hint: 'Buscar en tareas',
               onChanged: (v) => setState(() => t.buscar(v)),
               onLimpiar: () => setState(() => t.buscar('')),
               onCerrar: () {
@@ -1223,7 +1223,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
           CampoBusquedaBarra(
             controller: _textoBusqueda,
             focusNode: _focoBusqueda,
-            hint: 'Buscar en la línea de tiempo',
+            hint: 'Buscar en calendario',
             onChanged: (v) => _cambiarFiltros(() => _consulta = v),
             onCerrar: _cerrarBusqueda,
           ),
@@ -1455,19 +1455,13 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                _consulta.trim().isNotEmpty && _cantidadFiltros > 0
-                    ? 'No hay resultados con los filtros activos ($_resumenFiltros).'
-                    : _cantidadFiltros == 1 && _vista == _Vista.tareas
-                    ? 'No hay tareas disponibles.'
-                    : _cantidadFiltros == 1 && _vista == _Vista.eventos
-                    ? 'No hay eventos disponibles.'
-                    : _cantidadFiltros > 0 && _vista == _Vista.tareas
-                    ? 'No hay tareas con estos filtros.'
-                    : _cantidadFiltros > 0 && _vista == _Vista.eventos
-                    ? 'No hay eventos con estos filtros.'
-                    : _cantidadFiltros > 0
-                    ? 'No hay nada con estos filtros.'
-                    : 'No hay nada que coincida con la búsqueda.',
+                _hayFiltros
+                    ? 'No hay resultados con esos filtros'
+                    : _vista == _Vista.tareas
+                    ? 'No hay tareas aún registradas'
+                    : _vista == _Vista.eventos
+                    ? 'No hay eventos aún registrados'
+                    : 'No hay nada aún registrado',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: p.textoSecundario),
               ),

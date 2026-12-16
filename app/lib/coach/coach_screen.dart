@@ -1200,7 +1200,7 @@ class _CoachScreenState extends State<CoachScreen> {
                 borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                 child: ListTile(
                   leading: Icon(Symbols.check_circle_outline_rounded, color: p.marcaTexto),
-                  title: const Text('Nadie pendiente con estos filtros'),
+                  title: const Text('No hay resultados con esos filtros'),
                   subtitle: const Text('Se sugieren personas que no se evalúan hace más de 2 semanas.'),
                 ),
               )
@@ -2790,7 +2790,7 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
     return g;
   }
 
-  Widget _buscador() => CampoBusqueda(controller: _ctlQ, hint: 'Buscar habilidad', onChanged: (v) => setState(() => _q = v));
+  Widget _buscador() => CampoBusqueda(controller: _ctlQ, hint: 'Buscar en habilidades', onChanged: (v) => setState(() => _q = v));
 
   @override
   Widget build(BuildContext context) {
@@ -2806,7 +2806,7 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
                 child: Center(child: CircularProgressIndicator()),
               )
             : _habs!.isEmpty
-            ? Text('No hay habilidades.', style: TextStyle(color: p.textoSecundario))
+            ? Text('No hay habilidades aún registradas', style: TextStyle(color: p.textoSecundario))
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [if (_habs!.length > 12) _buscador(), ..._hijosLista(context)]),
       );
     }
@@ -2825,7 +2825,7 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
                   ? const Center(child: CircularProgressIndicator())
                   : _habs!.isEmpty
                   ? Center(
-                      child: Text('No hay habilidades.', style: TextStyle(color: p.textoSecundario)),
+                      child: Text('No hay habilidades aún registradas', style: TextStyle(color: p.textoSecundario)),
                     )
                   : _lista(context),
             ),
@@ -2869,6 +2869,15 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
           child: Text(
             'Sus roles: ${_rolesPersona.join(' · ')}. Se muestran primero sus habilidades.',
             style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario),
+          ),
+        ),
+      if (_q.trim().isNotEmpty && grupos.isEmpty && nOtras == 0)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          child: Text(
+            'No hay resultados con esos filtros',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: p.textoSecundario),
           ),
         ),
       for (final e in grupos.entries)
@@ -4458,7 +4467,7 @@ class _NombrarCoachScreenState extends State<NombrarCoachScreen> {
                 controller: _q,
                 autofocus: true,
                 onChanged: (v) => setState(() => _query = v),
-                decoration: const InputDecoration(prefixIcon: Icon(Symbols.search_rounded), hintText: '¿Quién se suma al equipo técnico?'),
+                decoration: const InputDecoration(prefixIcon: Icon(Symbols.search_rounded), hintText: 'Buscar en personas'),
               ),
             ),
             Expanded(

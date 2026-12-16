@@ -440,7 +440,7 @@ class _NombrarPivotAsistenteState extends State<NombrarPivotAsistente> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           // Buscador compartido (Victor, 2026-12-09).
-          child: CampoBusqueda(controller: _buscar, hint: 'Buscar por nombre', onChanged: (_) => setState(() {})),
+          child: CampoBusqueda(controller: _buscar, hint: 'Buscar en personas', onChanged: (_) => setState(() {})),
         ),
         Expanded(
           child: equipo.personas == null

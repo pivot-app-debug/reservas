@@ -793,7 +793,7 @@ class _ListaPersonasState extends State<_ListaPersonas> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
-              child: CampoBusqueda(controller: _buscar, hint: 'Buscar', onChanged: (v) => setState(() => _q = v)),
+              child: CampoBusqueda(controller: _buscar, hint: 'Buscar en personas', onChanged: (v) => setState(() => _q = v)),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),

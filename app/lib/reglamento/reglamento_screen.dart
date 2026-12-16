@@ -240,7 +240,7 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
         // El buscador reemplaza al título «Reglamento» (Victor, 2026-12-10).
         title: CampoBusquedaBarra(
           controller: _buscar,
-          hint: 'Buscar en el reglamento',
+          hint: 'Buscar en reglamento',
           autofocus: false,
           onChanged: _alEscribir,
           onLimpiar: () => setState(() => _consulta = ''),
@@ -978,7 +978,7 @@ class ResultadosReglamento extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 40),
         child: Text(
-          'No encontramos nada con "$consulta". Prueba con otras palabras, por ejemplo "codo", "jammer líder" o "corte".',
+          'No hay resultados con esos filtros',
           textAlign: TextAlign.center,
           style: TextStyle(color: p.textoSecundario),
         ),
@@ -1646,7 +1646,7 @@ class _GlosarioScreenState extends State<GlosarioScreen> {
           return ListView(
             padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
             children: [
-              CampoBusqueda(controller: _buscar, hint: 'Buscar un término (también en inglés)', onChanged: (v) => setState(() => _q = v)),
+              CampoBusqueda(controller: _buscar, hint: 'Buscar en glosario', onChanged: (v) => setState(() => _q = v)),
               const SizedBox(height: 8),
               for (final g in lista) ...[
                 if (letra != (letra = Reglamento.normalizar(g.t).substring(0, 1).toUpperCase()))
@@ -1668,7 +1668,7 @@ class _GlosarioScreenState extends State<GlosarioScreen> {
                 Padding(
                   padding: const EdgeInsets.only(top: 30),
                   child: Text(
-                    'No hay términos con "$_q".',
+                    'No hay resultados con esos filtros',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: p.textoSecundario),
                   ),

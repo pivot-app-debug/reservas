@@ -813,7 +813,7 @@ class _PrestamoAsistenteState extends State<PrestamoAsistente> {
         const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: CampoBusqueda(controller: _buscar, hint: 'Buscar por nombre', onChanged: (_) => setState(() {})),
+          child: CampoBusqueda(controller: _buscar, hint: 'Buscar en personas', onChanged: (_) => setState(() {})),
         ),
         Expanded(
           child: widget.equipo.personas == null

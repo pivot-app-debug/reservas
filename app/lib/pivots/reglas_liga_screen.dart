@@ -994,7 +994,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            'No hay reglas que digan "${_busca.trim()}". Prueba con otra palabra.',
+            'No hay resultados con esos filtros',
             textAlign: TextAlign.center,
             style: TextStyle(color: p.textoSecundario),
           ),
@@ -1125,7 +1125,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
           title: CampoBusqueda(
             controller: _buscador,
             focusNode: _focoBuscador,
-            hint: 'Buscar regla',
+            hint: 'Buscar en reglas',
             onChanged: (v) => setState(() {
               _busca = v;
               _buscando = v.trim().isNotEmpty;

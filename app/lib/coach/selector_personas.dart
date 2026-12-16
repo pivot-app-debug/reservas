@@ -5,6 +5,7 @@ import '../core/tema.dart';
 import '../equipo/buscador_equipo.dart' show BuscadorEquipo;
 import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Personas que coinciden con [q] (sin tildes ni mayúsculas, por cualquier
@@ -111,7 +112,7 @@ class _SelectorPersonasState extends State<SelectorPersonas> {
                       CampoBusqueda(
                         controller: _q,
                         focusNode: _foco,
-                        hint: 'Buscar por nombre para sumar',
+                        hint: 'Buscar en personas',
                         onChanged: (_) => setState(() {}),
                         onSubmitted: (_) {
                           if (resultados.length == 1) _sumar(resultados.single);
@@ -138,7 +139,7 @@ class _SelectorPersonasState extends State<SelectorPersonas> {
                             if (_q.text.trim().isNotEmpty && resultados.isEmpty)
                               Padding(
                                 padding: const EdgeInsets.all(12),
-                                child: Text('Nadie coincide con "${_q.text.trim()}".', style: TextStyle(color: p.textoSecundario)),
+                                child: Text('No hay resultados con esos filtros', style: TextStyle(color: p.textoSecundario)),
                               ),
                           ],
                         ),

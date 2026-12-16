@@ -174,7 +174,7 @@ class _HojaCiudadState extends State<_HojaCiudad> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: CampoBusqueda(controller: _buscar, hint: 'Buscar ciudad', onChanged: (v) => setState(() => _q = v)),
+          child: CampoBusqueda(controller: _buscar, hint: 'Buscar en ciudades', onChanged: (v) => setState(() => _q = v)),
         ),
         Expanded(
           child: ListView(
@@ -183,7 +183,7 @@ class _HojaCiudadState extends State<_HojaCiudad> {
               if (filtradas.isEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                  child: Text('Ninguna ciudad de la lista coincide.', style: TextStyle(color: p.textoSecundario)),
+                  child: Text('No hay resultados con esos filtros', style: TextStyle(color: p.textoSecundario)),
                 ),
               for (final x in filtradas)
                 ListTile(
@@ -244,12 +244,12 @@ class _HojaPaisState extends State<_HojaPais> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: CampoBusqueda(controller: _buscar, hint: widget.conPrefijo ? 'Buscar prefijo' : 'Buscar país', onChanged: (v) => setState(() => _q = v)),
+              child: CampoBusqueda(controller: _buscar, hint: 'Buscar en países', onChanged: (v) => setState(() => _q = v)),
             ),
             Expanded(
               child: lista.isEmpty
                   ? Center(
-                      child: Text('Ningún país coincide.', style: TextStyle(color: p.textoSecundario)),
+                      child: Text('No hay resultados con esos filtros', style: TextStyle(color: p.textoSecundario)),
                     )
                   : ListView.builder(
                       itemCount: lista.length,

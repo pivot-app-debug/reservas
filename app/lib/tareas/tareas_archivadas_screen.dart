@@ -172,7 +172,7 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
       appBar: BarraPivot(
         // El buscador va en la barra (Victor, 2026-12-15), como en Reglas, y
         // la tuerca grande abre todos los filtros debajo.
-        title: CampoBusquedaBarra(controller: _buscar, hint: 'Buscar por título, área o persona', autofocus: false, onChanged: (v) => setState(() => _q = v)),
+        title: CampoBusquedaBarra(controller: _buscar, hint: 'Buscar en tareas archivadas', autofocus: false, onChanged: (v) => setState(() => _q = v)),
         actions: [
           // Sin tareas cargadas no hay nada que filtrar.
           if (l?.isNotEmpty ?? false)
@@ -214,7 +214,7 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
         if (l.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 24),
-            child: Text('No hay tareas archivadas.', style: TextStyle(color: p.textoSecundario)),
+            child: Text('No hay tareas archivadas aún registradas', style: TextStyle(color: p.textoSecundario)),
           )
         else ...[
           // Al abrir la tuerca, todos los filtros quedan debajo del buscador
@@ -258,7 +258,7 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
                       key: const ValueKey('sin'),
                       padding: const EdgeInsets.only(top: 24),
                       child: Text(
-                        'No hay tareas que coincidan.',
+                        'No hay resultados con esos filtros',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: p.textoSecundario),
                       ),

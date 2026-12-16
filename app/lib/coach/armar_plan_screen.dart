@@ -257,7 +257,7 @@ class _ElegirPersonasPlanState extends State<_ElegirPersonasPlan> {
           : ListView(
               padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
               children: [
-                CampoBusqueda(controller: _busca, hint: 'Buscar persona', onChanged: (_) => setState(() {})),
+                CampoBusqueda(controller: _busca, hint: 'Buscar en personas', onChanged: (_) => setState(() {})),
                 const SizedBox(height: 8),
                 for (final x in lista)
                   ListTile(
