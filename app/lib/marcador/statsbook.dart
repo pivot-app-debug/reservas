@@ -14,7 +14,7 @@ class Statsbook {
     try {
       final l = LibroXlsx.abrir(plantilla);
       final faltan = hojas.where((h) => !l.tieneHoja(h)).toList();
-      if (faltan.isNotEmpty) return 'No parece un statsbook de WFTDA: le faltan las hojas ${faltan.join(', ')}.';
+      if (faltan.isNotEmpty) return 'No parece el Excel de la liga: le faltan las hojas ${faltan.join(', ')}.';
       _filasDeJams(l);
       return null;
     } catch (e) {

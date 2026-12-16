@@ -34,6 +34,7 @@ import '../core/grupo_conectado.dart';
 import '../core/espacio_barra.dart';
 import '../core/dialogo.dart';
 import '../core/vidrio.dart';
+import '../core/toast.dart';
 
 /// Asistente para crear una liga (Victor, 2026-11-17; rehecho 2026-12-03):
 /// cuenta (Google o correo con código), lo básico, Rápido o Paso a paso,
@@ -411,7 +412,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
           (_premioTareasActivo, _premioTareas),
         ]) {
           if (!activo) continue;
-          if (!premio.alguno) return 'Elige qué se recibe en cada premio.';
+          if (!premio.alguno) return 'Elige qué se recibe en cada recompensa.';
           if (premio.saldo && _numero(premio.monto.text) == null) return 'Escribe el monto del saldo a favor.';
         }
       default:
@@ -881,6 +882,27 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     child: v ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: hijos) : const SizedBox(width: double.infinity),
   );
 
+  /// Card del código enviado (Victor, 2026-12-16): fondo informativo, ícono y
+  /// texto legible en lugar de un texto suelto.
+  Widget _avisoCodigo(String texto) {
+    final p = context.pivot;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: PivotExpresivo.informativa(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Symbols.mark_email_read_rounded, size: 20, color: p.sobreSuave),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(texto, style: TextStyle(fontSize: 14, height: 1.4, color: p.sobreSuave)),
+          ),
+        ],
+      ),
+    );
+  }
+
   TextField _montoCampo(TextEditingController c, String etiqueta, {String? sufijo, bool conMoneda = true}) => TextField(
     controller: c,
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -1007,7 +1029,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       ),
       _abrir(_codigoEnviado, [
         const SizedBox(height: 12),
-        Text('Te enviamos un código a $_email. Si no aparece, revisa la carpeta de spam.', style: TextStyle(height: 1.4, color: p.textoSecundario)),
+        _avisoCodigo('Te enviamos un código a $_email. Si no aparece, revisa la carpeta de spam.'),
         const SizedBox(height: 10),
         TextField(
           controller: _codigo,
@@ -1138,7 +1160,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         (Symbols.money_off_rounded, 'Sin pago mensual ni clases sueltas, y sin formas de pago.'),
         (Symbols.event_busy_rounded, 'Sin entrenamientos: los creas después en el calendario.'),
         (Symbols.badge_rounded, 'Los roles de siempre: Jammer, Blocker, Pivot, equipo técnico, SO y NSO.'),
-        (Symbols.star_outline_rounded, 'Asistencia con puntos (1 por asistencia) y premios apagados.'),
+        (Symbols.star_outline_rounded, 'Asistencia con puntos (1 por asistencia) y recompensas apagadas.'),
         (Symbols.swap_vert_rounded, 'Los cambios de equipo los revisa un Pivot.'),
         (Symbols.login_rounded, 'Se entra con Google o con un código por correo.'),
       ],
@@ -1160,7 +1182,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         (Symbols.star_outline_rounded, 'Puntos por asistencia y cambios de equipo.'),
         (Symbols.badge_rounded, 'Roles de jugadores y del personal de liga.'),
         (Symbols.tune_rounded, 'Equipo técnico, cuentas de la liga y pago mensual del personal.'),
-        (Symbols.emoji_events_rounded, 'Premios.'),
+        (Symbols.emoji_events_rounded, 'Recompensas.'),
       ],
       alElegir: () {
         setState(() => _avanzado = true);
@@ -1364,7 +1386,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       _titulo('Asistencia'),
       const PreguntaPaso(
         '¿Usarán puntos por asistencia?',
-        detalle: 'Cada vez que alguien viene suma puntos. Sirven para premiar la constancia: dar premios, ver quién viene más y, si un equipo los pide, para subir a ese equipo.',
+        detalle: 'Cada vez que alguien viene suma puntos. Sirven para premiar la constancia: dar recompensas, ver quién viene más y, si un equipo los pide, para subir a ese equipo.',
       ),
       ..._siNo(
         _usaPuntos,
@@ -1518,7 +1540,10 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         ),
         _editorPremio(_premioTareas, conMensualidad: cobra),
       ]),
-      Text('Los premios se pueden cambiar o sumar después en Ajustes de la liga, en Recompensas.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+      Text(
+        'Las recompensas se pueden cambiar o sumar después en Ajustes de la liga, en Recompensas.',
+        style: TextStyle(fontSize: 13, color: p.textoSecundario),
+      ),
     ];
   }
 
@@ -1576,14 +1601,14 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
 
   String get _textoPremios {
     _ajustarPremios();
-    if (!_avanzado || _validar(_Paso.premios) != null) return 'Apagados. Se activan en Ajustes de la liga, en Recompensas.';
+    if (!_avanzado || _validar(_Paso.premios) != null) return 'Apagadas. Se activan en Ajustes de la liga, en Recompensas.';
     final l = [
       if (_premioPagoActivo && _cobra == true) 'Pagar a tiempo: ${_premioPago.texto(_monedaSimbolo)}',
       if (_premioMesActivo) 'Asistencia completa del mes: ${_premioMes.texto(_monedaSimbolo)}',
       if (_premioRachaActivo) '$_racha asistencias seguidas: ${_premioRacha.texto(_monedaSimbolo)}',
       if (_premioTareasActivo) '$_tareasMes ${_tareasMes == 1 ? 'tarea cumplida' : 'tareas cumplidas'} en el mes: ${_premioTareas.texto(_monedaSimbolo)}',
     ];
-    return l.isEmpty ? 'Apagados. Se activan en Ajustes de la liga, en Recompensas.' : l.join('\n');
+    return l.isEmpty ? 'Apagadas. Se activan en Ajustes de la liga, en Recompensas.' : l.join('\n');
   }
 
   List<Widget> _pasoResumen() {
@@ -1905,7 +1930,7 @@ class _BienvenidaPivotState extends State<BienvenidaPivot> {
                         icon: const Icon(Symbols.content_copy_rounded),
                         onPressed: () async {
                           await Clipboard.setData(ClipboardData(text: enlace));
-                          if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enlace copiado')));
+                          if (context.mounted) Avisos(context).mostrar('Enlace copiado');
                         },
                       ),
                       IconButton(
@@ -1936,14 +1961,15 @@ class _BienvenidaPivotState extends State<BienvenidaPivot> {
       (
         Symbols.celebration_rounded,
         '¡${widget.liga} ya está en Pivot!',
-        'Ahora eres Pivot: quien organiza la liga en la app. Los Pivots crean los eventos, aprueban pagos y tareas, y ajustan las reglas; el resto de la liga ve y usa lo que ustedes arman.',
+        'Ahora eres Pivot: quien organiza la liga en la app. Los Pivots crean los eventos, aprueban pagos y tareas, y ajustan las reglas.',
       ),
       (
         Symbols.settings_rounded,
         'Todo se cambia en Ajustes de la liga',
-        'En Liga, con "Más sobre la liga", están los ajustes, los pagos, las reglas y los datos de la liga. El equipo técnico está en Progreso.',
+        'En Liga, con "Más sobre la liga", están los ajustes, los pagos, las reglas y los datos de la liga.',
       ),
-      (Symbols.qr_code_2_rounded, 'Invita a tu gente', 'Comparte el enlace de cada equipo: quien entra por ahí queda en ese equipo.'),
+      (Symbols.trending_up_rounded, 'Progreso: cómo avanza tu equipo', 'En Progreso están los entrenamientos, las evaluaciones, las habilidades y los cursos.'),
+      (Symbols.qr_code_2_rounded, 'Invita a quien quieras', 'Comparte el enlace de cada equipo: quien entra por ahí queda en ese equipo.'),
       (
         Symbols.group_add_rounded,
         'No lo hagas sin ayuda',

@@ -25,6 +25,7 @@ import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/vidrio.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Marcador oficial (parte 5, Victor 2026-11-28; solo roller derby): pantalla
 /// grande, mesa de control (relojes, tiempos muertos, puntos, lead), faltas y
@@ -107,7 +108,7 @@ class _MarcadorScreenState extends State<MarcadorScreen> {
                     _rol(p, Symbols.front_hand_rounded, 'Faltas', 'Penalty Tracker', () => _abrir(FaltasMarcador(sync: _s))),
                     _rol(p, Symbols.event_seat_rounded, 'Caja', 'Penalty Box', () => _abrir(CajaMarcador(sync: _s))),
                     _rol(p, Symbols.groups_rounded, 'Equipos y rosters', 'Nombres y números de cada equipo', () => _abrir(RostersMarcador(sync: _s))),
-                    _rol(p, Symbols.table_view_rounded, 'Statsbook', 'El Excel de WFTDA lleno con el partido', () => _abrir(StatsbookMarcador(sync: _s))),
+                    _rol(p, Symbols.table_view_rounded, 'Statsbook', 'El Excel de la liga lleno con el partido', () => _abrir(StatsbookMarcador(sync: _s))),
                   ] else
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
@@ -778,11 +779,8 @@ class _FaltasMarcadorState extends State<FaltasMarcador> {
     s.anotar('falta', {'equipo': _eq, 'numero': numero, 'codigo': codigo});
     final n = s.estado.faltasDe(_eq, numero).where((f) => f.codigo != '?').length;
     if (n >= s.config.faltasCese - 1 && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(n >= s.config.faltasCese ? '#$numero llegó a ${s.config.faltasCese} faltas: queda fuera del partido.' : '#$numero tiene $n faltas.'),
-        ),
-      );
+      Avisos(context)
+          .mostrar(n >= s.config.faltasCese ? '#$numero llegó a ${s.config.faltasCese} faltas: queda fuera del partido.' : '#$numero tiene $n faltas.');
     }
   }
 
@@ -1097,7 +1095,7 @@ class _LineupsMarcadorState extends State<LineupsMarcador> {
       'blockers': [..._blockers],
       'sinPivot': _sinPivot,
     });
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Line-up anotado.')));
+    Avisos(context).mostrar('Line-up anotado.');
   }
 
   @override
@@ -1242,7 +1240,7 @@ class RedLocalMarcador extends StatelessWidget {
 
   Future<void> _serAnfitrion(BuildContext context) async {
     final error = await s.serAnfitrion();
-    if (error != null && context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+    if (error != null && context.mounted) Avisos(context).mostrar(error, error: true);
   }
 
   @override
@@ -1363,14 +1361,14 @@ class _StatsbookMarcadorState extends State<StatsbookMarcador> {
     if (mounted) setState(() => _cargando = false);
   }
 
-  void _avisar(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+  void _avisar(String t, {bool error = false}) => Avisos(context).mostrar(t, error: error);
 
   Future<void> _subir() async {
     final l = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: const ['xlsx']);
     if (l.isEmpty) return;
     final bytes = await l.first.readAsBytes();
     final error = Statsbook.revisar(bytes);
-    if (error != null) return _avisar(error);
+    if (error != null) return _avisar(error, error: true);
     final pr = await SharedPreferences.getInstance();
     await pr.setString(_clave, base64Encode(bytes));
     await pr.setString(_claveNombre, l.first.name);
@@ -1406,7 +1404,7 @@ class _StatsbookMarcadorState extends State<StatsbookMarcador> {
         ),
       );
     } catch (e) {
-      _avisar(e is StateError ? e.message : 'No se pudo armar el statsbook: $e');
+      _avisar(e is StateError ? e.message : 'No se pudo armar el statsbook: $e', error: true);
     } finally {
       if (mounted) setState(() => _armando = false);
     }
@@ -1428,12 +1426,12 @@ class _StatsbookMarcadorState extends State<StatsbookMarcador> {
                 const BannerAyuda(
                   clave: 'ayuda.statsbook',
                   titulo: '¿Cómo se arma el statsbook?',
-                  texto: 'Pivot llena el Excel oficial de WFTDA con lo que se anotó en el marcador, igual que el marcador de CRG.',
+                  texto: 'Pivot llena el Excel de la liga con lo que se anotó en el marcador.',
                   pasos: [
-                    (Symbols.download_rounded, 'Descarga el statsbook en blanco desde resources.wftda.org/stats (carta o A4, sin abrirlo en Google Sheets).'),
-                    (Symbols.upload_file_rounded, 'Súbelo aquí una sola vez: queda guardado en este dispositivo para todos los partidos.'),
+                    (Symbols.download_rounded, 'Usa la plantilla en blanco que sube la liga (carta o A4, sin abrirla en Google Sheets).'),
+                    (Symbols.upload_file_rounded, 'Súbela aquí una sola vez: queda guardada en este dispositivo para todos los partidos.'),
                     (Symbols.table_view_rounded, 'Al terminar el partido, toca "Armar el statsbook" y envíalo a los equipos o guárdalo.'),
-                    (Symbols.fact_check_rounded, 'Revísalo en Excel antes de mandarlo a WFTDA: completa oficiales, firmas y lo que el marcador no anota.'),
+                    (Symbols.fact_check_rounded, 'Revísalo en Excel antes de mandarlo: completa oficiales, firmas y lo que el marcador no anota.'),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -1441,7 +1439,7 @@ class _StatsbookMarcadorState extends State<StatsbookMarcador> {
                   child: ListTile(
                     leading: Icon(_plantilla == null ? Symbols.upload_file_rounded : Symbols.check_circle_rounded, color: p.sobreSuave),
                     title: Text(_plantilla == null ? 'Sube la plantilla en blanco' : 'Plantilla lista'),
-                    subtitle: Text(_plantilla == null ? 'El statsbook de WFTDA, en .xlsx' : (_nombre.isEmpty ? 'Guardada en este dispositivo' : _nombre)),
+                    subtitle: Text(_plantilla == null ? 'El Excel de la liga, en .xlsx' : (_nombre.isEmpty ? 'Guardada en este dispositivo' : _nombre)),
                     trailing: TextButton(onPressed: _subir, child: Text(_plantilla == null ? 'Subir' : 'Cambiar')),
                   ),
                 ),

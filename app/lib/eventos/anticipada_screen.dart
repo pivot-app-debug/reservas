@@ -20,6 +20,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Asistencia anticipada: lista de reglas. Crear o editar abre el asistente
 /// por pasos (mismo marco que el resto de la app, pedido 2026-11-06).
@@ -53,6 +54,7 @@ class _AnticipadaScreenState extends State<AnticipadaScreen> {
   }
 
   Future<void> _cargar({bool abrirSiVacio = false}) async {
+    if (!mounted) return;
     setState(() => _error = null);
     try {
       final res = await Future.wait([_ant.reglas(), if (_cuota == null) _ant.cuota()]);
@@ -63,11 +65,30 @@ class _AnticipadaScreenState extends State<AnticipadaScreen> {
       });
       if (abrirSiVacio && _reglas!.every((r) => _vigencia(r) == VigenciaRegla.termino)) _abrirAsistente(null);
     } catch (_) {
-      if (mounted) setState(() => _error = 'No se pudieron cargar tus asistencias anticipadas.');
+      if (!mounted) return;
+      setState(() => _error = 'No se pudieron cargar tus asistencias anticipadas.');
+      // Desde Mi perfil el asistente ya está abierto: se avisa sin sacar a la
+      // persona y se puede reintentar (Victor, 2026-12-16).
+      if (widget.soloAusencias) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _avisarErrorCarga();
+        });
+      }
     }
   }
 
-  void _avisar(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+  /// Aviso de carga fallida sobre el asistente de ausencias, con reintento
+  /// (Victor, 2026-12-16).
+  void _avisarErrorCarga() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('No se pudieron cargar tus asistencias anticipadas.'),
+        action: SnackBarAction(label: 'Reintentar', onPressed: () => _cargar()),
+      ),
+    );
+  }
+
+  void _avisar(String t, {bool error = false}) => Avisos(context).mostrar(t, error: error);
 
   Future<void> _abrirAsistente(ReglaAnticipada? r) async {
     final guardado = await Navigator.of(context).push<bool>(
@@ -100,7 +121,7 @@ class _AnticipadaScreenState extends State<AnticipadaScreen> {
       if (aviso != null) _avisar(aviso);
       await _cargar();
     } catch (_) {
-      _avisar('No se pudo eliminar la asistencia anticipada.');
+      _avisar('No se pudo eliminar la asistencia anticipada.', error: true);
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
@@ -124,33 +145,19 @@ class _AnticipadaScreenState extends State<AnticipadaScreen> {
   }
 
   /// Desde Mi perfil: abre el asistente directo para avisar una ausencia
-  /// (Victor, 2026-12-16). Al cerrarlo se vuelve a Mi perfil, sin pasar por
-  /// la lista de Asistencia anticipada.
+  /// (Victor, 2026-12-16). Se muestra desde el primer cuadro para que la
+  /// entrada sea la deslizada de la ruta y no un salto de esqueleto ni la
+  /// lista de Asistencia anticipada; las reglas se cargan en paralelo y
+  /// «Aplicar» espera a que lleguen.
   Widget _soloAusencias() {
-    if (_error != null) {
-      return Scaffold(
-        extendBodyBehindAppBar: true,
-        appBar: BarraPivot(title: const Text('Avisar que estarás fuera')),
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(_error!),
-              const SizedBox(height: 12),
-              OutlinedButton(onPressed: _cargar, child: const Text('Reintentar')),
-            ],
-          ),
-        ),
-      );
-    }
-    if (_reglas == null || _cuota == null) {
-      return Scaffold(
-        extendBodyBehindAppBar: true,
-        appBar: BarraPivot(title: const Text('Avisar que estarás fuera')),
-        body: const Esqueleto(forma: FormaEsqueleto.tarjetas),
-      );
-    }
-    return AnticipadaAsistente(repo: widget.repo, cuota: _cuota!, reglas: _reglas!, soloAusencias: true);
+    return AnticipadaAsistente(
+      repo: widget.repo,
+      cuota: _cuota,
+      reglas: _reglas ?? const [],
+      soloAusencias: true,
+      datosListos: _reglas != null,
+      alReintentar: _cargar,
+    );
   }
 
   @override
@@ -244,7 +251,16 @@ enum _Paso { estado, motivo, tipo, fechas, alcance, criterio, dias, lugares, hor
 /// con "No asistiré", con "Asistiré" y cuota mensual solo meses pagados y
 /// sin "Indefinido", una sola regla indefinida.
 class AnticipadaAsistente extends StatefulWidget {
-  const AnticipadaAsistente({super.key, required this.repo, required this.cuota, required this.reglas, this.editando, this.soloAusencias = false});
+  const AnticipadaAsistente({
+    super.key,
+    required this.repo,
+    this.cuota,
+    required this.reglas,
+    this.editando,
+    this.soloAusencias = false,
+    this.datosListos = true,
+    this.alReintentar,
+  });
   final EventosRepo repo;
   final Cuota? cuota;
   final List<ReglaAnticipada> reglas;
@@ -253,6 +269,14 @@ class AnticipadaAsistente extends StatefulWidget {
   /// Desde Mi perfil (Victor, 2026-12-16): solo avisar una ausencia. El
   /// asistente empieza en el motivo y no ofrece «Asistiré» ni «No jugador».
   final bool soloAusencias;
+
+  /// Desde Mi perfil (Victor, 2026-12-16): las reglas se cargan en paralelo
+  /// mientras se muestra el asistente; hasta que llegan no se aplica.
+  final bool datosListos;
+
+  /// Vuelve a cargar las reglas si el intento anterior falló (Victor,
+  /// 2026-12-16).
+  final VoidCallback? alReintentar;
 
   @override
   State<AnticipadaAsistente> createState() => _AnticipadaAsistenteState();
@@ -412,7 +436,7 @@ class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
       _desde = null;
       ajusto = true;
     }
-    if (ajusto) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ajustamos la frecuencia a los meses que tienes pagados.')));
+    if (ajusto) Avisos(context).mostrar('Ajustamos la frecuencia a los meses que tienes pagados.');
   }
 
   bool get _fechasValidas => switch (_tipo) {
@@ -423,6 +447,15 @@ class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
   };
 
   Future<void> _aplicar() async {
+    if (!widget.datosListos) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Todavía no se cargaron tus asistencias anticipadas.'),
+          action: widget.alReintentar == null ? null : SnackBarAction(label: 'Reintentar', onPressed: widget.alReintentar!),
+        ),
+      );
+      return;
+    }
     // Una sola indefinida para todos los eventos; con días o lugares pueden convivir varias.
     // Lo que no se eligió en "Solo algunos" no se guarda.
     if (!_eligeAlcance) _soloAlgunos = false;
@@ -437,7 +470,7 @@ class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
         _lugares.isEmpty &&
         _horaDesde == null &&
         widget.reglas.any((r) => r.tipo == TipoRango.indefinido && r.id != widget.editando?.id && r.especificidad == 0)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ya tienes una regla indefinida activa. Elimínala antes de crear una nueva.')));
+      Avisos(context).mostrar('Ya tienes una regla indefinida activa. Elimínala antes de crear una nueva.');
       return;
     }
     final nueva = ReglaAnticipada(
@@ -479,13 +512,13 @@ class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
     setState(() => _ocupado = true);
     try {
       final aviso = await widget.repo.anticipada.guardar(nueva, vieja: widget.editando);
-      if (aviso != null && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(aviso)));
+      if (aviso != null && mounted) Avisos(context).mostrar(aviso);
       await widget.repo.cargar(forzar: true);
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) {
         setState(() => _ocupado = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo aplicar la asistencia anticipada. $e')));
+        Avisos(context).mostrar('No se pudo aplicar la asistencia anticipada. $e', error: true);
       }
     }
   }
@@ -815,13 +848,7 @@ class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
           habilitada: puedeAsistir,
           alTocar: () {
             if (puedeAsistir) return elegir(EstadoRsvp.asistire);
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                const SnackBar(
-                  content: Text('Para marcar Asistiré necesitas tener tu cuota al día o una clase reservada. No asistiré y No jugador siguen disponibles.'),
-                ),
-              );
+            Avisos(context).mostrar('Para marcar Asistiré necesitas tener tu cuota al día o una clase reservada. No asistiré y No jugador siguen disponibles.');
           },
         ),
         OpcionAsistente(

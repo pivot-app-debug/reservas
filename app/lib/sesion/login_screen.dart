@@ -269,6 +269,37 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  /// Card del código enviado (Victor, 2026-12-16): fondo informativo, ícono y
+  /// texto legible; el aviso de vencimiento va dentro de la misma card.
+  Widget _avisoCodigo() {
+    final p = context.pivot;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: PivotExpresivo.informativa(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Symbols.mark_email_read_rounded, size: 20, color: p.sobreSuave),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Te enviamos un código a ${_correo.text.trim()}.',
+                  style: TextStyle(fontSize: 14, height: 1.4, fontWeight: FontWeight.w600, color: p.sobreSuave),
+                ),
+                const SizedBox(height: 4),
+                Text('Vence en 10 minutos y tienes 5 intentos.', style: TextStyle(fontSize: 13, height: 1.4, color: p.sobreSuave)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _formCorreo() {
     final boton = _ocupado
         ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: context.pivot.sobreMarca))
@@ -291,14 +322,7 @@ class _LoginScreenState extends State<LoginScreen> {
             onSubmitted: (_) => _siguienteCorreo(),
           ),
         if (_modoCorreo == 'codigo') ...[
-          Text('Te enviamos un código a ${_correo.text.trim()}.', textAlign: TextAlign.center),
-          const SizedBox(height: 6),
-          // Vence a los 10 minutos y admite 5 intentos (Victor, 2026-12-13).
-          Text(
-            'Vence en 10 minutos y tienes 5 intentos.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
-          ),
+          _avisoCodigo(),
           const SizedBox(height: 12),
           TextField(
             controller: _codigo,

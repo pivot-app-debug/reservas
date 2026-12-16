@@ -39,6 +39,7 @@ import '../core/hoja_vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
+import '../core/toast.dart';
 
 /// Pestaña Ajustes (rediseño de Victor, 2026-11-07/08): como en la web, solo
 /// ajustes de la app, de seguridad y de emergencia; lo que ve el resto del
@@ -273,7 +274,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
                       alTocar: () async {
                         final guardado = await SubAjustes.abrir<bool>(context, AnticipadaScreen(repo: eventos, soloAusencias: true));
                         if (guardado == true && mounted) {
-                          ScaffoldMessenger.of(this.context).showSnackBar(const SnackBar(content: Text('Asistencia anticipada aplicada.')));
+                          Avisos(this.context).mostrar('Asistencia anticipada aplicada.');
                         }
                       },
                     ),
@@ -430,7 +431,7 @@ Future<void> cambiarFoto(BuildContext context, Sesion sesion) async {
         preferredCameraDevice: CameraDevice.front,
       );
     } catch (_) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo abrir la cámara o la galería.')));
+      if (context.mounted) Avisos(context).mostrar('No se pudo abrir la cámara o la galería.', error: true);
       return;
     }
     if (img == null || !context.mounted) return;

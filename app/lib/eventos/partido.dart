@@ -22,6 +22,7 @@ import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/vidrio.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Partidos del equipo, parte 1 (Victor, 2026-11-28; solo roller derby): en un
 /// evento «Partido» cada persona se postula hasta la fecha límite y el equipo
@@ -150,16 +151,16 @@ class _PartidoEnEventoState extends State<PartidoEnEvento> {
     }
   }
 
-  void _avisar(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+  void _avisar(String t, {bool error = false}) => Avisos(context).mostrar(t, error: error);
 
   Future<void> _responder(String respuesta) async {
     setState(() => _guardando = true);
     try {
       final r = await s.api.post('partidoResponder', {'idEvento': widget.evento.id, 'respuesta': respuesta});
-      if (r['exito'] != true) _avisar('${r['error'] ?? 'No se pudo guardar.'}');
+      if (r['exito'] != true) _avisar('${r['error'] ?? 'No se pudo guardar.'}', error: true);
       await _cargar();
     } catch (e) {
-      _avisar('Sin conexión: intenta de nuevo.');
+      _avisar('Sin conexión: intenta de nuevo.', error: true);
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -198,7 +199,7 @@ class _PartidoEnEventoState extends State<PartidoEnEvento> {
     final err = await accionPartido(s, widget.evento.id, 'anunciar');
     if (!mounted) return;
     setState(() => _guardando = false);
-    if (err != null) return _avisar(err);
+    if (err != null) return _avisar(err, error: true);
     _avisar('Roster anunciado.');
     await _cargar();
     widget.repo.cargar(forzar: true);
@@ -208,13 +209,13 @@ class _PartidoEnEventoState extends State<PartidoEnEvento> {
     final d = _d!;
     if (d.abierto) {
       final err = await accionPartido(s, widget.evento.id, 'cerrar');
-      if (err != null) return _avisar(err);
+      if (err != null) return _avisar(err, error: true);
       _avisar('Postulación cerrada.');
     } else {
       final fecha = await _elegirLimite(context, widget.evento, null);
       if (fecha == null) return;
       final err = await accionPartido(s, widget.evento.id, 'reabrir', {'limite': fecha.toUtc().toIso8601String()});
-      if (err != null) return _avisar(err);
+      if (err != null) return _avisar(err, error: true);
       _avisar('Postulación abierta otra vez.');
     }
     await _cargar();
@@ -494,7 +495,7 @@ class _ConfigPartidoScreenState extends State<ConfigPartidoScreen> {
 
   Future<void> _guardar() async {
     if (_rival.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Escribe contra quién juegan.')));
+      Avisos(context).mostrar('Escribe contra quién juegan.');
       return;
     }
     setState(() => _guardando = true);
@@ -507,7 +508,7 @@ class _ConfigPartidoScreenState extends State<ConfigPartidoScreen> {
     if (!mounted) return;
     setState(() => _guardando = false);
     if (err != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+      Avisos(context).mostrar(err, error: true);
       return;
     }
     Navigator.of(context).pop(true);
@@ -564,7 +565,7 @@ class _ConfigPartidoScreenState extends State<ConfigPartidoScreen> {
             child: ListTile(
               leading: Icon(Symbols.groups_rounded, color: p.marcaTexto),
               title: const Text('Cupo del roster'),
-              subtitle: const Text('WFTDA permite hasta 15 patinadores por partido.'),
+              subtitle: const Text('Hasta 15 patinadorxs por partido.'),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -624,7 +625,7 @@ class _RosterPartidoScreenState extends State<RosterPartidoScreen> {
     if (!mounted) return false;
     setState(() => _guardando = false);
     if (err != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+      Avisos(context).mostrar(err, error: true);
       return false;
     }
     _cambiados.clear();

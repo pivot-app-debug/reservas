@@ -19,6 +19,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/flotante.dart';
 import '../core/vidrio.dart';
 import '../core/espacio_barra.dart';
+import '../core/toast.dart';
 
 /// Reglamento de roller derby en Progreso (Victor, 2026-11-28): buscador,
 /// accesos rápidos, las partes del documento, glosario, faltas con su señal,
@@ -434,7 +435,7 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
                     const SizedBox(height: 2),
                     Text(
                       [
-                        'WFTDA publicó la ${v.nombre} el ${Fechas.corta(v.fecha)}',
+                        'Salió la ${v.nombre} del reglamento oficial el ${Fechas.corta(v.fecha)}',
                         if (reglas > 0) '$reglas ${reglas == 1 ? 'regla' : 'reglas'}',
                         if (casos > 0) '$casos ${casos == 1 ? 'escenario' : 'escenarios'}',
                       ].join(' · '),
@@ -462,7 +463,7 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'WFTDA actualizó las reglas',
+              'El reglamento oficial cambió',
               style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave, fontSize: 16),
             ),
             const SizedBox(height: 4),
@@ -477,17 +478,15 @@ class _ReglamentoScreenState extends State<ReglamentoScreen> {
                 // Antes no mostraba nada mientras leía o si fallaba (Victor, 2026-12-05).
                 TextButton(
                   onPressed: () async {
-                    final m = ScaffoldMessenger.of(context);
-                    m.showSnackBar(const SnackBar(content: Text('Leyendo el documento del reglamento…'), duration: Duration(seconds: 30)));
+                    final m = Avisos(context);
+                    m.mostrar('Leyendo el documento del reglamento…', duracion: Duration(seconds: 30));
                     String txt;
                     try {
                       txt = await ReglamentoRepo.actualizarAhora(s);
                     } catch (_) {
                       txt = 'No se pudo leer el documento. Revisa tu conexión e inténtalo de nuevo.';
                     }
-                    m
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(SnackBar(content: Text(txt)));
+                    m.mostrar(txt);
                   },
                   child: const Text('Actualizar desde el documento'),
                 ),
@@ -685,9 +684,9 @@ class _TarjetaModo extends StatelessWidget {
   }
 
   Future<void> _cambiar(BuildContext context, bool activo) async {
-    final m = ScaffoldMessenger.of(context);
+    final m = Avisos(context);
     await ReglamentoProgresoServicio.instancia.alternarModo(sesion.nombre ?? '', activo: activo);
-    m.showSnackBar(SnackBar(content: Text(activo ? 'Modo activado: aquí mismo te recordamos qué te toca.' : 'Modo desactivado: tu avance sigue guardado.')));
+    m.mostrar(activo ? 'Modo activado: aquí mismo te recordamos qué te toca.' : 'Modo desactivado: tu avance sigue guardado.');
   }
 }
 
@@ -1424,7 +1423,7 @@ class _CapituloLeidoState extends State<_CapituloLeido> {
     if (nuevos.isNotEmpty) {
       avisarCompletado(context, widget.sesion, nuevos, cubren);
     } else if (leido) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Quitaste este capítulo de tu avance.')));
+      Avisos(context).mostrar('Quitaste este capítulo de tu avance.');
     }
   }
 }
@@ -2102,7 +2101,7 @@ class CambiosReglamentoScreen extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
           Text(
-            'WFTDA publicó la ${v.nombre} el ${Fechas.corta(v.fecha)}: ${v.total} ${v.total == 1 ? 'cambio' : 'cambios'}.',
+            'Salió la ${v.nombre} del reglamento oficial el ${Fechas.corta(v.fecha)}: ${v.total} ${v.total == 1 ? 'cambio' : 'cambios'}.',
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
@@ -2112,7 +2111,7 @@ class CambiosReglamentoScreen extends StatelessWidget {
             child: Text(
               v.traducido
                   ? 'Los cambios ya están traducidos en el reglamento. Aquí ves el texto oficial en inglés: tachado lo que salió y resaltado lo nuevo.'
-                  : 'Texto oficial de WFTDA en inglés: tachado lo que salió y resaltado lo nuevo. La traducción al español llega al reglamento en unos días.',
+                  : 'Texto oficial en inglés: tachado lo que salió y resaltado lo nuevo. La traducción al español llega al reglamento en unos días.',
               style: TextStyle(color: p.sobreSuave),
             ),
           ),

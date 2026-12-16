@@ -1,13 +1,17 @@
+import 'dart:async';
+
 import 'package:coach/ajustes/componentes.dart';
 import 'package:coach/ajustes/identidad_screen.dart';
 import 'package:coach/ajustes/salud_screen.dart';
 import 'package:coach/core/api.dart';
 import 'package:coach/core/banner_ayuda.dart';
+import 'package:coach/core/esqueleto.dart';
 import 'package:coach/core/tema.dart';
 import 'package:coach/eventos/anticipada.dart';
 import 'package:coach/eventos/anticipada_screen.dart';
 import 'package:coach/eventos/eventos_repo.dart';
 import 'package:coach/sesion/sesion.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -117,6 +121,43 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('Avisar que estarás fuera: el asistente se muestra desde el primer cuadro, sin esqueleto ni Asistencia anticipada', (t) async {
+    _pantallaGrande(t);
+    final api = _ApiLenta();
+    final repo = EventosRepo(Sesion(api)..datos = {'categoria': 'Quindes'});
+    await t.pumpWidget(
+      MaterialApp(
+        theme: construirTema(Brightness.dark),
+        home: Scaffold(
+          body: Builder(
+            builder: (c) => Center(
+              child: TextButton(
+                onPressed: () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => AnticipadaScreen(repo: repo, soloAusencias: true))),
+                child: const Text('Abrir aviso de ausencia'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await t.tap(find.text('Abrir aviso de ausencia'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    // Con las reglas todavía cargando, el asistente ya se ve: no aparece el
+    // esqueleto ni la lista de Asistencia anticipada (Victor, 2026-12-16).
+    expect(find.text('Avisar que estarás fuera'), findsOneWidget);
+    expect(find.text('Motivo'), findsOneWidget);
+    expect(find.byType(Esqueleto), findsNothing);
+    expect(find.text('Asistencia anticipada'), findsNothing);
+
+    api.listo.complete();
+    await t.pumpAndSettle();
+    expect(find.text('De viaje'), findsOneWidget);
+    expect(find.byType(Esqueleto), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('Avisar que estarás fuera: abre el asistente en Motivo, sin Asistiré, y cierra a donde se abrió', (t) async {
     _pantallaGrande(t);
     final repo = EventosRepo(Sesion(_ApiFalsa())..datos = {'categoria': 'Quindes'});
@@ -180,6 +221,16 @@ void _pantallaGrande(WidgetTester t) {
   t.view.physicalSize = const Size(700 * 3, 1800 * 3);
   t.view.devicePixelRatio = 3;
   addTearDown(t.view.reset);
+}
+
+class _ApiLenta extends _ApiFalsa {
+  final listo = Completer<void>();
+
+  @override
+  Future<List<dynamic>> restGet(String ruta) async {
+    await listo.future;
+    return super.restGet(ruta);
+  }
 }
 
 class _ApiFalsa extends Api {
