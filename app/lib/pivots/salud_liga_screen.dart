@@ -181,6 +181,10 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
+    // «Seguro Privado» siempre está en la lista, aunque la liga no haya
+    // agregado ningún sistema real: no cuenta como salud configurada
+    // (Victor, 2026-12-15).
+    final sinSalud = _atencion.every((x) => x == _fija) && _seguros.isEmpty;
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
@@ -190,28 +194,41 @@ class _SaludLigaScreenState extends State<SaludLigaScreen> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
-          _seccion(
-            context,
-            'SISTEMAS DE ATENCIÓN',
-            'Salud pública o seguridad social del país.',
-            _atencion,
-            Symbols.local_hospital_rounded,
-            tituloVacio: 'Todavía no hay sistemas de atención',
-            textoVacio: 'Agrega la salud pública o la seguridad social del país, con su teléfono de emergencias.',
-            botonVacio: 'Agregar un sistema de atención',
-          ),
-          _seccion(
-            context,
-            'SEGUROS PRIVADOS',
-            'Aparecen cuando alguien elige "Seguro Privado".',
-            _seguros,
-            Symbols.shield_rounded,
-            tituloVacio: 'Todavía no hay seguros privados',
-            textoVacio: 'Agrega los seguros que se pueden elegir en la ficha de emergencia, con su teléfono de emergencias.',
-            botonVacio: 'Agregar un seguro privado',
-          ),
-          const SizedBox(height: 8),
-          Text('Quitar una opción no cambia lo que ya eligió cada persona.', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+          if (sinSalud)
+            TarjetaCrear(
+              icono: Symbols.health_and_safety_rounded,
+              seccion: 'salud',
+              titulo: 'Todavía no hay sistemas de atención ni seguros',
+              texto:
+                  'Agrega los sistemas de atención y los seguros privados que puede usar tu liga, con sus teléfonos de emergencia. '
+                  'Aparecen en la ficha de emergencia de cada persona, que ven los Pivots.',
+              boton: 'Agregar un sistema de atención',
+              alTocar: () => _editar(_atencion),
+            )
+          else ...[
+            _seccion(
+              context,
+              'SISTEMAS DE ATENCIÓN',
+              'Salud pública o seguridad social del país.',
+              _atencion,
+              Symbols.local_hospital_rounded,
+              tituloVacio: 'Todavía no hay sistemas de atención',
+              textoVacio: 'Agrega la salud pública o la seguridad social del país, con su teléfono de emergencias.',
+              botonVacio: 'Agregar un sistema de atención',
+            ),
+            _seccion(
+              context,
+              'SEGUROS PRIVADOS',
+              'Aparecen cuando alguien elige "Seguro Privado".',
+              _seguros,
+              Symbols.shield_rounded,
+              tituloVacio: 'Todavía no hay seguros privados',
+              textoVacio: 'Agrega los seguros que se pueden elegir en la ficha de emergencia, con su teléfono de emergencias.',
+              botonVacio: 'Agregar un seguro privado',
+            ),
+            const SizedBox(height: 8),
+            Text('Quitar una opción no cambia lo que ya eligió cada persona.', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+          ],
         ],
       ),
     );

@@ -9,6 +9,7 @@ import '../ajustes/componentes.dart' show abrirFormulario;
 import '../core/sincroniza.dart';
 
 import '../core/api.dart';
+import '../core/banner_ayuda.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
@@ -316,31 +317,27 @@ class _AvisosScreenState extends State<AvisosScreen> {
                 child: ListView(
                   padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                   children: [
-                    Text(
-                      'Un mensaje para todo el equipo o para algunas personas, ahora o a una hora elegida. Llega por la app y por la web.',
-                      style: TextStyle(fontSize: 14, height: 1.4, color: p.texto),
+                    const BannerAyuda(
+                      clave: 'ayuda_avisos_equipo',
+                      titulo: '¿Cómo funcionan los avisos?',
+                      texto: 'Un mensaje para todo el equipo o para algunas personas, ahora o a una hora elegida. Llega por la app y por la web.',
+                      pasos: [(Symbols.delete_sweep_rounded, 'Los enviados se borran solos a los 30 días.')],
+                      margenAbajo: 12,
                     ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Material(
-                        color: p.tarjeta,
-                        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                        clipBehavior: Clip.antiAlias,
-                        child: ListTile(
-                          leading: Icon(Symbols.notifications_active_rounded, color: p.marcaTexto),
-                          title: const Text('Quién recibe avisos', style: TextStyle(fontWeight: FontWeight.w600)),
-                          subtitle: const Text('Notificaciones activas o apagadas de cada persona'),
-                          trailing: const Icon(Symbols.chevron_right_rounded),
-                          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EstadoAvisosScreen(sesion: s))),
-                        ),
+                    Material(
+                      color: p.tarjeta,
+                      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        leading: Icon(Symbols.notifications_active_rounded, color: p.marcaTexto),
+                        title: const Text('Quién recibe avisos', style: TextStyle(fontWeight: FontWeight.w600)),
+                        subtitle: const Text('Notificaciones activas o apagadas de cada persona'),
+                        trailing: const Icon(Symbols.chevron_right_rounded),
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EstadoAvisosScreen(sesion: s))),
                       ),
                     ),
                     if (prog.isNotEmpty) ...[_titulo(context, 'PROGRAMADOS'), for (final a in prog) _tarjeta(context, a, programado: true)],
                     _titulo(context, 'ENVIADOS'),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text('Los enviados se borran solos a los 30 días.', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
-                    ),
                     if (env.isEmpty) Text('Todavía no se envió ningún aviso desde la app.', style: TextStyle(color: p.textoSecundario)),
                     for (final a in env) _tarjeta(context, a, programado: false),
                   ],

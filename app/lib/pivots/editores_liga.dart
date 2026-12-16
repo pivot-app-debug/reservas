@@ -9,6 +9,7 @@ import '../core/banner_ayuda.dart';
 import '../core/campo_busqueda.dart';
 import '../core/config_liga.dart';
 import '../core/selector_plazo.dart';
+import '../liga/crear_liga_datos.dart' show monedaCodigoDe, monedaInfo, zonaDePais;
 import '../core/tema.dart';
 import '../core/zonas_horarias.dart';
 import '../sesion/sesion.dart';
@@ -36,6 +37,14 @@ Future<void> guardarLiga(BuildContext context, ConfigLiga c, Map<String, Object?
   } catch (e) {
     m.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.')));
   }
+}
+
+/// Cambios al elegir otro país (Victor, 2026-12-15): la ciudad se vacía para
+/// elegirla de nuevo y la moneda y la zona horaria salen del país, con el
+/// mismo mapa que usa el asistente de crear liga.
+Map<String, Object?> cambiosDePais(String pais) {
+  final moneda = monedaCodigoDe(pais);
+  return {'pais': pais, 'ciudad': '', 'zonaHoraria': zonaDePais(pais), 'moneda': monedaInfo(moneda).$2, 'monedaCodigo': moneda};
 }
 
 /// Todas las zonas horarias del mundo con buscador (Victor, 2026-11-14).

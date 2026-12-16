@@ -207,6 +207,11 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                       ),
                     ),
                     if (_pivot) Resaltable(id: 'logo', resaltado: _resaltado, child: _filaLogo(c)),
+                  ],
+                ),
+                GrupoAjustes(
+                  titulo: 'PAÍS Y REGIÓN',
+                  filas: [
                     Resaltable(
                       id: 'pais',
                       resaltado: _resaltado,
@@ -217,7 +222,7 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                         valor: Paises.porCodigo(c.pais).nombre,
                         alTocar: () async {
                           final p = await elegirPais(context, paisEquipo: c.pais, actual: Paises.porCodigo(c.pais), titulo: 'País de la liga');
-                          if (p != null && p.codigo != c.pais && context.mounted) await guardarLiga(context, c, {'pais': p.codigo});
+                          if (p != null && p.codigo != c.pais && context.mounted) await guardarLiga(context, c, cambiosDePais(p.codigo));
                         },
                       ),
                     ),

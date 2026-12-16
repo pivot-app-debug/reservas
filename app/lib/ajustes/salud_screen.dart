@@ -89,7 +89,11 @@ class SaludEmergenciaScreen extends StatelessWidget {
       sesion: s,
       titulo: 'Salud y emergencia',
       hijos: (context) {
-        final privado = valorDe(s, 'atencionMedica') == 'Seguro Privado' || valorDe(s, 'seguro').isNotEmpty;
+        // Si la liga no configuró salud ni seguros (públicos ni privados), no
+        // se muestra la sección de seguros (Victor, 2026-12-15).
+        final config = ConfigLiga.de(s);
+        final ligaConSalud = config.atencionMedica.any((x) => x.trim().isNotEmpty && x != 'Seguro Privado') || config.segurosPrivados.isNotEmpty;
+        final privado = ligaConSalud && (valorDe(s, 'atencionMedica') == 'Seguro Privado' || valorDe(s, 'seguro').isNotEmpty);
         return [
           const AvisoPrivado(),
           _FichaRapida(sesion: s, alEditar: (clave) => SaludEmergenciaScreen.editarDato(context, s, clave)),

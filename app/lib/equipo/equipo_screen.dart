@@ -35,7 +35,7 @@ import '../core/encabezado_seccion.dart' show IconoRecuadro;
 import '../pivots/ajustes_liga_screen.dart' show AjustesLigaScreen, elegirLogoDeLaLiga;
 import '../pivots/archivadas_screen.dart' show ArchivadasScreen;
 import '../pivots/buscador_liga.dart' show EntradaAjuste, buscarAjustes, entradasLiga;
-import '../pivots/editores_liga.dart' show elegirMonedaLiga, elegirZonaLiga, guardarLiga, textoMonedaLiga;
+import '../pivots/editores_liga.dart' show cambiosDePais, elegirMonedaLiga, elegirZonaLiga, guardarLiga, textoMonedaLiga;
 import '../pivots/pivots_screen.dart' show PivotsRepo, PivotsScreen, areasPivot;
 import '../pivots/salud_liga_screen.dart' show SaludLigaScreen;
 import '../ajustes/datos_screens.dart' show EquipamientoScreen;
@@ -168,6 +168,15 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   int? _enlaces;
   num? _totalCuentas;
 
+  /// Inventario visible (Victor, 2026-12-15): para quien no es Pivot, solo si
+  /// tiene algo del equipo o si la liga presta equipamiento.
+  bool _inventarioVisible = true;
+
+  Future<void> _cargarInventarioVisible({bool forzar = false}) async {
+    final ver = await InventarioScreen.visiblePara(repo.sesion, forzar: forzar);
+    if (mounted && ver != _inventarioVisible) setState(() => _inventarioVisible = ver);
+  }
+
   Future<void> _cargarAtajos({bool forzar = false}) async {
     final s = repo.sesion;
     final clave = EquipoScreen._claveSesion(s);
@@ -203,7 +212,10 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     }).then((_) {
       // Al volver se refresca lo que pudo cambiar allá adentro (Victor,
       // 2026-12-10: la primera carga ya viene precargada del inicio de sesión).
-      if (mounted) _cargarAtajos(forzar: true);
+      if (mounted) {
+        _cargarAtajos(forzar: true);
+        _cargarInventarioVisible(forzar: true);
+      }
     });
   }
 
@@ -248,6 +260,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     // tanto se sigue viendo lo que ya está, sin esqueletos.
     repo.cargar(forzar: repo.personas != null && repo.necesitaRefresco);
     _cargarAtajos();
+    _cargarInventarioVisible();
     _cargarAreasPivots();
     // Perfil de la liga sin responder: se recuerda de vez en cuando (2026-12-05).
     if (_pivot) {
@@ -737,14 +750,15 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                     : (_enlaces == 0 ? 'Grupos y redes de la liga' : (_enlaces == 1 ? '1 grupo o red' : '$_enlaces grupos y redes')),
                 alTocar: () => _abrirAtajo(PestanaLiga.redes),
               ),
-              FilaAjuste(
-                icono: Symbols.inventory_2_rounded,
-                seccion: 'mantenimiento',
-                titulo: 'Inventario',
-                valor: 'Equipamiento y préstamos de la liga',
-                pendiente: _avisos.inventario,
-                alTocar: () => _abrirAtajo(PestanaLiga.inventario),
-              ),
+              if (_inventarioVisible)
+                FilaAjuste(
+                  icono: Symbols.inventory_2_rounded,
+                  seccion: 'mantenimiento',
+                  titulo: 'Inventario',
+                  valor: 'Equipamiento y préstamos de la liga',
+                  pendiente: _avisos.inventario,
+                  alTocar: () => _abrirAtajo(PestanaLiga.inventario),
+                ),
               if (_conFinanzas)
                 FilaAjuste(
                   icono: Symbols.account_balance_wallet_rounded,
@@ -758,7 +772,10 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                 seccion: 'organizacion',
                 titulo: 'Reglas',
                 valor: 'Cuota, puntos, equipos y premios',
-                alTocar: () => SubAjustes.abrir(context, ReglasLigaScreen(sesion: s)),
+                alTocar: () async {
+                  await SubAjustes.abrir(context, ReglasLigaScreen(sesion: s));
+                  if (mounted) _cargarInventarioVisible(forzar: true);
+                },
               ),
             ],
           ),
@@ -788,6 +805,11 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                   ),
                   alTocar: () => _elegirLogo(c),
                 ),
+              ],
+            ),
+            GrupoAjustes(
+              titulo: 'PAÍS Y REGIÓN',
+              filas: [
                 FilaAjuste(
                   icono: Symbols.flag_rounded,
                   seccion: 'identidad',
@@ -840,7 +862,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
 
   Future<void> _editarPais(ConfigLiga c) async {
     final p = await elegirPais(context, paisEquipo: c.pais, actual: Paises.porCodigo(c.pais), titulo: 'País de la liga');
-    if (p != null && p.codigo != c.pais && mounted) await guardarLiga(context, c, {'pais': p.codigo});
+    if (p != null && p.codigo != c.pais && mounted) await guardarLiga(context, c, cambiosDePais(p.codigo));
   }
 
   Future<void> _editarCiudad(ConfigLiga c) async {
@@ -1530,7 +1552,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   /// 2026-12-09): reutiliza `EntradaAjuste` y `buscarAjustes`.
   List<EntradaAjuste> get _entradasAjustesLiga => [
     const EntradaAjuste('comunidad', 'Comunidad', 'Ajustes de la liga', 'grupos redes canales whatsapp signal telegram instagram correo enlaces avisos'),
-    const EntradaAjuste('inventario', 'Inventario', 'Ajustes de la liga', 'equipamiento préstamos patines protecciones material tallas'),
+    if (_inventarioVisible)
+      const EntradaAjuste('inventario', 'Inventario', 'Ajustes de la liga', 'equipamiento préstamos patines protecciones material tallas'),
     if (_conFinanzas) const EntradaAjuste('tesoreria', 'Finanzas', 'Ajustes de la liga', 'dinero cuentas caja banco saldo plata cuotas cobros movimientos'),
     const EntradaAjuste('reglas', 'Reglas', 'Ajustes de la liga', 'cuota puntos equipos premios ausencias reglas de la liga'),
     if (_pivot) ...entradasLiga.where((e) => const {'salud', 'pais', 'ciudad', 'zona', 'moneda'}.contains(e.id)),
@@ -1620,7 +1643,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       _busqueda.text,
       personas,
       canales: [for (final e in comunidad.enlaces) CanalLiga(red: e.red, nombre: e.nombre, url: e.url)],
-      permisos: PermisosBuscador(finanzas: _conFinanzas, pivot: _pivot),
+      permisos: PermisosBuscador(finanzas: _conFinanzas, pivot: _pivot, inventario: _inventarioVisible),
       favoritos: repo.favoritos,
       yo: s.nombre,
       hoy: hoy,

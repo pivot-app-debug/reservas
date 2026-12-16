@@ -56,11 +56,11 @@ const entradasLiga = [
     'usuarios eliminadas restaurar volver archivo bajas inactivos',
     dentro: 'archivadas',
   ),
-  EntradaAjuste('salud', 'Salud y seguros', 'Ajustes · Datos de la liga', 'seguro médico privado salud pública emergencia atención iess msp'),
-  EntradaAjuste('pais', 'País', 'Ajustes · Datos de la liga', 'país teléfono prefijo'),
-  EntradaAjuste('ciudad', 'Ciudad', 'Ajustes · Datos de la liga', 'ciudad municipio localidad'),
-  EntradaAjuste('zona', 'Zona horaria', 'Ajustes · Datos de la liga', 'hora horario reloj'),
-  EntradaAjuste('moneda', 'Moneda', 'Ajustes · Datos de la liga', 'dinero símbolo dólar sol euro peso divisa'),
+  EntradaAjuste('salud', 'Salud y seguros', 'Ajustes · Salud y seguros', 'seguro médico privado salud pública emergencia atención iess msp'),
+  EntradaAjuste('pais', 'País', 'Ajustes · País y región', 'país región teléfono prefijo'),
+  EntradaAjuste('ciudad', 'Ciudad', 'Ajustes · País y región', 'ciudad municipio localidad'),
+  EntradaAjuste('zona', 'Zona horaria', 'Ajustes · País y región', 'hora horario reloj'),
+  EntradaAjuste('moneda', 'Moneda', 'Ajustes · País y región', 'dinero símbolo dólar sol euro peso divisa'),
   // Dentro de Reglas.
   EntradaAjuste(
     'vencimiento',
