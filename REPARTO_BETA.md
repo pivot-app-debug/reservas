@@ -424,3 +424,18 @@ Hecho:
 2. **Precarga de Mi perfil** (562fe5b4): al abrir Mi perfil se piden en paralelo pais, pin de la direccion y equipo; Identidad y direccion abre con el pin, sin esqueleto ni pedidos duplicados; cache por liga.
 
 Pendiente mio, con diseno a confirmar: **Amigue secretx** (avisar al anfitrion de una invitadx que no responde y card de preguntas). Ver la propuesta en el chat; hasta que Victor confirme no se toca.
+
+### Ronda 16-12 (parte 5, DeepSeek)
+
+Aprobado y hecho:
+1. **Salud y seguros** (ac935b30): dos cards (Salud pública y Seguros privados) con una línea cada una, filas, botón Agregar y estado vacío; se quitaron los encabezados en mayúscula y los párrafos sueltos; «Seguro Privado» deja de ser una opción fija en Salud pública y en la ficha de Mi perfil se ofrece aparte, solo si hay aseguradoras; lo ya elegido por cada persona no cambia.
+2. **Botón de Google** (9374caa0): un solo botón rojo con la G en inicio de sesión y crear liga, en Android y en la web (en web, el botón oficial de Google queda oculto por debajo).
+3. **Mi perfil** (9ad852d4): el retraso era Equipamiento (la fila dependía de la regla de préstamo en caché). Ahora se piden en paralelo equipamiento, pagos, transparencia, excepciones y notificaciones al abrir; sin esqueletos ni pedidos duplicados.
+
+Pendiente de confirmar con Victor antes de implementar:
+- **Amigue secretx**: la card va arriba de la home de la fiesta; para el anfitrión, la card informa que puede responder él o su invitadx, y debe avisarle; recordatorio cada 2 horas hasta responder; en Novedades, el aviso va dentro de la card del evento (sin cards nuevas). Faltan dos respuestas: horario de los recordatorios y si aplica solo a invitadxs sin cuenta o también a miembros.
+- **Toast en la barra**: propuesta de pill «Guardado» en la barra superior en lugar del toast flotante (solo para confirmaciones cortas; los errores siguen en el toast). Espera OK.
+- **Auditoría de diseños y estilos** antes de desktop (Pro): inventario de componentes y estilos canónicos; después desktop. Espera OK.
+
+Kilo: Victor pidió que lo pendiente de Kilo lo haga DeepSeek; el botón de Google es el último que quedaba (hecho).
+
