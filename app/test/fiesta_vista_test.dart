@@ -4,6 +4,7 @@ import 'package:coach/eventos/social/social_repo.dart';
 import 'package:coach/eventos/social/social_vista.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Vista de fiesta (Victor, 2026-11-21): banner de pendientes, Qué lleva
 /// resumida y actividades deslizables, sin desbordes en un teléfono angosto.
@@ -70,6 +71,21 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
+    // «Qué llevar» con el estilo de Amigo secreto (Victor, 2026-12-17):
+    // degradado de marca e ícono grande de fondo, genérico para lo que se lleva.
+    final fondo = find.ancestor(
+      of: find.text('Qué llevar'),
+      matching: find.byWidgetPredicate(
+        (w) => w is Container && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).gradient == PivotPaleta.degradadoMarca,
+      ),
+    );
+    expect(fondo, findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Icon && w.icon == Symbols.shopping_bag_rounded && w.size == 110 && w.color == PivotPaleta.sobreSeccion.withValues(alpha: 0.12),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('No participas del amigo secreto. ¿Quieres participar?'), findsOneWidget);
     expect(find.text('Te falta completar lo que llevas.'), findsOneWidget);
     expect(find.textContaining('Tu parte:'), findsOneWidget);

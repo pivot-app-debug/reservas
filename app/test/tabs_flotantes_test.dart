@@ -84,14 +84,14 @@ void main() {
       t.view.physicalSize = Size(ancho, 844);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
-      await t.pumpWidget(_barraLiga('Pivots de la liga'));
+      await t.pumpWidget(_barraLiga('Pivots'));
       await t.pumpAndSettle();
       final fila = t.getRect(find.byType(TabsFlotantes));
       // El nombre de la vista se lee entero y queda adentro de la fila.
-      final nombre = t.getRect(find.text('Pivots de la liga'));
+      final nombre = t.getRect(find.text('Pivots'));
       expect(nombre.left, greaterThanOrEqualTo(fila.left));
       expect(nombre.right, lessThanOrEqualTo(fila.right));
-      expect(nombre.width, greaterThan(60), reason: 'el nombre se achicó de más');
+      expect(nombre.width, greaterThan(35), reason: 'el nombre se achicó de más');
       // La otra pestaña está a la vista al deslizar la fila (no queda debajo
       // de los filtros ni cortada por el borde).
       await t.drag(find.byType(TabsFlotantes), const Offset(-80, 0));

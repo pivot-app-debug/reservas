@@ -1171,12 +1171,12 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     return equipos.isNotEmpty ? equipos.first : opciones.first.clave;
   }
 
-  /// Nombre visible de una vista (Victor, 2026-12-09). Pivots de la liga, para
-  /// no confundirlo con el rol de jugadorx (Victor, 2026-12-11).
+  /// Nombre visible de una vista (Victor, 2026-12-09). En Pivots basta con
+  /// «Pivots» (Victor, 2026-12-17).
   String _tituloVista(String vista) => switch (vista) {
     _vInactivxs => 'Sin actividad',
     _vCoaches => 'Equipo técnico',
-    _vPivots => 'Pivots de la liga',
+    _vPivots => 'Pivots',
     _vPersonal => 'Personal de liga',
     // Para quien no puede ajustar nada, «Ajustes de la liga» no dice nada
     // (Victor, 2026-12-09): es la puerta a Comunidad, Inventario y Reglas.

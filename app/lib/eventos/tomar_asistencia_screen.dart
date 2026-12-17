@@ -11,6 +11,7 @@ import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/encabezado_seccion.dart';
+import '../core/espacio_barra.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -135,7 +136,9 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
                 child: Text('${ev.tipo} · ${Fechas.encabezado(ev.fecha)} · ${ev.horaInicio}', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
               ),
               _AvisoTolerancia(ev: ev, minutos: ConfigLiga.de(widget.repo.sesion).toleranciaMin),
-              Expanded(child: _lista(context, ev, marcados)),
+              // Las filas se desvanecen en el borde de arriba en vez de cortarse
+              // (Victor, 2026-12-17).
+              Expanded(child: FundidoArriba(child: _lista(context, ev, marcados))),
             ],
           ),
         );
@@ -172,7 +175,7 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
     if (_roster!.isEmpty) {
       // Sin nadie en el equipo: la tarjeta sin botón (Victor, 2026-12-17).
       return ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, aireAbajo(context)),
         children: [
           TarjetaCrear(
             icono: Symbols.groups_rounded,
@@ -209,7 +212,10 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
       );
     }
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+      // El aire de abajo deja ver a las últimas personas por encima de la barra
+      // flotante; sin él la lista no podía deslizarse hasta el final
+      // (Victor, 2026-12-17).
+      padding: EdgeInsets.fromLTRB(16, 16, 16, aireAbajo(context)),
       children: [
         if (asistiran.isNotEmpty) ...[_separador(p, 'Dijeron que asistirán'), for (final m in asistiran) _fila(context, ev, m, marcados)],
         if (asistiran.isNotEmpty) _separador(p, 'Resto del equipo'),

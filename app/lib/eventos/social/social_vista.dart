@@ -499,7 +499,6 @@ class QueLlevaResumen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pivot;
     final e = estado;
     final t = ComidaTarjeta(repo: repo, estado: e, alCambiar: alCambiar);
     final faltan = [
@@ -516,122 +515,157 @@ class QueLlevaResumen extends StatelessWidget {
         : const <CategoriaComida>[];
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      // Mismo estilo que Amigo secreto (Victor, 2026-12-17): degradado de marca
+      // e ícono grande de fondo, genérico para «cosas para llevar».
+      decoration: BoxDecoration(gradient: PivotPaleta.degradadoMarca, borderRadius: BorderRadius.circular(PivotRadios.grande)),
+      clipBehavior: Clip.antiAlias,
       child: Material(
-        color: p.tarjeta,
-        borderRadius: BorderRadius.circular(PivotRadios.grande),
-        clipBehavior: Clip.antiAlias,
+        type: MaterialType.transparency,
         child: InkWell(
           onTap: alAbrir,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          child: Stack(
+            children: [
+              Positioned(right: -10, top: -16, child: Icon(Symbols.shopping_bag_rounded, size: 110, color: PivotPaleta.sobreSeccion.withValues(alpha: 0.12))),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const IconoTarjetaSocial(icono: Symbols.restaurant_rounded),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Qué llevar',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.texto),
-                      ),
-                    ),
-                    Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
-                  ],
-                ),
-                // La pastilla en su propia línea para que no apriete el título (Victor, 2026-12-04).
-                if (cuenta)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Etiqueta(texto: 'Tu parte: ${(parte * 100).round()} %', apagada: parte >= 1),
-                  ),
-                if (faltan.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                    Row(
                       children: [
-                        for (final f in faltan.take(3))
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                            decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.chip)),
-                            child: Text(
-                              'Falta $f',
-                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.sobreSuave),
-                            ),
+                        const Icon(Symbols.shopping_bag_rounded, color: PivotPaleta.sobreSeccion),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Qué llevar',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: PivotPaleta.sobreSeccion),
                           ),
-                        if (faltan.length > 3)
-                          Text(
-                            'y ${faltan.length - 3} más',
-                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: p.textoSecundario),
-                          ),
+                        ),
+                        const Icon(Symbols.chevron_right_rounded, color: PivotPaleta.sobreSeccion),
                       ],
                     ),
-                  ),
-                ],
-                if (!e.asiste)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text('Confirma tu asistencia para anotarte.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
-                  ),
-                if (paraAnotar.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    height: 70,
-                    // Se desvanece en los bordes en vez de cortarse (Victor, 2026-12-09).
-                    child: BordesDifuminados(
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: paraAnotar.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 8),
-                        itemBuilder: (_, i) {
-                          final c = paraAnotar[i];
-                          final hace = c.faltaTraer;
-                          return Material(
-                            color: hace ? PivotExpresivo.informativa(p) : PivotExpresivo.secundaria(p),
-                            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                              onTap: () => t.anotarEn(context, c),
-                              child: Container(
-                                width: 150,
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          Text(
-                                            c.nombre,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(fontWeight: FontWeight.w700, color: hace ? p.sobreSuave : p.texto),
-                                          ),
-                                          Text(hace ? 'Hace falta' : 'Anótate', style: TextStyle(fontSize: 12, color: hace ? p.sobreSuave : p.textoSecundario)),
-                                        ],
-                                      ),
-                                    ),
-                                    Icon(Symbols.add_circle_outline_rounded, size: 20, color: p.marcaTexto),
-                                  ],
+                    // La pastilla en su propia línea para que no apriete el título (Victor, 2026-12-04).
+                    if (cuenta)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Container(
+                          height: 28,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          decoration: BoxDecoration(
+                            color: PivotPaleta.sobreSeccion.withValues(alpha: parte >= 1 ? 0.26 : 0.16),
+                            borderRadius: BorderRadius.circular(PivotRadios.chip),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (parte >= 1) ...[const Icon(Symbols.check_rounded, size: 15, color: PivotPaleta.sobreSeccion), const SizedBox(width: 4)],
+                              Text(
+                                'Tu parte: ${(parte * 100).round()} %',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: PivotPaleta.sobreSeccion),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    if (faltan.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            for (final f in faltan.take(3))
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: PivotPaleta.sobreSeccion.withValues(alpha: 0.18),
+                                  borderRadius: BorderRadius.circular(PivotRadios.chip),
+                                ),
+                                child: Text(
+                                  'Falta $f',
+                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: PivotPaleta.sobreSeccion),
                                 ),
                               ),
-                            ),
-                          );
-                        },
+                            if (faltan.length > 3)
+                              Text(
+                                'y ${faltan.length - 3} más',
+                                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: PivotPaleta.sobreSeccion.withValues(alpha: 0.88)),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
+                    ],
+                    if (!e.asiste)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          'Confirma tu asistencia para anotarte.',
+                          style: TextStyle(fontSize: 13, color: PivotPaleta.sobreSeccion.withValues(alpha: 0.92)),
+                        ),
+                      ),
+                    if (paraAnotar.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        height: 70,
+                        // Se desvanece en los bordes en vez de cortarse (Victor, 2026-12-09).
+                        child: BordesDifuminados(
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: paraAnotar.length,
+                            separatorBuilder: (_, _) => const SizedBox(width: 8),
+                            itemBuilder: (_, i) {
+                              final c = paraAnotar[i];
+                              final hace = c.faltaTraer;
+                              // Mini-cards translúcidas legibles sobre el degradado
+                              // (Victor, 2026-12-17).
+                              return Material(
+                                color: PivotPaleta.sobreSeccion.withValues(alpha: hace ? 0.26 : 0.14),
+                                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                                  onTap: () => t.anotarEn(context, c),
+                                  child: Container(
+                                    width: 150,
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Text(
+                                                c.nombre,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(fontWeight: FontWeight.w700, color: PivotPaleta.sobreSeccion),
+                                              ),
+                                              Text(
+                                                hace ? 'Hace falta' : 'Anótate',
+                                                style: TextStyle(fontSize: 12, color: PivotPaleta.sobreSeccion.withValues(alpha: 0.88)),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const Icon(Symbols.add_circle_outline_rounded, size: 20, color: PivotPaleta.sobreSeccion),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
