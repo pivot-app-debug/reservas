@@ -107,6 +107,7 @@ void main() {
     expect(find.text('Ana'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).first, '25');
+    await tester.pump(); // el botón se habilita al ver el monto (Victor, 2026-12-17)
     await tester.tap(find.text('Registrar'));
     await tester.pumpAndSettle();
     final datos = _datos(api.llamadas.last);

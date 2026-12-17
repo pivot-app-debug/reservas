@@ -1132,12 +1132,17 @@ class _MovimientoScreenState extends State<MovimientoScreen> {
     super.dispose();
   }
 
+  /// Monto válido (> 0) para habilitar el botón de guardar (Victor, 2026-12-17).
+  bool get _montoValido {
+    final n = num.tryParse(_monto.text.replaceAll(',', '.'));
+    return n != null && n > 0;
+  }
+
   Future<void> _guardar() async {
     final n = num.tryParse(_monto.text.replaceAll(',', '.'));
-    if (n == null || n <= 0) {
-      _aviso(context, 'Escribe el monto.');
-      return;
-    }
+    // El botón queda deshabilitado sin monto válido (Victor, 2026-12-17);
+    // este chequeo es solo defensa por si se invoca por otro camino.
+    if (n == null || n <= 0) return;
     final deBolsillo = widget.tipo == 'egreso' && _deBolsillo;
     if (deBolsillo && _pagador == null) {
       _aviso(context, 'Elige quién pagó.');
@@ -1356,10 +1361,20 @@ class _MovimientoScreenState extends State<MovimientoScreen> {
       bottomNavigationBar: Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
         child: BarraAbajo(
-          child: FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
-            onPressed: _ocupado || (deBolsillo ? _pagador == null : _cuenta == null) || (widget.tipo == 'transferencia' && _destino == null) ? null : _guardar,
-            child: Text(widget.corregir != null ? 'Corregir' : 'Registrar'),
+          // Se deshabilita sin monto válido (> 0), mirando el campo en vivo
+          // (Victor, 2026-12-17); en transferencia también exige origen y destino.
+          child: ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _monto,
+            builder: (context, _, _) {
+              return FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
+                onPressed:
+                    _ocupado || !_montoValido || (deBolsillo ? _pagador == null : _cuenta == null) || (widget.tipo == 'transferencia' && _destino == null)
+                    ? null
+                    : _guardar,
+                child: Text(widget.corregir != null ? 'Corregir' : 'Registrar'),
+              );
+            },
           ),
         ),
       ),
@@ -3468,6 +3483,12 @@ class _RegistrarSaldoScreenState extends State<RegistrarSaldoScreen> {
 
   bool get mueveDinero => tipo == 'prestamo' || tipo == 'abono' || tipo == 'devolucion';
 
+  /// Monto válido (> 0) para habilitar el botón de guardar (Victor, 2026-12-17).
+  bool get _montoValido {
+    final n = num.tryParse(monto.text.replaceAll(',', '.'));
+    return n != null && n > 0;
+  }
+
   Future<void> _registrar() async {
     final total = num.tryParse(monto.text.replaceAll(',', '.')) ?? 0;
     if (total <= 0 || cuenta == null && mueveDinero) return;
@@ -3553,7 +3574,15 @@ class _RegistrarSaldoScreenState extends State<RegistrarSaldoScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-              FilledButton(onPressed: mueveDinero && cuenta == null ? null : _registrar, child: const Text('Registrar')),
+              // Se deshabilita sin monto válido (> 0), mirando el campo en vivo
+              // (Victor, 2026-12-17); en los tipos que mueven dinero también
+              // exige cuenta elegida.
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: monto,
+                builder: (context, _, _) {
+                  return FilledButton(onPressed: (mueveDinero && cuenta == null) || !_montoValido ? null : _registrar, child: const Text('Registrar'));
+                },
+              ),
             ],
           ),
         ),
