@@ -2,6 +2,7 @@ import 'package:coach/core/api.dart';
 import 'package:coach/core/campo_busqueda.dart';
 import 'package:coach/core/config_liga.dart';
 import 'package:coach/core/tema.dart';
+import 'package:coach/core/texto_expandible.dart';
 import 'package:coach/pivots/recompensas_screen.dart';
 import 'package:coach/pivots/reglas_liga_screen.dart';
 import 'package:coach/sesion/sesion.dart';
@@ -10,8 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Reglas: sin FAB, Recompensas como una sola card y filtro de estado
-/// (Victor, 2026-12-16).
+/// Reglas: sin FAB, Recompensas como una sola card, filtro de estado y temas
+/// con Ver más (Victor, 2026-12-16 y 2026-12-17).
 class _ApiReglas extends Api {
   final reglas = <String, dynamic>{
     'cuponBienvenida': false,
@@ -32,27 +33,47 @@ class _ApiReglas extends Api {
     },
   ];
 
+  final tarjetas = <Map<String, dynamic>>[
+    {
+      'id': 'cuota',
+      'titulo': 'Cuota y pagos',
+      'regla': ['La cuota se paga hasta el día 15.'],
+    },
+    {
+      'id': 'clases',
+      'titulo': 'Clases sueltas',
+      'regla': ['Se puede pagar por clase sin cuota mensual. Cada clase cuesta 5.'],
+    },
+    {
+      'id': 'puntos',
+      'titulo': 'Asistencia y puntos',
+      'regla': ['Cada vez que vienes a tiempo sumas 1 punto. Si llegas tarde, sumas medio punto.'],
+    },
+    {
+      'id': 'equipos',
+      'titulo': 'Equipos y cambios de equipo',
+      'regla': [
+        'Para estar en Quindes hay que venir a 4 clases al mes o sumar 10 puntos. Quien no cumple tiene 1 mes para ponerse al día sin que lo cambien de equipo.',
+        'El mínimo se ajusta a lo que de verdad hubo ese mes: si hay descanso, se cancelan clases o no hay tareas suficientes, el mínimo baja a lo que hubo y nunca se pide más de eso; si no hubo nada, esa parte no cuenta.',
+        'Los cambios de equipo se revisan el día 1 de cada mes: la lista llega a Notificaciones y un Pivot la aprueba. Nada cambia solo. Lo ya cobrado o ya dado no cambia.',
+      ],
+    },
+    {
+      'id': 'premios',
+      'titulo': 'Recompensas por pagos a tiempo',
+      'regla': ['La liga no tiene recompensas por ahora.'],
+    },
+    {
+      'id': 'ausencias',
+      'titulo': 'Ausencias: viaje, lesión y otras',
+      'regla': ['Si avisas que estás de viaje, tu equipo y tu racha quedan como están. Los días que no estás no cuentan como faltas.'],
+    },
+  ];
+
   @override
   Future<Map<String, dynamic>> get(String action, [Map<String, Object?> params = const {}]) async {
     if (action == 'reglasLiga') {
-      return {
-        'exito': true,
-        'gestiona': true,
-        'tarjetas': [
-          {
-            'id': 'cuota',
-            'titulo': 'Cuota y pagos',
-            'regla': ['La cuota se paga hasta el día 15.'],
-          },
-          {
-            'id': 'premios',
-            'titulo': 'Recompensas por pagos a tiempo',
-            'regla': ['La liga no tiene recompensas por ahora.'],
-          },
-        ],
-        'usadas': const [],
-        'mesPasado': 'noviembre',
-      };
+      return {'exito': true, 'gestiona': true, 'tarjetas': tarjetas, 'usadas': const [], 'mesPasado': 'noviembre'};
     }
     if (action == 'getTiers') return {'exito': true, 'tiers': const []};
     if (action == 'getReglasLiga') {
@@ -68,11 +89,12 @@ class _ApiReglas extends Api {
 
   @override
   Future<Map<String, dynamic>> post(String action, [Map<String, Object?> params = const {}, bool sinCola = false]) async {
-    if (action == 'adminPagoCoaches')
+    if (action == 'adminPagoCoaches') {
       return {
         'exito': true,
         'regla': {'activa': false},
       };
+    }
     if (action == 'adminRecompensas') return {'exito': true, 'reglas': recompensas};
     return {'exito': true};
   }
@@ -146,7 +168,7 @@ void main() {
   });
 
   testWidgets('Recompensas abre la pantalla con todas y el editor que ya existe', (t) async {
-    await abrir(t);
+    await abrir(t, alto: 6000);
     await t.ensureVisible(find.text('Recompensas'));
     await t.pumpAndSettle();
     await t.tap(find.text('Recompensas'));
@@ -173,46 +195,114 @@ void main() {
     expect(find.text('Nueva recompensa'), findsOneWidget);
   });
 
-  testWidgets('el filtro por secciones agrupa la lista y muestra solo la sección elegida', (t) async {
-    await abrir(t, alto: 4000);
+  testWidgets('las tarjetas se agrupan por temas, con su título y en orden', (t) async {
+    await abrir(t, alto: 5000);
 
-    // Cada bloque de la lista tiene su título y cada título es una opción.
-    expect(find.text('LIGA'), findsOneWidget);
-    expect(find.text('RECOMPENSAS'), findsOneWidget);
-    expect(find.text('CAMBIOS DE EQUIPO'), findsOneWidget);
-    expect(find.text('AVISOS'), findsOneWidget);
+    // Cada tema tiene su título visible en la lista (Victor, 2026-12-17).
+    for (final titulo in [
+      'CUOTAS Y PAGOS',
+      'DESCUENTOS',
+      'PUNTOS Y RECOMPENSAS',
+      'ASISTENCIA',
+      'VIAJES Y AUSENCIAS',
+      'EQUIPOS Y CAMBIOS DE EQUIPO',
+      'EQUIPO TÉCNICO Y PERSONAL',
+      'CUENTAS Y PRIVACIDAD',
+    ]) {
+      expect(find.text(titulo), findsOneWidget, reason: titulo);
+    }
+    // Ya no hay una sección llamada Liga ni una Recompensas separada: la
+    // tarjeta sigue llamándose Recompensas y va dentro de Puntos y recompensas
+    // (Victor, 2026-12-17).
+    expect(find.text('LIGA'), findsNothing);
+    expect(find.text('RECOMPENSAS'), findsNothing);
+    expect(find.text('Recompensas'), findsOneWidget);
 
-    Future<void> filtrar(String seccion) async {
+    // Cuotas primero y después el resto en orden lógico (Victor, 2026-12-17).
+    double y(String texto) => t.getTopLeft(find.text(texto)).dy;
+    expect(y('CUOTAS Y PAGOS'), lessThan(y('DESCUENTOS')));
+    expect(y('DESCUENTOS'), lessThan(y('PUNTOS Y RECOMPENSAS')));
+    expect(y('PUNTOS Y RECOMPENSAS'), lessThan(y('ASISTENCIA')));
+    expect(y('ASISTENCIA'), lessThan(y('VIAJES Y AUSENCIAS')));
+    expect(y('VIAJES Y AUSENCIAS'), lessThan(y('EQUIPOS Y CAMBIOS DE EQUIPO')));
+    expect(y('EQUIPOS Y CAMBIOS DE EQUIPO'), lessThan(y('EQUIPO TÉCNICO Y PERSONAL')));
+    expect(y('EQUIPO TÉCNICO Y PERSONAL'), lessThan(y('CUENTAS Y PRIVACIDAD')));
+    expect(y('CUENTAS Y PRIVACIDAD'), lessThan(y('CAMBIOS DE EQUIPO')));
+    expect(y('CAMBIOS DE EQUIPO'), lessThan(y('AVISOS')));
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('el filtro por sección agrupa la lista y muestra solo la sección elegida', (t) async {
+    await abrir(t, alto: 5000);
+
+    Future<void> abrirFiltros() async {
       await t.tap(find.descendant(of: find.byType(CampoBusqueda), matching: find.byIcon(Symbols.tune_rounded)));
       await t.pumpAndSettle();
-      expect(find.text('SECCIONES'), findsOneWidget);
+      expect(find.text('SECCIÓN'), findsOneWidget);
+      expect(find.text('ESTADO'), findsOneWidget);
+      // El viejo filtro por tipo no se muestra en la liga: los temas de la
+      // lista (con el mismo título) lo reemplazan (Victor, 2026-12-17).
+      expect(find.text('TIPO DE REGLA'), findsNothing);
+      expect(find.text('PARTE DE LAS REGLAS'), findsNothing);
+    }
+
+    Future<void> filtrar(String seccion) async {
+      await abrirFiltros();
       await t.tap(find.widgetWithText(FilterChip, seccion));
       await t.pumpAndSettle();
       await t.tap(find.widgetWithText(FilledButton, 'Listo'));
       await t.pumpAndSettle();
     }
 
-    await filtrar('Recompensas');
-    expect(find.text('RECOMPENSAS'), findsOneWidget);
+    await filtrar('Puntos y recompensas');
+    expect(find.text('PUNTOS Y RECOMPENSAS'), findsOneWidget);
     expect(find.text('Recompensas'), findsOneWidget);
-    expect(find.text('LIGA'), findsNothing);
+    expect(find.text('Racha de asistencia'), findsOneWidget);
+    expect(find.text('CUOTAS Y PAGOS'), findsNothing);
     expect(find.text('Cuota y pagos'), findsNothing);
     expect(find.text('CAMBIOS DE EQUIPO'), findsNothing);
     expect(find.text('AVISOS'), findsNothing);
 
+    await filtrar('Cuotas y pagos');
+    expect(find.text('CUOTAS Y PAGOS'), findsOneWidget);
+    expect(find.text('Cuota y pagos'), findsOneWidget);
+    expect(find.text('Clases sueltas'), findsOneWidget);
+    expect(find.text('Si alguien debe'), findsOneWidget);
+    expect(find.text('Meses sin cobro'), findsOneWidget);
+    expect(find.text('PUNTOS Y RECOMPENSAS'), findsNothing);
+    expect(find.text('Recompensas'), findsNothing);
+
     await filtrar('Avisos');
     expect(find.text('AVISOS'), findsOneWidget);
     expect(find.text('Resumen antes de cada evento'), findsOneWidget);
-    expect(find.text('RECOMPENSAS'), findsNothing);
+    expect(find.text('PUNTOS Y RECOMPENSAS'), findsNothing);
     expect(find.text('Recompensas'), findsNothing);
-    expect(find.text('LIGA'), findsNothing);
+    expect(find.text('CUOTAS Y PAGOS'), findsNothing);
     expect(find.text('Cuota y pagos'), findsNothing);
+    expect(t.takeException(), isNull);
+  });
 
-    await filtrar('Liga');
-    expect(find.text('LIGA'), findsOneWidget);
-    expect(find.text('Cuota y pagos'), findsOneWidget);
-    expect(find.text('Recompensas'), findsNothing);
-    expect(find.text('AVISOS'), findsNothing);
+  testWidgets('una regla larga se corta y se abre con Ver más', (t) async {
+    await abrir(t, alto: 5000);
+    final largo = find.textContaining('Para estar en Quindes');
+    await t.ensureVisible(largo);
+    await t.pumpAndSettle();
+    expect(t.widget<Text>(largo).maxLines, 5);
+    final expandible = find.ancestor(of: largo, matching: find.byType(TextoExpandible));
+    expect(find.descendant(of: expandible, matching: find.text('Ver más')), findsOneWidget);
+
+    await t.tap(find.descendant(of: expandible, matching: find.text('Ver más')));
+    await t.pumpAndSettle();
+    expect(t.widget<Text>(largo).maxLines, isNull);
+    expect(find.descendant(of: expandible, matching: find.text('Ver menos')), findsOneWidget);
+    // Abrir el texto no abre la tarjeta (Victor, 2026-12-17).
+    expect(find.text('Cambiar'), findsNothing);
+
+    await t.tap(find.descendant(of: expandible, matching: find.text('Ver menos')));
+    await t.pumpAndSettle();
+    expect(t.widget<Text>(largo).maxLines, 5);
+    expect(find.descendant(of: expandible, matching: find.text('Ver más')), findsOneWidget);
+    expect(find.text('Cambiar'), findsNothing);
     expect(t.takeException(), isNull);
   });
 

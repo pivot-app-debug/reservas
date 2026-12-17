@@ -7,6 +7,7 @@ import '../core/banner_ayuda.dart';
 import '../core/esqueleto.dart';
 import '../core/filtros.dart';
 import '../core/tema.dart';
+import '../core/texto_expandible.dart';
 import '../core/campo_busqueda.dart';
 import '../core/hoja_vidrio.dart';
 import '../sesion/sesion.dart';
@@ -108,15 +109,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     return q.split(RegExp(r'\s+')).every(texto.contains);
   }
 
-  /// Tipo de regla para filtros (Victor, 2026-12-09).
-  String? _tipoRegla(Map<String, dynamic> t) {
-    final id = '${t['id']}';
-    if (['deuda', 'sinCobro', 'cupon'].contains(id)) return 'cobros';
-    if (['racha', 'tolerancia', 'rectificaciones'].contains(id)) return 'asistencia';
-    if (['minimo', 'privacidad', 'tecnico', 'cuentas', 'personal'].contains(id)) return 'equipos';
-    return null;
-  }
-
   /// Título visible de la card: la de recompensas se llama así (Victor,
   /// 2026-12-16), aunque el servidor todavía mande el nombre viejo.
   String _tituloDe(Map<String, dynamic> t) => '${t['id']}' == 'premios' ? 'Recompensas' : '${t['titulo']}';
@@ -174,47 +166,102 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   bool _viendoGuardado = false;
   final _abiertas = <String>{};
 
-  /// Tipos de regla que se están viendo (Victor, 2026-12-10): vacío = todos.
-  /// Se eligen junto con el equipo en la hoja del control «Estás viendo».
+  /// Tipo de regla que se filtra dentro de las reglas de un equipo (Victor,
+  /// 2026-12-10; títulos ajustados el 2026-12-17 para que digan lo mismo que
+  /// los títulos de la lista: Cobros y pagos, Puntos y asistencia, Requisitos
+  /// y equipamiento). Vacío = todas. Las claves se conservan porque las usa
+  /// ReglasDeEquipo.
   final Set<String> _filtros = {};
-  static const _tiposRegla = <String, String>{'cobros': 'Cobros', 'asistencia': 'Asistencia', 'equipos': 'Equipos'};
+  static const _tiposRegla = <String, String>{'cobros': 'Cobros y pagos', 'asistencia': 'Puntos y asistencia', 'equipos': 'Requisitos y equipamiento'};
 
   /// Estado de las reglas que se muestran (Victor, 2026-12-16): por defecto,
   /// todas. Las reglas sin encender o apagar se muestran siempre.
   _EstadoReglas _estadoReglas = _EstadoReglas.todas;
 
   /// Sección de la lista que se está viendo (Victor, 2026-12-17): null = todas.
-  /// Las secciones son los títulos de la lista (Liga, Recompensas, Equipos,
-  /// Cambios de equipo, Reglas más usadas, Avisos).
+  /// Las secciones son los títulos de la lista: los temas de las reglas de la
+  /// liga y las demás secciones (Reglas más usadas, Reglas de un equipo,
+  /// Equipos, Cambios de equipo, Avisos).
   String? _seccionReglas;
 
-  bool _esRecompensa(Map<String, dynamic> t) => '${t['id']}' == 'premios';
+  /// Temas de las tarjetas de la liga (Victor, 2026-12-17): cada tarjeta va
+  /// en un solo tema, la lista muestra el título de cada uno y el filtro ofrece
+  /// los mismos títulos. Las claves no chocan con las de otras secciones.
+  static const _temas = <(String, String, Set<String>)>[
+    ('tema_cuotas', 'Cuotas y pagos', {'cuota', 'clases', 'deuda', 'sinCobro'}),
+    ('tema_descuentos', 'Descuentos', {'cupon'}),
+    ('tema_puntos', 'Puntos y recompensas', {'puntos', 'racha', 'premios'}),
+    ('tema_asistencia', 'Asistencia', {'tolerancia', 'rectificaciones', 'minimo'}),
+    ('tema_viajes', 'Viajes y ausencias', {'ausencias'}),
+    ('tema_equipos', 'Equipos y cambios de equipo', {'equipos'}),
+    ('tema_tecnico', 'Equipo técnico y personal', {'tecnico', 'personal'}),
+    ('tema_cuentas', 'Cuentas y privacidad', {'cuentas', 'privacidad'}),
+    ('tema_otros', 'Otras reglas', {}),
+  ];
+
+  String _temaDe(Map<String, dynamic> t) {
+    final id = '${t['id']}';
+    for (final (clave, _, ids) in _temas) {
+      if (ids.contains(id)) return clave;
+    }
+    return 'tema_otros';
+  }
+
+  /// Tarjetas de un tema, en el orden en que se pensó el tema (Victor,
+  /// 2026-12-17): en Cuotas y pagos va primero la cuota y al final lo local.
+  List<Map<String, dynamic>> _cartasDelTema(List<Map<String, dynamic>> cards, String clave) {
+    final res = [
+      for (final t in cards)
+        if (_temaDe(t) == clave) t,
+    ];
+    final orden = <String>[];
+    for (final (k, _, ids) in _temas) {
+      if (k == clave) orden.addAll(ids);
+    }
+    if (orden.isNotEmpty) {
+      res.sort((a, b) {
+        final ia = orden.indexOf('${a['id']}'), ib = orden.indexOf('${b['id']}');
+        return (ia < 0 ? orden.length : ia).compareTo(ib < 0 ? orden.length : ib);
+      });
+    }
+    return res;
+  }
 
   bool _verSeccion(String clave) => _seccionReglas == null || _seccionReglas == clave;
 
   /// Opciones del filtro por sección para cada vista, con el mismo título que
-  /// se ve en la lista (Victor, 2026-12-17).
+  /// se ve en la lista (Victor, 2026-12-17). En la búsqueda se ve de todo, así
+  /// que se ofrecen también los temas de la liga y los equipos.
   List<(String, String)> _seccionesDisponibles(String vista) {
     final deEquipo = _gestiona && vista != '__liga__';
-    final hayRecompensas = [...?_t, ..._locales(ConfigLiga.de(s))].any(_esRecompensa);
+    final cards = [...?_t, ..._locales(ConfigLiga.de(s))];
+    final conCartas = {for (final t in cards) _temaDe(t)};
+    final temas = [
+      for (final (clave, titulo, _) in _temas)
+        if (conCartas.contains(clave)) (clave, titulo),
+    ];
     final res = <(String, String)>[];
     if (!deEquipo) {
-      if (_gestiona && _usadas.isNotEmpty) res.add(('usadas', 'Reglas más usadas'));
-      res.add(('liga', 'Liga'));
-      if (hayRecompensas) res.add(('recompensas', 'Recompensas'));
-      if (_gestiona && _equipos.length == 1) res.add(('equipos', 'Reglas de ${_equipos.first['nombre']}'));
+      if (!_buscando) {
+        if (_gestiona && _usadas.isNotEmpty) res.add(('usadas', 'Reglas más usadas'));
+        res.addAll(temas);
+        if (_gestiona && _equipos.length == 1) res.add(('equipos', 'Reglas de ${_equipos.first['nombre']}'));
+      } else {
+        res.addAll(temas);
+        if (_gestiona && _equipos.isNotEmpty) {
+          res.add(('equipos', _equipos.length == 1 ? 'Reglas de ${_equipos.first['nombre']}' : 'Equipos'));
+        }
+      }
+    } else if (_buscando) {
+      res.addAll(temas);
+      if (_gestiona && _equipos.isNotEmpty) {
+        res.add(('equipos', _equipos.length == 1 ? 'Reglas de ${_equipos.first['nombre']}' : 'Equipos'));
+      }
     } else {
-      res.add(('equipos', 'Equipos'));
-    }
-    // En la búsqueda se ven reglas de la liga, de los equipos y los cambios
-    // aunque la vista sea otra, así que también se pueden filtrar.
-    if (_buscando) {
-      if (_gestiona && _equipos.isNotEmpty && !res.any((x) => x.$1 == 'equipos')) res.add(('equipos', 'Equipos'));
-      if (!res.any((x) => x.$1 == 'liga')) res.add(('liga', 'Liga'));
-      if (hayRecompensas && !res.any((x) => x.$1 == 'recompensas')) res.add(('recompensas', 'Recompensas'));
+      res.add(('equipos', 'Reglas de $vista'));
     }
     if (_gestiona) res.add(('cambios', 'Cambios de equipo'));
-    if (!deEquipo && s.tieneArea('asistencia')) res.add(('avisos', 'Avisos'));
+    if (!deEquipo && !_buscando && s.tieneArea('asistencia')) res.add(('avisos', 'Avisos'));
     return res;
   }
 
@@ -224,6 +271,19 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     if (_seccionReglas == null) return;
     final disponibles = _seccionesDisponibles(_gestiona ? _vistaElegida : '__liga__');
     if (!disponibles.any((x) => x.$1 == _seccionReglas)) _seccionReglas = null;
+  }
+
+  /// Los filtros de estado y de parte de las reglas solo se ven donde aplican
+  /// (Victor, 2026-12-17): el estado en las tarjetas de la liga y la parte en
+  /// las reglas de un equipo. Al cambiar de vista se limpia lo que ya no
+  /// aplica para no dejar filtros activos escondidos.
+  void _normalizarFiltrosVista() {
+    _validarSeccion();
+    if (_gestiona && _vistaElegida != '__liga__') {
+      _estadoReglas = _EstadoReglas.todas;
+    } else {
+      _filtros.clear();
+    }
   }
 
   Widget _tituloLista(BuildContext context, String texto, {double arriba = 12}) => Padding(
@@ -816,7 +876,10 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       setState(() {
         _equipoSel = eq;
         _resaltar = i < 0 ? null : clave.substring(i + 1);
-        _validarSeccion();
+        _seccionReglas = null;
+        _filtros.clear();
+        _estadoReglas = _EstadoReglas.todas;
+        _normalizarFiltrosVista();
       });
       return;
     }
@@ -980,11 +1043,10 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: destacado ? p.sobreSuave : p.textoSecundario),
           ),
           const SizedBox(height: 4),
-          for (final l in lineas)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(l, style: TextStyle(height: 1.4, color: destacado ? p.sobreSuave : p.texto)),
-            ),
+          TextoExpandible(
+            texto: lineas.join('\n'),
+            estilo: TextStyle(height: 1.4, color: destacado ? p.sobreSuave : p.texto),
+          ),
           ?extra,
         ],
       ),
@@ -1057,12 +1119,12 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                     ],
                   ),
                   const SizedBox(height: 8),
-                  // Qué dice: siempre a la vista.
-                  for (final l in regla)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(l, style: TextStyle(height: 1.4, color: p.texto)),
-                    ),
+                  // Qué dice: siempre a la vista; si es largo, con Ver más
+                  // (Victor, 2026-12-17).
+                  TextoExpandible(
+                    texto: regla.join('\n'),
+                    estilo: TextStyle(height: 1.4, color: p.texto),
+                  ),
                   AnimatedSize(
                     duration: Movimiento.medio,
                     curve: Movimiento.curva,
@@ -1136,7 +1198,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       _buscando = false;
       _busca = '';
       _buscador.clear();
-      _validarSeccion();
+      _normalizarFiltrosVista();
     });
   }
 
@@ -1151,36 +1213,72 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     });
   }
 
+  /// A qué parte de las reglas de un equipo pertenece una entrada del buscador
+  /// (Victor, 2026-12-17): se filtra con la misma Parte de las reglas que en
+  /// la vista del equipo. Las claves son las que arma ReglasDeEquipo.
+  String? _tipoEntradaEquipo(String clave) => switch (clave.toLowerCase()) {
+    'cobros' || 'clases de gracia' || 'pago al equipo técnico' || 'fecha límite de pago' || 'recompensa por pagar a tiempo' => 'cobros',
+    'equipamiento propio' || 'curso aprobado' || 'préstamo de equipamiento' || 'qué pide' || 'cómo se sube' || 'cuándo se baja' => 'equipos',
+    'puntos por asistencia' || 'qué cuenta como clase' => 'asistencia',
+    _ => null,
+  };
+
+  /// Abre una tarjeta de la liga desde la búsqueda: vuelve a Toda la liga y
+  /// quita los filtros que podrían esconderla (Victor, 2026-12-17).
+  void _abrirReglaLigaDesdeBusqueda(String id) {
+    _cerrarBusqueda();
+    setState(() {
+      _equipoSel = '__liga__';
+      _seccionReglas = null;
+      _filtros.clear();
+      _validarSeccion();
+    });
+    _abrirTarjeta(id);
+  }
+
+  /// Abre las reglas de un equipo desde la búsqueda con la regla pedida
+  /// marcada: quita la sección y la parte que podrían esconderla (Victor,
+  /// 2026-12-17).
+  void _abrirReglasDeEquipoDesdeBusqueda(String equipo, String clave) {
+    _cerrarBusqueda();
+    setState(() {
+      _equipoSel = equipo;
+      _resaltar = clave.toLowerCase();
+      _seccionReglas = null;
+      _filtros.clear();
+      _estadoReglas = _EstadoReglas.todas;
+      _validarSeccion();
+    });
+  }
+
   Widget _resultadosBusqueda(BuildContext context, List<Map<String, dynamic>> l) {
     final p = context.pivot;
     final q = _plano(_busca.trim());
     final palabras = q.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-    final todasLiga = [
-      ...l,
-      ..._locales(ConfigLiga.de(s)),
-    ].where(_coincide).where((t) => _filtros.isEmpty || _filtros.contains(_tipoRegla(t))).where(_pasaEstado).toList();
-    final deLiga = [
-      for (final t in todasLiga)
-        if (!_esRecompensa(t)) t,
-    ];
-    final recompensas = [
-      for (final t in todasLiga)
-        if (_esRecompensa(t)) t,
-    ];
+    final todasLiga = [...l, ..._locales(ConfigLiga.de(s))].where(_coincide).where(_pasaEstado).toList();
+    // Las tarjetas de la liga se agrupan por tema, igual que en la lista
+    // (Victor, 2026-12-17).
+    final porTema = <String, List<Map<String, dynamic>>>{};
+    for (final (clave, _, _) in _temas) {
+      final lista = _cartasDelTema(todasLiga, clave);
+      if (lista.isNotEmpty) porTema[clave] = lista;
+    }
     final deEquipos = _gestiona
         ? ReglasDeEquipo.entradasBusqueda(_equipos, ConfigLiga.de(s), conFinanzas: s.tieneArea('finanzas')).where((e) {
             final t = _plano('${e.equipo} ${e.titulo} ${e.texto}');
-            return palabras.every(t.contains);
+            if (!palabras.every(t.contains)) return false;
+            if (_filtros.isEmpty) return true;
+            final tipo = _tipoEntradaEquipo(e.clave);
+            return tipo != null && _filtros.contains(tipo);
           }).toList()
         : const <({String equipo, String clave, String titulo, String texto})>[];
     final corteTexto = _plano('Cuándo se aplican los cambios de equipo revisar antes automático corte ascenso descenso');
     final coincideCorte = _gestiona && palabras.every(corteTexto.contains);
     // Cada título de la lista es una sección del filtro (Victor, 2026-12-17).
-    final verLiga = _verSeccion('liga') && deLiga.isNotEmpty;
-    final verRecompensas = _verSeccion('recompensas') && recompensas.isNotEmpty;
+    final verTemas = porTema.keys.any(_verSeccion);
     final verEquipos = _verSeccion('equipos') && deEquipos.isNotEmpty;
     final verCorte = _verSeccion('cambios') && coincideCorte;
-    if (!verLiga && !verRecompensas && !verEquipos && !verCorte) {
+    if (!verTemas && !verEquipos && !verCorte) {
       return Center(
         key: const ValueKey('sin-resultados'),
         child: Padding(
@@ -1218,8 +1316,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
           trailing: const Icon(Symbols.chevron_right_rounded),
           onTap: () {
             final id = '${t['id']}';
-            _cerrarBusqueda();
-            _abrirTarjeta(id);
+            _abrirReglaLigaDesdeBusqueda(id);
           },
         ),
       ),
@@ -1229,20 +1326,14 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 80),
       children: [
         if (_viendoGuardado) ...[const AvisoGuardado(), const SizedBox(height: 10)],
-        if (verLiga) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-            child: Text('LIGA', style: PivotEstilos.tituloSeccion(p)),
-          ),
-          for (final t in deLiga) tarjetaLiga(t),
-        ],
-        if (verRecompensas) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
-            child: Text('RECOMPENSAS', style: PivotEstilos.tituloSeccion(p)),
-          ),
-          for (final t in recompensas) tarjetaLiga(t),
-        ],
+        for (final (clave, titulo, _) in _temas)
+          if (_verSeccion(clave) && (porTema[clave]?.isNotEmpty ?? false)) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+              child: Text(titulo.toUpperCase(), style: PivotEstilos.tituloSeccion(p)),
+            ),
+            for (final t in porTema[clave]!) tarjetaLiga(t),
+          ],
         if (verEquipos) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
@@ -1279,13 +1370,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                   ),
                   subtitle: Text(e.texto, maxLines: 2, overflow: TextOverflow.ellipsis),
                   trailing: const Icon(Symbols.chevron_right_rounded),
-                  onTap: () {
-                    _cerrarBusqueda();
-                    setState(() {
-                      _equipoSel = e.equipo;
-                      _resaltar = e.clave.toLowerCase();
-                    });
-                  },
+                  onTap: () => _abrirReglasDeEquipoDesdeBusqueda(e.equipo, e.clave),
                 ),
               ),
             ),
@@ -1392,20 +1477,14 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     final p = context.pivot;
     // Todas las reglas como tarjetas (Victor, 2026-12-07): las del servidor y
     // las que arma la app; sin Más reglas de la liga ni Armar con preguntas.
-    // Recompensas va en su propia sección para poder filtrarla sola
+    // Se agrupan por tema y cada tema es una sección de la lista y del filtro
     // (Victor, 2026-12-17).
-    final cards = [
-      ...l,
-      ..._locales(ConfigLiga.de(s)),
-    ].where(_coincide).where((t) => _filtros.isEmpty || _filtros.contains(_tipoRegla(t))).where(_pasaEstado).toList();
-    final deLiga = [
-      for (final t in cards)
-        if (!_esRecompensa(t)) t,
-    ];
-    final recompensas = [
-      for (final t in cards)
-        if (_esRecompensa(t)) t,
-    ];
+    final cards = [...l, ..._locales(ConfigLiga.de(s))].where(_coincide).where(_pasaEstado).toList();
+    final porTema = <String, List<Map<String, dynamic>>>{};
+    for (final (clave, _, _) in _temas) {
+      final lista = _cartasDelTema(cards, clave);
+      if (lista.isNotEmpty) porTema[clave] = lista;
+    }
     return [
       // Sin conexión: se está viendo la última respuesta guardada de las reglas
       // (Victor, 2026-12-11).
@@ -1444,11 +1523,12 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         ),
         const SizedBox(height: 16),
       ],
-      if (_verSeccion('liga') && deLiga.isNotEmpty) ...[_tituloLista(context, 'LIGA', arriba: 4), for (final t in deLiga) _tarjeta(context, t)],
-      if (_verSeccion('recompensas') && recompensas.isNotEmpty) ...[
-        _tituloLista(context, 'RECOMPENSAS', arriba: 4),
-        for (final t in recompensas) _tarjeta(context, t),
-      ],
+      for (final (clave, titulo, _) in _temas)
+        if (_verSeccion(clave) && (porTema[clave]?.isNotEmpty ?? false)) ...[
+          _tituloLista(context, titulo.toUpperCase(), arriba: 4),
+          for (final t in porTema[clave]!) _tarjeta(context, t),
+        ],
+      ?extra,
       // Preferencia de aviso del Pivot: antes vivía en Notificaciones (Victor, 2026-12-16).
       if (_verSeccion('avisos') && s.tieneArea('asistencia')) ...[
         Padding(
@@ -1457,15 +1537,16 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         ),
         _resumenEvento(context),
       ],
-      ?extra,
       const SizedBox(height: 80),
     ];
   }
 
   /// Filtros de Reglas (Victor, 2026-12-11): el botón va dentro del buscador
   /// de la barra y la hoja elige de quién son las reglas (Toda la liga o cada
-  /// equipo), el estado, el tipo y la sección de la lista (Victor, 2026-12-17).
-  /// Ya no hay pills debajo del buscador.
+  /// equipo), el estado, la sección de la lista y, en las reglas de un
+  /// equipo, la parte que se quiere ver (Victor, 2026-12-17). En la liga los
+  /// temas de la lista reemplazan al viejo filtro por tipo. Ya no hay pills
+  /// debajo del buscador.
   bool get _hayFiltrosReglas =>
       _filtros.isNotEmpty || _estadoReglas != _EstadoReglas.todas || _seccionReglas != null || (_gestiona && _vistaElegida != '__liga__');
 
@@ -1482,10 +1563,12 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         opcionesTipo: _tiposRegla,
         estado: _estadoReglas,
         seccion: _seccionReglas,
+        buscando: _buscando,
         opcionesSeccion: _seccionesDisponibles,
         alElegirEquipo: (clave) => setState(() {
           if (clave != _vistaElegida) _resaltar = null;
           _equipoSel = clave;
+          _normalizarFiltrosVista();
         }),
         alElegirEstado: (valor) => setState(() => _estadoReglas = valor),
         alAlternarTipo: (clave) => setState(() {
@@ -1528,14 +1611,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                 extra: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (_verSeccion('cambios')) ...[
-                      _tituloLista(context, 'CAMBIOS DE EQUIPO'),
-                      Padding(
-                        key: _kCorteLiga,
-                        padding: const EdgeInsets.only(top: 2),
-                        child: _tarjetaCorte(context, titulo: 'Cuándo se aplican los cambios de la liga', corte: corteVista, equipo: null),
-                      ),
-                    ],
                     // Un solo equipo: sus reglas debajo de las de la liga, en la
                     // misma lista (no hace falta elegir entre liga y equipo).
                     if (_verSeccion('equipos') && _equipos.length == 1) ...[
@@ -1550,6 +1625,14 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                         filtrosTipo: Set<String>.of(_filtros),
                       ),
                     ],
+                    if (_verSeccion('cambios')) ...[
+                      _tituloLista(context, 'CAMBIOS DE EQUIPO'),
+                      Padding(
+                        key: _kCorteLiga,
+                        padding: const EdgeInsets.only(top: 2),
+                        child: _tarjetaCorte(context, titulo: 'Cuándo se aplican los cambios de la liga', corte: corteVista, equipo: null),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -1559,7 +1642,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _tituloLista(context, 'EQUIPOS', arriba: 4),
+              _tituloLista(context, 'REGLAS DE ${elegido.toUpperCase()}', arriba: 4),
               AnimatedSwitcher(
                 duration: Movimiento.medio,
                 transitionBuilder: Movimiento.fundido,
@@ -1689,7 +1772,10 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                     opcion('revisar', 'Revisar antes', 'La lista llega antes del corte; un Pivot la aprueba o la deja como está.'),
                     opcion('auto', 'Automático', 'Se aplican solos, sin revisión.'),
                     const SizedBox(height: 10),
-                    Text(textoCorteExplicacion(modo, dia, aviso, auto), style: TextStyle(fontSize: 13.5, height: 1.4, color: p.textoSecundario)),
+                    TextoExpandible(
+                      texto: textoCorteExplicacion(modo, dia, aviso, auto),
+                      estilo: TextStyle(fontSize: 13.5, height: 1.4, color: p.textoSecundario),
+                    ),
                     Container(
                       margin: const EdgeInsets.only(top: 10),
                       padding: const EdgeInsets.all(12),
@@ -1748,9 +1834,11 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
 enum _EstadoReglas { todas, activas, inactivas }
 
 /// Filtros de Reglas en una hoja de abajo (Victor, 2026-12-11): de quién son
-/// las reglas (Toda la liga o cada equipo), el estado, el tipo y la sección de
-/// la lista (Victor, 2026-12-17). Los cambios se aplican mientras la hoja está
-/// abierta, como en Liga.
+/// las reglas (Toda la liga o cada equipo), la sección de la lista, el estado
+/// y, en las reglas de un equipo, la parte que se quiere ver (Victor,
+/// 2026-12-17). En la liga los temas de la lista reemplazan al viejo filtro
+/// por tipo. Los cambios se aplican mientras la hoja está abierta, como en
+/// Liga.
 class _HojaFiltrosReglas extends StatefulWidget {
   const _HojaFiltrosReglas({
     required this.equipos,
@@ -1759,6 +1847,7 @@ class _HojaFiltrosReglas extends StatefulWidget {
     required this.opcionesTipo,
     required this.estado,
     required this.seccion,
+    required this.buscando,
     required this.opcionesSeccion,
     required this.alElegirEquipo,
     required this.alElegirEstado,
@@ -1772,6 +1861,11 @@ class _HojaFiltrosReglas extends StatefulWidget {
   final Map<String, String> opcionesTipo;
   final _EstadoReglas estado;
   final String? seccion;
+
+  /// Si se está buscando: en la búsqueda se ven tarjetas de la liga aunque la
+  /// vista sea un equipo, así que el estado vuelve a ofrecerse (Victor,
+  /// 2026-12-17).
+  final bool buscando;
 
   /// Secciones que tiene la lista según la vista elegida.
   final List<(String, String)> Function(String vista) opcionesSeccion;
@@ -1812,17 +1906,32 @@ class _HojaFiltrosReglasState extends State<_HojaFiltrosReglas> {
   void _elegirEquipo(String clave) {
     final disponibles = widget.opcionesSeccion(clave).map((x) => x.$1).toSet();
     final nueva = _seccion != null && disponibles.contains(_seccion) ? _seccion : null;
+    final aEquipo = clave != '__liga__';
     setState(() {
       _equipo = clave;
       _seccion = nueva;
+      // Cada filtro vive donde aplica (Victor, 2026-12-17): en las reglas de
+      // un equipo el estado no hace nada y en la liga la parte del equipo no
+      // se ve, así que se limpian al cambiar de vista.
+      if (aEquipo) {
+        _estado = _EstadoReglas.todas;
+      } else {
+        _tipos.clear();
+      }
     });
     widget.alElegirEquipo(clave);
     widget.alElegirSeccion(nueva);
+    if (aEquipo) {
+      widget.alElegirEstado(_EstadoReglas.todas);
+    } else {
+      widget.alAlternarTipo(null);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final opcionesSeccion = widget.opcionesSeccion(_equipo);
+    final esEquipo = _equipo != '__liga__';
     return HojaFiltros(
       hayFiltros: _hay,
       alQuitar: _limpiar,
@@ -1853,49 +1962,57 @@ class _HojaFiltrosReglasState extends State<_HojaFiltrosReglas> {
               ),
             ),
           ],
-          const TituloFiltro('Estado'),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: ChipsFiltro(
-              children: [
-                for (final (valor, texto) in const [(_EstadoReglas.todas, 'Todas'), (_EstadoReglas.activas, 'Activas'), (_EstadoReglas.inactivas, 'Inactivas')])
+          if (!esEquipo || widget.buscando) ...[
+            const TituloFiltro('Estado'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: ChipsFiltro(
+                children: [
+                  for (final (valor, texto) in const [
+                    (_EstadoReglas.todas, 'Todas'),
+                    (_EstadoReglas.activas, 'Activas'),
+                    (_EstadoReglas.inactivas, 'Inactivas'),
+                  ])
+                    ChipFiltro(
+                      texto: texto,
+                      elegido: _estado == valor,
+                      alTocar: (_) {
+                        setState(() => _estado = valor);
+                        widget.alElegirEstado(valor);
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ],
+          if (esEquipo) ...[
+            TituloFiltro('Parte de las reglas de $_equipo'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: ChipsFiltro(
+                children: [
                   ChipFiltro(
-                    texto: texto,
-                    elegido: _estado == valor,
+                    texto: 'Todas',
+                    elegido: _tipos.isEmpty,
                     alTocar: (_) {
-                      setState(() => _estado = valor);
-                      widget.alElegirEstado(valor);
+                      setState(_tipos.clear);
+                      widget.alAlternarTipo(null);
                     },
                   ),
-              ],
+                  for (final t in widget.opcionesTipo.entries)
+                    ChipFiltro(
+                      texto: t.value,
+                      elegido: _tipos.contains(t.key),
+                      alTocar: (_) {
+                        setState(() => _tipos.contains(t.key) ? _tipos.remove(t.key) : _tipos.add(t.key));
+                        widget.alAlternarTipo(t.key);
+                      },
+                    ),
+                ],
+              ),
             ),
-          ),
-          const TituloFiltro('Tipo de regla'),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: ChipsFiltro(
-              children: [
-                ChipFiltro(
-                  texto: 'Todas',
-                  elegido: _tipos.isEmpty,
-                  alTocar: (_) {
-                    setState(_tipos.clear);
-                    widget.alAlternarTipo(null);
-                  },
-                ),
-                for (final t in widget.opcionesTipo.entries)
-                  ChipFiltro(
-                    texto: t.value,
-                    elegido: _tipos.contains(t.key),
-                    alTocar: (_) {
-                      setState(() => _tipos.contains(t.key) ? _tipos.remove(t.key) : _tipos.add(t.key));
-                      widget.alAlternarTipo(t.key);
-                    },
-                  ),
-              ],
-            ),
-          ),
-          const TituloFiltro('Secciones'),
+          ],
+          const TituloFiltro('Sección'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: ChipsFiltro(

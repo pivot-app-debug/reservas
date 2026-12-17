@@ -6038,7 +6038,7 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
       : `Los cambios de equipo se revisan el día ${corte.dia} de cada mes: la lista llega a Notificaciones y un Pivot la aprueba. Nada cambia solo. Lo ya cobrado o ya dado no cambia.`);
     if (gestiona) {
       const riesgo = activos.filter((p: any) => p.tier_riesgo_desde).length;
-      eqT.liga = [riesgo ? `Hoy ${riesgo} ${riesgo === 1 ? 'persona está' : 'personas están'} en su tiempo para ponerse al día antes de cambiar de equipo.` : 'Hoy nadie está en su tiempo para ponerse al día.'];
+      eqT.liga = [riesgo ? `Hoy ${riesgo} ${riesgo === 1 ? 'persona está en riesgo de bajar de equipo y tiene' : 'personas están en riesgo de bajar de equipo y tienen'} un tiempo para ponerse al día.` : 'Hoy nadie está en riesgo de bajar de equipo.'];
     }
     const congela = (r.estados ?? {})[String(yoFila?.estado_miembro ?? '')]?.congela === true;
     if (yoFila?.personal_liga) eqT.noAplica = 'No te aplica: el personal de liga no cambia de equipo.';
