@@ -652,3 +652,8 @@ Hecho (f816e40b):
 - **Pildoras de navegacion (Progreso, Liga, Que llevar)**: la pill elegida ya se agranda y las otras se achican con animacion, como Calendario. Causa: en TabsFlotantes el ItemPill elegido iba envuelto en un ConstrainedBox y los demas no, asi que al cambiar de pestana el arbol cambiaba de forma y el AnimatedSize se recreaba (salto de golpe). Ahora se envuelve siempre igual; la barra de abajo ya animaba (test que lo comprueba).
 - **Amigo secreto**: en Tu amigo secreto el ojo oculta solo el avatar y el nombre; las pistas, deseos y preguntas se ven siempre (antes con el ojo apagado se ocultaba toda la ficha). En la tarjeta de la portada el ojo sigue ocultando nombre y avatar.
 - Tests nuevos: tabs_pills_animacion_test (pildoras ancho:true y barra de abajo) y amigo_cabecera_test.
+
+
+### Ronda 17-12 (parte 17): Ligas en Pivot
+
+Hecho (ef1479ad): se quita el boton **Pedir entrar** y su parrafo del bottom sheet que se abre al tocar una liga ajena en Ligas en Pivot (quedan el nombre, contacto y comunidad). El import que quedo sin uso se saco.
