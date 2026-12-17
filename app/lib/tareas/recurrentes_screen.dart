@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../ajustes/componentes.dart';
+import '../core/banner_ayuda.dart';
+import '../core/campo_busqueda.dart';
+import '../core/espacio_barra.dart';
+import '../core/flotante.dart';
 import '../core/tema.dart';
+import '../core/vidrio.dart';
 import 'tareas_modelos.dart';
 import 'tareas_repo.dart';
 import 'tareas_widgets.dart';
 import '../eventos/widgets_comunes.dart' show TextoDeslizante, AvatarPersona;
+import '../equipo/equipo_modelos.dart';
 import '../equipo/equipo_repo.dart';
-import '../pivots/editores_liga.dart' show abrirSubseccion;
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
 import '../core/desplegable.dart';
@@ -57,7 +62,8 @@ class _RecurrentesScreenState extends State<RecurrentesScreen> {
               subtitle: Text(
                 r.personasFijas.isEmpty
                     ? 'Nadie: cada vez la toma quien quiera'
-                    : '${r.personasFijas.length} de ${r.cupos} ${r.cupos == 1 ? 'cupo' : 'cupos'} se asignan solos',
+                    : '${r.personasFijas.length} de ${r.cupos} ${r.cupos == 1 ? 'cupo' : 'cupos'}, '
+                          '${r.personasFijas.length == 1 ? 'se asigna automáticamente' : 'se asignan automáticamente'}',
               ),
               onTap: () => Navigator.pop(c, 'fijas'),
             ),
@@ -108,30 +114,10 @@ class _RecurrentesScreenState extends State<RecurrentesScreen> {
     final eq = EquipoRepo.de(widget.repo.sesion);
     if (eq.personas == null) await eq.cargar();
     if (!mounted) return;
-    final gente = [...?eq.personas]..sort((a, b) => a.nombreMostrar.toLowerCase().compareTo(b.nombreMostrar.toLowerCase()));
-    final elegidas = <String>{...r.personasFijas};
-    final ok = await abrirSubseccion(
-      context,
-      titulo: 'Personas fijas',
-      contenido: (set) => [
-        Text(
-          'Se asignan solas cada vez que aparece "${r.titulo}". Hasta ${r.cupos == 1 ? '1 persona' : '${r.cupos} personas'} (los cupos). Si alguien se archiva o borra su cuenta, sale de aquí y su cupo queda libre.',
-          style: TextStyle(color: context.pivot.textoSecundario),
-        ),
-        const SizedBox(height: 8),
-        for (final x in gente)
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            secondary: AvatarPersona(nombre: x.nombreMostrar, foto: x.foto, tamano: 36),
-            title: Text(x.nombreMostrar),
-            value: elegidas.contains(x.username),
-            onChanged: !elegidas.contains(x.username) && elegidas.length >= r.cupos
-                ? null
-                : (v) => set(() => v == true ? elegidas.add(x.username) : elegidas.remove(x.username)),
-          ),
-      ],
-    );
-    if (ok != true || !mounted) return;
+    // Pantalla propia con buscador en la barra y Guardar fijo abajo
+    // (Victor, 2026-12-17).
+    final elegidas = await SubAjustes.abrir<Set<String>>(context, PersonasFijasScreen(recurrente: r, personas: [...?eq.personas]));
+    if (elegidas == null || !mounted) return;
     await _hacer(() => widget.repo.fijarPersonas(r, elegidas.toList()), elegidas.isEmpty ? 'Ya no hay personas fijas' : 'Personas fijas guardadas');
   }
 
@@ -283,6 +269,99 @@ class _RecurrentesScreenState extends State<RecurrentesScreen> {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Personas fijas de una recurrente (Victor, 2026-12-17): pantalla propia con
+/// buscador en la barra, la explicación en tarjeta informativa y Guardar fijo
+/// abajo, encima del teclado.
+class PersonasFijasScreen extends StatefulWidget {
+  const PersonasFijasScreen({super.key, required this.recurrente, required this.personas});
+  final Recurrente recurrente;
+  final List<Integrante> personas;
+
+  @override
+  State<PersonasFijasScreen> createState() => _PersonasFijasScreenState();
+}
+
+class _PersonasFijasScreenState extends State<PersonasFijasScreen> {
+  final _buscar = TextEditingController();
+  String _q = '';
+  late final Set<String> _elegidas = {...widget.recurrente.personasFijas};
+  late final List<Integrante> _orden = [...widget.personas]..sort((a, b) => a.nombreMostrar.toLowerCase().compareTo(b.nombreMostrar.toLowerCase()));
+
+  @override
+  void dispose() {
+    _buscar.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final q = _q.trim().toLowerCase();
+    final lista = [
+      for (final x in _orden)
+        if (q.isEmpty || x.nombreMostrar.toLowerCase().contains(q) || x.username.toLowerCase().contains(q)) x,
+    ];
+    final lleno = _elegidas.length >= widget.recurrente.cupos;
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: BarraPivot(
+        title: CampoBusquedaBarra(controller: _buscar, hint: 'Buscar en personas', autofocus: false, onChanged: (v) => setState(() => _q = v)),
+      ),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView.builder(
+          padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 16 + BarraAbajo.fundido),
+          itemCount: 1 + (lista.isEmpty ? 1 : lista.length),
+          itemBuilder: (context, i) {
+            if (i == 0) {
+              return BannerAyuda(
+                clave: 'tareas.personas_fijas',
+                titulo: '¿Qué son las personas fijas?',
+                texto:
+                    'Se asignan solas cada vez que aparece "${widget.recurrente.titulo}". '
+                    'Hasta ${widget.recurrente.cupos == 1 ? '1 persona' : '${widget.recurrente.cupos} personas'} (los cupos). '
+                    'Si alguien se archiva o borra su cuenta, sale de aquí y su cupo queda libre.',
+              );
+            }
+            if (lista.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  q.isEmpty ? 'No hay personas para mostrar' : 'No hay personas con esa búsqueda',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: p.textoSecundario),
+                ),
+              );
+            }
+            final x = lista[i - 1];
+            return CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              secondary: AvatarPersona(nombre: x.nombreMostrar, foto: x.foto, tamano: 36),
+              title: Text(x.nombreMostrar),
+              value: _elegidas.contains(x.username),
+              onChanged: !_elegidas.contains(x.username) && lleno
+                  ? null
+                  : (v) => setState(() => v == true ? _elegidas.add(x.username) : _elegidas.remove(x.username)),
+            );
+          },
+        ),
+      ),
+      // Guardar queda fijo abajo y sube con el teclado (Victor, 2026-12-17).
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: BarraAbajo(
+          child: FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
+            onPressed: () => Navigator.of(context).pop(<String>{..._elegidas}),
+            child: const Text('Guardar'),
           ),
         ),
       ),

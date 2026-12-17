@@ -480,7 +480,8 @@ class HojaBase extends StatelessWidget {
       children: [
         // En un formulario de pantalla completa el título va en su pill, al
         // lado de la × (Victor, 2026-12-11 noche).
-        if (!_TituloEnBarra.publicar(context, titulo)) Text(titulo, style: tituloFormulario(context)),
+        // En una hoja, un título largo se acorta en una línea (Victor, 2026-12-17).
+        if (!_TituloEnBarra.publicar(context, titulo)) Text(titulo, maxLines: 1, overflow: TextOverflow.ellipsis, style: tituloFormulario(context)),
         if (ayuda != null) ...[
           if (!_TituloEnBarra.hay(context)) const SizedBox(height: 8),
           Text(ayuda!, style: TextStyle(fontSize: 14.5, height: 1.4, color: p.textoSecundario)),
