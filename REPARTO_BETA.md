@@ -644,3 +644,11 @@ eglas_textos_y_qa.md: ~67 textos que dependen de las reglas (con estado hecho/ad
 **Pendiente para Claude (no lo hace DeepSeek):** aplicar los textos por regla de uditoria/reglas_textos_y_qa.md (pagos, puntos, recompensas, equipamiento, viajes, ausencias, subir/bajar); los QA de diseno (tipos nuevos de notificaciones por defecto, Pivot sin areas, Reglas con acoplamiento a texto exacto); bloque liga punta de la piramide; WFTDA/CRG; pagos dobles; varias ligas/cuentas; Femme Fatale; multimoneda; desktop; redisenos de Progreso.
 
 **Estado**: Calendario y Mi perfil cerrados; Flash cerrado; auditoria de Pro y sus correcciones aplicadas. Falta el trabajo de reglas y wizards de Claude de cara al lanzamiento.
+
+
+### Ronda 17-12 (parte 16, Flash): animacion de pildoras y amigo secreto
+
+Hecho (f816e40b):
+- **Pildoras de navegacion (Progreso, Liga, Que llevar)**: la pill elegida ya se agranda y las otras se achican con animacion, como Calendario. Causa: en TabsFlotantes el ItemPill elegido iba envuelto en un ConstrainedBox y los demas no, asi que al cambiar de pestana el arbol cambiaba de forma y el AnimatedSize se recreaba (salto de golpe). Ahora se envuelve siempre igual; la barra de abajo ya animaba (test que lo comprueba).
+- **Amigo secreto**: en Tu amigo secreto el ojo oculta solo el avatar y el nombre; las pistas, deseos y preguntas se ven siempre (antes con el ojo apagado se ocultaba toda la ficha). En la tarjeta de la portada el ojo sigue ocultando nombre y avatar.
+- Tests nuevos: tabs_pills_animacion_test (pildoras ancho:true y barra de abajo) y amigo_cabecera_test.
