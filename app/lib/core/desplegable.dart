@@ -174,13 +174,19 @@ class _SeccionDesplegableState extends State<SeccionDesplegable> {
 /// Lo usan `SeccionDesplegable`, `SeccionesFijas` y Progreso › Contenidos para
 /// que todos los desplegables se comporten igual.
 class ContenidoDesplegable extends StatefulWidget {
-  const ContenidoDesplegable({super.key, required this.abierto, required this.hijo, this.claveContenido});
+  const ContenidoDesplegable({super.key, required this.abierto, required this.hijo, this.claveContenido, this.posicionContenido = 0});
   final bool abierto;
   final Widget hijo;
 
   /// Clave de la sección: al cambiar de una a otra, la anterior se pliega
   /// mientras entra la nueva.
   final Object? claveContenido;
+
+  /// Dónde queda este contenido dentro de la lista (en píxeles). Al abrir otra
+  /// sección el contenido se muda de lugar; el que sale se queda dibujado en
+  /// su posición anterior mientras se pliega, en vez de saltar (Victor,
+  /// 2026-12-17).
+  final double posicionContenido;
 
   @override
   State<ContenidoDesplegable> createState() => _ContenidoDesplegableState();
@@ -190,6 +196,12 @@ class _ContenidoDesplegableState extends State<ContenidoDesplegable> {
   /// Arranca cerrado un cuadro para que un desplegable que ya empieza abierto
   /// también entre con la animación (Victor, 2026-12-16).
   bool _arrancando = true;
+
+  /// Clave del hijo que está a la vista y los lugares donde se ubicaron los
+  /// que se están yendo, para dibujarlos donde estaban (Victor, 2026-12-17).
+  Key? _claveActual;
+  double _posicion = 0;
+  final _posicionesSalientes = <Key, double>{};
 
   @override
   void initState() {
@@ -202,11 +214,29 @@ class _ContenidoDesplegableState extends State<ContenidoDesplegable> {
   @override
   Widget build(BuildContext context) {
     final abierto = widget.abierto && !_arrancando;
+    final clave = abierto ? ValueKey('abierta-${widget.claveContenido ?? ''}') : ValueKey('cerrada-${widget.claveContenido ?? ''}');
+    if (clave != _claveActual) {
+      if (_claveActual != null) _posicionesSalientes[_claveActual!] = _posicion;
+      _posicionesSalientes.remove(clave);
+      _claveActual = clave;
+    }
+    _posicion = widget.posicionContenido;
+    // Nueva función en cada build para que `AnimatedSwitcher` vuelva a armar
+    // los hijos que se están yendo con la posición nueva de la lista (Victor,
+    // 2026-12-17).
+    Widget transicion(Widget hijo, Animation<double> a) {
+      final claveHijo = hijo.key;
+      final saliente = claveHijo != null && claveHijo != _claveActual ? _posicionesSalientes[claveHijo] : null;
+      final plegado = Movimiento.plegable(hijo, a);
+      if (saliente == null || saliente == _posicion) return plegado;
+      return Transform.translate(offset: Offset(0, saliente - _posicion), child: plegado);
+    }
+
     return AnimatedSwitcher(
       duration: Movimiento.largo,
       switchInCurve: Movimiento.curva,
       switchOutCurve: Movimiento.curvaSalida,
-      transitionBuilder: Movimiento.plegable,
+      transitionBuilder: transicion,
       layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
       child: abierto
           ? KeyedSubtree(key: ValueKey('abierta-${widget.claveContenido ?? ''}'), child: widget.hijo)
@@ -220,13 +250,18 @@ class _ContenidoDesplegableState extends State<ContenidoDesplegable> {
 /// meter en una caja (por ejemplo los grupos fijos de Habilidades en
 /// Progreso › Contenidos). Mantiene el sliver montado mientras se cierra.
 class SliverContenidoDesplegable extends StatefulWidget {
-  const SliverContenidoDesplegable({super.key, required this.abierto, this.hijo, this.claveContenido});
+  const SliverContenidoDesplegable({super.key, required this.abierto, this.hijo, this.claveContenido, this.posicionContenido = 0});
   final bool abierto;
 
   /// El sliver que se muestra abierto. Puede ser null cuando está cerrado: se
   /// guarda el último para terminar de plegarlo.
   final Widget? hijo;
   final Object? claveContenido;
+
+  /// Dónde queda este contenido dentro de la lista (en píxeles). Al abrir otra
+  /// sección el sliver se muda de lugar; el que sale se queda dibujado donde
+  /// estaba mientras se pliega (Victor, 2026-12-17).
+  final double posicionContenido;
 
   @override
   State<SliverContenidoDesplegable> createState() => _SliverContenidoDesplegableState();
@@ -237,6 +272,7 @@ class _SliverContenidoDesplegableState extends State<SliverContenidoDesplegable>
   late final CurvedAnimation _animacion;
   Widget? _hijo;
   Object? _clave;
+  double _posicionHijo = 0;
 
   @override
   void initState() {
@@ -247,6 +283,7 @@ class _SliverContenidoDesplegableState extends State<SliverContenidoDesplegable>
     if (widget.abierto && widget.hijo != null) {
       _hijo = widget.hijo;
       _clave = widget.claveContenido;
+      _posicionHijo = widget.posicionContenido;
       _control.forward(from: 0);
     }
   }
@@ -264,9 +301,11 @@ class _SliverContenidoDesplegableState extends State<SliverContenidoDesplegable>
       if (_hijo == null || widget.claveContenido != _clave || !viejo.abierto) {
         _hijo = nuevo;
         _clave = widget.claveContenido;
+        _posicionHijo = widget.posicionContenido;
         _control.forward(from: 0);
       } else {
         _hijo = nuevo;
+        _posicionHijo = widget.posicionContenido;
       }
     } else if (viejo.abierto) {
       _control.reverse();
@@ -285,11 +324,15 @@ class _SliverContenidoDesplegableState extends State<SliverContenidoDesplegable>
   Widget build(BuildContext context) {
     final hijo = _hijo;
     if (hijo == null) return const SliverToBoxAdapter(child: SizedBox.shrink());
+    // Al cerrarse por haber abierto otra sección, el sliver cambió de lugar en
+    // la lista: se dibuja desplazado a donde estaba para que no salte (Victor,
+    // 2026-12-17).
+    final desplazamiento = widget.abierto ? 0.0 : _posicionHijo - widget.posicionContenido;
     return AnimatedBuilder(
       animation: _animacion,
       builder: (_, _) => SliverFadeTransition(
         opacity: _animacion,
-        sliver: SliverPlegable(factor: _animacion.value, child: hijo),
+        sliver: SliverPlegable(factor: _animacion.value, desplazamientoPintado: desplazamiento, child: hijo),
       ),
     );
   }

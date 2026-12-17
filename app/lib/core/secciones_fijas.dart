@@ -97,9 +97,14 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
   /// arriba).
   void _acomodar() {
     final abierta = widget.abierta.value;
-    final clave = _claves[abierta];
-    if (clave == null) return;
+    if (abierta.isEmpty) return;
     final i = widget.secciones.indexWhere((s) => s.id == abierta);
+    if (i < 0) return;
+    // La clave se crea ahora, aunque la sección nunca se haya abierto: si
+    // venía de la barra de abajo, todavía no tenía encabezado en la lista y
+    // `_acomodar` no la encontraba (Victor, 2026-12-17). Así el primer cuadro
+    // ya la puede acomodar.
+    final clave = _clave(abierta);
     // El mismo alto alineado al píxel que reserva la lista (abajo).
     final margenArriba = _alPixel(widget.margenArriba);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -114,7 +119,7 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
       // Los encabezados de arriba quedan fijos y apilados debajo de la barra:
       // el recién abierto va debajo de ellos, no encima de su contenido
       // (Victor, 2026-12-16).
-      final altoArriba = i < 0 ? 0.0 : i * SeccionesFijas.altoEncabezado;
+      final altoArriba = i * SeccionesFijas.altoEncabezado;
       final destino = (encabezado.constraints.precedingScrollExtent - margenArriba - altoArriba).clamp(pos.minScrollExtent, pos.maxScrollExtent).toDouble();
       if ((destino - pos.pixels).abs() < 1) return;
       pos.animateTo(destino, duration: Movimiento.largo, curve: Movimiento.curva);
@@ -149,6 +154,10 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
         final despues = i < 0 ? secs.sublist(ancla + 1) : const <SeccionFija>[];
         final abajo = i < 0 ? const <SeccionFija>[] : secs.sublist(i + 1);
         final abiertaSec = i < 0 ? null : secs[i];
+        // Dónde queda el contenido dentro de la lista. Al cambiar de sección
+        // esta posición cambia; el contenido que sale se queda dibujado en su
+        // lugar mientras se pliega (Victor, 2026-12-17).
+        final posicionContenido = (i >= 0 ? i : (ancla >= 0 ? ancla : 0)) * SeccionesFijas.altoEncabezado;
         const paso = SeccionesFijas.altoTarjeta + 8;
         final finPantalla = MediaQuery.paddingOf(context).bottom;
         final margenArriba = _alPixel(widget.margenArriba);
@@ -184,6 +193,7 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
               child: ContenidoDesplegable(
                 abierto: abiertaSec != null,
                 claveContenido: abiertaSec?.id,
+                posicionContenido: posicionContenido,
                 hijo: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: abiertaSec?.hijo ?? const SizedBox.shrink()),
               ),
             ),

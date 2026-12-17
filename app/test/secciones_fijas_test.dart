@@ -1,6 +1,7 @@
 import 'package:coach/core/desplegable.dart';
 import 'package:coach/core/flotante.dart';
 import 'package:coach/core/fondo_pivot.dart';
+import 'package:coach/core/movimiento.dart';
 import 'package:coach/core/secciones_fijas.dart';
 import 'package:coach/core/tema.dart';
 import 'package:flutter/material.dart';
@@ -342,5 +343,260 @@ void main() {
     // La tarea de arriba empieza después de la parte sólida: no la tapa un
     // borde sólido, se ve a través del desvanecido (Victor, 2026-12-15).
     expect(tarea.top, greaterThan(finSolido), reason: 'la tarea de arriba queda tapada por un borde sólido');
+  });
+
+  // Abrir una sección con otra abierta (como Archivadas en Tareas): el
+  // contenido que sale se queda en su lugar mientras se pliega y el nuevo
+  // crece debajo de su encabezado. Antes el ancla movía el contenido de lugar
+  // al insertarse los encabezados que faltaban (Victor, 2026-12-17).
+  testWidgets('SeccionesFijas: al abrir otra sección, el contenido que sale no salta y el nuevo se pliega', (t) async {
+    t.view.physicalSize = const Size(400, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final abierta = ValueNotifier<String>('tomar');
+    Widget filas(String id) => Column(
+      children: [for (var i = 0; i < 12; i++) Container(key: ValueKey('$id-$i'), height: 100, margin: const EdgeInsets.only(bottom: 8), child: Text('$id $i'))],
+    );
+    await t.pumpWidget(
+      MaterialApp(
+        theme: construirTema(Brightness.light),
+        home: Scaffold(
+          body: SeccionesFijas(
+            abierta: abierta,
+            margenArriba: 80,
+            secciones: [
+              SeccionFija(id: 'tomar', titulo: 'Para tomar', hijo: filas('tomar')),
+              const SeccionFija(id: 'mias', titulo: 'Tus tareas', hijo: SizedBox(height: 40)),
+              SeccionFija(id: 'archivadas', titulo: 'Archivadas', hijo: filas('archivadas')),
+              const SeccionFija(id: 'recurrentes', titulo: 'Recurrentes', hijo: SizedBox(height: 40)),
+            ],
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    final contenido = find.descendant(of: find.byKey(const ValueKey('contenido')), matching: find.byType(ContenidoDesplegable));
+    final viejo = find.byKey(const ValueKey('tomar-0'));
+    final nuevo = find.byKey(const ValueKey('archivadas-0'));
+    final topViejo = t.getRect(viejo).top;
+    expect(nuevo, findsNothing);
+
+    abierta.value = 'archivadas';
+    await t.pump();
+    // En el primer cuadro el contenido anterior ya no se corre a la posición
+    // nueva de la lista.
+    expect(t.getRect(viejo).top, closeTo(topViejo, 0.001), reason: 'el contenido que sale saltó al empezar a abrir');
+    expect(nuevo, findsOneWidget);
+    final encabezado0 = t.getRect(find.ancestor(of: find.text('Archivadas'), matching: find.byType(MascaraFija))).top;
+    final contenido0 = t.getRect(contenido).top;
+
+    for (final ms in [50, 100, 150]) {
+      await t.pump(const Duration(milliseconds: 50));
+      expect(viejo, findsOneWidget, reason: 'el contenido anterior se desmontó a los $ms ms');
+      expect(nuevo, findsOneWidget, reason: 'el contenido nuevo se desmontó a los $ms ms');
+      expect(t.getRect(viejo).top, closeTo(topViejo, 0.001), reason: 'el contenido que sale saltó a los $ms ms');
+      expect(
+        t.getRect(find.ancestor(of: find.text('Archivadas'), matching: find.byType(MascaraFija))).top,
+        closeTo(encabezado0, 0.001),
+        reason: 'el encabezado saltó a los $ms ms',
+      );
+      expect(t.getRect(contenido).top, closeTo(contenido0, 0.001), reason: 'el contenido saltó a los $ms ms');
+    }
+
+    await t.pumpAndSettle();
+    expect(viejo, findsNothing);
+    expect(nuevo, findsOneWidget);
+  });
+
+  // Cerrar una sección con otras debajo: encabezado y contenido se quedan en
+  // su lugar a los 50, 100 y 150 ms, y el contenido sigue montado mientras se
+  // pliega (Victor, 2026-12-17).
+  testWidgets('SeccionesFijas: al cerrar, encabezado y contenido no saltan a los 50/100/150 ms', (t) async {
+    t.view.physicalSize = const Size(400, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final abierta = ValueNotifier<String>('archivadas');
+    Widget filas(String id) => Column(
+      children: [for (var i = 0; i < 12; i++) Container(key: ValueKey('$id-$i'), height: 100, margin: const EdgeInsets.only(bottom: 8), child: Text('$id $i'))],
+    );
+    await t.pumpWidget(
+      MaterialApp(
+        theme: construirTema(Brightness.light),
+        home: Scaffold(
+          body: SeccionesFijas(
+            abierta: abierta,
+            margenArriba: 80,
+            secciones: [
+              const SeccionFija(id: 'a', titulo: 'Primera', hijo: SizedBox(height: 40)),
+              SeccionFija(id: 'archivadas', titulo: 'Archivadas', hijo: filas('archivadas')),
+              const SeccionFija(id: 'recurrentes', titulo: 'Recurrentes', hijo: SizedBox(height: 40)),
+            ],
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    final contenido = find.descendant(of: find.byKey(const ValueKey('contenido')), matching: find.byType(ContenidoDesplegable));
+    final tarea = find.byKey(const ValueKey('archivadas-0'));
+    double encabezadoTop() => t.getRect(find.ancestor(of: find.text('Archivadas'), matching: find.byType(MascaraFija))).top;
+    final encabezado0 = encabezadoTop();
+    final contenido0 = t.getRect(contenido).top;
+    var altoAnterior = t.getRect(contenido).height;
+
+    abierta.value = '';
+    await t.pump();
+    for (final ms in [50, 100, 150]) {
+      await t.pump(const Duration(milliseconds: 50));
+      expect(tarea, findsOneWidget, reason: 'el contenido se desmontó a los $ms ms');
+      expect(encabezadoTop(), closeTo(encabezado0, 0.001), reason: 'el encabezado saltó a los $ms ms');
+      expect(t.getRect(contenido).top, closeTo(contenido0, 0.001), reason: 'el contenido saltó a los $ms ms');
+      final alto = t.getRect(contenido).height;
+      expect(alto, lessThan(altoAnterior), reason: 'el contenido dejó de plegarse a los $ms ms');
+      altoAnterior = alto;
+    }
+    await t.pumpAndSettle();
+    expect(tarea, findsNothing);
+  });
+
+  // Progreso (Contenidos): el contenido plegable se muda de lugar en la lista
+  // cuando se abren encabezados arriba; el que sale se dibuja en su lugar
+  // (Victor, 2026-12-17).
+  testWidgets('ContenidoDesplegable: al cambiar de sección, el contenido que sale no salta', (t) async {
+    t.view.physicalSize = const Size(400, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final abierta = ValueNotifier<String>('a');
+    Widget filas(String id) => Column(
+      children: [for (var i = 0; i < 12; i++) Container(key: ValueKey('$id-$i'), height: 50, child: Text('$id $i'))],
+    );
+    await t.pumpWidget(
+      MaterialApp(
+        theme: construirTema(Brightness.light),
+        home: Scaffold(
+          body: CustomScrollView(
+            slivers: [
+              const SliverToBoxAdapter(child: SizedBox(height: 80)),
+              ValueListenableBuilder<String>(
+                valueListenable: abierta,
+                builder: (_, id, _) {
+                  final i = id == 'a' ? 0 : 1;
+                  return SliverMainAxisGroup(
+                    slivers: [
+                      for (var h = 0; h <= i; h++) SliverToBoxAdapter(child: SizedBox(height: 58, child: Text('h$h'))),
+                      SliverToBoxAdapter(
+                        key: const ValueKey('contenido'),
+                        child: ContenidoDesplegable(abierto: id.isNotEmpty, claveContenido: id, posicionContenido: i * 58, hijo: filas(id)),
+                      ),
+                    ],
+                  );
+                },
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 1000)),
+            ],
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    final viejo = find.byKey(const ValueKey('a-0'));
+    final nuevo = find.byKey(const ValueKey('b-0'));
+    final contenido = find.descendant(of: find.byKey(const ValueKey('contenido')), matching: find.byType(ContenidoDesplegable));
+    final topViejo = t.getRect(viejo).top;
+    expect(nuevo, findsNothing);
+
+    abierta.value = 'b';
+    await t.pump();
+    expect(t.getRect(viejo).top, closeTo(topViejo, 0.001), reason: 'el contenido que sale saltó al cambiar de sección');
+    expect(nuevo, findsOneWidget);
+    final contenido0 = t.getRect(contenido).top;
+    for (final ms in [50, 100, 150]) {
+      await t.pump(const Duration(milliseconds: 50));
+      expect(viejo, findsOneWidget, reason: 'el contenido anterior se desmontó a los $ms ms');
+      expect(nuevo, findsOneWidget, reason: 'el contenido nuevo se desmontó a los $ms ms');
+      expect(t.getRect(viejo).top, closeTo(topViejo, 0.001), reason: 'el contenido que sale saltó a los $ms ms');
+      expect(t.getRect(contenido).top, closeTo(contenido0, 0.001), reason: 'el contenido nuevo saltó a los $ms ms');
+    }
+    await t.pumpAndSettle();
+    expect(viejo, findsNothing);
+    expect(nuevo, findsOneWidget);
+  });
+
+  // Progreso (Contenidos) › Habilidades es un sliver: al abrir otra sección
+  // se muda de lugar en la lista y se dibuja donde estaba mientras se pliega
+  // (Victor, 2026-12-17).
+  testWidgets('SliverContenidoDesplegable: al cambiar de sección, el contenido se dibuja donde estaba', (t) async {
+    t.view.physicalSize = const Size(400, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final abierta = ValueNotifier<String>('habilidades');
+    Widget filas(String id) => SliverToBoxAdapter(
+      child: Column(
+        children: [for (var i = 0; i < 12; i++) Container(key: ValueKey('$id-$i'), height: 50, child: Text('$id $i'))],
+      ),
+    );
+    await t.pumpWidget(
+      MaterialApp(
+        theme: construirTema(Brightness.light),
+        home: Scaffold(
+          body: CustomScrollView(
+            slivers: [
+              const SliverToBoxAdapter(child: SizedBox(height: 80)),
+              ValueListenableBuilder<String>(
+                valueListenable: abierta,
+                builder: (_, id, _) {
+                  final i = id == 'habilidades' ? 0 : 1;
+                  final esSliver = id == 'habilidades';
+                  return SliverMainAxisGroup(
+                    slivers: [
+                      for (var h = 0; h <= i; h++) SliverToBoxAdapter(child: SizedBox(height: 58, child: Text('h$h'))),
+                      SliverToBoxAdapter(
+                        key: const ValueKey('contenido'),
+                        child: ContenidoDesplegable(
+                          abierto: id == 'pruebas',
+                          claveContenido: id == 'pruebas' ? id : null,
+                          posicionContenido: i * 58,
+                          hijo: Padding(
+                            padding: const EdgeInsets.all(10),
+                            child: Column(
+                              children: [for (var j = 0; j < 12; j++) Container(key: ValueKey('pruebas-$j'), height: 50, child: Text('pruebas $j'))],
+                            ),
+                          ),
+                        ),
+                      ),
+                      SliverContenidoDesplegable(
+                        key: const ValueKey('contenido-sliver'),
+                        abierto: esSliver,
+                        claveContenido: esSliver ? id : null,
+                        posicionContenido: i * 58,
+                        hijo: esSliver ? filas('habilidades') : null,
+                      ),
+                      const SliverToBoxAdapter(child: SizedBox(height: 1000)),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    final viejo = find.byKey(const ValueKey('habilidades-0'));
+    final nuevo = find.byKey(const ValueKey('pruebas-0'));
+    expect(viejo, findsOneWidget);
+    expect(nuevo, findsNothing);
+    expect(t.widget<SliverPlegable>(find.byType(SliverPlegable)).desplazamientoPintado, 0);
+
+    abierta.value = 'pruebas';
+    await t.pump();
+    for (final ms in [50, 100, 150]) {
+      await t.pump(const Duration(milliseconds: 50));
+      expect(viejo, findsOneWidget, reason: 'el contenido anterior se desmontó a los $ms ms');
+      expect(t.widget<SliverPlegable>(find.byType(SliverPlegable)).desplazamientoPintado, -58, reason: 'el contenido anterior saltó a los $ms ms');
+    }
+    expect(nuevo, findsOneWidget);
+    await t.pumpAndSettle();
+    expect(viejo, findsNothing);
+    expect(nuevo, findsOneWidget);
   });
 }

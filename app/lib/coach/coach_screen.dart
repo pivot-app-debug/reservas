@@ -354,8 +354,12 @@ class _CoachScreenState extends State<CoachScreen> {
   /// real del encabezado en la lista: `ensureVisible` con encabezados fijos no
   /// vuelve para atrás.
   void _acomodarContenidos() {
-    final clave = _clavesSeccion[contenidosAbierto.value];
-    if (clave == null) return;
+    final abierta = contenidosAbierto.value;
+    if (abierta.isEmpty) return;
+    // La clave se crea ahora aunque la sección nunca se haya abierto: si
+    // venía de la barra de abajo, todavía no tenía encabezado en la lista y
+    // `_acomodarContenidos` no la encontraba (Victor, 2026-12-17).
+    final clave = _claveSeccion(abierta);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final c = clave.currentContext;
@@ -532,6 +536,10 @@ class _CoachScreenState extends State<CoachScreen> {
         final altoAbajo = abajo.length * (altoTarjetaContenidos + 8);
         final finPantalla = MediaQuery.paddingOf(context).bottom;
         final abiertaSec = iAbierta < 0 ? null : secciones[iAbierta];
+        // Dónde queda el contenido dentro de la lista. Al cambiar de sección
+        // esta posición cambia; el contenido que sale se queda dibujado en su
+        // lugar mientras se pliega (Victor, 2026-12-17).
+        final posicionContenido = (iAbierta >= 0 ? iAbierta : (ancla >= 0 ? ancla : 0)) * altoEncabezadoContenidos;
         // Lo que flota abajo de la sección abierta: el pill «Añadir subgrupo»
         // de Habilidades o el FAB «Nueva prueba» de Pruebas.
         double altoFlotante((String, String, VoidCallback)? accion) =>
@@ -574,6 +582,7 @@ class _CoachScreenState extends State<CoachScreen> {
                       child: ContenidoDesplegable(
                         abierto: abiertaSec != null && abiertaSec.sliver == null,
                         claveContenido: abiertaSec != null && abiertaSec.sliver == null ? abiertaSec.id : null,
+                        posicionContenido: posicionContenido,
                         hijo: Padding(
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                           child: abiertaSec != null && abiertaSec.sliver == null ? abiertaSec.hijo : const SizedBox.shrink(),
@@ -583,6 +592,7 @@ class _CoachScreenState extends State<CoachScreen> {
                     SliverContenidoDesplegable(
                       abierto: abiertaSec?.sliver != null,
                       claveContenido: abiertaSec?.sliver != null ? abiertaSec!.id : null,
+                      posicionContenido: posicionContenido,
                       hijo: abiertaSec?.sliver != null ? abiertaSec!.sliver!(altoArriba + bordeBarraPills(context)) : null,
                     ),
                     // Cerrada: las secciones de abajo vuelven a la lista

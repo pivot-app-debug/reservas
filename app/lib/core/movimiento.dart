@@ -98,19 +98,27 @@ class Plegable extends StatelessWidget {
 /// [Plegable], pero para un trozo de lista. El hijo se queda montado mientras
 /// se cierra y se recorta a la altura que va bajando.
 class SliverPlegable extends SingleChildRenderObjectWidget {
-  const SliverPlegable({super.key, required this.factor, super.child});
+  const SliverPlegable({super.key, required this.factor, super.child, this.desplazamientoPintado = 0});
   final double factor;
 
-  @override
-  RenderSliverPlegable createRenderObject(BuildContext context) => RenderSliverPlegable(factor);
+  /// Cuánto se dibuja el sliver más arriba (o abajo) sin cambiar su lugar en
+  /// la lista. Lo usa el contenido que se está yendo cuando la sección cambia
+  /// de lugar (Victor, 2026-12-17).
+  final double desplazamientoPintado;
 
   @override
-  void updateRenderObject(BuildContext context, RenderSliverPlegable renderObject) => renderObject.factor = factor;
+  RenderSliverPlegable createRenderObject(BuildContext context) => RenderSliverPlegable(factor, desplazamientoPintado: desplazamientoPintado);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderSliverPlegable renderObject) {
+    renderObject.factor = factor;
+    renderObject.desplazamientoPintado = desplazamientoPintado;
+  }
 }
 
 /// Aplica [SliverPlegable] a su sliver hijo.
 class RenderSliverPlegable extends RenderProxySliver {
-  RenderSliverPlegable(double factor) : _factor = factor.clamp(0.0, 1.0);
+  RenderSliverPlegable(double factor, {double desplazamientoPintado = 0}) : _factor = factor.clamp(0.0, 1.0), _pintado = desplazamientoPintado;
 
   double _factor;
   double get factor => _factor;
@@ -119,6 +127,18 @@ class RenderSliverPlegable extends RenderProxySliver {
     if (nuevo == _factor) return;
     _factor = nuevo;
     markNeedsLayout();
+    markNeedsPaint();
+  }
+
+  double _pintado;
+
+  /// Cuánto se dibuja el sliver más arriba (o abajo) sin cambiar su lugar en
+  /// la lista. Lo usa el contenido que se está yendo cuando la sección cambia
+  /// de lugar (Victor, 2026-12-17).
+  double get desplazamientoPintado => _pintado;
+  set desplazamientoPintado(double value) {
+    if (value == _pintado) return;
+    _pintado = value;
     markNeedsPaint();
   }
 
@@ -153,9 +173,10 @@ class RenderSliverPlegable extends RenderProxySliver {
   void paint(PaintingContext context, Offset offset) {
     final hijo = child;
     if (hijo == null || _factor <= 0 || geometry == null || !geometry!.visible || geometry!.paintExtent <= 0) return;
+    final desplazado = offset + Offset(0, _pintado);
     context.pushClipRect(
       needsCompositing,
-      offset,
+      desplazado,
       Rect.fromLTWH(0, 0, constraints.crossAxisExtent, geometry!.paintExtent),
       (context, offset) => context.paintChild(hijo, offset),
     );
@@ -163,7 +184,8 @@ class RenderSliverPlegable extends RenderProxySliver {
 
   @override
   bool hitTestChildren(SliverHitTestResult result, {required double mainAxisPosition, required double crossAxisPosition}) {
-    if (mainAxisPosition < 0 || mainAxisPosition > (geometry?.hitTestExtent ?? 0)) return false;
-    return super.hitTestChildren(result, mainAxisPosition: mainAxisPosition, crossAxisPosition: crossAxisPosition);
+    final y = mainAxisPosition - _pintado;
+    if (y < 0 || y > (geometry?.hitTestExtent ?? 0)) return false;
+    return super.hitTestChildren(result, mainAxisPosition: y, crossAxisPosition: crossAxisPosition);
   }
 }
