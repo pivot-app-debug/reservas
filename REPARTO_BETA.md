@@ -573,3 +573,18 @@ Hecho (commits 6f9e6f35, e3643d59, b04ce9f2, 30b14512, b5ea1f44, 871e65e6):
 - Enviar comentarios: en Error pedir donde estaba y que hizo (reporte detallado); en Idea decir «Cuentanos mas sobre tu idea» y pedir detalle; en Otro igual; mas dinamico.
 - Novedades > Te recomendamos: una pill en cada card con el tema (por ejemplo «Tu perfil» en la de foto, «Salud», «Notificaciones», etc.) para saber a que se refiere.
 - Sigue: aviso antes de cambiar reglas que afectan puntos/recompensas/cobros (con ejemplo antes/despues); avisos de subir/bajar de equipo en push y Novedades con que hacer, salvo estado fijado (Veneno).
+
+
+### Ronda 17-12 (parte 14, DeepSeek): cambios previos a la auditoria
+
+Hecho (commits 7abf5722, a5cd383e, 7de48e24, f3c825d4):
+1. **Tareas y Contenidos**: al abrir se saltaba porque el contenido que sale se iba con el sliver (58 px por seccion) y el acomodo no corria la primera vez. Ahora el contenido que sale se dibuja en su lugar (posicionContenido) y el encabezado se crea a demanda; abrir y cerrar suaves en Tareas y Progreso.
+2. **Que llevar**: rearmado como Progreso: TabController real + TabBarView (una lista por pestaña) y TabsFlotantes leyendo el controlador; sin PageTransitionSwitcher, Stack, AnimatedSize ni etiquetas escondidas. La subseccion admite cuerpo libre (cuerpoLibre); el arrastre mueve el controlador.
+3. **Finanzas**:
+   - Gasto con **¿Quien pago?**: cuenta del equipo o alguien del equipo (de su bolsillo). Si es persona: egreso con cuenta_id null, sin mover cuentas, y saldo a favor automatico (movimiento_id); anular/corregir anulan el saldo vinculado; la lista y el CSV dicen Pagado por X o De su bolsillo.
+   - Saldos de personas: un solo flujo desde el + (persona y directo al formulario), tipos en palabras (Puso plata por el equipo, Se llevo algo..., Nos esta pagando..., Le devolvemos..., Le prestamos...), sin ¿Como se aplica? (siempre aplicar aparte), Devolucion con la descripcion corregida; historial con los mismos nombres.
+4. **Ajustes**: Reglas con lista agrupada y filtro por seccion (Liga, Recompensas, Avisos, Equipos, Cambios; se mantiene el grupo Tipo de regla); Ligas en Pivot con numero y botones redondos de WhatsApp y llamar (fuera la pill Abrir en WhatsApp); Inventario con subtitulo «Pesas, mancuernas, bandas elasticas»; hoja Completa tu perfil sin subtitulo.
+
+**Para la auditoria (sumado 17-12):** bottom sheets del tipo Completa tu perfil sin subtitulo; revisar Finanzas para simplificar los pasos de gastos, ingresos, egresos y deudas; estados vacios de buscadores y de secciones que solo muestran texto; textos tirados (parrafos fuera de cards); ayudas y titulos debajo de buscadores se quitan; cacheo de imagenes (Ligas en Pivot) y de datos para abrir mas rapido o sin conexion; QA dentro de la auditoria.
+
+**Plata**: Victor cargo 5 y quedo con 6.31; se le dijo que la auditoria iba en 3 sesiones y que conviene cargar si se queda corto.
