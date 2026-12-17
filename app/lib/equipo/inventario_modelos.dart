@@ -49,6 +49,10 @@ const seccionesInventario = {
   'miscelaneo': ('Misceláneos', 'Todo lo demás', Symbols.category_rounded),
 };
 
+/// Renglones con los que arranca una lista de equipamiento de gimnasio
+/// (Victor, 2026-12-17). Se pueden quitar o completar al crearla.
+const renglonesGimnasio = ['Pesas', 'Mancuernas', 'Cintas de resistencia', 'Bandas elásticas', 'Kettlebells', 'Colchonetas'];
+
 IconData iconoInventario(String? clave) => iconosInventario[clave] ?? Symbols.inventory_2_rounded;
 
 /// Una fila de stock: talla, pieza o '' (unidades e insumos).

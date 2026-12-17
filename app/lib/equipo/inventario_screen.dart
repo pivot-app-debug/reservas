@@ -34,6 +34,33 @@ import '../core/dialogo.dart';
 import '../core/espacio_barra.dart';
 import '../core/toast.dart';
 
+/// El equipamiento no se cobra aparte si la liga cobra (Victor, 2026-12-17):
+/// si cobra por clase se mantiene el texto de siempre; si cobra solo por mes,
+/// se habla de la cuota; si no cobra, no se menciona el pago.
+String? _textoPagoEquipamiento(ConfigLiga c, Iterable<String> equipos) {
+  final nombres = <String>{...equipos, for (final e in ((c.reglas['cobroEquipos'] as Map?) ?? const {}).entries) '${e.key}'};
+  var porClase = false, porMes = false;
+  for (final e in nombres) {
+    final x = c.cobroEquipo(e);
+    final modo = '${x['modo']}';
+    if (modo == 'sin_cobro') continue;
+    final precioClase = (x['precioClase'] as num?) ?? c.precioPorClase ?? 0;
+    final precioMes = (x['precioMensual'] as num?) ?? c.precioMensual ?? 0;
+    final cobraClase = const {'clase', 'elige', 'segun_equipamiento'}.contains(modo) && precioClase > 0;
+    final cobraMes = const {'mes', 'elige', 'segun_equipamiento'}.contains(modo) && precioMes > 0;
+    if (cobraClase) porClase = true;
+    if (cobraMes) porMes = true;
+  }
+  if (nombres.isEmpty) {
+    // Sin equipos cargados, mandan los precios base de la liga.
+    porClase = (c.precioPorClase ?? 0) > 0;
+    porMes = (c.precioMensual ?? 0) > 0;
+  }
+  if (porClase) return 'El pago de la clase ya incluye el equipamiento: no se cobra aparte.';
+  if (porMes) return 'La cuota mensual ya incluye el equipamiento: no se cobra aparte.';
+  return null;
+}
+
 /// Inventario del equipo (Victor, 2026-11-13): listas personalizables
 /// (con tallas, sets de piezas, unidades o insumos), quién tiene qué
 /// (temporal con recordatorio cada 7 días o permanente) y pedidos para usar
@@ -157,16 +184,23 @@ class _InventarioScreenState extends State<InventarioScreen> {
         'Por ejemplo, si olvidaste el casco o tus rodilleras están mojadas. Pídelo en "Pedir equipamiento" y un Pivot lo aprueba.',
       ),
     };
-    return BannerAyuda(
-      clave: 'inventario_persona',
-      titulo: 'Cómo pedir equipamiento',
-      texto: '${equipo.isEmpty ? 'En tu equipo' : 'En $equipo'}: $titulo. $como',
-      pasos: const [
-        (Symbols.back_hand_rounded, '"Me llevé algo": avisa si te llevaste algo de la liga, así queda registrado y nadie lo busca.'),
-        (Symbols.inventory_2_rounded, '"Pedir equipamiento" aparece cuando tienes equipamiento propio registrado y tu equipo presta.'),
-        (Symbols.payments_rounded, 'El pago de la clase ya incluye el equipamiento: no se cobra aparte.'),
-        (Symbols.replay_rounded, 'Si tienes algo prestado, la app te pregunta cada cierto tiempo si ya lo devolviste.'),
-      ],
+    final config = ConfigLiga.de(widget.sesion);
+    return ListenableBuilder(
+      listenable: config,
+      builder: (context, _) {
+        final pago = _textoPagoEquipamiento(config, [equipo]);
+        return BannerAyuda(
+          clave: 'inventario_persona',
+          titulo: 'Cómo pedir equipamiento',
+          texto: '${equipo.isEmpty ? 'En tu equipo' : 'En $equipo'}: $titulo. $como',
+          pasos: [
+            (Symbols.back_hand_rounded, '"Me llevé algo": avisa si te llevaste algo de la liga, así queda registrado y nadie lo busca.'),
+            (Symbols.inventory_2_rounded, '"Pedir equipamiento" aparece cuando tienes equipamiento propio registrado y tu equipo presta.'),
+            if (pago != null) (Symbols.payments_rounded, pago),
+            (Symbols.replay_rounded, 'Si tienes algo prestado, la app te pregunta cada cierto tiempo si ya lo devolviste.'),
+          ],
+        );
+      },
     );
   }
 
@@ -1336,10 +1370,10 @@ class _ReglasPrestamoScreenState extends State<ReglasPrestamoScreen> {
           final ok = await mostrarDialogo<bool>(
             context: context,
             builder: (d) => AlertDialog(
-              title: Text(igual ? 'Ya hay una regla igual' : 'Esta regla choca con otra'),
+              title: Text(igual ? 'Ya existe esa regla' : 'Esta regla choca con otra'),
               content: Text(
                 igual
-                    ? 'Ya existe una regla para ${equipo.isEmpty ? 'todos' : equipo} que dice lo mismo en esas fechas. No hace falta otra.'
+                    ? 'Hay otra para ${equipo.isEmpty ? 'todos' : equipo} que dice lo mismo en esas fechas. No hace falta otra.'
                     : 'Ya existe una regla para ${equipo.isEmpty ? 'todos' : equipo} que dice "${ReglaPrestamo.opciones[o.presta]?.$1 ?? o.presta}" en esas fechas. '
                           'Si guardas esta, la otra se desactiva para que no se contradigan.',
               ),
@@ -1381,6 +1415,7 @@ class _ReglasPrestamoScreenState extends State<ReglasPrestamoScreen> {
   Widget build(BuildContext context) {
     final p = context.pivot;
     final reglas = _reglas;
+    final config = ConfigLiga.de(repo.sesion);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (hecho, _) {
@@ -1399,12 +1434,17 @@ class _ReglasPrestamoScreenState extends State<ReglasPrestamoScreen> {
                   key: const ValueKey('l'),
                   padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-                      child: Text(
-                        'Sin reglas, el equipamiento se presta solo en casos excepcionales. El pago de la clase ya incluye el equipamiento: no se cobra aparte.',
-                        style: TextStyle(fontSize: 13, color: p.textoSecundario),
-                      ),
+                    ListenableBuilder(
+                      listenable: config,
+                      builder: (context, _) {
+                        final pago = _textoPagoEquipamiento(config, _equipos);
+                        return BannerAyuda(
+                          clave: 'reglas_prestamo',
+                          titulo: 'Cómo funcionan las reglas',
+                          texto: 'Sin reglas, el equipamiento se presta solo en casos excepcionales.',
+                          pasos: [if (pago != null) (Symbols.payments_rounded, pago)],
+                        );
+                      },
                     ),
                     for (final r in reglas)
                       Card(

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../equipo/inventario_asistentes.dart' show ModoPrestamo, PrestamoAsistente;
+import '../equipo/inventario_modelos.dart' show InventarioRepo;
 import '../equipo/inventario_screen.dart' show LoQueTienesDeLaLiga, MiEquipamientoScreen;
 
 import 'package:image_picker/image_picker.dart';
@@ -66,13 +68,21 @@ class _AjustesScreenState extends State<AjustesScreen> {
   // (Victor, 2026-12-15).
   final _busqueda = TextEditingController();
 
+  /// Inventario ya cargado para esta sesión: de aquí salen la regla de
+  /// préstamo y las listas de equipamiento con las que se decide la fila de
+  /// Equipamiento (Victor, 2026-12-17).
+  InventarioRepo? _inventario;
+
   /// Equipamiento se pide al abrir Mi perfil y la fila sale desde el primer
   /// cuadro, sin esperar la respuesta (Victor, 2026-12-16): antes la fila se
   /// armaba con la regla de préstamo que solo se recordaba en memoria, así que
   /// al abrir la app de nuevo esperaba un pedido (y si fallaba, no salía).
+  /// Al llegar la respuesta se decide si la fila es «Equipamiento», la de
+  /// emergencia o si no se muestra (Victor, 2026-12-17).
   void _cargarEquipamiento() {
-    LoQueTienesDeLaLiga.cargar(sesion).then((_) {
-      if (mounted) setState(() {});
+    LoQueTienesDeLaLiga.cargar(sesion).then((repo) {
+      if (!mounted) return;
+      setState(() => _inventario = repo);
     });
   }
 
@@ -177,6 +187,51 @@ class _AjustesScreenState extends State<AjustesScreen> {
   bool get _muestraExcepcion {
     final d = sesion.datos;
     return d['exenta_cuota'] != true && d['personalLiga'] != true && ReservasRepo(sesion).opciones.contains(TipoReserva.mes);
+  }
+
+  /// Si el asistente de emergencia tiene al menos una lista de equipamiento
+  /// activa para ofrecer (Victor, 2026-12-17): sin listas no se abre vacío.
+  bool get _hayListaEquipamiento => _inventario?.listas.any((l) => l.activa && l.seccion == 'equipamiento') ?? false;
+
+  /// Fila de Equipamiento en Mi perfil (Victor, 2026-12-17): la regla de
+  /// préstamo del equipo decide si es la solicitud de emergencia (solo casos
+  /// excepcionales); si se presta o no se sabe todavía, se queda como siempre.
+  bool get _filaEmergencia {
+    final repo = _inventario;
+    return repo != null && repo.reglaPrestamo == 'excepcional' && _hayListaEquipamiento;
+  }
+
+  /// Si la liga no presta equipamiento, la fila no se muestra (Victor,
+  /// 2026-12-17). Mientras la regla no llegó se muestra como siempre.
+  bool get _muestraEquipamiento {
+    final repo = _inventario;
+    return repo == null || repo.reglaPrestamo != 'no';
+  }
+
+  /// Pide equipamiento de emergencia sin pasar por Equipamiento (Victor,
+  /// 2026-12-17): carga el inventario si hace falta, abre el asistente de uso
+  /// y, al enviarlo, avisa y actualiza lo que se tiene de la liga.
+  Future<void> _pedirEquipamientoEmergencia() async {
+    final s = sesion;
+    final repo = _inventario ?? InventarioRepo(s);
+    if (repo.listas.isEmpty) {
+      try {
+        await repo.cargar();
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    // Si ya no hay listas de equipamiento, no se abre un asistente vacío:
+    // se entra a Mi equipamiento como siempre.
+    if (!repo.listas.any((l) => l.activa && l.seccion == 'equipamiento')) {
+      await SubAjustes.abrir(context, MiEquipamientoScreen(sesion: s));
+      if (mounted) setState(() {});
+      return;
+    }
+    final ok = await SubAjustes.abrir<bool>(context, PrestamoAsistente(repo: repo, equipo: EquipoRepo.de(s), modo: ModoPrestamo.uso));
+    if (ok != true || !mounted) return;
+    Avisos(context).mostrar('Pedido enviado. Un Pivot decidirá por cuánto tiempo.');
+    final actualizado = await LoQueTienesDeLaLiga.cargar(s, forzar: true);
+    if (mounted) setState(() => _inventario = actualizado);
   }
 
   @override
@@ -296,19 +351,28 @@ class _AjustesScreenState extends State<AjustesScreen> {
                     ),
                   // Sección Equipamiento (Victor, 2026-12-07): adentro, tu
                   // equipamiento o la roja de emergencia, y lo que tienes de la
-                  // liga. Sale siempre con ficha, sin esperar el pedido
-                  // (Victor, 2026-12-16).
-                  if (conFicha)
+                  // liga. Sale con ficha, sin esperar el pedido (Victor,
+                  // 2026-12-16). Con la regla de préstamo ya cargada, si la
+                  // liga solo presta en casos excepcionales la fila pide
+                  // directo el equipamiento de emergencia; si no presta, no se
+                  // muestra (Victor, 2026-12-17).
+                  if (conFicha && _muestraEquipamiento)
                     FilaAjuste(
-                      icono: Symbols.roller_skating_rounded,
+                      icono: _filaEmergencia ? Symbols.inventory_2_rounded : Symbols.roller_skating_rounded,
                       seccion: 'equipamiento',
-                      titulo: 'Equipamiento',
-                      valor: MiEquipamientoScreen.hayPendiente() ? 'Tienes algo que devolver a la liga' : 'Tu equipamiento y lo que tienes de la liga',
+                      titulo: _filaEmergencia ? 'Solicita equipamiento de emergencia' : 'Equipamiento',
+                      valor: _filaEmergencia
+                          ? 'Si se te rompió o estás haciendo mantenimiento a tu equipamiento.'
+                          : MiEquipamientoScreen.hayPendiente()
+                          ? 'Tienes algo que devolver a la liga'
+                          : 'Tu equipamiento y lo que tienes de la liga',
                       pendiente: MiEquipamientoScreen.hayPendiente(),
-                      alTocar: () async {
-                        await SubAjustes.abrir(context, MiEquipamientoScreen(sesion: sesion));
-                        if (mounted) setState(() {});
-                      },
+                      alTocar: _filaEmergencia
+                          ? _pedirEquipamientoEmergencia
+                          : () async {
+                              await SubAjustes.abrir(context, MiEquipamientoScreen(sesion: sesion));
+                              if (mounted) setState(() {});
+                            },
                     ),
                   // Mi equipamiento se movió al Inventario (Victor, 2026-11-13).
                   // Cuentas de la liga, si Finanzas las hace visibles (2026-11-27).

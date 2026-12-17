@@ -180,18 +180,28 @@ class NuevaListaAsistente extends StatefulWidget {
 }
 
 class _NuevaListaAsistenteState extends State<NuevaListaAsistente> {
-  late String? _seccion = widget.seccion;
+  late String? _opcion = widget.seccion;
+  late String? _seccion = widget.seccion == 'gimnasio' ? 'equipamiento' : widget.seccion;
+  // Equipamiento de gimnasio: va en la sección equipamiento y se cuenta por
+  // renglones, como el botiquín (Victor, 2026-12-17).
+  late bool _gimnasio = widget.seccion == 'gimnasio';
   late _PasoLista _paso = widget.seccion == null ? _PasoLista.seccion : (widget.seccion == 'equipamiento' ? _PasoLista.tipo : _PasoLista.nombre);
   bool _adelante = true, _ocupado = false;
   String? _tipo;
   final _nombre = TextEditingController();
-  late String _icono = _seccion == 'botiquin' ? 'botiquin' : 'otro';
+  late String _icono = _seccion == 'botiquin' ? 'botiquin' : (_gimnasio ? 'pesas' : 'otro');
   final _tallas = <(String, int)>[];
   final _piezas = <Pieza>[Pieza('', 1)];
-  final _renglones = <RenglonInventario>[RenglonInventario()];
+  late final _renglones = <RenglonInventario>[
+    if (_gimnasio)
+      for (final n in renglonesGimnasio) RenglonInventario(nombre: n)
+    else
+      RenglonInventario(),
+  ];
   int _sets = 1;
 
   bool get _equipamiento => _seccion == 'equipamiento';
+  bool get _cuentaPorTallasOSets => _equipamiento && !_gimnasio;
   bool _paraEntrenar = true;
 
   @override
@@ -200,7 +210,21 @@ class _NuevaListaAsistenteState extends State<NuevaListaAsistente> {
     super.dispose();
   }
 
-  List<_PasoLista> get _pasos => [if (widget.seccion == null) _PasoLista.seccion, if (_equipamiento) _PasoLista.tipo, _PasoLista.nombre, _PasoLista.detalle];
+  List<_PasoLista> get _pasos => [
+    if (widget.seccion == null) _PasoLista.seccion,
+    if (_cuentaPorTallasOSets) _PasoLista.tipo,
+    _PasoLista.nombre,
+    _PasoLista.detalle,
+  ];
+
+  /// Opciones del paso Sección, con Equipamiento de gimnasio debajo de
+  /// Botiquín (Victor, 2026-12-17).
+  List<(String, String, String, IconData, bool)> get _opcionesSeccion => [
+    for (final e in seccionesInventario.entries) ...[
+      if (e.key == 'miscelaneo') ('gimnasio', 'Equipamiento de gimnasio', 'Pesas, mancuernas, bandas elásticas…', Symbols.fitness_center_rounded, true),
+      (e.key, e.value.$1, e.value.$2, e.value.$3, false),
+    ],
+  ];
 
   void _ir(int d) {
     final l = _pasos;
@@ -228,7 +252,7 @@ class _NuevaListaAsistenteState extends State<NuevaListaAsistente> {
     _PasoLista.tipo => _tipo != null,
     _PasoLista.nombre => _nombre.text.trim().isNotEmpty,
     _PasoLista.detalle =>
-      _equipamiento
+      _cuentaPorTallasOSets
           ? (_tipo == 'tallas' ? _tallas.isNotEmpty : _piezas.any((p) => p.nombre.trim().isNotEmpty))
           : _renglones.any((r) => r.nombre.trim().isNotEmpty),
   };
@@ -242,13 +266,13 @@ class _NuevaListaAsistenteState extends State<NuevaListaAsistente> {
     try {
       await widget.repo.crearLista(
         nombre: _nombre.text.trim(),
-        tipo: _equipamiento ? _tipo! : 'insumo',
+        tipo: _cuentaPorTallasOSets ? _tipo! : 'insumo',
         icono: _icono,
         seccion: _seccion!,
         piezas: piezas,
         paraEntrenar: _equipamiento && _paraEntrenar,
-        stock: _equipamiento ? (_tipo == 'tallas' ? _tallas : [for (final p in piezas) (p.nombre, p.cantidad * _sets)]) : const [],
-        renglones: _equipamiento
+        stock: _cuentaPorTallasOSets ? (_tipo == 'tallas' ? _tallas : [for (final p in piezas) (p.nombre, p.cantidad * _sets)]) : const [],
+        renglones: _cuentaPorTallasOSets
             ? null
             : [
                 for (final r in _renglones)
@@ -278,14 +302,18 @@ class _NuevaListaAsistenteState extends State<NuevaListaAsistente> {
         _PasoLista.seccion => 'Sección',
         _PasoLista.tipo => 'Conteo',
         _PasoLista.nombre => 'Nombre',
-        _PasoLista.detalle => switch (_seccion) {
-          'equipamiento' => _tipo == 'tallas' ? 'Tallas' : 'Piezas del set',
-          'botiquin' => 'Contenido del botiquín',
-          _ => 'Contenido',
-        },
+        _PasoLista.detalle =>
+          _gimnasio
+              ? 'Equipamiento de gimnasio'
+              : switch (_seccion) {
+                  'equipamiento' => _tipo == 'tallas' ? 'Tallas' : 'Piezas del set',
+                  'botiquin' => 'Contenido del botiquín',
+                  _ => 'Contenido',
+                },
       },
       ayuda: switch (_paso) {
         _PasoLista.seccion => 'Puedes crear tantas listas como necesite la liga, para cualquier deporte.',
+        _PasoLista.detalle when _gimnasio => 'Ya están los renglones más comunes: ajusta las cantidades, quita los que no uses o agrega los que falten.',
         _PasoLista.detalle when _seccion == 'botiquin' => 'Pon la fecha de vencimiento y un mínimo para que la app avise qué reponer.',
         _PasoLista.detalle => 'Después puedes cambiar las cantidades desde Inventario.',
         _ => null,
@@ -294,15 +322,23 @@ class _NuevaListaAsistenteState extends State<NuevaListaAsistente> {
         _PasoLista.seccion => ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            for (final e in seccionesInventario.entries)
+            for (final (clave, titulo, texto, icono, esGimnasio) in _opcionesSeccion)
               OpcionAsistente(
-                icono: e.value.$3,
-                titulo: e.value.$1,
-                texto: e.value.$2,
-                activa: _seccion == e.key,
+                icono: icono,
+                titulo: titulo,
+                texto: texto,
+                activa: _opcion == clave,
                 alTocar: () => _elegirYSeguir(() {
-                  _seccion = e.key;
-                  _icono = e.key == 'botiquin' ? 'botiquin' : (e.key == 'entrenamiento' ? 'conos' : 'otro');
+                  final cambia = _opcion != clave;
+                  _opcion = clave;
+                  if (!cambia) return;
+                  _gimnasio = esGimnasio;
+                  _seccion = esGimnasio ? 'equipamiento' : clave;
+                  _tipo = null;
+                  _icono = esGimnasio ? 'pesas' : (clave == 'botiquin' ? 'botiquin' : (clave == 'entrenamiento' ? 'conos' : 'otro'));
+                  _renglones
+                    ..clear()
+                    ..addAll(esGimnasio ? [for (final n in renglonesGimnasio) RenglonInventario(nombre: n)] : [RenglonInventario()]);
                 }),
               ),
           ],
@@ -354,7 +390,7 @@ class _NuevaListaAsistenteState extends State<NuevaListaAsistente> {
           decoration: InputDecoration(
             labelText: 'Nombre',
             hintText: switch (_seccion) {
-              'equipamiento' => _tipo == 'tallas' ? 'Ej. Patines' : 'Ej. Protecciones',
+              'equipamiento' => _gimnasio ? 'Ej. Equipamiento de gimnasio' : (_tipo == 'tallas' ? 'Ej. Patines' : 'Ej. Protecciones'),
               'botiquin' => 'Ej. Botiquín',
               'entrenamiento' => 'Ej. Material de entrenamiento',
               _ => 'Ej. Merch',
@@ -431,7 +467,7 @@ class _NuevaListaAsistenteState extends State<NuevaListaAsistente> {
 
   Widget _pasoDetalle(BuildContext context) {
     final p = context.pivot;
-    if (!_equipamiento) {
+    if (!_cuentaPorTallasOSets) {
       return ListView(
         padding: const EdgeInsets.all(16),
         children: [EditorRenglones(renglones: _renglones, botiquin: _seccion == 'botiquin', alCambiar: () => setState(() {}))],
