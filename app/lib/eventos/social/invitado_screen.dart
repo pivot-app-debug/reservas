@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../ajustes/componentes.dart' show HojaBase, abrirFormulario;
 import '../../core/api.dart';
 import '../../core/banner_ayuda.dart';
 import '../../core/cargando.dart';
+import '../../core/dialogo.dart';
 import '../../core/fechas.dart';
 import '../../core/monedas_mundo.dart';
 import '../../core/tema.dart';
@@ -182,6 +184,7 @@ class _InvitadoSocialScreenState extends State<InvitadoSocialScreen> {
             ),
             if (e.modulo('amigoSecreto')) AmigoSecretoTarjeta(repo: _repo, estado: e, alCambiar: _cargar, simbolo: simbolo),
             if (e.modulo('regaloRobado')) RegaloRobadoTarjeta(estado: e, simbolo: simbolo, repo: _repo, alCambiar: _cargar),
+            _RestriccionesInvitado(repo: _repo, estado: e, alCambiar: _cargar),
             if (e.modulo('comida')) ComidaTarjeta(repo: _repo, estado: e, alCambiar: _cargar),
             if (e.playlist != null) PlaylistTarjeta(datos: e.playlist!, vista: _repo.vistaPlaylist),
             if (e.dress != null) DressTarjeta(texto: '${e.dress!['texto'] ?? ''}'),
@@ -292,6 +295,108 @@ class _PedirNombreState extends State<_PedirNombre> {
           child: Text(_guardando ? 'Entrando…' : 'Entrar'),
         ),
       ],
+    );
+  }
+}
+
+/// Restricciones alimentarias de unx invitadx (Victor, 2026-12-17): se
+/// guardan en su enlace y se suman, sin su nombre, a la lista de la comida.
+class _RestriccionesInvitado extends StatelessWidget {
+  const _RestriccionesInvitado({required this.repo, required this.estado, required this.alCambiar});
+  final SocialRepo repo;
+  final EstadoSocial estado;
+  final VoidCallback alCambiar;
+
+  Future<void> _editar(BuildContext context, String actual) async {
+    final texto = await abrirFormulario<String>(context, pieFijo: true, builder: (_) => _FormularioRestricciones(actual: actual));
+    if (texto == null || !context.mounted) return;
+    try {
+      await repo.guardarRestricciones(texto);
+      alCambiar();
+      if (context.mounted) avisarSocial(context, texto.trim().isEmpty ? 'Restricciones borradas.' : 'Restricciones guardadas.');
+    } catch (e) {
+      if (context.mounted) avisarSocial(context, e.toString());
+    }
+  }
+
+  Future<void> _borrar(BuildContext context) async {
+    final ok = await mostrarDialogo<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('¿Borrar tus restricciones?'),
+        content: const Text('Se quitarán de la lista que ve quien lleva la comida.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Borrar')),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    try {
+      await repo.guardarRestricciones('');
+      alCambiar();
+      if (context.mounted) avisarSocial(context, 'Restricciones borradas.');
+    } catch (e) {
+      if (context.mounted) avisarSocial(context, e.toString());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final texto = estado.restricciones.trim();
+    return TarjetaSocial(
+      titulo: 'Restricciones alimentarias',
+      icono: Symbols.no_food_rounded,
+      accion: texto.isEmpty ? null : botonRedondoSocial(icono: Symbols.edit_rounded, alTocar: () => _editar(context, texto), tooltip: 'Editar'),
+      children: [
+        Text(texto.isEmpty ? 'Todavía no agregaste restricciones.' : texto, style: TextStyle(color: texto.isEmpty ? p.textoSecundario : p.texto)),
+        const SizedBox(height: 4),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: texto.isEmpty
+              ? TextButton.icon(onPressed: () => _editar(context, ''), icon: const Icon(Symbols.add_rounded), label: const Text('Agregar'))
+              : TextButton.icon(onPressed: () => _borrar(context), icon: const Icon(Symbols.delete_outline_rounded), label: const Text('Borrar')),
+        ),
+      ],
+    );
+  }
+}
+
+class _FormularioRestricciones extends StatefulWidget {
+  const _FormularioRestricciones({required this.actual});
+  final String actual;
+
+  @override
+  State<_FormularioRestricciones> createState() => _FormularioRestriccionesState();
+}
+
+class _FormularioRestriccionesState extends State<_FormularioRestricciones> {
+  late final _texto = TextEditingController(text: widget.actual);
+
+  @override
+  void dispose() {
+    _texto.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return HojaBase(
+      titulo: 'Restricciones alimentarias',
+      ayuda: 'Alergias o dietas, por ejemplo lactosa, gluten o vegetariana.',
+      hayCambios: _texto.text.trim() != widget.actual.trim(),
+      accion: ('Guardar', () => Navigator.of(context).pop(_texto.text.trim())),
+      child: TextField(
+        controller: _texto,
+        autofocus: true,
+        maxLength: 300,
+        minLines: 2,
+        maxLines: 4,
+        textCapitalization: TextCapitalization.sentences,
+        onChanged: (_) => setState(() {}),
+        decoration: const InputDecoration(labelText: 'Restricciones', hintText: 'Lactosa, gluten, vegetariana'),
+      ),
     );
   }
 }

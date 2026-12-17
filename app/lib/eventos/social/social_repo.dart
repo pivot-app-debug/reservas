@@ -62,6 +62,10 @@ class SocialRepo {
   /// El +1 escribe su nombre al abrir su enlace.
   Future<void> nombrarme(String nombre) => _post('socialInvitadoNombre', {'nombre': nombre});
 
+  /// El +1 guarda sus restricciones alimentarias desde su enlace
+  /// (Victor, 2026-12-17). Vacío las borra.
+  Future<void> guardarRestricciones(String restricciones) => _post('socialInvitadoRestricciones', {'restricciones': restricciones});
+
   Future<Map<String, dynamic>> agregarInvitado(String nombre, String contacto) async {
     final r = await _post('socialAgregarInvitado', {'nombre': nombre, 'contacto': contacto});
     return Map<String, dynamic>.from(r['invitado'] as Map);
@@ -280,6 +284,9 @@ class EstadoSocial {
 
   /// +1 que todavía no escribió su nombre.
   bool get necesitaNombre => yo['necesitaNombre'] == true;
+
+  /// Restricciones alimentarias que escribió el invitadx (Victor, 2026-12-17).
+  String get restricciones => '${yo['restricciones'] ?? ''}';
 
   bool modulo(String k) => social?[k] == true;
   bool get sorteado => social?['sorteado'] == true;

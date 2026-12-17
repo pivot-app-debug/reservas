@@ -55,6 +55,7 @@ export const ACCIONES_SOCIAL = new Set([
   'socialRevelar', 'socialAnotarComida', 'socialQuitarAporte', 'socialSortear',
   'socialEquipo', 'socialAprobar', 'socialRechazar',
         'socialAnotarTraer', 'socialQuitarTraer', 'socialMensaje', 'socialAportarRegalo', 'socialLiberarMensajes', 'socialComidaEditar', 'socialInvitadoNombre',
+  'socialInvitadoRestricciones',
                   'socialJuego', 'socialEditarPieza', 'socialParticipar', 'socialSinRespuesta', 'socialDejaDeIr',
   'socialPreguntarAmigo', 'socialResponderAmigo', 'socialPreguntasInvitadx', 'avisosDiariosProgreso',
   ...ACCIONES_PLAN,
@@ -106,6 +107,7 @@ const DIAS_CIERRE = 14;
 const DIAS_CIERRE_MIN = 1;
 const FALTA_MIGRACION = 'Falta aplicar la migración del Social o fiesta (20261120100000). Avísale a un Pivot.';
 const FALTA_MIGRACION_INVITADOS = 'Falta aplicar la migración de la asistencia de invitadxs (20261216220000). Avísale a un Pivot.';
+const FALTA_MIGRACION_RESTRICCIONES = 'Falta aplicar la migración de las restricciones alimentarias de invitadxs (20261217010000). Avísale a un Pivot.';
 
 function _texto(v: unknown, max: number): string {
   return String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -183,6 +185,7 @@ export async function accionSocial(action: string, params: Record<string, any>, 
             case 'socialGuardarConfig': return await socialGuardarConfig(params, deps);
             case 'socialComidaEditar': return await socialComidaEditar(params, deps);
       case 'socialInvitadoNombre': return await socialInvitadoNombre(params, deps);
+      case 'socialInvitadoRestricciones': return await socialInvitadoRestricciones(params, deps);
       case 'socialAgregarInvitado': return await socialAgregarInvitado(params, deps);
       case 'socialQuitarInvitado': return await socialQuitarInvitado(params, deps);
       case 'socialAsistenciaInvitado': return await socialAsistenciaInvitado(params, deps);
@@ -368,26 +371,137 @@ function _nombreDieta(d: string): { clave: string; nombre: string } | null {
   return { clave: (adj ?? k).slice(0, 40), nombre: nombre.slice(0, 60) };
 }
 
-async function _dietasYAlergias(db: any, liga: string, idEvento: string, cfg: any, asisten: Set<string>): Promise<string[]> {
+// ─── Unificación de restricciones alimentarias (Victor, 2026-12-17) ──────
+// Quien escribe «Intolerancia a la lactosa» y quien escribe «Lactosa» se
+// unifican en un solo término para el aviso de la comida.
+
+const SIN_RESTRICCION = new Set([
+  '', 'ninguna', 'ninguno', 'no', 'no tengo', 'sin restricciones', 'sin restriccion', 'nada', 'normal', 'todo', 'ninguna restriccion',
+]);
+
+const PREFIJOS_RESTRICCION: string[][] = [
+  ['intolerancia', 'a', 'la'], ['intolerancia', 'al'], ['intolerancia', 'a'],
+  ['intolerancias', 'a', 'la'], ['intolerancias', 'al'], ['intolerancias', 'a'],
+  ['intolerante', 'a', 'la'], ['intolerante', 'al'], ['intolerante', 'a'],
+  ['alergia', 'a', 'la'], ['alergia', 'al'], ['alergia', 'a'],
+  ['alergias', 'a', 'la'], ['alergias', 'al'], ['alergias', 'a'],
+  ['alergico', 'a', 'la'], ['alergico', 'al'], ['alergico', 'a'],
+  ['alergica', 'a', 'la'], ['alergica', 'al'], ['alergica', 'a'],
+  ['sensible', 'a', 'la'], ['sensible', 'al'], ['sensible', 'a'],
+  ['sensibilidad', 'a', 'la'], ['sensibilidad', 'al'], ['sensibilidad', 'a'],
+  ['sin'], ['dieta'], ['no', 'come'], ['no', 'puede', 'comer'], ['no', 'consume'], ['no', 'toma'], ['evita'], ['evitar'],
+];
+
+const ARTICULOS_RESTRICCION = new Set(['el', 'la', 'los', 'las', 'lo', 'un', 'una']);
+
+/// Mapa de equivalentes: cada clave es el texto normalizado (sin tildes, en
+/// minúsculas) y el valor es el término único que se muestra (Victor, 2026-12-17).
+const RESTRICCIONES_EQUIVALENTES: Record<string, string> = {
+  lactosa: 'Lactosa', 'intolerancia a la lactosa': 'Lactosa', 'alergia a la lactosa': 'Lactosa', 'sin lactosa': 'Lactosa',
+  gluten: 'Gluten', celiaquia: 'Gluten', celiaco: 'Gluten', celiaca: 'Gluten', celiacx: 'Gluten', 'intolerancia al gluten': 'Gluten',
+  'sin gluten': 'Gluten', tacc: 'Gluten', 'sin tacc': 'Gluten',
+  'frutos secos': 'Frutos secos', 'fruto seco': 'Frutos secos', 'sin frutos secos': 'Frutos secos',
+  mani: 'Maní', manies: 'Maní', cacahuate: 'Maní', cacahuete: 'Maní', cacahuetes: 'Maní', cacahuates: 'Maní', 'sin mani': 'Maní',
+  huevo: 'Huevo', huevos: 'Huevo', 'sin huevo': 'Huevo', 'sin huevos': 'Huevo',
+  mariscos: 'Mariscos', marisco: 'Mariscos', 'sin mariscos': 'Mariscos',
+  pescado: 'Pescado', pescados: 'Pescado', 'sin pescado': 'Pescado',
+  soja: 'Soja', soya: 'Soja', 'sin soja': 'Soja', 'sin soya': 'Soja',
+  mostaza: 'Mostaza', 'sin mostaza': 'Mostaza',
+  sesamo: 'Sésamo', ajonjoli: 'Sésamo', 'sin sesamo': 'Sésamo',
+  sulfitos: 'Sulfitos', sulfito: 'Sulfitos', 'sin sulfitos': 'Sulfitos',
+  vegetariana: 'Vegetariana', vegetariano: 'Vegetariana', vegetarianx: 'Vegetariana',
+  vegana: 'Vegana', vegano: 'Vegana', veganx: 'Vegana',
+};
+
+function _sinTildes(texto: string): string {
+  return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+/// Lleva una restricción escrita de cualquier forma al término único que se
+/// muestra en la comida. Lo desconocido se capitaliza y se agrupa por su
+/// texto normalizado (sin tildes, sin prefijos y sin artículos) (Victor, 2026-12-17).
+export function _normalizarRestriccion(valor: unknown): string {
+  const original = String(valor ?? '').replace(/[.,;:()\[\]/\\"'!?]+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+  if (!original) return '';
+  let palabras = original.split(' ');
+  let planas = palabras.map(_sinTildes);
+  // «Sin restricciones» o «Ninguna» no es una restricción (Victor, 2026-12-17).
+  if (SIN_RESTRICCION.has(planas.join(' '))) return '';
+  let cambio = true;
+  while (cambio && palabras.length) {
+    cambio = false;
+    for (const prefijo of PREFIJOS_RESTRICCION) {
+      if (prefijo.length > planas.length || !prefijo.every((p, i) => planas[i] === p)) continue;
+      palabras = palabras.slice(prefijo.length);
+      planas = planas.slice(prefijo.length);
+      // «Alergia a la lactosa», «alergia a los frutos secos» (Victor, 2026-12-17).
+      while (palabras.length && ARTICULOS_RESTRICCION.has(planas[0])) {
+        palabras = palabras.slice(1);
+        planas = planas.slice(1);
+      }
+      cambio = true;
+      break;
+    }
+  }
+  if (!palabras.length || SIN_RESTRICCION.has(planas.join(' '))) return '';
+  const clave = planas.join(' ');
+  const conocida = RESTRICCIONES_EQUIVALENTES[clave];
+  if (conocida) return conocida;
+  const texto = palabras.join(' ');
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+/// Une varias restricciones (una lista por persona o un texto libre con
+/// comas, punto y coma o saltos de línea), las normaliza y quita repetidas
+/// (Victor, 2026-12-17).
+export function _unificarRestricciones(valores: unknown[]): string[] {
+  const unicas = new Map<string, string>();
+  for (const valor of valores ?? []) {
+    for (const parte of String(valor ?? '').split(/[,;\n]+/)) {
+      const t = _normalizarRestriccion(parte);
+      if (!t) continue;
+      const clave = _sinTildes(t);
+      if (!unicas.has(clave)) unicas.set(clave, t);
+    }
+  }
+  return [...unicas.values()];
+}
+
+/// Restricciones para la comida (sin nombres): las de `equipo.comida_eventos`
+/// de quienes asisten y las de lxs +1 presentes según su asistencia efectiva
+/// (Victor, 2026-12-17).
+export function _restriccionesComida(filas: any[], invitados: any[], asisten: Set<string>): string[] {
+  const valores: unknown[] = [];
+  for (const f of filas ?? []) {
+    const usar = _comidaEventos(f?.comida_eventos);
+    for (const r of usar.restricciones) valores.push(r);
+    const a = String(f?.alergias ?? '').trim().toLowerCase();
+    if (a === 'sí' || a === 'si') {
+      for (const parte of String(f?.alergias_desc ?? '').split(/[,;\n]+/)) {
+        const x = parte.trim();
+        if (x && usar.alergias.has(x.toLowerCase())) valores.push(x);
+      }
+    }
+  }
+  for (const i of invitados ?? []) {
+    if (!_asisteInvitado(i, asisten)) continue;
+    const r = String(i?.restricciones ?? '').trim();
+    if (r) valores.push(r);
+  }
+  return _unificarRestricciones(valores);
+}
+
+async function _dietasYAlergias(db: any, liga: string, idEvento: string, cfg: any, asisten: Set<string>, invitados: any[]): Promise<string[]> {
   const usuarios = [...asisten];
   const { data: filas } = usuarios.length
         ? await db.from('equipo').select('dieta, alergias, alergias_desc, comida_eventos').in('username', usuarios)
     : { data: [] };
   const cuenta = new Map<string, { nombre: string; n: number }>();
-  const alergias = new Map<string, string>();
-    for (const f of filas ?? []) {
+  for (const f of filas ?? []) {
     // Solo lo que cada persona prendió en Salud (Victor, 2026-11-20).
     const usar = _comidaEventos(f.comida_eventos);
     const d = usar.dieta ? _nombreDieta(String(f.dieta ?? '')) : null;
     if (d) cuenta.set(d.clave, { nombre: d.nombre, n: (cuenta.get(d.clave)?.n ?? 0) + 1 });
-    for (const r of usar.restricciones) alergias.set(r.toLowerCase(), r);
-    const a = String(f.alergias ?? '').trim().toLowerCase();
-    if (a === 'sí' || a === 'si') {
-      for (const parte of String(f.alergias_desc ?? '').split(/[,;\n]+/)) {
-        const x = parte.trim();
-        if (x && usar.alergias.has(x.toLowerCase())) alergias.set(x.toLowerCase(), x);
-      }
-    }
   }
   // Ya no se crean secciones de comida por dieta (Victor, 2026-12-05: confunde;
   // basta con un plato así en principales o acompañantes). Se avisa en
@@ -398,9 +512,9 @@ async function _dietasYAlergias(db: any, liga: string, idEvento: string, cfg: an
     if (!count) await db.from('social_comida_categorias').delete().eq('id', c.id);
   }
   // Las dietas ya no se avisan: cada quien lleva algo acorde (Victor, 2026-12-05).
-  // Solo alergias y restricciones.
+  // Solo alergias y restricciones, unificadas y con las de lxs +1 (Victor, 2026-12-17).
   void cuenta;
-  return [...alergias.values()];
+  return _restriccionesComida(filas ?? [], invitados ?? [], asisten);
 }
 
 /// Lo que come y toma cada persona en promedio (por defecto 2 porciones y 1 litro).
@@ -603,7 +717,11 @@ async function socialGet(params: Record<string, any>, deps: DepsSocial): Promise
       out.yo.comidaSinUsar = dieta || alergiasSinUsar;
     }
   }
-  if (esInv) out.yo.anfitrion = (await _personas(db, [q.invitado.anfitrion])).get(q.invitado.anfitrion)?.nombre ?? '';
+  if (esInv) {
+    out.yo.anfitrion = (await _personas(db, [q.invitado.anfitrion])).get(q.invitado.anfitrion)?.nombre ?? '';
+    // Si la columna todavía no existe (migración sin aplicar), llega vacío (Victor, 2026-12-17).
+    out.yo.restricciones = String(q.invitado.restricciones ?? '');
+  }
   // Lxs +1 no ven la lista de asistentes, solo cuántxs son (para la comida).
   out.conteo = { asistentes: asisten.size, invitados: invitadosQueCuentan.length, total };
 
@@ -667,7 +785,7 @@ async function socialGet(params: Record<string, any>, deps: DepsSocial): Promise
 
     if (social.comida) {
     // Dietas y alergias de quienes van, sin nombres (Victor, 2026-11-20).
-    out.comidaAlergias = await _dietasYAlergias(db, liga, q.idEvento, cfg, asisten);
+    out.comidaAlergias = await _dietasYAlergias(db, liga, q.idEvento, cfg, asisten, invitados);
     const { data: cats } = await db.from('social_comida_categorias').select('*').eq('id_evento', q.idEvento).order('orden');
     const ids = (cats ?? []).map((c: any) => c.id);
     const { data: aportesTodos } = ids.length
@@ -1536,6 +1654,20 @@ async function socialInvitadoNombre(params: Record<string, any>, deps: DepsSocia
     .update({ nombre, ...(q.invitado.entro_en ? {} : { entro_en: new Date().toISOString() }) }).eq('id', q.invitado.id);
   if (error) return { exito: false, error: 'No se pudo guardar: ' + error.message };
   return { exito: true };
+}
+
+/// El +1 guarda sus restricciones alimentarias desde su enlace (Victor,
+/// 2026-12-17). Quedan en la lista anónima de la comida.
+async function socialInvitadoRestricciones(params: Record<string, any>, deps: DepsSocial): Promise<Record<string, any>> {
+  if (!params.invitadoToken) return { exito: false, error: 'Este enlace no es válido.' };
+  const q = await _quien(params, deps);
+  if ('error' in q) return { exito: false, error: q.error };
+  if (q.tipo !== 'invitado') return { exito: false, error: 'Este enlace no es válido.' };
+  const restricciones = _textoLargo(params.restricciones, 300);
+  const { error } = await deps.db.from('social_invitados')
+    .update({ restricciones }).eq('id', q.invitado.id);
+  if (error) return { exito: false, error: _esFaltaColumna(error) ? FALTA_MIGRACION_RESTRICCIONES : 'No se pudo guardar: ' + error.message };
+  return { exito: true, restricciones };
 }
 
 /// Cambia la asistencia de un +1 (Victor, 2026-12-16). `asiste` true/false es
