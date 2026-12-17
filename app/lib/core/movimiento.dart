@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 /// Movimiento de toda la app (Victor, 2026-12-05): duraciones, curvas y
 /// transiciones en un solo lugar. Cambiar algo aquí lo cambia en todas las
@@ -88,5 +91,79 @@ class Plegable extends StatelessWidget {
               ),
             ),
     );
+  }
+}
+
+/// Plegar o desplegar un sliver sin saltos (Victor, 2026-12-16): igual que
+/// [Plegable], pero para un trozo de lista. El hijo se queda montado mientras
+/// se cierra y se recorta a la altura que va bajando.
+class SliverPlegable extends SingleChildRenderObjectWidget {
+  const SliverPlegable({super.key, required this.factor, super.child});
+  final double factor;
+
+  @override
+  RenderSliverPlegable createRenderObject(BuildContext context) => RenderSliverPlegable(factor);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderSliverPlegable renderObject) => renderObject.factor = factor;
+}
+
+/// Aplica [SliverPlegable] a su sliver hijo.
+class RenderSliverPlegable extends RenderProxySliver {
+  RenderSliverPlegable(double factor) : _factor = factor.clamp(0.0, 1.0);
+
+  double _factor;
+  double get factor => _factor;
+  set factor(double value) {
+    final nuevo = value.clamp(0.0, 1.0);
+    if (nuevo == _factor) return;
+    _factor = nuevo;
+    markNeedsLayout();
+    markNeedsPaint();
+  }
+
+  @override
+  void performLayout() {
+    final hijo = child;
+    if (hijo == null) {
+      geometry = SliverGeometry.zero;
+      return;
+    }
+    hijo.layout(constraints, parentUsesSize: true);
+    final g = hijo.geometry!;
+    if (_factor <= 0 || g.scrollExtent <= 0) {
+      geometry = SliverGeometry.zero;
+      return;
+    }
+    final paintExtent = math.min(g.paintExtent * _factor, constraints.remainingPaintExtent);
+    final layoutExtent = math.min(g.layoutExtent * _factor, paintExtent);
+    geometry = g.copyWith(
+      scrollExtent: g.scrollExtent * _factor,
+      paintExtent: paintExtent,
+      layoutExtent: layoutExtent,
+      maxPaintExtent: math.max(g.maxPaintExtent * _factor, paintExtent),
+      hitTestExtent: math.min(g.hitTestExtent * _factor, paintExtent),
+      cacheExtent: g.cacheExtent * _factor,
+      visible: g.visible && paintExtent > 0,
+      hasVisualOverflow: true,
+    );
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final hijo = child;
+    if (hijo == null || _factor <= 0 || geometry == null || !geometry!.visible || geometry!.paintExtent <= 0) return;
+    context.pushClipRect(
+      needsCompositing,
+      offset,
+      Rect.fromLTWH(0, 0, constraints.crossAxisExtent, geometry!.paintExtent),
+      (context, offset) => context.paintChild(hijo, offset),
+    );
+  }
+
+  @override
+  bool hitTestChildren(SliverHitTestResult result, {required double mainAxisPosition, required double crossAxisPosition}) {
+    if (mainAxisPosition < 0 || mainAxisPosition > (geometry?.hitTestExtent ?? 0)) return false;
+    return super.hitTestChildren(result, mainAxisPosition: mainAxisPosition, crossAxisPosition: crossAxisPosition);
   }
 }

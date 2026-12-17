@@ -1,3 +1,4 @@
+import 'package:coach/core/desplegable.dart';
 import 'package:coach/core/flotante.dart';
 import 'package:coach/core/fondo_pivot.dart';
 import 'package:coach/core/secciones_fijas.dart';
@@ -115,6 +116,88 @@ void main() {
     expect(separacion(), separacionCerrada);
     expect(find.text('a0'), findsNothing);
     expect(find.text('b0'), findsNothing);
+  });
+
+  // Al cambiar de sección o cerrar, el contenido anterior se pliega con
+  // animación en vez de desaparecer de golpe (Victor, 2026-12-16): a mitad
+  // del cierre la sección que se va sigue montada.
+  testWidgets('SeccionesFijas: al cerrar, el contenido sigue montado a mitad de la animación', (t) async {
+    t.view.physicalSize = const Size(400, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final abierta = ValueNotifier<String>('a');
+    Widget filas(String id) => Column(children: [for (var i = 0; i < 30; i++) SizedBox(height: 50, child: Text('$id$i'))]);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: construirTema(Brightness.light),
+        home: Scaffold(
+          body: SeccionesFijas(
+            abierta: abierta,
+            margenArriba: 80,
+            secciones: [
+              SeccionFija(id: 'a', titulo: 'Primera', hijo: filas('a')),
+              SeccionFija(id: 'b', titulo: 'Segunda', hijo: filas('b')),
+            ],
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('a0'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('contenido')), matching: find.byType(ContenidoDesplegable)), findsOneWidget);
+
+    // Cambiar de sección: la primera sigue montada mientras se pliega.
+    await t.tap(find.text('Segunda'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('a0'), findsOneWidget, reason: 'el contenido anterior se cortó de golpe al cambiar de sección');
+    expect(find.text('b0'), findsOneWidget);
+    await t.pumpAndSettle();
+    expect(find.text('a0'), findsNothing);
+    expect(find.text('b0'), findsOneWidget);
+
+    // Cerrar: el contenido de la abierta sigue montado a mitad del cierre.
+    abierta.value = '';
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('b0'), findsOneWidget, reason: 'el contenido desapareció de golpe al cerrar');
+    await t.pumpAndSettle();
+    expect(find.text('b0'), findsNothing);
+  });
+
+  // El sliver común (Habilidades dentro de Contenidos) también se queda
+  // montado mientras se cierra (Victor, 2026-12-16).
+  testWidgets('SliverContenidoDesplegable: al cerrar, el contenido sigue montado a mitad de la animación', (t) async {
+    final abierto = ValueNotifier<bool>(true);
+    const hijo = SliverToBoxAdapter(child: SizedBox(height: 200, child: Text('dentro')));
+    await t.pumpWidget(
+      MaterialApp(
+        theme: construirTema(Brightness.light),
+        home: Scaffold(
+          body: CustomScrollView(
+            slivers: [
+              const SliverToBoxAdapter(child: Text('antes')),
+              ValueListenableBuilder<bool>(
+                valueListenable: abierto,
+                builder: (_, si, _) => SliverContenidoDesplegable(abierto: si, claveContenido: 'x', hijo: si ? hijo : null),
+              ),
+              const SliverToBoxAdapter(child: Text('despues')),
+            ],
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('dentro'), findsOneWidget);
+
+    abierto.value = false;
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('dentro'), findsOneWidget, reason: 'el sliver desapareció de golpe al cerrar');
+    await t.pumpAndSettle();
+    expect(find.text('dentro'), findsNothing);
+    expect(find.text('antes'), findsOneWidget);
+    expect(find.text('despues'), findsOneWidget);
   });
 
   // Las barras de abajo (las secciones cerradas) quedan pegadas al final del

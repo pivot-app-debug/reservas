@@ -10,6 +10,7 @@ import '../equipo/equipo_repo.dart';
 import '../pivots/editores_liga.dart' show abrirSubseccion;
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import '../core/desplegable.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -215,25 +216,22 @@ class _RecurrentesScreenState extends State<RecurrentesScreen> {
                 ),
               ),
             ),
-            AnimatedSize(
-              duration: Movimiento.medio,
-              curve: Movimiento.curva,
-              alignment: Alignment.topCenter,
-              child: !_abierta
-                  ? const SizedBox(width: double.infinity)
-                  : SizedBox(
-                      height: 124,
-                      // Se desvanece en los bordes en vez de cortarse (Victor, 2026-12-09).
-                      // Sin sangria: el AnimatedSize de arriba recorta en su borde.
-                      child: BordesDifuminados(
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: l.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 10),
-                          itemBuilder: (_, i) => _tarjeta(l[i]),
-                        ),
-                      ),
-                    ),
+            // Se pliega al abrir y al cerrar con la misma pieza que el resto
+            // de Tareas y Contenidos (Victor, 2026-12-16).
+            ContenidoDesplegable(
+              abierto: _abierta,
+              hijo: SizedBox(
+                height: 124,
+                // Se desvanece en los bordes en vez de cortarse (Victor, 2026-12-09).
+                child: BordesDifuminados(
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: l.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 10),
+                    itemBuilder: (_, i) => _tarjeta(l[i]),
+                  ),
+                ),
+              ),
             ),
             const SizedBox(height: 12),
           ],

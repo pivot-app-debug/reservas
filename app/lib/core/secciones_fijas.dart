@@ -85,11 +85,14 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
     super.dispose();
   }
 
-  /// Deja el encabezado recién abierto justo debajo de la barra (con
-  /// encabezados fijos `ensureVisible` no vuelve hacia arriba).
+  /// Deja el encabezado recién abierto debajo de los encabezados fijos de
+  /// arriba, con su contenido a la vista (con `ensureVisible` no vuelve hacia
+  /// arriba).
   void _acomodar() {
-    final clave = _claves[widget.abierta.value];
+    final abierta = widget.abierta.value;
+    final clave = _claves[abierta];
     if (clave == null) return;
+    final i = widget.secciones.indexWhere((s) => s.id == abierta);
     // El mismo alto alineado al píxel que reserva la lista (abajo).
     final margenArriba = _alPixel(widget.margenArriba);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -101,7 +104,11 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
       final scroll = Scrollable.maybeOf(c);
       if (encabezado is! RenderSliver || scroll == null) return;
       final pos = scroll.position;
-      final destino = (encabezado.constraints.precedingScrollExtent - margenArriba).clamp(pos.minScrollExtent, pos.maxScrollExtent).toDouble();
+      // Los encabezados de arriba quedan fijos y apilados debajo de la barra:
+      // el recién abierto va debajo de ellos, no encima de su contenido
+      // (Victor, 2026-12-16).
+      final altoArriba = i < 0 ? 0.0 : i * SeccionesFijas.altoEncabezado;
+      final destino = (encabezado.constraints.precedingScrollExtent - margenArriba - altoArriba).clamp(pos.minScrollExtent, pos.maxScrollExtent).toDouble();
       if ((destino - pos.pixels).abs() < 1) return;
       pos.animateTo(destino, duration: Movimiento.largo, curve: Movimiento.curva);
     });
@@ -156,12 +163,17 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
                 pinned: i >= 0,
                 delegate: _Encabezado(tarjeta: _tarjeta(s), clave: _clave(s.id)),
               ),
-            if (abiertaSec != null)
-              SliverPadding(
-                key: ValueKey('cont-${abiertaSec.id}'),
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                sliver: SliverToBoxAdapter(child: _Aparecer(child: abiertaSec.hijo)),
+            // El contenido de la sección abierta se pliega al abrir y también
+            // al cerrar, con la misma pieza que Contenidos (Victor, 2026-12-16).
+            // Se queda montado mientras se cierra en vez de desaparecer de golpe.
+            SliverToBoxAdapter(
+              key: const ValueKey('contenido'),
+              child: ContenidoDesplegable(
+                abierto: abiertaSec != null,
+                claveContenido: abiertaSec?.id,
+                hijo: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: abiertaSec?.hijo ?? const SizedBox.shrink()),
               ),
+            ),
             // El final de la lista termina justo donde empiezan las barras de
             // abajo (Victor, 2026-12-12): antes sobraban 64 px y quedaba un
             // hueco en blanco al llegar al final.
@@ -252,27 +264,4 @@ class _Encabezado extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(_Encabezado old) => true;
-}
-
-class _Aparecer extends StatelessWidget {
-  const _Aparecer({required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(begin: 0, end: 1),
-    duration: Movimiento.largo,
-    curve: Movimiento.curva,
-    child: child,
-    builder: (_, v, hijo) => ClipRect(
-      child: Align(
-        alignment: Alignment.topCenter,
-        heightFactor: v,
-        child: Opacity(
-          opacity: v,
-          child: Transform.translate(offset: Offset(0, -12 * (1 - v)), child: hijo),
-        ),
-      ),
-    ),
-  );
 }

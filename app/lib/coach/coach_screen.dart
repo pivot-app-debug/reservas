@@ -338,10 +338,16 @@ class _CoachScreenState extends State<CoachScreen> {
 
   GlobalKey _claveSeccion(String id) => _clavesSeccion.putIfAbsent(id, () => GlobalKey(debugLabel: 'contenido-$id'));
 
+  /// Índice de la sección abierta en Contenidos. Lo actualiza `_contenidos`
+  /// al armar la lista y lo usa el acomodo para contar los encabezados fijos
+  /// de arriba (Victor, 2026-12-16).
+  int _indiceAbierto = -1;
+
   /// Al cambiar de sección en Contenidos, la vista se acomoda para que el
-  /// encabezado recién abierto quede justo debajo de la barra y su contenido
-  /// se vea (Victor, 2026-12-10). Se usa la posición real del encabezado en la
-  /// lista: `ensureVisible` con encabezados fijos no vuelve para atrás.
+  /// encabezado recién abierto quede debajo de los encabezados fijos de arriba
+  /// y su contenido se vea (Victor, 2026-12-10; 2026-12-16). Se usa la posición
+  /// real del encabezado en la lista: `ensureVisible` con encabezados fijos no
+  /// vuelve para atrás.
   void _acomodarContenidos() {
     final clave = _clavesSeccion[contenidosAbierto.value];
     if (clave == null) return;
@@ -356,8 +362,14 @@ class _CoachScreenState extends State<CoachScreen> {
       final pos = scroll.position;
       // Dónde empieza la sección dentro de la lista, aunque su encabezado
       // esté fijo arriba.
-      // Menos el espacio fijo de la barra de pills, que queda arriba.
-      final destino = (encabezado.constraints.precedingScrollExtent - bordeBarraPills(c)).clamp(pos.minScrollExtent, pos.maxScrollExtent).toDouble();
+      // Menos el espacio fijo de la barra de pills, que queda arriba, y los
+      // encabezados de las secciones de arriba, que quedan fijos y apilados
+      // (Victor, 2026-12-16).
+      final i = _indiceAbierto;
+      final altoArriba = i < 0 ? 0.0 : i * altoEncabezadoContenidos;
+      final destino = (encabezado.constraints.precedingScrollExtent - bordeBarraPills(c) - altoArriba)
+          .clamp(pos.minScrollExtent, pos.maxScrollExtent)
+          .toDouble();
       if ((destino - pos.pixels).abs() < 1) return;
       pos.animateTo(destino, duration: Movimiento.largo, curve: Movimiento.curva);
     });
@@ -497,6 +509,7 @@ class _CoachScreenState extends State<CoachScreen> {
       valueListenable: contenidosAbierto,
       builder: (context, abierta, _) {
         final iAbierta = secciones.indexWhere((s) => s.id == abierta);
+        _indiceAbierto = iAbierta;
         // Encabezados siempre a la vista (Victor, 2026-12-10): los de arriba
         // y el de la sección abierta se apilan fijos arriba; los de abajo
         // quedan fijos sobre la barra de abajo. Sin ninguna abierta, todos en
@@ -542,18 +555,25 @@ class _CoachScreenState extends State<CoachScreen> {
                         pinned: iAbierta >= 0,
                         delegate: _EncabezadoFijo(seccion: sec, claveVista: _claveSeccion(sec.id)),
                       ),
-                    // El contenido de la sección abierta aparece con
-                    // fundido y deslizamiento (Victor, 2026-12-10: se había
-                    // perdido la animación).
-                    if (abiertaSec != null)
-                      if (abiertaSec.sliver case final armar?)
-                        _AparecerSliver(key: ValueKey('cont-${abiertaSec.id}'), sliver: armar(altoArriba + bordeBarraPills(context)))
-                      else
-                        SliverPadding(
-                          key: ValueKey('cont-${abiertaSec.id}'),
+                    // El contenido de la sección abierta se pliega al abrir y
+                    // también al cerrar, con la misma pieza que Tareas
+                    // (Victor, 2026-12-16). Se queda montado mientras se cierra
+                    // en vez de desaparecer de golpe.
+                    SliverToBoxAdapter(
+                      child: ContenidoDesplegable(
+                        abierto: abiertaSec != null && abiertaSec.sliver == null,
+                        claveContenido: abiertaSec != null && abiertaSec.sliver == null ? abiertaSec.id : null,
+                        hijo: Padding(
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                          sliver: SliverToBoxAdapter(child: _Aparecer(child: abiertaSec.hijo)),
+                          child: abiertaSec != null && abiertaSec.sliver == null ? abiertaSec.hijo : const SizedBox.shrink(),
                         ),
+                      ),
+                    ),
+                    SliverContenidoDesplegable(
+                      abierto: abiertaSec?.sliver != null,
+                      claveContenido: abiertaSec?.sliver != null ? abiertaSec!.id : null,
+                      hijo: abiertaSec?.sliver != null ? abiertaSec!.sliver!(altoArriba + bordeBarraPills(context)) : null,
+                    ),
                     // El final de la lista termina justo donde empieza lo que
                     // tapa la barra de abajo: el espacio del botón flotante se
                     // reserva solo cuando ese botón está (Victor, 2026-12-12:
@@ -4857,44 +4877,4 @@ class _AvanceRol extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Contenido que aparece con fundido y un deslizamiento corto al abrir su
-/// sección (Victor, 2026-12-10).
-class _Aparecer extends StatelessWidget {
-  const _Aparecer({required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(begin: 0, end: 1),
-    duration: Movimiento.largo,
-    curve: Movimiento.curva,
-    child: child,
-    builder: (_, v, hijo) => ClipRect(
-      child: Align(
-        alignment: Alignment.topCenter,
-        heightFactor: v,
-        child: Opacity(
-          opacity: v,
-          child: Transform.translate(offset: Offset(0, -12 * (1 - v)), child: hijo),
-        ),
-      ),
-    ),
-  );
-}
-
-/// Lo mismo para un sliver: aparece con fundido.
-class _AparecerSliver extends StatelessWidget {
-  const _AparecerSliver({super.key, required this.sliver});
-  final Widget sliver;
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(begin: 0, end: 1),
-    duration: Movimiento.largo,
-    curve: Movimiento.curva,
-    child: sliver,
-    builder: (_, v, hijo) => SliverOpacity(opacity: v, sliver: hijo),
-  );
 }

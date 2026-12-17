@@ -159,17 +159,137 @@ class _SeccionDesplegableState extends State<SeccionDesplegable> {
           ),
           // Se pliega con el contenido a la vista, también al cerrar (antes el
           // contenido desaparecía de golpe y solo se achicaba el espacio).
-          AnimatedSwitcher(
-            duration: Movimiento.largo,
-            switchInCurve: Movimiento.curva,
-            switchOutCurve: Movimiento.curvaSalida,
-            transitionBuilder: Movimiento.plegable,
-            layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
-            child: _abierta
-                ? Padding(key: const ValueKey('abierta'), padding: const EdgeInsets.only(top: 8), child: widget.hijo)
-                : const SizedBox(key: ValueKey('cerrada'), width: double.infinity),
+          ContenidoDesplegable(
+            abierto: _abierta,
+            hijo: Padding(padding: const EdgeInsets.only(top: 8), child: widget.hijo),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Contenido de un desplegable (Victor, 2026-12-16): se abre y se cierra
+/// plegándose, con el mismo movimiento, y se queda montado mientras se cierra.
+/// Lo usan `SeccionDesplegable`, `SeccionesFijas` y Progreso › Contenidos para
+/// que todos los desplegables se comporten igual.
+class ContenidoDesplegable extends StatefulWidget {
+  const ContenidoDesplegable({super.key, required this.abierto, required this.hijo, this.claveContenido});
+  final bool abierto;
+  final Widget hijo;
+
+  /// Clave de la sección: al cambiar de una a otra, la anterior se pliega
+  /// mientras entra la nueva.
+  final Object? claveContenido;
+
+  @override
+  State<ContenidoDesplegable> createState() => _ContenidoDesplegableState();
+}
+
+class _ContenidoDesplegableState extends State<ContenidoDesplegable> {
+  /// Arranca cerrado un cuadro para que un desplegable que ya empieza abierto
+  /// también entre con la animación (Victor, 2026-12-16).
+  bool _arrancando = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _arrancando = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final abierto = widget.abierto && !_arrancando;
+    return AnimatedSwitcher(
+      duration: Movimiento.largo,
+      switchInCurve: Movimiento.curva,
+      switchOutCurve: Movimiento.curvaSalida,
+      transitionBuilder: Movimiento.plegable,
+      layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
+      child: abierto
+          ? KeyedSubtree(key: ValueKey('abierta-${widget.claveContenido ?? ''}'), child: widget.hijo)
+          : SizedBox(key: ValueKey('cerrada-${widget.claveContenido ?? ''}'), width: double.infinity),
+    );
+  }
+}
+
+/// Contenido plegable dentro de un `CustomScrollView` (Victor, 2026-12-16):
+/// como [ContenidoDesplegable], pero para lo que va como sliver y no se puede
+/// meter en una caja (por ejemplo los grupos fijos de Habilidades en
+/// Progreso › Contenidos). Mantiene el sliver montado mientras se cierra.
+class SliverContenidoDesplegable extends StatefulWidget {
+  const SliverContenidoDesplegable({super.key, required this.abierto, this.hijo, this.claveContenido});
+  final bool abierto;
+
+  /// El sliver que se muestra abierto. Puede ser null cuando está cerrado: se
+  /// guarda el último para terminar de plegarlo.
+  final Widget? hijo;
+  final Object? claveContenido;
+
+  @override
+  State<SliverContenidoDesplegable> createState() => _SliverContenidoDesplegableState();
+}
+
+class _SliverContenidoDesplegableState extends State<SliverContenidoDesplegable> with SingleTickerProviderStateMixin {
+  late final AnimationController _control;
+  late final CurvedAnimation _animacion;
+  Widget? _hijo;
+  Object? _clave;
+
+  @override
+  void initState() {
+    super.initState();
+    _control = AnimationController(vsync: this, duration: Movimiento.largo);
+    _animacion = CurvedAnimation(parent: _control, curve: Movimiento.curva, reverseCurve: Movimiento.curvaSalida);
+    _control.addStatusListener(_alTerminar);
+    if (widget.abierto && widget.hijo != null) {
+      _hijo = widget.hijo;
+      _clave = widget.claveContenido;
+      _control.forward(from: 0);
+    }
+  }
+
+  void _alTerminar(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed && mounted && !widget.abierto) setState(() => _hijo = null);
+  }
+
+  @override
+  void didUpdateWidget(SliverContenidoDesplegable viejo) {
+    super.didUpdateWidget(viejo);
+    if (widget.abierto) {
+      final nuevo = widget.hijo;
+      if (nuevo == null) return;
+      if (_hijo == null || widget.claveContenido != _clave || !viejo.abierto) {
+        _hijo = nuevo;
+        _clave = widget.claveContenido;
+        _control.forward(from: 0);
+      } else {
+        _hijo = nuevo;
+      }
+    } else if (viejo.abierto) {
+      _control.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _control.removeStatusListener(_alTerminar);
+    _animacion.dispose();
+    _control.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hijo = _hijo;
+    if (hijo == null) return const SliverToBoxAdapter(child: SizedBox.shrink());
+    return AnimatedBuilder(
+      animation: _animacion,
+      builder: (_, _) => SliverFadeTransition(
+        opacity: _animacion,
+        sliver: SliverPlegable(factor: _animacion.value, child: hijo),
       ),
     );
   }
