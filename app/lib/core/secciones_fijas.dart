@@ -64,6 +64,13 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
   final _claves = <String, GlobalKey>{};
   GlobalKey _clave(String id) => _claves.putIfAbsent(id, () => GlobalKey(debugLabel: 'seccion-$id'));
 
+  /// Última sección abierta. Al cerrar, el contenido se queda en el mismo lugar
+  /// de la lista (después de ese encabezado y antes de las secciones de abajo)
+  /// mientras se pliega; si las secciones de abajo volvieran a la lista por
+  /// encima, el contenido se correría de golpe a mitad del cierre (Victor,
+  /// 2026-12-17).
+  int _ancla = -1;
+
   @override
   void initState() {
     super.initState();
@@ -133,7 +140,13 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
       builder: (context, abierta, _) {
         final secs = widget.secciones;
         final i = secs.indexWhere((s) => s.id == abierta);
-        final arriba = i < 0 ? secs : secs.sublist(0, i + 1);
+        if (i >= 0) _ancla = i;
+        // Cerrada: los encabezados que estaban debajo de la abierta vuelven a
+        // la lista, pero después del contenido, para que el contenido no se
+        // mueva mientras se cierra (Victor, 2026-12-17).
+        final ancla = i >= 0 ? i : (_ancla >= 0 && _ancla < secs.length ? _ancla : secs.length - 1);
+        final arriba = secs.sublist(0, ancla + 1);
+        final despues = i < 0 ? secs.sublist(ancla + 1) : const <SeccionFija>[];
         final abajo = i < 0 ? const <SeccionFija>[] : secs.sublist(i + 1);
         final abiertaSec = i < 0 ? null : secs[i];
         const paso = SeccionesFijas.altoTarjeta + 8;
@@ -174,6 +187,14 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
                 hijo: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: abiertaSec?.hijo ?? const SizedBox.shrink()),
               ),
             ),
+            // Cerrada: las secciones de abajo vuelven a la lista después del
+            // contenido (que ya quedó en cero), no encima (Victor, 2026-12-17).
+            for (final s in despues)
+              SliverPersistentHeader(
+                key: ValueKey('enc-${s.id}'),
+                pinned: false,
+                delegate: _Encabezado(tarjeta: _tarjeta(s), clave: _clave(s.id)),
+              ),
             // El final de la lista termina justo donde empiezan las barras de
             // abajo (Victor, 2026-12-12): antes sobraban 64 px y quedaba un
             // hueco en blanco al llegar al final.

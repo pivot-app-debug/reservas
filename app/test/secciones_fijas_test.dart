@@ -165,6 +165,57 @@ void main() {
     expect(find.text('b0'), findsNothing);
   });
 
+  // Cierre de una sección con otras debajo (como Archivadas en Tareas): el
+  // contenido no se corre y su alto baja con la animación (Victor, 2026-12-17).
+  // Antes, las secciones de abajo volvían a la lista por encima del contenido
+  // y el contenido saltaba 58 px al empezar a cerrarse.
+  testWidgets('SeccionesFijas: al cerrar, el contenido no salta y se pliega con su alto', (t) async {
+    t.view.physicalSize = const Size(400, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final abierta = ValueNotifier<String>('archivadas');
+    Widget tarjeta(int i) => Container(key: ValueKey('tarea-$i'), height: 100, margin: const EdgeInsets.only(bottom: 8), child: Text('Tarea $i'));
+    await t.pumpWidget(
+      MaterialApp(
+        theme: construirTema(Brightness.light),
+        home: Scaffold(
+          body: SeccionesFijas(
+            abierta: abierta,
+            margenArriba: 80,
+            secciones: [
+              const SeccionFija(id: 'a', titulo: 'Primera', hijo: SizedBox(height: 40)),
+              SeccionFija(
+                id: 'archivadas',
+                titulo: 'Archivadas',
+                cantidad: 12,
+                hijo: Column(children: [for (var i = 0; i < 12; i++) tarjeta(i)]),
+              ),
+              const SeccionFija(id: 'recurrentes', titulo: 'Recurrentes', hijo: SizedBox(height: 40)),
+            ],
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    final contenido = find.descendant(of: find.byKey(const ValueKey('contenido')), matching: find.byType(ContenidoDesplegable));
+    final altoAbierto = t.getRect(contenido).height;
+    final topAbierto = t.getRect(find.byKey(const ValueKey('tarea-0'))).top;
+    expect(altoAbierto, greaterThan(600));
+
+    abierta.value = '';
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const ValueKey('tarea-0')), findsOneWidget, reason: 'el contenido desapareció de golpe al cerrar');
+    final altoMitad = t.getRect(contenido).height;
+    expect(altoMitad, greaterThan(0), reason: 'el contenido se cerró de golpe');
+    expect(altoMitad, lessThan(altoAbierto));
+    expect(t.getRect(find.byKey(const ValueKey('tarea-0'))).top, closeTo(topAbierto, 0.001), reason: 'el contenido saltó al empezar a cerrarse');
+    await t.pump(const Duration(milliseconds: 100));
+    expect(t.getRect(contenido).height, lessThan(altoMitad), reason: 'el contenido dejó de plegarse a mitad del cierre');
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('tarea-0')), findsNothing);
+  });
+
   // El sliver común (Habilidades dentro de Contenidos) también se queda
   // montado mientras se cierra (Victor, 2026-12-16).
   testWidgets('SliverContenidoDesplegable: al cerrar, el contenido sigue montado a mitad de la animación', (t) async {

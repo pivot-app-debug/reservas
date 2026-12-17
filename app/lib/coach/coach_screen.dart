@@ -343,6 +343,11 @@ class _CoachScreenState extends State<CoachScreen> {
   /// de arriba (Victor, 2026-12-16).
   int _indiceAbierto = -1;
 
+  /// Última sección abierta de Contenidos. Al cerrar, el contenido se queda en
+  /// el mismo lugar de la lista mientras se pliega; las secciones de abajo
+  /// vuelven a la lista después del contenido, no encima (Victor, 2026-12-17).
+  int _anclaContenidos = -1;
+
   /// Al cambiar de sección en Contenidos, la vista se acomoda para que el
   /// encabezado recién abierto quede debajo de los encabezados fijos de arriba
   /// y su contenido se vea (Victor, 2026-12-10; 2026-12-16). Se usa la posición
@@ -510,12 +515,18 @@ class _CoachScreenState extends State<CoachScreen> {
       builder: (context, abierta, _) {
         final iAbierta = secciones.indexWhere((s) => s.id == abierta);
         _indiceAbierto = iAbierta;
+        if (iAbierta >= 0) _anclaContenidos = iAbierta;
         // Encabezados siempre a la vista (Victor, 2026-12-10): los de arriba
         // y el de la sección abierta se apilan fijos arriba; los de abajo
         // quedan fijos sobre la barra de abajo. Sin ninguna abierta, todos en
         // la lista.
         final abajo = iAbierta < 0 ? const <SeccionContenidos>[] : secciones.sublist(iAbierta + 1);
-        final arriba = iAbierta < 0 ? secciones : secciones.sublist(0, iAbierta + 1);
+        // Cerrada: las secciones que estaban debajo de la última abierta
+        // vuelven a la lista después del contenido, para que el contenido no
+        // se corra mientras se pliega (Victor, 2026-12-17).
+        final ancla = iAbierta >= 0 ? iAbierta : (_anclaContenidos >= 0 && _anclaContenidos < secciones.length ? _anclaContenidos : secciones.length - 1);
+        final arriba = secciones.sublist(0, ancla + 1);
+        final despues = iAbierta < 0 ? secciones.sublist(ancla + 1) : const <SeccionContenidos>[];
         // Lo que ocupan los encabezados fijos de arriba.
         final altoArriba = iAbierta < 0 ? 0.0 : iAbierta * (altoTarjetaContenidos + 10) + altoEncabezadoContenidos;
         final altoAbajo = abajo.length * (altoTarjetaContenidos + 8);
@@ -574,6 +585,15 @@ class _CoachScreenState extends State<CoachScreen> {
                       claveContenido: abiertaSec?.sliver != null ? abiertaSec!.id : null,
                       hijo: abiertaSec?.sliver != null ? abiertaSec!.sliver!(altoArriba + bordeBarraPills(context)) : null,
                     ),
+                    // Cerrada: las secciones de abajo vuelven a la lista
+                    // después del contenido (que ya quedó en cero), no encima
+                    // (Victor, 2026-12-17).
+                    for (final sec in despues)
+                      SliverPersistentHeader(
+                        key: ValueKey('enc-${sec.id}'),
+                        pinned: false,
+                        delegate: _EncabezadoFijo(seccion: sec, claveVista: _claveSeccion(sec.id)),
+                      ),
                     // El final de la lista termina justo donde empieza lo que
                     // tapa la barra de abajo: el espacio del botón flotante se
                     // reserva solo cuando ese botón está (Victor, 2026-12-12:
