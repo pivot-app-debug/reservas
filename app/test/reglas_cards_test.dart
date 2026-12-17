@@ -121,13 +121,13 @@ void main() {
     return api;
   }
 
-  testWidgets('sin FAB y con Recompensas y Meses sin cobro como cards', (t) async {
+  testWidgets('sin FAB y con Recompensas y Meses y periodos sin cobro como cards', (t) async {
     await abrir(t);
     expect(find.byType(FloatingActionButton), findsNothing);
     expect(find.text('Crear regla'), findsNothing);
     expect(find.text('Recompensas'), findsOneWidget);
-    expect(find.text('Meses sin cobro'), findsOneWidget);
-    expect(find.text('Ninguno por ahora'), findsOneWidget);
+    expect(find.text('Meses y periodos sin cobro'), findsOneWidget);
+    expect(find.text('No hay meses ni periodos sin cobro por ahora.'), findsOneWidget);
   });
 
   testWidgets('el filtro de estado muestra activas, inactivas o todas', (t) async {
@@ -142,7 +142,10 @@ void main() {
       await t.tap(find.descendant(of: find.byType(CampoBusqueda), matching: find.byIcon(Symbols.tune_rounded)));
       await t.pumpAndSettle();
       expect(find.text('ESTADO'), findsOneWidget);
-      await t.tap(find.widgetWithText(FilterChip, opcion));
+      final chip = find.widgetWithText(FilterChip, opcion);
+      await t.ensureVisible(chip);
+      await t.pumpAndSettle();
+      await t.tap(chip);
       await t.pumpAndSettle();
       await t.tap(find.widgetWithText(FilledButton, 'Listo'));
       await t.pumpAndSettle();
@@ -157,7 +160,7 @@ void main() {
     expect(find.text('Equipo técnico'), findsNothing);
     // Las que no tienen on/off se muestran siempre.
     expect(find.text('Cuota y pagos'), findsOneWidget);
-    expect(find.text('Meses sin cobro'), findsOneWidget);
+    expect(find.text('Meses y periodos sin cobro'), findsOneWidget);
 
     await elegir('Activas');
     expect(find.text('Racha de asistencia'), findsOneWidget);
@@ -248,7 +251,12 @@ void main() {
 
     Future<void> filtrar(String seccion) async {
       await abrirFiltros();
-      await t.tap(find.widgetWithText(FilterChip, seccion));
+      final chip = find.widgetWithText(FilterChip, seccion);
+      // Las secciones van en dos filas que se deslizan: se trae el chip a la
+      // vista antes de tocarlo (Victor, 2026-12-17).
+      await t.ensureVisible(chip);
+      await t.pumpAndSettle();
+      await t.tap(chip);
       await t.pumpAndSettle();
       await t.tap(find.widgetWithText(FilledButton, 'Listo'));
       await t.pumpAndSettle();
@@ -268,7 +276,7 @@ void main() {
     expect(find.text('Cuota y pagos'), findsOneWidget);
     expect(find.text('Clases sueltas'), findsOneWidget);
     expect(find.text('Si alguien debe'), findsOneWidget);
-    expect(find.text('Meses sin cobro'), findsOneWidget);
+    expect(find.text('Meses y periodos sin cobro'), findsOneWidget);
     expect(find.text('PUNTOS Y RECOMPENSAS'), findsNothing);
     expect(find.text('Recompensas'), findsNothing);
 
@@ -306,12 +314,44 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('Meses sin cobro abre su pantalla propia', (t) async {
+  testWidgets('Meses y periodos sin cobro abre su pantalla propia', (t) async {
     await abrir(t);
-    await t.tap(find.text('Meses sin cobro'));
+    await t.tap(find.text('Meses y periodos sin cobro'));
     await t.pumpAndSettle();
     await t.tap(find.text('Cambiar'));
     await t.pumpAndSettle();
-    expect(find.text('Meses y periodos sin cobro'), findsOneWidget);
+    expect(find.text('Meses y periodos sin cobro'), findsWidgets);
+  });
+
+  testWidgets('filtros: Sección en dos filas que se deslizan y la hoja sigue compacta', (t) async {
+    await abrir(t, alto: 2400);
+    await t.tap(find.descendant(of: find.byType(CampoBusqueda), matching: find.byIcon(Symbols.tune_rounded)));
+    await t.pumpAndSettle();
+
+    expect(find.text('ESTADO'), findsOneWidget);
+    expect(find.text('SECCIÓN'), findsOneWidget);
+
+    final secciones = find.byKey(const ValueKey('secciones-deslizables'));
+    expect(secciones, findsOneWidget);
+    expect(t.widget<SingleChildScrollView>(secciones).scrollDirection, Axis.horizontal);
+
+    // Dos filas de chips, no una columna larga (Victor, 2026-12-17).
+    final chips = find.descendant(of: secciones, matching: find.byType(FilterChip));
+    expect(chips, findsWidgets);
+    final filas = {for (var i = 0; i < t.widgetList(chips).length; i++) t.getCenter(chips.at(i)).dy.round()};
+    expect(filas.length, lessThanOrEqualTo(2));
+    expect(t.getSize(secciones).height, lessThan(140));
+
+    // Hay más para deslizar y se alcanza con el scroll horizontal.
+    final scroll = t.state<ScrollableState>(find.descendant(of: secciones, matching: find.byType(Scrollable)).first);
+    expect(scroll.position.maxScrollExtent, greaterThan(0));
+    final avisos = find.widgetWithText(FilterChip, 'Avisos');
+    await t.ensureVisible(avisos);
+    await t.pumpAndSettle();
+    expect(t.getCenter(avisos).dx, inInclusiveRange(0, 400));
+    await t.tap(avisos);
+    await t.pumpAndSettle();
+    expect(t.state<ScrollableState>(find.descendant(of: secciones, matching: find.byType(Scrollable)).first).position.pixels, greaterThan(0));
+    expect(t.takeException(), isNull);
   });
 }

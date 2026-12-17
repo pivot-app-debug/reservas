@@ -145,6 +145,7 @@ void main() {
     await abrirFiltros(t);
 
     expect(find.text('SECCIÓN'), findsOneWidget);
+    expect(find.text('DE QUIÉN SON LAS REGLAS'), findsOneWidget);
     expect(find.text('PARTE DE LAS REGLAS DE QUINDES'), findsOneWidget);
     expect(find.text('ESTADO'), findsNothing);
     expect(find.text('TIPO DE REGLA'), findsNothing);
@@ -168,7 +169,10 @@ void main() {
     // Se filtra la liga por un tema.
     await abrirFiltros(t);
     expect(find.text('SECCIÓN'), findsOneWidget);
-    await t.tap(find.widgetWithText(FilterChip, 'Cuotas y pagos'));
+    final cuotas = find.widgetWithText(FilterChip, 'Cuotas y pagos');
+    await t.ensureVisible(cuotas);
+    await t.pumpAndSettle();
+    await t.tap(cuotas);
     await t.pumpAndSettle();
     await listo(t);
     expect(find.text('CUOTAS Y PAGOS'), findsOneWidget);
@@ -193,7 +197,10 @@ void main() {
   testWidgets('en las reglas de un equipo se puede ver solo los cambios de equipo', (t) async {
     await abrir(t, equipo: 'Quindes');
     await abrirFiltros(t);
-    await t.tap(find.widgetWithText(FilterChip, 'Cambios de equipo'));
+    final cambios = find.widgetWithText(FilterChip, 'Cambios de equipo');
+    await t.ensureVisible(cambios);
+    await t.pumpAndSettle();
+    await t.tap(cambios);
     await t.pumpAndSettle();
     await listo(t);
 

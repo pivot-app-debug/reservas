@@ -14,7 +14,7 @@ import '../sesion/sesion.dart';
 import 'cobro_equipo_screen.dart' show ReservasReglasScreen, ClaseBienvenidaScreen, EstadosScreen;
 import 'editores_liga.dart' show numeroLiga, guardarReglaLiga;
 import 'vencimiento_screen.dart' show VencimientoScreen;
-import 'periodos_sin_cobro_screen.dart' show PeriodosSinCobroScreen, textoPeriodosSinCobro;
+import 'periodos_sin_cobro_screen.dart' show PeriodosSinCobroScreen;
 import 'racha_editor.dart' show RachaAsistenciaScreen;
 import '../finanzas/cobros_screen.dart' show CobrosScreen;
 import '../finanzas/tesoreria_screen.dart' show TesoreriaScreen;
@@ -132,7 +132,9 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
 
   bool _hayRecompensas(Map<String, dynamic> t) {
     final lineas = _lineas(t['regla']);
-    return lineas.isNotEmpty && !(lineas.length == 1 && lineas.first == 'La liga no tiene recompensas por ahora.');
+    // Las líneas de equipos que no dan recompensa no cuentan como activas
+    // (Victor, 2026-12-17).
+    return lineas.any((l) => l != 'La liga no tiene recompensas por ahora.' && !l.endsWith('no hay recompensa por pagar a tiempo.'));
   }
 
   bool _pasaEstado(Map<String, dynamic> t) {
@@ -440,6 +442,13 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     String n(int v, String uno, String varios) => '$v ${v == 1 ? uno : varios}';
     final tol = c.toleranciaMin, minimo = c.eventosMinPersonas, ver = c.rankingVisible;
     final tecnico = r['coachActivo'] != false;
+    // La clase gratis vuelve según la anticipación con que se cancela
+    // (Victor, 2026-12-17).
+    final cuponVuelveTxt = !c.cuponVuelve
+        ? ' Si cancela, ya no la tiene.'
+        : c.cuponCancelarMin > 0
+        ? ' Si cancela hasta ${n(c.cuponCancelarMin, 'minuto', 'minutos')} antes de la clase, la vuelve a tener.'
+        : ' Si cancela antes de que empiece la clase, la vuelve a tener.';
     final pt = _pagoTec;
     final liga = (pt?['liga'] as Map?) ?? const {};
     final pagoTexto = pt == null
@@ -475,8 +484,13 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       },
       {
         'id': 'sinCobro',
-        'titulo': 'Meses sin cobro',
-        'regla': [textoPeriodosSinCobro(c)],
+        'titulo': 'Meses y periodos sin cobro',
+        // Una línea por período, con qué pasa y a quién aplica (Victor, 2026-12-17).
+        'regla': () {
+          final vigentes = c.periodosSinCobro.where((x) => !x.terminado).toList();
+          if (vigentes.isEmpty) return ['No hay meses ni periodos sin cobro por ahora.'];
+          return [for (final x in vigentes) '${x.aviso}${x.equipos.isEmpty ? '' : ' Solo para ${x.equipos.join(', ')}.'}'];
+        }(),
         'cambiar': () => SubAjustes.abrir<void>(context, PeriodosSinCobroScreen(config: c, equipos: [for (final e in _equipos) '${e['nombre']}'])),
       },
       if (_gestiona)
@@ -484,9 +498,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
           'id': 'cupon',
           'titulo': 'Clase gratis de bienvenida',
           'regla': [
-            !c.cuponBienvenida
-                ? 'Las personas nuevas no tienen clase gratis.'
-                : 'Cada persona nueva tiene una clase gratis para probar.${c.cuponVuelve ? ' Si cancela a tiempo, la vuelve a tener.' : ' Si cancela, ya no la tiene.'}',
+            !c.cuponBienvenida ? 'Las personas nuevas no tienen clase gratis.' : 'Cada persona nueva tiene una clase gratis para probar.$cuponVuelveTxt',
           ],
           'cambiar': () => SubAjustes.abrir<void>(context, ClaseBienvenidaScreen(config: c)),
         },
@@ -495,12 +507,11 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         'titulo': 'Racha de asistencia',
         'regla': [
           rachaActiva
-              ? 'Cada ${n(cada, 'asistencia seguida', 'asistencias seguidas')} suman ${n(pts, 'punto extra', 'puntos extra')}. Una falta vuelve a empezar la cuenta; un evento cancelado no la corta.'
+              ? 'Cada ${n(cada, 'asistencia seguida', 'asistencias seguidas')} suman ${n(pts, 'punto extra', 'puntos extra')}. Si no vienes a un evento, la cuenta vuelve a cero; un evento cancelado no la corta.'
               : 'Desactivada: venir seguido no suma puntos extra.',
         ],
         'liga': ['Cuentan a horario y tarde. Un cambio rige desde que lo guardas; los puntos ya ganados no cambian.'],
-        if (rachaActiva)
-          'tuyo': ['Si vienes a ${n(cada, 'entrenamiento', 'entrenamientos')} seguidos, sumas ${n(pts, 'punto extra', 'puntos extra')} ese mes.'],
+        if (rachaActiva) 'tuyo': ['Si vienes a ${n(cada, 'evento', 'eventos')} seguidos, sumas ${n(pts, 'punto extra', 'puntos extra')} ese mes.'],
         'cambiar': () => _editarRacha(c, cada, pts),
       },
       {
@@ -508,8 +519,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         'titulo': 'Llegadas tarde',
         'regla': [
           tol == 0
-              ? 'Al tomar lista, cualquier llegada después de la hora se sugiere como Tarde.'
-              : 'Quien llega hasta ${n(tol, 'minuto', 'minutos')} después de la hora cuenta a horario. Después, al tomar lista se sugiere marcar Tarde.',
+              ? 'No hay margen de tolerancia. Al tomar lista no aparece aviso: quien toma lista decide si marca Tarde.'
+              : 'La liga da hasta ${n(tol, 'minuto', 'minutos')} de margen. Pasado ese tiempo, al tomar lista se sugiere marcar Tarde.',
         ],
         'liga': ['Es una sugerencia: quien toma lista decide.'],
         'tuyo': [
@@ -522,9 +533,13 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       {
         'id': 'rectificaciones',
         'titulo': 'Corregir una asistencia',
-        'regla': ['Si una asistencia quedó mal tomada, se puede pedir que se corrija. Se revisa en un máximo de ${n(c.rectificacionDias, 'día', 'días')}.'],
-        'tuyo': ['Si ves un error en tu asistencia, puedes pedir que se corrija y un Pivot lo revisa.'],
-        'cambiar': () => numeroLiga(context, c, 'Días para revisar una corrección', 'rectificacionDias', c.rectificacionDias, 1, 60, 'días'),
+        'regla': [
+          'Si una asistencia quedó mal tomada, puedes pedir que se corrija hasta ${n(c.rectificacionDias, 'día', 'días')} después del evento. Un Pivot lo revisa; si nadie lo responde en ese plazo, el pedido se descarta.',
+        ],
+        'tuyo': [
+          'Si ves un error en tu asistencia, puedes pedir que se corrija hasta ${n(c.rectificacionDias, 'día', 'días')} después del evento. Un Pivot lo revisa.',
+        ],
+        'cambiar': () => numeroLiga(context, c, 'Días para pedir y revisar una corrección', 'rectificacionDias', c.rectificacionDias, 1, 60, 'días'),
       },
       if (_gestiona)
         {
@@ -532,8 +547,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
           'titulo': 'Pocas personas en un evento',
           'regla': [
             minimo == 0
-                ? 'No se sugiere cancelar un evento por tener pocas personas.'
-                : 'Si una hora antes hay menos de ${n(minimo, 'persona confirmada', 'personas confirmadas')}, la app sugiere cancelar el evento.',
+                ? 'No se avisa por pocas personas en el resumen previo. Dos horas antes del evento solo se avisa si nadie confirmó.'
+                : 'Dos horas antes del evento, si hay menos de ${n(minimo, 'persona confirmada', 'personas confirmadas')}, la app avisa a los Pivots para que puedan cancelarlo.',
           ],
           'liga': ['Es solo una sugerencia para quien organiza; nunca se cancela solo.'],
           'cambiar': () => numeroLiga(context, c, 'Sugerir cancelar con menos de', 'eventosMinPersonas', minimo, 0, 200, 'personas'),
@@ -541,7 +556,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       {
         'id': 'privacidad',
         'titulo': 'Puntos de otras personas',
-        'regla': [ver ? 'Todo el equipo ve los puntos de todas las personas.' : 'Cada persona solo ve sus propios puntos.'],
+        'regla': [ver ? 'Todas las personas de la liga ven los puntos de las demás.' : 'Cada persona solo ve sus propios puntos.'],
         'liga': ['Los Pivots siempre ven todo.'],
         'tuyo': [ver ? 'Ves tus puntos y los de las demás personas.' : 'Solo ves tus puntos.'],
         'cambiar': () => _elegirPrivacidad(c),
@@ -664,7 +679,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
 
   Future<void> _elegirPrivacidad(ConfigLiga c) async {
     final v = await _hoja<bool>('Puntos de otras personas', [
-      (true, 'Todo el equipo ve los puntos de todas las personas', null, c.rankingVisible),
+      (true, 'Todas las personas de la liga ven los puntos de las demás', null, c.rankingVisible),
       (false, 'Cada persona solo ve sus puntos', null, !c.rankingVisible),
     ]);
     if (v == null || v == c.rankingVisible || !mounted) return;
@@ -939,7 +954,11 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     final r = c.recompensaPago;
     return [
       if (id == 'cuota' && c.cuotaRecargo > 0)
-        ('Quitar el recargo', 'Desde ahora no se suma recargo a las cuotas que se paguen tarde. Lo ya cobrado no cambia.', {'cuotaRecargo': 0}),
+        (
+          'Quitar el recargo',
+          'Desde ahora no se suma recargo de la liga a las cuotas que se paguen tarde. Los equipos con regla propia la conservan. Lo ya cobrado no cambia.',
+          {'cuotaRecargo': 0},
+        ),
       if (id == 'clases' && c.cuponBienvenida)
         (
           'Quitar la clase gratis de bienvenida',
@@ -949,7 +968,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       if (id == 'premios' && r['activa'] != false && textoRecompensa(r).isNotEmpty)
         (
           'Quitar la recompensa por pagar a tiempo',
-          'Desde ahora nadie recibe la recompensa por pagar a tiempo. Lo ya dado no cambia.',
+          'Desde ahora nadie recibe la recompensa de la liga por pagar a tiempo. Los equipos con regla propia la conservan. Lo ya dado no cambia.',
           {
             'recompensaPago': {...r, 'activa': false},
           },
@@ -1135,7 +1154,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               if (_gestiona) _bloque(context, 'EN LA LIGA', _lineas(t['liga']), destacado: true),
-                              _bloque(context, 'EN CADA EQUIPO', _lineas(t['equipos'])),
+                              _bloque(context, 'POR EQUIPO', _lineas(t['equipos'])),
                               if (t['noAplica'] != null)
                                 _bloque(context, 'TU CASO', ['${t['noAplica']}'])
                               else
@@ -1265,13 +1284,13 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     }
     final deEquipos = _gestiona
         ? ReglasDeEquipo.entradasBusqueda(_equipos, ConfigLiga.de(s), conFinanzas: s.tieneArea('finanzas')).where((e) {
-            final t = _plano('${e.equipo} ${e.titulo} ${e.texto}');
+            final t = _plano('${e.equipo} ${e.titulo} ${e.texto} ${e.palabras}');
             if (!palabras.every(t.contains)) return false;
             if (_filtros.isEmpty) return true;
             final tipo = _tipoEntradaEquipo(e.clave);
             return tipo != null && _filtros.contains(tipo);
           }).toList()
-        : const <({String equipo, String clave, String titulo, String texto})>[];
+        : const <({String equipo, String clave, String titulo, String texto, String palabras})>[];
     final corteTexto = _plano('Cuándo se aplican los cambios de equipo revisar antes automático corte ascenso descenso');
     final coincideCorte = _gestiona && palabras.every(corteTexto.contains);
     // Cada título de la lista es una sección del filtro (Victor, 2026-12-17).
@@ -1279,6 +1298,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     final verEquipos = _verSeccion('equipos') && deEquipos.isNotEmpty;
     final verCorte = _verSeccion('cambios') && coincideCorte;
     if (!verTemas && !verEquipos && !verCorte) {
+      final hayFiltros = _hayFiltrosReglas;
       return Center(
         key: const ValueKey('sin-resultados'),
         child: Padding(
@@ -1287,14 +1307,14 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'No hay resultados con esos filtros',
+                hayFiltros ? 'No hay resultados con esos filtros' : 'No hay resultados para esa búsqueda',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: p.textoSecundario),
               ),
               const SizedBox(height: 12),
               // Como en el timeline: con filtros, buscar lo mismo sin filtros;
               // si no, quitar la búsqueda (Victor, 2026-12-17).
-              if (_hayFiltrosReglas)
+              if (hayFiltros)
                 FilledButton.tonal(onPressed: _quitarFiltrosBusqueda, child: const Text('Buscar en todo'))
               else
                 OutlinedButton(onPressed: _cerrarBusqueda, child: const Text('Quitar búsqueda')),
@@ -1758,10 +1778,13 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
               ),
               const SizedBox(height: 6),
               Text(
-                // Resumen corto con el día del corte (Victor, 2026-12-15).
+                // Resumen corto: el automático no espera una fecha fija y la
+                // revisión dice qué pasa si nadie revisa (Victor, 2026-12-17).
                 modo == 'auto'
-                    ? 'Automático: se aplica solo el día $dia de cada mes.'
-                    : 'Revisar antes: la lista llega antes del día $dia de cada mes y la revisa un Pivot.',
+                    ? 'Automático: se aplica solo cuando la liga recalcula.'
+                    : auto
+                    ? 'Revisar antes: la lista llega antes del día $dia de cada mes; si nadie la revisa, se aplica sola el día $dia.'
+                    : 'Revisar antes: la lista llega antes del día $dia de cada mes y la revisa un Pivot. Nada se aplica sin su aprobación.',
                 style: TextStyle(height: 1.4, color: p.texto),
               ),
               Plegable(
@@ -1769,8 +1792,12 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    opcion('revisar', 'Revisar antes', 'La lista llega antes del corte; un Pivot la aprueba o la deja como está.'),
-                    opcion('auto', 'Automático', 'Se aplican solos, sin revisión.'),
+                    opcion(
+                      'revisar',
+                      'Revisar antes',
+                      'La lista llega antes de la revisión; un Pivot la aprueba o la deja como está. Si nadie la revisa, se puede aplicar sola o esperar, según el interruptor de abajo.',
+                    ),
+                    opcion('auto', 'Automático', 'Se aplican solos cuando la liga recalcula, sin revisión.'),
                     const SizedBox(height: 10),
                     TextoExpandible(
                       texto: textoCorteExplicacion(modo, dia, aviso, auto),
@@ -2013,33 +2040,71 @@ class _HojaFiltrosReglasState extends State<_HojaFiltrosReglas> {
             ),
           ],
           const TituloFiltro('Sección'),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: ChipsFiltro(
-              children: [
-                ChipFiltro(
-                  texto: 'Todas',
-                  elegido: _seccion == null,
-                  alTocar: (_) {
-                    setState(() => _seccion = null);
-                    widget.alElegirSeccion(null);
-                  },
-                ),
-                for (final (clave, texto) in opcionesSeccion)
+          // Las secciones van en dos filas que se deslizan juntas de derecha a
+          // izquierda (Victor, 2026-12-17): la hoja queda compacta y el borde
+          // difuminado avisa que hay más para ver.
+          BordesDifuminados(
+            child: SingleChildScrollView(
+              key: const ValueKey('secciones-deslizables'),
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: _ChipsSeccionDosFilas(
+                chips: [
                   ChipFiltro(
-                    texto: texto,
-                    elegido: _seccion == clave,
+                    texto: 'Todas',
+                    elegido: _seccion == null,
                     alTocar: (_) {
-                      setState(() => _seccion = clave);
-                      widget.alElegirSeccion(clave);
+                      setState(() => _seccion = null);
+                      widget.alElegirSeccion(null);
                     },
                   ),
-              ],
+                  for (final (clave, texto) in opcionesSeccion)
+                    ChipFiltro(
+                      texto: texto,
+                      elegido: _seccion == clave,
+                      alTocar: (_) {
+                        setState(() => _seccion = clave);
+                        widget.alElegirSeccion(clave);
+                      },
+                    ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 12),
         ],
       ),
+    );
+  }
+}
+
+/// Chips repartidos en dos filas que se mueven con el mismo scroll horizontal
+/// (Victor, 2026-12-17). Se alternan para que las dos filas ocupen un ancho
+/// parecido.
+class _ChipsSeccionDosFilas extends StatelessWidget {
+  const _ChipsSeccionDosFilas({required this.chips});
+
+  final List<Widget> chips;
+
+  Widget _fila(List<Widget> l) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (var i = 0; i < l.length; i++) ...[if (i > 0) const SizedBox(width: 8), l[i]],
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final pares = <Widget>[], impares = <Widget>[];
+    for (var i = 0; i < chips.length; i++) {
+      (i.isEven ? pares : impares).add(chips[i]);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _fila(pares),
+        if (impares.isNotEmpty) ...[const SizedBox(height: 8), _fila(impares)],
+      ],
     );
   }
 }

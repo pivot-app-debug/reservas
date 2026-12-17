@@ -992,3 +992,70 @@ La sección embebida en Reglas tiene ahora estas secciones: REQUISITOS DEL EQUIP
 - **Temas y filtros:** `reglas_liga_screen.dart` `_temas` (`190-198`), `_tiposRegla` (`174`), hoja de filtros (`desde 1833`), `_icono` (`aprox. 1009-1026`).
 
 **Qué no se tocó:** ningún archivo de la app, test, migración ni commit. Las propuestas son para que quien implemente decida; las que cambian comportamiento (automático contra día N, racha congelada, mínimo en 0, permiso de uso) requieren decisión de Víctor, no solo cambiar el texto.
+
+---
+
+# Nota de aplicación (17/12/2026)
+
+Se aplicaron las correcciones que son solo texto (opción A de Víctor). No se
+cambió ninguna regla de puntos, dinero, horarios ni permisos.
+
+## Aplicado
+
+- **Tarjetas del servidor (`reglasLiga`):** `cuota` (días de gracia antes del
+  recargo, recargo mensual, "ya está al día" y pagos en revisión aparte, modos de
+  cobro por equipo y próximo vencimiento), `clases` (solo en equipos con pago por
+  clase, sin el ejemplo fijo de 3, conteo con coma y unidades), `puntos` (respeta
+  `tardeCuenta`, usa la versión del equipo, muestra la próxima versión), `equipos`
+  (nombre del equipo en la frase rota, corte coherente con `autoAprobar`, modo
+  automático sin prometer el día N, unidades del período y de la gracia, destino
+  de bajada cuando hay más de dos equipos, "las asistencias y los puntos que ya
+  contaron no se recalculan"), `premios` (título Recompensas, fecha real del
+  premio incluido el día 15, recompensas propias de cada equipo, clase gratis
+  solo si se puede usar), `ausencias` (sin comillas angulares ni "faltas",
+  aclaración de estados que requieren aprobación, fallback claro; se quitó la
+  promesa de que la racha se conserva).
+- **Tarjetas locales:** `sinCobro` (título y explicación por período con a quién
+  aplica), `cupon` (minutos de anticipación para recuperar la clase), `racha`
+  (eventos en vez de entrenamientos), `tolerancia` (sin prometer aviso con 0 y
+  como sugerencia), `rectificaciones` (plazo para pedir y plazo de revisión),
+  `minimo` (dos horas y qué pasa con 0), `privacidad` (alcance de toda la liga).
+- **Reglas de equipo:** `_Regla.textoSubir` y `textoBajar` sin "cumpliéndolo" ni
+  "cálculo"; frase de pago en vez de rótulo; pago al equipo técnico; recompensa
+  cuando no hay; banner de equipamiento y permiso de uso; textos de "De toda la
+  liga" ("solo sus pagos" dejó de ser falso); búsqueda con `texto` visible y
+  `palabras` separadas; puntos con unidad y coma decimal; textos de corte y del
+  ejemplo del editor según `autoAprobar`.
+- **Hoja de filtros:** el grupo "Sección" va en dos filas que se deslizan juntas
+  de derecha a izquierda, con el borde difuminado. El resto de los grupos se
+  mantiene. Prueba de widget nueva en `test/reglas_cards_test.dart`.
+- **Otros textos:** se quitó "cálculo" donde era jerga visible, las comillas
+  angulares de los textos existentes y el rótulo "EN CADA EQUIPO" pasó a "POR
+  EQUIPO". El tema "Descuentos" pasó a "Clases gratis y descuentos".
+
+## Pendiente (requiere decisión o cambio de comportamiento)
+
+- **Modo automático del corte:** el cálculo lo aplica en cada recálculo y no el
+  día N. El texto ya lo dice así; falta decidir si el cálculo debe esperar al día
+  N.
+- **Racha en ausencias:** el cálculo no congela la racha. Se quitó la promesa del
+  texto; falta implementar el congelamiento si se quiere volver a prometerlo.
+- **Mínimo en 0:** el cron de dos horas usa `Math.max(1, ...)`, así que con 0
+  todavía avisa si nadie confirmó. El texto describe eso; falta decidir si 0
+  debe apagarlo.
+- **Permiso de uso en "Equipamiento propio":** el texto de TU CASO ahora aclara
+  que un permiso vigente exime, pero no detecta ni muestra el permiso de la
+  persona. Falta leerlo en `miCasoEquipo`/TU CASO.
+- **Datos de TU CASO de equipos:** `miCasoEquipo` sigue contando todos los
+  eventos y el mes en curso; no filtra por lo que el equipo cuenta como clase ni
+  por meses cerrados. El texto se suavizó, pero los números pueden no coincidir.
+- **Búsqueda desde `equipo_screen.dart`:** el llamador que no es de Reglas sigue
+  buscando solo `e.texto`; conviene sumar `e.palabras` allí (no se tocó ese
+  archivo por instrucción).
+- **Selector de opciones de filtros:** "Parte de las reglas" mantiene sus
+  rótulos (Cobros y pagos, Puntos y asistencia, Requisitos y equipamiento)
+  mientras las secciones dicen "Equipamiento y cursos"; falta alinear el nombre.
+- **Menú de quitar:** "Quitar la clase gratis de bienvenida" sigue apareciendo en
+  la tarjeta "Clases sueltas" y no en la de la clase gratis.
+- **Temas sin reagrupar:** "Cuentas y privacidad" y "Otras reglas" quedan como
+  estaban; no se movió `privacidad` a "Puntos y recompensas".

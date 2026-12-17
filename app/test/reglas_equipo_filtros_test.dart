@@ -193,6 +193,21 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('los resultados de equipo muestran una respuesta y buscan por palabras aparte', (t) async {
+    final s = await _sesion();
+    final entradas = ReglasDeEquipo.entradasBusqueda(_ApiEquipo().tiers, ConfigLiga.de(s), conFinanzas: true);
+    final cobros = entradas.firstWhere((e) => e.equipo == 'Quindes' && e.clave == 'Cobros');
+    expect(cobros.texto, 'En Quindes se paga por mes: la cuota es de \$10.');
+    expect(cobros.texto, isNot(contains('mensualidad')));
+    expect(cobros.palabras, contains('mensualidad'));
+    final sube = entradas.firstWhere((e) => e.equipo == 'Quindes' && e.clave == 'cómo se sube');
+    expect(sube.texto, startsWith('Cumplir lo que pide Quindes durante 3 meses seguidos'));
+    expect(sube.texto, isNot(contains('ascenso')));
+    final baja = entradas.firstWhere((e) => e.equipo == 'Quindes' && e.clave == 'cuándo se baja');
+    expect(baja.texto, isNot(contains('cálculo')));
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('al cambiar de equipo se actualizan las tarjetas y no quedan datos del anterior', (t) async {
     t.view.physicalSize = const Size(500, 6000);
     t.view.devicePixelRatio = 1;
@@ -215,16 +230,16 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(find.text('¿Qué pide para seguir en Quindes?'), findsOneWidget);
-    expect(find.textContaining('1 a tiempo'), findsWidgets);
-    expect(find.textContaining('3 a tiempo'), findsNothing);
+    expect(find.textContaining('1 punto a tiempo'), findsWidgets);
+    expect(find.textContaining('3 puntos a tiempo'), findsNothing);
 
     equipo.value = 'Ravens';
     await t.pumpAndSettle();
     expect(find.text('¿Qué pide para seguir en Quindes?'), findsNothing);
     expect(find.text('¿Qué pide para seguir en Ravens?'), findsOneWidget);
     expect(find.text('¿Cómo se sube desde Mirlxs?'), findsOneWidget);
-    expect(find.textContaining('1 a tiempo'), findsNothing);
-    expect(find.textContaining('3 a tiempo'), findsWidgets);
+    expect(find.textContaining('1 punto a tiempo'), findsNothing);
+    expect(find.textContaining('3 puntos a tiempo'), findsWidgets);
     expect(find.text('¿Se puede entrenar sin haber pagado el mes?'), findsNothing);
     expect(t.takeException(), isNull);
   });
