@@ -41,6 +41,7 @@ import '../sesion/sesion.dart';
 import '../core/vidrio.dart';
 import '../core/moneda.dart';
 import '../core/esqueleto.dart';
+import '../core/texto_expandible.dart';
 import '../finanzas/tesoreria_repo.dart';
 import '../finanzas/tesoreria_screen.dart' show FondosViajeScreen;
 import 'reglas_liga_screen.dart' show ReglasLigaScreen;
@@ -556,7 +557,12 @@ class _Fila extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 6),
-                        Text(texto, style: TextStyle(height: 1.4, color: p.texto)),
+                        // Las tarjetas de reglas de equipo también se pliegan con
+                        // Ver más si el texto es largo (Victor, 2026-12-17).
+                        TextoExpandible(
+                          texto: texto,
+                          estilo: TextStyle(height: 1.4, color: p.texto),
+                        ),
                         Plegable(
                           abierto: abierta,
                           child: Column(
@@ -608,7 +614,10 @@ class _Fila extends StatelessWidget {
         child: ListTile(
           leading: Icon(icono, color: p.marcaTexto),
           title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w600)),
-          subtitle: Text(texto),
+          subtitle: TextoExpandible(
+            texto: texto,
+            estilo: TextStyle(height: 1.4, color: p.texto),
+          ),
           trailing: final_ ?? (alTocar == null ? null : const Icon(Symbols.chevron_right_rounded)),
           onTap: alTocar,
         ),
@@ -721,27 +730,128 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
     'liga': ('Liga', Symbols.stadium_rounded),
   };
 
+  /// Grupo de cada clave del historial. Cubre todas las que guarda el
+  /// servidor con `_registrarAjuste` (Victor, 2026-12-17).
   static String _grupoDe(String clave) => switch (clave) {
-    'equipo' || 'corte' => 'equipos',
-    'puntos' || 'tiposCuentan' || 'tardeCuentaClase' || 'toleranciaMin' || 'rectificacionDias' || 'eventosMinPersonas' || 'inactividadDias' => 'puntos',
-    'cuenta' || 'transparencia' => 'tesoreria',
+    'equipo' || 'corte' || 'revisionEquipo' || 'logo' || 'coachActivo' => 'equipos',
+    'personal_liga' || 'personalPuntos' || 'personalFondos' || 'personalPremios' || 'personalPagaCuota' || 'curso' => 'liga',
+    'cuenta' ||
+    'transparencia' ||
+    'finanzasActiva' ||
+    'cierre_anual' ||
+    'cuponDescuento' ||
+    'pago_coaches' ||
+    'plan' ||
+    'recompensa' ||
+    'fondos_viaje_persona' ||
+    'repartoViaje' ||
+    'cuotaVenceDia' ||
+    'cuotaGraciaDias' ||
+    'cuotaRecargo' ||
+    'cuotaRecargoTipo' ||
+    'cuotaRecargoModo' ||
+    'recompensaPago' ||
+    'cobroEquipos' ||
+    'porEquipo' ||
+    'periodosSinCobro' ||
+    'graciaClases' => 'tesoreria',
+    'puntos' ||
+    'tiposCuentan' ||
+    'tardeCuentaClase' ||
+    'queCuentaEquipos' ||
+    'racha' ||
+    'toleranciaMin' ||
+    'rectificacionDias' ||
+    'eventosMinPersonas' ||
+    'inactividadDias' ||
+    'estados' ||
+    'reservaClasesVisibles' ||
+    'reservaCierraHoras' ||
+    'cuponCancelarMin' ||
+    'cuponBienvenida' ||
+    'cuponVuelve' ||
+    'sinAprobarHoras' ||
+    'rankingVisible' ||
+    'deudaModo' ||
+    'atencionMedica' ||
+    'segurosPrivados' ||
+    'telefonosSalud' ||
+    'tiposEventoExtra' => 'puntos',
     _ => 'liga',
   };
 
+  /// Título legible de cada clave que registra el servidor (Victor, 2026-12-17).
   static const _nombres = {
+    'equipo': 'Equipos',
     'corte': 'Cuándo se aplican los cambios de equipo',
+    'revisionEquipo': 'Revisión de un cambio de equipo',
+    'logo': 'Logo',
+    'personal_liga': 'Personal de liga',
+    'personalPuntos': 'Puntos para el personal de liga',
+    'personalFondos': 'Fondos de viaje para el personal de liga',
+    'personalPremios': 'Premios para el personal de liga',
+    'personalPagaCuota': 'Cuota del personal de liga',
     'puntos': 'Puntos por asistencia',
     'tiposCuentan': 'Qué cuenta como clase',
     'tardeCuentaClase': 'Llegadas tarde para el equipo',
+    'queCuentaEquipos': 'Qué cuenta como clase por equipo',
+    'racha': 'Racha de asistencia',
     'toleranciaMin': 'Tolerancia de llegada',
     'rectificacionDias': 'Días para revisar rectificaciones',
     'eventosMinPersonas': 'Mínimo de personas por evento',
     'inactividadDias': 'Inactividad',
-    'equipo': 'Equipos',
-    'logo': 'Logo',
+    'estados': 'Estados de las personas',
+    'reservaClasesVisibles': 'Clases visibles para reservar',
+    'reservaCierraHoras': 'Cierre de reservas antes de cada clase',
+    'cuponCancelarMin': 'Anticipación para recuperar el cupón',
+    'cuponBienvenida': 'Clase gratis de bienvenida',
+    'cuponVuelve': 'Cupón al cancelar una reserva',
+    'sinAprobarHoras': 'Cierre de reservas sin aprobar',
+    'rankingVisible': 'Ranking visible para todas las personas',
+    'deudaModo': 'Aviso a quien debe la cuota',
+    'atencionMedica': 'Opciones de atención médica',
+    'segurosPrivados': 'Seguros privados',
+    'telefonosSalud': 'Teléfonos de emergencia de salud',
+    'tiposEventoExtra': 'Tipos de evento de la liga',
     'cuenta': 'Cuenta de Finanzas',
     'transparencia': 'Transparencia de Finanzas',
+    'finanzasActiva': 'Finanzas de la liga',
+    'coachActivo': 'Equipo técnico de la liga',
+    'cierre_anual': 'Cierre anual de cuentas',
+    'cuponDescuento': 'Cupón de descuento',
+    'pago_coaches': 'Pago al equipo técnico',
+    'plan': 'Plan de pagos',
+    'recompensa': 'Recompensa',
+    'fondos_viaje_persona': 'Fondos de viaje de una persona',
+    'repartoViaje': 'Reparto de fondos de viaje',
+    'cuotaVenceDia': 'Fecha límite de pago de la cuota',
+    'cuotaGraciaDias': 'Días de gracia para pagar la cuota',
+    'cuotaRecargo': 'Recargo por pago atrasado',
+    'cuotaRecargoTipo': 'Tipo de recargo',
+    'cuotaRecargoModo': 'Recargo por cada mes de atraso',
+    'recompensaPago': 'Recompensa por pagar a tiempo',
+    'cobroEquipos': 'Cómo paga cada equipo',
+    'porEquipo': 'Reglas propias de cada equipo',
+    'periodosSinCobro': 'Meses y periodos sin cobro',
+    'graciaClases': 'Clases de gracia por equipo',
+    'curso': 'Curso',
   };
+
+  /// Título visible de una clave, aunque no tenga nombre propio (Victor,
+  /// 2026-12-17): una clave desconocida nunca se muestra con guiones bajos.
+  static String _nombreDe(String clave) => _nombres[clave] ?? _palabras(clave);
+
+  /// Convierte una clave camelCase o snake_case en palabras (Victor, 2026-12-17).
+  static String _palabras(String clave) {
+    final conEspacios = clave
+        .replaceAll(RegExp(r'[_-]+'), ' ')
+        .replaceAllMapped(RegExp(r'([a-z0-9])([A-Z])'), (m) => '${m[1]} ${m[2]}')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (conEspacios.isEmpty) return 'Cambio';
+    final l = conEspacios.toLowerCase();
+    return '${l[0].toUpperCase()}${l.substring(1)}';
+  }
 
   @override
   void initState() {
@@ -809,27 +919,302 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
     'logo': 'logo',
   };
 
+  /// Si un dato booleano del historial viene encendido (Victor, 2026-12-17).
+  static bool _si(Object? x) => x == true || x == 'true';
+
+  /// El valor numérico de un dato que puede venir como número o texto (Victor, 2026-12-17).
+  static int _entero(Object? x) => (x as num?)?.toInt() ?? int.tryParse('${x ?? ''}') ?? 0;
+
+  /// "1 clase" o "3 clases", sin escribir el plural a mano (Victor, 2026-12-17).
+  static String _unid(Object? x, String sing, String plur) {
+    final n = _entero(x);
+    return '$n ${n == 1 ? sing : plur}';
+  }
+
+  /// Un valor que puede venir como mapa o como texto JSON (Victor, 2026-12-17).
+  static Map<String, dynamic>? _mapa(Object? x) {
+    if (x is Map) return {for (final e in x.entries) '${e.key}': e.value};
+    if (x is String && x.trimLeft().startsWith('{')) {
+      try {
+        final v = jsonDecode(x);
+        if (v is Map) return {for (final e in v.entries) '${e.key}': e.value};
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  static List<dynamic> _listaDato(Object? x) {
+    if (x is List) return x;
+    if (x is String && x.trimLeft().startsWith('[')) {
+      try {
+        final v = jsonDecode(x);
+        if (v is List) return v;
+      } catch (_) {}
+    }
+    return const [];
+  }
+
+  /// Texto de un valor para el historial: sin guiones bajos ni paréntesis
+  /// sueltos, que era lo que salía cuando la clave no tenía frase propia
+  /// (Victor, 2026-12-17).
+  static String _limpio(String x) => x.replaceAll(RegExp(r'[()_]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+
+  static String _resumenValor(Object? x) {
+    if (x == null) return 'no había nada';
+    if (x is bool) return x ? 'sí' : 'no';
+    if (x is num) return numero(x).replaceAll('.', ',');
+    if (x is List) {
+      if (x.isEmpty) return 'vacío';
+      return x.map(_resumenValor).join(', ');
+    }
+    if (x is Map) {
+      if (x.isEmpty) return 'vacío';
+      return [for (final e in x.entries) '${_palabras('${e.key}').toLowerCase()}: ${_resumenValor(e.value)}'].join('; ');
+    }
+    final t = _limpio('$x');
+    return t.isEmpty ? 'vacío' : t;
+  }
+
+  static String _unir(List<String> l) {
+    if (l.isEmpty) return '';
+    if (l.length == 1) return l.first;
+    return '${l.sublist(0, l.length - 1).join(', ')} y ${l.last}';
+  }
+
+  static String _listaTexto(Object? x, String cuandoVacio) {
+    final l = [for (final e in _listaDato(x)) '$e'];
+    return l.isEmpty ? cuandoVacio : l.join(', ');
+  }
+
+  static String _desDiaVence(Object? x) {
+    final n = _entero(x);
+    return n >= 1 && n <= 28 ? 'la cuota vence el día $n de cada mes' : 'la cuota no tiene una fecha límite fija';
+  }
+
+  static String _desGraciaDias(Object? x) {
+    final n = _entero(x);
+    return n <= 0 ? 'no hay días de gracia para pagar la cuota' : 'hay ${_unid(n, 'día', 'días')} de gracia para pagar la cuota';
+  }
+
+  static String _desRecargo(Object? x) {
+    final n = (x as num?) ?? num.tryParse('${x ?? ''}') ?? 0;
+    return n <= 0 ? 'no hay recargo por pago atrasado' : 'el recargo por pago atrasado es de ${_v(n)}';
+  }
+
+  static String _desRecargoTipo(Object? x) => x == 'porcentaje' ? 'el recargo es un porcentaje de la cuota' : 'el recargo es un monto fijo';
+
+  static String _desRecargoModo(Object? x) => x == 'mensual' ? 'el recargo se suma otra vez por cada mes de atraso' : 'el recargo se cobra una sola vez';
+
+  static String _desRecompensaPago(Object? x) {
+    final m = _mapa(x);
+    if (m == null || m['activa'] == false) return 'no se recibe nada';
+    final partes = <String>[];
+    final pts = _entero(m['puntos']);
+    if (pts > 0) partes.add('$pts ${pts == 1 ? 'punto' : 'puntos'} extra');
+    if (m['claseGratis'] == true) partes.add('una clase gratis');
+    final saldo = num.tryParse('${m['saldo'] ?? 0}') ?? 0;
+    if (saldo > 0) partes.add('${Moneda.s}${numero(saldo)} de saldo a favor');
+    return partes.isEmpty ? 'no se recibe nada' : 'se recibe ${_unir(partes)}';
+  }
+
+  static String _desModoCobro(String m) => switch (m) {
+    'mes' => 'cuota mensual',
+    'clase' => 'pago por clase',
+    'elige' => 'cuota mensual o pago por clase',
+    'segun_equipamiento' => 'según su equipamiento',
+    'sin_cobro' => 'sin cobro',
+    _ => 'el modo que tenía',
+  };
+
+  static String _desCobro(Object? x) {
+    final m = _mapa(x);
+    if (m == null || m.isEmpty) return 'sin regla propia';
+    final partes = <String>[_desModoCobro('${m['modo'] ?? ''}')];
+    final pm = num.tryParse('${m['precioMensual']}');
+    final pc = num.tryParse('${m['precioClase']}');
+    if (pm != null) partes.add('mensualidad de ${Moneda.s}${numero(pm)}');
+    if (pc != null) partes.add('clase de ${Moneda.s}${numero(pc)}');
+    return _unir(partes);
+  }
+
+  static String _desReparto(Object? x) {
+    final partes = <String>[];
+    for (final t in _listaDato(x)) {
+      final m = _mapa(t);
+      if (m == null) continue;
+      partes.add('desde ${_v(m['min'])} % de asistencia, ${_v(m['pct'])} % del fondo');
+    }
+    return partes.isEmpty ? 'sin tramos' : partes.join('; ');
+  }
+
+  static String _desEstado(Object? x) {
+    final m = _mapa(x);
+    if (m == null) return 'sin definir';
+    final partes = <String>[];
+    if (m['activo'] == false) partes.add('no está disponible');
+    if (m['congela'] == true) partes.add('congela el equipo');
+    if (m['exentaCuota'] == true) partes.add('exime de la cuota');
+    if (m['aprobacion'] == true) partes.add('necesita aprobación de un Pivot');
+    return partes.isEmpty ? 'no congela el equipo ni exime de la cuota' : partes.join(', ');
+  }
+
+  static String _desGracia(Object? x) {
+    if (x == null) return 'no usa clases de gracia';
+    final n = _entero(x);
+    if (n <= 0) return 'hay que pagar la cuota antes de marcar Asistiré';
+    return 'se puede venir a ${_unid(n, 'clase', 'clases')} del mes sin haber pagado la cuota';
+  }
+
+  static String _desQueCuentaEquipo(Object? x) {
+    final m = _mapa(x);
+    if (m == null) return 'usa lo de la liga';
+    final tipos = _listaTexto(m['tiposCuentan'], 'todos los tipos de evento');
+    return 'cuentan como clase $tipos y llegar tarde ${m['tardeCuentaClase'] == false ? 'no cuenta' : 'cuenta'}';
+  }
+
+  static String _desRacha(Object? x) {
+    final m = _mapa(x);
+    if (m == null) return 'sin configurar';
+    final cada = _entero(m['cada']);
+    final pts = _entero(m['puntos']);
+    if (cada <= 0 || pts <= 0) return 'la racha está desactivada';
+    return 'cada $cada ${cada == 1 ? 'asistencia seguida suma' : 'asistencias seguidas suman'} $pts ${pts == 1 ? 'punto extra' : 'puntos extra'}';
+  }
+
+  static String _desPagoCoaches(Object? x) {
+    final m = _mapa(x);
+    if (m == null || m.isEmpty) return 'sin regla de pago al equipo técnico';
+    if (m['activa'] == false) return 'el pago al equipo técnico está desactivado';
+    final inc = _mapa(m['incluye']) ?? const <String, dynamic>{};
+    final liga = _mapa(m['liga']) ?? const <String, dynamic>{};
+    String parte(Map<String, dynamic> r) => r['modo'] == 'fijo' ? '${_v(r['monto'])} por entrenamiento' : '${_v(r['porcentaje'])} % de lo cobrado';
+    return 'el pago al equipo técnico se calcula con ${inc['cuotas'] == false ? 'sin cuotas' : 'cuotas'} y ${inc['clases'] == false ? 'sin clases' : 'clases'}, '
+        'de la liga recibe ${parte(liga)} y llegar tarde vale ${_v(m['tarde'])} de la parte';
+  }
+
+  static String _desSinCobroUno(Object? x) {
+    final p = _mapa(x);
+    if (p == null) return '';
+    final equipos = [for (final e in _listaDato(p['equipos'])) '$e'];
+    final de = equipos.isEmpty ? 'toda la liga' : equipos.join(', ');
+    if (p['tipo'] == 'mes') return 'no se cobra en ${_listaTexto(p['meses'], 'ningún mes')} para $de';
+    final pct = _entero(p['clasesPct']);
+    return 'del ${p['desde']} al ${p['hasta']}, las clases al $pct % y la cuota ${p['cuota'] == 'entera' ? 'entera' : 'proporcional'}, para $de';
+  }
+
+  static String _desSinCobro(Object? x) {
+    final partes = [for (final p in _listaDato(x)) _desSinCobroUno(p)].where((p) => p.isNotEmpty).toList();
+    return partes.isEmpty ? 'no hay meses ni periodos sin cobro' : partes.join('; ');
+  }
+
+  static String _desCondicionRecompensa(Object? c) {
+    final m = _mapa(c);
+    if (m == null) return 'su condición';
+    final v = _v(m['valor']);
+    return switch ('${m['tipo']}') {
+      'racha' => 'asistir $v veces seguidas',
+      'asistencias_mes' => 'asistir $v ${v == '1' ? 'vez' : 'veces'} en el mes',
+      'porcentaje_mes' => 'asistir al $v % de los entrenamientos del mes',
+      'tareas_mes' => 'cumplir $v ${v == '1' ? 'tarea' : 'tareas'} en el mes',
+      _ => 'su condición',
+    };
+  }
+
+  static String _desPremioRecompensa(Object? x) {
+    final m = _mapa(x);
+    if (m == null) return 'un premio';
+    final partes = <String>[];
+    if (m['mensualidadGratis'] == true) partes.add('la próxima mensualidad gratis');
+    final pct = _entero(m['descuentoPct']);
+    if (pct > 0) partes.add('$pct % de descuento en el próximo pago');
+    final pts = _entero(m['puntos']);
+    if (pts > 0) partes.add('$pts ${pts == 1 ? 'punto' : 'puntos'} extra');
+    if (m['claseGratis'] == true) partes.add('una clase gratis');
+    final saldo = num.tryParse('${m['saldo'] ?? 0}') ?? 0;
+    if (saldo > 0) partes.add('${Moneda.s}${numero(saldo)} de saldo a favor');
+    return partes.isEmpty ? 'un premio' : _unir(partes);
+  }
+
+  /// Etiqueta corta de cada clave que un equipo puede tener propia (Victor, 2026-12-17).
+  static String _campoRegla(String k) => switch (k) {
+    'cuotaVenceDia' => 'la fecha límite de pago',
+    'cuotaGraciaDias' => 'los días de gracia',
+    'cuotaRecargo' => 'el recargo',
+    'cuotaRecargoTipo' => 'el tipo de recargo',
+    'cuotaRecargoModo' => 'la forma del recargo',
+    'recompensaPago' => 'la recompensa por pagar a tiempo',
+    _ => _palabras(k).toLowerCase(),
+  };
+
+  static String _desReglaEquipo(String k, Object? v) => switch (k) {
+    'cuotaVenceDia' => _desDiaVence(v),
+    'cuotaGraciaDias' => _desGraciaDias(v),
+    'cuotaRecargo' => _desRecargo(v),
+    'cuotaRecargoTipo' => _desRecargoTipo(v),
+    'cuotaRecargoModo' => _desRecargoModo(v),
+    'recompensaPago' => _desRecompensaPago(v),
+    _ => _resumenValor(v),
+  };
+
   /// Qué cambió, en palabras.
   /// Una frase por cambio, en lenguaje simple (Victor, 2026-11-14: "las
-  /// cards no se entienden mucho").
+  /// cards no se entienden mucho"). Sin el formato de paréntesis; ahora cada
+  /// frase dice primero lo de ahora y después lo de antes (Victor, 2026-12-17).
   static String _frasEquipo(String k, Object? a, Object? d) {
     String n(Object? x) => _v(x);
-    String meses(Object? x) => x is num ? '${n(x)} ${x == 1 ? 'mes' : 'meses'}' : n(x);
+    String meses(Object? x) {
+      final v = _entero(x);
+      return v <= 0 ? 'ningún mes' : '$v ${v == 1 ? 'mes' : 'meses'}';
+    }
+
+    String unidad(Object? x) => switch ('$x') {
+      'dia' => 'días',
+      'semana' => 'semanas',
+      'mes' => 'meses',
+      'anio' => 'años',
+      _ => '$x',
+    };
+    String minimo(Object? x, String sing, String plur) {
+      final v = _entero(x);
+      return v <= 0 ? 'no pide $plur' : 'pide $v ${v == 1 ? sing : plur}';
+    }
+
+    String minimoAntes(Object? x, String sing, String plur) {
+      final v = _entero(x);
+      return v <= 0 ? 'no pedía $plur' : 'pedía $v ${v == 1 ? sing : plur}';
+    }
+
+    String margen(Object? x) {
+      final v = _entero(x);
+      return v <= 0 ? 'no hay margen antes de bajar' : 'hay ${meses(v)} de margen antes de bajar';
+    }
+
     const fuente = {'tareas': 'solo los puntos por tareas', 'todos': 'todos los puntos', 'asistencia': 'solo los puntos por asistencia'};
+    String puntosFuente(Object? x) => fuente['$x'] ?? n(x);
     return switch (k) {
-      'min_clases' => 'ahora pide ${n(d)} clases (antes ${n(a)})',
-      'min_puntos' => 'ahora pide ${n(d)} puntos (antes ${n(a)})',
-      'ventana_meses' => 'revisa cada ${meses(d)} (antes cada ${meses(a)})',
-      'periodo_unidad' || 'gracia_unidad' => 'cambió la unidad de tiempo a ${n(d)}',
-      'logica' => d == 'Y' ? 'ahora pide clases y puntos a la vez' : 'ahora basta con cumplir clases o puntos',
-      'meses_consecutivos_ascenso' => 'para subir hay que cumplir ${meses(d)} seguidos (antes ${meses(a)})',
-      'meses_gracia_demotion' => 'margen antes de bajar: ${meses(d)} (antes ${meses(a)})',
-      'califica_fondos_viaje' => d == true ? 'ahora participa de los fondos de viaje' : 'ya no participa de los fondos de viaje',
-      'puntos_fuente' => 'ahora cuentan ${fuente['$d'] ?? n(d)}',
-      'orden' => 'cambió de lugar en la lista de equipos',
-      'requisitos' => 'cambió los requisitos del enlace de invitación',
-      'logo' => 'cambió su logo',
-      'dividir_puntos_mitad' => '',
+      'min_clases' => 'ahora ${minimo(d, 'clase', 'clases')}. Antes ${minimoAntes(a, 'clase', 'clases')}.',
+      'min_puntos' => 'ahora ${minimo(d, 'punto', 'puntos')}. Antes ${minimoAntes(a, 'punto', 'puntos')}.',
+      'ventana_meses' => 'ahora revisa cada ${meses(d)}. Antes revisaba cada ${meses(a)}.',
+      'periodo_unidad' => 'ahora el período se cuenta en ${unidad(d)}. Antes se contaba en ${unidad(a)}.',
+      'gracia_unidad' => 'ahora el margen para bajar se cuenta en ${unidad(d)}. Antes se contaba en ${unidad(a)}.',
+      'logica' =>
+        d == 'Y' ? 'ahora pide clases y puntos a la vez. Antes bastaba con cumplir uno.' : 'ahora basta con cumplir clases o puntos. Antes se pedían los dos.',
+      'meses_consecutivos_ascenso' => 'ahora para subir hay que cumplir ${meses(d)} seguidos. Antes eran ${meses(a)}.',
+      'meses_gracia_demotion' => 'ahora ${margen(d)}. Antes ${margen(a)}.',
+      'califica_fondos_viaje' =>
+        _si(d) ? 'ahora participa de los fondos de viaje. Antes no participaba.' : 'ahora no participa de los fondos de viaje. Antes participaba.',
+      'puntos_fuente' => 'ahora cuentan ${puntosFuente(d)}. Antes contaban ${puntosFuente(a)}.',
+      'orden' => 'cambió de lugar en la lista de equipos.',
+      'requisitos' => 'cambió los requisitos del enlace de invitación.',
+      'logo' => 'cambió su logo.',
+      'dividir_puntos_mitad' =>
+        _si(d) ? 'ahora los puntos se dividen a la mitad. Antes no se dividían.' : 'ahora los puntos no se dividen a la mitad. Antes se dividían.',
+      'cuotaVenceDia' ||
+      'cuotaGraciaDias' ||
+      'cuotaRecargo' ||
+      'cuotaRecargoTipo' ||
+      'cuotaRecargoModo' ||
+      'recompensaPago' => 'ahora ${_desReglaEquipo(k, d)}. Antes ${_desReglaEquipo(k, a)}.',
       _ => '',
     };
   }
@@ -839,73 +1224,274 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
     final antes = h['antes'], despues = h['despues'];
     switch (clave) {
       case 'equipo':
-        final nombre = despues is Map ? despues['nombre'] : (antes is Map ? antes['nombre'] : 'un equipo');
+        final a = _mapa(antes), d = _mapa(despues);
+        final nombre = '${d?['nombre'] ?? a?['nombre'] ?? 'un equipo'}';
         if (despues == null) return 'Borró el equipo $nombre.';
         if (antes == null) return 'Creó el equipo $nombre.';
         final cambios = <String>[];
-        if (antes is Map && despues is Map) {
-          if ('${antes['nombre']}' != '${despues['nombre']}') cambios.add('ahora se llama ${despues['nombre']} (antes ${antes['nombre']})');
+        if (a != null && d != null) {
+          if ('${a['nombre']}' != '${d['nombre']}') cambios.add('ahora se llama ${d['nombre']}. Antes se llamaba ${a['nombre']}.');
           for (final k in _camposEquipo.keys) {
             if (k == 'nombre') continue;
-            final a = antes[k], d = despues[k];
-            if ('$a' == '$d') continue;
-            final f = _frasEquipo(k, a, d);
+            final av = a[k], dv = d[k];
+            if ('$av' == '$dv') continue;
+            final f = _frasEquipo(k, av, dv);
             if (f.isNotEmpty) cambios.add(f);
           }
         }
         if (cambios.isEmpty) return 'Guardó $nombre sin cambios en sus reglas.';
-        final t = cambios.join('; ');
-        return 'En $nombre ${t[0].toLowerCase()}${t.substring(1)}.';
+        final t = cambios.join(' ');
+        return 'En $nombre, ${t[0].toLowerCase()}${t.substring(1)}';
       case 'puntos':
-        final d = despues is Map ? despues : const {};
-        final a = antes is Map ? antes : const {};
+        final d = _mapa(despues) ?? const <String, dynamic>{};
+        final a = _mapa(antes) ?? const <String, dynamic>{};
         final desde = DateTime.tryParse('${d['desde'] ?? ''}');
-        String tarde(Map m) => m['tardeCuenta'] == false ? 'no suma' : 'vale ${_v(m['tarde'])}';
-        return 'Ahora llegar a tiempo vale ${_v(d['aTiempo'])} y llegar tarde ${tarde(d)} (antes ${_v(a['aTiempo'])} y ${tarde(a)})'
-            '${desde == null ? '' : ', para las clases desde el ${Fechas.corta(desde)}'}. Los puntos ya ganados no cambian.';
+        String tarde(Map<String, dynamic> m, bool pasado) =>
+            m['tardeCuenta'] == false ? (pasado ? 'no sumaba' : 'no suma') : '${pasado ? 'valía' : 'vale'} ${_v(m['tarde'])}';
+        return 'Ahora llegar a tiempo vale ${_v(d['aTiempo'])} y llegar tarde ${tarde(d, false)}. '
+            'Antes llegar a tiempo valía ${_v(a['aTiempo'])} y llegar tarde ${tarde(a, true)}.'
+            '${desde == null ? '' : ' Rige para las clases desde el ${Fechas.corta(desde)}.'} Los puntos ya ganados no cambian.';
       case 'corte':
-        String t(Object? x) => x is Map
-            ? (x['modo'] == 'auto'
-                  ? 'se aplican solos apenas alguien cumple o deja de cumplir'
-                  : 'se revisan antes: la lista llega ${x['avisoDias']} días antes y se aplica el día ${x['dia']}')
-            : 'sin definir';
-        final equipo = '${(despues is Map ? despues['equipo'] : null) ?? (antes is Map ? antes['equipo'] : null) ?? ''}'.trim();
+        String t(Object? x) {
+          final m = _mapa(x);
+          if (m == null) return 'sin definir';
+          return m['modo'] == 'auto'
+              ? 'se aplican solos apenas alguien cumple o deja de cumplir'
+              : 'se revisan antes: la lista llega ${m['avisoDias']} días antes y se aplica el día ${m['dia']}';
+        }
+
+        final md = _mapa(despues), ma = _mapa(antes);
+        final equipo = '${md?['equipo'] ?? ma?['equipo'] ?? ''}'.trim();
         return equipo.isEmpty
-            ? 'Los cambios de equipo ahora ${t(despues)} (antes ${t(antes)}).'
-            : 'En $equipo, los cambios de equipo ahora ${t(despues)} (antes ${t(antes)}).';
+            ? 'Ahora los cambios de equipo ${t(despues)}. Antes ${t(antes)}.'
+            : 'En $equipo, ahora los cambios de equipo ${t(despues)}. Antes ${t(antes)}.';
       case 'toleranciaMin':
-        return 'La tolerancia para llegadas tarde ahora es de ${_v(despues, 'minutos')} (antes ${_v(antes, 'minutos')}).';
+        return 'Ahora la tolerancia para llegadas tarde es de ${_unid(despues, 'minuto', 'minutos')}. Antes era de ${_unid(antes, 'minuto', 'minutos')}.';
       case 'rectificacionDias':
-        return 'Los Pivots ahora tienen ${_v(despues, 'días')} para revisar rectificaciones (antes ${_v(antes, 'días')}).';
+        return 'Ahora los Pivots tienen ${_unid(despues, 'día', 'días')} para revisar rectificaciones. Antes tenían ${_unid(antes, 'día', 'días')}.';
       case 'inactividadDias':
-        return 'Una persona ahora pasa a inactiva tras ${_v(despues, 'días')} sin venir (antes ${_v(antes, 'días')}).';
+        return 'Ahora una persona pasa a inactiva tras ${_unid(despues, 'día', 'días')} sin venir. Antes pasaba a los ${_unid(antes, 'día', 'días')}.';
       case 'eventosMinPersonas':
-        return 'Un evento ahora necesita al menos ${_v(despues, 'personas')} (antes ${_v(antes, 'personas')}).';
+        String t(Object? x) => _entero(x) <= 0
+            ? 'no se sugiere cancelar por poca asistencia'
+            : 'se sugiere cancelar cuando hay menos de ${_unid(x, 'persona', 'personas')} confirmadas';
+        return 'Ahora ${t(despues)}. Antes ${t(antes)}.';
       case 'tardeCuentaClase':
-        return despues == false ? 'Llegar tarde ya no cuenta para los requisitos del equipo.' : 'Llegar tarde ahora cuenta para los requisitos del equipo.';
+        return _si(despues) ? 'Ahora llegar tarde cuenta como clase. Antes no contaba.' : 'Ahora llegar tarde no cuenta como clase. Antes contaba.';
       case 'tiposCuentan':
-        return 'Ahora cuentan como clase: ${_v(despues)} (antes: ${_v(antes)}).';
+        return 'Ahora cuentan como clase: ${_listaTexto(despues, 'todos los tipos de evento')}. Antes: ${_listaTexto(antes, 'todos los tipos de evento')}.';
+      case 'queCuentaEquipos':
+        final a = _mapa(antes) ?? const <String, dynamic>{};
+        final d = _mapa(despues) ?? const <String, dynamic>{};
+        final eqs = {...a.keys, ...d.keys}.toList()..sort();
+        final cambios = <String>[];
+        for (final eq in eqs) {
+          if ('${a[eq]}' == '${d[eq]}') continue;
+          cambios.add('Ahora en $eq ${_desQueCuentaEquipo(d[eq])}. Antes ${_desQueCuentaEquipo(a[eq])}.');
+        }
+        return cambios.isEmpty ? 'Cambió qué cuenta como clase por equipo.' : cambios.join(' ');
+      case 'racha':
+        return 'Ahora ${_desRacha(despues)}. Antes ${_desRacha(antes)}.';
+      case 'cuotaVenceDia':
+        return 'Ahora ${_desDiaVence(despues)}. Antes ${_desDiaVence(antes)}.';
+      case 'cuotaGraciaDias':
+        return 'Ahora ${_desGraciaDias(despues)}. Antes ${_desGraciaDias(antes)}.';
+      case 'cuotaRecargo':
+        return 'Ahora ${_desRecargo(despues)}. Antes ${_desRecargo(antes)}.';
+      case 'cuotaRecargoTipo':
+        return 'Ahora ${_desRecargoTipo(despues)}. Antes ${_desRecargoTipo(antes)}.';
+      case 'cuotaRecargoModo':
+        return 'Ahora ${_desRecargoModo(despues)}. Antes ${_desRecargoModo(antes)}.';
+      case 'recompensaPago':
+        return 'Ahora por pagar a tiempo ${_desRecompensaPago(despues)}. Antes ${_desRecompensaPago(antes)}.';
+      case 'cobroEquipos':
+        final a = _mapa(antes) ?? const <String, dynamic>{};
+        final d = _mapa(despues) ?? const <String, dynamic>{};
+        final eqs = {...a.keys, ...d.keys}.toList()..sort();
+        final cambios = <String>[];
+        for (final eq in eqs) {
+          if ('${a[eq]}' == '${d[eq]}') continue;
+          cambios.add('Ahora en $eq el cobro es: ${_desCobro(d[eq])}. Antes: ${_desCobro(a[eq])}.');
+        }
+        return cambios.isEmpty ? 'Cambió cómo paga cada equipo.' : cambios.join(' ');
+      case 'repartoViaje':
+        return 'Ahora el reparto de fondos de viaje es: ${_desReparto(despues)}. Antes: ${_desReparto(antes)}.';
+      case 'estados':
+        final a = _mapa(antes) ?? const <String, dynamic>{};
+        final d = _mapa(despues) ?? const <String, dynamic>{};
+        final ests = {...a.keys, ...d.keys}.toList()..sort();
+        final cambios = <String>[];
+        for (final est in ests) {
+          if ('${a[est]}' == '${d[est]}') continue;
+          cambios.add('Ahora $est: ${_desEstado(d[est])}. Antes: ${_desEstado(a[est])}.');
+        }
+        return cambios.isEmpty ? 'Cambió cómo funcionan los estados de las personas.' : cambios.join(' ');
+      case 'reservaClasesVisibles':
+        return 'Ahora se pueden reservar las próximas ${_unid(despues, 'clase', 'clases')}. Antes eran ${_unid(antes, 'clase', 'clases')}.';
+      case 'reservaCierraHoras':
+        return 'Ahora las reservas cierran ${_unid(despues, 'hora', 'horas')} antes de la clase. Antes cerraban ${_unid(antes, 'hora', 'horas')} antes.';
+      case 'cuponCancelarMin':
+        return 'Ahora el cupón vuelve si se cancela con ${_unid(despues, 'minuto', 'minutos')} de anticipación. Antes eran ${_unid(antes, 'minuto', 'minutos')}.';
+      case 'cuponBienvenida':
+        return _si(despues)
+            ? 'Ahora se da una clase gratis a quien se inscribe. Antes no se daba.'
+            : 'Ahora no se da clase gratis a quien se inscribe. Antes sí se daba.';
+      case 'cuponVuelve':
+        return _si(despues)
+            ? 'Ahora el cupón vuelve al cancelar una reserva. Antes no volvía.'
+            : 'Ahora el cupón no vuelve al cancelar una reserva. Antes volvía.';
+      case 'sinAprobarHoras':
+        return 'Ahora una reserva sin aprobar se cierra ${_unid(despues, 'hora', 'horas')} después de la clase. Antes se cerraba ${_unid(antes, 'hora', 'horas')} después.';
+      case 'rankingVisible':
+        return _si(despues)
+            ? 'Ahora todas las personas pueden ver el ranking de puntos. Antes solo lo veían los Pivots.'
+            : 'Ahora solo los Pivots pueden ver el ranking de puntos. Antes lo veían todas las personas.';
+      case 'deudaModo':
+        String t(Object? x) => switch ('$x') {
+          'bloqueo' => 'se muestra la pantalla de pago al abrir Pivot',
+          'no' => 'no se le avisa nada',
+          _ => 'se le avisa al marcar Asistiré',
+        };
+        return 'Ahora a quien debe la cuota ${t(despues)}. Antes ${t(antes)}.';
+      case 'graciaClases':
+        final a = _mapa(antes) ?? const <String, dynamic>{};
+        final d = _mapa(despues) ?? const <String, dynamic>{};
+        final eqs = {...a.keys, ...d.keys}.toList()..sort();
+        final cambios = <String>[];
+        for (final eq in eqs) {
+          if ('${a[eq]}' == '${d[eq]}') continue;
+          cambios.add('Ahora en $eq ${_desGracia(d[eq])}. Antes ${_desGracia(a[eq])}.');
+        }
+        return cambios.isEmpty ? 'Cambió las clases de gracia de los equipos.' : cambios.join(' ');
+      case 'atencionMedica':
+        return 'Ahora las opciones de atención médica son: ${_listaTexto(despues, 'ninguna')}. Antes eran: ${_listaTexto(antes, 'ninguna')}.';
+      case 'segurosPrivados':
+        return 'Ahora los seguros privados son: ${_listaTexto(despues, 'ninguno')}. Antes eran: ${_listaTexto(antes, 'ninguno')}.';
+      case 'telefonosSalud':
+        final a = _mapa(antes) ?? const <String, dynamic>{};
+        final d = _mapa(despues) ?? const <String, dynamic>{};
+        final claves = {...a.keys, ...d.keys}.toList()..sort();
+        final cambios = <String>[];
+        for (final k in claves) {
+          if ('${a[k]}' == '${d[k]}') continue;
+          cambios.add('Ahora el teléfono de $k es ${d[k] ?? 'ninguno'}. Antes era ${a[k] ?? 'ninguno'}.');
+        }
+        return cambios.isEmpty ? 'Cambió los teléfonos de emergencia de salud.' : cambios.join(' ');
+      case 'tiposEventoExtra':
+        return 'Ahora los tipos de evento de la liga son: ${_listaTexto(despues, 'ninguno')}. Antes eran: ${_listaTexto(antes, 'ninguno')}.';
+      case 'personalPuntos':
+        return 'Ahora el personal de liga ${periodoActivo(despues) ? 'suma puntos' : 'no suma puntos'}. Antes ${periodoActivo(antes) ? 'sí sumaba' : 'no sumaba'}.';
+      case 'personalFondos':
+        return 'Ahora el personal de liga ${periodoActivo(despues) ? 'recibe fondos de viaje' : 'no recibe fondos de viaje'}. Antes ${periodoActivo(antes) ? 'sí los recibía' : 'no los recibía'}.';
+      case 'personalPremios':
+        return 'Ahora el personal de liga ${periodoActivo(despues) ? 'recibe premios de racha y del mes' : 'no recibe premios de racha y del mes'}. Antes ${periodoActivo(antes) ? 'sí los recibía' : 'no los recibía'}.';
+      case 'personalPagaCuota':
+        return 'Ahora el personal de liga ${_si(despues) ? 'paga cuota' : 'no paga cuota'}. Antes ${_si(antes) ? 'pagaba' : 'no pagaba'}.';
+      case 'periodosSinCobro':
+        return 'Ahora los meses y periodos sin cobro son: ${_desSinCobro(despues)}. Antes: ${_desSinCobro(antes)}.';
+      case 'finanzasActiva':
+        return _si(despues)
+            ? 'Ahora las cuentas de Finanzas están activas en la liga. Antes estaban desactivadas.'
+            : 'Ahora las cuentas de Finanzas están desactivadas en la liga. Antes estaban activas.';
+      case 'coachActivo':
+        return _si(despues)
+            ? 'Ahora el equipo técnico está activo en la liga. Antes estaba desactivado.'
+            : 'Ahora el equipo técnico está desactivado en la liga. Antes estaba activo.';
+      case 'porEquipo':
+        final a = _mapa(antes) ?? const <String, dynamic>{};
+        final d = _mapa(despues) ?? const <String, dynamic>{};
+        final eqs = {...a.keys, ...d.keys}.toList()..sort();
+        final cambios = <String>[];
+        for (final eq in eqs) {
+          final am = _mapa(a[eq]) ?? const <String, dynamic>{};
+          final dm = _mapa(d[eq]) ?? const <String, dynamic>{};
+          final claves = {...am.keys, ...dm.keys}.toList()..sort();
+          final propios = <String>[];
+          for (final k in claves) {
+            final av = am[k], dv = dm[k];
+            if ('$av' == '$dv') continue;
+            if (dv == null) {
+              propios.add('dejó de usar su propia regla para ${_campoRegla(k)} y ahora usa la de la liga.');
+            } else if (av == null) {
+              propios.add('ahora tiene su propia regla para ${_campoRegla(k)}: ${_desReglaEquipo(k, dv)}.');
+            } else {
+              propios.add(_frasEquipo(k, av, dv));
+            }
+          }
+          if (propios.isNotEmpty) cambios.add('En $eq, ${propios.join(' ')}');
+        }
+        return cambios.isEmpty ? 'Cambió las reglas propias de los equipos.' : cambios.join(' ');
       case 'logo':
-        final d = despues is Map ? despues['destino'] : '';
-        return d == 'liga'
-            ? 'Cambió el logo de la liga.'
-            : ('$d'.startsWith('medio-') ? 'Cambió el logo de un medio de pago.' : 'Cambió el logo de un equipo.');
+        final d = '${_mapa(despues)?['destino'] ?? ''}';
+        if (d == 'liga') return 'Cambió el logo de la liga.';
+        if (d.startsWith('medio-')) return 'Cambió el logo de un medio de pago.';
+        if (d.startsWith('invf-')) return 'Cambió la foto de un artículo del inventario.';
+        if (d.startsWith('inv-')) return 'Cambió la foto de una lista del inventario.';
+        return 'Cambió el logo de un equipo.';
       case 'cuenta':
-        final n = despues is Map ? despues['nombre'] : (antes is Map ? antes['nombre'] : 'una cuenta');
+        final a = _mapa(antes), d = _mapa(despues);
+        final n = '${d?['nombre'] ?? a?['nombre'] ?? 'una cuenta'}';
         if (despues == null) return 'Borró la cuenta $n de Finanzas.';
         if (antes == null) {
-          final s0 = despues is Map ? despues['saldo_inicial'] : null;
+          final s0 = d?['saldo_inicial'];
           return 'Creó la cuenta $n en Finanzas${s0 is num && s0 != 0 ? ' con ${Moneda.s}${_v(s0)} de saldo inicial' : ''}.';
         }
-        if (despues is Map && despues['archivada'] == true) return 'Archivó la cuenta $n de Finanzas.';
-        if (antes is Map && despues is Map && '${antes['saldo_inicial']}' != '${despues['saldo_inicial']}') {
-          return 'Cambió el saldo inicial de $n: ${Moneda.s}${_v(despues['saldo_inicial'])} (antes ${Moneda.s}${_v(antes['saldo_inicial'])}).';
+        if (d?['archivada'] == true) return 'Archivó la cuenta $n de Finanzas.';
+        if (a != null && d != null && '${a['saldo_inicial']}' != '${d['saldo_inicial']}') {
+          return 'Cambió el saldo inicial de $n: ahora es ${Moneda.s}${_v(d['saldo_inicial'])}. Antes era ${Moneda.s}${_v(a['saldo_inicial'])}.';
         }
         return 'Editó la cuenta $n de Finanzas.';
       case 'transparencia':
-        return despues == true ? 'Activó la transparencia: el equipo ve los totales.' : 'Desactivó la transparencia.';
+        return _si(despues)
+            ? 'Ahora el equipo ve los totales de Finanzas. Antes no los veía.'
+            : 'Ahora el equipo no ve los totales de Finanzas. Antes los veía.';
+      case 'cierre_anual':
+        return 'Cerró las cuentas del año ${_v(despues)}.';
+      case 'personal_liga':
+        final d = _mapa(despues);
+        final nombre = '${d?['nombre'] ?? 'una persona'}';
+        return _si(d?['personal']) ? 'Ahora $nombre es personal de liga. Antes no lo era.' : 'Ahora $nombre ya no es personal de liga. Antes lo era.';
+      case 'pago_coaches':
+        return 'Ahora ${_desPagoCoaches(despues)}. Antes ${_desPagoCoaches(antes)}.';
+      case 'fondos_viaje_persona':
+        final d = _mapa(despues);
+        final nombre = '${d?['nombre'] ?? 'una persona'}';
+        return _si(d?['recibe'])
+            ? 'Ahora $nombre recibe fondos de viaje. Antes no los recibía.'
+            : 'Ahora $nombre no recibe fondos de viaje. Antes sí los recibía.';
+      case 'cuponDescuento':
+        final d = _mapa(despues);
+        final nombre = '${d?['nombre'] ?? 'una persona'}';
+        final pct = _entero(d?['pct']);
+        return pct > 0 ? 'Ahora $nombre tiene un cupón de descuento del $pct %.' : 'Ahora $nombre ya no tiene cupón de descuento.';
+      case 'plan':
+        final d = _mapa(despues);
+        if (d == null) return 'Cambió un plan de pagos.';
+        final nombre = '${d['nombre'] ?? 'un plan'}';
+        if (d['activo'] == false) return 'Ahora el plan $nombre está desactivado.';
+        return 'Ahora el plan $nombre es de ${_unid(d['cantidad'], d['tipo'] == 'clases' ? 'clase' : 'mes', d['tipo'] == 'clases' ? 'clases' : 'meses')} '
+            'por ${Moneda.s}${_v(d['precio'])} y vence a los ${_unid(d['vence_meses'], 'mes', 'meses')}.';
+      case 'curso':
+        final d = _mapa(despues);
+        if (d == null) return 'Cambió un curso.';
+        final nombre = '${d['nombre'] ?? 'un curso'}';
+        final fechas = _listaDato(d['fechas']).length;
+        return 'Ahora ${d['tipo'] == 'clinica' ? 'la clínica' : 'el curso'} $nombre tiene ${_unid(fechas, 'fecha', 'fechas')} y cuesta ${Moneda.s}${_v(d['precio'])}.'
+            '${_si(d['abierto']) ? ' Se repite cada semana.' : ''}';
+      case 'recompensa':
+        final d = _mapa(despues);
+        if (d == null) return 'Eliminó una recompensa.';
+        final nombre = '${d['nombre'] ?? 'una recompensa'}';
+        final eq = '${d['equipo'] ?? ''}'.trim();
+        return 'Ahora la recompensa $nombre ${_si(d['activa']) ? 'está activa' : 'está desactivada'}${eq.isEmpty ? ' para toda la liga' : ' para $eq'}. '
+            'Se gana por ${_desCondicionRecompensa(d['condicion'])} y da ${_desPremioRecompensa(d['premio'])}.';
+      case 'revisionEquipo':
+        final a = _mapa(antes) ?? const <String, dynamic>{};
+        final d = _mapa(despues) ?? const <String, dynamic>{};
+        if (d['decision'] == 'devolver') return 'Un Pivot revisó un pedido de cambio de equipo y lo devolvió a ${a['de'] ?? 'el equipo anterior'}.';
+        return 'Un Pivot revisó un pedido de cambio de equipo y mantuvo el cambio a ${a['a'] ?? 'su nuevo equipo'}.';
     }
-    return 'Cambió "$clave": ${_v(despues is Map || despues is List ? null : despues)} (antes ${_v(antes is Map || antes is List ? null : antes)}).';
+    return 'Ahora ${_resumenValor(despues)}. Antes ${_resumenValor(antes)}.';
   }
 
   /// Hay fechas o grupo elegidos, para el punto del botón de filtros
@@ -947,7 +1533,7 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
         : [
             for (final h in todos)
               if ((_grupo.isEmpty || _grupoDe('${h['clave']}') == _grupo) &&
-                  (q.isEmpty || '${_nombres['${h['clave']}'] ?? ''} ${_detalle(h)} ${h['por']}'.toLowerCase().contains(q)))
+                  (q.isEmpty || '${_nombreDe('${h['clave']}')} ${_detalle(h)} ${h['por']}'.toLowerCase().contains(q)))
                 h,
           ];
     return Scaffold(
@@ -1014,7 +1600,7 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
                                       const SizedBox(width: 6),
                                       Expanded(
                                         child: Text(
-                                          _nombres['${h['clave']}'] ?? '${h['clave']}',
+                                          _nombreDe('${h['clave']}'),
                                           style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
                                         ),
                                       ),
@@ -1232,6 +1818,7 @@ class _HojaFiltrosHistorialState extends State<_HojaFiltrosHistorial> {
 /// que muestra a quién afecta (Victor, 2026-11-13).
 class _EquipoScreen extends StatefulWidget {
   const _EquipoScreen({
+    super.key,
     required this.sesion,
     required this.tiers,
     required this.indice,
@@ -1291,40 +1878,80 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     super.initState();
     // Al abrir una regla de este equipo, avisa para cerrar lo de abajo.
     _abiertaTarjeta.addListener(_avisarAbierta);
-    if (widget.resaltar != null) {
-      Future<void>.delayed(Movimiento.largo, () {
-        final c = _kResaltada.currentContext;
-        if (c != null && c.mounted) Scrollable.ensureVisible(c, duration: Movimiento.medio, curve: Movimiento.curva, alignment: 0.2);
-      });
-    }
+    _programarDesplazamiento();
     if (!widget.soloLectura) _cargarReglas();
     _cargarPrestamo();
-    s.api.get('getRecompensasEquipo', {'equipo': _nombre}).then((r) {
-      if (mounted && r['exito'] == true) setState(() => _premios = [for (final x in (r['reglas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)]);
-    }, onError: (_) {});
+    _cargarPremios();
+  }
+
+  /// Al cambiar de equipo en Reglas se reusa la misma pantalla (Victor,
+  /// 2026-12-17): hay que recargar lo del equipo nuevo o quedaban las
+  /// tarjetas, los filtros y los datos del equipo anterior.
+  @override
+  void didUpdateWidget(covariant _EquipoScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final antes = oldWidget.indice >= 0 && oldWidget.indice < oldWidget.tiers.length ? oldWidget.tiers[oldWidget.indice] : const <String, dynamic>{};
+    final ahora = widget.tiers[widget.indice];
+    final cambioEquipo = '${antes['id'] ?? antes['nombre']}' != '${ahora['id'] ?? ahora['nombre']}';
+    if (cambioEquipo) {
+      t = Map.of(ahora);
+      _rl = null;
+      _premios = const [];
+      _hayPrestamo = false;
+      _abiertaTarjeta.value = null;
+      _q = widget.buscar;
+      _ctlQ.text = widget.buscar ?? '';
+      if (!widget.soloLectura) _cargarReglas();
+      _cargarPrestamo();
+      _cargarPremios();
+    }
+    if (oldWidget.resaltar != widget.resaltar) _programarDesplazamiento();
+    if (oldWidget.buscar != widget.buscar && !cambioEquipo) {
+      _q = widget.buscar;
+      _ctlQ.text = widget.buscar ?? '';
+    }
+  }
+
+  void _programarDesplazamiento() {
+    if (widget.resaltar == null) return;
+    Future<void>.delayed(Movimiento.largo, () {
+      if (!mounted) return;
+      final c = _kResaltada.currentContext;
+      if (c != null && c.mounted) Scrollable.ensureVisible(c, duration: Movimiento.medio, curve: Movimiento.curva, alignment: 0.2);
+    });
   }
 
   Future<void> _cargarReglas() async {
+    final equipo = _nombre;
     try {
       final r = await _reglasDeLiga(s);
-      if (mounted) setState(() => _rl = r);
+      if (mounted && equipo == _nombre) setState(() => _rl = r);
     } catch (_) {}
+  }
+
+  void _cargarPremios() {
+    final equipo = _nombre;
+    s.api.get('getRecompensasEquipo', {'equipo': equipo}).then((r) {
+      if (!mounted || equipo != _nombre || r['exito'] != true) return;
+      setState(() => _premios = [for (final x in (r['reglas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)]);
+    }, onError: (_) {});
   }
 
   /// Hay una regla de préstamo que toca a este equipo (Victor, 2026-12-10):
   /// sin ninguna, la fila de Préstamo de equipamiento no se muestra en Reglas.
   bool _hayPrestamo = false;
   Future<void> _cargarPrestamo() async {
+    final equipo = _nombre;
     try {
       var hay = false;
       if (s.adminToken != null) {
         final l = await InventarioRepo(s).reglas();
-        hay = l.any((x) => x.activa && (x.equipo == null || x.equipo == _nombre));
+        hay = l.any((x) => x.activa && (x.equipo == null || x.equipo == equipo));
       } else {
         final inv = await LoQueTienesDeLaLiga.cargar(s);
         hay = inv?.reglaPrestamoId != null;
       }
-      if (mounted && hay != _hayPrestamo) setState(() => _hayPrestamo = hay);
+      if (mounted && equipo == _nombre && hay != _hayPrestamo) setState(() => _hayPrestamo = hay);
     } catch (_) {}
   }
 
@@ -1644,7 +2271,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     return [
       if (ver('cobros')) ...[
         const SizedBox(height: 8),
-        const _Seccion('PAGOS'),
+        const _Seccion('COBROS Y PAGOS'),
         // Una sola tarjeta informativa por subsección (Victor, 2026-12-11):
         // cómo se paga y el premio por pagar a tiempo, juntos.
         BannerAyuda(
@@ -1761,9 +2388,71 @@ class _EquipoScreenState extends State<_EquipoScreen> {
           ),
         ],
       ],
+      if (ver('asistencia')) ...[
+        const SizedBox(height: 8),
+        const _Seccion('PUNTOS Y ASISTENCIA'),
+        // Una sola tarjeta informativa por subsección (Victor, 2026-12-11):
+        // puntos, tareas y premios por asistir, juntos.
+        BannerAyuda(
+          clave: 'equipo_puntos_$_nombre',
+          titulo: '¿Cómo se ganan puntos y premios en $_nombre?',
+          texto: _premios.isEmpty
+              ? 'En $_nombre se suman puntos por venir a entrenar y por hacer tareas.'
+              : 'En $_nombre se suman puntos por venir a entrenar y por hacer tareas, y hay premios por asistir.',
+          pasos: [
+            (
+              Symbols.event_available_rounded,
+              pe == null
+                  ? 'Asistencia: todavía no se eligieron los puntos; se cambian abajo, en Puntos por asistencia.'
+                  : 'Asistencia: ${textoPuntosVersion((pe['actual'] as Map?) ?? const {})}.',
+            ),
+            // Las tareas suman en cualquier equipo (QA 2026-11-27).
+            (Symbols.task_alt_rounded, 'Tareas: cada tarea terminada y aprobada suma los puntos que indica.'),
+            if (_premios.isEmpty) (Symbols.emoji_events_rounded, 'Premios: por ahora no hay premios por asistencia en este equipo.'),
+            for (final x in _premios)
+              (
+                Symbols.local_fire_department_rounded,
+                '${x['nombre']}: por ${x['condicionTexto']}, ${x['premioTexto']}${x['deLaLiga'] == true ? ' (de toda la liga)' : ''}.',
+              ),
+          ],
+        ),
+        _Fila(
+          icono: Symbols.star_outline_rounded,
+          clave: 'Puntos por asistencia',
+          titulo: q ? '¿Venir a entrenar suma puntos?' : 'Puntos por asistencia',
+          texto: () {
+            final pe = (_rl?['puntosEquipos'] as Map?)?[_nombre] as Map?;
+            if (pe == null) return q ? 'Toca Cambiar para elegir cuántos puntos da venir a horario o tarde.' : 'Cuántos puntos da venir a horario o tarde';
+            final prox = pe['proxima'] as Map?;
+            final act = (pe['actual'] as Map?) ?? const {};
+            final suma =
+                (act['aTiempo'] is num && (act['aTiempo'] as num) > 0) || (act['tardeCuenta'] != false && act['tarde'] is num && (act['tarde'] as num) > 0);
+            return [
+              q ? si(suma, textoPuntosVersion(act)) : textoPuntosVersion(act),
+              if (prox != null) 'Desde el ${Fechas.corta(DateTime.parse('${prox['desde']}'))}: ${textoPuntosVersion(prox)}',
+            ].join('\n');
+          }(),
+          tuCaso: q ? _tuCasoPuntos(pe) : null,
+          alTocar: () async {
+            if (await editarPuntosEquipo(context, s, _nombre)) _cargarReglas();
+          },
+        ),
+        _Fila(
+          icono: Symbols.event_available_rounded,
+          clave: 'Qué cuenta como clase',
+          titulo: q ? '¿Qué cuenta como clase?' : 'Qué cuenta como clase',
+          texto: _rl == null
+              ? 'Qué eventos suman para los requisitos'
+              : textoQueCuenta(reglaClaseEquipo((_rl!['reglas'] as Map<String, dynamic>?) ?? const {}, _nombre)),
+          tuCaso: q ? _tuCasoQueCuenta(_rl == null ? const {} : reglaClaseEquipo((_rl!['reglas'] as Map<String, dynamic>?) ?? const {}, _nombre)) : null,
+          alTocar: () async {
+            if (await editarQueCuentaEquipo(context, s, _nombre)) _cargarReglas();
+          },
+        ),
+      ],
       if (ver('equipos')) ...[
         const SizedBox(height: 8),
-        const _Seccion('EQUIPAMIENTO'),
+        const _Seccion('EQUIPAMIENTO Y CURSOS'),
         // Una sola tarjeta informativa por subsección (Victor, 2026-12-11).
         BannerAyuda(
           clave: 'equipo_equipamiento_$_nombre',
@@ -1828,69 +2517,10 @@ class _EquipoScreenState extends State<_EquipoScreen> {
           ),
         const SizedBox(height: 8),
       ],
-      if (ver('asistencia')) ...[
-        const SizedBox(height: 8),
-        const _Seccion('PUNTOS Y CLASES'),
-        // Una sola tarjeta informativa por subsección (Victor, 2026-12-11):
-        // puntos, tareas y premios por asistir, juntos.
-        BannerAyuda(
-          clave: 'equipo_puntos_$_nombre',
-          titulo: '¿Cómo se ganan puntos y premios en $_nombre?',
-          texto: _premios.isEmpty
-              ? 'En $_nombre se suman puntos por venir a entrenar y por hacer tareas.'
-              : 'En $_nombre se suman puntos por venir a entrenar y por hacer tareas, y hay premios por asistir.',
-          pasos: [
-            (
-              Symbols.event_available_rounded,
-              pe == null
-                  ? 'Asistencia: todavía no se eligieron los puntos; se cambian abajo, en Puntos por asistencia.'
-                  : 'Asistencia: ${textoPuntosVersion((pe['actual'] as Map?) ?? const {})}.',
-            ),
-            // Las tareas suman en cualquier equipo (QA 2026-11-27).
-            (Symbols.task_alt_rounded, 'Tareas: cada tarea terminada y aprobada suma los puntos que indica.'),
-            if (_premios.isEmpty) (Symbols.emoji_events_rounded, 'Premios: por ahora no hay premios por asistencia en este equipo.'),
-            for (final x in _premios)
-              (
-                Symbols.local_fire_department_rounded,
-                '${x['nombre']}: por ${x['condicionTexto']}, ${x['premioTexto']}${x['deLaLiga'] == true ? ' (de toda la liga)' : ''}.',
-              ),
-          ],
-        ),
-        _Fila(
-          icono: Symbols.star_outline_rounded,
-          clave: 'Puntos por asistencia',
-          titulo: q ? '¿Venir a entrenar suma puntos?' : 'Puntos por asistencia',
-          texto: () {
-            final pe = (_rl?['puntosEquipos'] as Map?)?[_nombre] as Map?;
-            if (pe == null) return q ? 'Toca Cambiar para elegir cuántos puntos da venir a horario o tarde.' : 'Cuántos puntos da venir a horario o tarde';
-            final prox = pe['proxima'] as Map?;
-            final act = (pe['actual'] as Map?) ?? const {};
-            final suma =
-                (act['aTiempo'] is num && (act['aTiempo'] as num) > 0) || (act['tardeCuenta'] != false && act['tarde'] is num && (act['tarde'] as num) > 0);
-            return [
-              q ? si(suma, textoPuntosVersion(act)) : textoPuntosVersion(act),
-              if (prox != null) 'Desde el ${Fechas.corta(DateTime.parse('${prox['desde']}'))}: ${textoPuntosVersion(prox)}',
-            ].join('\n');
-          }(),
-          tuCaso: q ? _tuCasoPuntos(pe) : null,
-          alTocar: () async {
-            if (await editarPuntosEquipo(context, s, _nombre)) _cargarReglas();
-          },
-        ),
-        _Fila(
-          icono: Symbols.event_available_rounded,
-          clave: 'Qué cuenta como clase',
-          titulo: q ? '¿Qué cuenta como clase?' : 'Qué cuenta como clase',
-          texto: _rl == null
-              ? 'Qué eventos suman para los requisitos'
-              : textoQueCuenta(reglaClaseEquipo((_rl!['reglas'] as Map<String, dynamic>?) ?? const {}, _nombre)),
-          tuCaso: q ? _tuCasoQueCuenta(_rl == null ? const {} : reglaClaseEquipo((_rl!['reglas'] as Map<String, dynamic>?) ?? const {}, _nombre)) : null,
-          alTocar: () async {
-            if (await editarQueCuentaEquipo(context, s, _nombre)) _cargarReglas();
-          },
-        ),
-      ],
-      if (conLiga) ...[
+      // Lo de toda la liga solo va cuando no hay un filtro elegido: si se
+      // pidió Cobros, Asistencia o Equipos, no corresponde mezclarlo
+      // (Victor, 2026-12-17).
+      if (conLiga && filtros.isEmpty) ...[
         const SizedBox(height: 8),
         const _Seccion('DE TODA LA LIGA'),
         // Una sola tarjeta informativa por subsección (Victor, 2026-12-11):
@@ -2282,7 +2912,11 @@ class _EquipoScreenState extends State<_EquipoScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (!_piso) ...[
+              // Los requisitos del equipo van primero y también responden al
+              // filtro Equipos de Reglas (Victor, 2026-12-17).
+              if (!_piso && (widget.filtrosTipo.isEmpty || widget.filtrosTipo.contains('equipos'))) ...[
+                const SizedBox(height: 8),
+                const _Seccion('REQUISITOS DEL EQUIPO'),
                 _Fila(
                   icono: Symbols.verified_rounded,
                   clave: 'qué pide',
@@ -3305,6 +3939,9 @@ class _ReglasDeEquipoState extends State<ReglasDeEquipo> {
           // (Victor, 2026-12-10).
           ? const SizedBox(height: 420, child: Esqueleto(forma: FormaEsqueleto.tarjetas))
           : _EquipoScreen(
+              // La clave por equipo evita que al cambiar de equipo queden
+              // datos, tarjetas o filtros del anterior (Victor, 2026-12-17).
+              key: ValueKey(widget.nombre),
               sesion: widget.sesion,
               tiers: l,
               indice: i,
@@ -3965,6 +4602,24 @@ class PersonalLigaScreen extends StatefulWidget {
 class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
   String? _codigo, _error;
 
+  /// La explicación larga del vacío se pliega con Ver más (Victor, 2026-12-17).
+  bool _introAbierta = false;
+
+  /// Alto a partir del cual el texto inicial se pliega, para que los botones
+  /// de abajo no queden tapados (Victor, 2026-12-17).
+  static const double _altoMaximoIntro = 190;
+  static const double _altoPlegadoIntro = 160;
+
+  /// Los puntos de la explicación del vacío, compartidos por el dibujo y la
+  /// medición del alto (Victor, 2026-12-17).
+  static const _itemsExplicacion = <(IconData, String)>[
+    (Symbols.money_off_rounded, 'No paga cuota mensual ni por clase.'),
+    (Symbols.groups_rounded, 'No está en ningún equipo ni en los cambios de equipo.'),
+    (Symbols.event_available_rounded, 'Puede confirmar su asistencia a los entrenamientos.'),
+    (Symbols.sports_rounded, 'Algunas funciones necesitan que un Pivot las apruebe.'),
+    (Symbols.attach_money_rounded, 'Si gana puntos o recibe fondos de viaje se define en Reglas de la liga.'),
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -4045,13 +4700,7 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
   Widget _explicacion(PivotPaleta p) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      for (final (icono, texto) in const [
-        (Symbols.money_off_rounded, 'No paga cuota mensual ni por clase.'),
-        (Symbols.groups_rounded, 'No está en ningún equipo ni en los cambios de equipo.'),
-        (Symbols.event_available_rounded, 'Puede confirmar su asistencia a los entrenamientos.'),
-        (Symbols.sports_rounded, 'Algunas funciones necesitan que un Pivot las apruebe.'),
-        (Symbols.attach_money_rounded, 'Si gana puntos o recibe fondos de viaje se define en Reglas de la liga.'),
-      ])
+      for (final (icono, texto) in _itemsExplicacion)
         Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Row(
@@ -4067,6 +4716,111 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
         ),
     ],
   );
+
+  /// Alto que ocuparían el párrafo y la lista de la explicación con el ancho
+  /// dado, para plegarlos solo cuando de verdad son largos (Victor, 2026-12-17).
+  double _altoIntro(BuildContext context, double ancho, String texto) {
+    final p = context.pivot;
+    final base = DefaultTextStyle.of(context).style;
+    final escalar = MediaQuery.textScalerOf(context);
+    final dir = Directionality.of(context);
+    final parrafo = TextPainter(
+      text: TextSpan(
+        text: texto,
+        style: base.merge(TextStyle(height: 1.4, color: p.textoSecundario)),
+      ),
+      textAlign: TextAlign.center,
+      textDirection: dir,
+      textScaler: escalar,
+    )..layout(maxWidth: ancho);
+    var alto = parrafo.height + 10;
+    final item = base.merge(TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario));
+    for (final (_, t) in _itemsExplicacion) {
+      final tp = TextPainter(
+        text: TextSpan(text: t, style: item),
+        textDirection: dir,
+        textScaler: escalar,
+      )..layout(maxWidth: ancho - 25);
+      alto += 6 + (tp.height > 17 ? tp.height : 17);
+    }
+    return alto;
+  }
+
+  /// Párrafo y explicación juntos (Victor, 2026-12-17).
+  Widget _intro(PivotPaleta p, String texto) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        texto,
+        textAlign: TextAlign.center,
+        style: TextStyle(height: 1.4, color: p.textoSecundario),
+      ),
+      const SizedBox(height: 10),
+      _explicacion(p),
+    ],
+  );
+
+  /// El vacío, con Ver más si el texto es largo: los botones quedan cerca y
+  /// el contenido se expande despacio sin cortes (Victor, 2026-12-17).
+  Widget _introPersonal(BuildContext context, PivotPaleta p, String texto) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        final completo = _intro(p, texto);
+        final largo = _altoIntro(context, c.maxWidth, texto) > _altoMaximoIntro;
+        if (!largo) return completo;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AnimatedSize(
+              key: const ValueKey('personal-intro'),
+              duration: Movimiento.medio,
+              curve: Movimiento.curva,
+              alignment: Alignment.topCenter,
+              child: _introAbierta
+                  ? completo
+                  : SizedBox(
+                      height: _altoPlegadoIntro,
+                      width: double.infinity,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          ClipRect(
+                            child: OverflowBox(alignment: Alignment.topCenter, minHeight: 0, maxHeight: double.infinity, child: completo),
+                          ),
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            height: 32,
+                            child: IgnorePointer(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [p.tarjeta.withValues(alpha: 0), p.tarjeta],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+            ),
+            const SizedBox(height: 2),
+            Center(
+              child: TextButton.icon(
+                onPressed: () => setState(() => _introAbierta = !_introAbierta),
+                icon: Icon(_introAbierta ? Symbols.expand_less_rounded : Symbols.expand_more_rounded),
+                label: Text(_introAbierta ? 'Ver menos' : 'Ver más'),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   /// Separa las dos formas de invitar: por enlace o a alguien que ya está en
   /// la liga (Victor, 2026-12-10).
@@ -4103,14 +4857,18 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.texto),
             ),
             const SizedBox(height: 4),
-            Text(
-              vacio
-                  ? 'Personas que acompañan a la liga sin jugar ni pagar cuota: oficiales y otras funciones. Entran con su enlace, eligen su función y pueden confirmar asistencia.'
-                  : 'Quien se registra con este enlace entra directo como Personal de liga y elige su función.',
-              textAlign: TextAlign.center,
-              style: TextStyle(height: 1.4, color: p.textoSecundario),
-            ),
-            if (vacio) ...[const SizedBox(height: 10), _explicacion(p)],
+            if (vacio)
+              _introPersonal(
+                context,
+                p,
+                'Personas que acompañan a la liga sin jugar ni pagar cuota: oficiales y otras funciones. Entran con su enlace, eligen su función y pueden confirmar asistencia.',
+              )
+            else
+              Text(
+                'Quien se registra con este enlace entra directo como Personal de liga y elige su función.',
+                textAlign: TextAlign.center,
+                style: TextStyle(height: 1.4, color: p.textoSecundario),
+              ),
             const SizedBox(height: 16),
             // Por enlace: quien se registra con él entra como Personal de liga
             // (Victor, 2026-12-10: antes decía «Compartir», que no distinguía
@@ -4123,20 +4881,28 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
                 label: const Text('Invitar a tu liga'),
               ),
             ),
+            // En el vacío, Crear un enlace nuevo va justo debajo de Invitar a
+            // tu liga y antes de la explicación de la otra forma de sumar
+            // (Victor, 2026-12-17). Con miembros queda al final, como estaba.
+            if (vacio) ...[
+              const SizedBox(height: 2),
+              TextButton.icon(onPressed: _nuevo, icon: const Icon(Symbols.refresh_rounded), label: const Text('Crear un enlace nuevo')),
+            ],
             const SizedBox(height: 6),
             Text(
               'Comparte el enlace: quien se registra con él entra como Personal de liga.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12.5, height: 1.35, color: p.textoSecundario),
             ),
-            TextButton.icon(
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: _enlace));
-                if (mounted) Avisos(context).mostrar('Enlace copiado');
-              },
-              icon: const Icon(Symbols.content_copy_rounded),
-              label: const Text('Copiar enlace'),
-            ),
+            if (!vacio)
+              TextButton.icon(
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: _enlace));
+                  if (mounted) Avisos(context).mostrar('Enlace copiado');
+                },
+                icon: const Icon(Symbols.content_copy_rounded),
+                label: const Text('Copiar enlace'),
+              ),
             // La otra forma de sumar: sin enlace, a alguien que ya está en la
             // liga (Victor, 2026-12-10).
             _o(p),
@@ -4150,8 +4916,10 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12.5, height: 1.35, color: p.textoSecundario),
             ),
-            const SizedBox(height: 2),
-            TextButton.icon(onPressed: _nuevo, icon: const Icon(Symbols.refresh_rounded), label: const Text('Crear un enlace nuevo')),
+            if (!vacio) ...[
+              const SizedBox(height: 2),
+              TextButton.icon(onPressed: _nuevo, icon: const Icon(Symbols.refresh_rounded), label: const Text('Crear un enlace nuevo')),
+            ],
           ],
         ),
       ),
