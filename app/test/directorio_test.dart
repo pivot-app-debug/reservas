@@ -11,7 +11,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Ligas en Pivot (Victor, 2026-12-16): tu liga primero y con tuerca, el
 /// buscador en la barra, y el panel sin ciudad y con los interruptores que
-/// guardan al instante.
+/// guardan al instante. Contacto con el número, WhatsApp y llamar al lado
+/// (Victor, 2026-12-17).
 class _ApiFalsa extends Api {
   _ApiFalsa({this.canal = 'whatsapp'});
   final String canal;
@@ -235,7 +236,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('directorio: contacto con avatar y nombre, teléfono, correo y botón de WhatsApp', (t) async {
+  testWidgets('directorio: contacto con avatar y nombre, número con WhatsApp y llamar, y correo', (t) async {
     SharedPreferences.setMockInitialValues({});
     t.view.physicalSize = const Size(390 * 3, 900 * 3);
     t.view.devicePixelRatio = 3;
@@ -260,7 +261,9 @@ void main() {
     expect(find.text('Beto'), findsWidgets);
     expect(find.text('+51999888777'), findsWidgets);
     expect(find.text('beto@example.com'), findsOneWidget);
-    expect(find.text('Abrir WhatsApp'), findsOneWidget);
+    expect(find.text('Abrir WhatsApp'), findsNothing);
+    expect(find.byTooltip('Escribir por WhatsApp'), findsOneWidget);
+    expect(find.byTooltip('Llamar'), findsOneWidget);
     expect(find.text('Persona de contacto'), findsNothing);
     expect(t.takeException(), isNull);
   });
@@ -278,6 +281,8 @@ void main() {
     await t.tap(find.text('Otra Liga'));
     await t.pumpAndSettle();
     expect(find.text('Abrir WhatsApp'), findsNothing);
+    expect(find.byTooltip('Escribir por WhatsApp'), findsNothing);
+    expect(find.byTooltip('Llamar'), findsNothing);
     expect(find.text('+51999888777'), findsWidgets);
     expect(find.text('beto@example.com'), findsOneWidget);
     expect(t.takeException(), isNull);
@@ -297,6 +302,8 @@ void main() {
     await t.tap(find.text('Otra Liga'));
     await t.pumpAndSettle();
     expect(find.text('Abrir WhatsApp'), findsNothing);
+    expect(find.byTooltip('Escribir por WhatsApp'), findsNothing);
+    expect(find.byTooltip('Llamar'), findsNothing);
     expect(find.text('+51999888777'), findsWidgets);
     expect(find.text('beto@example.com'), findsOneWidget);
     expect(t.takeException(), isNull);

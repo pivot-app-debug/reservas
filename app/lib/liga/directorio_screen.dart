@@ -180,39 +180,49 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
                   subtitle: detalleContacto.isEmpty ? null : Text(detalleContacto),
                 ),
               for (final (k, v) in filasContacto)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(switch (k) {
-                    'correo' => Symbols.mail_outline_rounded,
-                    'telefono' => Symbols.phone_rounded,
-                    'instagram' => Symbols.camera_alt_rounded,
-                    _ => Symbols.public_rounded,
-                  }),
-                  title: Text(v),
-                  onTap: () {
-                    final u = switch (k) {
-                      'correo' => 'mailto:$v',
-                      'telefono' => 'tel:$v',
-                      'instagram' => 'https://instagram.com/${v.replaceAll('@', '')}',
-                      _ => v.startsWith('http') ? v : 'https://$v',
-                    };
-                    launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication);
-                  },
-                ),
-              // WhatsApp entre ligas (Victor, 2026-12-16): solo si las dos ligas
-              // usan WhatsApp como canal de comunicación.
-              if (puedeWhatsapp) ...[
-                const SizedBox(height: 6),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    style: EstiloBoton.secundario(c.pivot),
-                    icon: Icon(IconosMarca.whatsapp),
-                    label: const Text('Abrir WhatsApp'),
-                    onPressed: () => launchUrl(Uri.parse('https://wa.me/$telDigitos'), mode: LaunchMode.externalApplication),
+                if (k == 'telefono' && puedeWhatsapp)
+                  // WhatsApp y llamada al lado del número (Victor, 2026-12-17):
+                  // solo cuando las dos ligas usan WhatsApp y hay teléfono.
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Symbols.phone_rounded),
+                    title: Text(v),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Escribir por WhatsApp',
+                          icon: Icon(IconosMarca.whatsapp),
+                          onPressed: () => launchUrl(Uri.parse('https://wa.me/$telDigitos'), mode: LaunchMode.externalApplication),
+                        ),
+                        IconButton(
+                          tooltip: 'Llamar',
+                          icon: const Icon(Symbols.call_rounded),
+                          onPressed: () => launchUrl(Uri.parse('tel:$telefonoContacto'), mode: LaunchMode.externalApplication),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(switch (k) {
+                      'correo' => Symbols.mail_outline_rounded,
+                      'telefono' => Symbols.phone_rounded,
+                      'instagram' => Symbols.camera_alt_rounded,
+                      _ => Symbols.public_rounded,
+                    }),
+                    title: Text(v),
+                    onTap: () {
+                      final u = switch (k) {
+                        'correo' => 'mailto:$v',
+                        'telefono' => 'tel:$v',
+                        'instagram' => 'https://instagram.com/${v.replaceAll('@', '')}',
+                        _ => v.startsWith('http') ? v : 'https://$v',
+                      };
+                      launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication);
+                    },
                   ),
-                ),
-              ],
               for (final x in comunidad)
                 Builder(
                   builder: (context) {

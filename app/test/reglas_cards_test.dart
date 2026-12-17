@@ -79,9 +79,9 @@ class _ApiReglas extends Api {
 }
 
 void main() {
-  Future<_ApiReglas> abrir(WidgetTester t) async {
+  Future<_ApiReglas> abrir(WidgetTester t, {double alto = 2400}) async {
     SharedPreferences.setMockInitialValues({});
-    t.view.physicalSize = const Size(400 * 3, 2400 * 3);
+    t.view.physicalSize = Size(400 * 3, alto * 3);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
     final api = _ApiReglas();
@@ -147,7 +147,11 @@ void main() {
 
   testWidgets('Recompensas abre la pantalla con todas y el editor que ya existe', (t) async {
     await abrir(t);
+    await t.ensureVisible(find.text('Recompensas'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Recompensas'));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text('Cambiar'));
     await t.pumpAndSettle();
     await t.tap(find.text('Cambiar'));
     await t.pumpAndSettle();
@@ -167,6 +171,49 @@ void main() {
     await t.tap(find.text('Agregar recompensa'));
     await t.pumpAndSettle();
     expect(find.text('Nueva recompensa'), findsOneWidget);
+  });
+
+  testWidgets('el filtro por secciones agrupa la lista y muestra solo la sección elegida', (t) async {
+    await abrir(t, alto: 4000);
+
+    // Cada bloque de la lista tiene su título y cada título es una opción.
+    expect(find.text('LIGA'), findsOneWidget);
+    expect(find.text('RECOMPENSAS'), findsOneWidget);
+    expect(find.text('CAMBIOS DE EQUIPO'), findsOneWidget);
+    expect(find.text('AVISOS'), findsOneWidget);
+
+    Future<void> filtrar(String seccion) async {
+      await t.tap(find.descendant(of: find.byType(CampoBusqueda), matching: find.byIcon(Symbols.tune_rounded)));
+      await t.pumpAndSettle();
+      expect(find.text('SECCIONES'), findsOneWidget);
+      await t.tap(find.widgetWithText(FilterChip, seccion));
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(FilledButton, 'Listo'));
+      await t.pumpAndSettle();
+    }
+
+    await filtrar('Recompensas');
+    expect(find.text('RECOMPENSAS'), findsOneWidget);
+    expect(find.text('Recompensas'), findsOneWidget);
+    expect(find.text('LIGA'), findsNothing);
+    expect(find.text('Cuota y pagos'), findsNothing);
+    expect(find.text('CAMBIOS DE EQUIPO'), findsNothing);
+    expect(find.text('AVISOS'), findsNothing);
+
+    await filtrar('Avisos');
+    expect(find.text('AVISOS'), findsOneWidget);
+    expect(find.text('Resumen antes de cada evento'), findsOneWidget);
+    expect(find.text('RECOMPENSAS'), findsNothing);
+    expect(find.text('Recompensas'), findsNothing);
+    expect(find.text('LIGA'), findsNothing);
+    expect(find.text('Cuota y pagos'), findsNothing);
+
+    await filtrar('Liga');
+    expect(find.text('LIGA'), findsOneWidget);
+    expect(find.text('Cuota y pagos'), findsOneWidget);
+    expect(find.text('Recompensas'), findsNothing);
+    expect(find.text('AVISOS'), findsNothing);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('Meses sin cobro abre su pantalla propia', (t) async {

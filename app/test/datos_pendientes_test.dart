@@ -5,6 +5,7 @@ import 'package:coach/core/tema.dart';
 import 'package:coach/sesion/sesion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Recordatorio «Completa tu perfil» (Victor, 2026-12-13): no aparece encima
@@ -61,6 +62,18 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
     expect(find.text('Completa tu perfil'), findsOneWidget);
+    // Sin el párrafo de subtítulo (Victor, 2026-12-17): quedan el ícono, el
+    // título, la lista de datos y los botones.
+    expect(find.textContaining('Para que el equipo te reconozca y, por tu seguridad'), findsNothing);
+    expect(find.byIcon(Symbols.person_pin_rounded), findsOneWidget);
+    expect(find.text('Contacto de emergencia'), findsOneWidget);
+    // Los botones siguen al final de la lista.
+    await tester.drag(find.byType(ListView), const Offset(0, -1000));
+    await tester.pumpAndSettle();
+    expect(find.text('Completar ahora'), findsOneWidget);
+    expect(find.text('Recordarme en 30 días'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, 1000));
+    await tester.pumpAndSettle();
 
     // Tocar un dato de la hoja lleva a la pantalla que lo completa.
     await tester.tap(find.text('Contacto de emergencia'));

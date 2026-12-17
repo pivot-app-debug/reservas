@@ -112,12 +112,6 @@ class _HojaDatos extends StatelessWidget {
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
             ),
-            const SizedBox(height: 6),
-            Text(
-              'Para que el equipo te reconozca y, por tu seguridad en los entrenamientos, sepa a quién avisar y qué seguro usas si te pasa algo.',
-              textAlign: TextAlign.center,
-              style: TextStyle(height: 1.4, color: p.textoSecundario),
-            ),
             const SizedBox(height: 16),
             for (final f in faltan)
               Padding(

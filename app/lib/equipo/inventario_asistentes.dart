@@ -221,7 +221,7 @@ class _NuevaListaAsistenteState extends State<NuevaListaAsistente> {
   /// Botiquín (Victor, 2026-12-17).
   List<(String, String, String, IconData, bool)> get _opcionesSeccion => [
     for (final e in seccionesInventario.entries) ...[
-      if (e.key == 'miscelaneo') ('gimnasio', 'Equipamiento de gimnasio', 'Pesas, mancuernas, bandas elásticas…', Symbols.fitness_center_rounded, true),
+      if (e.key == 'miscelaneo') ('gimnasio', 'Equipamiento de gimnasio', 'Pesas, mancuernas, bandas elásticas', Symbols.fitness_center_rounded, true),
       (e.key, e.value.$1, e.value.$2, e.value.$3, false),
     ],
   ];
