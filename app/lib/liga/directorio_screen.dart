@@ -9,10 +9,12 @@ import '../core/config_liga.dart';
 import '../core/encabezado_seccion.dart' show EncabezadoSeccion, TarjetaCrear;
 import '../core/esqueleto.dart';
 import '../core/espacio_barra.dart';
+import '../core/iconos_marca.dart';
 import '../core/paises.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
 import '../equipo/comunidad_screen.dart' show ComunidadRepo, ComunidadScreen, EnlaceComunidad, abrirEnlace;
+import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import '../finanzas/tesoreria_screen.dart' show elegirPersona;
 import '../sesion/sesion.dart';
 import '../core/movimiento.dart';
@@ -34,6 +36,33 @@ BarraPivot _barra(String t) => BarraPivot(
 
 String _err(Object e) => e is ApiException ? e.message : 'No se pudo cargar. Revisa tu conexión.';
 
+/// Nombre con el que se muestra a la persona de contacto (Victor, 2026-12-16):
+/// su usuario, no el nombre derby; si no hay usuario, el nombre guardado.
+String _nombreContacto(Map<String, dynamic> c) {
+  for (final k in const ['username', 'nombre']) {
+    final v = '${c[k] ?? ''}'.trim();
+    if (v.isNotEmpty) return v;
+  }
+  return '';
+}
+
+String _fotoContacto(Map<String, dynamic> c) => '${c['foto_perfil'] ?? c['foto'] ?? ''}'.trim();
+String _telefonoContacto(Map<String, dynamic> c) => '${c['telefono'] ?? ''}'.trim();
+String _correoContacto(Map<String, dynamic> c) => '${c['correo'] ?? c['email'] ?? ''}'.trim();
+
+/// Debajo del nombre va el teléfono o, si no tiene, el correo (Victor, 2026-12-16).
+String _detalleContacto(Map<String, dynamic> c) {
+  final tel = _telefonoContacto(c);
+  return tel.isNotEmpty ? tel : _correoContacto(c);
+}
+
+/// Los grupos de WhatsApp no se muestran a otras ligas (Victor, 2026-12-16).
+bool _esComunidadWhatsapp(Map<String, dynamic> x) {
+  if ('${x['red'] ?? ''}'.trim().toLowerCase() == 'whatsapp') return true;
+  final url = '${x['url'] ?? ''}'.trim().toLowerCase();
+  return url.contains('whatsapp.com') || url.contains('wa.me/') || url.startsWith('whatsapp:');
+}
+
 class DirectorioLigasScreen extends StatefulWidget {
   const DirectorioLigasScreen({super.key, required this.sesion});
   final Sesion sesion;
@@ -44,6 +73,7 @@ class DirectorioLigasScreen extends StatefulWidget {
 class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
   List<Map<String, dynamic>>? _l;
   String? _error;
+  String _canalPropio = 'whatsapp';
   final _buscar = TextEditingController();
   final _focoBusqueda = FocusNode();
   String _q = '';
@@ -67,8 +97,10 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
       final r = await widget.sesion.api.get('getDirectorioLigas', {'adminToken': ?widget.sesion.adminToken});
       if (r['exito'] == false) throw ApiException('${r['error']}');
       if (mounted) {
+        final canal = '${r['canal'] ?? ''}'.trim();
         setState(() {
           _l = [for (final x in (r['ligas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+          _canalPropio = canal.isEmpty ? ConfigLiga.de(widget.sesion).canal : canal;
           _error = null;
         });
       }
@@ -99,9 +131,29 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
   }
 
   void _ver(Map<String, dynamic> l) {
-    final contacto = Map<String, dynamic>.from(l['contacto'] as Map? ?? const {});
-    final nombreContacto = '${contacto['nombre'] ?? ''}'.trim();
-    final comunidad = [for (final c in (l['comunidad'] as List? ?? const [])) Map<String, dynamic>.from(c as Map)];
+    final publica = l['visible'] != false;
+    final contacto = publica ? Map<String, dynamic>.from(l['contacto'] as Map? ?? const {}) : <String, dynamic>{};
+    final nombreContacto = _nombreContacto(contacto);
+    final fotoContacto = _fotoContacto(contacto);
+    final telefonoContacto = _telefonoContacto(contacto);
+    final correoContacto = _correoContacto(contacto);
+    final detalleContacto = _detalleContacto(contacto);
+    final comunidad = publica
+        ? [
+            for (final c in (l['comunidad'] as List? ?? const []))
+              if (c is Map && !_esComunidadWhatsapp(Map<String, dynamic>.from(c))) Map<String, dynamic>.from(c),
+          ]
+        : <Map<String, dynamic>>[];
+    final telDigitos = telefonoContacto.replaceAll(RegExp(r'\D'), '');
+    final canalLiga = '${l['canal'] ?? ''}'.trim();
+    final canalPropio = _canalPropio.trim().isEmpty ? ConfigLiga.de(widget.sesion).canal : _canalPropio.trim();
+    final puedeWhatsapp = canalLiga == 'whatsapp' && canalPropio == 'whatsapp' && telDigitos.isNotEmpty;
+    final filasContacto = <(String, String)>[
+      if (telefonoContacto.isNotEmpty) ('telefono', telefonoContacto),
+      if (correoContacto.isNotEmpty) ('correo', correoContacto),
+      if ('${contacto['instagram'] ?? ''}'.trim().isNotEmpty) ('instagram', '${contacto['instagram']}'.trim()),
+      if ('${contacto['web'] ?? ''}'.trim().isNotEmpty) ('web', '${contacto['web']}'.trim()),
+    ];
     abrirHoja<void>(
       context,
       builder: (c) => SafeArea(
@@ -114,36 +166,51 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
               Text('${l['nombre']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               Text([l['ciudad'], l['pais']].where((x) => '${x ?? ''}'.isNotEmpty).join(', '), style: TextStyle(color: c.pivot.textoSecundario)),
               const SizedBox(height: 10),
-              if (contacto.isEmpty && comunidad.isEmpty) Text('Esta liga todavía no compartió su contacto.', style: TextStyle(color: c.pivot.textoSecundario)),
+              if (!publica)
+                Text('Tu liga no es pública: su contacto y su comunidad no se muestran a otras ligas.', style: TextStyle(color: c.pivot.textoSecundario))
+              else if (contacto.isEmpty && comunidad.isEmpty)
+                Text('Esta liga todavía no compartió su contacto.', style: TextStyle(color: c.pivot.textoSecundario)),
               if (nombreContacto.isNotEmpty)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Symbols.person_rounded),
-                  title: Text(nombreContacto),
-                  subtitle: const Text('Contacto de la liga'),
+                  leading: AvatarPersona(nombre: nombreContacto, foto: fotoContacto, tamano: 44),
+                  title: Text(nombreContacto, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: detalleContacto.isEmpty ? null : Text(detalleContacto),
                 ),
-              for (final e in contacto.entries)
-                if (e.key != 'nombre' && e.key != 'persona')
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(switch (e.key) {
-                      'correo' => Symbols.mail_outline_rounded,
-                      'telefono' => Symbols.phone_rounded,
-                      'instagram' => Symbols.camera_alt_rounded,
-                      _ => Symbols.public_rounded,
-                    }),
-                    title: Text('${e.value}'),
-                    onTap: () {
-                      final v = '${e.value}';
-                      final u = switch (e.key) {
-                        'correo' => 'mailto:$v',
-                        'telefono' => 'tel:$v',
-                        'instagram' => 'https://instagram.com/${v.replaceAll('@', '')}',
-                        _ => v.startsWith('http') ? v : 'https://$v',
-                      };
-                      launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication);
-                    },
+              for (final (k, v) in filasContacto)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(switch (k) {
+                    'correo' => Symbols.mail_outline_rounded,
+                    'telefono' => Symbols.phone_rounded,
+                    'instagram' => Symbols.camera_alt_rounded,
+                    _ => Symbols.public_rounded,
+                  }),
+                  title: Text(v),
+                  onTap: () {
+                    final u = switch (k) {
+                      'correo' => 'mailto:$v',
+                      'telefono' => 'tel:$v',
+                      'instagram' => 'https://instagram.com/${v.replaceAll('@', '')}',
+                      _ => v.startsWith('http') ? v : 'https://$v',
+                    };
+                    launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication);
+                  },
+                ),
+              // WhatsApp entre ligas (Victor, 2026-12-16): solo si las dos ligas
+              // usan WhatsApp como canal de comunicación.
+              if (puedeWhatsapp) ...[
+                const SizedBox(height: 6),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    style: EstiloBoton.secundario(c.pivot),
+                    icon: Icon(IconosMarca.whatsapp),
+                    label: const Text('Abrir WhatsApp'),
+                    onPressed: () => launchUrl(Uri.parse('https://wa.me/$telDigitos'), mode: LaunchMode.externalApplication),
                   ),
+                ),
+              ],
               for (final x in comunidad)
                 Builder(
                   builder: (context) {
@@ -159,7 +226,7 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
                 ),
               // Pedir entrar (varias ligas, 2026-12-04): un mensaje listo para que
               // un Pivot de esa liga te mande su enlace de inscripción.
-              if (l['mia'] != true && ('${contacto['telefono'] ?? ''}'.isNotEmpty || '${contacto['correo'] ?? ''}'.isNotEmpty)) ...[
+              if (l['mia'] != true && (telefonoContacto.isNotEmpty || correoContacto.isNotEmpty)) ...[
                 const SizedBox(height: 10),
                 FilledButton.icon(
                   style: EstiloBoton.principal,
@@ -169,10 +236,9 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
                     final msj = Uri.encodeComponent(
                       'Hola, soy ${widget.sesion.nombre}. Uso Pivot y quisiera sumarme a ${l['nombre']}. ¿Me pueden compartir el enlace de inscripción?',
                     );
-                    final tel = '${contacto['telefono'] ?? ''}'.replaceAll(RegExp(r'\D'), '');
-                    final u = tel.isNotEmpty
-                        ? 'https://wa.me/$tel?text=$msj'
-                        : 'mailto:${contacto['correo']}?subject=${Uri.encodeComponent('Quiero sumarme a ${l['nombre']}')}&body=$msj';
+                    final u = telDigitos.isNotEmpty
+                        ? 'https://wa.me/$telDigitos?text=$msj'
+                        : 'mailto:$correoContacto?subject=${Uri.encodeComponent('Quiero sumarme a ${l['nombre']}')}&body=$msj';
                     launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication);
                   },
                 ),
@@ -186,6 +252,49 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// Debajo del nombre de la liga, su persona de contacto con avatar y nombre
+  /// (Victor, 2026-12-16), solo si la liga es pública.
+  Widget _subtituloLiga(BuildContext context, Map<String, dynamic> x) {
+    final p = context.pivot;
+    final texto = [
+      'Roller derby',
+      x['ciudad'],
+      x['pais'],
+      if (x['mia'] == true && x['visible'] == false) 'Oculta',
+    ].where((v) => '${v ?? ''}'.isNotEmpty).join(' · ');
+    final contacto = x['visible'] != false ? Map<String, dynamic>.from(x['contacto'] as Map? ?? const {}) : <String, dynamic>{};
+    final nombre = _nombreContacto(contacto);
+    final detalle = _detalleContacto(contacto);
+    final foto = _fotoContacto(contacto);
+    if (nombre.isEmpty && detalle.isEmpty) return Text(texto);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(texto),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            AvatarPersona(nombre: nombre, foto: foto, tamano: 28),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (nombre.isNotEmpty)
+                    Text(
+                      nombre,
+                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: p.texto),
+                    ),
+                  if (detalle.isNotEmpty) Text(detalle, style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -259,14 +368,7 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
                                 ],
                               ],
                             ),
-                            subtitle: Text(
-                              [
-                                'Roller derby',
-                                x['ciudad'],
-                                x['pais'],
-                                if (x['mia'] == true && x['visible'] == false) 'Oculta',
-                              ].where((v) => '${v ?? ''}'.isNotEmpty).join(' · '),
-                            ),
+                            subtitle: _subtituloLiga(context, x),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -342,15 +444,16 @@ class MiLigaDirectorioScreen extends StatefulWidget {
 }
 
 class _MiLigaDirectorioScreenState extends State<MiLigaDirectorioScreen> {
-  bool? _visible;
-  bool _comunidad = false;
+  bool? _publica;
   bool _guardando = false;
   String? _error;
   final _contacto = <String, dynamic>{};
-  String _contactoNombre = '';
-  String _contactoTelefono = '';
-  String _contactoPersona = '';
   late final ComunidadRepo _redes = ComunidadRepo.de(widget.sesion);
+
+  String get _contactoNombreVisible => _nombreContacto(_contacto);
+  String get _contactoFotoVisible => _fotoContacto(_contacto);
+  String get _contactoDetalleVisible => _detalleContacto(_contacto);
+  bool get _tieneContacto => _contactoNombreVisible.isNotEmpty || _contactoDetalleVisible.isNotEmpty;
 
   @override
   void initState() {
@@ -367,14 +470,11 @@ class _MiLigaDirectorioScreenState extends State<MiLigaDirectorioScreen> {
       final co = Map<String, dynamic>.from(l['contacto'] as Map? ?? const {});
       if (!mounted) return;
       setState(() {
-        _visible = l['visible'] != false;
-        _comunidad = l['mostrar_comunidad'] == true;
+        // Un solo interruptor (Victor, 2026-12-16): visible y comunidad van juntos.
+        _publica = l['visible'] != false;
         _contacto
           ..clear()
           ..addAll(co);
-        _contactoNombre = '${co['nombre'] ?? ''}'.trim();
-        _contactoTelefono = '${co['telefono'] ?? ''}'.trim();
-        _contactoPersona = '${co['persona'] ?? ''}'.trim();
         _error = null;
       });
     } catch (e) {
@@ -382,31 +482,26 @@ class _MiLigaDirectorioScreenState extends State<MiLigaDirectorioScreen> {
     }
   }
 
-  String get _textoContacto => [_contactoNombre, _contactoTelefono].where((x) => x.trim().isNotEmpty).join(' · ');
-
   Map<String, dynamic> _contactoParaGuardar() {
+    const claves = {'nombre', 'persona', 'username', 'telefono', 'correo', 'web', 'instagram', 'foto_perfil'};
     final m = <String, dynamic>{};
     for (final e in _contacto.entries) {
       final k = e.key;
       final v = '${e.value ?? ''}'.trim();
-      if (v.isEmpty || const {'nombre', 'telefono', 'persona'}.contains(k)) continue;
+      if (v.isEmpty || !claves.contains(k)) continue;
       m[k] = v;
     }
-    if (_contactoNombre.trim().isNotEmpty) m['nombre'] = _contactoNombre.trim();
-    if (_contactoTelefono.trim().isNotEmpty) m['telefono'] = _contactoTelefono.trim();
-    if (_contactoPersona.trim().isNotEmpty) m['persona'] = _contactoPersona.trim();
     return m;
   }
 
-  Future<bool> _guardar() async {
+  Future<bool> _guardar({bool? publica}) async {
     if (_guardando) return false;
     setState(() => _guardando = true);
     try {
       final r = await widget.sesion.api.post('adminMiLigaDirectorio', {
         'adminToken': widget.sesion.adminToken,
         'accion': 'guardar',
-        'visible': _visible ?? true,
-        'mostrarComunidad': _comunidad,
+        'publica': ?publica,
         'contacto': _contactoParaGuardar(),
       });
       if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo guardar.'}');
@@ -421,16 +516,10 @@ class _MiLigaDirectorioScreenState extends State<MiLigaDirectorioScreen> {
     }
   }
 
-  Future<void> _cambiarVisible(bool x) async {
-    final antes = _visible;
-    setState(() => _visible = x);
-    if (!await _guardar() && mounted) setState(() => _visible = antes);
-  }
-
-  Future<void> _cambiarComunidad(bool x) async {
-    final antes = _comunidad;
-    setState(() => _comunidad = x);
-    if (!await _guardar() && mounted) setState(() => _comunidad = antes);
+  Future<void> _cambiarPublica(bool x) async {
+    final antes = _publica;
+    setState(() => _publica = x);
+    if (!await _guardar(publica: x) && mounted) setState(() => _publica = antes);
   }
 
   Future<void> _elegirContacto() async {
@@ -438,17 +527,22 @@ class _MiLigaDirectorioScreenState extends State<MiLigaDirectorioScreen> {
     if (x == null || !mounted) return;
     final pre = x.prefijo.isNotEmpty ? x.prefijo : Paises.porCodigo(ConfigLiga.de(widget.sesion).pais).prefijo;
     final numero = x.telefono.startsWith('0') ? x.telefono.substring(1) : x.telefono;
-    final antes = <String>[_contactoNombre, _contactoTelefono, _contactoPersona];
+    final antes = Map<String, dynamic>.from(_contacto);
     setState(() {
-      _contactoNombre = x.nombreMostrar;
-      _contactoTelefono = x.telefono.isEmpty ? '' : '+$pre$numero';
-      _contactoPersona = x.username;
+      _contacto
+        ..['nombre'] = x.nombreMostrar
+        ..['persona'] = x.username
+        ..['username'] = x.username
+        ..['telefono'] = x.telefono.isEmpty ? '' : '+$pre$numero'
+        ..['correo'] = x.email.trim()
+        ..['foto_perfil'] = x.foto.trim();
+      _contacto.removeWhere((_, v) => '${v ?? ''}'.trim().isEmpty);
     });
     if (!await _guardar() && mounted) {
       setState(() {
-        _contactoNombre = antes[0];
-        _contactoTelefono = antes[1];
-        _contactoPersona = antes[2];
+        _contacto
+          ..clear()
+          ..addAll(antes);
       });
     }
   }
@@ -471,7 +565,7 @@ class _MiLigaDirectorioScreenState extends State<MiLigaDirectorioScreen> {
       return TarjetaCrear(
         icono: Symbols.groups_2_rounded,
         titulo: 'Todavía no hay redes en Comunidad',
-        texto: 'Agrega los grupos y redes de la liga (correo, Instagram y más) para que se vean aquí y en el directorio.',
+        texto: 'Agrega los grupos y redes de la liga (correo, Instagram y más) para que se vean aquí. En el directorio, otras ligas ven todo menos los grupos de WhatsApp.',
         boton: 'Crear comunidades',
         alTocar: _guardando ? null : _abrirComunidad,
       );
@@ -492,7 +586,7 @@ class _MiLigaDirectorioScreenState extends State<MiLigaDirectorioScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final v = _visible;
+    final v = _publica;
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(title: const Text('Tu liga en el directorio'), ocupado: _guardando),
@@ -503,30 +597,26 @@ class _MiLigaDirectorioScreenState extends State<MiLigaDirectorioScreen> {
               children: [
                 GrupoAjustes(
                   filas: [
+                    // Un solo interruptor (Victor, 2026-12-16): encendido, la liga
+                    // aparece en el directorio y muestra su comunidad (sin los
+                    // grupos de WhatsApp); apagado, queda privada.
                     SwitchListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                      title: const Text('Aparecer en Ligas en Pivot', style: TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: const Text('Tu liga aparece en el directorio con su nombre, logo, ciudad y país.'),
+                      title: const Text('Liga pública', style: TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: const Text('Los enlaces de comunidad serán visibles por otras ligas. Los enlaces a grupos de WhatsApp no los ven otras ligas.'),
                       value: v,
-                      onChanged: _guardando ? null : _cambiarVisible,
-                    ),
-                    SwitchListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                      title: const Text('Mostrar la comunidad', style: TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: const Text('Los enlaces de Comunidad (grupos, redes y correo) que ya cargaste.'),
-                      value: _comunidad,
-                      onChanged: _guardando ? null : _cambiarComunidad,
+                      onChanged: _guardando ? null : _cambiarPublica,
                     ),
                   ],
                 ),
                 const EncabezadoSeccion(titulo: 'Contacto', arriba: 8),
                 GrupoAjustes(
                   filas: [
-                    FilaAjuste(
-                      icono: Symbols.person_rounded,
-                      seccion: 'identidad',
-                      titulo: 'Persona de contacto',
-                      valor: _textoContacto,
+                    _FilaContacto(
+                      titulo: _contactoNombreVisible.isNotEmpty ? _contactoNombreVisible : 'Elegir persona de contacto',
+                      detalle: _contactoDetalleVisible,
+                      foto: _contactoFotoVisible,
+                      vacio: !_tieneContacto,
                       alTocar: _guardando ? null : _elegirContacto,
                     ),
                   ],
@@ -535,6 +625,61 @@ class _MiLigaDirectorioScreenState extends State<MiLigaDirectorioScreen> {
                 ListenableBuilder(listenable: _redes, builder: (context, _) => _bloqueRedes(context)),
               ],
             ),
+    );
+  }
+}
+
+/// Fila de la persona de contacto (Victor, 2026-12-16): avatar y nombre en
+/// lugar del ícono y «Persona de contacto»; debajo, teléfono o correo.
+class _FilaContacto extends StatelessWidget {
+  const _FilaContacto({required this.titulo, required this.detalle, required this.foto, required this.alTocar, this.vacio = false});
+  final String titulo, detalle, foto;
+  final VoidCallback? alTocar;
+  final bool vacio;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return InkWell(
+      onTap: alTocar,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            if (vacio)
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: p.suave, shape: BoxShape.circle),
+                child: Icon(Symbols.person_rounded, color: p.sobreSuave),
+              )
+            else
+              AvatarPersona(nombre: titulo, foto: foto, tamano: 40),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    titulo,
+                    style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: p.texto),
+                  ),
+                  if (detalle.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      detalle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13.5, color: p.textoSecundario),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
+          ],
+        ),
+      ),
     );
   }
 }

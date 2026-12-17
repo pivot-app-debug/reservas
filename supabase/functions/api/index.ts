@@ -6053,6 +6053,9 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
   const { data: liga, error: e1 } = await s.from('ligas').insert({
     nombre, slug, deporte: 'roller_derby', pais: String(x.pais ?? '').slice(0, 2) || null, ciudad: String(x.ciudad ?? '').trim().slice(0, 60) || null,
     moneda: String(x.monedaCodigo ?? '').slice(0, 3) || null, zona_horaria: String(x.zonaHoraria ?? 'America/Guayaquil').slice(0, 60), logo: String(x.logo ?? '') || null, creada_por: email,
+    // Liga pública por defecto (Victor, 2026-12-16): aparece en el directorio y
+    // muestra su comunidad (sin los grupos de WhatsApp) a otras ligas.
+    visible: true, mostrar_comunidad: true,
   }).select('id, slug').single();
   if (e1 || !liga) return { exito: false, error: 'No se pudo crear la liga: ' + (e1?.message ?? '') };
 
@@ -6242,26 +6245,127 @@ async function playlistVistaPrevia(params: Record<string, any>): Promise<Record<
   }
 }
 
+// Contacto que ve otra liga (Victor, 2026-12-16): solo el nombre de la persona,
+// su usuario, avatar, teléfono y correo registrados, más las redes que la liga
+// cargó a mano. Nada de datos médicos ni del equipo.
+const CLAVES_CONTACTO = ['nombre', 'persona', 'username', 'correo', 'telefono', 'web', 'instagram', 'foto_perfil'] as const;
+
+function _contactoLimpio(raw: any): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const k of CLAVES_CONTACTO) {
+    let v: any = raw[k];
+    if (v == null && k === 'correo') v = raw.email;
+    if (v == null && k === 'foto_perfil') v = raw.foto;
+    const s = v == null ? '' : String(v).trim();
+    if (s) out[k] = s.slice(0, k === 'foto_perfil' ? 500 : k === 'web' ? 300 : k === 'telefono' ? 40 : 160);
+  }
+  // Mismo correo con el nombre que usa la tabla del equipo (`email`) (Victor, 2026-12-16).
+  if (out.correo && !out.email) out.email = out.correo;
+  return out;
+}
+
+function _telefonoContactoDeFila(row: any): string {
+  const crudo = String(row?.telefono ?? '').trim();
+  if (!crudo) return '';
+  if (crudo.startsWith('+')) return crudo;
+  const digitos = crudo.replace(/\D/g, '');
+  if (!digitos) return '';
+  const prefijo = String(row?.prefijo ?? '').replace(/\D/g, '');
+  const numero = prefijo && digitos.startsWith('0') ? digitos.slice(1) : digitos;
+  return prefijo ? `+${prefijo}${numero}` : numero;
+}
+
+function _contactoDePersona(row: any): Record<string, string> {
+  const username = String(row?.username ?? '').trim();
+  const out: Record<string, string> = {};
+  const nombre = String(row?.nombre_derby ?? '').trim() || username;
+  if (nombre) out.nombre = nombre;
+  if (username) { out.username = username; out.persona = username; }
+  const telefono = _telefonoContactoDeFila(row);
+  if (telefono) out.telefono = telefono;
+  const correo = String(row?.email ?? '').trim();
+  if (correo) { out.correo = correo; out.email = correo; }
+  const foto = String(row?.foto_perfil ?? '').trim();
+  if (foto) out.foto_perfil = foto;
+  return out;
+}
+
+/** Contacto de cada liga, con los datos vigentes de la persona elegida (Victor, 2026-12-16). */
+async function _contactosDeLigas(ligas: any[]): Promise<Record<string, Record<string, string>>> {
+  const out: Record<string, Record<string, string>> = {};
+  const pedidos: { id: string; username: string }[] = [];
+  for (const l of ligas ?? []) {
+    const raw = l?.contacto && typeof l.contacto === 'object' ? l.contacto : {};
+    out[l.id] = _contactoLimpio(raw);
+    const persona = String(raw.persona ?? raw.username ?? '').trim();
+    if (persona) pedidos.push({ id: l.id, username: persona });
+  }
+  if (!pedidos.length) return out;
+  const ids = [...new Set(pedidos.map((p) => p.id))];
+  const usuarios = [...new Set(pedidos.map((p) => p.username))];
+  const { data } = await supabaseServicio.from('equipo')
+    .select('liga_id, username, nombre_derby, foto_perfil, telefono, prefijo, email')
+    .in('liga_id', ids).in('username', usuarios);
+  const porLiga = new Map<string, any>();
+  for (const r of data ?? []) porLiga.set(`${r.liga_id}|${String(r.username).toLowerCase()}`, r);
+  for (const p of pedidos) {
+    const row = porLiga.get(`${p.id}|${p.username.toLowerCase()}`);
+    if (!row) continue;
+    const nuevo: Record<string, string> = { ...(out[p.id] ?? {}) };
+    for (const k of ['nombre', 'username', 'persona', 'telefono', 'correo', 'email', 'foto_perfil']) delete nuevo[k];
+    for (const [k, v] of Object.entries(_contactoDePersona(row))) nuevo[k] = v;
+    out[p.id] = nuevo;
+  }
+  return out;
+}
+
+/** Los grupos de WhatsApp no se muestran a otras ligas (Victor, 2026-12-16). */
+function _esEnlaceWhatsapp(c: any): boolean {
+  const red = String(c?.red ?? '').trim().toLowerCase();
+  if (red === 'whatsapp') return true;
+  const url = String(c?.url ?? '').trim().toLowerCase();
+  return url.includes('whatsapp.com') || url.includes('wa.me/') || url.startsWith('whatsapp:');
+}
+
 async function getDirectorioLigas(params: Record<string, any>): Promise<Record<string, any>> {
   // También para quien no es Pivot (varias ligas, 2026-12-04): ve las ligas visibles para sumarse.
   const email = await _validarAdminToken(String(params.adminToken ?? ''));
   if (!email && !(await _validarToken(String(params.token ?? '')))) return { exito: false, error: 'Sesión inválida.' };
   const { data } = await supabaseServicio.from('ligas').select('id, nombre, slug, deporte, ciudad, pais, logo, contacto, mostrar_comunidad, visible').order('nombre');
+  const todas = data ?? [];
   // Cada liga con su logo propio o, si no tiene, el de un equipo (Victor, 2026-12-12).
-  const logos = await _logosDeLigas((data ?? []).map((l: any) => l.id), Object.fromEntries((data ?? []).map((l: any) => [l.id, l.logo])));
-  const nombres = await _nombresLigaVisibles((data ?? []).map((l: any) => l.id));
-  const conComunidad = (data ?? []).filter((l: any) => l.visible && l.mostrar_comunidad).map((l: any) => l.id);
+  const logos = await _logosDeLigas(todas.map((l: any) => l.id), Object.fromEntries(todas.map((l: any) => [l.id, l.logo])));
+  const nombres = await _nombresLigaVisibles(todas.map((l: any) => l.id));
+  const conComunidad = todas.filter((l: any) => l.visible !== false && l.mostrar_comunidad === true).map((l: any) => l.id);
   const { data: com } = conComunidad.length ? await supabaseServicio.from('config_app').select('liga_id, value').eq('key', 'comunidad').in('liga_id', conComunidad) : { data: [] };
   const mia = _ligaEnCurso();
   const esPivot = !!email;
+  const visibles = todas.filter((l: any) => l.visible !== false || (esPivot && l.id === mia));
+  // El contacto y la comunidad se muestran solo si la liga es pública (Victor, 2026-12-16).
+  const contactos = await _contactosDeLigas(visibles.filter((l: any) => l.visible !== false));
+  // Canal de comunicación de cada liga y de la liga de quien mira (config_app.canal_comunicacion) (Victor, 2026-12-16).
+  const { data: canales } = todas.length ? await supabaseServicio.from('config_app').select('liga_id, value').eq('key', 'canal_comunicacion').in('liga_id', todas.map((l: any) => l.id)) : { data: [] };
+  const canalDe = (id: string) => {
+    const v = (canales ?? []).find((c: any) => c.liga_id === id)?.value;
+    return CANALES_LIGA.includes(v) ? String(v) : 'whatsapp';
+  };
   return {
     exito: true,
-    ligas: (data ?? []).filter((l: any) => l.visible || (esPivot && l.id === mia)).map((l: any) => {
+    canal: mia ? canalDe(mia) : 'whatsapp',
+    ligas: visibles.map((l: any) => {
+      const publica = l.visible !== false;
       let comunidad: any[] = [];
-      try { comunidad = JSON.parse((com ?? []).find((c: any) => c.liga_id === l.id)?.value ?? '[]'); } catch { comunidad = []; }
+      if (publica && l.mostrar_comunidad === true) {
+        try { comunidad = JSON.parse((com ?? []).find((c: any) => c.liga_id === l.id)?.value ?? '[]'); } catch { comunidad = []; }
+      }
+      comunidad = (Array.isArray(comunidad) ? comunidad : [])
+        .filter((c: any) => c && typeof c === 'object' && !_esEnlaceWhatsapp(c))
+        .map((c: any) => ({ red: String(c.red ?? 'otro'), nombre: String(c.nombre ?? ''), url: String(c.url ?? '') }));
       return {
         id: l.id, nombre: nombres[l.id] ?? l.nombre, deporte: l.deporte, ciudad: l.ciudad ?? '', pais: l.pais ?? '', logo: logos[l.id] ?? l.logo ?? '',
-        contacto: l.contacto ?? {}, comunidad, mia: l.id === mia, visible: l.visible !== false,
+        contacto: publica ? (contactos[l.id] ?? {}) : {}, comunidad, canal: publica ? canalDe(l.id) : '',
+        mia: l.id === mia, visible: publica,
       };
     }).sort((a: any, b: any) => (a.mia === b.mia ? String(a.nombre).localeCompare(String(b.nombre)) : a.mia ? -1 : 1)),
   };
@@ -6275,18 +6379,30 @@ async function adminMiLigaDirectorio(params: Record<string, any>): Promise<Recor
     let contacto: any = params.contacto;
     if (typeof contacto === 'string') { try { contacto = JSON.parse(contacto); } catch { contacto = {}; } }
     const limpio: Record<string, string> = {};
-    for (const k of ['nombre', 'persona', 'correo', 'telefono', 'web', 'instagram']) if (contacto?.[k]) limpio[k] = String(contacto[k]).trim().slice(0, 120);
-    const upd: Record<string, any> = {
-      visible: params.visible !== false && params.visible !== 'false', mostrar_comunidad: params.mostrarComunidad === true || params.mostrarComunidad === 'true',
-      contacto: limpio,
-    };
+    for (const k of CLAVES_CONTACTO) {
+      if (contacto?.[k]) limpio[k] = String(contacto[k]).trim().slice(0, k === 'foto_perfil' ? 500 : k === 'web' ? 300 : k === 'telefono' ? 40 : 160);
+    }
+    const upd: Record<string, any> = { contacto: limpio };
+    // Un solo interruptor (Victor, 2026-12-16): `publica` enciende o apaga a la
+    // vez la liga en el directorio y su comunidad. Si no viene, se conserva lo
+    // que ya estaba guardado (las ligas viejas no se pisan).
+    if (params.publica !== undefined) {
+      const publica = params.publica === true || params.publica === 'true';
+      upd.visible = publica;
+      upd.mostrar_comunidad = publica;
+    } else {
+      // Compatibilidad con versiones anteriores de la app (Victor, 2026-12-16).
+      if (params.visible !== undefined) upd.visible = params.visible !== false && params.visible !== 'false';
+      if (params.mostrarComunidad !== undefined) upd.mostrar_comunidad = params.mostrarComunidad === true || params.mostrarComunidad === 'true';
+    }
     // La ciudad se edita en País y región; si no viene, no se toca (Victor, 2026-12-16).
     if (params.ciudad != null) upd.ciudad = String(params.ciudad).trim().slice(0, 60) || null;
     await supabaseServicio.from('ligas').update(upd).eq('id', id);
   }
   const { data } = await supabaseServicio.from('ligas').select('nombre, ciudad, pais, visible, contacto, mostrar_comunidad').eq('id', id).maybeSingle();
   const nombres = await _nombresLigaVisibles([id]);
-  return { exito: true, liga: data ? { ...data, nombre: nombres[id] ?? data.nombre } : data };
+  const contacto = data ? (await _contactosDeLigas([{ id, contacto: data.contacto }]))[id] ?? {} : {};
+  return { exito: true, liga: data ? { ...data, nombre: nombres[id] ?? data.nombre, contacto } : data };
 }
 
 // Panel del dueño de Pivot: todas las ligas.
@@ -7523,6 +7639,9 @@ async function _avisarLogros(username: string, antes: string[]): Promise<void> {
     const niv = nuevos.filter((x) => x.tipo === 'nivel');
     const nombres = (niv.length ? niv : nuevos).map((x) => x.nombre);
     const lista = nombres.length === 1 ? nombres[0] : `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`;
+    // `logro_nivel` ya no está en el catálogo (Victor, 2026-12-16): `sendPush`
+    // lo rechaza antes de enviar, así que este aviso ya no llega. Se deja la
+    // llamada para no tocar el flujo de logros.
     await sendPush({
       tipo: 'logro_nivel', include_external_user_ids: [username], personal: true, pantalla: 'progreso',
       headings: { es: '¡Logro completado!' }, contents: { es: `Completaste ${lista}. Míralo en Mi progreso.` }, url: APP_URL + '/',
@@ -14792,7 +14911,6 @@ const CATALOGO_NOTIFICACIONES: CatalogoNotifEntry[] = [
   // Notificaciones de entrenador (Victor, 2026-11-26).
   { clave: 'aviso_entrenador', nombre: 'Avisos del equipo técnico', descripcion: 'Mensajes que te manda el equipo técnico.', categoria: 'Entrenamientos' },
   { clave: 'partidos', nombre: 'Partidos', descripcion: 'Cuando hay un partido para postularte, el último día para hacerlo y cuando se anuncia el roster.', categoria: 'Entrenamientos' },
-  { clave: 'logro_nivel', nombre: 'Logros de nivel', descripcion: 'Cuando completas un nivel de habilidades.', categoria: 'Entrenamientos' },
   { clave: 'novedades_progreso', nombre: 'Novedades en tu progreso', descripcion: 'Los lunes, si el equipo técnico dejó notas o resultados nuevos.', categoria: 'Entrenamientos' },
   { clave: 'coach_por_evaluar', nombre: 'Entrenamientos por evaluar', descripcion: 'El día siguiente a un entrenamiento, si falta evaluar a quienes vinieron.', categoria: 'Entrenamientos', soloCoach: true },
   { clave: 'coach_pedido_plan', nombre: 'Entrenamiento sin plan', descripcion: 'El día antes de un entrenamiento de tus equipos que todavía no tiene plan.', categoria: 'Entrenamientos', soloCoach: true },
@@ -15315,11 +15433,13 @@ const COLS_ALCANCE = 'email, estado_miembro, categoria, eliminado_en';
 type AlcanceEvento = { idEvento?: string | null; equipos?: string[] | null };
 
 /// Pantalla de la app que abre cada tipo de notificación sin evento (Victor, 2026-11-22).
+/// `logro_nivel` ya no está en el catálogo (Victor, 2026-12-16): `sendPush` lo
+/// rechaza antes de llegar a este mapeo, por eso tampoco figura acá.
 const PANTALLA_POR_TIPO: Record<string, string> = {
   comprobante_pendiente: 'pagos', cuota_pendiente: 'pagos', solicitud_resuelta: 'pagos', reserva_sin_terminar: 'pagos',
   tarea_nueva: 'tareas', tarea_vence: 'tareas', tarea_revisada: 'tareas',
   curso_nuevo: 'cursos',
-  aviso_entrenador: 'entrenamiento', novedades_progreso: 'progreso', logro_nivel: 'progreso', coach_por_evaluar: 'entrenamiento', coach_pedido_plan: 'entrenamiento',
+  aviso_entrenador: 'entrenamiento', novedades_progreso: 'progreso', coach_por_evaluar: 'entrenamiento', coach_pedido_plan: 'entrenamiento',
   avisos_admin: 'novedades', aviso_pivots: 'novedades', cumpleanos: 'novedades', cumpleanos_propio: 'novedades', aniversario: 'novedades', social: 'novedades',
   integrante_nuevo: 'equipo', cambio_estado_miembro: 'equipo', cambio_categoria: 'equipo',
   // QA-012: estos llegaban sin destino.

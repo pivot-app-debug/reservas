@@ -72,6 +72,11 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   Map<String, Map<String, dynamic>> _cortePorEquipo = const {};
   Map<String, dynamic>? _miCaso;
 
+  /// Horas antes del evento para el resumen de Pivots (1, 2 o 3). Antes se
+  /// elegía en Notificaciones; ahora va en Reglas (Victor, 2026-12-16).
+  int _horasResumen = 1;
+  static const _horasTexto = {1: '1 hora antes', 2: '2 horas antes', 3: '3 horas antes'};
+
   @override
   void dispose() {
     ReglasDeEquipo.abrioRegla.removeListener(_cerrarCorte);
@@ -189,6 +194,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     _cargarEquipos();
     _cargarPagoTecnico();
     _cargarCorte();
+    if (s.tieneArea('asistencia')) _cargarResumenHoras();
     // Si se abre una regla de un equipo, «Cuándo se aplican» se cierra.
     ReglasDeEquipo.abrioRegla.addListener(_cerrarCorte);
   }
@@ -223,6 +229,74 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     } catch (_) {
       return const {};
     }
+  }
+
+  /// Lee el valor actual de `resumenHoras` sin bloquear las reglas: si falla,
+  /// queda en 1 hora (Victor, 2026-12-16).
+  Future<void> _cargarResumenHoras() async {
+    try {
+      final r = await s.api.get('getPreferenciasPush');
+      final h = ((r['preferencias'] as Map?)?['resumenHoras'] as num?)?.toInt() ?? 1;
+      if (!mounted) return;
+      setState(() => _horasResumen = _horasTexto.containsKey(h) ? h : 1);
+    } catch (_) {}
+  }
+
+  /// Cuándo llega el resumen de cada evento a un Pivot: el mismo bottom sheet
+  /// de 3 opciones que tenía en Notificaciones (Victor, 2026-12-16).
+  Widget _resumenEvento(BuildContext context) {
+    final p = context.pivot;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: p.tarjeta,
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          leading: Icon(Symbols.schedule_rounded, color: p.marcaTexto),
+          title: const Text('Resumen antes de cada evento', style: TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text('Quiénes vienen y qué equipamiento llevar · ${_horasTexto[_horasResumen] ?? '1 hora antes'}'),
+          trailing: const Icon(Symbols.unfold_more_rounded),
+          onTap: () async {
+            final v = await abrirHoja<int>(
+              context,
+              builder: (h) => SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                      child: Text('¿Cuándo te llega el resumen?', style: Theme.of(h).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    ),
+                    for (final e in _horasTexto.entries)
+                      ListTile(
+                        leading: Icon(
+                          e.key == _horasResumen ? Symbols.radio_button_checked_rounded : Symbols.radio_button_unchecked_rounded,
+                          color: p.marcaTexto,
+                        ),
+                        title: Text(e.value),
+                        onTap: () => Navigator.of(h).pop(e.key),
+                      ),
+                    const SizedBox(height: 8),
+                  ],
+                ),
+              ),
+            );
+            if (v == null || v == _horasResumen) return;
+            final antes = _horasResumen;
+            setState(() => _horasResumen = v);
+            try {
+              final r = await s.api.post('guardarPreferenciasPush', {'clave': 'resumenHoras', 'valor': '$v'});
+              if (r['exito'] != true) throw ApiException('${r['error'] ?? ''}');
+            } catch (_) {
+              if (!mounted || !context.mounted) return;
+              setState(() => _horasResumen = antes);
+              Avisos(context).mostrar('No se pudo guardar. Revisa tu conexión.', error: true);
+            }
+          },
+        ),
+      ),
+    );
   }
 
   /// Pago al equipo técnico (solo con acceso a Finanzas), para su tarjeta.
@@ -1267,6 +1341,14 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       ..._locales(ConfigLiga.de(s)),
     ].where(_coincide).where((t) => _filtros.isEmpty || _filtros.contains(_tipoRegla(t))).where(_pasaEstado))
       _tarjeta(context, t),
+    // Preferencia de aviso del Pivot: antes vivía en Notificaciones (Victor, 2026-12-16).
+    if (s.tieneArea('asistencia')) ...[
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+        child: Text('AVISOS', style: PivotEstilos.tituloSeccion(context.pivot)),
+      ),
+      _resumenEvento(context),
+    ],
     ?extra,
     const SizedBox(height: 80),
   ];

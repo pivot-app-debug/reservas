@@ -8,7 +8,6 @@ import '../sesion/sesion.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
-import '../core/hoja_vidrio.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -47,9 +46,6 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
   static String? _cacheClave;
   static Future<void>? _cargando;
 
-  /// Horas antes del evento para el resumen de Pivots (1, 2 o 3).
-  static int _cacheHoras = 1;
-  int _horas = _cacheHoras;
   static bool _cacheActivas = true;
 
   @override
@@ -59,7 +55,6 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
       _tipos = _cacheTipos;
       _prefs = Map.of(_cachePrefs);
       _activas = _cacheActivas;
-      _horas = _cacheHoras;
     }
     _cargar();
   }
@@ -96,7 +91,6 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
         ];
         _cacheActivas = p['activas'] != false;
         _cachePrefs = {for (final e in ((p['preferencias'] as Map?) ?? const {}).entries) '${e.key}': e.value == true};
-        _cacheHoras = ((p['preferencias'] as Map?)?['resumenHoras'] as num?)?.toInt() ?? 1;
         _cacheEn = DateTime.now();
       } finally {
         if (identical(_cargando, f)) _cargando = null;
@@ -118,7 +112,6 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
           _tipos = _cacheTipos;
           _activas = _cacheActivas;
           _prefs = Map.of(_cachePrefs);
-          _horas = _cacheHoras;
         });
       }
       return;
@@ -131,7 +124,6 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
         _tipos = _cacheTipos;
         _activas = _cacheActivas;
         _prefs = Map.of(_cachePrefs);
-        _horas = _cacheHoras;
       });
     } catch (_) {
       // Con copia en pantalla, el error no tapa nada.
@@ -179,55 +171,6 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
   /// lugar por tema, sin «Avisos de Pivot» aparte). Las que no tienen par
   /// quedan como tema propio con el nombre del área.
   static const _temaDeArea = {'tareas': 'Tareas', 'asistencia': 'Entrenamientos', 'equipo': 'Equipo', 'sociales': 'Equipo'};
-
-  static const _horasTexto = {1: '1 hora antes', 2: '2 horas antes', 3: '3 horas antes'};
-
-  /// Cuándo llega el resumen de cada evento: abre las 3 opciones en un
-  /// bottom sheet para evitar toques accidentales (QA 2026-11-27).
-  Widget _resumenEvento(BuildContext context) {
-    final p = context.pivot;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: p.tarjeta,
-        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-        clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          leading: Icon(Symbols.schedule_rounded, color: p.marcaTexto),
-          title: const Text('Resumen antes de cada evento', style: TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text('Quiénes vienen y qué equipamiento llevar · ${_horasTexto[_horas] ?? '1 hora antes'}'),
-          trailing: const Icon(Symbols.unfold_more_rounded),
-          onTap: () async {
-            final v = await abrirHoja<int>(
-              context,
-              builder: (h) => SafeArea(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                      child: Text('¿Cuándo te llega el resumen?', style: Theme.of(h).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                    ),
-                    for (final e in _horasTexto.entries)
-                      ListTile(
-                        leading: Icon(e.key == _horas ? Symbols.radio_button_checked_rounded : Symbols.radio_button_unchecked_rounded, color: p.marcaTexto),
-                        title: Text(e.value),
-                        onTap: () => Navigator.of(h).pop(e.key),
-                      ),
-                    const SizedBox(height: 8),
-                  ],
-                ),
-              ),
-            );
-            if (v == null || v == _horas) return;
-            final antes = _horas;
-            _guardar({'clave': 'resumenHoras', 'valor': '$v'}, () => _horas = v, () => _horas = antes);
-            _cacheHoras = v;
-          },
-        ),
-      ),
-    );
-  }
 
   static IconData _iconoCategoria(String c) {
     final x = c.toLowerCase();
@@ -345,7 +288,6 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
                                 _guardar({'clave': k, 'valor': '$v'}, () => _prefs[k] = v, () => antes == null ? _prefs.remove(k) : _prefs[k] = antes);
                               },
                             ),
-                          if (esPivot && mias.contains('asistencia')) _resumenEvento(context),
                         ],
                       ),
                     ),
@@ -445,26 +387,26 @@ class _CategoriaState extends State<_Categoria> {
                             value: widget.prefs['${t['clave']}'] != false,
                             onChanged: (v) => widget.alCambiarUno(t, v),
                             contentPadding: const EdgeInsets.fromLTRB(72, 0, 16, 0),
-                            // Pill rojiza para lo de Pivot o equipo técnico (Victor, 2026-11-28).
-                            title: Text.rich(
-                              TextSpan(
-                                children: [
-                                  if (t['etiqueta'] != null)
-                                    WidgetSpan(
-                                      alignment: PlaceholderAlignment.middle,
-                                      child: Container(
-                                        margin: const EdgeInsets.only(right: 8),
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                        decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.chip)),
-                                        child: Text(
-                                          '${t['etiqueta']}',
-                                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: p.sobreSuave),
-                                        ),
+                            // Pill rojiza para lo de Pivot o equipo técnico (Victor, 2026-11-28),
+                            // en una línea aparte para no cortar el nombre (Victor, 2026-12-16).
+                            title: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text('${t['nombre'] ?? t['clave']}'),
+                                if (t['etiqueta'] != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                      decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                                      child: Text(
+                                        '${t['etiqueta']}',
+                                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: p.sobreSuave),
                                       ),
                                     ),
-                                  TextSpan(text: '${t['nombre'] ?? t['clave']}'),
-                                ],
-                              ),
+                                  ),
+                              ],
                             ),
                           ),
                         const SizedBox(height: 6),

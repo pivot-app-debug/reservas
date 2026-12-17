@@ -11,6 +11,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// buscador en la barra, y el panel sin ciudad y con los interruptores que
 /// guardan al instante.
 class _ApiFalsa extends Api {
+  _ApiFalsa({this.canal = 'whatsapp'});
+  final String canal;
   final llamadas = <(String, Map<String, Object?>)>[];
   final ligas = [
     {
@@ -22,6 +24,7 @@ class _ApiFalsa extends Api {
       'logo': '',
       'contacto': <String, dynamic>{},
       'comunidad': <dynamic>[],
+      'canal': 'whatsapp',
       'mia': false,
       'visible': true,
     },
@@ -34,6 +37,7 @@ class _ApiFalsa extends Api {
       'logo': '',
       'contacto': <String, dynamic>{},
       'comunidad': <dynamic>[],
+      'canal': 'whatsapp',
       'mia': true,
       'visible': true,
     },
@@ -45,6 +49,7 @@ class _ApiFalsa extends Api {
     if (action == 'getDirectorioLigas') {
       return {
         'exito': true,
+        'canal': canal,
         'ligas': [for (final x in ligas) Map<String, dynamic>.from(x)],
       };
     }
@@ -56,7 +61,7 @@ class _ApiFalsa extends Api {
           'nombre': 'Mi Liga',
           'visible': true,
           'mostrar_comunidad': false,
-          'contacto': {'nombre': 'Ana', 'telefono': '+593998690423'},
+          'contacto': {'nombre': 'Ana Derby', 'username': 'Ana', 'persona': 'ana', 'telefono': '+593998690423', 'correo': 'ana@example.com', 'foto_perfil': ''},
         },
       };
     }
@@ -124,17 +129,112 @@ void main() {
     await t.pumpWidget(_app(MiLigaDirectorioScreen(sesion: _sesion(api))));
     await t.pumpAndSettle();
 
-    expect(find.text('Aparecer en Ligas en Pivot'), findsOneWidget);
-    expect(find.text('Mostrar la comunidad'), findsOneWidget);
+    expect(find.text('Liga pública'), findsOneWidget);
+    expect(find.text('Aparecer en Ligas en Pivot'), findsNothing);
+    expect(find.text('Mostrar la comunidad'), findsNothing);
+    expect(find.textContaining('grupos de WhatsApp no los ven otras ligas'), findsOneWidget);
     expect(find.text('Ciudad'), findsNothing);
     expect(find.text('Crear comunidades'), findsOneWidget);
-    expect(find.text('Ana · +593998690423'), findsOneWidget);
+    expect(find.text('Persona de contacto'), findsNothing);
+    expect(find.text('Ana'), findsOneWidget);
+    expect(find.text('Ana Derby'), findsNothing);
+    expect(find.text('+593998690423'), findsOneWidget);
 
     await t.tap(find.byType(SwitchListTile).first);
     await t.pumpAndSettle();
     final guardado = api.ultimoGuardadoDirectorio;
-    expect(guardado?['visible'], isFalse);
+    expect(guardado?['publica'], isFalse);
+    expect(guardado?.containsKey('visible'), isFalse);
+    expect(guardado?.containsKey('mostrarComunidad'), isFalse);
     expect(guardado?.containsKey('ciudad'), isFalse);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('directorio: contacto con avatar y nombre, teléfono, correo y botón de WhatsApp', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    t.view.physicalSize = const Size(390 * 3, 900 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+
+    final api = _ApiFalsa();
+    api.ligas[0]['contacto'] = <String, dynamic>{
+      'username': 'Beto',
+      'nombre': 'Beto Derby',
+      'telefono': '+51999888777',
+      'correo': 'beto@example.com',
+      'foto_perfil': '',
+    };
+    await t.pumpWidget(_app(DirectorioLigasScreen(sesion: _sesion(api))));
+    await t.pumpAndSettle();
+
+    expect(find.text('Beto'), findsOneWidget);
+    expect(find.text('Beto Derby'), findsNothing);
+    expect(find.text('+51999888777'), findsOneWidget);
+    await t.tap(find.text('Otra Liga'));
+    await t.pumpAndSettle();
+    expect(find.text('Beto'), findsWidgets);
+    expect(find.text('+51999888777'), findsWidgets);
+    expect(find.text('beto@example.com'), findsOneWidget);
+    expect(find.text('Abrir WhatsApp'), findsOneWidget);
+    expect(find.text('Persona de contacto'), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('directorio: sin botón de WhatsApp si la liga de quien mira no usa WhatsApp', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    t.view.physicalSize = const Size(390 * 3, 900 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+
+    final api = _ApiFalsa(canal: 'telegram');
+    api.ligas[0]['contacto'] = <String, dynamic>{'username': 'Beto', 'telefono': '+51999888777', 'correo': 'beto@example.com'};
+    await t.pumpWidget(_app(DirectorioLigasScreen(sesion: _sesion(api))));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Otra Liga'));
+    await t.pumpAndSettle();
+    expect(find.text('Abrir WhatsApp'), findsNothing);
+    expect(find.text('+51999888777'), findsWidgets);
+    expect(find.text('beto@example.com'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('directorio: sin botón de WhatsApp si la liga que muestra el contacto no usa WhatsApp', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    t.view.physicalSize = const Size(390 * 3, 900 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+
+    final api = _ApiFalsa();
+    api.ligas[0]['contacto'] = <String, dynamic>{'username': 'Beto', 'telefono': '+51999888777', 'correo': 'beto@example.com'};
+    api.ligas[0]['canal'] = 'signal';
+    await t.pumpWidget(_app(DirectorioLigasScreen(sesion: _sesion(api))));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Otra Liga'));
+    await t.pumpAndSettle();
+    expect(find.text('Abrir WhatsApp'), findsNothing);
+    expect(find.text('+51999888777'), findsWidgets);
+    expect(find.text('beto@example.com'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('directorio: una liga oculta no muestra su contacto', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    t.view.physicalSize = const Size(390 * 3, 900 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+
+    final api = _ApiFalsa();
+    api.ligas[1]['visible'] = false;
+    api.ligas[1]['contacto'] = <String, dynamic>{'username': 'Carla', 'telefono': '+593900000000'};
+    await t.pumpWidget(_app(DirectorioLigasScreen(sesion: _sesion(api))));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Oculta'), findsOneWidget);
+    expect(find.text('Carla'), findsNothing);
+    await t.tap(find.text('Mi Liga'));
+    await t.pumpAndSettle();
+    expect(find.text('Tu liga no es pública: su contacto y su comunidad no se muestran a otras ligas.'), findsOneWidget);
+    expect(find.text('Carla'), findsNothing);
+    expect(find.text('+593900000000'), findsNothing);
     expect(t.takeException(), isNull);
   });
 
