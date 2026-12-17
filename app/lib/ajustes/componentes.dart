@@ -94,12 +94,17 @@ class FilaAjuste extends StatelessWidget {
     this.peligro = false,
     this.derecha,
     this.seccion,
+    this.leading,
   });
 
   /// Si llega, el ícono va en un cuadro con el degradado de esa sección
   /// (`PivotPaleta.seccion`): home de Ajustes y Mi perfil.
   final String? seccion;
   final IconData icono;
+
+  /// Reemplaza al ícono de la izquierda (por ejemplo el logo de la liga en la
+  /// fila Logo, Victor, 2026-12-17).
+  final Widget? leading;
   final String titulo;
   final String? valor;
   final VoidCallback? alTocar;
@@ -121,7 +126,9 @@ class FilaAjuste extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
-            if (seccion != null)
+            if (leading != null)
+              SizedBox(width: 36, height: 36, child: Center(child: leading))
+            else if (seccion != null)
               Builder(
                 builder: (context) {
                   final (degradado, sobre) = PivotPaleta.seccion(seccion!, Theme.of(context).brightness);

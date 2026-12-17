@@ -107,14 +107,10 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
       titulo: 'Logo',
       valor: valor,
       alTocar: () => _elegirLogo(c),
-      derecha: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (logo.url.isNotEmpty) LogoEquipo(nombre: 'Liga', url: logo.url, tamano: 30),
-          const SizedBox(width: 6),
-          Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
-        ],
-      ),
+      // Si hay logo, va en lugar del ícono a la izquierda y no a la derecha
+      // (Victor, 2026-12-17).
+      leading: logo.url.isNotEmpty ? LogoEquipo(nombre: 'Liga', url: logo.url, tamano: 36) : null,
+      derecha: Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
     );
   }
 

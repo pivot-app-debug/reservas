@@ -2,6 +2,7 @@ import 'package:coach/core/api.dart';
 import 'package:coach/core/config_liga.dart';
 import 'package:coach/core/tema.dart';
 import 'package:coach/pivots/ajustes_liga_screen.dart';
+import 'package:coach/pivots/categorias_screen.dart';
 import 'package:coach/sesion/sesion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -107,6 +108,22 @@ void main() {
       // Sin logo propio es el del primer equipo de la liga (Victor, 2026-12-12).
       expect(find.text('El logo de Quindes'), findsOneWidget);
       expect(t.takeException(), isNull);
+    });
+
+    testWidgets('la fila Logo muestra el logo a la izquierda, no a la derecha', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      t.view.physicalSize = const Size(390 * 3, 800 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(app(sesionPivot()));
+      await t.pump(const Duration(milliseconds: 600));
+
+      final fila = t.getRect(find.text('Logo'));
+      final logos = [for (final e in find.byType(LogoEquipo).evaluate()) (e.renderObject! as RenderBox).localToGlobal(Offset.zero)];
+      final enLaFila = logos.where((o) => o.dy > fila.top - 30 && o.dy < fila.bottom + 30).toList();
+      // Uno solo en la fila (no se repite a la derecha) y a la izquierda del título.
+      expect(enLaFila.length, 1);
+      expect(enLaFila.first.dx, lessThan(fila.left));
     });
 
     testWidgets('elegir el logo de un equipo lo guarda y quita el logo propio', (t) async {

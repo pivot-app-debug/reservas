@@ -645,7 +645,9 @@ class EspacioFijo extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => conFijos
-      // Un píxel de más abajo, por la costura con el primer fijo.
+      // Un píxel de más abajo, por la costura con el primer fijo; con el mismo
+      // desvanecido que el resto para que la nav no termine en un borde sólido
+      // (Victor, 2026-12-17).
       ? Stack(
           clipBehavior: Clip.none,
           children: [
@@ -654,7 +656,7 @@ class EspacioFijo extends SliverPersistentHeaderDelegate {
               right: 0,
               top: 0,
               height: alto + 1,
-              child: FondoCopia(solido: alto + 1, fundido: 0),
+              child: FondoCopia(solido: (alto + 1 - fundido).clamp(0.0, alto + 1), fundido: fundido),
             ),
           ],
         )
