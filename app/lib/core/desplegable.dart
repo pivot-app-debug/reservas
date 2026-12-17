@@ -352,7 +352,9 @@ Future<void> mostrarInfo(BuildContext context, String titulo, String texto) => s
       child: hijo,
     ),
   ),
-  barrierColor: PivotExpresivo.veloDialogo(context.pivot),
+  // El velo y el desenfoque los pinta el propio DialogoVidrio, animados juntos
+  // (Victor, 2026-12-17); el barrier de la ruta va transparente.
+  barrierColor: Colors.transparent,
   // Vidrio con desenfoque detrás, como las hojas (Victor, 2026-12-11).
   pageBuilder: (d, _, _) => DialogoVidrio(
     child: AlertDialog(

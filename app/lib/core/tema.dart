@@ -619,13 +619,15 @@ ThemeData construirTema(Brightness brillo) {
     ),
     // Ventanas como las hojas de abajo (Victor, 2026-12-11): vidrio cálido
     // con desenfoque detrás (`mostrarDialogo` en core/dialogo.dart pone el
-    // desenfoque y el reflejo) y radio grande.
+    // desenfoque y el reflejo) y radio grande. El barrier queda transparente
+    // porque el velo lo pinta DialogoVidrio, animado junto con el desenfoque
+    // (Victor, 2026-12-17).
     dialogTheme: DialogThemeData(
       backgroundColor: PivotExpresivo.hoja(p).colors.first,
       surfaceTintColor: Colors.transparent,
       elevation: 8,
       shadowColor: PivotExpresivo.sombra(p),
-      barrierColor: PivotExpresivo.veloDialogo(p),
+      barrierColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.grande)),
     ),
     // Menús de tres puntos con el vidrio de las hojas y esquinas grandes.

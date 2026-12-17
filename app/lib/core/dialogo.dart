@@ -7,17 +7,33 @@ import 'selector_fechas.dart';
 import 'tema.dart';
 import 'movimiento.dart';
 
+/// La ventana, su velo y su desenfoque entran y salen con el mismo movimiento
+/// suave del resto de la app (Victor, 2026-12-17).
+const _transicionDialogo = AnimationStyle(
+  duration: Movimiento.medio,
+  reverseDuration: Movimiento.medio,
+  curve: Movimiento.curva,
+  reverseCurve: Movimiento.curvaSalida,
+);
+
 /// Ventanas de Pivot (Victor, 2026-12-11): como las hojas de abajo, vidrio
 /// cálido sobre lo de atrás desenfocado, con radio grande (el color y la
 /// forma vienen de `dialogTheme`). Mismos parámetros que `showDialog`.
 Future<T?> mostrarDialogo<T>({required BuildContext context, required WidgetBuilder builder, bool barrierDismissible = true}) => showDialog<T>(
   context: context,
   barrierDismissible: barrierDismissible,
+  // El velo lo pinta (y lo anima) DialogoVidrio; el barrier queda transparente
+  // y sin SafeArea para que el desenfoque cubra también las barras del sistema
+  // (Victor, 2026-12-17).
+  barrierColor: Colors.transparent,
+  useSafeArea: false,
+  animationStyle: _transicionDialogo,
   builder: (c) => DialogoVidrio(child: builder(c)),
 );
 
-/// Desenfoca toda la pantalla detrás de la ventana. No toma los toques: tocar
-/// fuera sigue cerrando la ventana como siempre.
+/// Desenfoca toda la pantalla detrás de la ventana, incluidas las barras del
+/// sistema. El contenido va dentro de un `SafeArea` (Victor, 2026-12-17). No
+/// toma los toques: tocar fuera sigue cerrando la ventana como siempre.
 class DialogoVidrio extends StatefulWidget {
   const DialogoVidrio({super.key, required this.child});
   final Widget child;
@@ -27,9 +43,10 @@ class DialogoVidrio extends StatefulWidget {
 }
 
 /// El velo y el desenfoque entran con una transición corta, no de golpe
-/// (Victor, 2026-12-12): el fondo de la ventana ya no «aparece».
+/// (Victor, 2026-12-12): el fondo de la ventana ya no «aparece». Los dos se
+/// animan juntos (Victor, 2026-12-17).
 class _DialogoVidrioState extends State<DialogoVidrio> with SingleTickerProviderStateMixin {
-  late final _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 180))..forward();
+  late final _ctrl = AnimationController(vsync: this, duration: Movimiento.medio)..forward();
 
   @override
   void dispose() {
@@ -38,25 +55,30 @@ class _DialogoVidrioState extends State<DialogoVidrio> with SingleTickerProvider
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _ctrl,
-    builder: (context, _) {
-      final v = Movimiento.curva.transform(_ctrl.value);
-      return Stack(
-        children: [
-          Positioned.fill(
-            child: IgnorePointer(
+  Widget build(BuildContext context) {
+    final velo = PivotExpresivo.veloDialogo(context.pivot);
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, _) {
+        final v = Movimiento.curva.transform(_ctrl.value);
+        return Stack(
+          // A toda la pantalla, también detrás de las barras del sistema; el
+          // contenido va en SafeArea (Victor, 2026-12-17).
+          fit: StackFit.expand,
+          children: [
+            IgnorePointer(
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 10 * v, sigmaY: 10 * v),
-                child: ColoredBox(color: PivotExpresivo.veloDialogo(context.pivot)),
+                // El velo sigue al desenfoque: los dos entran a la vez (Victor, 2026-12-17).
+                child: ColoredBox(color: velo.withValues(alpha: velo.a * v)),
               ),
             ),
-          ),
-          widget.child,
-        ],
-      );
-    },
-  );
+            SafeArea(child: widget.child),
+          ],
+        );
+      },
+    );
+  }
 }
 
 /// Ventanas propias de Flutter con el mismo desenfoque (Victor, 2026-12-11):
@@ -88,13 +110,15 @@ Future<DateTime?> elegirFecha({
   // extremo más cercano (Victor, 2026-12-15).
   final hoy = Fechas.hoy();
   final inicial = initialDate ?? (hoy.isBefore(firstDate) ? firstDate : (hoy.isAfter(lastDate) ? lastDate : null));
-  return showDatePicker(
-    context: context,
+  // Se abre con nuestro `showDialog` (sin SafeArea) y no con `showDatePicker`,
+  // para que el desenfoque cubra las barras del sistema; el SafeArea lo pone
+  // DialogoVidrio (Victor, 2026-12-17).
+  Widget dialogo = DatePickerDialog(
     initialDate: inicial,
     firstDate: firstDate,
     lastDate: lastDate,
     initialEntryMode: initialEntryMode,
-    initialDatePickerMode: vacio ? DatePickerMode.year : DatePickerMode.day,
+    initialCalendarMode: vacio ? DatePickerMode.year : DatePickerMode.day,
     selectableDayPredicate: selectableDayPredicate,
     helpText: helpText,
     cancelText: cancelText,
@@ -103,9 +127,16 @@ Future<DateTime?> elegirFecha({
     errorInvalidText: errorInvalidText,
     fieldHintText: fieldHintText,
     fieldLabelText: fieldLabelText,
-    locale: locale,
+  );
+  final idioma = locale ?? DatePickerTheme.of(context).locale;
+  if (idioma != null) dialogo = Localizations.override(context: context, locale: idioma, child: dialogo);
+  return showDialog<DateTime>(
+    context: context,
+    barrierColor: Colors.transparent,
+    useSafeArea: false,
     useRootNavigator: useRootNavigator,
-    builder: (c, hijo) => DialogoVidrio(child: hijo ?? const SizedBox.shrink()),
+    animationStyle: _transicionDialogo,
+    builder: (c) => DialogoVidrio(child: dialogo),
   );
 }
 
@@ -201,13 +232,13 @@ Future<TimeOfDay?> elegirHoraSistema({
   String? confirmText,
   TimePickerEntryMode initialEntryMode = TimePickerEntryMode.dial,
   bool useRootNavigator = true,
-}) => showTimePicker(
+}) => showDialog<TimeOfDay>(
   context: context,
-  initialTime: initialTime,
-  helpText: helpText,
-  cancelText: cancelText,
-  confirmText: confirmText,
-  initialEntryMode: initialEntryMode,
+  barrierColor: Colors.transparent,
+  useSafeArea: false,
   useRootNavigator: useRootNavigator,
-  builder: (c, hijo) => DialogoVidrio(child: hijo ?? const SizedBox.shrink()),
+  animationStyle: _transicionDialogo,
+  builder: (c) => DialogoVidrio(
+    child: TimePickerDialog(initialTime: initialTime, helpText: helpText, cancelText: cancelText, confirmText: confirmText, initialEntryMode: initialEntryMode),
+  ),
 );

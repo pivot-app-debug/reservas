@@ -32,7 +32,8 @@ class MenuAcciones extends StatefulWidget {
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Cerrar',
-      barrierColor: context.pivot.velo,
+      // El velo y el desenfoque los pinta DialogoVidrio, animados (Victor, 2026-12-17).
+      barrierColor: Colors.transparent,
       transitionDuration: Movimiento.largo,
       pageBuilder: (c, _, _) => DialogoVidrio(
         child: MenuAcciones(acciones: acciones, abajo: abajo),

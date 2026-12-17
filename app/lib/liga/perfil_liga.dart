@@ -479,6 +479,8 @@ Future<void> recordarPerfilLiga(BuildContext context, Sesion s) async {
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Cerrar',
+    // El velo y el desenfoque los pinta DialogoVidrio, animados (Victor, 2026-12-17).
+    barrierColor: Colors.transparent,
     transitionDuration: Movimiento.medio,
     transitionBuilder: (_, a, _, hijo) => FadeTransition(
       opacity: CurvedAnimation(parent: a, curve: Movimiento.curva),
