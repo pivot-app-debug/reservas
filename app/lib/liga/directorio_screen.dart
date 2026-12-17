@@ -26,7 +26,6 @@ import '../core/hoja_vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
-import '../core/asistente.dart' show EstiloBoton;
 import '../core/toast.dart';
 
 /// "Ligas en Pivot" (Victor, 2026-11-17): directorio para Pivots con la
@@ -239,30 +238,6 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
                     );
                   },
                 ),
-              // Pedir entrar (varias ligas, 2026-12-04): un mensaje listo para que
-              // un Pivot de esa liga te mande su enlace de inscripción.
-              if (l['mia'] != true && (telefonoContacto.isNotEmpty || correoContacto.isNotEmpty)) ...[
-                const SizedBox(height: 10),
-                FilledButton.icon(
-                  style: EstiloBoton.principal,
-                  icon: const Icon(Symbols.group_add_rounded),
-                  label: const Text('Pedir entrar'),
-                  onPressed: () {
-                    final msj = Uri.encodeComponent(
-                      'Hola, soy ${widget.sesion.nombre}. Uso Pivot y quisiera sumarme a ${l['nombre']}. ¿Me pueden compartir el enlace de inscripción?',
-                    );
-                    final u = telDigitos.isNotEmpty
-                        ? 'https://wa.me/$telDigitos?text=$msj'
-                        : 'mailto:$correoContacto?subject=${Uri.encodeComponent('Quiero sumarme a ${l['nombre']}')}&body=$msj';
-                    launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication);
-                  },
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Le llega a la liga un mensaje para que te mande su enlace. Con ese enlace te sumas.',
-                  style: TextStyle(fontSize: 12.5, color: c.pivot.textoSecundario),
-                ),
-              ],
             ],
           ),
         ),
