@@ -542,9 +542,6 @@ class QueLlevaResumen extends StatelessWidget {
                   ),
                 if (faltan.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  // Es una sugerencia, no una obligación (QA Victor, 2026-12-03).
-                  Text('Sugerido según dietas y asistentes', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
-                  const SizedBox(height: 6),
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: Wrap(
@@ -653,19 +650,24 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
   late final TabController _tabs = TabController(length: 3, vsync: this, initialIndex: _vistas.indexOf(_vista))
     ..addListener(() {
       if (mounted && _vistas[_tabs.index] != _vista) {
-        setState(() => _vista = _vistas[_tabs.index]);
+        setState(() {
+          _dir = _tabs.index > _vistas.indexOf(_vista) ? 1 : -1;
+          _vista = _vistas[_tabs.index];
+        });
       }
     });
   _ArrastrePestanas? _arrastre;
 
-  /// Índice visual de las pestañas (Victor, 2026-12-16): acompaña la
-  /// animación como en Progreso. Si se salta una pestaña (de Yo llevo a
-  /// Falta), la elegida va directo a la nueva para no mostrar El resto lleva
-  /// (Victor, 2026-12-11).
+  /// Hacia dónde va el cambio de pestaña: el contenido entra desde ese lado,
+  /// como en Progreso (Victor, 2026-12-17).
+  var _dir = 1;
+
+  /// Índice visual de las pestañas, igual que en Progreso: sale del valor de
+  /// la animación del controlador, así la píldora acompaña el cambio en vez
+  /// de cortar (Victor, 2026-12-17).
   int get _indicePestanas {
-    final destino = _tabs.index;
     final animacion = _tabs.animation;
-    if (animacion == null || !_tabs.indexIsChanging || (destino - _tabs.previousIndex).abs() > 1) return destino;
+    if (animacion == null) return _tabs.index;
     return animacion.value.round().clamp(0, _vistas.length - 1).toInt();
   }
 
@@ -695,6 +697,20 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
     super.dispose();
   }
 
+  /// Cambio de vista como en Progreso (Victor, 2026-12-17): la que sale y la
+  /// que entra se deslizan de lado a lado con la curva de la app, sin cortes.
+  Widget _cambioVista(Widget hijo, Animation<double> primaria, Animation<double> secundaria) {
+    final entra = CurvedAnimation(parent: primaria, curve: Movimiento.curva);
+    final sale = CurvedAnimation(parent: secundaria, curve: Movimiento.curvaSalida);
+    return SlideTransition(
+      position: Tween(begin: Offset(_dir.toDouble(), 0), end: Offset.zero).animate(entra),
+      child: SlideTransition(
+        position: Tween(begin: Offset.zero, end: Offset(-_dir.toDouble(), 0)).animate(sale),
+        child: hijo,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Pestañas como las de Progreso (Victor, 2026-12-05), fijas arriba al bajar
@@ -702,20 +718,26 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
     // Pestañas en un pill flotante, sin franja de fondo (estilo expresivo,
     // Victor 2026-12-11).
     // Siguen la animación del controlador como las de Progreso (Victor,
-    // 2026-12-16). Al saltar de Yo llevo a Falta, la elegida va directo a la
-    // nueva para no ver un instante El resto lleva (Victor, 2026-12-11).
+    // 2026-12-16).
     final pestanas = AnimatedBuilder(
       animation: _tabs.animation!,
-      builder: (context, _) => TabsFlotantes(
-        ancho: true,
-        indice: _indicePestanas,
-        alElegir: _irA,
-        tabs: const [
-          TabFlotante(icono: Symbols.shopping_bag_rounded, texto: 'Yo llevo'),
-          TabFlotante(icono: Symbols.groups_rounded, texto: 'El resto lleva'),
-          TabFlotante(icono: Symbols.playlist_add_rounded, texto: 'Falta'),
-        ],
-      ),
+      builder: (context, _) {
+        final indice = _indicePestanas;
+        // Al saltar de Yo llevo a Falta la píldora pasa por la del medio como
+        // en Progreso, pero sin su nombre para no ver el destello de El resto
+        // lleva (Victor, 2026-12-17; pedido del 2026-12-11).
+        final pasandoPorElMedio = indice == 1 && _tabs.index != 1;
+        return TabsFlotantes(
+          ancho: true,
+          indice: indice,
+          alElegir: _irA,
+          tabs: [
+            const TabFlotante(icono: Symbols.shopping_bag_rounded, texto: 'Yo llevo'),
+            TabFlotante(icono: Symbols.groups_rounded, texto: 'El resto lleva', etiqueta: pasandoPorElMedio ? const SizedBox.shrink() : null),
+            const TabFlotante(icono: Symbols.playlist_add_rounded, texto: 'Falta'),
+          ],
+        );
+      },
     );
     final marco = SinMarcoSocial.marco(context);
     final fijas = marco?.cabecera != null;
@@ -746,17 +768,16 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
         // El gesto para cambiar de pestaña va en toda la subsección
         // (Victor, 2026-12-15): así funciona también en el espacio vacío de
         // abajo y acepta distancia o velocidad, como las demás pestañas.
-        // Cambio de pestaña con la misma transición del resto de la app
-        // (fundido cruzado de Material, `Movimiento.cambioVista`) y el alto que
-        // se ajusta suave: antes se cortaba de golpe (Victor, 2026-12-07); la
-        // transición propia se cambiaba por la general (Victor, 2026-12-15).
+        // Cambio de pestaña con la misma transición que Progreso
+        // (Victor, 2026-12-17): se desliza de lado a lado y el alto se ajusta
+        // suave: antes se cortaba de golpe (Victor, 2026-12-07).
         AnimatedSize(
           duration: Movimiento.medio,
           curve: Movimiento.curva,
           alignment: Alignment.topCenter,
           child: PageTransitionSwitcher(
             duration: Movimiento.medio,
-            transitionBuilder: Movimiento.cambioVista,
+            transitionBuilder: _cambioVista,
             layoutBuilder: (hijos) => Stack(alignment: Alignment.topCenter, children: hijos),
             child: KeyedSubtree(
               key: ValueKey(_vista),

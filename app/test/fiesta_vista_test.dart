@@ -73,6 +73,9 @@ void main() {
     expect(find.text('No participas del amigo secreto. ¿Quieres participar?'), findsOneWidget);
     expect(find.text('Te falta completar lo que llevas.'), findsOneWidget);
     expect(find.textContaining('Tu parte:'), findsOneWidget);
+    // La card dice qué falta sin el subtítulo «Sugerido según dietas y asistentes» (Victor, 2026-12-17).
+    expect(find.text('Sugerido según dietas y asistentes'), findsNothing);
+    expect(find.text('Falta Postres'), findsOneWidget);
     expect(find.text('Hace falta'), findsWidgets);
     expect(find.text('ACTIVIDADES DEL EVENTO'), findsOneWidget);
     await t.tap(find.text('Participar'));

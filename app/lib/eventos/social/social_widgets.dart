@@ -299,6 +299,43 @@ Widget botonRedondoSocial({required IconData icono, required VoidCallback? alToc
 
 String cantidadSocial(num n) => n == n.roundToDouble() ? '${n.toInt()}' : n.toStringAsFixed(1);
 
+/// Unidad según la cantidad (Victor, 2026-12-17): con 1 va en singular y con
+/// 0 o más en plural ("1 cosa", "2 cosas", "1 porción", "0 porciones").
+String unidadSocial(String unidad, num cantidad) {
+  final u = unidad.trim();
+  if (u.isEmpty) return u;
+  const invariables = {'kg', 'g', 'mg', 'ml', 'l', 'lt', 'lts', 'oz', 'lb', 'lbs', 'km', 'cm', 'mm', 'm'};
+  if (invariables.contains(u.toLowerCase())) return u;
+  return cantidad == 1 ? _unidadSingular(u) : _unidadPlural(u);
+}
+
+String _unidadSingular(String u) {
+  final s = u.toLowerCase();
+  if (s.endsWith('iones')) return '${u.substring(0, u.length - 5)}ión';
+  if (s.endsWith('dades')) return '${u.substring(0, u.length - 5)}dad';
+  if (s.endsWith('tades')) return '${u.substring(0, u.length - 5)}tad';
+  if (s.endsWith('ones')) return '${u.substring(0, u.length - 4)}ón';
+  if (s.endsWith('ces')) return '${u.substring(0, u.length - 3)}z';
+  if (s.endsWith('ores') || s.endsWith('ares') || s.endsWith('eres') || s.endsWith('ires')) return u.substring(0, u.length - 2);
+  if (s.endsWith('es') && s.length > 3) {
+    // Plurales de palabras terminadas en consonante: paredes, árboles, meses.
+    final tallo = s.substring(0, s.length - 2);
+    if ('dlnrjs'.contains(tallo[tallo.length - 1])) return u.substring(0, u.length - 2);
+  }
+  if (s.endsWith('s') && s.length > 1) return u.substring(0, u.length - 1);
+  return u;
+}
+
+String _unidadPlural(String u) {
+  final s = u.toLowerCase();
+  const vocales = 'aeiouáéíóúü';
+  if (s.endsWith('s')) return u;
+  if (s.endsWith('ión')) return '${u.substring(0, u.length - 3)}iones';
+  if (s.endsWith('z')) return '${u.substring(0, u.length - 1)}ces';
+  if (vocales.contains(s[s.length - 1])) return '${u}s';
+  return '${u}es';
+}
+
 /// Formulario corto (Victor, 2026-11-20). Desde el 11/12 es una subsección
 /// como los demás formularios (`abrirFormulario` + `HojaBase`): nada que se
 /// escriba con teclado va en una hoja de abajo. Cerrar con la × es cancelar.
@@ -1039,6 +1076,8 @@ class ComidaTarjeta extends StatelessWidget {
         final p = d.pivot;
         final n = num.tryParse(valor.text.replaceAll(',', '.')) ?? 0;
         final cantidad = n;
+        final restaCupo = math.max(0, c.limite - c.aportado);
+        final restaMeta = math.max(0, c.meta - c.aportado);
         final parte = paraTodxs == false || !e.asiste ? 0.0 : e.parteDe(c, cantidad);
         final secundario = TextStyle(fontSize: 13, color: p.textoSecundario);
         return Column(
@@ -1048,12 +1087,12 @@ class ComidaTarjeta extends StatelessWidget {
             if (c.cerrada || c.limite > 0)
               Text(
                 c.limite > 0
-                    ? 'Quedan ${cantidadSocial(math.max(0, c.limite - c.aportado))} de ${cantidadSocial(c.limite)}.'
+                    ? '${restaCupo == 1 ? 'Queda' : 'Quedan'} ${cantidadSocial(restaCupo)} de ${cantidadSocial(c.limite)}.'
                     : 'Esta sección ya está completa, pero igual puedes llevar más.',
                 style: secundario,
               )
             else if (c.meta > 0 && !c.porCosa)
-              Text('Faltan ${cantidadSocial(math.max(0, c.meta - c.aportado))} ${c.unidad}.', style: secundario),
+              Text('${restaMeta == 1 ? 'Falta' : 'Faltan'} ${cantidadSocial(restaMeta)} ${unidadSocial(c.unidad, restaMeta)}.', style: secundario),
             if (c.cerrada || c.limite > 0 || (c.meta > 0 && !c.porCosa)) const SizedBox(height: 12),
             TextField(
               controller: detalle,
@@ -1067,7 +1106,7 @@ class ComidaTarjeta extends StatelessWidget {
               const SizedBox(height: 16),
               Text(c.enPorciones ? '¿Cuántas porciones rinde lo que llevas?' : (enLitros ? '¿Cuántos litros llevas?' : '¿Cuánto llevas?')),
               const SizedBox(height: 6),
-              _Contador(controller: valor, paso: enLitros ? 0.5 : 1, sufijo: c.unidad, alCambiar: () => set(() {})),
+              _Contador(controller: valor, paso: enLitros ? 0.5 : 1, sufijo: unidadSocial(c.unidad, n), alCambiar: () => set(() {})),
               if (c.enPorciones || enLitros) ...[const SizedBox(height: 6), Text('Tú decides cuánto rinde.', style: secundario)],
             ],
             // "¿Para quién?" solo con cosas de uso personal (vasos, platos,
@@ -1340,12 +1379,12 @@ class ComidaTarjeta extends StatelessWidget {
             const SizedBox(height: 8),
             if (tipo == 'comida')
               Text(
-                'Se pide según cuántas personas asisten: ${cantidadSocial(estado.consumoPorciones)} porciones por persona (lo cambias con el lápiz de la tarjeta).',
+                'Se pide según cuántas personas asisten: ${cantidadSocial(estado.consumoPorciones)} ${unidadSocial('porciones', estado.consumoPorciones)} por persona (lo cambias con el lápiz de la tarjeta).',
                 style: secundario,
               ),
             if (tipo == 'bebida')
               Text(
-                'Se pide según cuántas personas asisten: ${cantidadSocial(estado.consumoLitros)} litros por persona (lo cambias con el lápiz de la tarjeta).',
+                'Se pide según cuántas personas asisten: ${cantidadSocial(estado.consumoLitros)} ${unidadSocial('litros', estado.consumoLitros)} por persona (lo cambias con el lápiz de la tarjeta).',
                 style: secundario,
               ),
             if (tipo == 'cosas') ...[
@@ -1629,7 +1668,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                       child: Text(
                         [
                           '${a['detalle'] ?? ''}'.isEmpty ? c.nombre : '${a['detalle']}',
-                          if (!c.porCosa) '${cantidadSocial(a['cantidad'] as num)} ${c.unidad}',
+                          if (!c.porCosa) '${cantidadSocial(a['cantidad'] as num)} ${unidadSocial(c.unidad, a['cantidad'] as num)}',
                           if (ComidaTarjeta._para(a['paraTodxs']).isNotEmpty) ComidaTarjeta._para(a['paraTodxs']),
                         ].join(' · '),
                         style: TextStyle(color: p.sobreSuave),
@@ -1728,7 +1767,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
 
   String _linea(CategoriaComida c, Map a) => [
     '${a['detalle'] ?? ''}'.isEmpty ? c.nombre : '${a['detalle']}',
-    if (!c.porCosa) '${cantidadSocial(a['cantidad'] as num)} ${c.unidad}',
+    if (!c.porCosa) '${cantidadSocial(a['cantidad'] as num)} ${unidadSocial(c.unidad, a['cantidad'] as num)}',
     if (ComidaTarjeta._para(a['paraTodxs']).isNotEmpty) ComidaTarjeta._para(a['paraTodxs']),
   ].join(' · ');
 
@@ -1842,7 +1881,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
       children: [
         if (faltaA.isNotEmpty) ...[
           Text(
-            faltaA.length == 1 ? 'A 1 persona le falta completar su parte' : 'A ${faltaA.length} personas les falta completar su parte',
+            'A ${faltaA.length} ${unidadSocial('personas', faltaA.length)} ${faltaA.length == 1 ? 'le' : 'les'} falta completar su parte',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.marcaTexto),
           ),
           const SizedBox(height: 10),
@@ -2049,9 +2088,9 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
     final teFalta = _teFalta(c);
     final pide = switch (c.modo) {
       'cada' => 'Cada persona lleva ${cantidadSocial(c.porPersona)}',
-      'total' => '${cantidadSocial(c.meta)} ${c.unidad} en total',
+      'total' => '${cantidadSocial(c.meta)} ${unidadSocial(c.unidad, c.meta)} en total',
       'libre' => 'Libre',
-      _ => '${cantidadSocial(c.porPersona)} ${c.unidad} por persona',
+      _ => '${cantidadSocial(c.porPersona)} ${unidadSocial(c.unidad, c.porPersona)} por persona',
     }; // Cupo de las cosas: "· Cupo: 5". Las de dieta dicen de dónde salen.
     final pideConCupo = c.dieta ? '$pide · por la dieta de quienes van' : (c.limite > 0 ? '$pide · Cupo: ${cantidadSocial(c.limite)}' : pide);
     // Las secciones libres muestran la cantidad de aportes, como las demás
@@ -2176,7 +2215,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                                     [
                                       a['mio'] == true ? 'Tú' : '${a['nombre']}',
                                       if ('${a['detalle'] ?? ''}'.isNotEmpty) '${a['detalle']}',
-                                      if (!c.porCosa) '${cantidadSocial(a['cantidad'] as num)} ${c.unidad}',
+                                      if (!c.porCosa) '${cantidadSocial(a['cantidad'] as num)} ${unidadSocial(c.unidad, a['cantidad'] as num)}',
                                       if (ComidaTarjeta._para(a['paraTodxs']).isNotEmpty) ComidaTarjeta._para(a['paraTodxs']),
                                     ].join(' · '),
                                     style: TextStyle(fontSize: 14, color: p.texto),
@@ -2593,8 +2632,8 @@ class _TuParte extends StatelessWidget {
                             lista
                                 ? 'Ya cubriste tu parte ✓ Si quieres, puedes llevar más.'
                                 : v <= 0
-                                ? 'Te toca llevar algo: con comida o bebida para ${_personas(v)} ${_personas(v) == 1 ? 'persona' : 'personas'} en cualquier sección cubres tu parte.'
-                                : 'Te falta poco: con comida o bebida para ${_personas(v)} ${_personas(v) == 1 ? 'persona' : 'personas'} más cubres tu parte.',
+                                ? 'Te toca llevar algo: con comida o bebida para ${_personas(v)} ${unidadSocial('personas', _personas(v))} en cualquier sección cubres tu parte.'
+                                : 'Te falta poco: con comida o bebida para ${_personas(v)} ${unidadSocial('personas', _personas(v))} más cubres tu parte.',
                             style: TextStyle(fontSize: 14, color: p.sobreSuave),
                           ),
                         ),
