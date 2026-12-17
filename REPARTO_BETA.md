@@ -657,3 +657,17 @@ Hecho (f816e40b):
 ### Ronda 17-12 (parte 17): Ligas en Pivot
 
 Hecho (ef1479ad): se quita el boton **Pedir entrar** y su parrafo del bottom sheet que se abre al tocar una liga ajena en Ligas en Pivot (quedan el nombre, contacto y comunidad). El import que quedo sin uso se saco.
+
+
+### Ronda 17-12 (parte 18, Flash): pedidos del mediodia
+
+Hecho (commits ec434480, 820859f0, 52d9b28c, 8ee15af8, 2cbecc66, 58fcf596):
+1. **Calendario**: el pill combinado de filtro y lupa crece/se achica con AnimatedSize como el filtro de Liga al pasar entre Tareas y Novedades.
+2. **Tareas**: sin jaloneo al cambiar entre Archivadas y Recurrentes; al abrir una seccion el scroll se acomoda con el alto real del contenido nuevo (como Progreso) y queda el encabezado arriba.
+3. **Ventanas**: el blur y el velo cubren toda la pantalla (incluidas barra de estado y de navegacion); velo y blur entran juntos con transicion suave; dialogo, fecha y hora usan el mismo camino; los menus con DialogoVidrio usan barrier transparente.
+4. **Finanzas**: contenido bajo la barra con fade (aireArriba en vez de SafeArea arriba) y guardar/registrar fijo sobre el teclado en cuenta, saldos, conciliar, viajes, cobros del banco, pago de coaches y planes; los editores de cobros del banco y pago de coaches pasan a pantalla completa.
+5. **Tareas › Personas fijas**: pantalla propia con buscador en la barra, la ayuda en card informativa y guardar fijo. Hoja de recurrente: titulo en una linea y subtitulo «1 de 1 cupo, se asigna automaticamente».
+6. **Tareas archivadas editables** (con ajuste de puntos): al tocar una archivada se ve y se puede editar (titulo, notas, area, puntos) y cambiar quien la hizo; el servidor compensa lo acreditado (_puntosTareaCreditados en el mes de fecha_revision) y hay accion nueva adminPersonasArchivada. Cualquier cambio de puntos o persona mueve los puntos ya dados; se avisa en la confirmacion.
+7. **Varios**: Pivots de la liga pasa a **Pivots**; la card **Que llevar** de la fiesta queda con el estilo de Amigo secreto (degradado e icono de fondo generico); **Tomar asistencia**: fundido arriba de la lista y aire de abajo correcto (antes la lista no scrolleaba hasta el final porque le faltaba aireAbajo).
+
+**Gringa la Vikinga (respuesta a Victor)**: el «Debe» del 21 de noviembre sale de Registrar un pago > Clase: aparece cuando hay una reserva Cancelada con motivo «Vino sin reserva» o «Paso a deuda» para esa clase. «Vino sin reserva» lo genera el servidor al tomar asistencia (equipo que cobra por clase, evento posterior al 2026-11-16, mes impago, persona que no esta exenta y no es tecnico/coach) y crea un cargo «Clase del 21/11: vino sin reserva» mas la push «Quedo una deuda». No se pudo consultar la base desde aca (Supabase CLI sin acceso); para verificarlo: Finanzas > Saldos de personas (buscar Gringa) o ficha > Registrar un pago > Clase. Si fue error de asistencia, corregir la asistencia de ese evento anula la deuda; si pago, registrar el pago de esa clase; si no corresponde, anular el cargo desde Saldos.
