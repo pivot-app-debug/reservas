@@ -619,3 +619,28 @@ PENDIENTE PARA CLAUDE (no lo toca DeepSeek):
 - Inscripcion rapida (ocultar en beta) y crear liga v2 opcion B.
 
 MIGRACIONES: ya aplicadas todas las de diciembre por Victor (incluye social_invitados.asiste y social_invitados.restricciones). No hay migraciones nuevas pendientes de aplicar al cierre de este registro.
+
+
+## Ronda 17-12 (parte 15, DeepSeek Pro): auditoria completa y correcciones
+
+**Auditoria de Pro hecha** (documentos en uditoria/, con archivo:linea):
+- estilos.md: ~70 observaciones por seccion + Top 20 (navs, hojas vs formularios, cards, botones, campos, huesos, fades).
+- acios_y_textos.md: ~70 estados vacios, ~11 textos tirados, ayudas/titulos bajo buscador, y la propuesta de estandar (TarjetaCrear / texto centrado / BannerAyuda).
+- interacciones.md: filtros (1 a corregir), teclados que tapan boton (4), ruedas vs huesos, cortes de animacion, cacheo.
+- 
+eglas_textos_y_qa.md: ~67 textos que dependen de las reglas (con estado hecho/adaptar/ocultar) + 14 hallazgos de QA. Es el listado para Claude.
+
+**Correcciones aplicadas (commits 17-12):**
+1. Pildoras de navegacion animadas como Calendario (Progreso y Que llevar fijan el indice al tocar); barra de abajo que vuelve al inicio de la seccion (Calendario a su pildora, Progreso a Resumen, Liga/Mi perfil arriba).
+2. Se quita la card Primeros pasos; la hoja Armamos tus equipos y reglas solo aparece si la liga no toco reglas (historial), abre Reglas y ya no dice valores por defecto.
+3. Finanzas: Registrar deshabilitado sin importe.
+4. Feedback guiado por tipo (Error pide donde y que hacias) y pill de tema en Te recomendamos.
+5. FAB en pill (StadiumBorder); FilledButton.tonal con el color secundario; teclados que ya no tapan Guardar/Enviar (Planes, Recompensas, Pedir plan, Comentarios); Tareas Archivadas con filtros en bottom sheet; Nueva nota de Progreso sin teclado en hoja.
+6. Textos tirados a BannerAyuda (Saldos, Cierres, A quien preguntar, baul); buscador sin la ayuda Escribe lo que buscas; ruedas de carga a Esqueleto en cursos, marcador, reglamento, partido, inventario, ficha, encuentro, habilidades; cortes con AnimatedSwitcher/AnimatedSize.
+7. Cacheo: Directorio y Mis ligas en memoria por sesion; logos/fotos con CachedNetworkImage/LogoEquipo.
+8. Estados vacios estandarizados con TarjetaCrear en Finanzas, Equipo, Liga, Inventario, Reglas, Directorio, Formas de pago, Eventos, Tareas, Progreso, Cursos y Social (con Quitar filtros en los No hay resultados).
+9. QA: Registrar un pago usa los medios activos de la liga; prefijo telefonico segun el pais; ficha sin Automatico mientras cargan los equipos.
+
+**Pendiente para Claude (no lo hace DeepSeek):** aplicar los textos por regla de uditoria/reglas_textos_y_qa.md (pagos, puntos, recompensas, equipamiento, viajes, ausencias, subir/bajar); los QA de diseno (tipos nuevos de notificaciones por defecto, Pivot sin areas, Reglas con acoplamiento a texto exacto); bloque liga punta de la piramide; WFTDA/CRG; pagos dobles; varias ligas/cuentas; Femme Fatale; multimoneda; desktop; redisenos de Progreso.
+
+**Estado**: Calendario y Mi perfil cerrados; Flash cerrado; auditoria de Pro y sus correcciones aplicadas. Falta el trabajo de reglas y wizards de Claude de cara al lanzamiento.
