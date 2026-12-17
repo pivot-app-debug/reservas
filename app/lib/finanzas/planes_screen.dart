@@ -498,36 +498,32 @@ class _ElegirPersonasScreenState extends State<ElegirPersonasScreen> {
         title: const Text('Elegir personas', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: SafeArea(
-        child: Column(
+        top: false,
+        bottom: false,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(0, aireArriba(context), 0, 8),
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: CampoBusqueda(controller: _buscar, hint: 'Buscar en personas', onChanged: (v) => setState(() => q = v)),
             ),
-            Expanded(
-              child: ListView(
-                children: [
-                  for (final e in l)
-                    CheckboxListTile(
-                      value: sel.contains(e.key),
-                      title: Text(e.value),
-                      subtitle: e.value == e.key ? null : Text('@${e.key}'),
-                      onChanged: (v) => setState(() => v == true ? sel.add(e.key) : sel.remove(e.key)),
-                    ),
-                ],
+            for (final e in l)
+              CheckboxListTile(
+                value: sel.contains(e.key),
+                title: Text(e.value),
+                subtitle: e.value == e.key ? null : Text('@${e.key}'),
+                onChanged: (v) => setState(() => v == true ? sel.add(e.key) : sel.remove(e.key)),
               ),
-            ),
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(onPressed: () => widget.alGuardar(sel), child: Text(sel.isEmpty ? 'Sin personas' : 'Listo (${sel.length})')),
-                ),
-              ),
-            ),
           ],
+        ),
+      ),
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: BarraAbajo(
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(onPressed: () => widget.alGuardar(sel), child: Text(sel.isEmpty ? 'Sin personas' : 'Listo (${sel.length})')),
+          ),
         ),
       ),
     );

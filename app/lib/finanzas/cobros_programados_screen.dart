@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../ajustes/componentes.dart' show abrirFormulario;
 import '../core/api.dart';
 import '../core/banner_ayuda.dart';
 import '../core/encabezado_seccion.dart' show TarjetaCrear;
@@ -57,107 +56,20 @@ class _CobrosProgramadosScreenState extends State<CobrosProgramadosScreen> {
 
   String _cuenta(Object? id) => '${widget.cuentas.where((c) => '${c['id']}' == '$id').firstOrNull?['nombre'] ?? 'Cuenta'}';
 
-  static const _meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-
   Future<void> _editar([Map<String, dynamic>? c]) async {
     if (widget.cuentas.isEmpty) {
       _aviso('Primero crea una cuenta en Finanzas.', error: true);
       return;
     }
-    final nombre = TextEditingController(text: '${c?['nombre'] ?? ''}');
-    final monto = TextEditingController(text: c == null ? '' : '${c['monto']}');
-    var cuenta = '${c?['cuenta_id'] ?? widget.cuentas.first['id']}';
-    var frecuencia = '${c?['frecuencia'] ?? 'mensual'}';
-    var dia = (c?['dia'] as num?)?.toInt() ?? 1;
-    var desde = DateTime.tryParse('${c?['desde'] ?? ''}') ?? DateTime(DateTime.now().year, DateTime.now().month);
-    final ok = await abrirFormulario<bool>(
-      context,
-      builder: (h) => StatefulBuilder(
-        builder: (h, set) => Padding(
-          padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.viewInsetsOf(h).bottom),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(c == null ? 'Nuevo cobro del banco' : 'Editar cobro', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 6),
-              Text('La app lo registra sola como gasto de la cuenta, con el IVA incluido en el monto.', style: TextStyle(color: h.pivot.textoSecundario)),
-              const SizedBox(height: 16),
-              TextField(
-                controller: nombre,
-                maxLength: 80,
-                decoration: const InputDecoration(labelText: 'Qué cobra el banco', hintText: 'Por ejemplo: mantenimiento de la cuenta'),
-              ),
-              TextField(
-                controller: monto,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'Monto total (con IVA)'),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: cuenta,
-                decoration: const InputDecoration(labelText: 'De la cuenta'),
-                items: [for (final x in widget.cuentas) DropdownMenuItem(value: '${x['id']}', child: Text('${x['nombre']}'))],
-                onChanged: (v) => set(() => cuenta = v ?? cuenta),
-              ),
-              const SizedBox(height: 12),
-              GrupoConectado<String>(
-                segments: const [
-                  ButtonSegment(value: 'mensual', label: Text('Cada mes')),
-                  ButtonSegment(value: 'anual', label: Text('Cada año')),
-                ],
-                selected: {frecuencia},
-                onSelectionChanged: (v) => set(() => frecuencia = v.first),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<int>(
-                initialValue: dia,
-                decoration: const InputDecoration(labelText: 'Día del mes en que cobra'),
-                items: [for (var d = 1; d <= 28; d++) DropdownMenuItem(value: d, child: Text('Día $d'))],
-                onChanged: (v) => set(() => dia = v ?? dia),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                onPressed: () async {
-                  final d = await elegirFecha(
-                    context: h,
-                    initialDate: desde,
-                    firstDate: DateTime(2020),
-                    lastDate: DateTime.now().add(const Duration(days: 366)),
-                    helpText: '¿Desde cuándo cobra?',
-                  );
-                  if (d != null) set(() => desde = DateTime(d.year, d.month));
-                },
-                icon: const Icon(Symbols.event_rounded),
-                label: Text('Desde ${_meses[desde.month - 1]} de ${desde.year}'),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Si eliges un mes pasado, se registran también los cobros de esos meses. Después revisa que la cuenta siga igual al estado de cuenta.',
-                style: TextStyle(fontSize: 13, color: h.pivot.textoSecundario),
-              ),
-              const SizedBox(height: 20),
-              FilledButton(onPressed: () => Navigator.of(h).pop(true), child: const Text('Guardar')),
-            ],
-          ),
-        ),
+    final datos = await Navigator.of(context).push<Map<String, Object?>>(
+      MaterialPageRoute(
+        builder: (_) => _EditorCobroScreen(cuentas: widget.cuentas, cobro: c),
       ),
     );
-    final n = nombre.text.trim(), m = num.tryParse(monto.text.trim().replaceAll(',', '.')) ?? 0;
-    nombre.dispose();
-    monto.dispose();
-    if (ok != true) return;
+    if (datos == null) return;
     setState(() => _ocupado = true);
     try {
-      final r = await widget.repo.accion('guardarCobro', {
-        'id': ?c?['id'],
-        'nombre': n,
-        'monto': m,
-        'cuentaId': cuenta,
-        'frecuencia': frecuencia,
-        'dia': dia,
-        'desde': '${desde.year}-${desde.month.toString().padLeft(2, '0')}-01',
-      });
+      final r = await widget.repo.accion('guardarCobro', datos);
       final g = (r['generados'] as num?)?.toInt() ?? 0;
       _aviso(g == 0 ? 'Guardado' : (g == 1 ? 'Guardado: se registró 1 cobro' : 'Guardado: se registraron $g cobros'));
       await _cargar();
@@ -258,6 +170,133 @@ class _CobrosProgramadosScreenState extends State<CobrosProgramadosScreen> {
       floatingActionButton: l == null || l.isEmpty
           ? null
           : FloatingActionButton(tooltip: 'Agregar un cobro del banco', onPressed: _ocupado ? null : () => _editar(), child: const Icon(Symbols.add_rounded)),
+    );
+  }
+}
+
+class _EditorCobroScreen extends StatefulWidget {
+  const _EditorCobroScreen({required this.cuentas, this.cobro});
+  final List<Map<String, dynamic>> cuentas;
+  final Map<String, dynamic>? cobro;
+
+  @override
+  State<_EditorCobroScreen> createState() => _EditorCobroScreenState();
+}
+
+class _EditorCobroScreenState extends State<_EditorCobroScreen> {
+  static const _meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+  late final _nombre = TextEditingController(text: '${widget.cobro?['nombre'] ?? ''}');
+  late final _monto = TextEditingController(text: widget.cobro == null ? '' : '${widget.cobro!['monto']}');
+  late String _cuenta = '${widget.cobro?['cuenta_id'] ?? widget.cuentas.first['id']}';
+  late String _frecuencia = '${widget.cobro?['frecuencia'] ?? 'mensual'}';
+  late int _dia = (widget.cobro?['dia'] as num?)?.toInt() ?? 1;
+  late DateTime _desde = DateTime.tryParse('${widget.cobro?['desde'] ?? ''}') ?? DateTime(DateTime.now().year, DateTime.now().month);
+
+  @override
+  void dispose() {
+    _nombre.dispose();
+    _monto.dispose();
+    super.dispose();
+  }
+
+  void _guardar() {
+    Navigator.of(context).pop(<String, Object?>{
+      if (widget.cobro != null) 'id': widget.cobro!['id'],
+      'nombre': _nombre.text.trim(),
+      'monto': num.tryParse(_monto.text.trim().replaceAll(',', '.')) ?? 0,
+      'cuentaId': _cuenta,
+      'frecuencia': _frecuencia,
+      'dia': _dia,
+      'desde': '${_desde.year}-${_desde.month.toString().padLeft(2, '0')}-01',
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: BarraPivot(
+        title: Text(widget.cobro == null ? 'Nuevo cobro del banco' : 'Editar cobro', style: const TextStyle(fontWeight: FontWeight.w700)),
+      ),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20, aireArriba(context), 20, 16 + BarraAbajo.fundido),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('La app lo registra sola como gasto de la cuenta, con el IVA incluido en el monto.', style: TextStyle(color: p.textoSecundario)),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _nombre,
+                maxLength: 80,
+                decoration: const InputDecoration(labelText: 'Qué cobra el banco', hintText: 'Por ejemplo: mantenimiento de la cuenta'),
+              ),
+              TextField(
+                controller: _monto,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(labelText: 'Monto total (con IVA)'),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: _cuenta,
+                decoration: const InputDecoration(labelText: 'De la cuenta'),
+                items: [for (final x in widget.cuentas) DropdownMenuItem(value: '${x['id']}', child: Text('${x['nombre']}'))],
+                onChanged: (v) => setState(() => _cuenta = v ?? _cuenta),
+              ),
+              const SizedBox(height: 12),
+              GrupoConectado<String>(
+                segments: const [
+                  ButtonSegment(value: 'mensual', label: Text('Cada mes')),
+                  ButtonSegment(value: 'anual', label: Text('Cada año')),
+                ],
+                selected: {_frecuencia},
+                onSelectionChanged: (v) => setState(() => _frecuencia = v.first),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<int>(
+                initialValue: _dia,
+                decoration: const InputDecoration(labelText: 'Día del mes en que cobra'),
+                items: [for (var d = 1; d <= 28; d++) DropdownMenuItem(value: d, child: Text('Día $d'))],
+                onChanged: (v) => setState(() => _dia = v ?? _dia),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                onPressed: () async {
+                  final d = await elegirFecha(
+                    context: context,
+                    initialDate: _desde,
+                    firstDate: DateTime(2020),
+                    lastDate: DateTime.now().add(const Duration(days: 366)),
+                    helpText: '¿Desde cuándo cobra?',
+                  );
+                  if (d != null) setState(() => _desde = DateTime(d.year, d.month));
+                },
+                icon: const Icon(Symbols.event_rounded),
+                label: Text('Desde ${_meses[_desde.month - 1]} de ${_desde.year}'),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Si eliges un mes pasado, se registran también los cobros de esos meses. Después revisa que la cuenta siga igual al estado de cuenta.',
+                style: TextStyle(fontSize: 13, color: p.textoSecundario),
+              ),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: BarraAbajo(
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(onPressed: _guardar, child: const Text('Guardar')),
+          ),
+        ),
+      ),
     );
   }
 }

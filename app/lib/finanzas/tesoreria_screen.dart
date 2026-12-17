@@ -1201,9 +1201,10 @@ class _MovimientoScreenState extends State<MovimientoScreen> {
         title: Text(_titulo, style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: SafeArea(
+        top: false,
         bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16 + BarraAbajo.fundido),
+          padding: EdgeInsets.fromLTRB(20, aireArriba(context), 20, 16 + BarraAbajo.fundido),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -3112,7 +3113,7 @@ class _RepartoViajeScreenState extends State<RepartoViajeScreen> {
         title: const Text('Reparto por defecto', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 16 + BarraAbajo.fundido),
         children: [
           // Una sola tarjeta informativa arriba, en vez del párrafo suelto
           // (Victor, 2026-12-11).
@@ -3128,9 +3129,16 @@ class _RepartoViajeScreenState extends State<RepartoViajeScreen> {
             ],
           ),
           EditorTramos(tramos: _tramos, alCambiar: (t) => setState(() => _tramos = t)),
-          const SizedBox(height: 20),
-          FilledButton(onPressed: _guardando || suma > 100 ? null : _guardar, child: Text(_guardando ? 'Guardando…' : 'Guardar')),
         ],
+      ),
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: BarraAbajo(
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(onPressed: _guardando || suma > 100 ? null : _guardar, child: Text(_guardando ? 'Guardando…' : 'Guardar')),
+          ),
+        ),
       ),
     );
   }
@@ -3192,8 +3200,10 @@ class _CuentaEdicionScreenState extends State<CuentaEdicionScreen> {
         title: Text(widget.cuenta == null ? 'Nueva cuenta' : 'Editar cuenta', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: SafeArea(
+        top: false,
+        bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          padding: EdgeInsets.fromLTRB(20, aireArriba(context), 20, 16 + BarraAbajo.fundido),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -3245,9 +3255,16 @@ class _CuentaEdicionScreenState extends State<CuentaEdicionScreen> {
               ),
               if (widget.cuenta != null)
                 SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Activa'), value: activa, onChanged: (v) => setState(() => activa = v)),
-              const SizedBox(height: 12),
-              FilledButton(onPressed: _guardar, child: const Text('Guardar')),
             ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: BarraAbajo(
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(onPressed: _guardar, child: const Text('Guardar')),
           ),
         ),
       ),
@@ -3359,9 +3376,10 @@ class _PlataDelEquipoScreenState extends State<PlataDelEquipoScreen> {
         title: Text(widget.devolver ? 'Devolví plata al equipo' : 'Usé plata del equipo', style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: SafeArea(
+        top: false,
         bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16 + BarraAbajo.fundido),
+          padding: EdgeInsets.fromLTRB(20, aireArriba(context), 20, 16 + BarraAbajo.fundido),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3572,8 +3590,10 @@ class _RegistrarSaldoScreenState extends State<RegistrarSaldoScreen> {
         title: Text('Saldo de ${widget.nombre}', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: SafeArea(
+        top: false,
+        bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          padding: EdgeInsets.fromLTRB(20, aireArriba(context), 20, 16 + BarraAbajo.fundido),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3626,17 +3646,24 @@ class _RegistrarSaldoScreenState extends State<RegistrarSaldoScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
-              // Se deshabilita sin monto válido (> 0), mirando el campo en vivo
-              // (Victor, 2026-12-17); en los tipos que mueven dinero también
-              // exige cuenta elegida.
-              ValueListenableBuilder<TextEditingValue>(
-                valueListenable: monto,
-                builder: (context, _, _) {
-                  return FilledButton(onPressed: (mueveDinero && cuenta == null) || !_montoValido ? null : _registrar, child: const Text('Registrar'));
-                },
-              ),
             ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: BarraAbajo(
+          // Se deshabilita sin monto válido (> 0), mirando el campo en vivo
+          // (Victor, 2026-12-17); en los tipos que mueven dinero también
+          // exige cuenta elegida.
+          child: SizedBox(
+            width: double.infinity,
+            child: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: monto,
+              builder: (context, _, _) {
+                return FilledButton(onPressed: (mueveDinero && cuenta == null) || !_montoValido ? null : _registrar, child: const Text('Registrar'));
+              },
+            ),
           ),
         ),
       ),
@@ -3714,8 +3741,10 @@ class _ConciliarCuentaScreenState extends State<ConciliarCuentaScreen> {
         title: const Text('Conciliar cuenta', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: SafeArea(
+        top: false,
+        bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          padding: EdgeInsets.fromLTRB(20, aireArriba(context), 20, 16 + BarraAbajo.fundido),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3732,9 +3761,16 @@ class _ConciliarCuentaScreenState extends State<ConciliarCuentaScreen> {
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,-]'))],
                 decoration: InputDecoration(labelText: 'Saldo real', prefixText: '${Moneda.s} '),
               ),
-              const SizedBox(height: 20),
-              FilledButton(onPressed: ocupado ? null : _comparar, child: const Text('Comparar')),
             ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: BarraAbajo(
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(onPressed: ocupado ? null : _comparar, child: const Text('Comparar')),
           ),
         ),
       ),

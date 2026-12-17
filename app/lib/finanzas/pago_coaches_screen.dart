@@ -73,105 +73,19 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
     final regla = _regla;
     final porEquipo = Map<String, dynamic>.from(regla['porEquipo'] as Map? ?? const {});
     final actual = Map<String, dynamic>.from((equipo == null ? regla['liga'] : porEquipo[equipo]) as Map? ?? (regla['liga'] as Map? ?? const {}));
-    var propia = equipo == null || porEquipo.containsKey(equipo);
-    var modo = '${actual['modo'] ?? 'porcentaje'}';
-    final pct = TextEditingController(text: '${actual['porcentaje'] ?? 25}');
-    final monto = TextEditingController(text: '${actual['monto'] ?? 0}');
-    // Qué cuenta para el porcentaje, dentro del mismo editor (Victor, 2026-12-06).
+    final propia = equipo == null || porEquipo.containsKey(equipo);
     final incluye = Map<String, dynamic>.from(regla['incluye'] as Map? ?? const {});
-    var cuotas = incluye['cuotas'] != false, clases = incluye['clases'] != false;
-    final ok = await abrirFormulario<bool>(
-      context,
-      builder: (c) => StatefulBuilder(
-        builder: (c, set) => Padding(
-          padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.viewInsetsOf(c).bottom),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                equipo == null ? 'Pago al equipo técnico de la liga' : 'Pago al equipo técnico de $equipo',
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                equipo == null
-                    ? 'Vale para toda la liga y para los equipos que no tienen una regla propia.'
-                    : 'Vale para lo que pagan las personas de $equipo y para los entrenamientos marcados solo con ese equipo.',
-                style: TextStyle(color: c.pivot.textoSecundario),
-              ),
-              if (equipo != null) ...[
-                const SizedBox(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Regla propia para este equipo'),
-                  value: propia,
-                  onChanged: (v) => set(() => propia = v),
-                ),
-              ],
-              if (propia) ...[
-                const SizedBox(height: 12),
-                GrupoConectado<String>(
-                  segments: const [
-                    ButtonSegment(value: 'porcentaje', label: Text('Porcentaje')),
-                    ButtonSegment(value: 'fijo', label: Text('Monto fijo')),
-                  ],
-                  selected: {modo},
-                  onSelectionChanged: (v) => set(() => modo = v.first),
-                ),
-                const SizedBox(height: 12),
-                if (modo == 'porcentaje')
-                  TextField(
-                    controller: pct,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Porcentaje de lo cobrado',
-                      suffixText: '%',
-                      helperText: 'De lo que se cobra, esta parte va al equipo técnico.',
-                    ),
-                  ),
-                if (modo == 'porcentaje' && equipo == null) ...[
-                  const SizedBox(height: 8),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Cuenta las cuotas'),
-                    subtitle: const Text('Para toda la liga y cada equipo.'),
-                    value: cuotas,
-                    onChanged: (v) => set(() => cuotas = v),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Cuenta las clases sueltas'),
-                    subtitle: const Text('Para toda la liga y cada equipo.'),
-                    value: clases,
-                    onChanged: (v) => set(() => clases = v),
-                  ),
-                ],
-                if (modo != 'porcentaje')
-                  TextField(
-                    controller: monto,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                      labelText: 'Monto por entrenamiento',
-                      helperText: 'Lo que cobra cada persona del equipo técnico por entrenamiento dado a horario.',
-                    ),
-                  ),
-              ],
-              const SizedBox(height: 20),
-              FilledButton(onPressed: () => Navigator.of(c).pop(true), child: const Text('Guardar')),
-            ],
-          ),
-        ),
+    final r = await Navigator.of(context).push<_ReglaPagoEditada>(
+      MaterialPageRoute(
+        builder: (_) => _EditorReglaPago(equipo: equipo, actual: actual, propia: propia, incluye: incluye),
       ),
     );
-    final p = num.tryParse(pct.text.trim().replaceAll(',', '.')) ?? 0, m = num.tryParse(monto.text.trim().replaceAll(',', '.')) ?? 0;
-    pct.dispose();
-    monto.dispose();
-    if (ok != true) return;
-    final nueva = {'modo': modo, 'porcentaje': p, 'monto': m};
+    if (r == null) return;
+    final nueva = {'modo': r.modo, 'porcentaje': r.porcentaje, 'monto': r.monto};
     if (equipo == null) {
       regla['liga'] = nueva;
-      if (modo == 'porcentaje') regla['incluye'] = {...incluye, 'cuotas': cuotas, 'clases': clases};
-    } else if (propia) {
+      if (r.modo == 'porcentaje') regla['incluye'] = {...incluye, 'cuotas': r.cuotas, 'clases': r.clases};
+    } else if (r.propia) {
       porEquipo[equipo] = nueva;
     } else {
       porEquipo.remove(equipo);
@@ -189,52 +103,13 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
       return;
     }
     final debe = (d['seLeDebe'] as num?) ?? 0;
-    final monto = TextEditingController(text: debe.toStringAsFixed(2));
-    final nota = TextEditingController(text: 'Pago al equipo técnico');
-    String cuenta = '${cuentas.first['id']}';
-    final ok = await abrirFormulario<bool>(
-      context,
-      builder: (c) => StatefulBuilder(
-        builder: (c, set) => Padding(
-          padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.viewInsetsOf(c).bottom),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Pagarle a ${d['nombre']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 6),
-              Text(
-                'Hoy el equipo le debe ${plata(debe)}. Puedes pagarle todo o una parte; lo que quede se sigue acumulando.',
-                style: TextStyle(color: c.pivot.textoSecundario),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: monto,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'Monto que se le paga'),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: cuenta,
-                decoration: const InputDecoration(labelText: 'Sale de la cuenta'),
-                items: [for (final x in cuentas) DropdownMenuItem(value: '${x['id']}', child: Text('${x['nombre']} · ${plata((x['saldo'] as num?) ?? 0)}'))],
-                onChanged: (v) => set(() => cuenta = v ?? cuenta),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: nota,
-                decoration: const InputDecoration(labelText: 'Concepto'),
-              ),
-              const SizedBox(height: 20),
-              FilledButton(onPressed: () => Navigator.of(c).pop(true), child: const Text('Registrar el pago')),
-            ],
-          ),
-        ),
+    final r = await Navigator.of(context).push<_PagoCoachDatos>(
+      MaterialPageRoute(
+        builder: (_) => _PagarCoachScreen(nombre: '${d['nombre']}', debe: debe, cuentas: cuentas),
       ),
     );
-    final m = num.tryParse(monto.text.trim().replaceAll(',', '.')) ?? 0, concepto = nota.text.trim();
-    monto.dispose();
-    nota.dispose();
-    if (ok != true) return;
+    if (r == null) return;
+    final m = r.monto, cuenta = r.cuenta, concepto = r.concepto;
     if (!(m > 0) || m > debe + 0.001) {
       _aviso(m > debe ? 'No puede ser más de lo que se le debe (${plata(debe)}).' : 'Indica el monto.', error: true);
       return;
@@ -465,6 +340,230 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
   }
 
   static String _fecha(String iso) => iso.length >= 10 ? '${iso.substring(8, 10)}/${iso.substring(5, 7)}/${iso.substring(0, 4)}' : iso;
+}
+
+typedef _ReglaPagoEditada = ({bool propia, String modo, num porcentaje, num monto, bool cuotas, bool clases});
+
+class _EditorReglaPago extends StatefulWidget {
+  const _EditorReglaPago({this.equipo, required this.actual, required this.propia, required this.incluye});
+  final String? equipo;
+  final Map<String, dynamic> actual;
+  final bool propia;
+  final Map<String, dynamic> incluye;
+
+  @override
+  State<_EditorReglaPago> createState() => _EditorReglaPagoState();
+}
+
+class _EditorReglaPagoState extends State<_EditorReglaPago> {
+  late bool _propia = widget.propia;
+  late String _modo = '${widget.actual['modo'] ?? 'porcentaje'}';
+  late final _pct = TextEditingController(text: '${widget.actual['porcentaje'] ?? 25}');
+  late final _monto = TextEditingController(text: '${widget.actual['monto'] ?? 0}');
+  late bool _cuotas = widget.incluye['cuotas'] != false;
+  late bool _clases = widget.incluye['clases'] != false;
+
+  @override
+  void dispose() {
+    _pct.dispose();
+    _monto.dispose();
+    super.dispose();
+  }
+
+  void _guardar() {
+    Navigator.of(context).pop((
+      propia: _propia,
+      modo: _modo,
+      porcentaje: num.tryParse(_pct.text.trim().replaceAll(',', '.')) ?? 0,
+      monto: num.tryParse(_monto.text.trim().replaceAll(',', '.')) ?? 0,
+      cuotas: _cuotas,
+      clases: _clases,
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final equipo = widget.equipo;
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: BarraPivot(
+        title: Text(
+          equipo == null ? 'Pago al equipo técnico de la liga' : 'Pago al equipo técnico de $equipo',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20, aireArriba(context), 20, 16 + BarraAbajo.fundido),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                equipo == null
+                    ? 'Vale para toda la liga y para los equipos que no tienen una regla propia.'
+                    : 'Vale para lo que pagan las personas de $equipo y para los entrenamientos marcados solo con ese equipo.',
+                style: TextStyle(color: p.textoSecundario),
+              ),
+              if (equipo != null) ...[
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Regla propia para este equipo'),
+                  value: _propia,
+                  onChanged: (v) => setState(() => _propia = v),
+                ),
+              ],
+              if (_propia) ...[
+                const SizedBox(height: 12),
+                GrupoConectado<String>(
+                  segments: const [
+                    ButtonSegment(value: 'porcentaje', label: Text('Porcentaje')),
+                    ButtonSegment(value: 'fijo', label: Text('Monto fijo')),
+                  ],
+                  selected: {_modo},
+                  onSelectionChanged: (v) => setState(() => _modo = v.first),
+                ),
+                const SizedBox(height: 12),
+                if (_modo == 'porcentaje')
+                  TextField(
+                    controller: _pct,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Porcentaje de lo cobrado',
+                      suffixText: '%',
+                      helperText: 'De lo que se cobra, esta parte va al equipo técnico.',
+                    ),
+                  ),
+                if (_modo == 'porcentaje' && equipo == null) ...[
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Cuenta las cuotas'),
+                    subtitle: const Text('Para toda la liga y cada equipo.'),
+                    value: _cuotas,
+                    onChanged: (v) => setState(() => _cuotas = v),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Cuenta las clases sueltas'),
+                    subtitle: const Text('Para toda la liga y cada equipo.'),
+                    value: _clases,
+                    onChanged: (v) => setState(() => _clases = v),
+                  ),
+                ],
+                if (_modo != 'porcentaje')
+                  TextField(
+                    controller: _monto,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(
+                      labelText: 'Monto por entrenamiento',
+                      helperText: 'Lo que cobra cada persona del equipo técnico por entrenamiento dado a horario.',
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: BarraAbajo(
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(onPressed: _guardar, child: const Text('Guardar')),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+typedef _PagoCoachDatos = ({num monto, String cuenta, String concepto});
+
+class _PagarCoachScreen extends StatefulWidget {
+  const _PagarCoachScreen({required this.nombre, required this.debe, required this.cuentas});
+  final String nombre;
+  final num debe;
+  final List<Map<String, dynamic>> cuentas;
+
+  @override
+  State<_PagarCoachScreen> createState() => _PagarCoachScreenState();
+}
+
+class _PagarCoachScreenState extends State<_PagarCoachScreen> {
+  late final _monto = TextEditingController(text: widget.debe.toStringAsFixed(2));
+  late final _nota = TextEditingController(text: 'Pago al equipo técnico');
+  late String _cuenta = '${widget.cuentas.first['id']}';
+
+  @override
+  void dispose() {
+    _monto.dispose();
+    _nota.dispose();
+    super.dispose();
+  }
+
+  void _guardar() {
+    Navigator.of(context).pop((monto: num.tryParse(_monto.text.trim().replaceAll(',', '.')) ?? 0, cuenta: _cuenta, concepto: _nota.text.trim()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: BarraPivot(
+        title: Text('Pagarle a ${widget.nombre}', style: const TextStyle(fontWeight: FontWeight.w700)),
+      ),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20, aireArriba(context), 20, 16 + BarraAbajo.fundido),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Hoy el equipo le debe ${plata(widget.debe)}. Puedes pagarle todo o una parte; lo que quede se sigue acumulando.',
+                style: TextStyle(color: p.textoSecundario),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _monto,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(labelText: 'Monto que se le paga'),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: _cuenta,
+                decoration: const InputDecoration(labelText: 'Sale de la cuenta'),
+                items: [
+                  for (final x in widget.cuentas) DropdownMenuItem(value: '${x['id']}', child: Text('${x['nombre']} · ${plata((x['saldo'] as num?) ?? 0)}')),
+                ],
+                onChanged: (v) => setState(() => _cuenta = v ?? _cuenta),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _nota,
+                decoration: const InputDecoration(labelText: 'Concepto'),
+              ),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: BarraAbajo(
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(onPressed: _guardar, child: const Text('Registrar el pago')),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _Mes extends StatelessWidget {
