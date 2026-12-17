@@ -531,3 +531,25 @@ Respuestas: si nunca se cierra un ano no se genera el informe anual pero no se p
 Auditoria Pro: incluir la de estilos (con Finanzas) + auditoria de textos que dependen de las reglas (cobros, puntos, recompensas, equipos, viajes) para dejarselos listos a Claude; despues desktop y redisenos de Progreso.
 
 Secciones cerradas: Calendario y Mi perfil.
+
+
+### Ronda 17-12 (parte 12, DeepSeek): cierre definitivo de Flash
+
+Hecho (commits 6f9e6f35, e3643d59, b04ce9f2, 30b14512, b5ea1f44, 871e65e6):
+1. **Tareas y Contenidos**: el corte al cerrar era el orden de los slivers (los encabezados de abajo volvian antes del contenido y saltaban 58 px). Se guarda el ancla de la seccion abierta en Tareas y Progreso; cierre suave.
+2. **Ligas en Pivot**: la persona de contacto no se guardaba porque el Map viajaba como texto de formulario y el server no podia hacer JSON.parse; ahora va jsonEncode. Titulo **Tu liga en Pivot** y subtitulo corto de Liga publica.
+3. **Que llevar**: singular/plural con unidadSocial (1 cosa, 2 cosas); se quita **Sugerido segun dietas y asistentes** de la card y del texto compartido; la pildora y el cuerpo animan como Progreso.
+4. **No paga un mes**: guia por mes (**No asistio**, **Uso clase de gracia pero no vino el resto del mes**, **Debe pagar**); sin guia en pagados, sin cobro, mes en curso ni futuros; se quitan la pregunta y el subtitulo; boton rojo de Registrar un pago fijo que sube con el teclado.
+5. **Inventario**: nueva lista **Equipamiento de gimnasio** debajo de Botiquin; reglas de prestamo: no se repiten iguales activas, texto en card y adaptado a si la liga cobra; **Mi perfil**: con regla de solo emergencia dice **Solicita equipamiento de emergencia** y abre el asistente directo, sin prestamo se oculta.
+6. **Invitadxs +1**: migracion 20261217010000_social_invitados_restricciones.sql (restricciones text); el +1 las carga en su enlace (agregar, editar, borrar); entran a la comida sin nombres; se unifican terminos (Lactosa, Gluten, Mani, Frutos secos, Huevo, Mariscos, Pescado, Mostaza, Sesamo, Sulfitos, Soja, Vegetariana, Vegana y lo desconocido capitalizado).
+
+**Pendiente de Victor**: aplicar la migracion 20261217010000_social_invitados_restricciones.sql en el SQL Editor (sin ella el +1 ve la tarjeta pero guardar da error de migracion).
+
+**Barrido de los ultimos 2 dias** (agente c0, 17-12): pendientes reales de DeepSeek/Flash: (a) Femme Fatale (necesita datos de Quindes); (b) los 3 SnackBar con accion que quedaron de la auditoria de toasts (anticipada x2, reglamento) -> van a la auditoria; (c) «No paga un mes» estaba en el bloque de Claude y nunca se hizo -> hecho ahora. Todo lo demas de las rondas 15-12 y 16-12 tiene Hecho o esta en auditoria/Claude. Dos listas citadas en REPARTO no estan transcritas (cambios de Mi perfil/Liga/Calendario/Reglas y los cambios chicos de Progreso), no se pueden verificar punto por punto.
+
+**Para Claude (pedido de Victor, 17-12)**:
+- Al cambiar una regla que afecta varios comportamientos (puntos, recompensas, cobros de cuotas o clases), avisar **antes de guardar** que se va a afectar y por que, con un ejemplo de como es ahora y como quedara, y avisar que se reajustaran funciones si toca muchas secciones.
+- Avisos por subir o bajar de equipo: push y tambien en Novedades, diciendo siempre que hacer para no bajar o para subir. Si el estado del equipo esta fijado (Veneno), esos avisos no aplican.
+- Siguen abiertos: varias ligas/cuentas, Femme Fatale, WFTDA/CRG en server y creditos, bloque liga punta de la piramide, pagos dobles, multimoneda (despues de la beta).
+
+**Auditoria de Pro (acordado, 17-12)**: estilos (incluye Finanzas); filtros siempre en bottom sheet; cargas con hueso en vez de rueda; **estados vacios con el patron de Cursos** (card con icono, titulo y texto) en toda la app; FABs en pill (radio 100 %); botones sin recuadro (Ver todas en Archivadas) y titulos flotantes; teclados que tapan botones; auditoria de textos que dependen de las reglas para dejarsela hecha a Claude; desktop; redisenos de Progreso con mockup.
