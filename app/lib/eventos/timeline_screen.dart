@@ -269,6 +269,8 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     // Notificación que abre Actividad en una pestaña (Victor, 2026-11-22).
     Navegacion.actividad.addListener(_abrirDesdeAviso);
     WidgetsBinding.instance.addPostFrameCallback((_) => _abrirDesdeAviso());
+    // Tocar «Calendario» estando ya en el Calendario (Victor, 2026-12-17).
+    Navegacion.arriba.addListener(_volverInicio);
   }
 
   void _abrirDesdeAviso() {
@@ -283,6 +285,19 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
       'pagos' => PestanaActividad.pagos,
       _ => PestanaActividad.notificaciones,
     });
+  }
+
+  /// Tocar «Calendario» estando ya en el Calendario (Victor, 2026-12-17):
+  /// desde Novedades o Tareas vuelve a la píldora Calendario; si ya se está en
+  /// ella, va a hoy (como antes). El pop de una subsección abierta lo hace la
+  /// barra de abajo antes de mandar esta señal.
+  void _volverInicio() {
+    if (Navegacion.arriba.value.$1 != 'Calendario' || !mounted) return;
+    if (_seccion != 0) {
+      _irASeccion(0);
+    } else {
+      _irAHoy();
+    }
   }
 
   // ─── Búsqueda y filtros guardados (pedido 2026-11-06: siempre) ─────────
@@ -356,6 +371,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     widget.irAHoy?.removeListener(_irAHoy);
     RelojMinuto.instancia.removeListener(_alPasarMinuto);
     Navegacion.actividad.removeListener(_abrirDesdeAviso);
+    Navegacion.arriba.removeListener(_volverInicio);
     _tareas.removeListener(_alCambiarTareas);
     _bandeja.removeListener(_alPasarMinuto);
     _calCtrl.dispose();

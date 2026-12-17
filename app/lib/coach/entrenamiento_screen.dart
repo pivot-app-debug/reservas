@@ -598,9 +598,35 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
 /// barras (`core/vidrio.dart`), a todo el ancho, con la fila de pills adentro.
 /// Antes la fila flotaba sobre el contenido; ahora el contenido pasa por
 /// detrás y se desenfoca en el vidrio.
-class _BarraPills extends StatelessWidget {
+class _BarraPills extends StatefulWidget {
   const _BarraPills({required this.controller});
   final TabController controller;
+
+  @override
+  State<_BarraPills> createState() => _BarraPillsState();
+}
+
+class _BarraPillsState extends State<_BarraPills> {
+  @override
+  void initState() {
+    super.initState();
+    // Tocar «Progreso» estando ya en Progreso (Victor, 2026-12-17).
+    Navegacion.arriba.addListener(_volverInicio);
+  }
+
+  @override
+  void dispose() {
+    Navegacion.arriba.removeListener(_volverInicio);
+    super.dispose();
+  }
+
+  /// Desde Evaluar o Contenidos, volver a Resumen con animación
+  /// (Victor, 2026-12-17).
+  void _volverInicio() {
+    if (Navegacion.arriba.value.$1 != 'Progreso' || !mounted) return;
+    final c = widget.controller;
+    if (c.index != 0) c.animateTo(0, duration: Movimiento.medio, curve: Movimiento.curva);
+  }
 
   @override
   // Estilo expresivo (2026-12-10): sin franja; las pestañas flotan en un pill
@@ -615,7 +641,7 @@ class _BarraPills extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: margenLateralBarra, vertical: margenVerticalBarra),
         // Las confirmaciones cortas salen en la pill de la barra (Victor,
         // 2026-12-16), en lugar de las pestañas, y después vuelven.
-        child: AvisoEnBarra(enBusqueda: false, hijo: _PillsProgreso(controller: controller)),
+        child: AvisoEnBarra(enBusqueda: false, hijo: _PillsProgreso(controller: widget.controller)),
       ),
     ),
   );
@@ -641,11 +667,13 @@ class _PillsProgreso extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: controller.animation!,
-    // Acompaña el dedo: cambia cuando el deslizamiento pasa la mitad.
     builder: (context, _) => TabsFlotantes(
       ancho: true,
       tabs: _tabs,
-      indice: controller.animation!.value.round().clamp(0, _tabs.length - 1),
+      // Al tocar, la pill se mueve enseguida (lee el índice elegido, no la
+      // animación a medias); al deslizar con el dedo, sigue a la mitad como
+      // antes (Victor, 2026-12-17).
+      indice: controller.indexIsChanging ? controller.index : controller.animation!.value.round().clamp(0, _tabs.length - 1),
       alElegir: (i) => controller.animateTo(i, duration: Movimiento.medio, curve: Movimiento.curva),
     ),
   );

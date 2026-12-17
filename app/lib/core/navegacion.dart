@@ -19,8 +19,10 @@ class Navegacion {
   /// (`suscribirse:clase:ID`…). La aplica la app y vuelve a null.
   static final pantalla = ValueNotifier<String?>(null);
 
-  /// Tocar la pestaña en la que ya estás, estando en su inicio: sube al
-  /// principio. Lleva la etiqueta de la pestaña y cambia en cada toque.
+  /// Tocar la pestaña en la que ya estás, estando en su inicio: vuelve al
+  /// inicio de esa sección (Calendario a su píldora, Progreso a Resumen, Liga
+  /// y Mi perfil arriba) (Victor, 2026-12-17). Lleva la etiqueta de la pestaña
+  /// y cambia en cada toque.
   static final arriba = ValueNotifier<(String, int)>(('', 0));
 
   /// Etiqueta de la pestaña que se ve ('Calendario', 'Progreso'…): los tours

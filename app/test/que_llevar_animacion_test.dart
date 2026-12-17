@@ -9,8 +9,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Qué llevar tiene la misma estructura que Progreso (Victor, 2026-12-17):
-/// las pills leen el controlador real y el cuerpo es un TabBarView; a mitad
-/// del cambio conviven las dos páginas y el contenido se desliza.
+/// las pills leen el controlador real y el cuerpo es un TabBarView. Al tocar,
+/// la pill pasa enseguida a la elegida (como Calendario, sin pasar por la del
+/// medio); a mitad del cambio conviven las dos páginas y el contenido se desliza.
 void main() {
   testWidgets('la píldora sigue al controlador y las dos páginas conviven a mitad del cambio', (t) async {
     SharedPreferences.setMockInitialValues({});
@@ -59,9 +60,14 @@ void main() {
     expect(find.byType(TabBarView), findsOneWidget);
     expect(t.widget<ComidaTarjeta>(find.byType(ComidaTarjeta)).vista, 'mio');
 
-    // Salto de Yo llevo (0) a Falta (2): como en Progreso, la píldora pasa por
-    // la del medio y el TabBarView desliza de una página a la otra.
+    // Salto de Yo llevo (0) a Falta (2): como Calendario, la píldora pasa
+    // directo a la elegida y el TabBarView desliza de una página a la otra.
     await t.tap(find.byTooltip('Falta').first);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 40));
+    // La píldora se mueve enseguida: todavía no terminó el deslizamiento del
+    // TabBarView y el índice ya es la elegida (no espera a la mitad).
+    expect(t.widget<TabsFlotantes>(find.byType(TabsFlotantes)).indice, 2);
     var pasoPorElMedio = false;
     var dosVistas = false;
     var hayDeslizamiento = false;
@@ -79,7 +85,7 @@ void main() {
       }
       anterior = px;
     }
-    expect(pasoPorElMedio, isTrue, reason: 'la píldora tiene que seguir la animación del controlador, como en Progreso');
+    expect(pasoPorElMedio, isFalse, reason: 'la píldora va directo a la elegida, sin pasar por la del medio');
     expect(dosVistas, isTrue, reason: 'a mitad del cambio conviven las dos páginas del TabBarView');
     expect(hayDeslizamiento, isTrue, reason: 'el TabBarView desliza de una página a la otra');
 

@@ -139,7 +139,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('Qué llevar: la píldora pasa por El resto lleva, como en Progreso', (t) async {
+  testWidgets('Qué llevar: la píldora va directo a la elegida, sin pasar por El resto lleva', (t) async {
     // Con algo anotado, la subsección abre en Yo llevo (la primera pestaña).
     final conMio = EstadoSocial({
       'yo': {'asiste': true},
@@ -183,14 +183,17 @@ void main() {
     expect(find.text('El resto lleva'), findsNothing);
 
     await t.tap(find.byTooltip('Falta').first);
-    // La píldora sigue la animación del controlador: al pasar por el medio
-    // se ve su nombre, igual que en Progreso.
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 40));
+    // La píldora pasa enseguida a la elegida: no muestra el nombre de la del
+    // medio al saltar dos pestañas (Victor, 2026-12-17).
+    expect(t.widget<TabsFlotantes>(find.byType(TabsFlotantes)).indice, 2);
     var pasoPorElMedio = false;
     for (var i = 0; i < 16; i++) {
       await t.pump(const Duration(milliseconds: 25));
       if (find.text('El resto lleva').evaluate().isNotEmpty) pasoPorElMedio = true;
     }
-    expect(pasoPorElMedio, isTrue);
+    expect(pasoPorElMedio, isFalse, reason: 'la píldora no pasa por la del medio al saltar dos pestañas');
     await t.pumpAndSettle();
     expect(find.text('Falta'), findsOneWidget);
     expect(t.takeException(), isNull);

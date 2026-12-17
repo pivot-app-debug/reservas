@@ -265,6 +265,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     _cargarAtajos();
     _cargarInventarioVisible();
     _cargarAreasPivots();
+    // Tocar «Liga» estando ya en Liga: sube la lista al principio (Victor, 2026-12-17).
+    Navegacion.arriba.addListener(_subir);
     // Perfil de la liga sin responder: se recuerda de vez en cuando (2026-12-05).
     if (_pivot) {
       // Personal de liga: el desplegable se abre con el enlace ya puesto.
@@ -281,11 +283,20 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   @override
   void dispose() {
     _reloj?.cancel();
+    Navegacion.arriba.removeListener(_subir);
     _scroll.dispose();
     _tick.dispose();
     _busqueda.dispose();
     _focoBusqueda.dispose();
     super.dispose();
+  }
+
+  /// Tocar «Liga» estando ya en Liga (Victor, 2026-12-17): sube la lista al
+  /// principio, como Mi perfil.
+  void _subir() {
+    if (Navegacion.arriba.value.$1 == 'Liga' && _scroll.hasClients) {
+      _scroll.animateTo(0, duration: const Duration(milliseconds: 400), curve: Movimiento.curva);
+    }
   }
 
   void _abrir(Integrante p) {

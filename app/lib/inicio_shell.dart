@@ -7,7 +7,7 @@ import 'reservas/comprobante.dart' show recordarComprobante;
 import 'package:flutter/services.dart';
 
 import 'liga/directorio_screen.dart';
-import 'pivots/ajustes_liga_screen.dart';
+import 'pivots/reglas_liga_screen.dart';
 import 'ajustes/componentes.dart';
 import 'core/config_liga.dart';
 import 'core/fechas.dart';
@@ -165,11 +165,7 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
     await mostrarAvisoCambioEquipo(context, widget.sesion);
     if (!mounted) return;
     // Liga creada por el camino rápido (Victor, 2026-11-17).
-    await SugerenciaReglas.siCorresponde(
-      context,
-      widget.sesion,
-      abrir: () => SubAjustes.abrir(context, AjustesLigaScreen(sesion: widget.sesion, pestana: true)),
-    );
+    await SugerenciaReglas.siCorresponde(context, widget.sesion, abrir: () => SubAjustes.abrir(context, ReglasLigaScreen(sesion: widget.sesion)));
     if (!mounted) return;
     await DatosPendientes.recordarSiCorresponde(context, widget.sesion, abrir: (clave) => abrirPendiente(context, widget.sesion, clave));
   }
@@ -408,20 +404,18 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
               destinos: [for (final d in destinos) d.$1],
               alElegir: (i) {
                 if (_historial.isNotEmpty) setState(_historial.clear);
-                // Tocar la pestaña en la que estás vuelve a su inicio.
+                // Tocar la pestaña en la que estás: si hay una subsección abierta,
+                // atrás la cierra; si no, se avisa a la sección para que vuelva a
+                // su inicio (Calendario a su píldora, Progreso a Resumen, Liga y
+                // Mi perfil arriba) (Victor, 2026-12-17).
                 if (i == indice && _alInicioDePestana()) return;
-                // Ya en el inicio: sube al principio (QA 2026-11-28).
-                if (i == indice && i != 0) {
+                if (i == indice) {
                   Navegacion.arriba.value = (_actual, Navegacion.arriba.value.$2 + 1);
                   return;
                 }
-                if (i == 0 && indice == 0) {
-                  _irAHoy.disparar();
-                } else {
-                  // El Calendario queda donde estaba (con su flecha hacia hoy si corresponde).
-                  ocultarToast();
-                  setState(() => _indice = i);
-                }
+                // El Calendario queda donde estaba (con su flecha hacia hoy si corresponde).
+                ocultarToast();
+                setState(() => _indice = i);
               },
             ),
           ],

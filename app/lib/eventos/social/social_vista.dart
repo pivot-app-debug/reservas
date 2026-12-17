@@ -714,7 +714,10 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
       animation: _tabs.animation!,
       builder: (context, _) => TabsFlotantes(
         ancho: true,
-        indice: _tabs.animation!.value.round().clamp(0, _vistas.length - 1),
+        // Al tocar, la pill se mueve enseguida (lee el índice elegido, no la
+        // animación a medias); al deslizar con el dedo, sigue a la mitad como
+        // antes (Victor, 2026-12-17).
+        indice: _tabs.indexIsChanging ? _tabs.index : _tabs.animation!.value.round().clamp(0, _vistas.length - 1),
         alElegir: (i) => _tabs.animateTo(i, duration: Movimiento.medio, curve: Movimiento.curva),
         tabs: const [
           TabFlotante(icono: Symbols.shopping_bag_rounded, texto: 'Yo llevo'),
