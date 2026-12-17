@@ -7,6 +7,13 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+
+## Bloque 1 de seguridad antes de la beta (17-12-2026, Claude)
+
+- **Sin Quindes por defecto (A4):** `_ligaDelPedido` devuelve `null` si no encuentra liga. El despachador usa `_ligaSinIdentificar(accion)`: las 6 acciones de la página vieja de registro express (`ACCIONES_REGISTRO_EXPRESS_QUINDES`) siguen yendo a Quindes; el resto corre con `LIGA_NINGUNA` (no ve datos y no guarda en ninguna liga real) y deja «[sin liga] accion» en el log de la función.
+- **QA-126 y QA-127 (`eliminarCuenta`):** la única persona Pivot no puede eliminar su cuenta si quedan otras personas (debe nombrar otra Pivot antes). Al eliminar se borran sus `admin_sessions` y, si era Pivot, su fila de `admins` (correo exacto, sin comodines).
+- **QA-100:** `Api.restGet` ya no cae a la lectura con la clave pública; todo pasa por `lecturaDirecta`. La migración `20261221090000_quitar_lectura_anon.sql` quita las cuatro políticas `anon` que quedan: se aplica el lunes 21 (decisión #38 de Victor), no antes.
+
 ## Reparto beta, sección Kilo: textos y espacio (2026-12-13)
 
 - **«Omitir» en los asistentes**: el texto por defecto de `Asistente.textoSaltar` (`core/asistente.dart`) y el botón de crear liga (`crear_liga_screen.dart`, paso avanzado) dicen «Omitir» en vez de «Saltar: lo hago después». DISENO.md 5 quedó sincronizado.

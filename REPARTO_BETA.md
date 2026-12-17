@@ -688,3 +688,10 @@ Hecho (commits dfabecea, 326d2c94, 9d221954, 21673c1b):
 Pendiente de decision (auditorias):
 - Textos de reglas: la mayoria de las tarjetas del servidor tienen textos que no coinciden con la logica (cuota: dias de gracia y «ya pago» con comprobantes; puntos: tardeCuenta; premios; ausencias: racha; minimo: dos horas; equipos: nombre del equipo inicial). Estan las propuestas concretas en el doc; falta que Victor decida y aplicar.
 - Permisos por rol: huecos de servidor (escrituraDirecta sin area, partidos sin area ni alcance de equipo, coach que se amplia su propio alcance, areas faltantes). Requiere decision antes de tocar. El testeo por tipo de usuario conviene hacerlo despues de cerrar esos huecos y de Progreso (Claude).
+
+
+## Claude, 17-12-2026: bloque 1 de seguridad
+
+Hecho (no repetir): servidor sin Quindes por defecto (A4; solo el registro express viejo sigue en Quindes, el resto sin liga queda en una liga vacía y en el log como «[sin liga]»); QA-126 y QA-127 en `eliminarCuenta`; QA-100 del lado de la app (sin lectura con clave pública) y migración `20261221090000_quitar_lectura_anon.sql` lista para aplicar el lunes 21.
+Pendiente de decisión de Victor: huecos de permisos por rol (`auditoria/permisos_roles.md`).
+Para DeepSeek: si al probar algo aparece «No se encontró» o datos vacíos sin razón, avisar: puede ser una pantalla que no manda su liga (revisar el log «[sin liga]»).

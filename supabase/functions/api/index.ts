@@ -85,8 +85,9 @@ async function _clienteDeLiga(ligaId: string): Promise<any> {
 const SUPABASE_ANON_KEY_LIGAS = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 
 /// De qué liga es el pedido: por la sesión, por el usuario que inicia sesión
-/// o por el enlace de la liga. Sin nada de eso, Quindes.
-async function _ligaDelPedido(p: Record<string, any>): Promise<string> {
+/// o por el enlace de la liga. Sin nada de eso, null (antes caía en Quindes:
+/// hallazgo A4, 13-12-2026).
+async function _ligaDelPedido(p: Record<string, any>): Promise<string | null> {
   const s = supabaseServicio;
   const fila = async (q: any) => ((await q.maybeSingle()).data?.liga_id as string | undefined);
   if (p.adminToken && p.adminToken !== _TOKEN_INTERNO) {
@@ -151,7 +152,23 @@ async function _ligaDelPedido(p: Record<string, any>): Promise<string> {
     const l = await fila(s.from('social_invitados').select('liga_id').eq('token', p.invitadoToken));
     if (l) return l;
   }
-  return LIGA_QUINDES;
+  return null;
+}
+
+// Pedido sin liga (A4, 17-12-2026): ya no cae en Quindes. Corre con una liga
+// que no existe: no ve datos de nadie y lo que intente guardar no entra en
+// ninguna liga real. Solo la página vieja de registro express de Quindes
+// (que no manda liga) sigue yendo a Quindes. Cada caso queda en el log como
+// «[sin liga]» para revisar si alguna pantalla nueva olvidó mandar su liga.
+const LIGA_NINGUNA = '00000000-0000-4000-8000-000000000000';
+const ACCIONES_REGISTRO_EXPRESS_QUINDES = new Set([
+  'getFechasDisponibles', 'getPreciosClases', 'getTallasDisponibles',
+  'inscribirPersonaExpress', 'verificarNombreDisponible', 'verificarGoogle',
+]);
+function _ligaSinIdentificar(accion: string): string {
+  if (ACCIONES_REGISTRO_EXPRESS_QUINDES.has(accion)) return LIGA_QUINDES;
+  console.log('[sin liga]', accion);
+  return LIGA_NINGUNA;
 }
 
 
@@ -2564,6 +2581,23 @@ async function eliminarCuenta(params: Record<string, any>): Promise<Record<strin
   const tok = params.token as string;
   const usr = await _validarToken(tok);
   if (!usr) return { exito: false, error: 'Sesión inválida.' };
+  // QA-127: la única persona Pivot no deja la liga sin administración si
+  // quedan otras personas. QA-126: al salir se cierra también su acceso de
+  // Pivot y deja de ser Pivot de esta liga.
+  const { data: yoFila } = await supabase.from('equipo').select('email').eq('username', usr).maybeSingle();
+  const correo = String(yoFila?.email ?? '').trim().toLowerCase();
+  let eraPivot = false;
+  if (correo) {
+    const { data: pivots } = await supabase.from('admins').select('email');
+    eraPivot = (pivots ?? []).some((a: any) => String(a.email ?? '').toLowerCase() === correo);
+    const otrosPivots = (pivots ?? []).filter((a: any) => String(a.email ?? '').toLowerCase() !== correo);
+    if (eraPivot && otrosPivots.length === 0) {
+      const { count } = await supabase.from('equipo').select('username', { count: 'exact', head: true }).is('eliminado_en', null).neq('username', usr);
+      if ((count ?? 0) > 0) {
+        return { exito: false, error: 'Eres la única persona Pivot de tu liga. Antes de eliminar tu cuenta, nombra a otra persona como Pivot desde Ajustes de la liga.' };
+      }
+    }
+  }
   const limpieza: Record<string, any> = {
     eliminado_en: new Date().toISOString(), eliminado_por: 'usuario',
     email: '', prefijo: '', telefono: '',
@@ -2581,6 +2615,12 @@ async function eliminarCuenta(params: Record<string, any>): Promise<Record<strin
   if (!data || data.length === 0) return { exito: false, error: 'No se encontró la cuenta a eliminar.' };
   await supabase.from('sessions').delete().eq('username', usr);
   await supabase.from('pin_attempts').delete().eq('username', usr);
+  if (correo) {
+    // Correo exacto (sin comodines de ilike: un «_» no debe tocar a otra persona).
+    const exacto = correo.replace(/[\\%_]/g, (c) => '\\' + c);
+    await supabase.from('admin_sessions').delete().ilike('email', exacto);
+    if (eraPivot) await supabase.from('admins').delete().ilike('email', exacto);
+  }
   await supabase.from('invite_tokens').update({ usado: true }).eq('username', usr).eq('usado', false);
   await supabase.storage.from('fotos-perfil').remove(['avatars/' + usr + '.jpg']);
   await _liberarTareasDe(usr);
@@ -17630,7 +17670,7 @@ Deno.serve(async (req: Request) => {
       }
       return ultima;
     }
-    const ligaId = await _ligaDelPedido(params);
+    const ligaId = (await _ligaDelPedido(params)) ?? _ligaSinIdentificar(String(params.action ?? ''));
     const cliente = await _clienteDeLiga(ligaId);
     return await _alsLiga.run({ cliente, ligaId }, () => _rutear(req, params));
   } catch (e) {

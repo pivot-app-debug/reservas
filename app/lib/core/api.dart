@@ -169,14 +169,9 @@ class Api {
   /// no responde a esta lectura se usa la de antes para no dejar el calendario
   /// sin lugares ni temporadas. Se quita junto con las políticas.
   Future<List<dynamic>> restGet(String ruta) async {
-    try {
-      return await getLista('lecturaDirecta', {'ruta': ruta, 'adminToken': adminToken});
-    } catch (e) {
-      if (e is! ApiException && e is! FormatException) rethrow;
-      final resp = await _client.get(Uri.parse('${ApiConfig.rest}/$ruta'), headers: _headers).timeout(_timeout);
-      if (resp.statusCode >= 300) throw ApiException('No se pudo leer del servidor (${resp.statusCode}).');
-      return jsonDecode(utf8.decode(resp.bodyBytes)) as List<dynamic>;
-    }
+    // Solo por el servidor, con la sesión y la liga (QA-100): sin la
+    // lectura directa con la clave pública.
+    return await getLista('lecturaDirecta', {'ruta': ruta, 'adminToken': adminToken});
   }
 
   /// Acciones que devuelven una lista en vez de un objeto (ej. getReservasPersona).
