@@ -292,21 +292,9 @@ List<EntradaAjuste> buscarAjustes(String q, {bool tesoreria = true, String? solo
 
 /// Pantalla del buscador. Devuelve la entrada elegida.
 class BuscadorLigaScreen extends StatefulWidget {
-  const BuscadorLigaScreen({
-    super.key,
-    this.tesoreria = true,
-    this.solo,
-    this.donde = 'ajustes',
-    this.entradas = entradasLiga,
-    this.ejemplo,
-    this.ayuda = true,
-  });
+  const BuscadorLigaScreen({super.key, this.tesoreria = true, this.solo, this.donde = 'ajustes', this.entradas = entradasLiga});
   final bool tesoreria;
   final List<EntradaAjuste> entradas;
-  final String? ejemplo;
-
-  /// Sin texto de ayuda al abrir (Victor, 2026-12-11: en Mi perfil no).
-  final bool ayuda;
 
   /// Solo los ajustes de una sección ('reglas', 'cobros'…), para su propia lupa.
   final String? solo;
@@ -344,19 +332,7 @@ class _BuscadorLigaScreenState extends State<BuscadorLigaScreen> {
       body: AnimatedSwitcher(
         duration: Movimiento.corto,
         child: _q.trim().isEmpty
-            ? (widget.ayuda
-                  ? Center(
-                      key: const ValueKey('v'),
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Text(
-                          widget.ejemplo ?? 'Escribe lo que buscas: "tarde", "precio", "whatsapp", "deudas"…',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: p.textoSecundario),
-                        ),
-                      ),
-                    )
-                  : const SizedBox.shrink(key: ValueKey('v')))
+            ? const SizedBox.shrink(key: ValueKey('v'))
             : r.isEmpty
             ? Center(
                 key: const ValueKey('n'),

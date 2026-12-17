@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../ajustes/componentes.dart' show SubAjustes;
 import '../core/campo_busqueda.dart';
+import '../core/esqueleto.dart';
 import '../core/fechas.dart';
 import '../core/movimiento.dart';
 import '../core/tema.dart';
@@ -187,7 +188,9 @@ class _ConDatos extends StatelessWidget {
       valueListenable: ReglamentoRepo.datos,
       builder: (context, r, _) => AnimatedSwitcher(
         duration: Movimiento.medio,
-        child: r == null ? const Center(child: CircularProgressIndicator()) : KeyedSubtree(key: ValueKey(r.version), child: builder(context, r)),
+        child: r == null
+            ? Esqueleto(key: const ValueKey('c'), forma: FormaEsqueleto.lista, arriba: aireArriba(context))
+            : KeyedSubtree(key: ValueKey(r.version), child: builder(context, r)),
       ),
     );
   }

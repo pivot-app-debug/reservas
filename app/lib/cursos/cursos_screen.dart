@@ -660,7 +660,7 @@ class _CursosScreenState extends State<CursosScreen> {
     // Directo: solo de paso hacia el asistente o el detalle, sin mostrar la lista.
     if (widget.directo != null) {
       return Scaffold(
-        body: _error == null ? const Center(child: CircularProgressIndicator()) : Center(child: Text(_error!)),
+        body: _error == null ? const Esqueleto(forma: FormaEsqueleto.tarjetas, arriba: 8) : Center(child: Text(_error!)),
       );
     }
     return Scaffold(

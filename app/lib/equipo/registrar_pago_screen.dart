@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/api.dart';
 import '../core/config_liga.dart';
+import '../core/esqueleto.dart';
 import '../core/fechas.dart';
 import '../core/moneda.dart';
 import '../core/tema.dart';
@@ -375,10 +376,7 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
         titulo('Meses'),
         ayuda('Elige uno o varios meses. Los que ya están pagados o marcados como no paga no aparecen en la lista.'),
         if (_estadosMes == null)
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Center(child: CircularProgressIndicator()),
-          )
+          const Padding(padding: EdgeInsets.all(8), child: EsqueletoFilas(filas: 2))
         else if (visibles.isEmpty)
           Text('No hay meses por pagar en la lista.', style: TextStyle(color: p.textoSecundario))
         else ...[
@@ -425,10 +423,7 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
       children: [
         titulo('Clase'),
         if (_datos == null && _error == null)
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Center(child: CircularProgressIndicator()),
-          )
+          const Padding(padding: EdgeInsets.all(8), child: EsqueletoFilas(filas: 2))
         else if (_clases.isEmpty)
           Text('No hay clases en las últimas semanas.', style: TextStyle(color: p.textoSecundario))
         else

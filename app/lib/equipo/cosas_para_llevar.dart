@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/esqueleto.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../eventos/eventos_repo.dart';
@@ -134,7 +135,7 @@ class CosasParaLlevarScreen extends StatelessWidget {
       body: FutureBuilder<List<(Evento, List<(String, String)>)>>(
         future: CosasParaLlevar.cargar(eventos),
         builder: (context, f) {
-          if (f.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+          if (f.connectionState != ConnectionState.done) return Esqueleto(forma: FormaEsqueleto.lista, arriba: aireArriba(context));
           final l = f.data ?? const [];
           if (l.isEmpty) {
             return Center(

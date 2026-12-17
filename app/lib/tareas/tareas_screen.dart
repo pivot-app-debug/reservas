@@ -856,9 +856,13 @@ class TareasScreenState extends State<TareasScreen> {
     final l = _baulReciente.where(_pasaTarea).toList();
     return _armar(
       total: l.length,
-      nota:
-          'Tareas que vencieron sin terminarse. Al rescatar una tienes el mismo plazo que tenía, contado desde hoy. '
-          'Solo se muestran las de los últimos 3 meses.',
+      notaBanner: const BannerAyuda(
+        clave: 'tareas.baul',
+        titulo: '¿Qué es el baúl?',
+        texto:
+            'Tareas que vencieron sin terminarse. Al rescatar una tienes el mismo plazo que tenía, contado desde hoy. '
+            'Solo se muestran las de los últimos 3 meses.',
+      ),
       tarjetas: [
         if (l.isEmpty)
           if (_hayBusquedaOFiltros)
@@ -996,10 +1000,12 @@ class TareasScreenState extends State<TareasScreen> {
   }
 
   /// Encabezado de una vista (Victor, 2026-12-09): cuántas hay cuando hay
-  /// búsqueda o filtros, una nota explicativa y las tarjetas.
-  List<Widget> _armar({required List<Widget> tarjetas, required int total, String? nota}) => [
+  /// búsqueda o filtros, una nota explicativa y las tarjetas. [notaBanner] es
+  /// una tarjeta informativa que reemplaza a la nota suelta (Victor, 2026-12-17).
+  List<Widget> _armar({required List<Widget> tarjetas, required int total, String? nota, Widget? notaBanner}) => [
     if (total > 0 && _hayBusquedaOFiltros) _resumen(total),
     if (nota != null) _nota(nota),
+    ?notaBanner,
     ...tarjetas,
   ];
 

@@ -14,7 +14,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/api.dart';
 import '../core/banner_ayuda.dart';
 import '../core/config_liga.dart';
-import '../core/encabezado_seccion.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../eventos/widgets_comunes.dart';
@@ -1161,10 +1160,7 @@ class _ExternasScreenState extends State<_ExternasScreen> {
             if (_error != null)
               Text(_error!, style: TextStyle(color: p.marcaTexto))
             else if (l == null)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
-              )
+              const Padding(padding: EdgeInsets.all(8), child: EsqueletoFilas(filas: 3))
             else if (l.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 16),
@@ -1301,7 +1297,7 @@ class _NoPagaMesScreen extends StatelessWidget {
           future: repo.mesesCuotaDetalle(p),
           builder: (context, f) {
             if (f.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator());
+              return Esqueleto(forma: FormaEsqueleto.ajustes, arriba: aireArriba(context));
             }
             final meses = f.data ?? const <String, MesCuota>{};
             return ListView(
@@ -1471,23 +1467,19 @@ class _ContactoPivotsState extends State<_ContactoPivots> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!widget.enHoja) ...[
-          const EncabezadoSeccion(titulo: 'A quién preguntar', arriba: 22),
+        if (!widget.enHoja)
+          // Título y explicación en una tarjeta informativa (Victor, 2026-12-17).
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-            child: Text(
-              'Quienes gestionan la liga, con lo que puede resolver cada persona. Escríbele a la que tenga el área que necesitas.',
-              style: TextStyle(fontSize: 12.5, height: 1.3, color: pal.textoSecundario),
+            padding: const EdgeInsets.only(top: 22),
+            child: const BannerAyuda(
+              clave: 'ficha.a_quien_preguntar',
+              titulo: 'A quién preguntar',
+              texto: 'Quienes gestionan la liga, con lo que puede resolver cada persona. Escríbele a la que tenga el área que necesitas.',
             ),
           ),
-        ],
         if (otros == null)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Center(
-              child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: pal.marcaTexto)),
-            ),
-          )
+          // Skeleton en vez de la rueda de carga (Victor, 2026-12-17).
+          const EsqueletoFilas(filas: 2)
         else
           for (final x in otros) _tarjeta(context, pal, canal, x),
       ],

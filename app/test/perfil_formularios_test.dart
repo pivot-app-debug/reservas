@@ -125,7 +125,7 @@ void main() {
                 onPressed: () async {
                   elegida = await Navigator.of(c).push<EntradaAjuste>(
                     MaterialPageRoute(
-                      builder: (_) => const BuscadorLigaScreen(entradas: entradasPerfil, donde: 'Mi perfil', ayuda: false),
+                      builder: (_) => const BuscadorLigaScreen(entradas: entradasPerfil, donde: 'Mi perfil'),
                     ),
                   );
                 },
@@ -163,7 +163,7 @@ void main() {
                 onPressed: () async {
                   elegida = await Navigator.of(c).push<EntradaAjuste>(
                     MaterialPageRoute(
-                      builder: (_) => const BuscadorLigaScreen(entradas: entradasPerfil, donde: 'Mi perfil', ayuda: false),
+                      builder: (_) => const BuscadorLigaScreen(entradas: entradasPerfil, donde: 'Mi perfil'),
                     ),
                   );
                 },

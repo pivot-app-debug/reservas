@@ -3,6 +3,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../ajustes/componentes.dart';
 import '../core/api.dart';
+import '../core/banner_ayuda.dart';
 import '../core/esqueleto.dart';
 import '../core/espacio_barra.dart';
 import '../core/fechas.dart';
@@ -105,11 +106,12 @@ class _CierresAnterioresScreenState extends State<CierresAnterioresScreen> {
                 key: const ValueKey('l'),
                 padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                 children: [
-                  Text(
-                    'Cada año guarda su resumen. Los cerrados se pueden ver y descargar; los que quedaron sin cerrar se pueden cerrar aquí.',
-                    style: TextStyle(color: p.textoSecundario),
+                  // Párrafo introductorio en tarjeta informativa (Victor, 2026-12-17).
+                  const BannerAyuda(
+                    clave: 'cierres.ayuda',
+                    titulo: '¿Cómo funcionan los cierres?',
+                    texto: 'Cada año guarda su resumen. Los cerrados se pueden ver y descargar; los que quedaron sin cerrar se pueden cerrar aquí.',
                   ),
-                  const SizedBox(height: 12),
                   if (anios.isEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 24),

@@ -114,8 +114,6 @@ class _AjustesScreenState extends State<AjustesScreen> {
               if (e.dentro != 'excepcion' || _muestraExcepcion) e,
           ],
           donde: 'perfil',
-          // Sin texto de ayuda al abrir (Victor, 2026-12-11).
-          ayuda: false,
         ),
       ),
     );

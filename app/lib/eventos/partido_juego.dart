@@ -17,6 +17,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
+import '../core/esqueleto.dart';
 import '../core/vidrio.dart';
 import '../core/espacio_barra.dart' show aireAbajo;
 import '../core/toast.dart';
@@ -297,7 +298,7 @@ class _PartidoCoachingScreenState extends State<PartidoCoachingScreen> with Sing
       body: Builder(
         // El alto de la barra incluye las pestañas (Victor, 2026-12-11).
         builder: (c) => j == null
-            ? Center(child: _error == null ? const CircularProgressIndicator() : Text(_error!))
+            ? (_error == null ? Esqueleto(forma: FormaEsqueleto.tarjetas, arriba: aireArriba(c)) : Center(child: Text(_error!)))
             : TabBarView(controller: _tabs, children: [_antes(c, j), _enVivo(c, j), _numeros(c, j), _despues(c, j)]),
       ),
       // Agregar a la pestaña abierta: FAB solo cuando ya hay contenido

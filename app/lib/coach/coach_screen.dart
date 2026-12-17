@@ -2149,34 +2149,98 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
   }
 
   List<Widget> _filasNivel(BuildContext context, List<Map<String, dynamic>> habs, String nivel, [Map<String, String>? logros, VoidCallback? alHistorial]) {
-    final p = context.pivot;
     final g = <String, List<Map<String, dynamic>>>{};
     for (final h in habs.where((h) => '${h['tipo'] ?? NivelesCoach.primero}' == nivel)) {
       (g['${h['categoria']}'] ??= []).add(h);
     }
-    List<Widget> filas(List<Map<String, dynamic>> hs) => [for (final h in hs) _filaHab(context, h)];
     return [
       for (final c in g.entries)
-        if (logros?['$nivel|${c.key}'] case final fecha?)
-          _LogroNivel(
-            titulo: c.key,
-            fecha: fecha,
-            grupo: true,
-            abierto: _abiertoProgreso == '$nivel|${c.key}',
-            alAbrir: () => _alternar('$nivel|${c.key}'),
-            hijos: filas(c.value),
-            alHistorial: alHistorial,
-          )
-        else if (logros != null)
-          // Los grupos en curso están en En lo que estás trabajando (Victor, 2026-12-06).
-          const SizedBox.shrink()
-        else ...[
-          const SizedBox(height: 12),
-          Text(c.key.toUpperCase(), style: PivotEstilos.tituloSeccion(p)),
-          const SizedBox(height: 4),
-          ...filas(c.value),
-        ],
+        // Los grupos en curso pasan a En lo que estás trabajando: se pliegan
+        // sin cortar (Victor, 2026-12-17).
+        AnimatedSize(
+          key: ValueKey('g${nivel}|${c.key}'),
+          duration: Movimiento.medio,
+          curve: Movimiento.curva,
+          alignment: Alignment.topCenter,
+          child: _grupoNivel(context, c.key, c.value, nivel, logros, alHistorial),
+        ),
     ];
+  }
+
+  /// Un grupo de habilidades de un nivel (Victor, 2026-12-17): logro plegado,
+  /// grupo en curso (oculto porque está en En lo que estás trabajando) o el
+  /// título con sus habilidades.
+  Widget _grupoNivel(BuildContext context, String nombre, List<Map<String, dynamic>> hs, String nivel, Map<String, String>? logros, VoidCallback? alHistorial) {
+    final p = context.pivot;
+    if (logros?['$nivel|$nombre'] case final fecha?) {
+      return _LogroNivel(
+        titulo: nombre,
+        fecha: fecha,
+        grupo: true,
+        abierto: _abiertoProgreso == '$nivel|$nombre',
+        alAbrir: () => _alternar('$nivel|$nombre'),
+        hijos: [for (final h in hs) _filaHab(context, h)],
+        alHistorial: alHistorial,
+      );
+    }
+    if (logros != null) {
+      // Los grupos en curso están en En lo que estás trabajando (Victor, 2026-12-06).
+      return const SizedBox(width: double.infinity);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 12),
+        Text(nombre.toUpperCase(), style: PivotEstilos.tituloSeccion(p)),
+        const SizedBox(height: 4),
+        for (final h in hs) _filaHab(context, h),
+      ],
+    );
+  }
+
+  /// Un nivel de Progreso (Victor, 2026-12-17): logro plegado, nivel completo
+  /// que se ve en «Ver todos» (se pliega) o nivel en curso con sus grupos.
+  Widget _bloqueNivel(
+    BuildContext context,
+    NivelCoach n,
+    List<Map<String, dynamic>> habs,
+    Map<String, String> logros,
+    String? ultimoLogro,
+    Map<String, String> logrosVisibles,
+    VoidCallback? alHistorial,
+  ) {
+    final p = context.pivot;
+    if (logros.containsKey(n.clave) && n.clave == ultimoLogro) {
+      return _LogroNivel(
+        titulo: n.nombre,
+        fecha: logros[n.clave]!,
+        abierto: _abiertoProgreso == n.clave,
+        alAbrir: () => _alternar(n.clave),
+        hijos: _filasNivel(context, habs, n.clave),
+        alHistorial: alHistorial,
+      );
+    }
+    // Nivel ya completo que no es el último: se ve en «Ver todos».
+    if (logros.containsKey(n.clave)) return const SizedBox(width: double.infinity);
+    // Nivel en curso: solo sus grupos ya completos, como logros.
+    if (logrosVisibles.keys.any((k) => k.startsWith('${n.clave}|'))) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 20),
+          Text(
+            n.nombre,
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.texto),
+          ),
+          Text(
+            '${habs.where((h) => '${h['tipo'] ?? NivelesCoach.primero}' == n.clave && h['nivel'] == 'logrado').length} de ${habs.where((h) => '${h['tipo'] ?? NivelesCoach.primero}' == n.clave).length} logradas · ${n.textoRegla}',
+            style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+          ),
+          ..._filasNivel(context, habs, n.clave, logrosVisibles, alHistorial),
+        ],
+      );
+    }
+    return const SizedBox(width: double.infinity);
   }
 
   /// Nombre lindo de un logro guardado como clave (Victor, 2026-12-09):
@@ -2273,37 +2337,23 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                   // Sin el título «Logros» (Victor, notas del doc).
                   for (final n in NivelesCoach.lista)
                     if (habs.any((h) => '${h['tipo'] ?? NivelesCoach.primero}' == n.clave))
-                      if (logros.containsKey(n.clave) && n.clave == ultimoLogro)
-                        _LogroNivel(
-                          titulo: n.nombre,
-                          fecha: logros[n.clave]!,
-                          abierto: _abiertoProgreso == n.clave,
-                          alAbrir: () => _alternar(n.clave),
-                          hijos: _filasNivel(context, habs, n.clave),
-                          alHistorial: entradasLogro.length > 1 ? () => SubAjustes.abrir<void>(context, _TodosLosLogros(entradas: entradasLogro)) : null,
-                        )
-                      // Nivel ya completo que no es el último: se ve en «Ver todos».
-                      else if (logros.containsKey(n.clave))
-                        const SizedBox.shrink()
-                      // Nivel en curso: solo sus grupos ya completos, como logros.
-                      else if (logrosVisibles.keys.any((k) => k.startsWith('${n.clave}|'))) ...[
-                        const SizedBox(height: 20),
-                        Text(
-                          n.nombre,
-                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.texto),
-                        ),
-                        Text(
-                          '${habs.where((h) => '${h['tipo'] ?? NivelesCoach.primero}' == n.clave && h['nivel'] == 'logrado').length} de ${habs.where((h) => '${h['tipo'] ?? NivelesCoach.primero}' == n.clave).length} logradas · ${n.textoRegla}',
-                          style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
-                        ),
-                        ..._filasNivel(
+                      // Un nivel pasa de "en curso" a "completo" (o al revés)
+                      // sin cortar (Victor, 2026-12-17).
+                      AnimatedSize(
+                        key: ValueKey('nivel-${n.clave}'),
+                        duration: Movimiento.medio,
+                        curve: Movimiento.curva,
+                        alignment: Alignment.topCenter,
+                        child: _bloqueNivel(
                           context,
+                          n,
                           habs,
-                          n.clave,
+                          logros,
+                          ultimoLogro,
                           logrosVisibles,
                           entradasLogro.length > 1 ? () => SubAjustes.abrir<void>(context, _TodosLosLogros(entradas: entradasLogro)) : null,
                         ),
-                      ],
+                      ),
                   _ProgresoFicha(
                     d: d,
                     puedeEditar: _puedeEditar,
@@ -2851,10 +2901,7 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
         curve: Movimiento.curva,
         alignment: Alignment.topCenter,
         child: _habs == null
-            ? const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
-                child: Center(child: CircularProgressIndicator()),
-              )
+            ? const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: EsqueletoFilas(filas: 3))
             : _habs!.isEmpty
             ? Text('No hay habilidades aún registradas', style: TextStyle(color: p.textoSecundario))
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [if (_habs!.length > 12) _buscador(), ..._hijosLista(context)]),
@@ -2872,7 +2919,7 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
             Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _buscador()),
             Expanded(
               child: _habs == null
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const Esqueleto(forma: FormaEsqueleto.lista, arriba: 8)
                   : _habs!.isEmpty
                   ? Center(
                       child: Text('No hay habilidades aún registradas', style: TextStyle(color: p.textoSecundario)),

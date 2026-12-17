@@ -616,9 +616,18 @@ class _DetalleScreenState extends State<DetalleScreen> {
               if (!ev.finalizado && !ev.cancelado)
                 ValueListenableBuilder<Set<String>>(
                   valueListenable: partidosConPostulacion,
-                  builder: (_, conPostulacion, _) => conPostulacion.contains(ev.id) && Deporte.esDerby
-                      ? const SizedBox.shrink()
-                      : KeyedSubtree(key: _kRespuesta, child: _tuAsistencia(context, ev)),
+                  // «Tu asistencia» se pliega sin cortar cuando el partido pasa
+                  // a postulación (Victor, 2026-12-17).
+                  builder: (_, conPostulacion, _) => AnimatedSwitcher(
+                    duration: Movimiento.medio,
+                    switchInCurve: Movimiento.curva,
+                    switchOutCurve: Movimiento.curvaSalida,
+                    transitionBuilder: Movimiento.plegable,
+                    layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
+                    child: conPostulacion.contains(ev.id) && Deporte.esDerby
+                        ? const SizedBox(key: ValueKey('sin-postulacion'), width: double.infinity)
+                        : KeyedSubtree(key: _kRespuesta, child: _tuAsistencia(context, ev)),
+                  ),
                 ),
               // Evento social (Naviquinde): +1, amigo secreto, regalo robado y comida.
               if (ev.tipo == kTipoSocial && !ev.cancelado) SocialEnEvento(key: _kSocial, repo: repo, evento: ev),

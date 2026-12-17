@@ -23,6 +23,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/esqueleto.dart';
 import '../core/vidrio.dart';
 import '../core/espacio_barra.dart';
 import '../core/toast.dart';
@@ -71,7 +72,7 @@ class _MarcadorScreenState extends State<MarcadorScreen> {
         ),
         body: _s.partido.isEmpty
             ? (_s.conectado
-                  ? const Center(child: CircularProgressIndicator())
+                  ? Esqueleto(forma: FormaEsqueleto.ajustes, arriba: aireArriba(context))
                   : ListView(
                       padding: const EdgeInsets.all(16),
                       children: [
@@ -1419,7 +1420,7 @@ class _StatsbookMarcadorState extends State<StatsbookMarcador> {
         title: const Text('Statsbook', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: _cargando
-          ? const Center(child: CircularProgressIndicator())
+          ? Esqueleto(forma: FormaEsqueleto.tarjetas, arriba: aireArriba(context))
           : ListView(
               padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
               children: [

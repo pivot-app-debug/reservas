@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/asistente.dart';
 import '../core/campo_busqueda.dart';
+import '../core/esqueleto.dart';
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../eventos/widgets_comunes.dart';
@@ -854,7 +855,7 @@ class _PrestamoAsistenteState extends State<PrestamoAsistente> {
         ),
         Expanded(
           child: widget.equipo.personas == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const Esqueleto(forma: FormaEsqueleto.lista, arriba: 8)
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
                   itemCount: gente.length,

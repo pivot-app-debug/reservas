@@ -2043,11 +2043,12 @@ class _SaldosScreenState extends State<SaldosScreen> {
           : ListView(
               padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
               children: [
-                Text(
-                  'Préstamos, merch o pagos de más: aparte de la cuota. Al cobrar la cuota se avisa y se elige cómo aplicarlo.',
-                  style: TextStyle(fontSize: 13, color: p.textoSecundario),
+                // Párrafo introductorio en tarjeta informativa (Victor, 2026-12-17).
+                const BannerAyuda(
+                  clave: 'saldos.ayuda',
+                  titulo: '¿Cómo funcionan los saldos?',
+                  texto: 'Préstamos, merch o pagos de más: aparte de la cuota. Al cobrar la cuota se avisa y se elige cómo aplicarlo.',
                 ),
-                const SizedBox(height: 8),
                 if (l.isEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 24),

@@ -20,6 +20,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
+import '../core/esqueleto.dart';
 import '../core/vidrio.dart';
 import '../core/espacio_barra.dart';
 import '../core/toast.dart';
@@ -664,7 +665,7 @@ class _RosterPartidoScreenState extends State<RosterPartidoScreen> {
           ],
         ),
         body: d == null
-            ? const Center(child: CircularProgressIndicator())
+            ? Esqueleto(forma: FormaEsqueleto.lista, arriba: aireArriba(context))
             : ListView(
                 padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                 children: [
