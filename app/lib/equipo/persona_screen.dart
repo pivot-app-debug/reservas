@@ -15,6 +15,7 @@ import '../core/api.dart';
 import '../core/banner_ayuda.dart';
 import '../core/config_liga.dart';
 import '../core/fechas.dart';
+import '../core/paises.dart';
 import '../core/tema.dart';
 import '../eventos/widgets_comunes.dart';
 import '../pivots/cobro_equipo_screen.dart' show cfgEstado;
@@ -254,7 +255,9 @@ class _FichaState extends State<_Ficha> {
     final canal = ConfigLiga.de(repo.sesion);
 
     final tel = p.telefono;
-    final completo = tel.isEmpty ? '' : '+${p.prefijo.isEmpty ? '593' : p.prefijo}${tel.startsWith('0') ? tel.substring(1) : tel}';
+    final completo = tel.isEmpty
+        ? ''
+        : '+${p.prefijo.isEmpty ? Paises.porCodigo(canal.pais).prefijo : p.prefijo}${tel.startsWith('0') ? tel.substring(1) : tel}';
     final botones = <Widget>[
       if (!yo && tel.isNotEmpty)
         // Con la app que use la liga (Ajustes de la liga → Canal de comunicación).
@@ -611,7 +614,7 @@ class _AdministracionState extends State<_Administracion> {
       await widget.repo.cargarEquipos();
       if (!mounted) return;
     }
-    final conReglas = widget.repo.tiers.isEmpty || _ligaConReglasDeEquipo(widget.repo.tiers.values);
+    final conReglas = _ligaConReglasDeEquipo(widget.repo.tiers.values);
     final e = await abrirHoja<String>(
       context,
       builder: (c) {
@@ -728,7 +731,7 @@ class _AdministracionState extends State<_Administracion> {
     final congelado = p.estado != 'Activx' && cfgEstado(cfg, p.estado)['congela'] == true;
     // Sin reglas de subir o bajar de equipo no se muestra «Automático»
     // (Victor, 2026-12-15).
-    final conReglasEquipo = widget.repo.tiers.isEmpty || _ligaConReglasDeEquipo(widget.repo.tiers.values);
+    final conReglasEquipo = _ligaConReglasDeEquipo(widget.repo.tiers.values);
     return Material(
       color: pal.tarjeta,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
@@ -1489,7 +1492,9 @@ class _ContactoPivotsState extends State<_ContactoPivots> {
   Widget _tarjeta(BuildContext context, PivotPaleta pal, ConfigLiga canal, PivotInfo x) {
     final per = widget.repo.persona(x.username);
     final tel = per?.telefono ?? '';
-    final completo = tel.isEmpty ? '' : '+${(per!.prefijo.isEmpty ? '593' : per.prefijo)}${tel.startsWith('0') ? tel.substring(1) : tel}';
+    final completo = tel.isEmpty
+        ? ''
+        : '+${(per!.prefijo.isEmpty ? Paises.porCodigo(canal.pais).prefijo : per.prefijo)}${tel.startsWith('0') ? tel.substring(1) : tel}';
     final correo = per?.email ?? '';
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),

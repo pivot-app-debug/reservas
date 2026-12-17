@@ -54,9 +54,18 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
   bool get _conClase => const {'clase', 'elige', 'segun_equipamiento'}.contains(_modo);
   late var _tipo = _conMensual ? 'mensual' : (_conClase ? 'clase' : 'mensual');
 
+  ConfigLiga get _config => ConfigLiga.de(widget.repo.sesion);
+
+  /// Medios activos que configuró la liga; si no hay ninguno, solo efectivo
+  /// (Victor, 2026-12-17).
+  List<String> get _formas {
+    final l = _config.mediosActivos.map((m) => m.nombre).toList();
+    return l.isEmpty ? const ['Efectivo'] : l;
+  }
+
   /// Meses elegidos, por clave 'AAAA-MM': se pueden cargar varios adelantados.
   final Set<String> _meses = {};
-  var _forma = 'Efectivo';
+  late String _forma;
   String? _clase;
   final _monto = TextEditingController();
   final _notas = TextEditingController();
@@ -73,6 +82,7 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
   @override
   void initState() {
     super.initState();
+    _forma = _formas.first;
     _cargar();
   }
 
@@ -312,10 +322,7 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
             titulo('Medio de pago'),
             Wrap(
               spacing: 8,
-              children: [
-                for (final f in const ['Efectivo', 'De Una', 'Transferencia'])
-                  ChoiceChip(label: Text(f), selected: f == _forma, onSelected: (_) => setState(() => _forma = f)),
-              ],
+              children: [for (final f in _formas) ChoiceChip(label: Text(f), selected: f == _forma, onSelected: (_) => setState(() => _forma = f))],
             ),
             const SizedBox(height: 20),
             TextField(
