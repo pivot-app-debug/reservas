@@ -1901,17 +1901,17 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                         style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.texto),
                       ),
                     ),
+                    // La libre muestra cuántas otras personas llevan algo, como
+                    // las demás secciones (Victor, 2026-12-16).
                     if (c.modo == 'libre')
-                      // La libre que ya tiene alguna anotación se marca cubierta
-                      // (Victor, 2026-12-16), sin porcentaje ni tope.
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Symbols.check_circle_rounded, size: 18, color: p.marcaTexto),
                           const SizedBox(width: 4),
                           Text(
-                            'Cubierto',
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.marcaTexto),
+                            '${c.aportes.where((a) => a['mio'] != true).length}',
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.textoSecundario),
                           ),
                         ],
                       )
@@ -1989,8 +1989,9 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                                       children: [
                                         Icon(Symbols.check_circle_rounded, size: 16, color: p.marcaTexto),
                                         const SizedBox(width: 4),
+                                        // La cantidad en vez de decir Cubierto (Victor, 2026-12-16).
                                         Text(
-                                          'Cubierto',
+                                          '${c.aportes.length}',
                                           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.marcaTexto),
                                         ),
                                       ],
@@ -2072,9 +2073,8 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
       _ => '${cantidadSocial(c.porPersona)} ${c.unidad} por persona',
     }; // Cupo de las cosas: "· Cupo: 5". Las de dieta dicen de dónde salen.
     final pideConCupo = c.dieta ? '$pide · por la dieta de quienes van' : (c.limite > 0 ? '$pide · Cupo: ${cantidadSocial(c.limite)}' : pide);
-    // Una sección libre queda cubierta cuando ya tiene alguna anotación
-    // (Victor, 2026-12-16): se marca con un tilde, sin porcentaje ni tope.
-    final libreCubierta = c.modo == 'libre' && c.aportes.isNotEmpty;
+    // Las secciones libres muestran la cantidad de aportes, como las demás
+    // (Victor, 2026-12-16).
     // Un solo indicador a la derecha.
     final Widget indicador = c.cerrada
         ? Icon(Symbols.check_circle_rounded, size: 22, color: p.marcaTexto)
@@ -2085,16 +2085,12 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
             'Te ${(c.porPersona - c.mias).ceil() == 1 ? 'falta 1' : 'faltan ${(c.porPersona - c.mias).ceil()}'}',
             style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.marcaTexto),
           )
-        : libreCubierta
+        : c.modo == 'libre'
         ? Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Symbols.check_circle_rounded, size: 18, color: p.marcaTexto),
-              const SizedBox(width: 4),
-              Text(
-                'Cubierto',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.marcaTexto),
-              ),
+              if (c.aportes.isNotEmpty) ...[Icon(Symbols.check_circle_rounded, size: 18, color: p.marcaTexto), const SizedBox(width: 4)],
+              Text(c.aportes.isEmpty ? 'Nadie aún' : '${c.aportes.length}', style: TextStyle(fontSize: 14, color: p.textoSecundario)),
             ],
           )
         : Text(

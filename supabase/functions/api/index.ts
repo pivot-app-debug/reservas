@@ -10061,14 +10061,15 @@ async function _anioCerrado(fecha: unknown): Promise<boolean> {
   return !!a && (await _aniosCerrados()).has(a);
 }
 // Lista de años del cierre anual (Victor, 2026-12-16): los ya cerrados con su
-// resumen y los años pasados sin cerrar, desde el primer año con movimientos
-// en tesorería hasta el año pasado. El más reciente primero.
+// resumen y los años pasados sin cerrar que tengan movimientos (ingreso o
+// egreso, sin anular). Un año sin movimientos no se ofrece para cerrar.
+// El más reciente primero.
 async function _listaCierresAnuales(conResumen = true): Promise<any[]> {
   const anioActual = Number(_hoyEcuadorISO().slice(0, 4));
   const hasta = anioActual - 1;
-  const [cierres, { data: primero }] = await Promise.all([
+  const [{ data: cierres }, movs] = await Promise.all([
     supabase.from('cierres_anuales').select(conResumen ? 'anio, cerrado_en, cerrado_por, resumen' : 'anio, cerrado_en, cerrado_por').order('anio', { ascending: false }),
-    supabase.from('tesoreria_movimientos').select('fecha').eq('anulado', false).lt('fecha', `${anioActual}-01-01`).order('fecha', { ascending: true }).limit(1).maybeSingle(),
+    _paginado((a, b) => supabase.from('tesoreria_movimientos').select('fecha').eq('anulado', false).in('tipo', ['ingreso', 'egreso']).lt('fecha', `${anioActual}-01-01`).range(a, b)),
   ]);
   const porAnio = new Map<number, any>();
   for (const c of cierres ?? []) {
@@ -10077,9 +10078,13 @@ async function _listaCierresAnuales(conResumen = true): Promise<any[]> {
       ? { anio, cerrado: true, cerrado_en: c.cerrado_en, cerrado_por: c.cerrado_por, resumen: c.resumen }
       : { anio, cerrado: true, cerrado_en: c.cerrado_en, cerrado_por: c.cerrado_por });
   }
-  const primerAnio = Number(String(primero?.fecha ?? '').slice(0, 4)) || hasta;
-  const desde = Math.min(primerAnio, hasta);
-  for (let a = desde; a <= hasta; a++) if (!porAnio.has(a)) porAnio.set(a, { anio: a, cerrado: false });
+  // Años pasados con al menos un movimiento no anulado (Victor, 2026-12-16).
+  const conMovimientos = new Set<number>();
+  for (const m of movs ?? []) {
+    const anio = Number(String(m.fecha ?? '').slice(0, 4));
+    if (anio && anio <= hasta) conMovimientos.add(anio);
+  }
+  for (const a of conMovimientos) if (!porAnio.has(a)) porAnio.set(a, { anio: a, cerrado: false });
   return [...porAnio.values()].sort((a, b) => b.anio - a.anio);
 }
 

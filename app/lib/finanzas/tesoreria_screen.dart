@@ -287,6 +287,13 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
               onTap: () => Navigator.of(h).pop('c'),
             ),
             ListTile(leading: const Icon(Symbols.list_alt_rounded), title: const Text('Ver movimientos'), onTap: () => Navigator.of(h).pop('m')),
+            if (c['activa'] != false && _cuentas.length > 1)
+              ListTile(
+                leading: const Icon(Symbols.swap_horiz_rounded),
+                title: const Text('Transferir entre cuentas'),
+                subtitle: const Text('Pasar de esta cuenta a otra'),
+                onTap: () => Navigator.of(h).pop('t'),
+              ),
             ListTile(leading: const Icon(Symbols.edit_rounded), title: const Text('Editar cuenta'), onTap: () => Navigator.of(h).pop('e')),
             ListTile(
               leading: const Icon(Symbols.delete_outline_rounded),
@@ -305,6 +312,8 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
         await _conciliar(c);
       case 'm':
         await _abrir(MovimientosScreen(repo: repo, cuentas: _cuentas, cuentaId: c['id'] as String?));
+      case 't':
+        await _registrar('transferencia', desde: '${c['id']}');
       case 'e':
         await _cuenta(c);
       case 'b':
@@ -544,7 +553,15 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
           ? null
           : BarraPivot(
               title: const Text('Finanzas', style: TextStyle(fontWeight: FontWeight.w700)),
-              actions: [LupaSeccion(seccion: 'tesoreria', donde: 'finanzas', resaltado: _resaltado)],
+              actions: [
+                LupaSeccion(seccion: 'tesoreria', donde: 'finanzas', resaltado: _resaltado),
+                IconButton(
+                  tooltip: 'Cierres anteriores',
+                  iconSize: 27,
+                  icon: const Icon(Symbols.history_rounded),
+                  onPressed: () => _abrir(CierresAnterioresScreen(sesion: widget.sesion)),
+                ),
+              ],
             ),
       body: AnimatedSwitcher(
         duration: Movimiento.medio,
@@ -600,15 +617,6 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
             ? const SizedBox(width: double.infinity)
             : Padding(padding: const EdgeInsets.only(bottom: 12), child: _tarjetaCierre(context, p, _anioCierre!)),
       ),
-      // Cierres anteriores (Victor, 2026-12-16): cerca del cierre del año, con
-      // los años cerrados y los que quedaron sin cerrar.
-      _fila(
-        context,
-        Symbols.history_rounded,
-        'Cierres anteriores',
-        'Los años cerrados y los que quedaron sin cerrar',
-        () => _abrir(CierresAnterioresScreen(sesion: widget.sesion)),
-      ),
       // Los movimientos se abren desde aquí (Victor, 2026-11-18): ya no hay
       // lista de últimos movimientos en la portada.
       Resaltable(
@@ -650,9 +658,7 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
       _acciones(context),
       _titulo('CUENTAS', p),
       SizedBox(
-        // La tarjeta de la cuenta y, debajo, el botón para transferir desde
-        // ella (Victor, 2026-12-16).
-        height: 186,
+        height: 148,
         // Se desvanece en los bordes y llega al borde de la pantalla (Victor, 2026-12-09).
         child: BordesDifuminados(
           sangria: 16,
@@ -663,84 +669,54 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
             separatorBuilder: (_, _) => const SizedBox(width: 10),
             itemBuilder: (_, i) {
               // Agregar cuenta al final, como "Nuevo equipo" en Mi Liga (Victor, 2026-11-18).
-              if (i == _cuentas.length) {
-                return Column(
-                  children: [
-                    Expanded(child: _tarjetaNuevaCuenta(context, p)),
-                    const SizedBox(height: 6),
-                    const SizedBox(height: 32),
-                  ],
-                );
-              }
+              if (i == _cuentas.length) return _tarjetaNuevaCuenta(context, p);
               final c = _cuentas[i];
               final conc = c['conciliacion'] as Map?;
-              // Transferir desde esta cuenta (Victor, 2026-12-16): queda debajo
-              // de la tarjeta y la card principal sigue abriendo sus opciones.
-              final puedeTransferir = c['activa'] != false && _cuentas.length > 1;
-              return Column(
-                children: [
-                  Expanded(
-                    child: Material(
-                      color: c['activa'] == false ? PivotExpresivo.secundaria(p) : p.tarjeta,
-                      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                        onTap: () => _opcionesCuenta(c),
-                        child: Container(
-                          width: 190,
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(_iconoCuenta('${c['tipo']}'), size: 20, color: p.marcaTexto),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      '${c['nombre']}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const Spacer(),
-                              Text(
-                                plata(c['saldo'] as num),
-                                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: p.texto),
-                              ),
-                              Text(
-                                conc == null
-                                    ? 'Sin conciliar'
-                                    : ((conc['diferencia'] as num) == 0
-                                          ? 'Cuadró el ${_corta('${conc['fecha']}')}'
-                                          : 'Diferencia ${plata(conc['diferencia'] as num)}'),
+              return Material(
+                color: c['activa'] == false ? PivotExpresivo.secundaria(p) : p.tarjeta,
+                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                  onTap: () => _opcionesCuenta(c),
+                  child: Container(
+                    width: 190,
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(_iconoCuenta('${c['tipo']}'), size: 20, color: p.marcaTexto),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                '${c['nombre']}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 12, color: p.textoSecundario),
+                                style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                      ),
+                        const Spacer(),
+                        Text(
+                          plata(c['saldo'] as num),
+                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: p.texto),
+                        ),
+                        Text(
+                          conc == null
+                              ? 'Sin conciliar'
+                              : ((conc['diferencia'] as num) == 0
+                                    ? 'Cuadró el ${_corta('${conc['fecha']}')}'
+                                    : 'Diferencia ${plata(conc['diferencia'] as num)}'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12, color: p.textoSecundario),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  SizedBox(
-                    width: 190,
-                    height: 32,
-                    child: puedeTransferir
-                        ? TextButton.icon(
-                            onPressed: () => _registrar('transferencia', desde: '${c['id']}'),
-                            icon: const Icon(Symbols.swap_horiz_rounded, size: 18),
-                            label: const Text('Transferir'),
-                            style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                ],
+                ),
               );
             },
           ),
