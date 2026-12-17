@@ -516,3 +516,18 @@ Respuestas: si nunca se cierra un ano no se genera el informe anual, pero no se 
 Pendiente de Victor: aplicar la migracion 20261216220000_social_invitados_asiste.sql (asistencia de +1 editable).
 
 Listo para pasar a Pro: auditoria de estilos (incluye Finanzas) y propuesta de desktop; despues los rediseños de Progreso.
+
+
+### Ronda 16-12 (parte 11, DeepSeek): cierre previo a Pro
+
+Hecho (commits d0706fed, 96bfadba, 9b217610):
+1. **Tareas y Contenidos**: los desplegables animan tambien al cerrar (ContenidoDesplegable, SliverContenidoDesplegable/SliverPlegable); Tareas, Recurrentes y Contenidos usan la misma pieza.
+2. **Ligas en Pivot**: persona de contacto con avatar y nombre, telefono o correo, sin Persona de contacto ni nombre derby; boton de WhatsApp solo si las dos ligas usan WhatsApp; un solo interruptor **Liga publica** con la aclaracion de que los grupos de WhatsApp no los ven otras ligas; se quita Aparecer en Ligas en Pivot; las ligas nuevas nacen publicas; los grupos de WhatsApp quedan excluidos del directorio.
+3. **Notificaciones**: se quita Logros de nivel del catalogo (niveles retirados); la pill de Equipo tecnico/Pivot pasa debajo del nombre; Resumen antes de cada evento se mueve a Reglas (Pivots con area asistencia).
+4. **Que llevar**: sin tilde junto al numero en las libres; cada seccion libre en la que te anotas suma 1/n en Tu parte (tope 100), tambien en la vista de Pivots; las libres cuentan aunque solo haya libres.
+
+Respuestas: si nunca se cierra un ano no se genera el informe anual pero no se pierde nada (ano abierto y editable, tarjeta todo el ano, Cierres anteriores; el CSV de movimientos se baja igual). El aviso del cierre del ano en Novedades ya existe (recomendacion cierre_anual para Pivots de Finanzas con ano pendiente, al tocarla abre el cierre); si no hay ano pendiente no aparece (2025 cerrado y 2026 en curso). La migracion asiste ya fue aplicada por Victor.
+
+Auditoria Pro: incluir la de estilos (con Finanzas) + auditoria de textos que dependen de las reglas (cobros, puntos, recompensas, equipos, viajes) para dejarselos listos a Claude; despues desktop y redisenos de Progreso.
+
+Secciones cerradas: Calendario y Mi perfil.
