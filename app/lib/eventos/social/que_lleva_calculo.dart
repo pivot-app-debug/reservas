@@ -5,8 +5,9 @@ import 'social_repo.dart';
 /// A cada persona le toca lo que come o toma una persona en cada sección de
 /// comida (porciones) o bebida (litros). Lo que llevas para todxs se mide en
 /// personas que alcanza y compensa entre secciones: con una sola cosa que
-/// rinda bastante puedes cubrir el 100 %. Las secciones libres (sin meta) no
-/// cuentan (Victor, 2026-12-16).
+/// rinda bastante puedes cubrir el 100 %. Cada sección libre en la que estás
+/// anotado también suma lo mismo que cubrir una sección con meta
+/// (Victor, 2026-12-16).
 extension ParteSocial on EstadoSocial {
   int get _personas => ((conteo['total'] as num?) ?? 0).toInt();
 
@@ -21,19 +22,41 @@ extension ParteSocial on EstadoSocial {
     return c.porPersona > 0 ? c.porPersona : 1;
   }
 
-  /// Secciones que cuentan para tu parte: solo las que tienen meta (Victor, 2026-12-16).
-  /// Las libres no cuentan, así que anotarse en una no sube ni baja el porcentaje.
+  /// Secciones con meta que cuentan para tu parte (Victor, 2026-12-16).
+  /// Las libres se calculan aparte, en [seccionesLibres].
   List<CategoriaComida> get seccionesParte => [
     for (final c in comida)
       if (c.modo != 'libre' && c.meta > 0 && refDe(c) > 0) c,
   ];
 
-  bool cuentaParaParte(CategoriaComida c) => seccionesParte.any((s) => s.id == c.id);
+  /// Secciones libres (sin meta): suman si estás anotado en ellas
+  /// (Victor, 2026-12-16).
+  List<CategoriaComida> get seccionesLibres => [
+    for (final c in comida)
+      if (c.modo == 'libre') c,
+  ];
 
-  /// Cuánto de tu parte cubre [cantidad] en [c] (1 = 100 %).
+  /// Hay secciones que suman a tu parte: con meta o libres (Victor, 2026-12-16).
+  bool get hayParte => seccionesParte.isNotEmpty || seccionesLibres.isNotEmpty;
+
+  /// Cuánto suma cada sección libre anotada: lo mismo que cubrir una sección
+  /// con meta (1 / n). Si no hay secciones con meta, se reparte entre las
+  /// libres (Victor, 2026-12-16).
+  double get cuotaSeccionLibre {
+    final n = seccionesParte.isNotEmpty ? seccionesParte.length : seccionesLibres.length;
+    return n > 0 ? 1 / n : 0;
+  }
+
+  bool cuentaParaParte(CategoriaComida c) => seccionesParte.any((s) => s.id == c.id) || seccionesLibres.any((s) => s.id == c.id);
+
+  /// Cuánto de tu parte cubre [cantidad] en [c] (1 = 100 %). En una sección
+  /// libre suma una vez por sección, sin importar la cantidad
+  /// (Victor, 2026-12-16).
   double parteDe(CategoriaComida c, num cantidad) {
+    if (!cuentaParaParte(c)) return 0;
+    if (c.modo == 'libre') return cuotaSeccionLibre;
     final n = seccionesParte.length;
-    if (n == 0 || !cuentaParaParte(c)) return 0;
+    if (n == 0) return 0;
     final ref = refDe(c);
     if (ref <= 0) return 0;
     return cantidad / ref / n;
@@ -67,7 +90,11 @@ extension ParteSocial on EstadoSocial {
         if ('${a['usuario'] ?? ''}'.trim().toLowerCase() == u && a['paraTodxs'] != false) s += parteDe(c, (a['cantidad'] as num?) ?? 0);
       }
     }
-    return s;
+    // Cada sección libre anotada suma una vez (Victor, 2026-12-16).
+    for (final c in seccionesLibres) {
+      if (c.aportes.any((a) => '${a['usuario'] ?? ''}'.trim().toLowerCase() == u && a['paraTodxs'] != false)) s += cuotaSeccionLibre;
+    }
+    return s.clamp(0, 1).toDouble();
   }
 
   /// Lo que ya cubriste con lo que llevas para todxs (1 = 100 %).
@@ -78,7 +105,11 @@ extension ParteSocial on EstadoSocial {
         if (a['mio'] == true && a['paraTodxs'] != false) s += parteDe(c, (a['cantidad'] as num?) ?? 0);
       }
     }
-    return s;
+    // Cada sección libre anotada suma una vez (Victor, 2026-12-16).
+    for (final c in seccionesLibres) {
+      if (c.aportes.any((a) => a['mio'] == true && a['paraTodxs'] != false)) s += cuotaSeccionLibre;
+    }
+    return s.clamp(0, 1).toDouble();
   }
 }
 

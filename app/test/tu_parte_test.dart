@@ -71,6 +71,109 @@ void main() {
     expect(e.parteDe(s, 8), closeTo(4 / 4, 0.001));
   });
 
+  test('Tu parte: cada sección libre anotada suma 1 / n (Victor, 2026-12-16)', () {
+    Map<String, dynamic> aporte(String usuario, {bool mio = true, bool paraTodxs = true}) => {
+      'usuario': usuario,
+      'mio': mio,
+      'cantidad': 1,
+      'paraTodxs': paraTodxs,
+    };
+    EstadoSocial evento(List<Map<String, dynamic>> vasos, {List<Map<String, dynamic>> meta = const []}) => EstadoSocial({
+      'yo': {'asiste': true},
+      'conteo': {'total': 10},
+      'comida': [_sec('Salado', 'porciones', 2, 20, meta), _sec('Postre', 'porciones', 2, 20, []), _sec('Vasos', 'cosas', 0, 0, vasos, modo: 'libre')],
+    });
+
+    // 2 secciones con meta: la libre suma lo mismo que una con meta (1 / 2).
+    final uno = evento([aporte('Ana')]);
+    expect(uno.seccionesParte.length, 2);
+    expect(uno.seccionesLibres.length, 1);
+    expect(uno.miParte, closeTo(0.5, 0.001));
+    expect(uno.parteDeUsuario('Ana'), closeTo(0.5, 0.001));
+    expect(uno.parteDeUsuario('Otra'), 0);
+    // Varios aportes en la misma sección libre suman una sola vez.
+    final repetido = evento([aporte('Ana'), aporte('Ana')]);
+    expect(repetido.miParte, closeTo(0.5, 0.001));
+    expect(repetido.parteDeUsuario('Ana'), closeTo(0.5, 0.001));
+    // Solo para mí o para una sola persona no suma.
+    expect(evento([aporte('Ana', paraTodxs: false)]).miParte, 0);
+    expect(evento([aporte('Ana', paraTodxs: false)]).parteDeUsuario('Ana'), 0);
+
+    // Si no hay secciones con meta, se reparte entre las libres.
+    EstadoSocial soloLibres(List<Map<String, dynamic>> vasos, List<Map<String, dynamic>> platos) => EstadoSocial({
+      'yo': {'asiste': true},
+      'conteo': {'total': 10},
+      'comida': [_sec('Vasos', 'cosas', 0, 0, vasos, modo: 'libre'), _sec('Platos', 'cosas', 0, 0, platos, modo: 'libre')],
+    });
+    final unaLibre = soloLibres([aporte('Victor')], []);
+    expect(unaLibre.seccionesParte, isEmpty);
+    expect(unaLibre.hayParte, isTrue);
+    expect(unaLibre.miParte, closeTo(0.5, 0.001));
+    expect(unaLibre.parteDeUsuario('Victor'), closeTo(0.5, 0.001));
+    final todasLibres = soloLibres([aporte('Victor')], [aporte('Victor')]);
+    expect(todasLibres.miParte, closeTo(1, 0.001));
+    expect(todasLibres.parteDeUsuario('Victor'), closeTo(1, 0.001));
+
+    // El total nunca pasa de 100 %.
+    final deMas = evento(
+      [aporte('Ana')],
+      meta: [
+        {'usuario': 'Ana', 'mio': true, 'cantidad': 40, 'paraTodxs': true},
+      ],
+    );
+    expect(deMas.miParte, 1);
+    expect(deMas.parteDeUsuario('Ana'), 1);
+  });
+
+  testWidgets('Tu parte se muestra aunque solo haya secciones libres', (t) async {
+    t.view.physicalSize = const Size(360 * 3, 900 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    Map<String, dynamic> aporte() => {
+      'id': 'v1',
+      'usuario': 'Victor',
+      'nombre': 'Victor',
+      'cantidad': 1,
+      'detalle': '',
+      'mio': true,
+      'paraTodxs': true,
+      'foto': '',
+    };
+    final estado = EstadoSocial({
+      'yo': {'asiste': true},
+      'conteo': {'total': 10},
+      'social': {'comida': true},
+      'modulos': {'comida': true},
+      'comida': [
+        {
+          ..._sec('Vasos', 'cosas', 0, 0, [aporte()], modo: 'libre'),
+          'mias': 1,
+          'sugerencias': [],
+          'cerrada': false,
+        },
+        {..._sec('Platos', 'cosas', 0, 0, [], modo: 'libre'), 'mias': 0, 'sugerencias': [], 'cerrada': false},
+      ],
+    });
+    await t.pumpWidget(
+      MaterialApp(
+        theme: construirTema(Brightness.light),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: ComidaTarjeta(
+              repo: SocialRepo.miembro(Api(), idEvento: 'e'),
+              estado: estado,
+              alCambiar: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('Tu parte'), findsOneWidget);
+    expect(find.text('50 %'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('Anotarse en comida: cada quien dice cuánto rinde y se puede llevar de más', (t) async {
     t.view.physicalSize = const Size(360 * 3, 640 * 3);
     t.view.devicePixelRatio = 3;

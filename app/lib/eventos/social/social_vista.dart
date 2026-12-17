@@ -498,7 +498,7 @@ class QueLlevaResumen extends StatelessWidget {
       for (final c in e.comida)
         if (c.faltaTraer) c.nombre,
     ];
-    final cuenta = e.asiste && e.seccionesParte.isNotEmpty;
+    final cuenta = e.asiste && e.hayParte;
     final parte = e.miParte.clamp(0, 1).toDouble();
     final paraAnotar = cuenta && parte < 1
         ? [
@@ -928,7 +928,7 @@ class PendientesFiesta extends StatelessWidget {
       (Symbols.redeem_rounded, 'No participas del amigo secreto. ¿Quieres participar?', 'Participar', 'amigo'),
     if (e.asiste && e.modulo('amigoSecreto') && e.participaAmigo && e.perfil.vacio)
       (Symbols.list_alt_rounded, 'No completaste tus pistas. ¿Las completas?', 'Completar', 'deseos'),
-    if (e.asiste && e.modulo('comida') && e.seccionesParte.isNotEmpty && e.miParte < 1)
+    if (e.asiste && e.modulo('comida') && e.hayParte && e.miParte < 1)
       (
         Symbols.restaurant_rounded,
         e.miParte <= 0 ? 'Aún no pusiste qué llevarás al evento.' : 'Te falta completar lo que llevas.',

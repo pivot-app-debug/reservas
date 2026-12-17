@@ -1615,10 +1615,10 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
           ),
         // Tu parte (Victor, 2026-11-20): el termómetro siempre a la vista;
         // la frase y lo que llevas, plegados.
-        if (t.vista == 'todo' && ((e.asiste && e.seccionesParte.isNotEmpty) || mias.isNotEmpty))
+        if (t.vista == 'todo' && ((e.asiste && e.hayParte) || mias.isNotEmpty))
           _TuParte(
-            valor: e.asiste && e.seccionesParte.isNotEmpty ? e.miParte : null,
-            secciones: e.seccionesParte.length,
+            valor: e.asiste && e.hayParte ? e.miParte : null,
+            secciones: e.seccionesParte.isNotEmpty ? e.seccionesParte.length : e.seccionesLibres.length,
             abierta: _tuParteAbierta,
             alTocar: () => setState(() => _tuParteAbierta = !_tuParteAbierta),
             lleva: [
@@ -1735,7 +1735,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
   /// Yo llevo: tu parte, lo que llevas (con quitar) y "Agregar algo".
   Widget _vistaMia(BuildContext context, PivotPaleta p, List<(CategoriaComida, Map<String, dynamic>)> mias) {
     final e = _e, t = widget.t;
-    final v = e.asiste && e.seccionesParte.isNotEmpty ? e.miParte.clamp(0, 1).toDouble() : null;
+    final v = e.asiste && e.hayParte ? e.miParte.clamp(0, 1).toDouble() : null;
     return TarjetaSocial(
       titulo: 'Yo llevo',
       children: [
@@ -1827,7 +1827,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
       for (final c in e.comida)
         if (c.modo == 'libre' && !c.cerrada && !c.aportes.any((a) => a['mio'] != true)) c,
     ];
-    final faltaA = e.organiza && e.seccionesParte.isNotEmpty
+    final faltaA = e.organiza && e.hayParte
         ? [
             for (final (u, n) in widget.t.asisten)
               if (e.parteDeUsuario(u) < 1) (u, n, e.parteDeUsuario(u)),
@@ -1903,23 +1903,10 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                     ),
                     // La libre muestra cuántas otras personas llevan algo, como
                     // las demás secciones (Victor, 2026-12-16).
-                    if (c.modo == 'libre')
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Symbols.check_circle_rounded, size: 18, color: p.marcaTexto),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${c.aportes.where((a) => a['mio'] != true).length}',
-                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.textoSecundario),
-                          ),
-                        ],
-                      )
-                    else
-                      Text(
-                        '${c.aportes.where((a) => a['mio'] != true).length}',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.textoSecundario),
-                      ),
+                    Text(
+                      '${c.aportes.where((a) => a['mio'] != true).length}',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.textoSecundario),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -1985,16 +1972,10 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                                   if (c.aportes.isEmpty)
                                     Text('Libre', style: TextStyle(fontSize: 13, color: p.textoSecundario))
                                   else
-                                    Row(
-                                      children: [
-                                        Icon(Symbols.check_circle_rounded, size: 16, color: p.marcaTexto),
-                                        const SizedBox(width: 4),
-                                        // La cantidad en vez de decir Cubierto (Victor, 2026-12-16).
-                                        Text(
-                                          '${c.aportes.length}',
-                                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.marcaTexto),
-                                        ),
-                                      ],
+                                    // La cantidad en vez de decir Cubierto (Victor, 2026-12-16).
+                                    Text(
+                                      '${c.aportes.length}',
+                                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.marcaTexto),
                                     ),
                                 ],
                               ),
@@ -2086,13 +2067,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
             style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.marcaTexto),
           )
         : c.modo == 'libre'
-        ? Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (c.aportes.isNotEmpty) ...[Icon(Symbols.check_circle_rounded, size: 18, color: p.marcaTexto), const SizedBox(width: 4)],
-              Text(c.aportes.isEmpty ? 'Nadie aún' : '${c.aportes.length}', style: TextStyle(fontSize: 14, color: p.textoSecundario)),
-            ],
-          )
+        ? Text(c.aportes.isEmpty ? 'Nadie aún' : '${c.aportes.length}', style: TextStyle(fontSize: 14, color: p.textoSecundario))
         : Text(
             c.limite > 0
                 ? '${cantidadSocial(c.aportado)} de ${cantidadSocial(c.limite)}'
