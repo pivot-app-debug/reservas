@@ -10,6 +10,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../core/sincroniza.dart';
 
@@ -271,6 +272,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     if (_pivot) {
       // Personal de liga: el desplegable se abre con el enlace ya puesto.
       PersonalLigaScreen.precargar(repo.sesion);
+      // Códigos de invitación de los equipos, para compartir sin esperar
+      // (Victor, 2026-12-17).
+      unawaited(repo.cargarCodigosInvitacion());
       Future.delayed(const Duration(seconds: 2), () {
         if (mounted) recordarPerfilLiga(context, repo.sesion);
       });
@@ -576,6 +580,18 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
               },
             ),
           ),
+          if (_puedeInvitarVista(o.clave))
+            Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child: _pillInvitar(
+                o.clave,
+                clave: 'invitar-hoja-${o.clave}',
+                alTocar: () {
+                  Navigator.of(h).pop();
+                  _invitarVista(o.clave);
+                },
+              ),
+            ),
           if (accion != null)
             IconButton(
               tooltip: _tooltipAccion(o.clave),
@@ -640,31 +656,50 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     if (vista == _vAjustes) {
       // Ajustes de la liga reemplaza a «Más sobre la liga» (Victor, 2026-12-09).
       contenido = KeyedSubtree(key: ValueKey('vista-$vista'), child: _ajustesLigaVista());
-    } else if (grupo.isEmpty) {
-      contenido = KeyedSubtree(key: ValueKey('vista-$vista'), child: hayFiltros ? _nadieCoincide(p, vista) : _vacio(_nombreVacio(vista)));
     } else {
-      // Las personas en una tarjeta, como en el mockup (estilo expresivo, 2026-12-10).
-      contenido = Column(
-        key: ValueKey('vista-$vista'),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-            child: DecoratedBox(
-              decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.grande)),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Column(children: [for (final x in grupo) vista == _vCoaches ? _filaCoach(context, p, x) : _fila(context, x, hoy)]),
+      final Widget cuerpoVista;
+      if (grupo.isEmpty) {
+        cuerpoVista = hayFiltros ? _nadieCoincide(p, vista) : _vacio(_nombreVacio(vista));
+      } else {
+        // Las personas en una tarjeta, como en el mockup (estilo expresivo, 2026-12-10).
+        cuerpoVista = Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.grande)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(children: [for (final x in grupo) vista == _vCoaches ? _filaCoach(context, p, x) : _fila(context, x, hoy)]),
+                ),
               ),
             ),
-          ),
-          // Personal de liga se sigue gestionando adentro de la lista, como
-          // hasta ahora (Victor, 2026-12-09). Con miembros, la tarjeta de vacío
-          // ya no aparece (Victor, 2026-12-09).
-          if (vista == _vPersonal && _pivot)
+            // Personal de liga se sigue gestionando adentro de la lista, como
+            // hasta ahora (Victor, 2026-12-09). Con miembros, la tarjeta de vacío
+            // ya no aparece (Victor, 2026-12-09).
+            if (vista == _vPersonal && _pivot)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                child: PersonalLigaScreen(sesion: repo.sesion, embebido: true, conMiembros: true),
+              ),
+          ],
+        );
+      }
+      // Invitar a la vista que se está mirando (Victor, 2026-12-17): equipos
+      // y Equipo técnico. Personal de liga ya tiene sus botones en su tarjeta.
+      contenido = Column(
+        key: ValueKey('vista-$vista'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_puedeInvitarVista(vista) && vista != _vPersonal)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-              child: PersonalLigaScreen(sesion: repo.sesion, embebido: true, conMiembros: true),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: _pillInvitar(vista, clave: 'invitar-vista-$vista'),
+              ),
             ),
+          cuerpoVista,
         ],
       );
     }
@@ -1038,7 +1073,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
         Symbols.sports_rounded,
         'entrenamientos',
         'Todavía no hay equipo técnico',
-        _pivot ? 'Quien entrena o hace bench lo pide desde Progreso y lo apruebas aquí.' : 'Quienes forman parte del equipo técnico aparecerán aquí.',
+        _pivot ? 'Quien entrena o hace bench lo pide desde Mi perfil y lo apruebas aquí.' : 'Quienes forman parte del equipo técnico aparecerán aquí.',
       ),
       'Pivots' => (
         Symbols.admin_panel_settings_rounded,
@@ -1223,6 +1258,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
             Expanded(
               child: Text(
                 o.titulo,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 15, fontWeight: elegido ? FontWeight.w700 : FontWeight.w600, color: color),
               ),
             ),
@@ -1310,6 +1347,79 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     _vPivots => 'Gestionar Pivots',
     _ => 'Abrir ${_tituloVista(vista)}',
   };
+
+  /// Las vistas que se pueden invitar (Victor, 2026-12-17): cada equipo
+  /// configurado, Equipo técnico y Personal de liga, solo para Pivots.
+  bool _puedeInvitarVista(String vista) {
+    if (!_pivot) return false;
+    if (vista == _vCoaches || vista == _vPersonal) return true;
+    return _esEquipo(vista) && repo.tiers.containsKey(vista);
+  }
+
+  /// Pill rojo Invitar (Victor, 2026-12-17), en la hoja del selector y en
+  /// la vista del equipo o grupo.
+  Widget _pillInvitar(String vista, {required String clave, VoidCallback? alTocar}) {
+    final p = context.pivot;
+    return PillFlotante(
+      key: ValueKey(clave),
+      color: PivotExpresivo.activo(p),
+      brillo: false,
+      alto: 40,
+      child: TextButton.icon(
+        style: TextButton.styleFrom(
+          foregroundColor: PivotExpresivo.sobreActivo(p),
+          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          shape: const StadiumBorder(),
+        ),
+        onPressed: alTocar ?? () => _invitarVista(vista),
+        icon: const Icon(Symbols.person_add_rounded, size: 18),
+        label: const Text('Invitar'),
+      ),
+    );
+  }
+
+  /// Lleva a la acción de invitar que corresponde (Victor, 2026-12-17):
+  /// comparte el enlace del equipo o de Personal de liga y, en Equipo técnico,
+  /// abre donde se suma a alguien que ya está en la liga (no tiene enlace).
+  Future<void> _invitarVista(String vista) async {
+    if (!_pivot) return;
+    if (vista == _vCoaches) {
+      _entrar('Coaches');
+      return;
+    }
+    if (vista == _vPersonal) {
+      final enlace = await PersonalLigaScreen.enlaceDeInvitacion(repo.sesion);
+      if (!mounted) return;
+      if (enlace == null) {
+        Avisos(context).mostrar('No se pudo obtener el enlace de Personal de liga. Revisa tu conexión.', error: true);
+        return;
+      }
+      await _compartir('Únete a la liga en Pivot como Personal de liga: $enlace');
+      return;
+    }
+    var enlace = repo.enlaceInvitacionEquipo(vista);
+    if (enlace == null) {
+      await repo.cargarCodigosInvitacion(forzar: true);
+      if (!mounted) return;
+      enlace = repo.enlaceInvitacionEquipo(vista);
+    }
+    if (enlace == null) {
+      Avisos(context).mostrar('No se pudo obtener el enlace de invitación de $vista. Revisa tu conexión.', error: true);
+      return;
+    }
+    await _compartir('Únete a $vista en Pivot: $enlace');
+  }
+
+  /// Abre el menú para compartir y, si falla, lo avisa sin cortar la pantalla.
+  Future<void> _compartir(String texto) async {
+    try {
+      await SharePlus.instance.share(ShareParams(text: texto));
+    } catch (_) {
+      if (mounted) Avisos(context).mostrar('No se pudo abrir el menú para compartir. Inténtalo de nuevo.', error: true);
+    }
+  }
 
   /// Coach en la lista: solo lo básico y su ficha, sin estadísticas.
   Widget _filaCoach(BuildContext context, PivotPaleta p, Integrante x) => ListTile(
@@ -1621,7 +1731,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     if (repo.tiers.isNotEmpty && _pivot) {
       final deEquipos = ReglasDeEquipo.entradasBusqueda(repo.tiers.values.toList(), ConfigLiga.de(repo.sesion), conFinanzas: _conFinanzas);
       for (final e in deEquipos) {
-        if (!coincide('${e.equipo} ${e.titulo} ${e.texto} ${e.clave}')) continue;
+        // `palabras` son las de búsqueda; `texto` es lo que se ve (Victor, 2026-12-17).
+        if (!coincide('${e.equipo} ${e.titulo} ${e.texto} ${e.palabras} ${e.clave}')) continue;
         res.add((clave: e.clave, titulo: e.titulo, ruta: 'Reglas de ${e.equipo}', equipo: e.equipo));
       }
     }

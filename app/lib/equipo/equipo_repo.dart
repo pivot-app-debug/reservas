@@ -206,6 +206,42 @@ class EquipoRepo extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// Códigos de invitación de los equipos, solo para Pivots (Victor,
+  /// 2026-12-17). Se piden con `getTiers` la primera vez que hacen falta y
+  /// quedan en memoria durante la sesión.
+  final Map<String, String> _codigosInvitacion = {};
+  Future<void>? _codigosEnCurso;
+
+  Future<void> cargarCodigosInvitacion({bool forzar = false}) {
+    if (!esAdmin) return Future.value();
+    if (!forzar && _codigosInvitacion.isNotEmpty) return Future.value();
+    return _codigosEnCurso ??= () async {
+      try {
+        final r = await _api.get('getTiers', {'adminToken': sesion.adminToken});
+        _codigosInvitacion
+          ..clear()
+          ..addAll({
+            for (final t in (r['tiers'] as List? ?? const []))
+              if (t is Map) '${t['nombre'] ?? ''}': '${t['codigo_invitacion'] ?? ''}',
+          });
+      } catch (_) {
+        // La próxima vez que se pida se reintenta.
+      } finally {
+        _codigosEnCurso = null;
+      }
+    }();
+  }
+
+  /// Enlace para invitar a un equipo (Victor, 2026-12-17). Solo los Pivots lo
+  /// tienen, con el código que trae `getTiers`. Null si falta el código o si
+  /// quien mira no es Pivot.
+  String? enlaceInvitacionEquipo(String nombre) {
+    if (!esAdmin) return null;
+    final codigo = (_codigosInvitacion[nombre] ?? '').trim();
+    if (codigo.isEmpty) return null;
+    return '${ApiConfig.webAppUrl}/inscripcion/?equipo=$codigo';
+  }
+
   /// Deja en caché las fotos de las personas y los logos de los equipos para
   /// que no aparezcan en gris ni un instante al abrir Liga (Victor,
   /// 2026-12-10). Se llama al cargar el repo, en el inicio de sesión, nunca al
