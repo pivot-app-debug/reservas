@@ -1,6 +1,4 @@
-import 'package:animations/animations.dart';
 import 'package:coach/core/api.dart';
-import 'package:coach/core/movimiento.dart';
 import 'package:coach/core/tabs_flotantes.dart';
 import 'package:coach/core/tema.dart';
 import 'package:coach/eventos/social/social_repo.dart';
@@ -10,11 +8,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Qué llevar anima las pestañas como Progreso (Victor, 2026-12-17): la
-/// píldora acompaña el controlador y el contenido se desliza de lado a lado,
-/// sin mostrar la pestaña del medio al saltar de Yo llevo a Falta.
+/// Qué llevar tiene la misma estructura que Progreso (Victor, 2026-12-17):
+/// las pills leen el controlador real y el cuerpo es un TabBarView; a mitad
+/// del cambio conviven las dos páginas y el contenido se desliza.
 void main() {
-  testWidgets('la píldora acompaña la animación y las dos vistas conviven a mitad del cambio', (t) async {
+  testWidgets('la píldora sigue al controlador y las dos páginas conviven a mitad del cambio', (t) async {
     SharedPreferences.setMockInitialValues({});
     t.view.physicalSize = const Size(500 * 3, 900 * 3);
     t.view.devicePixelRatio = 3;
@@ -48,46 +46,48 @@ void main() {
       MaterialApp(
         theme: construirTema(Brightness.light),
         home: Scaffold(
-          body: SingleChildScrollView(
-            child: QueLlevarVista(
-              repo: SocialRepo.miembro(Api(), idEvento: 'e'),
-              estado: estado,
-              alCambiar: () {},
-            ),
+          body: QueLlevarVista(
+            repo: SocialRepo.miembro(Api(), idEvento: 'e'),
+            estado: estado,
+            alCambiar: () {},
           ),
         ),
       ),
     );
     await t.pumpAndSettle();
     expect(t.widget<TabsFlotantes>(find.byType(TabsFlotantes)).indice, 0);
+    expect(find.byType(TabBarView), findsOneWidget);
     expect(t.widget<ComidaTarjeta>(find.byType(ComidaTarjeta)).vista, 'mio');
 
-    // Salto de Yo llevo (0) a Falta (2): como en Progreso, la píldora pasaría
-    // por la del medio, pero su nombre no se muestra en ningún cuadro.
+    // Salto de Yo llevo (0) a Falta (2): como en Progreso, la píldora pasa por
+    // la del medio y el TabBarView desliza de una página a la otra.
     await t.tap(find.byTooltip('Falta').first);
     var pasoPorElMedio = false;
     var dosVistas = false;
     var hayDeslizamiento = false;
-    for (var i = 0; i < 14; i++) {
+    double? anterior;
+    for (var i = 0; i < 16; i++) {
       await t.pump(const Duration(milliseconds: 25));
       final indice = t.widget<TabsFlotantes>(find.byType(TabsFlotantes)).indice;
       if (indice == 1) pasoPorElMedio = true;
-      expect(find.text('El resto lleva'), findsNothing, reason: 'cuadro $i');
       final vistas = t.widgetList<ComidaTarjeta>(find.byType(ComidaTarjeta)).map((c) => c.vista).toSet();
+      final scroll = t.state<ScrollableState>(find.descendant(of: find.byType(TabBarView), matching: find.byType(Scrollable)).first);
+      final px = scroll.position.pixels;
       if (vistas.containsAll({'mio', 'falta'})) {
         dosVistas = true;
-        final deslizan = t.widgetList<SlideTransition>(find.descendant(of: find.byType(PageTransitionSwitcher), matching: find.byType(SlideTransition)));
-        if (deslizan.any((s) => s.position.value.dx != 0)) hayDeslizamiento = true;
+        if (anterior != null && (px - anterior).abs() > 0.5) hayDeslizamiento = true;
       }
+      anterior = px;
     }
     expect(pasoPorElMedio, isTrue, reason: 'la píldora tiene que seguir la animación del controlador, como en Progreso');
-    expect(dosVistas, isTrue, reason: 'a mitad del cambio conviven las dos vistas');
-    expect(hayDeslizamiento, isTrue, reason: 'el contenido se desliza como en Progreso');
+    expect(dosVistas, isTrue, reason: 'a mitad del cambio conviven las dos páginas del TabBarView');
+    expect(hayDeslizamiento, isTrue, reason: 'el TabBarView desliza de una página a la otra');
 
     await t.pumpAndSettle();
-    expect(t.widget<PageTransitionSwitcher>(find.byType(PageTransitionSwitcher)).duration, Movimiento.medio);
     expect(t.widget<TabsFlotantes>(find.byType(TabsFlotantes)).indice, 2);
     expect(t.widget<ComidaTarjeta>(find.byType(ComidaTarjeta)).vista, 'falta');
+    expect(t.widgetList<ComidaTarjeta>(find.byType(ComidaTarjeta)).map((c) => c.vista).toSet(), {'falta'});
+    expect(find.byType(TabBarView), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }

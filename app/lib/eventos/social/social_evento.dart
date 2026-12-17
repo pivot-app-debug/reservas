@@ -487,6 +487,9 @@ class SocialEnEventoState extends State<SocialEnEvento> {
     idEvento: _id,
     titulo: 'Qué llevar',
     cabeceraEnBarra: true,
+    // Cada pestaña es una página de un TabBarView con su scroll (Victor,
+    // 2026-12-17).
+    cuerpoLibre: true,
     contenido: (e) => QueLlevarVista(
       repo: _social,
       estado: e,

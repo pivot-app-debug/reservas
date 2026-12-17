@@ -1,5 +1,6 @@
 import 'package:coach/core/api.dart';
 import 'package:coach/core/flotante.dart';
+import 'package:coach/core/tabs_flotantes.dart';
 import 'package:coach/core/tema.dart';
 import 'package:coach/eventos/social/social_repo.dart';
 import 'package:coach/eventos/social/social_vista.dart';
@@ -43,6 +44,7 @@ void main() {
     WidgetTester t, {
     required Widget Function(EstadoSocial) contenido,
     bool cabeceraEnBarra = false,
+    bool cuerpoLibre = false,
     EstadoSocial? estado,
     Size tam = const Size(360 * 3, 800 * 3),
   }) async {
@@ -63,7 +65,14 @@ void main() {
           builder: (c) => Scaffold(
             body: Center(
               child: ElevatedButton(
-                onPressed: () => abrirSubseccionSocial(c, idEvento: 'e', titulo: 'Qué llevar', cabeceraEnBarra: cabeceraEnBarra, contenido: contenido),
+                onPressed: () => abrirSubseccionSocial(
+                  c,
+                  idEvento: 'e',
+                  titulo: 'Qué llevar',
+                  cabeceraEnBarra: cabeceraEnBarra,
+                  cuerpoLibre: cuerpoLibre,
+                  contenido: contenido,
+                ),
                 child: const Text('Abrir Qué llevar'),
               ),
             ),
@@ -79,6 +88,7 @@ void main() {
     await abrir(
       t,
       cabeceraEnBarra: true,
+      cuerpoLibre: true,
       contenido: (e) => QueLlevarVista(
         repo: SocialRepo.miembro(Api(), idEvento: 'e'),
         estado: e,
@@ -129,7 +139,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('Qué llevar: de Yo llevo a Falta no pasa por El resto lleva', (t) async {
+  testWidgets('Qué llevar: la píldora pasa por El resto lleva, como en Progreso', (t) async {
     // Con algo anotado, la subsección abre en Yo llevo (la primera pestaña).
     final conMio = EstadoSocial({
       'yo': {'asiste': true},
@@ -160,6 +170,7 @@ void main() {
       t,
       estado: conMio,
       cabeceraEnBarra: true,
+      cuerpoLibre: true,
       // Un teléfono normal: la letra de los tests es más ancha que la de la app.
       tam: const Size(420 * 3, 800 * 3),
       contenido: (e) => QueLlevarVista(
@@ -172,12 +183,42 @@ void main() {
     expect(find.text('El resto lleva'), findsNothing);
 
     await t.tap(find.byTooltip('Falta').first);
-    // La pestaña del medio no aparece en ningún cuadro de la transición.
-    for (var i = 0; i < 12; i++) {
+    // La píldora sigue la animación del controlador: al pasar por el medio
+    // se ve su nombre, igual que en Progreso.
+    var pasoPorElMedio = false;
+    for (var i = 0; i < 16; i++) {
       await t.pump(const Duration(milliseconds: 25));
-      expect(find.text('El resto lleva'), findsNothing, reason: 'cuadro $i');
+      if (find.text('El resto lleva').evaluate().isNotEmpty) pasoPorElMedio = true;
     }
+    expect(pasoPorElMedio, isTrue);
+    await t.pumpAndSettle();
     expect(find.text('Falta'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Qué llevar: la recarga del estado no pierde la pestaña elegida', (t) async {
+    await abrir(
+      t,
+      cabeceraEnBarra: true,
+      cuerpoLibre: true,
+      contenido: (e) => QueLlevarVista(
+        repo: SocialRepo.miembro(Api(), idEvento: 'e'),
+        estado: e,
+        alCambiar: () {},
+      ),
+    );
+    // Sin aportes propios abre en Falta; pasa a El resto lleva.
+    expect(t.widget<TabsFlotantes>(find.byType(TabsFlotantes)).indice, 2);
+    await t.tap(find.byTooltip('El resto lleva').first);
+    await t.pumpAndSettle();
+    expect(t.widget<TabsFlotantes>(find.byType(TabsFlotantes)).indice, 1);
+    expect(t.widget<ComidaTarjeta>(find.byType(ComidaTarjeta)).vista, 'resto');
+
+    // Recarga del estado (versionSocial): la pestaña elegida se mantiene.
+    versionSocial.value++;
+    await t.pumpAndSettle();
+    expect(t.widget<TabsFlotantes>(find.byType(TabsFlotantes)).indice, 1);
+    expect(t.widget<ComidaTarjeta>(find.byType(ComidaTarjeta)).vista, 'resto');
     expect(t.takeException(), isNull);
   });
 }

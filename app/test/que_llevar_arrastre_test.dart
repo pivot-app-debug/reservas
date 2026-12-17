@@ -61,6 +61,7 @@ void main() {
                   idEvento: 'e',
                   titulo: 'Qué llevar',
                   cabeceraEnBarra: true,
+                  cuerpoLibre: true,
                   contenido: (e) => QueLlevarVista(repo: repo, estado: e, alCambiar: () {}),
                 ),
                 child: const Text('Abrir'),
@@ -74,9 +75,10 @@ void main() {
     await t.pumpAndSettle();
     expect(t.widget<ComidaTarjeta>(find.byType(ComidaTarjeta)).vista, 'mio');
 
-    // Arrastre largo en el espacio vacío de abajo: por distancia.
+    // Arrastre largo en el espacio vacío de abajo: el TabBarView sigue al dedo
+    // y, pasada la mitad del ancho, se queda en la página siguiente.
     final abajo = t.getRect(find.byType(ListView).first).bottom - 30;
-    await t.dragFrom(Offset(200, abajo), const Offset(-160, 0));
+    await t.dragFrom(Offset(200, abajo), const Offset(-220, 0));
     await t.pumpAndSettle();
     expect(t.widget<ComidaTarjeta>(find.byType(ComidaTarjeta)).vista, 'resto');
 
@@ -84,6 +86,16 @@ void main() {
     await t.flingFrom(Offset(200, abajo), const Offset(-50, 0), 2000);
     await t.pumpAndSettle();
     expect(t.widget<ComidaTarjeta>(find.byType(ComidaTarjeta)).vista, 'falta');
+
+    // Vuelve a Yo llevo y arrastra sobre el banner (fuera del TabBarView): el
+    // gesto de toda la subsección mueve el TabController real.
+    await t.tap(find.byTooltip('Yo llevo').first);
+    await t.pumpAndSettle();
+    expect(t.widget<ComidaTarjeta>(find.byType(ComidaTarjeta)).vista, 'mio');
+    final banner = t.getCenter(find.text('¿Hay que llegar al 100 %?'));
+    await t.dragFrom(Offset(banner.dx + 120, banner.dy), const Offset(-160, 0));
+    await t.pumpAndSettle();
+    expect(t.widget<ComidaTarjeta>(find.byType(ComidaTarjeta)).vista, 'resto');
     expect(find.text('¿Hay que llegar al 100 %?'), findsOneWidget);
     expect(t.takeException(), isNull);
   });

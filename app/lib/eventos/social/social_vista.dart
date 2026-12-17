@@ -1,4 +1,3 @@
-import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -83,6 +82,10 @@ Future<void> abrirSubseccionSocial(
   // La cabecera fija va en la barra, en lugar del título (Qué llevar: sus
   // pestañas arriba de todo, Victor, notas del doc).
   bool cabeceraEnBarra = false,
+  // Cuerpo sin el ListView de la subsección: el contenido maneja su propio
+  // scroll (Qué llevar usa un TabBarView con una página por pestaña, Victor,
+  // 2026-12-17).
+  bool cuerpoLibre = false,
 }) {
   final accion = ValueNotifier<Widget?>(null);
   final fab = ValueNotifier<Widget?>(null);
@@ -143,11 +146,6 @@ Future<void> abrirSubseccionSocial(
               ),
             ),
           ),
-          // Una sola lista: la cabecera opcional (la playlist) va adentro y se
-          // desplaza con el contenido, así nada queda tapado por la barra y se
-          // puede scrollear hasta el final, con 96 de aire más el borde del
-          // sistema (Victor, 2026-12-11: antes la barra tapaba casi todo y el
-          // scroll se trababa con la cabecera fija).
           // Sin SafeArea abajo: la lista pasa por detrás de la barra y `aireAbajo`
           // deja el aire (definición global; antes se cortaba con un borde).
           body: SafeArea(
@@ -158,6 +156,21 @@ Future<void> abrirSubseccionSocial(
               builder: (context, _, _) {
                 final e = estadosSociales[idEvento];
                 if (e == null) return const Center(child: CircularProgressIndicator());
+                final sinMarco = SinMarcoSocial(
+                  accion: accion,
+                  fab: fab,
+                  cabecera: cabecera,
+                  child: _ArrastrePestanasScope(control: arrastre, child: contenido(e)),
+                );
+                // Cuerpo libre (Qué llevar, Victor, 2026-12-17): el contenido trae
+                // su propio TabBarView con una página por pestaña y cada página su
+                // scroll; el ListView de la subsección no va.
+                if (cuerpoLibre) return sinMarco;
+                // Una sola lista: la cabecera opcional (la playlist) va adentro y se
+                // desplaza con el contenido, así nada queda tapado por la barra y se
+                // puede scrollear hasta el final, con 96 de aire más el borde del
+                // sistema (Victor, 2026-12-11: antes la barra tapaba casi todo y el
+                // scroll se trababa con la cabecera fija).
                 return ListView(
                   padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                   children: [
@@ -167,12 +180,7 @@ Future<void> abrirSubseccionSocial(
                         valueListenable: cabecera,
                         builder: (_, c, _) => c == null ? const SizedBox(width: double.infinity) : c(false),
                       ),
-                    SinMarcoSocial(
-                      accion: accion,
-                      fab: fab,
-                      cabecera: cabecera,
-                      child: _ArrastrePestanasScope(control: arrastre, child: contenido(e)),
-                    ),
+                    sinMarco,
                   ],
                 );
               },
@@ -632,6 +640,8 @@ class QueLlevaResumen extends StatelessWidget {
 }
 
 /// Subsección de Qué llevar con tres pestañas: Yo llevo, El resto lleva y Falta.
+/// Misma estructura que Progreso (Victor, 2026-12-17): las pills leen el
+/// controlador y el cuerpo es un TabBarView con una página por pestaña.
 class QueLlevarVista extends StatefulWidget {
   const QueLlevarVista({super.key, required this.repo, required this.estado, required this.alCambiar, this.asisten = const []});
   final SocialRepo repo;
@@ -645,38 +655,15 @@ class QueLlevarVista extends StatefulWidget {
 
 class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProviderStateMixin {
   static const _vistas = ['mio', 'resto', 'falta'];
-  late var _vista = widget.estado.asiste && widget.estado.comida.any((c) => c.aportes.any((a) => a['mio'] == true)) ? 'mio' : 'falta';
-
-  late final TabController _tabs = TabController(length: 3, vsync: this, initialIndex: _vistas.indexOf(_vista))
-    ..addListener(() {
-      if (mounted && _vistas[_tabs.index] != _vista) {
-        setState(() {
-          _dir = _tabs.index > _vistas.indexOf(_vista) ? 1 : -1;
-          _vista = _vistas[_tabs.index];
-        });
-      }
-    });
+  late final TabController _tabs;
   _ArrastrePestanas? _arrastre;
 
-  /// Hacia dónde va el cambio de pestaña: el contenido entra desde ese lado,
-  /// como en Progreso (Victor, 2026-12-17).
-  var _dir = 1;
-
-  /// Índice visual de las pestañas, igual que en Progreso: sale del valor de
-  /// la animación del controlador, así la píldora acompaña el cambio en vez
-  /// de cortar (Victor, 2026-12-17).
-  int get _indicePestanas {
-    final animacion = _tabs.animation;
-    if (animacion == null) return _tabs.index;
-    return animacion.value.round().clamp(0, _vistas.length - 1).toInt();
-  }
-
-  /// Cambia de pestaña con la misma animación y velocidad que Progreso
-  /// (Victor, 2026-12-16).
-  void _irA(int i) {
-    final destino = i.clamp(0, _vistas.length - 1).toInt();
-    if (destino == _tabs.index) return;
-    _tabs.animateTo(destino, duration: Movimiento.medio, curve: Movimiento.curva);
+  @override
+  void initState() {
+    super.initState();
+    // Abre en Yo llevo si ya hay algo anotado; si no, en Falta (como antes).
+    final conMio = widget.estado.asiste && widget.estado.comida.any((c) => c.aportes.any((a) => a['mio'] == true));
+    _tabs = TabController(length: _vistas.length, vsync: this, initialIndex: conMio ? 0 : 2);
   }
 
   @override
@@ -686,8 +673,13 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
     if (nuevo == _arrastre) return;
     _arrastre?.olvidar();
     _arrastre = nuevo;
-    // El gesto de toda la subsección cambia de pestaña (Victor, 2026-12-15).
-    nuevo?.registrar((direccion) => _irA(_tabs.index + direccion));
+    // El gesto de toda la subsección mueve el TabController real, como las
+    // pills (Victor, 2026-12-15; 2026-12-17).
+    nuevo?.registrar((direccion) {
+      final destino = (_tabs.index + direccion).clamp(0, _vistas.length - 1);
+      if (destino == _tabs.index) return;
+      _tabs.animateTo(destino, duration: Movimiento.medio, curve: Movimiento.curva);
+    });
   }
 
   @override
@@ -697,47 +689,39 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
     super.dispose();
   }
 
-  /// Cambio de vista como en Progreso (Victor, 2026-12-17): la que sale y la
-  /// que entra se deslizan de lado a lado con la curva de la app, sin cortes.
-  Widget _cambioVista(Widget hijo, Animation<double> primaria, Animation<double> secundaria) {
-    final entra = CurvedAnimation(parent: primaria, curve: Movimiento.curva);
-    final sale = CurvedAnimation(parent: secundaria, curve: Movimiento.curvaSalida);
-    return SlideTransition(
-      position: Tween(begin: Offset(_dir.toDouble(), 0), end: Offset.zero).animate(entra),
-      child: SlideTransition(
-        position: Tween(begin: Offset.zero, end: Offset(-_dir.toDouble(), 0)).animate(sale),
-        child: hijo,
+  /// Cada pestaña es una página con su propio scroll, como en Progreso
+  /// (Victor, 2026-12-17).
+  Widget _pagina(BuildContext context, String vista) => ListView(
+    key: PageStorageKey('que-llevar-$vista'),
+    padding: EdgeInsets.fromLTRB(16, 0, 16, aireAbajo(context)),
+    children: [
+      ComidaTarjeta(
+        repo: widget.repo,
+        estado: widget.estado,
+        alCambiar: widget.alCambiar,
+        vista: vista,
+        asisten: widget.asisten,
+        alAgregar: () => _tabs.animateTo(2, duration: Movimiento.medio, curve: Movimiento.curva),
       ),
-    );
-  }
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
-    // Pestañas como las de Progreso (Victor, 2026-12-05), fijas arriba al bajar
-    // (Victor, 2026-12-06), y que se lea completo El resto lleva.
-    // Pestañas en un pill flotante, sin franja de fondo (estilo expresivo,
-    // Victor 2026-12-11).
-    // Siguen la animación del controlador como las de Progreso (Victor,
-    // 2026-12-16).
+    // Pestañas igual que en Progreso (Victor, 2026-12-17): leen el controlador
+    // real del TabBarView, así la píldora acompaña el deslizamiento.
     final pestanas = AnimatedBuilder(
       animation: _tabs.animation!,
-      builder: (context, _) {
-        final indice = _indicePestanas;
-        // Al saltar de Yo llevo a Falta la píldora pasa por la del medio como
-        // en Progreso, pero sin su nombre para no ver el destello de El resto
-        // lleva (Victor, 2026-12-17; pedido del 2026-12-11).
-        final pasandoPorElMedio = indice == 1 && _tabs.index != 1;
-        return TabsFlotantes(
-          ancho: true,
-          indice: indice,
-          alElegir: _irA,
-          tabs: [
-            const TabFlotante(icono: Symbols.shopping_bag_rounded, texto: 'Yo llevo'),
-            TabFlotante(icono: Symbols.groups_rounded, texto: 'El resto lleva', etiqueta: pasandoPorElMedio ? const SizedBox.shrink() : null),
-            const TabFlotante(icono: Symbols.playlist_add_rounded, texto: 'Falta'),
-          ],
-        );
-      },
+      builder: (context, _) => TabsFlotantes(
+        ancho: true,
+        indice: _tabs.animation!.value.round().clamp(0, _vistas.length - 1),
+        alElegir: (i) => _tabs.animateTo(i, duration: Movimiento.medio, curve: Movimiento.curva),
+        tabs: const [
+          TabFlotante(icono: Symbols.shopping_bag_rounded, texto: 'Yo llevo'),
+          TabFlotante(icono: Symbols.groups_rounded, texto: 'El resto lleva'),
+          TabFlotante(icono: Symbols.playlist_add_rounded, texto: 'Falta'),
+        ],
+      ),
     );
     final marco = SinMarcoSocial.marco(context);
     final fijas = marco?.cabecera != null;
@@ -747,50 +731,32 @@ class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProvid
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!fijas) pestanas,
-        if (!fijas) const SizedBox(height: 12),
+        if (!fijas) ...[pestanas, const SizedBox(height: 12)],
         // Debajo de las pestañas (Victor, 2026-12-05).
         // Mucha gente creía que llegar al 100 % era obligatorio (QA Victor, 2026-12-03).
         // 12 px hasta lo que sigue y sin aire de más al final (Victor, 2026-12-11).
-        const BannerAyuda(
-          clave: 'ayuda.social.que_llevar',
-          titulo: '¿Hay que llegar al 100 %?',
-          texto:
-              'No. Tu parte y lo que falta son sugerencias: Pivot las calcula según cuántas personas asisten y sus dietas, '
-              'para que alcance. Puedes llevar menos o más: completar el 100 % no es obligatorio.',
-          margenAbajo: 12,
-          pasos: [
-            (Symbols.groups_rounded, 'Si se suma o se baja alguien, las cantidades sugeridas se ajustan solas.'),
-            (Symbols.restaurant_rounded, 'Las dietas y alergias de quienes van (sin nombres) cambian lo que se sugiere llevar.'),
-            (Symbols.volunteer_activism_rounded, 'Lo importante es coordinar para que no falte nada ni sobre demasiado.'),
-          ],
-        ),
-        // El gesto para cambiar de pestaña va en toda la subsección
-        // (Victor, 2026-12-15): así funciona también en el espacio vacío de
-        // abajo y acepta distancia o velocidad, como las demás pestañas.
-        // Cambio de pestaña con la misma transición que Progreso
-        // (Victor, 2026-12-17): se desliza de lado a lado y el alto se ajusta
-        // suave: antes se cortaba de golpe (Victor, 2026-12-07).
-        AnimatedSize(
-          duration: Movimiento.medio,
-          curve: Movimiento.curva,
-          alignment: Alignment.topCenter,
-          child: PageTransitionSwitcher(
-            duration: Movimiento.medio,
-            transitionBuilder: _cambioVista,
-            layoutBuilder: (hijos) => Stack(alignment: Alignment.topCenter, children: hijos),
-            child: KeyedSubtree(
-              key: ValueKey(_vista),
-              child: ComidaTarjeta(
-                repo: widget.repo,
-                estado: widget.estado,
-                alCambiar: widget.alCambiar,
-                vista: _vista,
-                asisten: widget.asisten,
-                alAgregar: () => _irA(2),
-              ),
-            ),
+        Padding(
+          // Con las pestañas en la barra, el banner empieza debajo de ella
+          // (Victor, 2026-12-17).
+          padding: EdgeInsets.fromLTRB(16, fijas ? aireArriba(context) : 0, 16, 0),
+          child: const BannerAyuda(
+            clave: 'ayuda.social.que_llevar',
+            titulo: '¿Hay que llegar al 100 %?',
+            texto:
+                'No. Tu parte y lo que falta son sugerencias: Pivot las calcula según cuántas personas asisten y sus dietas, '
+                'para que alcance. Puedes llevar menos o más: completar el 100 % no es obligatorio.',
+            margenAbajo: 12,
+            pasos: [
+              (Symbols.groups_rounded, 'Si se suma o se baja alguien, las cantidades sugeridas se ajustan solas.'),
+              (Symbols.restaurant_rounded, 'Las dietas y alergias de quienes van (sin nombres) cambian lo que se sugiere llevar.'),
+              (Symbols.volunteer_activism_rounded, 'Lo importante es coordinar para que no falte nada ni sobre demasiado.'),
+            ],
           ),
+        ),
+        // Cuerpo real como en Progreso (Victor, 2026-12-17): una página por
+        // pestaña, que se desliza y recorta; cada una maneja su scroll.
+        Expanded(
+          child: TabBarView(controller: _tabs, children: [for (final vista in _vistas) _pagina(context, vista)]),
         ),
       ],
     );
