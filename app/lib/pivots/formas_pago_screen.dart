@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -33,7 +34,17 @@ class LogoMedio extends StatelessWidget {
       child: SizedBox(
         width: tamano,
         height: tamano,
-        child: medio.logo.isNotEmpty ? Image.network(medio.logo, fit: BoxFit.cover, errorBuilder: (_, _, _) => _icono(c)) : _icono(c),
+        child: medio.logo.isNotEmpty
+            // Logo en caché de disco como el resto de la app (Victor,
+            // 2026-12-17): no se descarga al reabrir la pantalla.
+            ? CachedNetworkImage(
+                imageUrl: medio.logo,
+                fit: BoxFit.cover,
+                placeholder: (_, _) => _icono(c),
+                errorWidget: (_, _, _) => _icono(c),
+                fadeInDuration: const Duration(milliseconds: 150),
+              )
+            : _icono(c),
       ),
     );
   }

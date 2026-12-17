@@ -13,6 +13,7 @@ import '../finanzas/tesoreria_repo.dart' show plata;
 import '../finanzas/tesoreria_screen.dart' show elegirPersona;
 import '../sesion/sesion.dart';
 import '../marcador/marcador_screen.dart' show MarcadorScreen;
+import '../pivots/categorias_screen.dart' show LogoEquipo;
 import 'modelos.dart' show Evento;
 import 'widgets_comunes.dart' show Etiqueta;
 import '../core/movimiento.dart';
@@ -24,6 +25,7 @@ import '../core/grupo_conectado.dart';
 import '../core/flotante.dart';
 import '../core/dialogo.dart';
 import '../core/vidrio.dart';
+import '../core/esqueleto.dart';
 import '../core/espacio_barra.dart';
 import '../core/toast.dart';
 
@@ -408,7 +410,7 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
         // El alto de la barra incluye las pestañas del encuentro
         // (Victor, 2026-12-11).
         builder: (c) => d == null || _tabs == null
-            ? const Center(child: CircularProgressIndicator())
+            ? Esqueleto(forma: FormaEsqueleto.tarjetas, arriba: aireArriba(c))
             : TabBarView(
                 controller: _tabs,
                 children: [
@@ -999,10 +1001,9 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
                     for (final l in ligas)
                       ListTile(
                         enabled: !ya.contains(l['id']),
-                        leading: CircleAvatar(
-                          backgroundImage: '${l['logo'] ?? ''}'.isEmpty ? null : NetworkImage('${l['logo']}'),
-                          child: '${l['logo'] ?? ''}'.isEmpty ? const Icon(Symbols.groups_rounded) : null,
-                        ),
+                        // Logo en caché de disco como el resto de la app
+                        // (Victor, 2026-12-17): no se descarga al reabrir.
+                        leading: LogoEquipo(nombre: '${l['nombre']}', url: '${l['logo'] ?? ''}', tamano: 40),
                         title: Text('${l['nombre']}'),
                         subtitle: Text(ya.contains(l['id']) ? 'Ya invitada' : [l['ciudad'], l['pais']].where((x) => '${x ?? ''}'.isNotEmpty).join(', ')),
                         onTap: () => Navigator.pop(c, l),
@@ -1772,7 +1773,7 @@ class _InvitacionesTorneoScreenState extends State<InvitacionesTorneoScreen> {
         title: const Text('Torneos de otras ligas', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: l == null
-          ? const Center(child: CircularProgressIndicator())
+          ? Esqueleto(forma: FormaEsqueleto.tarjetas, arriba: aireArriba(context))
           : RefreshIndicator(
               onRefresh: _cargar,
               child: ListView(

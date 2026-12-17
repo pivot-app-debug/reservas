@@ -42,7 +42,7 @@ class _MisLigasScreenState extends State<MisLigasScreen> {
 
   Future<void> _cargar() async {
     try {
-      final l = await widget.sesion.misLigas();
+      final l = await widget.sesion.cargarMisLigas();
       if (mounted) setState(() => _ligas = l);
     } catch (e) {
       if (mounted) setState(() => _error = e is ApiException ? e.message : 'No se pudieron cargar tus ligas. Revisa tu conexión.');

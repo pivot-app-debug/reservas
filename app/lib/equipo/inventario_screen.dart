@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../core/banner_ayuda.dart';
@@ -600,12 +601,14 @@ class _TarjetaLista extends StatelessWidget {
                     if (l.foto.isNotEmpty)
                       ClipRRect(
                         borderRadius: BorderRadius.circular(PivotRadios.chip + 2),
-                        child: Image.network(
-                          l.foto,
+                        // Foto en caché de disco (Victor, 2026-12-17).
+                        child: CachedNetworkImage(
+                          imageUrl: l.foto,
                           width: 40,
                           height: 40,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Icon(l.iconoData, color: p.marcaTexto),
+                          errorWidget: (_, _, _) => Icon(l.iconoData, color: p.marcaTexto),
+                          fadeInDuration: Duration.zero,
                         ),
                       )
                     else
@@ -729,7 +732,8 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => Navigator.of(d).pop(),
-        child: Image.network(url, fit: BoxFit.contain),
+        // Foto en caché de disco (Victor, 2026-12-17).
+        child: CachedNetworkImage(imageUrl: url, fit: BoxFit.contain, errorWidget: (_, _, _) => const SizedBox.shrink(), fadeInDuration: Duration.zero),
       ),
     ),
   );
@@ -901,10 +905,12 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
                             color: p.suave,
                             child: Icon(Symbols.add_a_photo_rounded, size: 20, color: p.sobreSuave),
                           )
-                        : Image.network(
-                            foto,
+                        // Foto en caché de disco (Victor, 2026-12-17).
+                        : CachedNetworkImage(
+                            imageUrl: foto,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => Icon(Symbols.image_not_supported_rounded, color: p.textoSecundario),
+                            errorWidget: (_, _, _) => Icon(Symbols.image_not_supported_rounded, color: p.textoSecundario),
+                            fadeInDuration: Duration.zero,
                           ),
                   ),
                 ),
@@ -965,7 +971,13 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
                 borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
                 child: AspectRatio(
                   aspectRatio: 16 / 9,
-                  child: Image.network(l.foto, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+                  // Foto en caché de disco (Victor, 2026-12-17).
+                  child: CachedNetworkImage(
+                    imageUrl: l.foto,
+                    fit: BoxFit.cover,
+                    errorWidget: (_, _, _) => const SizedBox.shrink(),
+                    fadeInDuration: Duration.zero,
+                  ),
                 ),
               ),
             ),

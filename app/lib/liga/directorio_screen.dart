@@ -18,6 +18,7 @@ import '../core/vidrio.dart';
 import '../equipo/comunidad_screen.dart' show ComunidadRepo, ComunidadScreen, EnlaceComunidad, abrirEnlace;
 import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import '../finanzas/tesoreria_screen.dart' show elegirPersona;
+import '../pivots/categorias_screen.dart' show LogoEquipo;
 import '../sesion/sesion.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
@@ -94,9 +95,11 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
     _cargar();
   }
 
-  Future<void> _cargar() async {
+  Future<void> _cargar({bool forzar = false}) async {
     try {
-      final r = await widget.sesion.api.get('getDirectorioLigas', {'adminToken': ?widget.sesion.adminToken});
+      // En memoria por sesión (Victor, 2026-12-17): al reabrir el directorio
+      // no se vuelve a pedir al servidor; forzar recarga tras guardar cambios.
+      final r = await widget.sesion.cargarDirectorioLigas(forzar: forzar);
       if (r['exito'] == false) throw ApiException('${r['error']}');
       if (mounted) {
         final canal = '${r['canal'] ?? ''}'.trim();
@@ -129,7 +132,7 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
 
   Future<void> _editarMiLiga() async {
     await SubAjustes.abrir<void>(context, MiLigaDirectorioScreen(sesion: widget.sesion));
-    if (mounted) await _cargar();
+    if (mounted) await _cargar(forzar: true);
   }
 
   void _ver(Map<String, dynamic> l) {
@@ -361,11 +364,9 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
                           clipBehavior: Clip.antiAlias,
                           child: ListTile(
                             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                            leading: CircleAvatar(
-                              backgroundColor: p.suave,
-                              backgroundImage: '${x['logo'] ?? ''}'.isNotEmpty ? NetworkImage('${x['logo']}') : null,
-                              child: '${x['logo'] ?? ''}'.isNotEmpty ? null : Icon(Symbols.shield_rounded, color: p.sobreSuave),
-                            ),
+                            // Logo en caché de disco como el resto de la app
+                            // (Victor, 2026-12-17): no se descarga al reabrir.
+                            leading: LogoEquipo(nombre: '${x['nombre']}', url: '${x['logo'] ?? ''}', tamano: 44),
                             title: Row(
                               children: [
                                 Flexible(

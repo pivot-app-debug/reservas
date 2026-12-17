@@ -347,6 +347,8 @@ class Sesion extends ChangeNotifier {
     _miEquipoLigaEnCurso = null;
     _generacionMiEquipo++;
     _limpiarPuntosDireccion();
+    _limpiarMisLigas();
+    _limpiarDirectorio();
     try {
       await _almacen.delete(key: 'sesion');
       if (usuario != null) await _almacen.delete(key: 'coach.$usuario');
@@ -621,9 +623,74 @@ class Sesion extends ChangeNotifier {
   // ─── Varias ligas (Victor, 2026-12-04) ─────────────────────────────────
 
   /// Tus ligas: id, nombre, logo, ciudad, usuario y si es la actual.
-  Future<List<Map<String, dynamic>>> misLigas() async {
-    final r = _ok(await api.post('misLigas', {}), 'No se pudieron cargar tus ligas.');
-    return [for (final l in (r['ligas'] as List? ?? const [])) Map<String, dynamic>.from(l as Map)];
+  /// Se piden una vez por sesión y quedan en memoria (Victor, 2026-12-17):
+  /// al reabrir "Mis ligas" no se vuelve a pedir al servidor. Se refresca con
+  /// [forzar] o al cambiar de cuenta o de liga (igual que el equipo en memoria).
+  List<Map<String, dynamic>>? _misLigas;
+  Future<List<Map<String, dynamic>>>? _misLigasEnCurso;
+  int _generacionMisLigas = 0;
+
+  Future<List<Map<String, dynamic>>> cargarMisLigas({bool forzar = false}) {
+    if (forzar) _misLigas = null;
+    final listo = _misLigas;
+    if (listo != null) return Future.value(listo);
+    final enCurso = _misLigasEnCurso;
+    if (enCurso != null) return enCurso;
+    final generacion = _generacionMisLigas;
+    late final Future<List<Map<String, dynamic>>> f;
+    f = () async {
+      try {
+        final r = _ok(await api.post('misLigas', {}), 'No se pudieron cargar tus ligas.');
+        final ligas = [for (final l in (r['ligas'] as List? ?? const [])) Map<String, dynamic>.from(l as Map)];
+        if (generacion == _generacionMisLigas) _misLigas = ligas;
+        return ligas;
+      } finally {
+        if (identical(_misLigasEnCurso, f)) _misLigasEnCurso = null;
+      }
+    }();
+    _misLigasEnCurso = f;
+    return f;
+  }
+
+  void _limpiarMisLigas() {
+    _generacionMisLigas++;
+    _misLigas = null;
+    _misLigasEnCurso = null;
+  }
+
+  /// "Ligas en Pivot" (directorio): la lista de ligas y el canal propio. Se
+  /// piden una vez por sesión y quedan en memoria (Victor, 2026-12-17): al
+  /// reabrir el directorio no se vuelve a pedir al servidor. Se refresca con
+  /// [forzar] (al guardar lo que muestra tu liga) o al cambiar de cuenta/liga.
+  Map<String, dynamic>? _directorio;
+  Future<Map<String, dynamic>>? _directorioEnCurso;
+  int _generacionDirectorio = 0;
+
+  Future<Map<String, dynamic>> cargarDirectorioLigas({bool forzar = false}) {
+    if (forzar) _directorio = null;
+    final listo = _directorio;
+    if (listo != null) return Future.value(listo);
+    final enCurso = _directorioEnCurso;
+    if (enCurso != null) return enCurso;
+    final generacion = _generacionDirectorio;
+    late final Future<Map<String, dynamic>> f;
+    f = () async {
+      try {
+        final r = await api.get('getDirectorioLigas', {'adminToken': ?adminToken});
+        if (generacion == _generacionDirectorio) _directorio = r;
+        return r;
+      } finally {
+        if (identical(_directorioEnCurso, f)) _directorioEnCurso = null;
+      }
+    }();
+    _directorioEnCurso = f;
+    return f;
+  }
+
+  void _limpiarDirectorio() {
+    _generacionDirectorio++;
+    _directorio = null;
+    _directorioEnCurso = null;
   }
 
   /// Entra a otra de tus ligas sin cerrar sesión (cada liga tiene tu ficha).
@@ -643,6 +710,8 @@ class Sesion extends ChangeNotifier {
     _miEquipoLigaEnCurso = null;
     _generacionMiEquipo++;
     _limpiarPuntosDireccion();
+    _limpiarMisLigas();
+    _limpiarDirectorio();
     _paisCargado = false;
     _generacionPais++;
     _paisEnCurso = null;
