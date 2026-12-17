@@ -1490,6 +1490,19 @@ class _TarjetaNovedad extends StatelessWidget {
   }
 }
 
+/// Tema de una recomendación según su clave (Victor, 2026-12-17): una pill
+/// chica que dice de qué trata la tarjeta. Las claves nuevas que lleguen del
+/// servidor quedan en «Pivot».
+String _temaRecomendacion(String clave) => switch (clave) {
+  'foto' || 'contacto' || 'identidad' => 'Tu perfil',
+  'equipamiento' => 'Equipamiento',
+  'notificaciones' => 'Notificaciones',
+  'suscripcion_sin_terminar' => 'Pagos',
+  'curso_borrador' => 'Cursos',
+  'cierre_anual' => 'Finanzas',
+  _ => 'Pivot',
+};
+
 class _TarjetaRecomendacion extends StatelessWidget {
   const _TarjetaRecomendacion({required this.r, required this.alTocar, this.alOcultar});
   final Recomendacion r;
@@ -1515,6 +1528,8 @@ class _TarjetaRecomendacion extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Etiqueta(texto: _temaRecomendacion(r.clave), apagada: true),
+                      const SizedBox(height: 6),
                       Text(
                         r.titulo,
                         style: TextStyle(fontWeight: FontWeight.w700, color: p.sobreSuave),

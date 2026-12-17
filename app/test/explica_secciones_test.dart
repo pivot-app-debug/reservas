@@ -105,6 +105,25 @@ void main() {
     expect(subida, isNotEmpty);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('Te recomendamos: cada tarjeta muestra su tema en una pill', (t) async {
+    _pantallaGrande(t);
+    final api = _ApiFalsa({})..token = 'token-de-prueba';
+    final s = Sesion(api)..nombre = 'ana';
+
+    await t.pumpWidget(
+      MaterialApp(
+        theme: construirTema(Brightness.light),
+        home: BandejaPivotsScreen(repo: BandejaRepo.de(s)),
+      ),
+    );
+    await t.pumpAndSettle();
+
+    expect(find.text('Agrega tu foto'), findsOneWidget);
+    // La clave `foto` queda bajo el tema «Tu perfil» (Victor, 2026-12-17).
+    expect(find.text('Tu perfil'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
 }
 
 void _pantallaGrande(WidgetTester t) {

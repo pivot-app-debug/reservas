@@ -204,4 +204,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Enviar comentarios'), findsOneWidget);
   });
+
+  testWidgets('Enviar comentarios: la pregunta cambia según el tipo y Error pide más detalle', (tester) async {
+    await tester.pumpWidget(app(const ComentariosScreen()));
+    await tester.pumpAndSettle();
+
+    // Idea (por defecto): pide desarrollar la idea, sin campos extra.
+    expect(find.textContaining('Cuéntanos más sobre tu idea'), findsOneWidget);
+    expect(find.text('¿Dónde estabas?'), findsNothing);
+
+    // Error: pide además dónde y qué hacía (Victor, 2026-12-17).
+    await tester.tap(find.text('Error'));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Dónde estabas?'), findsOneWidget);
+    expect(find.text('¿Qué estabas haciendo?'), findsOneWidget);
+
+    // Otro: pide su detalle y los campos de Error desaparecen.
+    await tester.tap(find.text('Otro'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Cuéntanos más'), findsOneWidget);
+    expect(find.text('¿Dónde estabas?'), findsNothing);
+  });
 }

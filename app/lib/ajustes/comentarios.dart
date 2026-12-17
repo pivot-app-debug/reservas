@@ -6,6 +6,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/cambios_sin_guardar.dart';
 import '../core/flotante.dart';
 import '../core/grupo_conectado.dart';
+import '../core/movimiento.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart' show aireArriba;
 import 'componentes.dart' show SubAjustes;
@@ -31,19 +32,39 @@ class _ComentariosScreenState extends State<ComentariosScreen> {
 
   String _tipo = 'Sugerencia';
   final _texto = TextEditingController();
+  final _donde = TextEditingController();
+  final _haciendo = TextEditingController();
 
   @override
   void dispose() {
     _texto.dispose();
+    _donde.dispose();
+    _haciendo.dispose();
     super.dispose();
   }
 
   bool get _listo => _texto.text.trim().isNotEmpty;
 
   /// Texto o tipo cambiados: al volver atrás se pregunta antes de salir.
-  bool get _cambios => _texto.text.isNotEmpty || _tipo != 'Sugerencia';
+  bool get _cambios => _texto.text.isNotEmpty || _donde.text.isNotEmpty || _haciendo.text.isNotEmpty || _tipo != 'Sugerencia';
 
-  String get _mensaje => '[$_tipo] ${_texto.text.trim()}';
+  /// Pregunta del campo principal según el tipo elegido (Victor, 2026-12-17).
+  String get _hint => switch (_tipo) {
+    'Error' => 'Cuéntanos qué pasó: qué viste, qué esperabas y qué pasó en su lugar.',
+    'Sugerencia' => 'Cuéntanos más sobre tu idea: en qué consiste y cómo la imaginas.',
+    _ => 'Cuéntanos más: tu duda, consulta o lo que quieras decirnos.',
+  };
+
+  String get _mensaje {
+    final cuerpo = _texto.text.trim();
+    if (_tipo != 'Error') return '[$_tipo] $cuerpo';
+    // Reporte de error detallado: se suma dónde y qué hacía (Victor, 2026-12-17).
+    final detalle = [
+      if (_donde.text.trim().isNotEmpty) 'Dónde estaba: ${_donde.text.trim()}',
+      if (_haciendo.text.trim().isNotEmpty) 'Qué hacía: ${_haciendo.text.trim()}',
+    ];
+    return '[$_tipo] $cuerpo${detalle.isEmpty ? '' : '\n\n${detalle.join('\n')}'}';
+  }
 
   void _enviarWhatsapp() {
     launchUrl(Uri.parse('https://wa.me/$_whatsapp?text=${Uri.encodeComponent(_mensaje)}'), mode: LaunchMode.externalApplication);
@@ -90,7 +111,36 @@ class _ComentariosScreenState extends State<ComentariosScreen> {
               maxLength: 1000,
               textCapitalization: TextCapitalization.sentences,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(hintText: 'Escribe aquí. Si es un error, cuenta qué estabas haciendo.'),
+              decoration: InputDecoration(hintText: _hint),
+            ),
+            // Error: además del relato se pide dónde y qué hacía, para un
+            // reporte detallado (Victor, 2026-12-17). Aparece con animación.
+            AnimatedSize(
+              duration: Movimiento.medio,
+              curve: Movimiento.curva,
+              child: _tipo != 'Error'
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TextField(
+                            controller: _donde,
+                            textCapitalization: TextCapitalization.sentences,
+                            onChanged: (_) => setState(() {}),
+                            decoration: const InputDecoration(labelText: '¿Dónde estabas?'),
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _haciendo,
+                            textCapitalization: TextCapitalization.sentences,
+                            onChanged: (_) => setState(() {}),
+                            decoration: const InputDecoration(labelText: '¿Qué estabas haciendo?'),
+                          ),
+                        ],
+                      ),
+                    ),
             ),
             const SizedBox(height: 16),
             FilledButton.icon(
