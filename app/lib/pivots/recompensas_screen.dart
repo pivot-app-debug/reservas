@@ -347,7 +347,7 @@ class _RecompensasPagoScreenState extends State<RecompensasPagoScreen> {
         title: const Text('Pagar a tiempo', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 16 + BarraAbajo.fundido),
         children: [
           // Lo que antes eran tres párrafos sueltos, en una sola tarjeta
           // informativa arriba (Victor, 2026-12-11).
@@ -444,9 +444,13 @@ class _RecompensasPagoScreenState extends State<RecompensasPagoScreen> {
                     ],
                   ),
           ),
-          const SizedBox(height: 20),
-          FilledButton(onPressed: _cambio && !_guardando && !(_activa && _vacia) ? _guardar : null, child: Text(_guardando ? 'Guardando…' : 'Guardar')),
         ],
+      ),
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: BarraAbajo(
+          child: FilledButton(onPressed: _cambio && !_guardando && !(_activa && _vacia) ? _guardar : null, child: Text(_guardando ? 'Guardando…' : 'Guardar')),
+        ),
       ),
     );
   }

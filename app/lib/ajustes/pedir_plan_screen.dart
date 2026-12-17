@@ -6,6 +6,7 @@ import '../core/moneda.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
 import '../core/flotante.dart';
+import '../core/espacio_barra.dart';
 import '../core/toast.dart';
 
 /// Pedir un plan de pago (Victor, 2026-12-06): desde Asistiré, quien debe
@@ -58,8 +59,9 @@ class _PedirPlanScreenState extends State<PedirPlanScreen> {
         title: const Text('Pedir un plan de pago', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: SafeArea(
+        bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16 + BarraAbajo.fundido),
           children: [
             Container(
               padding: const EdgeInsets.all(14),
@@ -99,9 +101,13 @@ class _PedirPlanScreenState extends State<PedirPlanScreen> {
               maxLength: 400,
               decoration: const InputDecoration(labelText: 'Algo más que quieras contar (opcional)'),
             ),
-            const SizedBox(height: 12),
-            FilledButton(onPressed: _valor <= 0 || _enviando ? null : _enviar, child: const Text('Enviar pedido')),
           ],
+        ),
+      ),
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: BarraAbajo(
+          child: FilledButton(onPressed: _valor <= 0 || _enviando ? null : _enviar, child: const Text('Enviar pedido')),
         ),
       ),
     );

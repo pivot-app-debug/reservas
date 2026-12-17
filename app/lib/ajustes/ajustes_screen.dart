@@ -40,6 +40,7 @@ import '../reservas/reservas_repo.dart' show ReservasRepo, TipoReserva;
 import '../pivots/buscador_liga.dart' show BuscadorLigaScreen, EntradaAjuste, entradasPerfil;
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import '../core/vidrio.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -300,7 +301,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
           final pagaCuota = _muestraExcepcion;
           return ListView(
             controller: _scroll,
-            padding: EdgeInsets.fromLTRB(16, 8 + MediaQuery.paddingOf(context).top, 16, 40 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
             children: [
               // Mi perfil (Victor, 2026-11-12): arriba quién eres y tus datos
               // de la ficha; después pagos y datos personales; al final, la app.

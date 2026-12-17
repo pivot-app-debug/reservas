@@ -448,8 +448,8 @@ ThemeData construirTema(Brightness brillo) {
     onPrimary: p.sobreMarca,
     primaryContainer: p.suave,
     onPrimaryContainer: p.sobreSuave,
-    secondaryContainer: p.suave,
-    onSecondaryContainer: p.sobreSuave,
+    secondaryContainer: PivotExpresivo.secundaria(p),
+    onSecondaryContainer: p.texto,
     surface: p.fondo,
     onSurface: p.texto,
     onSurfaceVariant: p.textoSecundario,
@@ -579,7 +579,7 @@ ThemeData construirTema(Brightness brillo) {
     // meter un BackdropFilter detrás de una hoja o un diálogo).
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       // FAB sólido otra vez (Victor, 2026-12-10): sin transparencia.
-      // Rojo sutil para que no distraiga (Victor, 2026-12-10), esquinas de 20.
+      // Rojo sutil para que no distraiga (Victor, 2026-12-10); pill (Victor, 2026-12-17).
       backgroundColor: PivotExpresivo.activo(p),
       foregroundColor: PivotExpresivo.sobreActivo(p),
       // Sólido (Victor, 2026-12-11: se veía el texto de las tarjetas a través).
@@ -590,7 +590,7 @@ ThemeData construirTema(Brightness brillo) {
       highlightElevation: 0,
       disabledElevation: 0,
       extendedTextStyle: fuente(15, FontWeight.w700),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: const StadiumBorder(),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: PivotExpresivo.hoja(p).colors.last,

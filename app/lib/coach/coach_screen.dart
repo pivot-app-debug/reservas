@@ -2094,7 +2094,7 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
   }
 
   Future<void> _nuevaNota() async {
-    final r = await abrirHoja<(String, bool, String)>(context, builder: (_) => const _EditorNota());
+    final r = await abrirFormulario<(String, bool, String)>(context, pieFijo: true, builder: (_) => const _EditorNota());
     if (r == null) return;
     if (await _guardar({'accion': 'nota', 'texto': r.$1, 'porVoz': r.$2, 'visible': r.$3}) && mounted) {
       Avisos(context).mostrar('Nota guardada');
@@ -2499,20 +2499,22 @@ class _EditorNotaState extends State<_EditorNota> {
     super.dispose();
   }
 
+  void _guardar() => Navigator.of(context).pop((_texto.text.trim(), _porVoz, _visible));
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
+    return HojaBase(
+      titulo: 'Nueva nota',
+      hayCambios: _texto.text.trim().isNotEmpty,
+      accion: ('Guardar nota', _texto.text.trim().isEmpty ? null : _guardar),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Nueva nota', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 12),
           TextField(
             controller: _texto,
             minLines: 3,
             maxLines: 8,
+            autofocus: true,
             onChanged: (_) => setState(() {}),
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(
@@ -2520,20 +2522,10 @@ class _EditorNotaState extends State<_EditorNota> {
               suffixIcon: BotonDictar(controlador: _texto, alDictar: () => setState(() => _porVoz = true)),
             ),
           ),
-          ...[
-            const SizedBox(height: 12),
-            const Text('¿Quién la ve?', style: TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
-            QuienVe(valor: _visible, alCambiar: (v) => setState(() => _visible = v)),
-          ],
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: _texto.text.trim().isEmpty ? null : () => Navigator.of(context).pop((_texto.text.trim(), _porVoz, _visible)),
-              child: const Text('Guardar nota'),
-            ),
-          ),
+          const SizedBox(height: 12),
+          const Text('¿Quién la ve?', style: TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          QuienVe(valor: _visible, alCambiar: (v) => setState(() => _visible = v)),
         ],
       ),
     );

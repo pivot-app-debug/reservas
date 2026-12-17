@@ -88,7 +88,7 @@ class _ComentariosScreenState extends State<ComentariosScreen> {
           title: const Text('Enviar comentarios', style: TextStyle(fontWeight: FontWeight.w700)),
         ),
         body: ListView(
-          padding: EdgeInsets.fromLTRB(20, aireArriba(context), 20, aireAbajo(context)),
+          padding: EdgeInsets.fromLTRB(20, aireArriba(context), 20, 16 + BarraAbajo.fundido),
           children: [
             Text('¿Algo no funciona o tienes una idea? Cuéntanos.', style: TextStyle(fontSize: 14.5, height: 1.4, color: p.textoSecundario)),
             const SizedBox(height: 18),
@@ -142,21 +142,31 @@ class _ComentariosScreenState extends State<ComentariosScreen> {
                       ),
                     ),
             ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-              onPressed: _listo ? _enviarWhatsapp : null,
-              icon: const Icon(Symbols.chat_rounded),
-              label: const Text('Enviar por WhatsApp'),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56), side: BorderSide.none, backgroundColor: PivotExpresivo.secundaria(p)),
-              onPressed: _listo ? _enviarCorreo : null,
-              icon: const Icon(Symbols.mail_outline_rounded),
-              label: const Text('Enviar por correo'),
-            ),
           ],
+        ),
+        bottomNavigationBar: Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+          child: BarraAbajo(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                  onPressed: _listo ? _enviarWhatsapp : null,
+                  icon: const Icon(Symbols.chat_rounded),
+                  label: const Text('Enviar por WhatsApp'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56), side: BorderSide.none, backgroundColor: PivotExpresivo.secundaria(p)),
+                  onPressed: _listo ? _enviarCorreo : null,
+                  icon: const Icon(Symbols.mail_outline_rounded),
+                  label: const Text('Enviar por correo'),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

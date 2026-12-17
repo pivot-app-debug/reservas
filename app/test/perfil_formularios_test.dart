@@ -192,7 +192,8 @@ void main() {
     final lista = tester.widget<ListView>(find.byType(ListView));
     final relleno = lista.padding! as EdgeInsets;
     expect(relleno.top, greaterThanOrEqualTo(8 + kToolbarHeight));
-    expect(relleno.bottom, aireAbajo(tester.element(find.byType(ListView))));
+    // El botón va fijo abajo (BarraAbajo): la lista deja aire para su desvanecido.
+    expect(relleno.bottom, 16 + BarraAbajo.fundido);
 
     // Con texto escrito, al volver atrás pregunta antes de perderlo.
     await tester.enterText(find.byType(TextField), 'No funciona la reserva.');

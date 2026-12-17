@@ -12,6 +12,7 @@ import 'tareas_repo.dart';
 import 'tareas_widgets.dart';
 import '../core/esqueleto.dart';
 import '../core/filtros.dart';
+import '../core/hoja_vidrio.dart';
 import '../core/movimiento.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
@@ -42,16 +43,14 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
   DateTimeRange? _rango;
   final _buscar = TextEditingController();
 
-  /// Los filtros se abren debajo del buscador (Victor, 2026-12-15).
-  bool _filtrosAbiertos = false;
-
   @override
   void dispose() {
     _buscar.dispose();
     super.dispose();
   }
 
-  bool get _hayFiltros => _q.trim().isNotEmpty || _areasFiltro.isNotEmpty || _personasFiltro.isNotEmpty || _rango != null;
+  bool get _hayFiltros => _areasFiltro.isNotEmpty || _personasFiltro.isNotEmpty || _rango != null;
+  bool get _hayBusquedaOFiltros => _hayFiltros || _q.trim().isNotEmpty;
 
   static DateTime? _dia(Object? iso) {
     final d = DateTime.tryParse('${iso ?? ''}')?.toLocal();
@@ -106,10 +105,123 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
     return '${Fechas.corta(r.start)} – ${Fechas.corta(r.end)}';
   }
 
-  void _limpiar() {
-    _buscar.clear();
+  /// Opciones de filtro (áreas y personas) de la lista cargada.
+  ({List<String> areas, Map<String, String> personas, List<MapEntry<String, String>> gente}) _opcionesFiltro(List<Map<String, dynamic>> l) {
+    final areas = {for (final t in l) ...AreaTarea.separar('${t['area'] ?? ''}')}.toList()
+      ..sort((a, b) => AreaTarea.lista.indexOf(AreaTarea.de(a)).compareTo(AreaTarea.lista.indexOf(AreaTarea.de(b))));
+    final personas = <String, String>{};
+    for (final t in l) {
+      for (final x in _personas(t)) {
+        personas[x.username] = x.nombreMostrar;
+      }
+    }
+    final gente = personas.entries.toList()..sort((a, b) => a.value.toLowerCase().compareTo(b.value.toLowerCase()));
+    return (areas: areas, personas: personas, gente: gente);
+  }
+
+  /// Hoja de filtros como el resto de la app (Victor, 2026-12-17): fecha,
+  /// personas y áreas, que se aplican al instante.
+  Future<void> _abrirFiltros() async {
+    FocusScope.of(context).unfocus();
+    final l = _l;
+    if (l == null || l.isEmpty) return;
+    final op = _opcionesFiltro(l);
+    await abrirHoja<void>(
+      context,
+      builder: (hoja) => StatefulBuilder(
+        builder: (hoja, refrescar) {
+          void cambiar(VoidCallback cambio) {
+            setState(cambio);
+            refrescar(() {});
+          }
+
+          return HojaFiltros(
+            hayFiltros: _hayFiltros,
+            alQuitar: () => cambiar(_limpiarFiltros),
+            alListo: () => Navigator.of(hoja).pop(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const TituloFiltro('Fecha'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: ChipsFiltro(
+                    children: [
+                      ChipFiltro(
+                        texto: _textoRango,
+                        elegido: _rango != null,
+                        alTocar: (_) async {
+                          await _elegirFechas();
+                          refrescar(() {});
+                        },
+                        alQuitar: _rango == null ? null : () => cambiar(() => _rango = null),
+                      ),
+                    ],
+                  ),
+                ),
+                if (op.personas.isNotEmpty) ...[
+                  const TituloFiltro('Personas'),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: ChipsFiltro(
+                      children: [
+                        if (op.gente.length > 8)
+                          ChipFiltro(
+                            texto: _personasFiltro.isEmpty
+                                ? 'Personas'
+                                : _personasFiltro.length == 1
+                                ? (op.personas[_personasFiltro.first] ?? '1 persona')
+                                : '${_personasFiltro.length} personas',
+                            elegido: _personasFiltro.isNotEmpty,
+                            alTocar: (_) async {
+                              final r = await elegirVariasPersonas(hoja, opciones: op.personas, elegidas: _personasFiltro, titulo: 'Filtrar por persona');
+                              if (r == null) return;
+                              cambiar(() {
+                                _personasFiltro
+                                  ..clear()
+                                  ..addAll(r);
+                              });
+                            },
+                            alQuitar: _personasFiltro.isEmpty ? null : () => cambiar(_personasFiltro.clear),
+                          )
+                        else
+                          for (final x in op.gente)
+                            ChipFiltro(
+                              texto: x.value,
+                              elegido: _personasFiltro.contains(x.key),
+                              alTocar: (si) => cambiar(() => si ? _personasFiltro.add(x.key) : _personasFiltro.remove(x.key)),
+                            ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (op.areas.isNotEmpty) ...[
+                  const TituloFiltro('Áreas'),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: ChipsFiltro(
+                      children: [
+                        for (final a in op.areas)
+                          ChipFiltro(
+                            texto: a,
+                            elegido: _areasFiltro.contains(a),
+                            alTocar: (si) => cambiar(() => si ? _areasFiltro.add(a) : _areasFiltro.remove(a)),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _limpiarFiltros() {
     setState(() {
-      _q = '';
       _areasFiltro.clear();
       _personasFiltro.clear();
       _rango = null;
@@ -173,11 +285,11 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
         // El buscador va en la barra (Victor, 2026-12-15), como en Reglas, y
-        // la tuerca grande abre todos los filtros debajo.
+        // el botón de filtros abre una hoja como el resto (Victor, 2026-12-17).
         title: CampoBusquedaBarra(controller: _buscar, hint: 'Buscar en tareas archivadas', autofocus: false, onChanged: (v) => setState(() => _q = v)),
         actions: [
           // Sin tareas cargadas no hay nada que filtrar.
-          if (l?.isNotEmpty ?? false) BotonFiltros(activos: _hayFiltros, alTocar: () => setState(() => _filtrosAbiertos = !_filtrosAbiertos)),
+          if (l?.isNotEmpty ?? false) BotonFiltros(activos: _hayFiltros, alTocar: _abrirFiltros),
         ],
       ),
       body: AnimatedSwitcher(
@@ -194,15 +306,6 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
 
   Widget _lista(BuildContext context, List<Map<String, dynamic>> l) {
     final p = context.pivot;
-    final areas = {for (final t in l) ...AreaTarea.separar('${t['area'] ?? ''}')}.toList()
-      ..sort((a, b) => AreaTarea.lista.indexOf(AreaTarea.de(a)).compareTo(AreaTarea.lista.indexOf(AreaTarea.de(b))));
-    final personas = <String, String>{};
-    for (final t in l) {
-      for (final x in _personas(t)) {
-        personas[x.username] = x.nombreMostrar;
-      }
-    }
-    final gente = personas.entries.toList()..sort((a, b) => a.value.toLowerCase().compareTo(b.value.toLowerCase()));
     final filtradas = l.where(_pasa).toList();
     return ListView(
       key: const ValueKey('l'),
@@ -214,30 +317,14 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
             child: Text('No hay tareas archivadas aún registradas', style: TextStyle(color: p.textoSecundario)),
           )
         else ...[
-          // Al abrir la tuerca, todos los filtros quedan debajo del buscador
-          // (Victor, 2026-12-15), sin ninguno escondido en una fila que se desliza.
-          Plegable(
-            abierto: _filtrosAbiertos,
-            child: _panelFiltros(context, areas: areas, personas: personas, gente: gente),
-          ),
           AnimatedSize(
             duration: Movimiento.corto,
             curve: Curves.easeOut,
             alignment: Alignment.topLeft,
-            child: _hayFiltros
+            child: _hayBusquedaOFiltros
                 ? Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            filtradas.length == 1 ? '1 tarea' : '${filtradas.length} tareas',
-                            style: TextStyle(fontSize: 13, color: p.textoSecundario),
-                          ),
-                        ),
-                        TextButton(onPressed: _limpiar, child: const Text('Quitar filtros')),
-                      ],
-                    ),
+                    child: Text(filtradas.length == 1 ? '1 tarea' : '${filtradas.length} tareas', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
                   )
                 : const SizedBox(width: double.infinity, height: 8),
           ),
@@ -269,91 +356,6 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
           ),
         ],
       ],
-    );
-  }
-
-  /// Todos los filtros debajo del buscador (Victor, 2026-12-15): fecha, áreas
-  /// y personas, cada grupo completo y en varias filas si hace falta.
-  Widget _panelFiltros(
-    BuildContext context, {
-    required List<String> areas,
-    required Map<String, String> personas,
-    required List<MapEntry<String, String>> gente,
-  }) {
-    final p = context.pivot;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: p.tarjeta,
-        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const TituloFiltro('Fecha', arriba: 0, izquierda: 0),
-              ChipsFiltro(
-                children: [
-                  ChipFiltro(
-                    texto: _textoRango,
-                    elegido: _rango != null,
-                    alTocar: (_) => _elegirFechas(),
-                    alQuitar: _rango == null ? null : () => setState(() => _rango = null),
-                  ),
-                ],
-              ),
-              if (personas.isNotEmpty) ...[
-                const TituloFiltro('Personas', izquierda: 0),
-                ChipsFiltro(
-                  children: [
-                    // Personas (Victor, 2026-12-15): con muchas, un selector con
-                    // buscador; con pocas, una por persona.
-                    if (gente.length > 8)
-                      ChipFiltro(
-                        texto: _personasFiltro.isEmpty
-                            ? 'Personas'
-                            : _personasFiltro.length == 1
-                            ? (personas[_personasFiltro.first] ?? '1 persona')
-                            : '${_personasFiltro.length} personas',
-                        elegido: _personasFiltro.isNotEmpty,
-                        alTocar: (_) async {
-                          final r = await elegirVariasPersonas(context, opciones: personas, elegidas: _personasFiltro, titulo: 'Filtrar por persona');
-                          if (r == null || !mounted) return;
-                          setState(() {
-                            _personasFiltro
-                              ..clear()
-                              ..addAll(r);
-                          });
-                        },
-                        alQuitar: _personasFiltro.isEmpty ? null : () => setState(_personasFiltro.clear),
-                      )
-                    else
-                      for (final x in gente)
-                        ChipFiltro(
-                          texto: x.value,
-                          elegido: _personasFiltro.contains(x.key),
-                          alTocar: (si) => setState(() => si ? _personasFiltro.add(x.key) : _personasFiltro.remove(x.key)),
-                        ),
-                  ],
-                ),
-              ],
-              if (areas.isNotEmpty) ...[
-                const TituloFiltro('Áreas', izquierda: 0),
-                ChipsFiltro(
-                  children: [
-                    for (final a in areas)
-                      ChipFiltro(
-                        texto: a,
-                        elegido: _areasFiltro.contains(a),
-                        alTocar: (si) => setState(() => si ? _areasFiltro.add(a) : _areasFiltro.remove(a)),
-                      ),
-                  ],
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
     );
   }
 

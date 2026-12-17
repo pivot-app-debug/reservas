@@ -342,7 +342,7 @@ class _EditorPlanState extends State<_EditorPlan> {
         title: Text(widget.plan == null ? 'Nuevo plan' : 'Editar plan', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 16 + BarraAbajo.fundido),
         children: [
           TextField(
             controller: _nombre,
@@ -433,8 +433,12 @@ class _EditorPlanState extends State<_EditorPlan> {
               child: Text(_ejemplo, style: TextStyle(height: 1.4, color: p.sobreSuave)),
             ),
           ),
-          const SizedBox(height: 20),
-          FilledButton(
+        ],
+      ),
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: BarraAbajo(
+          child: FilledButton(
             onPressed: valido
                 ? () => Navigator.of(context).pop(<String, Object?>{
                     'id': o['id'],
@@ -449,7 +453,7 @@ class _EditorPlanState extends State<_EditorPlan> {
                 : null,
             child: const Text('Guardar'),
           ),
-        ],
+        ),
       ),
     );
   }
