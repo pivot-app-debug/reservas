@@ -940,10 +940,18 @@ class FilaMovimiento extends StatelessWidget {
     final titulo = '${m['descripcion'] ?? ''}'.isNotEmpty
         ? '${m['descripcion']}'
         : (tipo == 'transferencia' ? 'Transferencia' : (categoriasTesoreria['${m['categoria']}'] ?? 'Movimiento'));
+    final cuenta = '${m['cuenta'] ?? ''}';
+    final persona = '${m['personaNombre'] ?? ''}';
+    // Un movimiento sin cuenta es un gasto pagado de bolsillo (Victor, 2026-12-17):
+    // se lee por quién pagó, sin repetir la persona.
+    final sinCuenta = m.containsKey('cuentaId') && m['cuentaId'] == null;
+    final textoCuenta = tipo == 'transferencia'
+        ? 'De $cuenta a ${m['cuentaDestino']}'
+        : (cuenta.isNotEmpty ? cuenta : (sinCuenta ? (persona.isNotEmpty ? 'Pagado por $persona' : 'De su bolsillo') : ''));
     final sub = [
       _corta('${m['fecha']}'),
-      if (tipo == 'transferencia') 'De ${m['cuenta']} a ${m['cuentaDestino']}' else '${m['cuenta']}',
-      if (m['personaNombre'] != null) '${m['personaNombre']}',
+      if (textoCuenta.isNotEmpty) textoCuenta,
+      if (!sinCuenta && m['personaNombre'] != null) persona,
       // Etiqueta del evento (caja del encuentro, 2026-11-28).
       if ('${m['etiqueta'] ?? ''}'.isNotEmpty) '#${m['etiqueta']}',
       if (anulado) 'Anulado${m['motivoAnulacion'] != null ? ': ${m['motivoAnulacion']}' : ''}',
@@ -1077,6 +1085,11 @@ class _MovimientoScreenState extends State<MovimientoScreen> {
   late DateTime _fecha;
   String? _persona;
   String? _personaNombre;
+  // Gasto pagado de bolsillo (Victor, 2026-12-17): en vez de una cuenta, la
+  // persona que pagó.
+  var _deBolsillo = false;
+  String? _pagador;
+  String? _pagadorNombre;
   var _ocupado = false;
 
   String get _titulo {
@@ -1101,6 +1114,15 @@ class _MovimientoScreenState extends State<MovimientoScreen> {
     _fecha = DateTime.tryParse('${widget.corregir?['fecha'] ?? ''}') ?? Fechas.hoy();
     _persona = widget.corregir?['persona'] as String?;
     _personaNombre = widget.corregir?['personaNombre'] as String?;
+    // Un gasto que se guardó sin cuenta se pagó de bolsillo (Victor, 2026-12-17).
+    if (widget.tipo == 'egreso' && widget.corregir != null && (widget.corregir!['cuentaId'] == null || '${widget.corregir!['cuentaId']}'.isEmpty)) {
+      _deBolsillo = true;
+      _cuenta = null;
+      _pagador = widget.corregir!['persona'] as String?;
+      _pagadorNombre = widget.corregir!['personaNombre'] as String?;
+      _persona = null;
+      _personaNombre = null;
+    }
   }
 
   @override
@@ -1116,16 +1138,25 @@ class _MovimientoScreenState extends State<MovimientoScreen> {
       _aviso(context, 'Escribe el monto.');
       return;
     }
+    final deBolsillo = widget.tipo == 'egreso' && _deBolsillo;
+    if (deBolsillo && _pagador == null) {
+      _aviso(context, 'Elige quién pagó.');
+      return;
+    }
+    if (!deBolsillo && _cuenta == null) {
+      _aviso(context, 'Elige la cuenta.');
+      return;
+    }
     setState(() => _ocupado = true);
     final datos = <String, Object?>{
       'tipo': widget.tipo,
       'monto': n,
-      'cuentaId': _cuenta,
+      if (!deBolsillo) 'cuentaId': _cuenta,
       'cuentaDestinoId': _destino,
       'categoria': _categoria,
       'descripcion': _desc.text.trim(),
       'fecha': isoFecha(_fecha),
-      'persona': _persona,
+      if (deBolsillo) 'pagadoPor': _pagador else 'persona': _persona,
     };
     try {
       if (widget.corregir != null) {
@@ -1150,6 +1181,7 @@ class _MovimientoScreenState extends State<MovimientoScreen> {
         style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
       ),
     );
+    final deBolsillo = widget.tipo == 'egreso' && _deBolsillo;
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
@@ -1170,20 +1202,77 @@ class _MovimientoScreenState extends State<MovimientoScreen> {
                 style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
                 decoration: InputDecoration(prefixText: '${Moneda.s} ', hintText: '0,00'),
               ),
-              etiqueta(widget.tipo == 'transferencia' ? 'Desde' : (widget.tipo == 'ingreso' ? '¿A qué cuenta entró?' : '¿De qué cuenta salió?')),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final c in activas)
+              if (widget.tipo == 'egreso') ...[
+                etiqueta('¿Quién pagó?'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
                     ChoiceChip(
-                      showCheckmark: false,
-                      avatar: Icon(_iconoCuenta('${c['tipo']}'), size: 18),
-                      label: Text('${c['nombre']}'),
-                      selected: _cuenta == c['id'],
-                      onSelected: (_) => setState(() => _cuenta = c['id'] as String),
+                      label: const Text('Una cuenta del equipo'),
+                      selected: !_deBolsillo,
+                      onSelected: (_) => setState(() {
+                        _deBolsillo = false;
+                        _cuenta ??= activas.isEmpty ? null : activas.first['id'] as String;
+                      }),
                     ),
-                ],
+                    ChoiceChip(
+                      label: const Text('Alguien del equipo (de su bolsillo)'),
+                      selected: _deBolsillo,
+                      onSelected: (_) => setState(() => _deBolsillo = true),
+                    ),
+                  ],
+                ),
+                Plegable(
+                  abierto: _deBolsillo,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Symbols.person_outline_rounded),
+                    title: Text(_pagadorNombre ?? 'Elegir persona'),
+                    trailing: _pagador == null
+                        ? null
+                        : IconButton(
+                            tooltip: 'Quitar',
+                            icon: const Icon(Symbols.close_rounded),
+                            onPressed: () => setState(() {
+                              _pagador = null;
+                              _pagadorNombre = null;
+                            }),
+                          ),
+                    onTap: () async {
+                      final x = await elegirPersona(context, widget.repo.sesion);
+                      if (x != null) {
+                        setState(() {
+                          _pagador = x.username;
+                          _pagadorNombre = x.nombreMostrar;
+                        });
+                      }
+                    },
+                  ),
+                ),
+              ],
+              Plegable(
+                abierto: !deBolsillo,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    etiqueta(widget.tipo == 'transferencia' ? 'Desde' : (widget.tipo == 'ingreso' ? '¿A qué cuenta entró?' : '¿De qué cuenta salió?')),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final c in activas)
+                          ChoiceChip(
+                            showCheckmark: false,
+                            avatar: Icon(_iconoCuenta('${c['tipo']}'), size: 18),
+                            label: Text('${c['nombre']}'),
+                            selected: _cuenta == c['id'],
+                            onSelected: (_) => setState(() => _cuenta = c['id'] as String),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
               if (widget.tipo == 'transferencia') ...[
                 etiqueta('Hacia'),
@@ -1231,8 +1320,9 @@ class _MovimientoScreenState extends State<MovimientoScreen> {
                   if (f != null) setState(() => _fecha = f);
                 },
               ),
-              if (widget.tipo != 'transferencia')
-                ListTile(
+              Plegable(
+                abierto: widget.tipo != 'transferencia' && !deBolsillo,
+                child: ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Symbols.person_outline_rounded),
                   title: Text(_personaNombre ?? 'Persona (opcional)'),
@@ -1256,6 +1346,7 @@ class _MovimientoScreenState extends State<MovimientoScreen> {
                     }
                   },
                 ),
+              ),
             ],
           ),
         ),
@@ -1267,7 +1358,7 @@ class _MovimientoScreenState extends State<MovimientoScreen> {
         child: BarraAbajo(
           child: FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
-            onPressed: _ocupado || _cuenta == null || (widget.tipo == 'transferencia' && _destino == null) ? null : _guardar,
+            onPressed: _ocupado || (deBolsillo ? _pagador == null : _cuenta == null) || (widget.tipo == 'transferencia' && _destino == null) ? null : _guardar,
             child: Text(widget.corregir != null ? 'Corregir' : 'Registrar'),
           ),
         ),
@@ -1910,6 +2001,19 @@ class _SaldosScreenState extends State<SaldosScreen> {
     _cargar();
   }
 
+  /// El botón + va directo al formulario (Victor, 2026-12-17): elige a la
+  /// persona y registra el saldo, sin pasar por su historial.
+  Future<void> _registrar() async {
+    final x = await elegirPersona(context, widget.repo.sesion);
+    if (x == null || !mounted) return;
+    final ok = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => RegistrarSaldoScreen(repo: widget.repo, username: x.username, nombre: x.nombreMostrar, cuentas: widget.cuentas, alGuardar: _cargar),
+      ),
+    );
+    if (ok == true && mounted) _aviso(context, 'Registrado');
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
@@ -1948,14 +2052,7 @@ class _SaldosScreenState extends State<SaldosScreen> {
                   ),
               ],
             ),
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Registrar saldo',
-        onPressed: () async {
-          final x = await elegirPersona(context, widget.repo.sesion, titulo: '¿De quién es el saldo?');
-          if (x != null) await _abrir(x.username, x.nombreMostrar);
-        },
-        child: const Icon(Symbols.add_rounded),
-      ),
+      floatingActionButton: FloatingActionButton(tooltip: 'Registrar saldo', onPressed: _registrar, child: const Icon(Symbols.add_rounded)),
     );
   }
 }
@@ -1989,12 +2086,12 @@ class _SaldoPersonaScreenState extends State<SaldoPersonaScreen> {
   }
 
   static const _tipos = {
-    'cargo': ('Debe al equipo', 'Ej. merch que se llevó sin pagar.', Symbols.call_made_rounded),
-    'prestamo': ('Préstamo del equipo', 'El equipo le prestó dinero: sale de una cuenta.', Symbols.handshake_rounded),
-    'abono': ('Paga lo que debe', 'Entra a una cuenta y baja su deuda.', Symbols.call_received_rounded),
-    'a_favor': ('Tiene a favor', 'Ej. pagó de más o puso dinero por el equipo.', Symbols.savings_rounded),
+    'a_favor': ('Puso plata por el equipo', 'El equipo se lo debe. No sale de ninguna cuenta.', Symbols.savings_rounded),
+    'cargo': ('Se llevó algo del equipo y lo tiene que pagar', 'Queda como deuda. No sale de ninguna cuenta.', Symbols.call_made_rounded),
+    'abono': ('Nos está pagando lo que debe', 'Entra a una cuenta y baja lo que debe.', Symbols.call_received_rounded),
     // Victor, 2026-11-21.
-    'devolucion': ('Devolverle su saldo a favor', 'Sale de una cuenta. Escribe el motivo.', Symbols.undo_rounded),
+    'devolucion': ('Le devolvemos lo que le debemos', 'Sale de una cuenta y baja lo que le debemos.', Symbols.undo_rounded),
+    'prestamo': ('Le prestamos plata del equipo', 'Sale de una cuenta y queda debiéndola.', Symbols.handshake_rounded),
   };
 
   Future<void> _registrar() async {
@@ -3351,25 +3448,22 @@ class RegistrarSaldoScreen extends StatefulWidget {
 class _RegistrarSaldoScreenState extends State<RegistrarSaldoScreen> {
   late final monto = TextEditingController();
   late final concepto = TextEditingController();
-  late final porCuota = TextEditingController();
   var tipo = 'cargo';
   String? cuenta;
-  var aplicar = 'aparte';
 
   @override
   void dispose() {
     monto.dispose();
     concepto.dispose();
-    porCuota.dispose();
     super.dispose();
   }
 
-  final _tipos = {
-    'cargo': ('Cargo', 'Queda como deuda', Symbols.add_circle_outline_rounded),
-    'abono': ('Abono', 'Baja lo que debe', Symbols.remove_circle_outline_rounded),
-    'prestamo': ('Préstamo', 'Sale de una cuenta del equipo', Symbols.payment_rounded),
-    'devolucion': ('Devolución', 'Entra a una cuenta del equipo', Symbols.undo_rounded),
-    'a_favor': ('A favor', 'Crédito a favor de la persona', Symbols.card_giftcard_rounded),
+  static const _tipos = {
+    'a_favor': ('Puso plata por el equipo', 'El equipo se lo debe. No sale de ninguna cuenta.', Symbols.card_giftcard_rounded),
+    'cargo': ('Se llevó algo del equipo y lo tiene que pagar', 'Queda como deuda. No sale de ninguna cuenta.', Symbols.add_circle_outline_rounded),
+    'abono': ('Nos está pagando lo que debe', 'Entra a una cuenta y baja lo que debe.', Symbols.remove_circle_outline_rounded),
+    'devolucion': ('Le devolvemos lo que le debemos', 'Sale de una cuenta y baja lo que le debemos.', Symbols.undo_rounded),
+    'prestamo': ('Le prestamos plata del equipo', 'Sale de una cuenta y queda debiéndola.', Symbols.payment_rounded),
   };
 
   bool get mueveDinero => tipo == 'prestamo' || tipo == 'abono' || tipo == 'devolucion';
@@ -3378,7 +3472,6 @@ class _RegistrarSaldoScreenState extends State<RegistrarSaldoScreen> {
     final total = num.tryParse(monto.text.replaceAll(',', '.')) ?? 0;
     if (total <= 0 || cuenta == null && mueveDinero) return;
     if (concepto.text.trim().isEmpty) return;
-    final mpc = num.tryParse(porCuota.text.replaceAll(',', '.'));
     try {
       await widget.repo.accion('registrarSaldo', {
         'username': widget.username,
@@ -3386,8 +3479,7 @@ class _RegistrarSaldoScreenState extends State<RegistrarSaldoScreen> {
         'monto': total,
         'concepto': concepto.text.trim(),
         'cuentaId': cuenta,
-        'aplicar': aplicar,
-        'montoPorCuota': mpc,
+        'aplicar': 'aparte',
       });
       if (!mounted) return;
       widget.alGuardar();
@@ -3403,7 +3495,7 @@ class _RegistrarSaldoScreenState extends State<RegistrarSaldoScreen> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
-        title: Text('Registro para ${widget.nombre}', style: const TextStyle(fontWeight: FontWeight.w700)),
+        title: Text('Saldo de ${widget.nombre}', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -3434,48 +3526,32 @@ class _RegistrarSaldoScreenState extends State<RegistrarSaldoScreen> {
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(labelText: tipo == 'devolucion' ? 'Motivo' : 'Concepto'),
               ),
-              if (mueveDinero || tipo == 'a_favor') ...[
-                const SizedBox(height: 12),
-                Text(
-                  tipo == 'prestamo' || tipo == 'devolucion'
-                      ? '¿De qué cuenta salió?'
-                      : (tipo == 'a_favor' ? '¿Entró dinero a una cuenta? (opcional)' : '¿A qué cuenta entró?'),
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                Wrap(
-                  spacing: 8,
+              Plegable(
+                abierto: mueveDinero || tipo == 'a_favor',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final c in activas)
-                      ChoiceChip(
-                        label: Text('${c['nombre']}'),
-                        selected: cuenta == c['id'],
-                        onSelected: (v) => setState(() => cuenta = v ? c['id'] as String : null),
-                      ),
-                  ],
-                ),
-              ],
-              if (tipo != 'abono' && tipo != 'devolucion') ...[
-                const SizedBox(height: 12),
-                const Text('¿Cómo se aplica?', style: TextStyle(fontWeight: FontWeight.w700)),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    ChoiceChip(label: const Text('Aparte'), selected: aplicar == 'aparte', onSelected: (_) => setState(() => aplicar = 'aparte')),
-                    ChoiceChip(
-                      label: const Text('Junto con la cuota'),
-                      selected: aplicar == 'con_cuota',
-                      onSelected: (_) => setState(() => aplicar = 'con_cuota'),
+                    const SizedBox(height: 12),
+                    Text(
+                      tipo == 'prestamo' || tipo == 'devolucion'
+                          ? '¿De qué cuenta salió?'
+                          : (tipo == 'a_favor' ? '¿Entró el dinero a una cuenta del equipo? (opcional)' : '¿A qué cuenta entró?'),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
-                    ChoiceChip(label: const Text('En cuotas'), selected: aplicar == 'cuotas', onSelected: (_) => setState(() => aplicar = 'cuotas')),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final c in activas)
+                          ChoiceChip(
+                            label: Text('${c['nombre']}'),
+                            selected: cuenta == c['id'],
+                            onSelected: (v) => setState(() => cuenta = v ? c['id'] as String : null),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
-                if (aplicar == 'cuotas')
-                  TextField(
-                    controller: porCuota,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(labelText: 'Monto por mes', prefixText: '${Moneda.s} '),
-                  ),
-              ],
+              ),
               const SizedBox(height: 20),
               FilledButton(onPressed: mueveDinero && cuenta == null ? null : _registrar, child: const Text('Registrar')),
             ],

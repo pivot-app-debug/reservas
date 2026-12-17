@@ -10124,6 +10124,13 @@ async function usarCreditos(params: Record<string, any>): Promise<Record<string,
 // borra (corregir = anular y volver a registrar); conciliación; saldos de
 // personas; fondos de viaje; transparencia opcional.
 const CATEGORIAS_TESORERIA = ['cuota', 'clase', 'merch', 'evento', 'equipamiento', 'alquiler', 'viaje', 'prestamo', 'abono', 'donacion', 'coaches', 'comision', 'otro'];
+// Nombre legible de cada categoría, para el concepto del saldo a favor del
+// gasto pagado de bolsillo (Victor, 2026-12-17).
+const CATEGORIAS_TESORERIA_NOMBRE: Record<string, string> = {
+  cuota: 'Cuotas', clase: 'Clases', merch: 'Merch', evento: 'Eventos', equipamiento: 'Equipamiento',
+  alquiler: 'Alquiler del lugar', viaje: 'Viajes', prestamo: 'Préstamos', abono: 'Abonos',
+  donacion: 'Donaciones', coaches: 'Pago al equipo técnico', comision: 'Comisiones del banco', otro: 'Otro',
+};
 
 function _num2(n: number): number { return Math.round(n * 100) / 100; }
 
@@ -10165,6 +10172,13 @@ async function _anularOrigenMovimiento(m: any, por: string, motivo: string): Pro
   } else if (m.origen === 'saldo') {
     await supabase.from('saldos_movimientos').update({ anulado: true, anulado_por: por }).eq('movimiento_id', m.id).eq('anulado', false);
   }
+}
+
+/** Gasto pagado de bolsillo: al anularlo o corregirlo se anula también su saldo
+ *  a favor vinculado; si se corrige, el reemplazo crea el suyo (Victor, 2026-12-17). */
+async function _anularSaldoDeGastoBolsillo(m: any, por: string): Promise<void> {
+  if (m?.tipo !== 'egreso' || m?.cuenta_id) return;
+  await supabase.from('saldos_movimientos').update({ anulado: true, anulado_por: por }).eq('movimiento_id', m.id).eq('anulado', false);
 }
 
 /** "Mensualidad abril", "Cuota 4/2026", "Mensualidad Octubre" → {mes, anio}. */
@@ -10220,9 +10234,13 @@ async function _listaCierresAnuales(conResumen = true): Promise<any[]> {
   return [...porAnio.values()].sort((a, b) => b.anio - a.anio);
 }
 
-async function _registrarMovimiento(m: Record<string, any>): Promise<string | null> {
-  const { count } = await supabase.from('tesoreria_cuentas').select('id', { count: 'exact', head: true });
-  if (!count) return null;
+async function _registrarMovimiento(m: Record<string, any>, opciones: { sinCuenta?: boolean } = {}): Promise<string | null> {
+  // Un gasto pagado de bolsillo no sale de ninguna cuenta (Victor, 2026-12-17):
+  // se puede registrar aunque la liga todavía no tenga cuentas.
+  if (!opciones.sinCuenta) {
+    const { count } = await supabase.from('tesoreria_cuentas').select('id', { count: 'exact', head: true });
+    if (!count) return null;
+  }
   {
     const cerrados = await _aniosCerrados();
     let a = Number(String(m.fecha ?? '').slice(0, 4));
@@ -10281,8 +10299,12 @@ async function _saldosCuentas(hasta?: string): Promise<any[]> {
 }
 
 function _filaMovimiento(m: any, cuentas: Record<string, string>): Record<string, any> {
+  // Un movimiento sin cuenta (gasto pagado de bolsillo) se lee por quién pagó
+  // en la pantalla y en las exportaciones; no aparece en el filtro de ninguna
+  // cuenta y sigue contando en los totales (Victor, 2026-12-17).
+  const cuenta = m.cuenta_id ? (cuentas[m.cuenta_id] ?? '') : (m.persona_nombre ? `Pagado por ${m.persona_nombre}` : 'De su bolsillo');
   return {
-    id: m.id, fecha: m.fecha, tipo: m.tipo, monto: Number(m.monto), cuenta: cuentas[m.cuenta_id] ?? '', cuentaId: m.cuenta_id,
+    id: m.id, fecha: m.fecha, tipo: m.tipo, monto: Number(m.monto), cuenta, cuentaId: m.cuenta_id,
     cuentaDestino: m.cuenta_destino_id ? (cuentas[m.cuenta_destino_id] ?? '') : null, categoria: m.categoria, descripcion: m.descripcion ?? '',
     persona: m.persona ?? null, personaNombre: m.persona_nombre ?? null, origen: m.origen, anulado: m.anulado, motivoAnulacion: m.motivo_anulacion ?? null, etiqueta: m.etiqueta ?? null,
     reemplazaId: m.reemplaza_id ?? null, creado: m.created_at,
@@ -10883,17 +10905,39 @@ async function adminTesoreria(params: Record<string, any>): Promise<Record<strin
   }
 
   if (accion === 'registrar') {
-    if (await _anioCerrado(fechaOk(d.fecha) ?? hoy)) return { exito: false, error: `Las cuentas de ${String(d.fecha).slice(0, 4)} ya están cerradas. Usa una fecha de este año.` };
+    const fecha = fechaOk(d.fecha) ?? hoy;
+    if (await _anioCerrado(fecha)) return { exito: false, error: `Las cuentas de ${String(d.fecha).slice(0, 4)} ya están cerradas. Usa una fecha de este año.` };
     const tipo = ['ingreso', 'egreso', 'transferencia'].includes(String(d.tipo)) ? String(d.tipo) : '';
     const monto = _num2(Number(d.monto));
     if (!tipo) return { exito: false, error: 'Tipo inválido.' };
     if (!(monto > 0)) return { exito: false, error: 'El monto debe ser mayor a 0.' };
+    const categoria = CATEGORIAS_TESORERIA.includes(String(d.categoria)) ? String(d.categoria) : 'otro';
+    const descripcion = String(d.descripcion ?? '').trim().slice(0, 300) || null;
+    // Gasto pagado de bolsillo (Victor, 2026-12-17): no sale de ninguna cuenta;
+    // queda como gasto del equipo y se le crea un saldo a favor a quien pagó.
+    const pagadoPor = tipo === 'egreso' ? String(d.pagadoPor ?? '').trim() : '';
+    if (pagadoPor) {
+      const { data: persona } = await supabase.from('equipo').select('username, nombre_derby').eq('username', pagadoPor).maybeSingle();
+      if (!persona) return { exito: false, error: 'Esa persona no está en la liga.' };
+      const nombre = persona.nombre_derby || pagadoPor;
+      const id = await _registrarMovimiento({
+        fecha, tipo, monto, cuenta_id: null, categoria, descripcion, persona: pagadoPor, persona_nombre: nombre,
+        origen: 'manual', registrado_por: email, reemplaza_id: d.reemplazaId || null, comprobante_url: d.comprobanteUrl || null,
+      }, { sinCuenta: true });
+      if (!id) return { exito: false, error: 'No se pudo registrar el gasto.' };
+      const que = descripcion || CATEGORIAS_TESORERIA_NOMBRE[categoria] || categoria;
+      const { error } = await supabase.from('saldos_movimientos').insert({
+        username: pagadoPor, persona_nombre: nombre, fecha, monto, tipo: 'a_favor', aplicar: 'aparte',
+        concepto: `Pagó ${que} por el equipo`.slice(0, 200), movimiento_id: id, por: email,
+      });
+      if (error) return { exito: false, error: error.message };
+      return { exito: true, id };
+    }
     if (!d.cuentaId) return { exito: false, error: 'Elige la cuenta.' };
     if (tipo === 'transferencia' && (!d.cuentaDestinoId || d.cuentaDestinoId === d.cuentaId)) return { exito: false, error: 'Elige otra cuenta de destino.' };
     const id = await _registrarMovimiento({
-      fecha: fechaOk(d.fecha) ?? hoy, tipo, monto, cuenta_id: d.cuentaId, cuenta_destino_id: tipo === 'transferencia' ? d.cuentaDestinoId : null,
-      categoria: CATEGORIAS_TESORERIA.includes(String(d.categoria)) ? String(d.categoria) : (tipo === 'transferencia' ? 'otro' : 'otro'),
-      descripcion: String(d.descripcion ?? '').trim().slice(0, 300) || null, persona: d.persona || null,
+      fecha, tipo, monto, cuenta_id: d.cuentaId, cuenta_destino_id: tipo === 'transferencia' ? d.cuentaDestinoId : null,
+      categoria, descripcion, persona: d.persona || null,
       origen: 'manual', registrado_por: email, reemplaza_id: d.reemplazaId || null, comprobante_url: d.comprobanteUrl || null,
     });
     if (!id) return { exito: false, error: 'Primero crea al menos una cuenta.' };
@@ -10992,8 +11036,13 @@ async function adminTesoreria(params: Record<string, any>): Promise<Record<strin
     const motivo = String(d.motivo ?? '').trim().slice(0, 200) || (accion === 'corregir' ? 'Corrección' : 'Anulado');
     await supabase.from('tesoreria_movimientos').update({ anulado: true, anulado_por: email, anulado_en: new Date().toISOString(), motivo_anulacion: motivo }).eq('id', m.id);
     // Corregir crea el reemplazo enseguida, así que el origen sigue vivo; anular lo cancela.
-    if (accion === 'anular') await _anularOrigenMovimiento(m, email, motivo);
+    if (accion === 'anular') {
+      await _anularOrigenMovimiento(m, email, motivo);
+      await _anularSaldoDeGastoBolsillo(m, email);
+    }
     if (accion === 'corregir') {
+      // El reemplazo crea su propio saldo a favor: el anterior se anula primero (Victor, 2026-12-17).
+      await _anularSaldoDeGastoBolsillo(m, email);
       const n = leer(d.nuevo);
       return adminTesoreria({ ...params, accion: 'registrar', datos: { ...n, reemplazaId: m.id } });
     }
