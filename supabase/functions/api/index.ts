@@ -349,7 +349,7 @@ for (const [area, acciones] of Object.entries({
         'adminBackfillHistorialTier', 'adminRecalcularStats', 'adminReglasLiga', 'adminCambiosEquipo', 'adminResolverRevisionEquipo', 'adminRecompensas'],
   salud: ['adminFichaEmergencia', 'adminAprobarLesion', 'adminRechazarLesion', 'adminGetSolicitudesLesion'],
   inventario: ['adminInventarioLista', 'adminPrestamo', 'adminReglaPrestamo', 'adminGuardarEquipamiento'],
-  tareas: ['adminCrearTarea', 'adminEditarTarea', 'adminEliminarTarea', 'adminArchivarTarea', 'adminEliminarTareaArchivada', 'adminValidarTarea', 'adminDesvalidarTarea',
+  tareas: ['adminCrearTarea', 'adminEditarTarea', 'adminEliminarTarea', 'adminArchivarTarea', 'adminEliminarTareaArchivada', 'adminPersonasArchivada', 'adminValidarTarea', 'adminDesvalidarTarea',
     'adminEditarAsignacionesTarea', 'adminCrearTareaRecurrente', 'adminEditarTareaRecurrente', 'adminEstadoTareaRecurrente', 'adminAplicarTareaRecurrenteHistorico',
     'getTareasArchivadas', 'getTareasPendientesValidacion', 'adminGetTareasRecurrentes'],
         liga: ['adminSubirLogo', 'adminGuardarConfigLiga', 'adminGuardarComunidad', 'adminAgregarAdmin', 'adminQuitarAdmin', 'adminEnviarAviso', 'adminAvisosProgramados', 'adminGetEstadoPush'],
@@ -3470,15 +3470,19 @@ async function enviarRevisionTarea(params: Record<string, any>): Promise<Record<
 // EXACTO que se acreditó por cada asignación aprobada, que nunca queda
 // persistido por separado (solo el agregado mensual en
 // `puntos_mensuales.puntos_tareas`) -- misma fórmula, un solo lugar.
+// Días de atraso de una entrega real contra su fecha límite personal -- mismo
+// cálculo que usa `_puntosTareaCreditados()`. Separado para poder mostrar el
+// atraso en la app sin duplicar la cuenta (Victor, 2026-12-17).
+function _diasTardeTarea(fechaVencimientoPersonal: string | null, fechaEnvio: string | null): number {
+  if (!fechaVencimientoPersonal || !fechaEnvio) return 0;
+  const entregaLocalMs = new Date(fechaEnvio).getTime() - 5 * 3600000;
+  const fechaEntregaLocal = new Date(entregaLocalMs).toISOString().substring(0, 10);
+  const limiteMs = new Date(fechaVencimientoPersonal + 'T00:00:00Z').getTime();
+  const entregaMs = new Date(fechaEntregaLocal + 'T00:00:00Z').getTime();
+  return Math.max(0, Math.round((entregaMs - limiteMs) / 86400000));
+}
 function _puntosTareaCreditados(puntosOriginales: number, fechaVencimientoPersonal: string | null, fechaEnvio: string | null): number {
-  let diasTarde = 0;
-  if (fechaVencimientoPersonal && fechaEnvio) {
-    const entregaLocalMs = new Date(fechaEnvio).getTime() - 5 * 3600000;
-    const fechaEntregaLocal = new Date(entregaLocalMs).toISOString().substring(0, 10);
-    const limiteMs = new Date(fechaVencimientoPersonal + 'T00:00:00Z').getTime();
-    const entregaMs = new Date(fechaEntregaLocal + 'T00:00:00Z').getTime();
-    diasTarde = Math.max(0, Math.round((entregaMs - limiteMs) / 86400000));
-  }
+  const diasTarde = _diasTardeTarea(fechaVencimientoPersonal, fechaEnvio);
   // Nunca menos de la mitad de los puntos originales -- si `diasTarde === 0`
   // esta misma fórmula ya da `puntosOriginales` (Math.max(x - 0, x/2) === x
   // para cualquier x >= 0), sin necesitar un caso aparte para "a tiempo".
@@ -3586,13 +3590,122 @@ async function getTareasArchivadas(): Promise<any[]> {
   const ids = tareas.map((t: any) => t.id);
   const { data: asigs } = await supabase.from('asignaciones_tareas').select('*').in('tarea_id', ids);
   const equipoPorNombre = await _mapaEquipoPorNombre();
+  const tareaPorId: Record<string, any> = {};
+  (tareas ?? []).forEach((t: any) => { tareaPorId[t.id] = t; });
   const asigPorTarea: Record<string, any[]> = {};
   (asigs ?? []).forEach((a: any) => {
     if (!asigPorTarea[a.tarea_id]) asigPorTarea[a.tarea_id] = [];
     const eq = equipoPorNombre[String(a.nombre_usuario).trim().toUpperCase()] ?? {};
-    asigPorTarea[a.tarea_id].push({ nombre: a.nombre_usuario, nombreDerby: eq.nombreDerby ?? '', fotoPerfil: eq.fotoPerfil ?? '', estado: a.estado, fechaRevision: a.fecha_revision });
+    const t = tareaPorId[a.tarea_id];
+    const puntosTarea = Number(t?.puntos) || 0;
+    asigPorTarea[a.tarea_id].push({
+      idAsignacion: a.id,
+      nombre: a.nombre_usuario,
+      nombreDerby: eq.nombreDerby ?? '',
+      fotoPerfil: eq.fotoPerfil ?? '',
+      estado: a.estado,
+      fechaRevision: a.fecha_revision,
+      // (Victor, 2026-12-17): lo acreditado y el atraso que usa la app para
+      // explicar en el diálogo cuántos puntos se ajustan al editar la tarea.
+      puntosCreditados: _puntosTareaCreditados(puntosTarea, a.fecha_vencimiento_personal, a.fecha_envio),
+      diasTarde: _diasTardeTarea(a.fecha_vencimiento_personal, a.fecha_envio),
+    });
   });
-  return tareas.map((t: any) => ({ idTarea: t.id, titulo: t.titulo, notas: t.notas, area: t.area, puntos: t.puntos, fechaVencimiento: t.fecha_vencimiento, fechaArchivado: t.fecha_archivado, personas: asigPorTarea[t.id] ?? [] }));
+  return tareas.map((t: any) => {
+    const personas = asigPorTarea[t.id] ?? [];
+    const puntosTarea = Number(t.puntos) || 0;
+    const porFecha = [...personas].sort((a: any, b: any) => String(b.fechaRevision ?? '').localeCompare(String(a.fechaRevision ?? '')));
+    // (Victor, 2026-12-17): misma referencia que usa `adminPersonasArchivada()`
+    // para que la persona que se agrega reciba el mismo crédito.
+    const referencia = porFecha.find((p: any) => p.estado === 'aprobada' && p.fechaRevision) ?? porFecha[0] ?? null;
+    return {
+      idTarea: t.id, titulo: t.titulo, notas: t.notas, area: t.area, puntos: t.puntos,
+      fechaVencimiento: t.fecha_vencimiento, fechaArchivado: t.fecha_archivado,
+      cuposTotales: t.max_asignados,
+      puntosNuevoIntegrante: referencia ? Number(referencia.puntosCreditados) || 0 : puntosTarea,
+      personas,
+    };
+  });
+}
+
+// Cambia quiénes hicieron una tarea archivada (Victor, 2026-12-17). Solo se
+// tocan las asignaciones aprobadas (las mismas que dan puntos): cada persona
+// que sale devuelve exactamente lo acreditado en el mes de su fecha_revision,
+// cada persona que entra se inserta ya aprobada con el mismo crédito y se
+// acredita en ese mes. El estado de la tarea no cambia (sigue archivada).
+async function adminPersonasArchivada(params: Record<string, any>): Promise<Record<string, any>> {
+  const adminEmail = await _validarAdminToken(params.adminToken);
+  if (!adminEmail) return { exito: false, error: 'Sesión admin inválida.' };
+  const idTarea = params.idTarea;
+  let nombres: any = params.nombresJson ?? params.nombres;
+  if (typeof nombres === 'string') {
+    try {
+      nombres = JSON.parse(nombres);
+    } catch (_) {
+      return { exito: false, error: 'La lista de personas no es válida.' };
+    }
+  }
+  if (!Array.isArray(nombres)) return { exito: false, error: 'Falta la lista de personas.' };
+  const deseados: string[] = Array.from(new Set(nombres.map((n: any) => String(n ?? '').trim()).filter((n: string) => n.length > 0)));
+  const { data: t } = await supabase.from('tareas').select('*').eq('id', idTarea).maybeSingle();
+  if (!t) return { exito: false, error: 'Tarea no encontrada.' };
+  if (t.estado !== 'archivada') return { exito: false, error: 'Solo se pueden cambiar las personas de tareas archivadas.' };
+  const cupos = Math.max(1, Number(t.max_asignados) || 1);
+  if (deseados.length > cupos) {
+    return { exito: false, error: cupos === 1 ? 'Esta tarea tiene 1 cupo: elige solo una persona.' : `Esta tarea tiene ${cupos} cupos: elige como máximo ${cupos} personas.` };
+  }
+  const { data: actuales } = await supabase.from('asignaciones_tareas').select('*').eq('tarea_id', idTarea);
+  const actualesLista = actuales ?? [];
+  const aprobadas = actualesLista.filter((a: any) => a.estado === 'aprobada');
+  // (Victor, 2026-12-17): referencia para que quien se agrega reciba el mismo
+  // crédito que quien ya estaba aprobado (misma asignación aprobada más
+  // reciente; si no hay, la asignación existente; si no hay ninguna, la tarea).
+  const porFecha = (l: any[]) => [...l].sort((x: any, y: any) => String(y.fecha_revision ?? '').localeCompare(String(x.fecha_revision ?? '')));
+  const referencia = porFecha(aprobadas).find((a: any) => a.fecha_revision) ?? porFecha(actualesLista)[0] ?? null;
+  const puntosTarea = Number(t.puntos) || 0;
+  const fechaVencimientoPersonal = referencia?.fecha_vencimiento_personal ?? t.fecha_vencimiento ?? null;
+  const fechaEnvio = referencia?.fecha_envio ?? null;
+  const fechaRevision = referencia?.fecha_revision ?? new Date().toISOString();
+  const fechaRef = new Date(fechaRevision);
+  const puntosNuevos = _puntosTareaCreditados(puntosTarea, fechaVencimientoPersonal, fechaEnvio);
+
+  // (Victor, 2026-12-17): salen solo las asignaciones aprobadas que ya no
+  // están; se compensa lo acreditado, con el descuento por atraso incluido.
+  const quitadas = aprobadas.filter((a: any) => !deseados.includes(a.nombre_usuario));
+  for (const a of quitadas) {
+    if (!a.fecha_revision) continue;
+    const fecha = new Date(a.fecha_revision);
+    await _restarPuntosTarea(
+      a.nombre_usuario,
+      fecha.getFullYear(),
+      fecha.getMonth() + 1,
+      _puntosTareaCreditados(puntosTarea, a.fecha_vencimiento_personal, a.fecha_envio),
+    );
+  }
+  // (Victor, 2026-12-17): las personas de una tarea archivada son las que la
+  // hicieron (aprobadas). Cualquier otra asignación (iniciada o en revisión
+  // que hubiera quedado) se borra; las aprobadas que siguen elegidas se
+  // conservan.
+  for (const a of actualesLista) {
+    const seQueda = a.estado === 'aprobada' && deseados.includes(a.nombre_usuario);
+    if (!seQueda) await supabase.from('asignaciones_tareas').delete().eq('id', a.id);
+  }
+  const aprobadasQueQuedan = new Set(aprobadas.filter((a: any) => deseados.includes(a.nombre_usuario)).map((a: any) => a.nombre_usuario));
+  const nuevas = deseados.filter((n: string) => !aprobadasQueQuedan.has(n));
+  for (const nombre of nuevas) {
+    const { error } = await supabase.from('asignaciones_tareas').insert({
+      tarea_id: idTarea,
+      nombre_usuario: nombre,
+      estado: 'aprobada',
+      es_rescate: false,
+      fecha_vencimiento_personal: fechaVencimientoPersonal,
+      fecha_envio: fechaEnvio,
+      fecha_revision: fechaRevision,
+    });
+    if (error) return { exito: false, error: `No se pudo agregar a ${nombre}.` };
+    await _acreditarPuntosTarea(nombre, fechaRef.getFullYear(), fechaRef.getMonth() + 1, puntosNuevos);
+  }
+  return { exito: true, agregadas: nuevas.length, quitadas: quitadas.length };
 }
 
 async function adminEliminarTareaArchivada(params: Record<string, any>): Promise<Record<string, any>> {
@@ -4834,6 +4947,7 @@ async function adminEditarTarea(params: Record<string, any>): Promise<Record<str
   if (!adminEmail) return { exito: false, error: 'Sesión admin inválida.' };
   let datos = params.datosJson ?? params.datos;
   if (typeof datos === 'string') datos = JSON.parse(datos);
+  datos = datos ?? {};
   const cambios: Record<string, any> = {};
   if (datos.titulo != null) cambios.titulo = datos.titulo;
   if (datos.notas != null) cambios.notas = datos.notas;
@@ -4841,6 +4955,27 @@ async function adminEditarTarea(params: Record<string, any>): Promise<Record<str
   if (datos.puntos != null) cambios.puntos = datos.puntos;
   if (datos.maxAsignados != null) cambios.max_asignados = datos.maxAsignados;
   if (datos.fechaVencimiento != null) cambios.fecha_vencimiento = datos.fechaVencimiento;
+  const { data: t } = await supabase.from('tareas').select('puntos, estado').eq('id', params.idTarea).maybeSingle();
+  if (!t) return { exito: false, error: 'Tarea no encontrada.' };
+  // (Victor, 2026-12-17): en una tarea archivada, cambiar los puntos tiene que
+  // compensar exactamente lo ya acreditado a cada persona aprobada. Se resta
+  // lo que daban los puntos viejos y se suma lo que dan los nuevos, en el mes
+  // de su fecha_revision. Título, notas y área no tocan los puntos.
+  const puntosViejos = Number(t.puntos) || 0;
+  const puntosNuevos = datos.puntos != null ? Number(datos.puntos) || 0 : null;
+  if (t.estado === 'archivada' && puntosNuevos != null && puntosNuevos !== puntosViejos) {
+    const { data: aprobadas } = await supabase.from('asignaciones_tareas').select('*').eq('tarea_id', params.idTarea).eq('estado', 'aprobada');
+    for (const a of (aprobadas ?? [])) {
+      if (!a.fecha_revision) continue;
+      const antes = _puntosTareaCreditados(puntosViejos, a.fecha_vencimiento_personal, a.fecha_envio);
+      const despues = _puntosTareaCreditados(puntosNuevos, a.fecha_vencimiento_personal, a.fecha_envio);
+      if (antes === despues) continue;
+      const fecha = new Date(a.fecha_revision);
+      const anio = fecha.getFullYear(), mes = fecha.getMonth() + 1;
+      if (antes > 0) await _restarPuntosTarea(a.nombre_usuario, anio, mes, antes);
+      if (despues > 0) await _acreditarPuntosTarea(a.nombre_usuario, anio, mes, despues);
+    }
+  }
   await supabase.from('tareas').update(cambios).eq('id', params.idTarea);
   return { exito: true };
 }
@@ -17710,6 +17845,7 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
       case 'adminGetTareasActivas':           return json(await adminGetTareasActivas());
       case 'getTareasArchivadas':             return json(await getTareasArchivadas());
       case 'adminEliminarTareaArchivada':     return json(await adminEliminarTareaArchivada(params));
+      case 'adminPersonasArchivada':          return json(await adminPersonasArchivada(params));
       case 'adminArchivarTarea':              return json(await adminArchivarTarea(params));
       case 'adminCrearTarea':                 return json(await adminCrearTarea(params));
       case 'adminEditarTarea':                return json(await adminEditarTarea(params));

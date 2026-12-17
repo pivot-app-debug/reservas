@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/fechas.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Áreas de tareas (mismas que la web, js/tareas.js).
@@ -63,6 +64,12 @@ class PersonaTarea {
   String get estado => '${m['estado'] ?? ''}';
   String get idAsignacion => '${m['idAsignacion'] ?? ''}';
   bool get enRevision => estado == 'pendiente_revision';
+
+  // (Victor, 2026-12-17): en las tareas archivadas el servidor manda lo
+  // acreditado y los días de atraso, para explicar en el diálogo cuántos
+  // puntos se ajustan al editarlas.
+  num get puntosCreditados => (m['puntosCreditados'] as num?) ?? 0;
+  int get diasTarde => (m['diasTarde'] as num?)?.toInt() ?? 0;
 }
 
 /// Tarea del tablero (o la de una asignación propia).

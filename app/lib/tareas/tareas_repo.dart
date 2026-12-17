@@ -253,6 +253,22 @@ class TareasRepo extends ChangeNotifier {
   /// los puntos que dio (Victor, 2026-11-15: último recurso).
   Future<void> eliminarArchivada(Object idTarea) => _accion('adminEliminarTareaArchivada', {..._admin, 'idTarea': idTarea});
 
+  /// Edita una tarea archivada (Victor, 2026-12-17). El servidor compensa los
+  /// puntos ya acreditados si cambian los puntos; el título, las notas y el
+  /// área no tocan puntos. No cambia la fecha ni el estado de la tarea.
+  Future<void> editarArchivada(Object idTarea, {required String titulo, required String notas, required String area, required int puntos}) =>
+      _accion('adminEditarTarea', {
+        ..._admin,
+        'idTarea': idTarea,
+        'datosJson': jsonEncode({'titulo': titulo, 'notas': notas, 'area': area, 'puntos': puntos}),
+      }, error: 'No se pudo editar la tarea.');
+
+  /// Cambia quiénes hicieron una tarea archivada (Victor, 2026-12-17). El
+  /// servidor resta lo acreditado a quien sale y lo suma a quien entra; la
+  /// tarea sigue archivada.
+  Future<void> personasArchivada(Object idTarea, List<String> nombres) =>
+      _accion('adminPersonasArchivada', {..._admin, 'idTarea': idTarea, 'nombresJson': jsonEncode(nombres)}, error: 'No se pudieron cambiar las personas.');
+
   /// Tareas archivadas con quién las hizo.
   Future<List<Map<String, dynamic>>> archivadas() async {
     final l = await _api.getLista('getTareasArchivadas', _admin);
