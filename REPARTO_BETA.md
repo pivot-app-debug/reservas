@@ -588,3 +588,34 @@ Hecho (commits 7abf5722, a5cd383e, 7de48e24, f3c825d4):
 **Para la auditoria (sumado 17-12):** bottom sheets del tipo Completa tu perfil sin subtitulo; revisar Finanzas para simplificar los pasos de gastos, ingresos, egresos y deudas; estados vacios de buscadores y de secciones que solo muestran texto; textos tirados (parrafos fuera de cards); ayudas y titulos debajo de buscadores se quitan; cacheo de imagenes (Ligas en Pivot) y de datos para abrir mas rapido o sin conexion; QA dentro de la auditoria.
 
 **Plata**: Victor cargo 5 y quedo con 6.31; se le dijo que la auditoria iba en 3 sesiones y que conviene cargar si se queda corto.
+
+
+## REGISTRO CONSOLIDADO 16-17 dic (para Claude)
+
+Ya esta HECHO y verificado (no rehacer):
+- **Finanzas**: Registrar pago de cuotas sin flechas de mes; Transferencia/Ingreso y gasto/Use y Devolvi plata con boton fijo que sube con el teclado; filtros de Movimientos animados, buscar por persona en la barra y Elegir dias exactos con el mismo formato; home con Transferir dentro de la hoja de la cuenta (no boton general) y sin Quien tiene la caja; cierre del ano con tarjeta todo el ano, Cierres anteriores (boton en la barra junto a la lupa), CSV de movimientos y de saldos, recomendacion en Novedades, accesos a Pago al equipo tecnico y Saldos; Gasto con Quien pago (cuenta o alguien del equipo de su bolsillo) que crea saldo a favor automatico; Saldos de personas con un solo flujo, opciones en palabras y sin Como se aplica.
+- **Ligas en Pivot**: contacto con avatar/nombre y telefono o correo, WhatsApp solo si ambas ligas lo usan (numero con botones de WhatsApp y llamar), un solo interruptor Liga publica (por defecto activa en ligas nuevas), grupos de WhatsApp excluidos del directorio; se guarda el contacto elegido.
+- **Mas sobre la liga**: sin Panel de Pivot; Consultas o dudas prefetch/cache, excluye a la persona vista y se oculta si no hay a quien.
+- **Que llevar**: Falta solo lo que falta; libres en Opcionales de El resto lleva, marcan la cantidad (sin tilde) y suman en Tu parte (1/n, tope 100); sin ideas automaticas (Pavo/Pernil/Pollo); singular/plural en cantidades; sin Sugerido segun dietas y asistentes; navegacion de pestanas con TabBarView real como Progreso.
+- **Invitadxs +1**: asistencia editable por anfitrion/encargadxs (migracion social_invitados.asiste); restricciones alimentarias que carga el +1 en su enlace, con terminos unificados (Lactosa, Gluten, Mani, Frutos secos, Huevo, Mariscos, Pescado, Mostaza, Sesamo, Sulfitos, Soja, Vegetariana, Vegana). Migracion social_invitados.restricciones APLICADA por Victor.
+- **Tareas y Contenidos**: desplegables abren y cierran suaves (posicion del contenido que sale + ancla), en Tareas, Recurrentes, Archivadas y Progreso.
+- **Notificaciones**: sin Logros de nivel; pill de Equipo tecnico/Pivot debajo del nombre; Resumen antes de cada evento movido a Reglas (Pivots con area asistencia).
+- **Reglas**: filtro por seccion (Liga, Recompensas, Avisos, Equipos, Cambios) y lista agrupada con titulos; recompensas separadas.
+- **Inventario**: lista Equipamiento de gimnasio bajo Botiquin; reglas de prestamo sin duplicados exactos, texto en card adaptado a si la liga cobra.
+- **Mi perfil**: con regla de solo emergencia dice Solicita equipamiento de emergencia y abre el asistente; hoja Completa tu perfil sin subtitulo.
+- **Varios**: ciudades del mundo, documento como ID, salud en card, navs estandarizadas, toasts pill, filtros unificados, boton de Google unificado, amigo secreto completo, cierres de Calendario y Mi perfil.
+
+PENDIENTE PARA CLAUDE (no lo toca DeepSeek):
+- Bloque liga punta de la piramide: congruencia liga->equipo, reglas de equipo, wizard crear equipo/liga (opcion B), llegar tarde, fondos de viaje, asamblea, liga con un solo Pivot, equipamiento en Mi perfil segun la liga, opciones de la ficha segun la liga.
+- WFTDA/CRG en server (titulos de push ~7435 y 7455) y creditos del reglamento en assets/reglamento.json.
+- Varias ligas y Mi perfil / definicion de cuentas (contrasena y PIN por ficha, eliminar cuenta solo la ficha, entrar a liga existente por la pagina vieja).
+- Pagos dobles (aviso al registrar pago manual si hay pendiente del mismo mes/clase; aprobar o crear manual y anular pendiente).
+- Femme Fatale (revisar su ficha / Reglas Equipos; necesita datos de Quindes).
+- Al cambiar una regla que afecta puntos/recompensas/cobros: avisar antes de guardar que se afecta y por que, con ejemplo antes/despues, y avisar que se reajustaran funciones.
+- Avisos de subir/bajar de equipo: push y en Novedades, con que hacer para no bajar o para subir; si el estado esta fijado (Veneno) no aplican.
+- Enviar comentarios dinamico: en Error pedir donde estaba y que hizo; en Idea y Otro pedir detalle.
+- Novedades > Te recomendamos: una pill con el tema (Tu perfil, Salud, Notificaciones...) en cada card.
+- Multimoneda (Costa Rica USD+colones) despues de la beta.
+- Inscripcion rapida (ocultar en beta) y crear liga v2 opcion B.
+
+MIGRACIONES: ya aplicadas todas las de diciembre por Victor (incluye social_invitados.asiste y social_invitados.restricciones). No hay migraciones nuevas pendientes de aplicar al cierre de este registro.
