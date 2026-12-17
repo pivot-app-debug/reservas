@@ -385,7 +385,7 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
                       if (_visitadas.contains(d.$1.label))
                         KeyedSubtree(
                           key: ValueKey(d.$1.label),
-                          child: _CapaPestana(activa: d.$1.label == _actual, child: _pestana(d.$1.label, d.$2)),
+                          child: CapaPestana(activa: d.$1.label == _actual, child: _pestana(d.$1.label, d.$2)),
                         ),
                   ],
                 ),
@@ -476,22 +476,71 @@ class _IconoHoy extends StatelessWidget {
 
 /// Una pestaña de la barra: la activa se ve y recibe toques; las otras quedan
 /// montadas (con su pila de pantallas) pero ocultas y en pausa.
-class _CapaPestana extends StatelessWidget {
-  const _CapaPestana({required this.activa, required this.child});
+///
+/// La primera vez que se muestra (al abrir la app o al entrar por primera vez
+/// a la pestaña) la capa nace en opacidad 0 y entra con el fundido corto de la
+/// app, en vez de aparecer de golpe (Victor, 2026-12-17).
+class CapaPestana extends StatefulWidget {
+  const CapaPestana({super.key, required this.activa, required this.child});
   final bool activa;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => AnimatedOpacity(
-    opacity: activa ? 1 : 0,
-    duration: Movimiento.corto,
-    child: IgnorePointer(
-      ignoring: !activa,
-      child: ExcludeSemantics(
-        excluding: !activa,
-        child: ExcludeFocus(
-          excluding: !activa,
-          child: TickerMode(enabled: activa, child: child),
+  State<CapaPestana> createState() => _CapaPestanaState();
+}
+
+class _CapaPestanaState extends State<CapaPestana> with SingleTickerProviderStateMixin {
+  late final AnimationController _control;
+  late final CurvedAnimation _animacion;
+  late final Animation<Offset> _deslizamiento;
+
+  @override
+  void initState() {
+    super.initState();
+    // El controlador arranca en 0: la pestaña entra con fundido también la
+    // primera vez que se monta (Victor, 2026-12-17).
+    _control = AnimationController(vsync: this, duration: Movimiento.corto);
+    // La misma curva en los dos sentidos: la que entra sube rápido y la que
+    // sale queda casi opaca hasta el final, así entre las dos no se ve el
+    // fondo de abajo (Victor, 2026-12-17).
+    _animacion = CurvedAnimation(parent: _control, curve: Movimiento.curva);
+    _deslizamiento = Tween<Offset>(begin: const Offset(0, 0.02), end: Offset.zero).animate(_animacion);
+    if (widget.activa) _control.forward();
+  }
+
+  @override
+  void didUpdateWidget(CapaPestana viejo) {
+    super.didUpdateWidget(viejo);
+    if (widget.activa == viejo.activa) return;
+    // La que se va sigue montada y se desvanece; la que vuelve entra de nuevo
+    // con el mismo fundido (Victor, 2026-12-17).
+    if (widget.activa) {
+      _control.forward();
+    } else {
+      _control.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _animacion.dispose();
+    _control.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: _animacion,
+    child: SlideTransition(
+      position: _deslizamiento,
+      child: IgnorePointer(
+        ignoring: !widget.activa,
+        child: ExcludeSemantics(
+          excluding: !widget.activa,
+          child: ExcludeFocus(
+            excluding: !widget.activa,
+            child: TickerMode(enabled: widget.activa, child: widget.child),
+          ),
         ),
       ),
     ),

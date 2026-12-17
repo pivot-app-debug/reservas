@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import 'movimiento.dart';
 import 'dialogo.dart';
@@ -250,7 +251,15 @@ class _ContenidoDesplegableState extends State<ContenidoDesplegable> {
 /// meter en una caja (por ejemplo los grupos fijos de Habilidades en
 /// Progreso › Contenidos). Mantiene el sliver montado mientras se cierra.
 class SliverContenidoDesplegable extends StatefulWidget {
-  const SliverContenidoDesplegable({super.key, required this.abierto, this.hijo, this.claveContenido, this.posicionContenido = 0});
+  const SliverContenidoDesplegable({
+    super.key,
+    required this.abierto,
+    this.hijo,
+    this.claveContenido,
+    this.posicionContenido = 0,
+    this.superpuesta = false,
+    this.alMedir,
+  });
   final bool abierto;
 
   /// El sliver que se muestra abierto. Puede ser null cuando está cerrado: se
@@ -262,6 +271,16 @@ class SliverContenidoDesplegable extends StatefulWidget {
   /// sección el sliver se muda de lugar; el que sale se queda dibujado donde
   /// estaba mientras se pliega (Victor, 2026-12-17).
   final double posicionContenido;
+
+  /// Se está yendo porque abrió otra sección: no ocupa lugar en la lista, pero
+  /// sigue dibujado en su lugar mientras se pliega (Victor, 2026-12-17). Antes
+  /// el contenido nuevo lo empujaba hacia abajo y daba un tirón.
+  final bool superpuesta;
+
+  /// Alto real del contenido, medido aunque el sliver todavía se esté
+  /// plegando. Sirve para saber hasta dónde va a poder moverse la lista cuando
+  /// termine de abrir (Victor, 2026-12-17).
+  final ValueChanged<double>? alMedir;
 
   @override
   State<SliverContenidoDesplegable> createState() => _SliverContenidoDesplegableState();
@@ -328,14 +347,285 @@ class _SliverContenidoDesplegableState extends State<SliverContenidoDesplegable>
     // la lista: se dibuja desplazado a donde estaba para que no salte (Victor,
     // 2026-12-17).
     final desplazamiento = widget.abierto ? 0.0 : _posicionHijo - widget.posicionContenido;
+    final alMedir = widget.alMedir;
     return AnimatedBuilder(
       animation: _animacion,
-      builder: (_, _) => SliverFadeTransition(
-        opacity: _animacion,
-        sliver: SliverPlegable(factor: _animacion.value, desplazamientoPintado: desplazamiento, child: hijo),
-      ),
+      builder: (_, _) {
+        final medir = alMedir;
+        final medido = medir == null ? hijo : SliverMide(alMedir: medir, child: hijo);
+        Widget plegado = SliverPlegable(factor: _animacion.value, desplazamientoPintado: desplazamiento, child: medido);
+        Widget contenido = SliverFadeTransition(opacity: _animacion, sliver: plegado);
+        if (widget.superpuesta) contenido = _SliverSuperpuesto(desplazamiento: desplazamiento, child: contenido);
+        return contenido;
+      },
     );
   }
+}
+
+/// Acompasa el scroll al abrir una sección (Victor, 2026-12-17). `animateTo`
+/// se corta en el primer cuadro si el destino pasa del final actual de la
+/// lista: mientras el contenido se abre, `maxScrollExtent` todavía no incluye
+/// todo su alto. Esta animación vuelve a aplicar el destino en cada cuadro,
+/// limitándose al final que haya en ese momento, y sigue cuando la lista crece.
+class AcomodoScroll {
+  AcomodoScroll(this._vsync);
+  final TickerProvider _vsync;
+  AnimationController? _control;
+
+  void ir(ScrollPosition pos, double destino) {
+    final desde = pos.pixels;
+    if ((destino - desde).abs() < 1) return;
+    final viejo = _control;
+    _control = null;
+    viejo?.dispose();
+    final control = AnimationController(vsync: _vsync, duration: Movimiento.largo);
+    _control = control;
+    // Lo que estuviera moviéndose se detiene: manda la sección recién abierta
+    // (Victor, 2026-12-17).
+    pos.jumpTo(desde);
+    control.addListener(() {
+      if (!pos.hasPixels) return;
+      final avance = Movimiento.curva.transform(control.value);
+      pos.jumpTo(desde + (destino - desde) * avance);
+    });
+    control.forward().whenComplete(() {
+      if (_control != control || !pos.hasPixels) return;
+      pos.jumpTo(destino.clamp(pos.minScrollExtent, pos.maxScrollExtent).toDouble());
+    });
+  }
+
+  /// La persona tomó el scroll: manda lo que está haciendo (Victor, 2026-12-17).
+  void cancelar() {
+    final viejo = _control;
+    _control = null;
+    viejo?.dispose();
+  }
+
+  void dispose() {
+    final viejo = _control;
+    _control = null;
+    viejo?.dispose();
+  }
+}
+
+/// Mide el alto real de su hijo aunque un `SizeTransition` lo esté recortando
+/// mientras se abre o se cierra (Victor, 2026-12-17).
+class MideAlto extends SingleChildRenderObjectWidget {
+  const MideAlto({super.key, required this.alMedir, super.child});
+  final ValueChanged<double> alMedir;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => RenderMideAlto(alMedir);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderMideAlto renderObject) {
+    renderObject.alMedir = alMedir;
+  }
+}
+
+class RenderMideAlto extends RenderProxyBox {
+  RenderMideAlto(this._alMedir);
+  ValueChanged<double> _alMedir;
+  double? _ultimo;
+
+  set alMedir(ValueChanged<double> valor) {
+    _alMedir = valor;
+    _ultimo = null;
+  }
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    if (!hasSize || size.height == _ultimo) return;
+    _ultimo = size.height;
+    _alMedir(size.height);
+  }
+}
+
+/// Mide el alto real de un sliver hijo aunque un `SliverPlegable` lo esté
+/// plegando (Victor, 2026-12-17).
+class SliverMide extends SingleChildRenderObjectWidget {
+  const SliverMide({super.key, required this.alMedir, required super.child});
+  final ValueChanged<double> alMedir;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => RenderSliverMide(alMedir);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderSliverMide renderObject) {
+    renderObject.alMedir = alMedir;
+  }
+}
+
+class RenderSliverMide extends RenderProxySliver {
+  RenderSliverMide(this._alMedir);
+  ValueChanged<double> _alMedir;
+  double? _ultimo;
+
+  set alMedir(ValueChanged<double> valor) {
+    _alMedir = valor;
+    _ultimo = null;
+  }
+
+  @override
+  void performLayout() {
+    final hijo = child;
+    if (hijo == null) {
+      geometry = SliverGeometry.zero;
+      return;
+    }
+    hijo.layout(constraints, parentUsesSize: true);
+    geometry = hijo.geometry!;
+    final alto = geometry!.scrollExtent;
+    if (alto == _ultimo) return;
+    _ultimo = alto;
+    _alMedir(alto);
+  }
+}
+
+/// Caja de contenido de un sliver (Victor, 2026-12-17). Normal se comporta como
+/// un `SliverToBoxAdapter`. Con [superpuesta] no ocupa lugar en la lista pero
+/// se sigue dibujando en su lugar: así el contenido que se está yendo no es
+/// empujado por el que está entrando.
+class SliverCaja extends SingleChildRenderObjectWidget {
+  const SliverCaja({super.key, required this.superpuesta, this.desplazamiento = 0, required super.child});
+  final bool superpuesta;
+
+  /// Cuánto se dibuja más arriba el contenido superpuesto (Victor, 2026-12-17).
+  final double desplazamiento;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => RenderSliverCaja(superpuesta: superpuesta, desplazamiento: desplazamiento);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderSliverCaja renderObject) {
+    if (renderObject.superpuesta == superpuesta && renderObject.desplazamiento == desplazamiento) return;
+    renderObject.superpuesta = superpuesta;
+    renderObject.desplazamiento = desplazamiento;
+    renderObject.markNeedsLayout();
+  }
+}
+
+class RenderSliverCaja extends RenderSliverSingleBoxAdapter {
+  RenderSliverCaja({required this.superpuesta, required this.desplazamiento});
+  bool superpuesta;
+
+  /// Cuánto se dibuja más arriba el contenido superpuesto (Victor, 2026-12-17).
+  double desplazamiento;
+
+  @override
+  void performLayout() {
+    final hijo = child;
+    if (hijo == null) {
+      geometry = SliverGeometry.zero;
+      return;
+    }
+    hijo.layout(constraints.asBoxConstraints(), parentUsesSize: true);
+    final alto = hijo.size.height;
+    if (superpuesta) {
+      geometry = SliverGeometry(
+        scrollExtent: 0,
+        paintExtent: 0,
+        layoutExtent: 0,
+        hitTestExtent: 0,
+        maxPaintExtent: 0,
+        visible: alto > 0,
+        hasVisualOverflow: false,
+      );
+      setChildParentData(hijo, constraints, geometry!);
+      // Si la lista ya estaba scrolleada, se le da el desplazamiento que tenía
+      // el contenido viejo para que siga dibujado donde estaba (Victor,
+      // 2026-12-17). Sin scroll, el desplazamiento ya lo hace el propio
+      // contenido al mudarse de sección.
+      if (constraints.scrollOffset > 0) {
+        final datos = hijo.parentData! as SliverPhysicalParentData;
+        datos.paintOffset = datos.paintOffset + Offset(0, desplazamiento);
+      }
+      return;
+    }
+    final pintado = calculatePaintOffset(constraints, from: 0, to: alto);
+    final cache = calculateCacheOffset(constraints, from: 0, to: alto);
+    geometry = SliverGeometry(
+      scrollExtent: alto,
+      paintExtent: pintado,
+      cacheExtent: cache,
+      maxPaintExtent: alto,
+      hitTestExtent: pintado,
+      hasVisualOverflow: alto > constraints.remainingPaintExtent || constraints.scrollOffset > 0,
+    );
+    setChildParentData(hijo, constraints, geometry!);
+  }
+
+  @override
+  bool hitTest(SliverHitTestResult result, {required double mainAxisPosition, required double crossAxisPosition}) =>
+      !superpuesta && super.hitTest(result, mainAxisPosition: mainAxisPosition, crossAxisPosition: crossAxisPosition);
+
+  @override
+  bool hitTestChildren(SliverHitTestResult result, {required double mainAxisPosition, required double crossAxisPosition}) =>
+      !superpuesta && super.hitTestChildren(result, mainAxisPosition: mainAxisPosition, crossAxisPosition: crossAxisPosition);
+}
+
+/// Saca un sliver del flujo sin desmontarlo: lo dibuja en su lugar mientras se
+/// va (Victor, 2026-12-17). Los siguientes slivers empiezan donde empieza este.
+class _SliverSuperpuesto extends SingleChildRenderObjectWidget {
+  const _SliverSuperpuesto({required this.desplazamiento, required super.child});
+  final double desplazamiento;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderSliverSuperpuesto(desplazamiento);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSliverSuperpuesto renderObject) {
+    if (renderObject.desplazamiento == desplazamiento) return;
+    renderObject.desplazamiento = desplazamiento;
+    renderObject.markNeedsLayout();
+  }
+}
+
+class _RenderSliverSuperpuesto extends RenderProxySliver {
+  _RenderSliverSuperpuesto(this.desplazamiento);
+  double desplazamiento;
+
+  @override
+  void performLayout() {
+    final hijo = child;
+    if (hijo == null) {
+      geometry = SliverGeometry.zero;
+      return;
+    }
+    // El sliver quedó en el lugar del contenido nuevo; se le da el desplazamiento
+    // del viejo para que su parte interna (los grupos fijos, por ejemplo) siga
+    // donde estaba aunque la vista esté scrolleada (Victor, 2026-12-17).
+    hijo.layout(
+      constraints.copyWith(
+        scrollOffset: (constraints.scrollOffset - desplazamiento).clamp(0.0, double.infinity),
+        precedingScrollExtent: constraints.precedingScrollExtent + desplazamiento,
+      ),
+      parentUsesSize: true,
+    );
+    geometry = SliverGeometry(
+      scrollExtent: 0,
+      paintExtent: 0,
+      layoutExtent: 0,
+      hitTestExtent: 0,
+      maxPaintExtent: 0,
+      visible: hijo.geometry!.visible,
+      hasVisualOverflow: false,
+    );
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final hijo = child;
+    if (hijo == null || !hijo.geometry!.visible) return;
+    context.paintChild(hijo, offset);
+  }
+
+  @override
+  bool hitTest(SliverHitTestResult result, {required double mainAxisPosition, required double crossAxisPosition}) => false;
+
+  @override
+  bool hitTestChildren(SliverHitTestResult result, {required double mainAxisPosition, required double crossAxisPosition}) => false;
 }
 
 /// Ventana con una explicación, con fundido y escala como el resto de la app.

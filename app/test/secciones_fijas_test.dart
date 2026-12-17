@@ -84,15 +84,15 @@ void main() {
     expect(alto('Primera'), SeccionesFijas.altoEncabezado);
     final separacionCerrada = separacion();
 
-    // Abrir la primera: su encabezado no cambia de alto y la máscara tapa la
-    // tarjeta del todo, con el desvanecido solo en el aire de abajo (Victor,
-    // 2026-12-15).
+    // Abrir la primera: su encabezado no cambia de alto y la máscara tapa todo
+    // su alto (tarjeta y aire), sin dejar ver lo que pasa por detrás (Victor,
+    // 2026-12-17).
     abierta.value = 'a';
     await t.pumpAndSettle();
     expect(alto('Primera'), SeccionesFijas.altoEncabezado);
-    expect(mascara('Primera').fundido, SeccionesFijas.aireTarjeta);
-    expect(copiaDe('Primera').fundido, SeccionesFijas.aireTarjeta);
-    expect(copiaDe('Primera').solido, closeTo(SeccionesFijas.altoEncabezado + 1 - SeccionesFijas.aireTarjeta, 0.001));
+    expect(mascara('Primera').fundido, 0);
+    expect(copiaDe('Primera').fundido, 0);
+    expect(copiaDe('Primera').solido, closeTo(SeccionesFijas.altoEncabezado + 1, 0.001));
     // El contenido arranca en el borde del encabezado: el aire queda adentro,
     // así no se ve un hueco entre la tarjeta y su lista.
     final m1 = t.getRect(find.ancestor(of: find.text('Primera'), matching: find.byType(MascaraFija)));
@@ -105,7 +105,7 @@ void main() {
     final ma = t.getRect(find.ancestor(of: find.text('Primera'), matching: find.byType(MascaraFija)));
     final mb = t.getRect(find.ancestor(of: find.text('Segunda'), matching: find.byType(MascaraFija)));
     expect(alto('Segunda'), SeccionesFijas.altoEncabezado);
-    expect(mascara('Segunda').fundido, SeccionesFijas.aireTarjeta);
+    expect(mascara('Segunda').fundido, 0);
     expect(mb.top - ma.top, SeccionesFijas.altoEncabezado, reason: 'entre los dos encabezados fijos queda un hueco');
     expect(t.getRect(find.text('b0')).top, closeTo(mb.bottom, 0.001));
 
@@ -285,11 +285,11 @@ void main() {
     expect(ultima.bottom, closeTo(tapa.top - 10, 0.001), reason: 'entre el contenido y las barras de abajo queda un hueco');
   });
 
-  // Al scrollear, la tarea de arriba no queda cortada por un borde sólido
-  // justo debajo de la pill del desplegable (Victor, 2026-12-15): la máscara
-  // tapa la tarjeta y se desvanece en el aire; la tarea entra a la vista a
-  // través de ese desvanecido.
-  testWidgets('SeccionesFijas: al scrollear, la tarea de arriba se desvanece bajo el encabezado y no la tapa un borde sólido', (t) async {
+  // Al scrollear, lo que pasa por detrás del encabezado fijo no asoma por el
+  // aire bajo la tarjeta: la máscara tapa todo el alto del encabezado
+  // (Victor, 2026-12-17).
+
+  testWidgets('SeccionesFijas: al scrollear, la máscara tapa todo el encabezado y el contenido no asoma', (t) async {
     t.view.physicalSize = const Size(400, 800);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -319,7 +319,7 @@ void main() {
     );
     await t.pumpAndSettle();
     // Mover el scroll: la tarea de arriba queda parcialmente detrás del
-    // encabezado, justo en el aire bajo la pill (Victor, 2026-12-15).
+    // encabezado, justo en el aire bajo la pill (Victor, 2026-12-17).
     scroll.jumpTo(6);
     await t.pumpAndSettle();
     final encabezado = t.getRect(find.ancestor(of: find.text('Archivadas'), matching: find.byType(MascaraFija)));
@@ -334,15 +334,10 @@ void main() {
           )
           .first,
     );
-    // La parte sólida termina en el borde de la pill (con el píxel de costura
-    // de arriba): el aire de abajo es desvanecido, no un borde sólido
-    // (Victor, 2026-12-15).
-    final finSolido = encabezado.top - 1 + copia.solido;
-    expect(copia.fundido, greaterThan(0), reason: 'el aire bajo la pill quedó sólido');
-    expect(finSolido, lessThanOrEqualTo(encabezado.top + SeccionesFijas.altoTarjeta + 0.001), reason: 'la copia sólida tapa la tarea');
-    // La tarea de arriba empieza después de la parte sólida: no la tapa un
-    // borde sólido, se ve a través del desvanecido (Victor, 2026-12-15).
-    expect(tarea.top, greaterThan(finSolido), reason: 'la tarea de arriba queda tapada por un borde sólido');
+    // La máscara es sólida en todo el encabezado (tarjeta y aire): la tarea
+    // que pasa por detrás no asoma debajo de la tarjeta (Victor, 2026-12-17).
+    expect(copia.fundido, 0, reason: 'el aire bajo la pill deja ver lo que pasa por detrás');
+    expect(copia.solido, greaterThanOrEqualTo(encabezado.height - 0.001), reason: 'la copia no cubre todo el encabezado');
   });
 
   // Abrir una sección con otra abierta (como Archivadas en Tareas): el
@@ -580,6 +575,10 @@ void main() {
     }
     final reposoArchivadas = scroll.offset;
     expect(reposoArchivadas, greaterThan(0), reason: 'la vista no bajó hasta el contenido de Archivadas');
+    // Llegar hasta el destino completo: el encabezado de arriba queda pegado
+    // a la barra y Archivadas justo debajo (Victor, 2026-12-17: antes la
+    // animación se cortaba a mitad porque la lista todavía estaba creciendo).
+    expect(encabezado('Para tomar').top, closeTo(80, 0.5), reason: 'la vista no terminó de acomodarse al destino');
     expect(encabezado('Archivadas').top, closeTo(encabezado('Para tomar').top + SeccionesFijas.altoEncabezado, 0.5));
     expect(t.getRect(find.byKey(const ValueKey('archivadas-0'))).top, closeTo(encabezado('Archivadas').bottom, 0.5));
     await t.pump(const Duration(milliseconds: 100));

@@ -60,8 +60,12 @@ class SeccionesFijas extends StatefulWidget {
   State<SeccionesFijas> createState() => _SeccionesFijasState();
 }
 
-class _SeccionesFijasState extends State<SeccionesFijas> {
+class _SeccionesFijasState extends State<SeccionesFijas> with TickerProviderStateMixin {
   final _claves = <String, GlobalKey>{};
+
+  /// Animación del acomodo al abrir una sección (Victor, 2026-12-17): sigue
+  /// aunque el contenido todavía esté creciendo, así no se queda a mitad.
+  late final _acomodo = AcomodoScroll(this);
   GlobalKey _clave(String id) => _claves.putIfAbsent(id, () => GlobalKey(debugLabel: 'seccion-$id'));
 
   /// Última sección abierta. Al cerrar, el contenido se queda en el mismo lugar
@@ -100,6 +104,7 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
   @override
   void dispose() {
     widget.abierta.removeListener(_acomodar);
+    _acomodo.dispose();
     super.dispose();
   }
 
@@ -144,8 +149,17 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
       }
       final destino = (encabezado.constraints.precedingScrollExtent - margenArriba - altoArriba).clamp(pos.minScrollExtent, maxFinal).toDouble();
       if ((destino - pos.pixels).abs() < 1) return;
-      pos.animateTo(destino, duration: Movimiento.largo, curve: Movimiento.curva);
+      _acomodo.ir(pos, destino);
     });
+  }
+
+  /// Si la persona mueve el scroll, se suelta el acomodo (Victor, 2026-12-17).
+  bool _alScroll(ScrollNotification nota) {
+    if (nota.depth != 0) return false;
+    if ((nota is ScrollStartNotification && nota.dragDetails != null) || (nota is UserScrollNotification && nota.direction != ScrollDirection.idle)) {
+      _acomodo.cancelar();
+    }
+    return false;
   }
 
   /// Alinea una medida al píxel del teléfono. El espacio de la barra se pinta
@@ -219,7 +233,7 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
                 posicionContenido: posicionContenido,
                 hijo: abiertaSec == null
                     ? const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 10), child: SizedBox.shrink())
-                    : _MideAlto(
+                    : MideAlto(
                         // Se mide sin importar que todavía esté plegándose: el
                         // hijo conserva su alto real aunque el `SizeTransition`
                         // lo recorte (Victor, 2026-12-17).
@@ -244,7 +258,10 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
         );
         return Stack(
           children: [
-            widget.onRefresh == null ? vista : RefreshIndicator(onRefresh: widget.onRefresh!, child: vista),
+            NotificationListener<ScrollNotification>(
+              onNotification: _alScroll,
+              child: widget.onRefresh == null ? vista : RefreshIndicator(onRefresh: widget.onRefresh!, child: vista),
+            ),
             // Los de abajo, fijos sobre la barra de abajo, con el botón
             // flotante encima.
             Positioned(
@@ -311,10 +328,10 @@ class _Encabezado extends SliverPersistentHeaderDelegate {
     // cuando no hay nada detrás (antes no se activaba al quedar fijo debajo
     // de otro fijo y asomaba el contenido).
     activo: true,
-    // El desvanecido va en el aire bajo la tarjeta, como dice DISENO.md: la
-    // tarjeta tapa del todo y lo que pasa por detrás se desvanece en los
-    // últimos 10 px en vez de cortarse con un borde sólido (Victor, 2026-12-15).
-    fundido: SeccionesFijas.aireTarjeta,
+    // Sin desvanecido (Victor, 2026-12-17): lo que pasa por detrás se veía
+    // asomar en el aire debajo de la tarjeta; la máscara tapa todo el alto del
+    // encabezado (tarjeta y aire) y corta en su borde.
+    fundido: 0,
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: SizedBox(
@@ -326,38 +343,4 @@ class _Encabezado extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(_Encabezado old) => true;
-}
-
-/// Mide el alto real de su hijo y lo entrega aunque un `SizeTransition` lo esté
-/// recortando mientras se abre o se cierra (Victor, 2026-12-17).
-class _MideAlto extends SingleChildRenderObjectWidget {
-  const _MideAlto({required this.alMedir, super.child});
-  final ValueChanged<double> alMedir;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderMideAlto(alMedir);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderMideAlto renderObject) {
-    renderObject.alMedir = alMedir;
-  }
-}
-
-class _RenderMideAlto extends RenderProxyBox {
-  _RenderMideAlto(this._alMedir);
-  ValueChanged<double> _alMedir;
-  double? _ultimo;
-
-  set alMedir(ValueChanged<double> valor) {
-    _alMedir = valor;
-    _ultimo = null;
-  }
-
-  @override
-  void performLayout() {
-    super.performLayout();
-    if (!hasSize || size.height == _ultimo) return;
-    _ultimo = size.height;
-    _alMedir(size.height);
-  }
 }

@@ -1,7 +1,8 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show RenderSliver;
+import 'package:flutter/rendering.dart' show RenderSliver, ScrollDirection;
 
 import '../core/banner_ayuda.dart';
 import '../core/barra_superior.dart';
@@ -219,10 +220,10 @@ class _EncabezadoFijo extends SliverPersistentHeaderDelegate {
           // cuando no hay nada detrás (antes no se activaba al quedar fijo debajo
           // de otro fijo y asomaba el contenido).
           activo: true,
-          // El desvanecido va en el aire bajo la tarjeta (DISENO.md): la
-          // tarjeta tapa del todo y lo de atrás no se corta de golpe
-          // (Victor, 2026-12-15, igual que `SeccionesFijas`).
-          fundido: aireContenidoContenidos,
+          // Sin desvanecido (Victor, 2026-12-17): lo que pasa por detrás se
+          // veía asomar en el aire debajo de la tarjeta; la máscara tapa todo
+          // el alto del encabezado (tarjeta y aire), igual que `SeccionesFijas`.
+          fundido: 0,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: SizedBox(
@@ -245,6 +246,61 @@ class _EncabezadoFijo extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(_EncabezadoFijo old) => true;
+}
+
+/// Igual que un `ValueListenableBuilder`, pero el cambio se aplica en el
+/// cuadro siguiente (Victor, 2026-12-17): el botón flotante de Habilidades se
+/// apaga al desmontarse esa sección y, si se reconstruye en ese mismo momento,
+/// Flutter se queja porque el árbol todavía está bloqueado.
+class _EscuchaDespues<T> extends StatefulWidget {
+  const _EscuchaDespues({required this.valor, required this.builder});
+  final ValueListenable<T> valor;
+  final Widget Function(BuildContext context, T valor) builder;
+
+  @override
+  State<_EscuchaDespues<T>> createState() => _EscuchaDespuesState<T>();
+}
+
+class _EscuchaDespuesState<T> extends State<_EscuchaDespues<T>> {
+  late T _valor;
+  bool _pendiente = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _valor = widget.valor.value;
+    widget.valor.addListener(_alCambiar);
+  }
+
+  @override
+  void didUpdateWidget(_EscuchaDespues<T> viejo) {
+    super.didUpdateWidget(viejo);
+    if (viejo.valor == widget.valor) return;
+    viejo.valor.removeListener(_alCambiar);
+    widget.valor.addListener(_alCambiar);
+    _valor = widget.valor.value;
+  }
+
+  void _alCambiar() {
+    if (_pendiente) return;
+    _pendiente = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _pendiente = false;
+      if (!mounted) return;
+      final nuevo = widget.valor.value;
+      if (nuevo == _valor) return;
+      setState(() => _valor = nuevo);
+    });
+  }
+
+  @override
+  void dispose() {
+    widget.valor.removeListener(_alCambiar);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _valor);
 }
 
 class CoachScreen extends StatefulWidget {
@@ -302,7 +358,9 @@ class CoachScreen extends StatefulWidget {
   State<CoachScreen> createState() => _CoachScreenState();
 }
 
-class _CoachScreenState extends State<CoachScreen> {
+class _CoachScreenState extends State<CoachScreen> with TickerProviderStateMixin {
+  /// Animación del acomodo de Contenidos (Victor, 2026-12-17).
+  late final _acomodo = AcomodoScroll(this);
   Map<String, dynamic>? _d;
 
   /// Todas las pruebas, también las individuales (QA 2026-12-03: `getCoach`
@@ -329,6 +387,7 @@ class _CoachScreenState extends State<CoachScreen> {
   void dispose() {
     widget.herramienta?.removeListener(_abrirHerramienta);
     contenidosAbierto.removeListener(_acomodarContenidos);
+    _acomodo.dispose();
     super.dispose();
   }
 
@@ -347,6 +406,22 @@ class _CoachScreenState extends State<CoachScreen> {
   /// el mismo lugar de la lista mientras se pliega; las secciones de abajo
   /// vuelven a la lista después del contenido, no encima (Victor, 2026-12-17).
   int _anclaContenidos = -1;
+
+  /// Alto real de lo que ocupa cada sección de Contenidos, medido aunque se
+  /// esté abriendo o cerrando. Sirve para saber hasta dónde va a poder moverse
+  /// la lista cuando el contenido nuevo termine de abrirse (Victor, 2026-12-17).
+  final _altosContenido = <String, double>{};
+
+  /// Cajas del contenido (caja normal y sliver de Habilidades) para saber
+  /// cuánto ocupan ahora mismo y calcular el final de la lista (Victor,
+  /// 2026-12-17).
+  final _kCajaContenido = GlobalKey(debugLabel: 'caja-contenido');
+  final _kSliverContenido = GlobalKey(debugLabel: 'sliver-contenido');
+
+  /// Último lugar de la caja de contenido cuando la sección abierta era de
+  /// las normales. Si se abre una de Habilidades, la caja que sale se dibuja
+  /// en su lugar (Victor, 2026-12-17).
+  double _posicionCaja = 0;
 
   /// Al cambiar de sección en Contenidos, la vista se acomoda para que el
   /// encabezado recién abierto quede debajo de los encabezados fijos de arriba
@@ -376,12 +451,34 @@ class _CoachScreenState extends State<CoachScreen> {
       // (Victor, 2026-12-16).
       final i = _indiceAbierto;
       final altoArriba = i < 0 ? 0.0 : i * altoEncabezadoContenidos;
-      final destino = (encabezado.constraints.precedingScrollExtent - bordeBarraPills(c) - altoArriba)
-          .clamp(pos.minScrollExtent, pos.maxScrollExtent)
-          .toDouble();
+      // Mientras se cambia de sección, el contenido que sale se sigue
+      // plegando y el nuevo recién empieza: se calcula el final de la lista
+      // con el alto real de la sección nueva, para no animar hacia un destino
+      // que después se pasa del tope (Victor, 2026-12-17).
+      final altoNuevo = _altosContenido[abierta];
+      var maxFinal = pos.maxScrollExtent;
+      if (altoNuevo != null) {
+        var altoActual = 0.0;
+        final caja = _kCajaContenido.currentContext?.findRenderObject();
+        if (caja is RenderSliver) altoActual += caja.geometry?.scrollExtent ?? 0;
+        final sliver = _kSliverContenido.currentContext?.findRenderObject();
+        if (sliver is RenderSliver) altoActual += sliver.geometry?.scrollExtent ?? 0;
+        maxFinal = (pos.maxScrollExtent + altoNuevo - altoActual).clamp(pos.minScrollExtent, double.infinity).toDouble();
+      }
+      final destino = (encabezado.constraints.precedingScrollExtent - bordeBarraPills(c) - altoArriba).clamp(pos.minScrollExtent, maxFinal).toDouble();
       if ((destino - pos.pixels).abs() < 1) return;
-      pos.animateTo(destino, duration: Movimiento.largo, curve: Movimiento.curva);
+      _acomodo.ir(pos, destino);
     });
+  }
+
+  /// Si la persona mueve el scroll, se suelta el acomodo de Contenidos
+  /// (Victor, 2026-12-17).
+  bool _alScrollContenidos(ScrollNotification nota) {
+    if (nota.depth != 0) return false;
+    if ((nota is ScrollStartNotification && nota.dragDetails != null) || (nota is UserScrollNotification && nota.direction != ScrollDirection.idle)) {
+      _acomodo.cancelar();
+    }
+    return false;
   }
 
   void _abrirHerramienta() {
@@ -540,6 +637,37 @@ class _CoachScreenState extends State<CoachScreen> {
         // esta posición cambia; el contenido que sale se queda dibujado en su
         // lugar mientras se pliega (Victor, 2026-12-17).
         final posicionContenido = (iAbierta >= 0 ? iAbierta : (ancla >= 0 ? ancla : 0)) * altoEncabezadoContenidos;
+        if (abiertaSec != null && abiertaSec.sliver == null) _posicionCaja = posicionContenido;
+        // El contenido que se está yendo tiene que quedar arriba y fuera del
+        // flujo: si compartiera lugar con el que entra, uno empujaría al otro
+        // y se vería un tirón (Victor, 2026-12-17).
+        final anclaSec = ancla >= 0 && ancla < secciones.length ? secciones[ancla] : null;
+        final sliverAlFinal = anclaSec?.sliver != null;
+        final cajaContenido = SliverCaja(
+          key: _kCajaContenido,
+          superpuesta: abiertaSec != null && abiertaSec.sliver != null,
+          desplazamiento: _posicionCaja - posicionContenido,
+          child: ContenidoDesplegable(
+            abierto: abiertaSec != null && abiertaSec.sliver == null,
+            claveContenido: abiertaSec != null && abiertaSec.sliver == null ? abiertaSec.id : null,
+            posicionContenido: posicionContenido,
+            hijo: abiertaSec != null && abiertaSec.sliver == null
+                ? MideAlto(
+                    alMedir: (alto) => _altosContenido[abiertaSec.id] = alto,
+                    child: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: abiertaSec.hijo),
+                  )
+                : const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 10), child: SizedBox.shrink()),
+          ),
+        );
+        final sliverContenido = SliverContenidoDesplegable(
+          key: _kSliverContenido,
+          abierto: abiertaSec?.sliver != null,
+          claveContenido: abiertaSec?.sliver != null ? abiertaSec!.id : null,
+          posicionContenido: posicionContenido,
+          superpuesta: abiertaSec != null && abiertaSec.sliver == null,
+          alMedir: abiertaSec?.sliver != null ? (alto) => _altosContenido[abiertaSec!.id] = alto : null,
+          hijo: abiertaSec?.sliver != null ? abiertaSec!.sliver!(altoArriba + bordeBarraPills(context)) : null,
+        );
         // Lo que flota abajo de la sección abierta: el pill «Añadir subgrupo»
         // de Habilidades o el FAB «Nueva prueba» de Pruebas.
         double altoFlotante((String, String, VoidCallback)? accion) =>
@@ -551,70 +679,61 @@ class _CoachScreenState extends State<CoachScreen> {
           padding: EdgeInsets.zero,
           child: Stack(
             children: [
-              RefreshIndicator(
-                onRefresh: _cargar,
-                child: CustomScrollView(
-                  key: const PageStorageKey('contenidos'),
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  slivers: [
-                    SliverPersistentHeader(pinned: true, delegate: EspacioFijo(bordeBarraPills(context), conFijos: iAbierta >= 0)),
-                    // Aire entre la barra de vidrio y el contenido (Victor,
-                    // 2026-12-10).
-                    SliverToBoxAdapter(child: SizedBox(height: aireBajoPillsProgreso)),
-                    if (widget.contenidosArriba.isNotEmpty)
+              NotificationListener<ScrollNotification>(
+                onNotification: _alScrollContenidos,
+                child: RefreshIndicator(
+                  onRefresh: _cargar,
+                  child: CustomScrollView(
+                    key: const PageStorageKey('contenidos'),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      SliverPersistentHeader(pinned: true, delegate: EspacioFijo(bordeBarraPills(context), conFijos: iAbierta >= 0)),
+                      // Aire entre la barra de vidrio y el contenido (Victor,
+                      // 2026-12-10).
+                      SliverToBoxAdapter(child: SizedBox(height: aireBajoPillsProgreso)),
+                      if (widget.contenidosArriba.isNotEmpty)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.contenidosArriba),
+                          ),
+                        ),
+                      for (final sec in arriba)
+                        SliverPersistentHeader(
+                          key: ValueKey('enc-${sec.id}'),
+                          pinned: iAbierta >= 0,
+                          delegate: _EncabezadoFijo(seccion: sec, claveVista: _claveSeccion(sec.id)),
+                        ),
+                      // El contenido de la sección abierta se pliega al abrir y
+                      // también al cerrar, con la misma pieza que Tareas
+                      // (Victor, 2026-12-16). Se queda montado mientras se cierra
+                      // en vez de desaparecer de golpe. El que se está yendo va
+                      // primero y fuera del flujo para que no empuje al que entra
+                      // (Victor, 2026-12-17).
+                      if (!sliverAlFinal) sliverContenido,
+                      cajaContenido,
+                      if (sliverAlFinal) sliverContenido,
+                      // Cerrada: las secciones de abajo vuelven a la lista
+                      // después del contenido (que ya quedó en cero), no encima
+                      // (Victor, 2026-12-17).
+                      for (final sec in despues)
+                        SliverPersistentHeader(
+                          key: ValueKey('enc-${sec.id}'),
+                          pinned: false,
+                          delegate: _EncabezadoFijo(seccion: sec, claveVista: _claveSeccion(sec.id)),
+                        ),
+                      // El final de la lista termina justo donde empieza lo que
+                      // tapa la barra de abajo: el espacio del botón flotante se
+                      // reserva solo cuando ese botón está (Victor, 2026-12-12:
+                      // en Pruebas y Planes quedaba un hueco de 64 px).
                       SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.contenidosArriba),
+                        child: _EscuchaDespues<(String, String, VoidCallback)?>(
+                          valor: HabilidadesEnLinea.anadirFlotante,
+                          builder: (context, accion) => SizedBox(height: altoAbajo + 8 + altoFlotante(accion) + finPantalla),
                         ),
                       ),
-                    for (final sec in arriba)
-                      SliverPersistentHeader(
-                        key: ValueKey('enc-${sec.id}'),
-                        pinned: iAbierta >= 0,
-                        delegate: _EncabezadoFijo(seccion: sec, claveVista: _claveSeccion(sec.id)),
-                      ),
-                    // El contenido de la sección abierta se pliega al abrir y
-                    // también al cerrar, con la misma pieza que Tareas
-                    // (Victor, 2026-12-16). Se queda montado mientras se cierra
-                    // en vez de desaparecer de golpe.
-                    SliverToBoxAdapter(
-                      child: ContenidoDesplegable(
-                        abierto: abiertaSec != null && abiertaSec.sliver == null,
-                        claveContenido: abiertaSec != null && abiertaSec.sliver == null ? abiertaSec.id : null,
-                        posicionContenido: posicionContenido,
-                        hijo: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                          child: abiertaSec != null && abiertaSec.sliver == null ? abiertaSec.hijo : const SizedBox.shrink(),
-                        ),
-                      ),
-                    ),
-                    SliverContenidoDesplegable(
-                      abierto: abiertaSec?.sliver != null,
-                      claveContenido: abiertaSec?.sliver != null ? abiertaSec!.id : null,
-                      posicionContenido: posicionContenido,
-                      hijo: abiertaSec?.sliver != null ? abiertaSec!.sliver!(altoArriba + bordeBarraPills(context)) : null,
-                    ),
-                    // Cerrada: las secciones de abajo vuelven a la lista
-                    // después del contenido (que ya quedó en cero), no encima
-                    // (Victor, 2026-12-17).
-                    for (final sec in despues)
-                      SliverPersistentHeader(
-                        key: ValueKey('enc-${sec.id}'),
-                        pinned: false,
-                        delegate: _EncabezadoFijo(seccion: sec, claveVista: _claveSeccion(sec.id)),
-                      ),
-                    // El final de la lista termina justo donde empieza lo que
-                    // tapa la barra de abajo: el espacio del botón flotante se
-                    // reserva solo cuando ese botón está (Victor, 2026-12-12:
-                    // en Pruebas y Planes quedaba un hueco de 64 px).
-                    SliverToBoxAdapter(
-                      child: ValueListenableBuilder<(String, String, VoidCallback)?>(
-                        valueListenable: HabilidadesEnLinea.anadirFlotante,
-                        builder: (context, accion, _) => SizedBox(height: altoAbajo + 8 + altoFlotante(accion) + finPantalla),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               // Los de abajo, fijos encima de la barra inferior (Victor,
@@ -645,9 +764,9 @@ class _CoachScreenState extends State<CoachScreen> {
                             // «Añadir subgrupo» de Habilidades (Victor,
                             // 2026-12-11 tarde) o el FAB «Nueva prueba» de
                             // Pruebas cuando ya hay (Victor, 2026-12-12).
-                            ValueListenableBuilder<(String, String, VoidCallback)?>(
-                              valueListenable: HabilidadesEnLinea.anadirFlotante,
-                              builder: (context, accion, _) {
+                            _EscuchaDespues<(String, String, VoidCallback)?>(
+                              valor: HabilidadesEnLinea.anadirFlotante,
+                              builder: (context, accion) {
                                 final Widget? flotante = switch (abiertaSec?.id) {
                                   'habilidades' when accion != null => Padding(
                                     key: ValueKey(accion.$1),
