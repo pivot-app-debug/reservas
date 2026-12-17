@@ -104,12 +104,14 @@ class _TabsFlotantesState extends State<TabsFlotantes> {
             // La elegida puede encogerse hasta el ancho de la fila (su nombre se
             // achica, nunca se corta) para que el ícono de la pestaña de al lado
             // no quede debajo de los filtros en Liga (Victor, 2026-12-12).
-            return widget.ancho && elegida && c.hasBoundedWidth
-                ? ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: c.maxWidth),
-                    child: pill,
-                  )
-                : pill;
+            // Se envuelve SIEMPRE (elegida o no), para que el árbol no cambie
+            // de forma al cambiar de pestaña: si cambia, el AnimatedSize del
+            // ItemPill se recrea y el agrandar/achicar salta de golpe en vez de
+            // animarse como en Calendario (Victor, 2026-12-17).
+            return ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: widget.ancho && c.hasBoundedWidth ? c.maxWidth : double.infinity),
+              child: pill,
+            );
           }
 
           final fila = Row(

@@ -3011,6 +3011,59 @@ class AmigoAsignadoTarjeta extends StatelessWidget {
   }
 }
 
+/// Cabecera de "Tu amigo secreto": el ojo oculta solo el avatar y el nombre;
+/// las pistas, los deseos y las preguntas se ven siempre (Victor, 2026-12-17).
+class CabeceraAmigo extends StatelessWidget {
+  const CabeceraAmigo({super.key, required this.ficha, required this.visible, this.tope, this.simbolo});
+  final FichaAmigo ficha;
+  final ValueNotifier<bool> visible;
+  final num? tope;
+  final String? simbolo;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return ValueListenableBuilder<bool>(
+      valueListenable: visible,
+      builder: (_, v, _) => Row(
+        children: [
+          AnimatedSwitcher(
+            duration: Movimiento.medio,
+            transitionBuilder: Movimiento.fundido,
+            child: v
+                ? AvatarPersona(key: const ValueKey('si'), nombre: ficha.nombre, foto: ficha.foto, tamano: 52)
+                : CircleAvatar(
+                    key: const ValueKey('no'),
+                    radius: 26,
+                    backgroundColor: p.suave,
+                    child: Icon(Symbols.redeem_rounded, color: p.sobreSuave),
+                  ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AnimatedSwitcher(
+                  duration: Movimiento.medio,
+                  transitionBuilder: Movimiento.fundido,
+                  child: Text(
+                    v ? ficha.nombre : '••••••',
+                    key: ValueKey(v),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.texto),
+                  ),
+                ),
+                if (ficha.invitadxDe != null) Text('Invitadx de ${ficha.invitadxDe}', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+                if (tope != null) ...[const SizedBox(height: 6), Etiqueta(texto: 'Tope ${montoSocial(tope, simbolo)}')],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _AmigoDetalleScreen extends StatelessWidget {
   const _AmigoDetalleScreen({required this.ficha, required this.visible, this.tope, this.simbolo, required this.idEvento, this.repo, this.alCambiar});
   final FichaAmigo ficha;
@@ -3023,7 +3076,6 @@ class _AmigoDetalleScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pivot;
     return Scaffold(
       // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
       extendBodyBehindAppBar: true,
@@ -3034,47 +3086,23 @@ class _AmigoDetalleScreen extends StatelessWidget {
           const SizedBox(width: 4),
         ],
       ),
-      body: ValueListenableBuilder<bool>(
-        valueListenable: visible,
-        builder: (_, v, _) => AnimatedSwitcher(
-          duration: Movimiento.largo,
-          transitionBuilder: Movimiento.fundido,
-          child: v
-              ? ListView(
-                  key: const ValueKey('si'),
-                  padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
-                  children: [
-                    FichaAmigoVista(ficha: ficha, tope: tope, simbolo: simbolo),
-                    // Preguntas anónimas (Victor, 2026-12-06), al día con el evento.
-                    if (repo != null && alCambiar != null)
-                      ValueListenableBuilder<int>(
-                        valueListenable: versionSocial,
-                        builder: (_, _, _) {
-                          final e = estadosSociales[idEvento];
-                          return e == null ? const SizedBox.shrink() : PreguntasAmigoTarjeta(repo: repo!, estado: e, alCambiar: alCambiar!);
-                        },
-                      ),
-                  ],
-                )
-              : Center(
-                  key: const ValueKey('no'),
-                  child: Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Symbols.visibility_off_rounded, size: 44, color: p.textoSecundario),
-                        const SizedBox(height: 12),
-                        Text(
-                          'El nombre y las pistas están ocultos. Toca el ojo para verlos.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: p.textoSecundario),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-        ),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
+        children: [
+          // El ojo oculta el avatar y el nombre, pero todo lo demás se ve
+          // siempre, sin nombre ni foto (Victor, 2026-12-17).
+          CabeceraAmigo(ficha: ficha, visible: visible, tope: tope, simbolo: simbolo),
+          FichaAmigoVista(ficha: ficha, tope: tope, simbolo: simbolo, cabecera: false),
+          // Preguntas anónimas (Victor, 2026-12-06), al día con el evento.
+          if (repo != null && alCambiar != null)
+            ValueListenableBuilder<int>(
+              valueListenable: versionSocial,
+              builder: (_, _, _) {
+                final e = estadosSociales[idEvento];
+                return e == null ? const SizedBox.shrink() : PreguntasAmigoTarjeta(repo: repo!, estado: e, alCambiar: alCambiar!);
+              },
+            ),
+        ],
       ),
     );
   }
