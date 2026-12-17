@@ -18,6 +18,15 @@ import 'equipo_modelos.dart';
 /// Nombre visible de un rol (Victor, 2026-11-28: el rol se llama Coach).
 String nombreRol(String r) => r;
 
+/// Estado de la cuota de un mes y la guía para elegir bien en "No paga un mes"
+/// (Victor, 2026-12-17). `estado`: 'pagado' | 'no_paga' | 'en_revision' | ''.
+/// `guia`: '' (sin datos) | 'no_asistio' | 'gracia' | 'debe'.
+class MesCuota {
+  const MesCuota({this.estado = '', this.guia = ''});
+  final String estado;
+  final String guia;
+}
+
 class EquipoRepo extends ChangeNotifier {
   EquipoRepo._(this.sesion) : _usuario = sesion.nombre;
   final Sesion sesion;
@@ -304,15 +313,19 @@ class EquipoRepo extends ChangeNotifier {
     return r;
   }
 
-  /// Estado de la cuota por mes ('AAAA-MM' → 'pagado' | 'no_paga' | 'en_revision' | '').
-  Future<Map<String, String>> mesesCuota(Integrante p) async {
+  /// Estado y guía de la cuota por mes ('AAAA-MM' → [MesCuota]), para
+  /// "No paga un mes" (Victor, 2026-12-17).
+  Future<Map<String, MesCuota>> mesesCuotaDetalle(Integrante p) async {
     final r = await _api.get('adminMesesCuota', {'adminToken': sesion.adminToken, 'nombre': p.username});
     if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo cargar.'}');
     return {
       for (final x in (r['meses'] as List? ?? const []))
-        if (x is Map) '${x['mes']}': '${x['estado'] ?? ''}',
+        if (x is Map) '${x['mes']}': MesCuota(estado: '${x['estado'] ?? ''}', guia: '${x['guia'] ?? ''}'),
     };
   }
+
+  /// Estado de la cuota por mes ('AAAA-MM' → 'pagado' | 'no_paga' | 'en_revision' | '').
+  Future<Map<String, String>> mesesCuota(Integrante p) async => {for (final e in (await mesesCuotaDetalle(p)).entries) e.key: e.value.estado};
 
   /// tipo: 'mensual' (mes), 'clase' (idEvento) o 'saldo' (todo queda a favor).
   Future<void> registrarPago(

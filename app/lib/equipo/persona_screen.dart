@@ -1245,16 +1245,51 @@ class _HojaAsistenciaExternaState extends State<_HojaAsistenciaExterna> {
 
 /// Elegir el mes que no paga (QA Victor, 2026-12-03): subsección con scroll.
 /// Últimos 6 meses, este y los próximos 6, con su estado: un mes pagado no se
-/// puede elegir.
+/// puede elegir. Sin pregunta ni subtítulo (Victor, 2026-12-17); debajo de cada
+/// mes ya cerrado y que se puede elegir va la guía de si corresponde pagar.
 class _NoPagaMesScreen extends StatelessWidget {
   const _NoPagaMesScreen({required this.repo, required this.p});
   final EquipoRepo repo;
   final Integrante p;
 
+  /// Texto de la guía que devuelve `adminMesesCuota` (Victor, 2026-12-17).
+  static String _textoGuia(String guia) => switch (guia) {
+    'no_asistio' => 'No asistió',
+    'gracia' => 'Usó clase de gracia pero no vino el resto del mes',
+    'debe' => 'Debe pagar',
+    _ => '',
+  };
+
   @override
   Widget build(BuildContext context) {
     final pal = context.pivot;
+    final hoy = Fechas.hoy();
+    final mesActual = DateTime(hoy.year, hoy.month);
     String clave(DateTime m) => '${m.year}-${m.month.toString().padLeft(2, '0')}';
+    Widget subtitulo(MesCuota? d, DateTime m) {
+      final estado = switch (d?.estado) {
+        'pagado' => 'Pagado',
+        'no_paga' => 'No paga',
+        'en_revision' => 'En revisión',
+        _ => null,
+      };
+      // La guía solo va en meses ya cerrados que se pueden elegir (Victor, 2026-12-17).
+      final puedeGuia = m.isBefore(mesActual) && d?.estado != 'pagado' && d?.estado != 'no_paga';
+      final guia = puedeGuia ? _textoGuia(d?.guia ?? '') : '';
+      if (estado == null && guia.isEmpty) return const SizedBox.shrink();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (estado != null) Text(estado),
+          if (guia.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(guia, style: TextStyle(fontSize: 12.5, height: 1.3, color: pal.textoSecundario)),
+            ),
+        ],
+      );
+    }
+
     return Scaffold(
       // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
       extendBodyBehindAppBar: true,
@@ -1262,46 +1297,42 @@ class _NoPagaMesScreen extends StatelessWidget {
       body: SafeArea(
         top: false,
         bottom: false,
-        child: FutureBuilder<Map<String, String>>(
-          future: repo.mesesCuota(p),
+        child: FutureBuilder<Map<String, MesCuota>>(
+          future: repo.mesesCuotaDetalle(p),
           builder: (context, f) {
             if (f.connectionState != ConnectionState.done) {
               return const Center(child: CircularProgressIndicator());
             }
-            final estados = f.data ?? const {};
+            final meses = f.data ?? const <String, MesCuota>{};
             return ListView(
               padding: EdgeInsets.fromLTRB(20, aireArriba(context), 20, aireAbajo(context)),
               children: [
-                Text('¿Qué mes no paga ${p.nombreMostrar}?', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 4),
-                Text('Los meses pagados no se pueden elegir.', style: TextStyle(color: pal.textoSecundario)),
                 if (f.hasError)
                   Padding(
-                    padding: const EdgeInsets.only(top: 8),
+                    padding: const EdgeInsets.only(bottom: 8),
                     child: Text('No se pudo ver qué meses tiene pagados.', style: TextStyle(color: pal.textoSecundario)),
                   ),
-                const SizedBox(height: 8),
                 for (final m in RegistrarPagoScreen.meses())
-                  switch (estados[clave(m)]) {
+                  switch (meses[clave(m)]?.estado) {
                     'pagado' => ListTile(
                       contentPadding: EdgeInsets.zero,
                       enabled: false,
                       leading: const Icon(Symbols.check_rounded),
                       title: Text(Fechas.mesAnio(m)),
-                      subtitle: const Text('Pagado'),
+                      subtitle: subtitulo(meses[clave(m)], m),
                     ),
                     'no_paga' => ListTile(
                       contentPadding: EdgeInsets.zero,
                       enabled: false,
                       leading: const Icon(Symbols.event_busy_rounded),
                       title: Text(Fechas.mesAnio(m)),
-                      subtitle: const Text('No paga'),
+                      subtitle: subtitulo(meses[clave(m)], m),
                     ),
-                    final e => ListTile(
+                    _ => ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(Symbols.calendar_month_rounded, color: pal.marcaTexto),
                       title: Text(Fechas.mesAnio(m)),
-                      subtitle: e == 'en_revision' ? const Text('En revisión') : null,
+                      subtitle: subtitulo(meses[clave(m)], m),
                       trailing: const Icon(Symbols.chevron_right_rounded),
                       onTap: () => Navigator.of(context).pop(m),
                     ),

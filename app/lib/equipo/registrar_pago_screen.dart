@@ -14,6 +14,7 @@ import '../core/movimiento.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
+import '../core/espacio_barra.dart';
 import '../core/vidrio.dart';
 import '../core/toast.dart';
 
@@ -280,8 +281,9 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
       appBar: BarraPivot(title: Text('Pago de ${widget.persona.nombreMostrar}')),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: ListView(
-          padding: EdgeInsets.fromLTRB(20, aireArriba(context), 20, 24 + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(20, aireArriba(context), 20, 16 + BarraAbajo.fundido),
           children: [
             if (saldo != 0)
               Padding(
@@ -345,13 +347,19 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
                 padding: const EdgeInsets.only(top: 12),
                 child: Text(_error!, style: TextStyle(color: p.marcaTexto)),
               ),
-            const SizedBox(height: 24),
-            FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-              onPressed: _guardando ? null : _guardar,
-              child: Text(_textoBoton),
-            ),
           ],
+        ),
+      ),
+      // El botón va fijo abajo y sube con el teclado (Victor, 2026-12-17),
+      // como en Transferencia e Ingreso (Victor, 2026-12-16).
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: BarraAbajo(
+          child: FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+            onPressed: _guardando ? null : _guardar,
+            child: Text(_textoBoton),
+          ),
         ),
       ),
     );

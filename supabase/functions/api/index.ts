@@ -4343,6 +4343,19 @@ async function adminReglaPrestamo(params: Record<string, any>): Promise<Record<s
     nota: String(params.nota ?? '').trim().slice(0, 200) || null,
   };
   if (fila.desde && fila.hasta && fila.hasta < fila.desde) return { exito: false, error: 'La fecha final es antes que la inicial.' };
+  // Sin reglas activas repetidas (Victor, 2026-12-17): misma para quién,
+  // mismo préstamo y mismas fechas. Las apagadas no cuentan.
+  if (fila.activa) {
+    const { data: activas } = await supabase.from('inventario_reglas').select('id, equipo, lista_id, desde, hasta').eq('activa', true).eq('presta', fila.presta);
+    const repetida = (activas ?? []).some((x: any) =>
+      String(x.id) !== String(params.id ?? '')
+      && String(x.equipo ?? '') === String(fila.equipo ?? '')
+      && String(x.lista_id ?? '') === String(fila.lista_id ?? '')
+      && String(x.desde ?? '') === String(fila.desde ?? '')
+      && String(x.hasta ?? '') === String(fila.hasta ?? '')
+    );
+    if (repetida) return { exito: false, error: 'Ya existe esa regla.' };
+  }
   if (accion === 'crear') {
     const { error } = await supabase.from('inventario_reglas').insert({ ...fila, creada_por: email });
     return error ? { exito: false, error: 'No se pudo guardar.' } : { exito: true };
@@ -11332,13 +11345,30 @@ async function adminMesesCuota(params: Record<string, any>): Promise<Record<stri
   const meses = Array.from({ length: 13 }, (_, i) => { const d = new Date(Date.UTC(y, m - 1 + i - 6, 1)); return d.toISOString().slice(0, 7); });
   const { data: exc } = await supabase.from('cuota_excepcion').select('mes, tipo').eq('id_miembro', nombre).in('mes', meses);
   const estados = await Promise.all(meses.map((mes) => _estadosCuotaMes([nombre], mes)));
+  const estadosMes = meses.map((mes, i) => {
+    const e = (exc ?? []).find((x: any) => x.mes === mes);
+    const s = estados[i][nombre];
+    return e?.tipo === 'exenta' ? 'no_paga' : s === 'al_dia' ? 'pagado' : s === 'en_revision' ? 'en_revision' : '';
+  });
+  // Guía para no elegir un mes que no debe pagar (Victor, 2026-12-17): sale de
+  // la misma regla que decide la deuda (`_debeCuotaMes`, entrenamientos del mes
+  // contra las clases de gracia del equipo). Solo va en meses ya cerrados que
+  // se pueden elegir: los pagados, los que no pagan, el mes en curso, los
+  // futuros, los anteriores a la regla y los equipos sin cobro mensual quedan
+  // sin guía.
+  const hoyMes = h.slice(0, 7);
+  const { data: persona } = await supabase.from('equipo').select('username, categoria').eq('username', nombre).maybeSingle();
+  const guias = await Promise.all(meses.map(async (mes, i) => {
+    const estado = estadosMes[i];
+    if (!persona || estado === 'pagado' || estado === 'no_paga' || mes >= hoyMes || mes < CUOTA_POR_ASISTENCIA_DESDE) return '';
+    const d = (await _debeCuotaMes([persona], mes))[String(persona.username)];
+    if (!d || d.sinCobro || d.vino === undefined) return '';
+    if (d.vino === 0) return 'no_asistio';
+    return d.vino <= (d.gracia ?? 0) ? 'gracia' : 'debe';
+  }));
   return {
     exito: true,
-    meses: meses.map((mes, i) => {
-      const e = (exc ?? []).find((x: any) => x.mes === mes);
-      const s = estados[i][nombre];
-      return { mes, estado: e?.tipo === 'exenta' ? 'no_paga' : s === 'al_dia' ? 'pagado' : s === 'en_revision' ? 'en_revision' : '' };
-    }),
+    meses: meses.map((mes, i) => ({ mes, estado: estadosMes[i], guia: guias[i] })),
   };
 }
 
@@ -16771,8 +16801,8 @@ async function _mesesProporcionales(equipo?: string | null): Promise<Record<stri
 // precio del mes (proporcional si hay descanso) + recargo de `_recargoCuota`.
 // No mira pagos: eso lo cruza quien la llama.
 const CUOTA_POR_ASISTENCIA_DESDE = '2026-11';
-async function _debeCuotaMes(gente: any[], mes: string): Promise<Record<string, { debe: boolean; monto: number; motivo: string; sinCobro?: boolean }>> {
-  const out: Record<string, { debe: boolean; monto: number; motivo: string; sinCobro?: boolean }> = {};
+async function _debeCuotaMes(gente: any[], mes: string): Promise<Record<string, { debe: boolean; monto: number; motivo: string; sinCobro?: boolean; vino?: number; gracia?: number }>> {
+  const out: Record<string, { debe: boolean; monto: number; motivo: string; sinCobro?: boolean; vino?: number; gracia?: number }> = {};
   const hoy = _hoyEcuadorISO();
   if (mes > hoy.slice(0, 7)) return out;
   const reglas = await _reglasLiga();
@@ -16806,7 +16836,7 @@ async function _debeCuotaMes(gente: any[], mes: string): Promise<Record<string, 
     else if (factor) partes.push(`cuota proporcional: ${factor.hay} de ${factor.normales} entrenamientos por el descanso`);
     const debe = n > g;
     if (debe && recargo > 0) partes.push(`incluye recargo de ${_monedaLiga}${recargo}`);
-    out[p.username] = { debe, monto: _num2(precio + (debe ? recargo : 0)), motivo: partes.join('; ') };
+    out[p.username] = { debe, monto: _num2(precio + (debe ? recargo : 0)), motivo: partes.join('; '), vino: n, gracia: g };
   }
   return out;
 }
