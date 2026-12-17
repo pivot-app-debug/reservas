@@ -71,6 +71,17 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
   /// 2026-12-17).
   int _ancla = -1;
 
+  /// Alto real del contenido de cada sección, medido aunque todavía se esté
+  /// plegando. Sirve para calcular hasta dónde va a poder desplazarse la lista
+  /// cuando el contenido nuevo termine de abrirse, y no animar hacia un
+  /// destino que después se pasa del final (Victor, 2026-12-17).
+  final _altosContenido = <String, double>{};
+
+  /// Caja del contenido que se está mostrando (la del `AnimatedSwitcher`), para
+  /// saber cuánto mide en este cuadro: mientras se cambia de sección todavía
+  /// aporta el alto de la sección anterior.
+  final _kContenido = GlobalKey(debugLabel: 'contenido-secciones');
+
   @override
   void initState() {
     super.initState();
@@ -120,7 +131,18 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
       // el recién abierto va debajo de ellos, no encima de su contenido
       // (Victor, 2026-12-16).
       final altoArriba = i * SeccionesFijas.altoEncabezado;
-      final destino = (encabezado.constraints.precedingScrollExtent - margenArriba - altoArriba).clamp(pos.minScrollExtent, pos.maxScrollExtent).toDouble();
+      // El alto del contenido animado todavía no es el definitivo: la sección
+      // que sale se sigue plegando y la nueva recién empieza a abrirse. Se usa
+      // el alto real de la nueva para saber el final de la lista y no animar
+      // hacia un destino que después se pasa del tope (Victor, 2026-12-17:
+      // Archivadas con muchas tarjetas a Recurrentes con una sola).
+      final cajaContenido = _kContenido.currentContext?.findRenderObject();
+      final altoNuevo = _altosContenido[abierta];
+      var maxFinal = pos.maxScrollExtent;
+      if (cajaContenido is RenderBox && cajaContenido.hasSize && altoNuevo != null) {
+        maxFinal = (pos.maxScrollExtent + altoNuevo - cajaContenido.size.height).clamp(pos.minScrollExtent, double.infinity).toDouble();
+      }
+      final destino = (encabezado.constraints.precedingScrollExtent - margenArriba - altoArriba).clamp(pos.minScrollExtent, maxFinal).toDouble();
       if ((destino - pos.pixels).abs() < 1) return;
       pos.animateTo(destino, duration: Movimiento.largo, curve: Movimiento.curva);
     });
@@ -191,10 +213,19 @@ class _SeccionesFijasState extends State<SeccionesFijas> {
             SliverToBoxAdapter(
               key: const ValueKey('contenido'),
               child: ContenidoDesplegable(
+                key: _kContenido,
                 abierto: abiertaSec != null,
                 claveContenido: abiertaSec?.id,
                 posicionContenido: posicionContenido,
-                hijo: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: abiertaSec?.hijo ?? const SizedBox.shrink()),
+                hijo: abiertaSec == null
+                    ? const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 10), child: SizedBox.shrink())
+                    : _MideAlto(
+                        // Se mide sin importar que todavía esté plegándose: el
+                        // hijo conserva su alto real aunque el `SizeTransition`
+                        // lo recorte (Victor, 2026-12-17).
+                        alMedir: (alto) => _altosContenido[abiertaSec.id] = alto,
+                        child: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: abiertaSec.hijo),
+                      ),
               ),
             ),
             // Cerrada: las secciones de abajo vuelven a la lista después del
@@ -295,4 +326,38 @@ class _Encabezado extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(_Encabezado old) => true;
+}
+
+/// Mide el alto real de su hijo y lo entrega aunque un `SizeTransition` lo esté
+/// recortando mientras se abre o se cierra (Victor, 2026-12-17).
+class _MideAlto extends SingleChildRenderObjectWidget {
+  const _MideAlto({required this.alMedir, super.child});
+  final ValueChanged<double> alMedir;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderMideAlto(alMedir);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderMideAlto renderObject) {
+    renderObject.alMedir = alMedir;
+  }
+}
+
+class _RenderMideAlto extends RenderProxyBox {
+  _RenderMideAlto(this._alMedir);
+  ValueChanged<double> _alMedir;
+  double? _ultimo;
+
+  set alMedir(ValueChanged<double> valor) {
+    _alMedir = valor;
+    _ultimo = null;
+  }
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    if (!hasSize || size.height == _ultimo) return;
+    _ultimo = size.height;
+    _alMedir(size.height);
+  }
 }

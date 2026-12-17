@@ -521,6 +521,88 @@ void main() {
     expect(nuevo, findsOneWidget);
   });
 
+  // Tareas: abrir Archivadas (muchas) desde Recurrentes (una) y volver. La
+  // vista debe desplazarse suave hasta dejar el encabezado abierto arriba y
+  // terminar en su lugar, sin corregirse después (Victor, 2026-12-17). Antes
+  // el destino se calculaba con el alto del contenido anterior: al abrir
+  // Archivadas no bajaba y, al pasar a Recurrentes, se pasaba del final y se
+  // acomodaba en un segundo movimiento.
+  testWidgets('SeccionesFijas: al abrir otra sección la vista se acomoda sin jaloneo y termina en su lugar', (t) async {
+    t.view.physicalSize = const Size(400, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final abierta = ValueNotifier<String>('recurrentes');
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    Widget tarjeta(String id, int i) => Container(key: ValueKey('$id-$i'), height: 100, margin: const EdgeInsets.only(bottom: 8), child: Text('$id $i'));
+    await t.pumpWidget(
+      MaterialApp(
+        theme: construirTema(Brightness.light),
+        home: Scaffold(
+          body: SeccionesFijas(
+            controller: scroll,
+            abierta: abierta,
+            margenArriba: 80,
+            arriba: const [SizedBox(height: 150, child: Text('arriba'))],
+            secciones: [
+              const SeccionFija(id: 'tomar', titulo: 'Para tomar', hijo: SizedBox(height: 40)),
+              SeccionFija(
+                id: 'archivadas',
+                titulo: 'Archivadas',
+                hijo: Column(children: [for (var i = 0; i < 24; i++) tarjeta('archivadas', i)]),
+              ),
+              SeccionFija(
+                id: 'recurrentes',
+                titulo: 'Recurrentes',
+                hijo: Column(children: [tarjeta('recurrentes', 0)]),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    Rect encabezado(String titulo) => t.getRect(find.ancestor(of: find.text(titulo), matching: find.byType(MascaraFija)));
+    expect(find.byKey(const ValueKey('recurrentes-0')), findsOneWidget);
+    expect(scroll.offset, 0, reason: 'con Recurrentes abierta la lista ya entra completa');
+
+    // Abrir Archivadas: la vista baja y su encabezado queda arriba con la
+    // primera tarjeta a la vista.
+    abierta.value = 'archivadas';
+    await t.pump();
+    final bajada = <double>[scroll.offset];
+    for (var ms = 0; ms < Movimiento.largo.inMilliseconds + 40; ms += 16) {
+      await t.pump(const Duration(milliseconds: 16));
+      bajada.add(scroll.offset);
+    }
+    for (var i = 1; i < bajada.length; i++) {
+      expect(bajada[i], greaterThanOrEqualTo(bajada[i - 1] - 0.01), reason: 'la vista se devolvió mientras abría Archivadas');
+    }
+    final reposoArchivadas = scroll.offset;
+    expect(reposoArchivadas, greaterThan(0), reason: 'la vista no bajó hasta el contenido de Archivadas');
+    expect(encabezado('Archivadas').top, closeTo(encabezado('Para tomar').top + SeccionesFijas.altoEncabezado, 0.5));
+    expect(t.getRect(find.byKey(const ValueKey('archivadas-0'))).top, closeTo(encabezado('Archivadas').bottom, 0.5));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(scroll.offset, closeTo(reposoArchivadas, 0.01), reason: 'la vista siguió moviéndose después de acomodarse a Archivadas');
+
+    // Volver a Recurrentes (una sola): la vista sube otra vez y termina justo
+    // al final de la lista, sin pasarse ni corregirse en un segundo tramo.
+    abierta.value = 'recurrentes';
+    await t.pump();
+    final subida = <double>[scroll.offset];
+    for (var ms = 0; ms < Movimiento.largo.inMilliseconds + 40; ms += 16) {
+      await t.pump(const Duration(milliseconds: 16));
+      subida.add(scroll.offset);
+    }
+    for (var i = 1; i < subida.length; i++) {
+      expect(subida[i], lessThanOrEqualTo(subida[i - 1] + 0.01), reason: 'la vista avanzó mientras abría Recurrentes');
+    }
+    expect(scroll.offset, 0, reason: 'la vista no quedó al final con Recurrentes abierta');
+    expect(t.getRect(find.byKey(const ValueKey('recurrentes-0'))).top, closeTo(encabezado('Recurrentes').bottom, 0.5));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(scroll.offset, 0, reason: 'la vista se acomodó otra vez después de terminar');
+  });
+
   // Progreso (Contenidos) › Habilidades es un sliver: al abrir otra sección
   // se muda de lugar en la lista y se dibuja donde estaba mientras se pliega
   // (Victor, 2026-12-17).

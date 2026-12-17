@@ -1120,75 +1120,87 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
               return const SizedBox.shrink();
             },
           ),
-          // Filtros y Buscar son del Calendario: en Novedades y Tareas se van
-          // (Tareas tiene los suyos en la lista).
-          AnimatedSwitcher(
+          // Filtros y Buscar son del Calendario o de Tareas. En Novedades no
+          // hay pill: entre Tareas y Novedades aparece y desaparece deslizando
+          // el ancho, como el filtro de Liga (Victor, 2026-12-17). Entre
+          // Calendario y Tareas el contenido del pill se cambia con fundido.
+          AnimatedSize(
+            key: const ValueKey('pills-filtro-barra'),
             duration: Movimiento.medio,
-            transitionBuilder: (c, a) => FadeTransition(
-              opacity: a,
-              child: ScaleTransition(scale: Tween(begin: 0.85, end: 1.0).animate(a), child: c),
-            ),
+            curve: Movimiento.curva,
             child: _seccion == 1
-                ? const SizedBox(key: ValueKey('sin'), height: PillFlotante.altoBase)
-                : _seccion == 2
-                ? PillFlotante(
-                    key: const ValueKey('tareas'),
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    child: Builder(
-                      builder: (context) {
-                        final t = _kTareasPestana.currentState;
-                        final q = t?.consulta.trim() ?? '';
-                        return Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            BotonFiltros(
-                              activos: t?.hayFiltros ?? false,
-                              alTocar: () async {
-                                await _kTareasPestana.currentState?.abrirFiltros();
-                                if (mounted) setState(() {});
+                ? const SizedBox.shrink(key: ValueKey('sin'))
+                : AnimatedSwitcher(
+                    duration: Movimiento.medio,
+                    transitionBuilder: (c, a) => FadeTransition(
+                      opacity: a,
+                      child: ScaleTransition(scale: Tween(begin: 0.85, end: 1.0).animate(a), child: c),
+                    ),
+                    child: _seccion == 2
+                        ? PillFlotante(
+                            key: const ValueKey('tareas'),
+                            padding: const EdgeInsets.symmetric(horizontal: 3),
+                            child: Builder(
+                              builder: (context) {
+                                final t = _kTareasPestana.currentState;
+                                final q = t?.consulta.trim() ?? '';
+                                return Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    BotonFiltros(
+                                      activos: t?.hayFiltros ?? false,
+                                      alTocar: () async {
+                                        await _kTareasPestana.currentState?.abrirFiltros();
+                                        if (mounted) setState(() {});
+                                      },
+                                    ),
+                                    IconoFlotante(
+                                      tooltip: q.isEmpty ? 'Buscar tareas' : 'Buscar tareas ("$q")',
+                                      icono: Badge(
+                                        isLabelVisible: q.isNotEmpty,
+                                        smallSize: 9,
+                                        backgroundColor: p.marca,
+                                        child: const Icon(Symbols.search_rounded),
+                                      ),
+                                      alTocar: () => setState(() => _buscandoTareas = true),
+                                    ),
+                                  ],
+                                );
                               },
                             ),
-                            IconoFlotante(
-                              tooltip: q.isEmpty ? 'Buscar tareas' : 'Buscar tareas ("$q")',
-                              icono: Badge(isLabelVisible: q.isNotEmpty, smallSize: 9, backgroundColor: p.marca, child: const Icon(Symbols.search_rounded)),
-                              alTocar: () => setState(() => _buscandoTareas = true),
+                          )
+                        : PillFlotante(
+                            key: const ValueKey('con'),
+                            padding: const EdgeInsets.symmetric(horizontal: 3),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                BotonFiltros(
+                                  key: _kFiltros,
+                                  activos: _cantidadFiltros > 0,
+                                  alTocar: () {
+                                    _cerrarCalendario();
+                                    _abrirFiltros();
+                                  },
+                                ),
+                                IconoFlotante(
+                                  key: _kBuscar,
+                                  tooltip: _consulta.trim().isEmpty ? 'Buscar' : 'Buscar ("${_consulta.trim()}")',
+                                  icono: Badge(
+                                    isLabelVisible: _consulta.trim().isNotEmpty,
+                                    smallSize: 9,
+                                    backgroundColor: p.marca,
+                                    child: const Icon(Symbols.search_rounded),
+                                  ),
+                                  alTocar: () {
+                                    _cerrarCalendario();
+                                    setState(() => _buscando = true);
+                                    WidgetsBinding.instance.addPostFrameCallback((_) => _focoBusqueda.requestFocus());
+                                  },
+                                ),
+                              ],
                             ),
-                          ],
-                        );
-                      },
-                    ),
-                  )
-                : PillFlotante(
-                    key: const ValueKey('con'),
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        BotonFiltros(
-                          key: _kFiltros,
-                          activos: _cantidadFiltros > 0,
-                          alTocar: () {
-                            _cerrarCalendario();
-                            _abrirFiltros();
-                          },
-                        ),
-                        IconoFlotante(
-                          key: _kBuscar,
-                          tooltip: _consulta.trim().isEmpty ? 'Buscar' : 'Buscar ("${_consulta.trim()}")',
-                          icono: Badge(
-                            isLabelVisible: _consulta.trim().isNotEmpty,
-                            smallSize: 9,
-                            backgroundColor: p.marca,
-                            child: const Icon(Symbols.search_rounded),
                           ),
-                          alTocar: () {
-                            _cerrarCalendario();
-                            setState(() => _buscando = true);
-                            WidgetsBinding.instance.addPostFrameCallback((_) => _focoBusqueda.requestFocus());
-                          },
-                        ),
-                      ],
-                    ),
                   ),
           ),
         ],
@@ -1950,7 +1962,8 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Cerrar',
-      barrierColor: context.pivot.velo,
+      // El velo y el desenfoque los pinta DialogoVidrio, animados (Victor, 2026-12-17).
+      barrierColor: Colors.transparent,
       transitionDuration: Movimiento.largo,
       pageBuilder: (c, _, _) => DialogoVidrio(child: _MenuAcciones(acciones: acciones)),
       transitionBuilder: (c, a, _, hijo) => FadeTransition(
