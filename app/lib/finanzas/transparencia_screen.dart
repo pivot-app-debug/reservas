@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/api.dart';
+import '../core/encabezado_seccion.dart' show TarjetaCrear;
 import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
@@ -233,7 +234,9 @@ class _TransparenciaScreenState extends State<TransparenciaScreen> {
           ]),
       ],
       _titulo(p, 'Últimos 12 meses'),
-      if (claves.isEmpty) Text('Todavía no hay movimientos.', style: TextStyle(color: p.textoSecundario)),
+      // Mismo recuadro que el resto de vacíos (Victor, 2026-12-17).
+      if (claves.isEmpty)
+        const TarjetaCrear(icono: Symbols.receipt_long_rounded, seccion: 'recaudacion', titulo: 'Sin movimientos', texto: 'Todavía no hay movimientos.'),
       for (final k in claves)
         _tarjeta([
           Text(

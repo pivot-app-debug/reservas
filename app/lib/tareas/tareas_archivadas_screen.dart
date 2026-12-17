@@ -14,6 +14,7 @@ import '../core/esqueleto.dart';
 import '../core/filtros.dart';
 import '../core/hoja_vidrio.dart';
 import '../core/movimiento.dart';
+import '../core/encabezado_seccion.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -312,10 +313,7 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
       padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
       children: [
         if (l.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 24),
-            child: Text('No hay tareas archivadas aún registradas', style: TextStyle(color: p.textoSecundario)),
-          )
+          TarjetaCrear(icono: Symbols.archive_rounded, titulo: 'No hay tareas archivadas', texto: 'Cuando se terminen o archiven tareas, van a aparecer aquí.')
         else ...[
           AnimatedSize(
             duration: Movimiento.corto,
@@ -341,10 +339,27 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
                   ? Padding(
                       key: const ValueKey('sin'),
                       padding: const EdgeInsets.only(top: 24),
-                      child: Text(
-                        'No hay resultados con esos filtros',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: p.textoSecundario),
+                      child: Column(
+                        children: [
+                          Text(
+                            'No hay resultados con esos filtros',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: p.textoSecundario),
+                          ),
+                          const SizedBox(height: 12),
+                          if (_q.trim().isNotEmpty && _hayFiltros)
+                            FilledButton.tonal(onPressed: _limpiarFiltros, child: const Text('Buscar en todo'))
+                          else if (_hayFiltros)
+                            OutlinedButton(onPressed: _limpiarFiltros, child: const Text('Quitar filtros'))
+                          else
+                            OutlinedButton(
+                              onPressed: () {
+                                _buscar.clear();
+                                setState(() => _q = '');
+                              },
+                              child: const Text('Quitar búsqueda'),
+                            ),
+                        ],
                       ),
                     )
                   : Column(

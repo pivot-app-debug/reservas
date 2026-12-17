@@ -33,7 +33,7 @@ void main() {
     expect(find.text('Novedades'), findsOneWidget);
     // Títulos en mayúsculas desde 2026-12-05.
     expect(find.text('PRÓXIMOS 7 DÍAS'), findsOneWidget);
-    expect(find.text('No hay eventos en los próximos 7 días.'), findsOneWidget);
+    expect(find.text('No hay eventos en los próximos 7 días'), findsOneWidget);
     expect(find.text('Crear un evento'), findsNothing);
     expect(find.text('Pagos'), findsWidgets);
     // La tarjeta informativa queda a 12 px de la sección de abajo (Victor,

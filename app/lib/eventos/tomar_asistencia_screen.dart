@@ -10,6 +10,7 @@ import 'widgets_comunes.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import '../core/encabezado_seccion.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -168,9 +169,43 @@ class _TomarAsistenciaScreenState extends State<TomarAsistenciaScreen> {
     final asistiran = q.isEmpty ? _roster!.where((m) => dijeron.contains(m.persona.username.trim().toUpperCase())).toList() : const <MiembroRoster>[];
     final activos = _roster!.where((m) => !m.inactivo && coincide(m) && !asistiran.contains(m)).toList();
     final inactivos = _roster!.where((m) => m.inactivo && coincide(m) && !asistiran.contains(m)).toList();
-    if (_roster!.isEmpty || (asistiran.isEmpty && activos.isEmpty && inactivos.isEmpty)) {
+    if (_roster!.isEmpty) {
+      // Sin nadie en el equipo: la tarjeta sin botón (Victor, 2026-12-17).
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          TarjetaCrear(
+            icono: Symbols.groups_rounded,
+            seccion: 'eventos',
+            titulo: 'No hay personas aún registradas',
+            texto: 'Cuando el equipo sume personas, van a aparecer aquí para marcar la asistencia.',
+          ),
+        ],
+      );
+    }
+    if (asistiran.isEmpty && activos.isEmpty && inactivos.isEmpty) {
       return Center(
-        child: Text(_roster!.isEmpty ? 'No hay personas aún registradas' : 'No hay resultados con esos filtros', style: TextStyle(color: p.textoSecundario)),
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'No hay resultados con esos filtros',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: p.textoSecundario),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: () {
+                  _buscar.clear();
+                  setState(() => _busqueda = '');
+                },
+                child: const Text('Quitar búsqueda'),
+              ),
+            ],
+          ),
+        ),
       );
     }
     return ListView(

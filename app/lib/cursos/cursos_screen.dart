@@ -389,14 +389,14 @@ class _CursosAbiertosScreenState extends State<CursosAbiertosScreen> {
                 children: [
                   const QueEsUnCurso(persona: true),
                   const SizedBox(height: 14),
+                  // Sin cursos y sin poder crearlos: la misma tarjeta, sin botón
+                  // (Victor, 2026-12-17).
                   if (l.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 24),
-                      child: Text(
-                        'No hay cursos abiertos por ahora.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: p.textoSecundario),
-                      ),
+                    TarjetaCrear(
+                      icono: Symbols.school_rounded,
+                      seccion: 'entrenamientos',
+                      titulo: 'No hay cursos abiertos por ahora',
+                      texto: 'Cuando abran uno para ti, aparece aquí.',
                     ),
                   for (final c in l)
                     Container(

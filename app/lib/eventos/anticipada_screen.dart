@@ -14,6 +14,7 @@ import 'selector_fechas.dart';
 import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
+import '../core/encabezado_seccion.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -692,7 +693,12 @@ class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
       padding: const EdgeInsets.all(16),
       children: [
         if (dias.isEmpty)
-          Text('No hay entrenamientos próximos en el calendario.', style: TextStyle(color: context.pivot.textoSecundario))
+          TarjetaCrear(
+            icono: Symbols.calendar_month_rounded,
+            seccion: 'eventos',
+            titulo: 'No hay entrenamientos próximos',
+            texto: 'Los entrenamientos que haya en el calendario aparecen aquí para elegir.',
+          )
         else
           Wrap(
             spacing: 8,
@@ -718,7 +724,12 @@ class _AnticipadaAsistenteState extends State<AnticipadaAsistente> {
       padding: const EdgeInsets.all(16),
       children: [
         if (lugares.isEmpty)
-          Text('No hay entrenamientos próximos en el calendario.', style: TextStyle(color: context.pivot.textoSecundario))
+          TarjetaCrear(
+            icono: Symbols.calendar_month_rounded,
+            seccion: 'eventos',
+            titulo: 'No hay entrenamientos próximos',
+            texto: 'Los entrenamientos que haya en el calendario aparecen aquí para elegir.',
+          )
         else
           Wrap(
             spacing: 8,

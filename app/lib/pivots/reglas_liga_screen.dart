@@ -1140,6 +1140,17 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     });
   }
 
+  /// En la búsqueda, saca los filtros y deja el texto buscado (Victor,
+  /// 2026-12-17): equivale a «Buscar en todo» del timeline.
+  void _quitarFiltrosBusqueda() {
+    setState(() {
+      _filtros.clear();
+      _estadoReglas = _EstadoReglas.todas;
+      _seccionReglas = null;
+      _equipoSel = '__liga__';
+    });
+  }
+
   Widget _resultadosBusqueda(BuildContext context, List<Map<String, dynamic>> l) {
     final p = context.pivot;
     final q = _plano(_busca.trim());
@@ -1174,10 +1185,22 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         key: const ValueKey('sin-resultados'),
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(
-            'No hay resultados con esos filtros',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: p.textoSecundario),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'No hay resultados con esos filtros',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: p.textoSecundario),
+              ),
+              const SizedBox(height: 12),
+              // Como en el timeline: con filtros, buscar lo mismo sin filtros;
+              // si no, quitar la búsqueda (Victor, 2026-12-17).
+              if (_hayFiltrosReglas)
+                FilledButton.tonal(onPressed: _quitarFiltrosBusqueda, child: const Text('Buscar en todo'))
+              else
+                OutlinedButton(onPressed: _cerrarBusqueda, child: const Text('Quitar búsqueda')),
+            ],
           ),
         ),
       );

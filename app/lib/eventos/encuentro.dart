@@ -496,13 +496,13 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
           const SizedBox(height: 14),
           for (final x in d.partidos) _partido(d, x, p),
           if (d.partidos.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              child: Text(
-                d.puedeGestionar ? 'Inscribe los equipos y arma los partidos.' : 'Todavía no hay partidos.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: p.textoSecundario),
-              ),
+            // Sin partidos: la tarjeta explica; los botones de abajo (Armar
+            // partidos / Agregar partido) siguen como estaban (Victor, 2026-12-17).
+            TarjetaCrear(
+              icono: Symbols.sports_rounded,
+              seccion: 'eventos',
+              titulo: 'Todavía no hay partidos',
+              texto: d.puedeGestionar ? 'Inscribe los equipos y arma los partidos.' : 'Cuando se armen, van a aparecer aquí.',
             ),
           if (d.puedeGestionar && (todosPendientes || d.partidos.isEmpty)) ...[
             const SizedBox(height: 8),
@@ -855,17 +855,17 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
             ),
           ),
         if (d.equipos.isEmpty)
-          Text(
-            'Todavía no hay equipos.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: p.textoSecundario),
+          // Sin equipos: la tarjeta con «Agregar equipo» solo para quien
+          // gestiona (Victor, 2026-12-17).
+          TarjetaCrear(
+            icono: Symbols.groups_rounded,
+            seccion: 'eventos',
+            titulo: 'Todavía no hay equipos',
+            texto: d.puedeGestionar ? 'Inscribe los equipos que participan del encuentro.' : 'Cuando se inscriban, van a aparecer aquí.',
+            boton: d.puedeGestionar ? 'Agregar equipo' : null,
+            alTocar: d.puedeGestionar ? () => _editarEquipo(d, null) : null,
           ),
         if (d.puedeGestionar) ...[
-          // Con equipos, «Agregar equipo» pasa al FAB (Victor, 2026-12-12).
-          if (d.equipos.isEmpty) ...[
-            const SizedBox(height: 8),
-            OutlinedButton.icon(onPressed: () => _editarEquipo(d, null), icon: const Icon(Symbols.add_rounded), label: const Text('Agregar equipo')),
-          ],
           const SizedBox(height: 22),
           Text('INVITAR A OTRAS LIGAS', style: _titulo(p)),
           const SizedBox(height: 8),
@@ -993,8 +993,16 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
         child: SizedBox(
           height: MediaQuery.sizeOf(c).height * 0.6,
           child: ligas.isEmpty
-              ? Center(
-                  child: Text('Todavía no hay otras ligas de roller derby en Pivot.', style: TextStyle(color: c.pivot.textoSecundario)),
+              ? ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    TarjetaCrear(
+                      icono: Symbols.diversity_3_rounded,
+                      seccion: 'eventos',
+                      titulo: 'Todavía no hay otras ligas',
+                      texto: 'Las ligas de roller derby que usan Pivot aparecen aquí para invitarlas.',
+                    ),
+                  ],
                 )
               : ListView(
                   children: [
@@ -1145,19 +1153,16 @@ class _EncuentroScreenState extends State<EncuentroScreen> with SingleTickerProv
             ),
         ],
         if (d.oficiales.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 20),
-            child: Text(
-              'Todavía no hay oficiales.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: p.textoSecundario),
-            ),
+          // Sin oficiales: la tarjeta con «Agregar oficial» solo para quien
+          // gestiona (Victor, 2026-12-17).
+          TarjetaCrear(
+            icono: Symbols.badge_rounded,
+            seccion: 'eventos',
+            titulo: 'Todavía no hay oficiales',
+            texto: d.puedeGestionar ? 'Agrega a quienes dirigen los partidos.' : 'Cuando se agreguen, van a aparecer aquí.',
+            boton: d.puedeGestionar ? 'Agregar oficial' : null,
+            alTocar: d.puedeGestionar ? () => _editarOficial(d, null) : null,
           ),
-        // Con oficiales, «Agregar oficial» pasa al FAB (Victor, 2026-12-12).
-        if (d.puedeGestionar && d.oficiales.isEmpty) ...[
-          const SizedBox(height: 8),
-          OutlinedButton.icon(onPressed: () => _editarOficial(d, null), icon: const Icon(Symbols.add_rounded), label: const Text('Agregar oficial')),
-        ],
       ],
     );
   }
@@ -1475,7 +1480,13 @@ class CajaEncuentro extends StatelessWidget {
                 ],
               ),
             ),
-          if (ventas.isEmpty) Text('Todavía no hay ventas.', style: TextStyle(color: p.textoSecundario)),
+          if (ventas.isEmpty)
+            TarjetaCrear(
+              icono: Symbols.payments_rounded,
+              seccion: 'eventos',
+              titulo: 'Todavía no hay ventas',
+              texto: 'Cuando se venda una entrada o algo del evento, aparece aquí.',
+            ),
           if (d.puedeGestionar && !cerrada && ventas.isNotEmpty) ...[
             const SizedBox(height: 18),
             OutlinedButton.icon(
@@ -1780,13 +1791,11 @@ class _InvitacionesTorneoScreenState extends State<InvitacionesTorneoScreen> {
                 padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                 children: [
                   if (l.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 40),
-                      child: Text(
-                        'No hay invitaciones.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: p.textoSecundario),
-                      ),
+                    TarjetaCrear(
+                      icono: Symbols.diversity_3_rounded,
+                      seccion: 'eventos',
+                      titulo: 'No hay invitaciones',
+                      texto: 'Las invitaciones a torneos de otras ligas aparecen aquí.',
                     ),
                   for (final i in l) _tarjeta(i, p),
                 ],

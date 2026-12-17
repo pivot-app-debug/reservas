@@ -230,14 +230,11 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
             alTocar: () => _directo('nuevo'),
           )
         else if (l.isEmpty)
-          Material(
-            color: p.tarjeta,
-            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-            child: ListTile(
-              leading: Icon(Symbols.school_rounded, color: p.marcaTexto),
-              title: const Text('No hay cursos abiertos ahora'),
-              subtitle: const Text('Cuando abran uno para ti, aparece aquí.'),
-            ),
+          TarjetaCrear(
+            icono: Symbols.school_rounded,
+            seccion: 'entrenamientos',
+            titulo: 'No hay cursos abiertos ahora',
+            texto: 'Cuando abran uno para ti, aparece aquí.',
           )
         // Pivots: todos los cursos aquí mismo, con tres puntos para editar o
         // terminar, y Crear un curso abajo (Victor, 2026-12-06).

@@ -4,6 +4,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../ajustes/componentes.dart';
 import '../core/api.dart';
 import '../core/banner_ayuda.dart';
+import '../core/encabezado_seccion.dart' show TarjetaCrear;
 import '../core/esqueleto.dart';
 import '../core/espacio_barra.dart';
 import '../core/fechas.dart';
@@ -113,13 +114,12 @@ class _CierresAnterioresScreenState extends State<CierresAnterioresScreen> {
                     texto: 'Cada año guarda su resumen. Los cerrados se pueden ver y descargar; los que quedaron sin cerrar se pueden cerrar aquí.',
                   ),
                   if (anios.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 24),
-                      child: Text(
-                        'Todavía no hay cierres de años.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: p.textoSecundario),
-                      ),
+                    // Mismo recuadro que el resto de vacíos (Victor, 2026-12-17).
+                    const TarjetaCrear(
+                      icono: Symbols.history_rounded,
+                      seccion: 'recaudacion',
+                      titulo: 'Sin cierres todavía',
+                      texto: 'Todavía no hay cierres de años.',
                     ),
                   for (final a in anios) Padding(padding: const EdgeInsets.only(bottom: 8), child: _filaAnio(context, p, a)),
                 ],

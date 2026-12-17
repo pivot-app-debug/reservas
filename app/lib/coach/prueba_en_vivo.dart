@@ -12,6 +12,7 @@ import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import '../sesion/sesion.dart';
 import 'coach_screen.dart' show barraCoach, errorCoach;
 import '../core/movimiento.dart';
+import '../core/encabezado_seccion.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -327,7 +328,13 @@ class _PruebaEnVivoScreenState extends State<PruebaEnVivoScreen> {
               ActionChip(avatar: const Icon(Symbols.person_add_rounded, size: 18), label: const Text('Agregar'), onPressed: _agregarPersonas),
           ],
         ),
-        if (_personas.isEmpty) Text('No hay personas para esta prueba.', style: TextStyle(color: p.textoSecundario)),
+        if (_personas.isEmpty)
+          TarjetaCrear(
+            icono: Symbols.groups_rounded,
+            seccion: 'entrenamientos',
+            titulo: 'No hay personas para esta prueba',
+            texto: 'Cuando se sumen personas, aparecen aquí para marcarlas.',
+          ),
       ],
     );
   }

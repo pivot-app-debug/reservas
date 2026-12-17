@@ -763,7 +763,7 @@ class TareasScreenState extends State<TareasScreen> {
       total: l.length,
       tarjetas: [
         if (l.isEmpty)
-          if (_hayBusquedaOFiltros) _sinResultados(icono: Symbols.front_hand_rounded) else _SinTareas(esPivot: repo.esAdmin, alCrear: _nueva)
+          if (_hayBusquedaOFiltros) _sinResultados() else _SinTareas(esPivot: repo.esAdmin, alCrear: _nueva)
         else
           for (final t in l)
             TarjetaTareaLista(
@@ -786,9 +786,9 @@ class TareasScreenState extends State<TareasScreen> {
       tarjetas: [
         if (l.isEmpty)
           if (_hayBusquedaOFiltros)
-            _sinResultados(icono: Symbols.assignment_ind_rounded)
+            _sinResultados()
           else
-            const _VacioVista(
+            const TarjetaCrear(
               icono: Symbols.assignment_ind_rounded,
               titulo: 'No tienes tareas por ahora',
               texto: 'Cuando tomes una tarea de Disponibles, va a aparecer aquí.',
@@ -817,9 +817,9 @@ class TareasScreenState extends State<TareasScreen> {
       tarjetas: [
         if (l.isEmpty)
           if (_hayBusquedaOFiltros)
-            _sinResultados(icono: Symbols.auto_awesome_rounded)
+            _sinResultados()
           else
-            const _VacioVista(
+            const TarjetaCrear(
               icono: Symbols.auto_awesome_rounded,
               titulo: 'No hay sugeridas para ti',
               texto: 'Aparecen cuando te faltan puntos para la meta del mes y hay tareas que te ayudan a llegar.',
@@ -838,9 +838,9 @@ class TareasScreenState extends State<TareasScreen> {
       tarjetas: [
         if (l.isEmpty)
           if (_hayBusquedaOFiltros)
-            _sinResultados(icono: Symbols.group_off_rounded)
+            _sinResultados()
           else
-            const _VacioVista(
+            const TarjetaCrear(
               icono: Symbols.group_off_rounded,
               titulo: 'No hay tareas sin cupos',
               texto: 'Aquí aparecen las tareas que ya tomaron otras personas.',
@@ -866,9 +866,9 @@ class TareasScreenState extends State<TareasScreen> {
       tarjetas: [
         if (l.isEmpty)
           if (_hayBusquedaOFiltros)
-            _sinResultados(icono: Symbols.inventory_2_rounded)
+            _sinResultados()
           else
-            const _VacioVista(
+            const TarjetaCrear(
               icono: Symbols.inventory_2_rounded,
               titulo: 'El baúl está vacío',
               texto: 'Aquí caen las tareas que vencieron sin terminarse, para rescatarlas.',
@@ -899,9 +899,9 @@ class TareasScreenState extends State<TareasScreen> {
               accion: ('Reintentar', _reintentarRecurrentes),
             )
           else if (_hayBusquedaOFiltros)
-            _sinResultados(icono: Symbols.repeat_rounded)
+            _sinResultados()
           else
-            const _VacioVista(
+            const TarjetaCrear(
               icono: Symbols.repeat_rounded,
               titulo: 'No hay tareas recurrentes',
               texto: 'Las tareas que se repiten solas todos los meses aparecen aquí.',
@@ -955,9 +955,9 @@ class TareasScreenState extends State<TareasScreen> {
       tarjetas: [
         if (l.isEmpty)
           if (_hayBusquedaOFiltros)
-            _sinResultados(icono: Symbols.archive_rounded)
+            _sinResultados()
           else
-            const _VacioVista(
+            const TarjetaCrear(
               icono: Symbols.archive_rounded,
               titulo: 'No hay tareas archivadas',
               texto: 'Cuando se terminen o archiven tareas, vas a verlas aquí.',
@@ -1029,8 +1029,23 @@ class TareasScreenState extends State<TareasScreen> {
     );
   }
 
-  Widget _sinResultados({required IconData icono}) =>
-      _VacioVista(icono: icono, titulo: 'No hay resultados con esos filtros', texto: '', accion: (_textoQuitar, _limpiarTodo));
+  Widget _sinResultados() {
+    final p = context.pivot;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24),
+      child: Column(
+        children: [
+          Text(
+            'No hay resultados con esos filtros',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: p.textoSecundario),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton(onPressed: _limpiarTodo, child: Text(_textoQuitar)),
+        ],
+      ),
+    );
+  }
 
   // ─── Recurrentes: las mismas opciones que su carrusel ──────────────────
   // La vista Recurrentes ahora es una lista de tarjetas (Victor,

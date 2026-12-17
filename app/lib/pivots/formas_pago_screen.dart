@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../core/api.dart';
 import '../core/config_liga.dart';
+import '../core/encabezado_seccion.dart' show TarjetaCrear;
 import '../core/tema.dart';
 import '../finanzas/tesoreria_repo.dart';
 import 'categorias_screen.dart' show elegirYSubirLogo;
@@ -196,13 +197,13 @@ class _FormasPagoScreenState extends State<FormasPagoScreen> {
               child: Text('Lo que ve cada persona al pagar una clase o la mensualidad, en este orden.', style: TextStyle(color: p.textoSecundario)),
             ),
             if (_medios.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Text(
-                  'Sin medios de pago: nadie podrá pagar desde la app.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: p.marcaTexto),
-                ),
+              TarjetaCrear(
+                icono: Symbols.payments_rounded,
+                seccion: 'organizacion',
+                titulo: 'Sin medios de pago',
+                texto: 'Nadie podrá pagar desde la app.',
+                boton: 'Agregar un medio de pago',
+                alTocar: _ocupado ? null : _editar,
               ),
             // Mantener presionado el ícono de la derecha y arrastrar cambia el
             // orden en que se muestran al pagar (Victor, 2026-11-27).

@@ -25,6 +25,7 @@ import 'pistas_screen.dart';
 import 'social_vista.dart';
 import '../../core/movimiento.dart';
 import '../../core/hoja_vidrio.dart';
+import '../../core/encabezado_seccion.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -472,7 +473,12 @@ class SocialEnEventoState extends State<SocialEnEvento> {
         titulo: 'Consultas o dudas',
         hijos: [
           if (e.aCargo.isEmpty)
-            const Text('Todavía no hay a quién preguntar.')
+            const TarjetaCrear(
+              icono: Symbols.support_agent_rounded,
+              seccion: 'eventos',
+              titulo: 'Todavía no hay a quién preguntar',
+              texto: 'Cuando la liga designe a quienes organizan, aparecen aquí.',
+            )
           else
             SinMarcoSocial(
               child: ACargoTarjeta(personas: e.aCargo, redes: _redes, grupos: _grupos),

@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../ajustes/componentes.dart';
 import '../core/api.dart';
+import '../core/encabezado_seccion.dart' show TarjetaCrear;
 import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../core/xlsx.dart';
@@ -370,12 +371,16 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
   List<Widget> _tecnico(PivotPaleta p) {
     final l = _lista('tecnico');
     return [
-      _texto(
-        p,
-        l.isEmpty
-            ? 'No se le debe nada al equipo técnico.'
-            : 'Esto es lo que todavía se le debe al equipo técnico. Si no se paga antes de cerrar, la deuda pasa a ${widget.anio + 1}.',
-      ),
+      if (l.isEmpty)
+        // Mismo recuadro que el resto de vacíos (Victor, 2026-12-17).
+        const TarjetaCrear(
+          icono: Symbols.sports_rounded,
+          seccion: 'recaudacion',
+          titulo: 'Equipo técnico al día',
+          texto: 'No se le debe nada al equipo técnico.',
+        )
+      else
+        _texto(p, 'Esto es lo que todavía se le debe al equipo técnico. Si no se paga antes de cerrar, la deuda pasa a ${widget.anio + 1}.'),
       for (final x in l) _fila(p, Symbols.sports_rounded, '${x['nombre']}', plata((x['monto'] as num?) ?? 0)),
       if (l.isNotEmpty) ...[
         const SizedBox(height: 4),
@@ -388,7 +393,14 @@ class _CierreAnualScreenState extends State<CierreAnualScreen> {
     final deben = _lista('deben'), aFavor = _lista('aFavor');
     return [
       _texto(p, 'Los saldos de cada persona no se borran: pasan tal cual a ${widget.anio + 1}.'),
-      if (deben.isEmpty && aFavor.isEmpty) _texto(p, 'Nadie tiene saldo pendiente.'),
+      if (deben.isEmpty && aFavor.isEmpty)
+        // Mismo recuadro que el resto de vacíos (Victor, 2026-12-17).
+        const TarjetaCrear(
+          icono: Symbols.account_balance_wallet_rounded,
+          seccion: 'recaudacion',
+          titulo: 'Sin saldos pendientes',
+          texto: 'Nadie tiene saldo pendiente.',
+        ),
       for (final x in deben) _fila(p, Symbols.trending_down_rounded, '${x['nombre']}', plata(((x['saldo'] as num?) ?? 0).abs()), sub: 'Debe'),
       for (final x in aFavor) _fila(p, Symbols.trending_up_rounded, '${x['nombre']}', plata((x['saldo'] as num?) ?? 0), sub: 'Tiene a favor'),
       const SizedBox(height: 4),

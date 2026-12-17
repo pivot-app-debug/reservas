@@ -1213,14 +1213,10 @@ class _CoachScreenState extends State<CoachScreen> {
                 ? const SizedBox(width: double.infinity)
                 : Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: Material(
-                      color: p.tarjeta,
-                      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                      child: ListTile(
-                        leading: Icon(Symbols.check_circle_outline_rounded, color: p.marcaTexto),
-                        title: const Text('Nadie por evaluar por ahora'),
-                        subtitle: const Text('Cuando alguien que viene a entrenar lleve más de 2 semanas sin evaluarse, aparece aquí.'),
-                      ),
+                    child: TarjetaCrear(
+                      icono: Symbols.check_circle_outline_rounded,
+                      titulo: 'Nadie por evaluar por ahora',
+                      texto: 'Cuando alguien que viene a entrenar lleve más de 2 semanas sin evaluarse, aparece aquí.',
                     ),
                   ),
           ),
@@ -1249,14 +1245,32 @@ class _CoachScreenState extends State<CoachScreen> {
       AnimatedSwitcher(
         duration: Movimiento.medio,
         child: top.isEmpty
-            ? Material(
+            ? Padding(
                 key: const ValueKey('vacio'),
-                color: p.tarjeta,
-                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                child: ListTile(
-                  leading: Icon(Symbols.check_circle_outline_rounded, color: p.marcaTexto),
-                  title: const Text('No hay resultados con esos filtros'),
-                  subtitle: const Text('Se sugieren personas que no se evalúan hace más de 2 semanas.'),
+                padding: const EdgeInsets.symmetric(vertical: 24),
+                child: Column(
+                  children: [
+                    Text(
+                      'No hay resultados con esos filtros',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: p.textoSecundario),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Se sugieren personas que no se evalúan hace más de 2 semanas.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: p.textoSecundario),
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: () => setState(() {
+                        _fNivel = null;
+                        _fEquipo = null;
+                        _fVienen = false;
+                      }),
+                      child: const Text('Quitar filtros'),
+                    ),
+                  ],
                 ),
               )
             : SizedBox(
@@ -2725,11 +2739,11 @@ class _CoachesScreenState extends State<CoachesScreen> {
                 ),
                 const SizedBox(height: 12),
                 if (l.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 20),
-                    child: Center(
-                      child: Text('Todavía no hay nadie en el equipo técnico.', style: TextStyle(color: p.textoSecundario)),
-                    ),
+                  TarjetaCrear(
+                    icono: Symbols.badge_rounded,
+                    seccion: 'entrenamientos',
+                    titulo: 'Todavía no hay nadie en el equipo técnico',
+                    texto: 'Quienes siguen el progreso del equipo aparecen aquí.',
                   ),
                 for (final c in l)
                   ListTile(
@@ -2894,7 +2908,6 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pivot;
     if (widget.embebida) {
       return AnimatedSize(
         duration: Movimiento.medio,
@@ -2903,7 +2916,12 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
         child: _habs == null
             ? const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: EsqueletoFilas(filas: 3))
             : _habs!.isEmpty
-            ? Text('No hay habilidades aún registradas', style: TextStyle(color: p.textoSecundario))
+            ? TarjetaCrear(
+                icono: Symbols.military_tech_rounded,
+                seccion: 'entrenamientos',
+                titulo: 'No hay habilidades aún registradas',
+                texto: 'Las habilidades de la liga aparecen aquí.',
+              )
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [if (_habs!.length > 12) _buscador(), ..._hijosLista(context)]),
       );
     }
@@ -2921,8 +2939,11 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
               child: _habs == null
                   ? const Esqueleto(forma: FormaEsqueleto.lista, arriba: 8)
                   : _habs!.isEmpty
-                  ? Center(
-                      child: Text('No hay habilidades aún registradas', style: TextStyle(color: p.textoSecundario)),
+                  ? TarjetaCrear(
+                      icono: Symbols.military_tech_rounded,
+                      seccion: 'entrenamientos',
+                      titulo: 'No hay habilidades aún registradas',
+                      texto: 'Las habilidades de la liga aparecen aquí.',
                     )
                   : _lista(context),
             ),
@@ -2971,10 +2992,22 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
       if (_q.trim().isNotEmpty && grupos.isEmpty && nOtras == 0)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 24),
-          child: Text(
-            'No hay resultados con esos filtros',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: p.textoSecundario),
+          child: Column(
+            children: [
+              Text(
+                'No hay resultados con esos filtros',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: p.textoSecundario),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: () {
+                  _ctlQ.clear();
+                  setState(() => _q = '');
+                },
+                child: const Text('Quitar búsqueda'),
+              ),
+            ],
           ),
         ),
       for (final e in grupos.entries)
@@ -4065,9 +4098,17 @@ class _EvaluarScreenState extends State<EvaluarScreen> {
         child: _cargando
             ? (_error_ == null ? const Esqueleto(key: ValueKey('c')) : Center(key: const ValueKey('e'), child: Text(_error_!)))
             : _personas.isEmpty
-            ? Center(
+            ? ListView(
                 key: const ValueKey('v'),
-                child: Text('Nadie de tus equipos vino a este evento.', style: TextStyle(color: p.textoSecundario)),
+                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
+                children: [
+                  TarjetaCrear(
+                    icono: Symbols.groups_rounded,
+                    seccion: 'entrenamientos',
+                    titulo: 'Nadie de tus equipos vino a este evento',
+                    texto: 'Cuando alguien de tus equipos venga, aparece aquí para evaluarlo.',
+                  ),
+                ],
               )
             : Column(
                 key: const ValueKey('l'),

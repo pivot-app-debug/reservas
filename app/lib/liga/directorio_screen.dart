@@ -399,14 +399,34 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
                         ),
                       ),
                     if (l.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
-                        child: Text(
-                          q.isEmpty ? 'No hay ligas aún registradas' : 'No hay resultados con esos filtros',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: p.textoSecundario),
-                        ),
-                      ),
+                      q.isEmpty
+                          // Sin ligas en el directorio y sin búsqueda: no se
+                          // puede crear desde aquí, tarjeta sin botón
+                          // (Victor, 2026-12-17).
+                          ? const TarjetaCrear(
+                              icono: Symbols.travel_explore_rounded,
+                              seccion: 'organizacion',
+                              titulo: 'No hay ligas aún registradas',
+                              texto: 'Cuando se sumen ligas al directorio de Pivot, aparecerán aquí.',
+                            )
+                          // Con búsqueda sin resultados: texto centrado y
+                          // «Quitar búsqueda», como en el timeline
+                          // (Victor, 2026-12-17).
+                          : Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'No hay resultados con esos filtros',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(color: p.textoSecundario),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  OutlinedButton(onPressed: _cerrarBusqueda, child: const Text('Quitar búsqueda')),
+                                ],
+                              ),
+                            ),
                   ],
                 ),
         ),

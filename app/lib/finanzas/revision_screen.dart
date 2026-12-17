@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/api.dart';
 import '../core/banner_ayuda.dart';
+import '../core/encabezado_seccion.dart' show TarjetaCrear;
 import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
@@ -114,25 +115,12 @@ class _RevisionTesoreriaScreenState extends State<RevisionTesoreriaScreen> {
                   ),
                   const SizedBox(height: 8),
                   if ((r['total'] as num? ?? 0) == 0)
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(20, 28, 20, 28),
-                      decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-                      child: Column(
-                        children: [
-                          Icon(Symbols.verified_rounded, size: 44, color: p.marcaTexto),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Todo cuadra',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.texto),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'No hay pagos sin registrar, duplicados ni deudas pendientes de revisar.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(height: 1.4, color: p.textoSecundario),
-                          ),
-                        ],
-                      ),
+                    // Mismo recuadro que el resto de vacíos (Victor, 2026-12-17).
+                    const TarjetaCrear(
+                      icono: Symbols.verified_rounded,
+                      seccion: 'recaudacion',
+                      titulo: 'Todo cuadra',
+                      texto: 'No hay pagos sin registrar, duplicados ni deudas pendientes de revisar.',
                     )
                   else
                     Text(

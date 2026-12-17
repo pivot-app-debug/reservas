@@ -31,7 +31,7 @@ import '../core/zonas_horarias.dart';
 import '../eventos/eventos_repo.dart';
 import '../finanzas/tesoreria_screen.dart';
 import '../pivots/categorias_screen.dart' show LogoEquipo, NuevoEquipoScreen, PersonalLigaScreen, ReglasDeEquipo, VerEquipoScreen;
-import '../core/encabezado_seccion.dart' show IconoRecuadro;
+import '../core/encabezado_seccion.dart' show TarjetaCrear;
 import '../pivots/ajustes_liga_screen.dart' show AjustesLigaScreen, elegirLogoDeLaLiga, elegirNombreDeLaLiga;
 import '../pivots/archivadas_screen.dart' show ArchivadasScreen;
 import '../pivots/buscador_liga.dart' show EntradaAjuste, buscarAjustes, entradasLiga;
@@ -641,7 +641,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       // Ajustes de la liga reemplaza a «Más sobre la liga» (Victor, 2026-12-09).
       contenido = KeyedSubtree(key: ValueKey('vista-$vista'), child: _ajustesLigaVista());
     } else if (grupo.isEmpty) {
-      contenido = KeyedSubtree(key: ValueKey('vista-$vista'), child: hayFiltros ? _nadieCoincide(p) : _vacio(p, _nombreVacio(vista)));
+      contenido = KeyedSubtree(key: ValueKey('vista-$vista'), child: hayFiltros ? _nadieCoincide(p, vista) : _vacio(_nombreVacio(vista)));
     } else {
       // Las personas en una tarjeta, como en el mockup (estilo expresivo, 2026-12-10).
       contenido = Column(
@@ -985,18 +985,39 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   }
 
   /// Nadie con los filtros puestos (Victor, 2026-12-09).
-  Widget _nadieCoincide(PivotPaleta p) => Padding(
+  Widget _nadieCoincide(PivotPaleta p, String vista) => Padding(
     padding: const EdgeInsets.all(32),
-    child: Text(
-      'No hay resultados con esos filtros',
-      textAlign: TextAlign.center,
-      style: TextStyle(color: p.textoSecundario),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'No hay resultados con esos filtros',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: p.textoSecundario),
+        ),
+        const SizedBox(height: 12),
+        // Botón «Quitar filtros», como en el timeline (Victor, 2026-12-17).
+        OutlinedButton(onPressed: () => _quitarFiltrosVista(vista), child: const Text('Quitar filtros')),
+      ],
     ),
   );
 
+  /// Saca todos los filtros de una vista (Victor, 2026-12-17).
+  void _quitarFiltrosVista(String vista) {
+    setState(() {
+      if (vista == _vPivots) {
+        _filtroAreas.clear();
+      } else if (vista == _vPersonal) {
+        _filtroFunciones.clear();
+      } else if (_esEquipo(vista)) {
+        repo.limpiarFiltros();
+      }
+    });
+  }
+
   /// Un desplegable sin nadie (Victor, 2026-12-08): tarjeta centrada con
   /// ícono en recuadro, igual que Cursos cuando no hay cursos.
-  Widget _vacio(PivotPaleta p, String g) {
+  Widget _vacio(String g) {
     if (g == 'Personal' && _pivot) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
@@ -1034,27 +1055,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     };
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
-        decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.grande)),
-        child: Column(
-          children: [
-            IconoRecuadro(icono: icono, seccion: seccion),
-            const SizedBox(height: 12),
-            Text(
-              titulo,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: p.texto),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              texto,
-              textAlign: TextAlign.center,
-              style: TextStyle(height: 1.4, color: p.textoSecundario),
-            ),
-          ],
-        ),
-      ),
+      child: TarjetaCrear(icono: icono, seccion: seccion, titulo: titulo, texto: texto),
     );
   }
 
@@ -1692,6 +1693,11 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
             'No hay resultados con esos filtros',
             textAlign: TextAlign.center,
             style: TextStyle(color: p.texto),
+          ),
+          const SizedBox(height: 12),
+          // Sin resultados en la búsqueda: quitar la búsqueda (Victor, 2026-12-17).
+          Center(
+            child: OutlinedButton(onPressed: _cerrarBusqueda, child: const Text('Quitar búsqueda')),
           ),
         ],
       );

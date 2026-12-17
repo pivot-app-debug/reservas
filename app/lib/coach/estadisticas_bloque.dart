@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../ajustes/componentes.dart' show SubAjustes;
 import '../core/movimiento.dart';
 import '../core/tema.dart';
+import '../core/encabezado_seccion.dart';
 import '../equipo/equipo_modelos.dart';
 import '../equipo/equipo_repo.dart';
 import '../equipo/estadisticas.dart';
@@ -315,9 +316,11 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
       children: [
         // Sin el texto «Todas las personas de la liga…» (Victor, notas del doc).
         if (filas.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Text('No hay personas para mostrar.', style: TextStyle(color: pal.textoSecundario)),
+          TarjetaCrear(
+            icono: Symbols.groups_rounded,
+            seccion: 'entrenamientos',
+            titulo: 'No hay personas para mostrar',
+            texto: 'Las personas de la liga con sus números del mes aparecen aquí.',
           )
         else
           ...filas,

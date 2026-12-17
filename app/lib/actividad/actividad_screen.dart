@@ -329,10 +329,14 @@ class _SeccionEventos extends StatelessWidget {
           children: [
             // Pegado a la tarjeta informativa de arriba (Victor, 2026-12-11).
             EncabezadoSeccion(titulo: 'Próximos 7 días', icono: Symbols.event_rounded, cantidad: semana.isEmpty ? null : semana.length, arriba: 0),
+            // Sin eventos esta semana y sin nada que crear acá: la tarjeta sin
+            // botón (Victor, 2026-12-17).
             if (semana.isEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
-                child: Text('No hay eventos en los próximos 7 días.', style: TextStyle(color: p.textoSecundario)),
+              TarjetaCrear(
+                icono: Symbols.event_rounded,
+                seccion: 'eventos',
+                titulo: 'No hay eventos en los próximos 7 días',
+                texto: 'Aquí aparecen los entrenamientos, partidos y fiestas de la semana.',
               ),
             for (final e in semana) _fila(context, p, e),
             // Crear un evento pasó al «+» del Calendario (QA 2026-11-27).

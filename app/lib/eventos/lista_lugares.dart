@@ -159,8 +159,24 @@ class _ListaLugaresState extends State<ListaLugares> {
                 ),
                 if (lista.isEmpty && q.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text('No hay resultados con esos filtros', style: TextStyle(color: p.textoSecundario)),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Column(
+                      children: [
+                        Text(
+                          'No hay resultados con esos filtros',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: p.textoSecundario),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton(
+                          onPressed: () {
+                            _buscar.clear();
+                            setState(() => _busqueda = '');
+                          },
+                          child: const Text('Quitar búsqueda'),
+                        ),
+                      ],
+                    ),
                   ),
                 for (final v in resto) opcion(v),
               ],

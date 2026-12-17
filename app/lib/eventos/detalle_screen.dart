@@ -47,6 +47,7 @@ import '../core/vidrio.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import '../core/encabezado_seccion.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -1457,9 +1458,11 @@ class _DetalleScreenState extends State<DetalleScreen> {
           ),
           const SizedBox(height: 8),
           if (fueron.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: Text('Todavía no se tomó asistencia de este evento.', style: TextStyle(color: p.textoSecundario)),
+            TarjetaCrear(
+              icono: Symbols.fact_check_rounded,
+              seccion: 'eventos',
+              titulo: 'Todavía no se tomó asistencia',
+              texto: 'Cuando se marque quién vino a este evento, va a aparecer aquí.',
             )
           else
             for (final a in fueron)

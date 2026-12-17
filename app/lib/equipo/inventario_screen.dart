@@ -1011,44 +1011,53 @@ class _ListaInventarioScreenState extends State<ListaInventarioScreen> {
               child: Text('Se puede usar de la liga para entrenar.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
             ),
           if (pivot && l.seccion == 'equipamiento') const SizedBox(height: 12),
-          Material(
-            color: p.tarjeta,
-            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                if (l.porRenglones && pivot)
-                  Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: EditorRenglones(renglones: _renglones, botiquin: l.seccion == 'botiquin', alCambiar: () => setState(() => _cambio = true)),
-                  )
-                else if (l.porRenglones) ...[
-                  for (final f in l.stock) _filaRenglon(f),
-                  if (l.stock.isEmpty) const ListTile(title: Text('Todavía no hay nada registrado.')),
-                ] else if (l.esTallas) ...[
-                  for (final v in variantes) fila('Talla $v', null, v),
-                  if (pivot)
-                    ListTile(
-                      leading: Icon(Symbols.add_rounded, color: p.marcaTexto),
-                      title: Text(
-                        'Agregar talla',
-                        style: TextStyle(color: p.marcaTexto, fontWeight: FontWeight.w600),
+          // Lista vacía y sin poder agregar (no Pivot): tarjeta sin botón,
+          // como las demás listas vacías (Victor, 2026-12-17).
+          if (l.porRenglones && !pivot && l.stock.isEmpty)
+            const TarjetaCrear(
+              icono: Symbols.inventory_2_rounded,
+              seccion: 'equipamiento',
+              titulo: 'Todavía no hay nada registrado',
+              texto: 'Cuando se agregue equipamiento a esta lista, lo verás aquí.',
+            )
+          else
+            Material(
+              color: p.tarjeta,
+              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  if (l.porRenglones && pivot)
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: EditorRenglones(renglones: _renglones, botiquin: l.seccion == 'botiquin', alCambiar: () => setState(() => _cambio = true)),
+                    )
+                  else if (l.porRenglones) ...[
+                    for (final f in l.stock) _filaRenglon(f),
+                  ] else if (l.esTallas) ...[
+                    for (final v in variantes) fila('Talla $v', null, v),
+                    if (pivot)
+                      ListTile(
+                        leading: Icon(Symbols.add_rounded, color: p.marcaTexto),
+                        title: Text(
+                          'Agregar talla',
+                          style: TextStyle(color: p.marcaTexto, fontWeight: FontWeight.w600),
+                        ),
+                        onTap: _nuevaTalla,
                       ),
-                      onTap: _nuevaTalla,
-                    ),
-                ] else if (l.esSet) ...[
-                  if (pivot)
-                    ListTile(
-                      title: const Text('Sets completos', style: TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: const Text('Cambia todas las piezas a la vez'),
-                      trailing: Contador(valor: _sets, max: 999, alCambiar: _cambiarSets),
-                    ),
-                  for (final pz in l.piezas) fila(pz.nombre, '${pz.cantidad} por set · ${l.fila(pz.nombre)?.libres ?? 0} libres', pz.nombre),
-                ] else
-                  fila(l.esInsumo && (l.unidad ?? '').isNotEmpty ? l.unidad![0].toUpperCase() + l.unidad!.substring(1) : 'En total', null, ''),
-              ],
+                  ] else if (l.esSet) ...[
+                    if (pivot)
+                      ListTile(
+                        title: const Text('Sets completos', style: TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: const Text('Cambia todas las piezas a la vez'),
+                        trailing: Contador(valor: _sets, max: 999, alCambiar: _cambiarSets),
+                      ),
+                    for (final pz in l.piezas) fila(pz.nombre, '${pz.cantidad} por set · ${l.fila(pz.nombre)?.libres ?? 0} libres', pz.nombre),
+                  ] else
+                    fila(l.esInsumo && (l.unidad ?? '').isNotEmpty ? l.unidad![0].toUpperCase() + l.unidad!.substring(1) : 'En total', null, ''),
+                ],
+              ),
             ),
-          ),
           if (l.porRenglones && pivot && l.stock.isNotEmpty) ...[
             const SizedBox(height: 20),
             Text('REGISTRAR USO', style: PivotEstilos.tituloSeccion(p)),

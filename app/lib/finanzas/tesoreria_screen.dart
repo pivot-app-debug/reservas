@@ -14,6 +14,7 @@ import '../core/api.dart';
 import '../core/banner_ayuda.dart';
 import '../core/campo_busqueda.dart';
 import '../core/config_liga.dart';
+import '../core/encabezado_seccion.dart' show TarjetaCrear;
 import '../core/fechas.dart';
 import '../core/tema.dart';
 import '../pivots/buscador_liga.dart';
@@ -131,10 +132,26 @@ class _ElegirPersonaScreenState extends State<_ElegirPersonaScreen> {
                           if (gente.isEmpty)
                             Padding(
                               padding: const EdgeInsets.all(24),
-                              child: Text(
-                                'No hay resultados con esa búsqueda',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: p.textoSecundario),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'No hay resultados con esa búsqueda',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(color: p.textoSecundario),
+                                  ),
+                                  // Con búsqueda activa, se puede quitar y volver a ver a todos (Victor, 2026-12-17).
+                                  if (_q.isNotEmpty) ...[
+                                    const SizedBox(height: 12),
+                                    OutlinedButton(
+                                      onPressed: () {
+                                        _buscar.clear();
+                                        setState(() => _q = '');
+                                      },
+                                      child: const Text('Quitar búsqueda'),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
                         ],
@@ -582,25 +599,16 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
   }
 
   List<Widget> _vacio(BuildContext context) {
-    final p = context.pivot;
     return [
-      const SizedBox(height: 40),
-      Icon(Symbols.account_balance_wallet_rounded, size: 56, color: p.marcaTexto),
-      const SizedBox(height: 12),
-      Text(
-        'Empieza creando las cuentas de la liga',
-        textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.texto),
-      ),
-      const SizedBox(height: 8),
-      Text(
-        'Efectivo, billeteras virtuales y cuentas bancarias. El saldo inicial es lo que la liga ya tenía. Desde ahí, cada pago aprobado entra a su cuenta.',
-        textAlign: TextAlign.center,
-        style: TextStyle(color: p.textoSecundario),
-      ),
-      const SizedBox(height: 20),
-      Center(
-        child: FilledButton.icon(onPressed: () => _cuenta(), icon: const Icon(Symbols.add_rounded), label: const Text('Crear cuenta')),
+      // Sin cuentas: misma tarjeta que el resto de vacíos (Victor, 2026-12-17).
+      TarjetaCrear(
+        icono: Symbols.account_balance_wallet_rounded,
+        seccion: 'recaudacion',
+        titulo: 'Empieza creando las cuentas de la liga',
+        texto:
+            'Efectivo, billeteras virtuales y cuentas bancarias. El saldo inicial es lo que la liga ya tenía. Desde ahí, cada pago aprobado entra a su cuenta.',
+        boton: 'Crear cuenta',
+        alTocar: () => _cuenta(),
       ),
     ];
   }
@@ -1428,6 +1436,19 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
 
   bool get _hayFiltros => _elegidos.hayAlgo;
 
+  /// Quita los filtros y vuelve a pedir los movimientos, sin tocar el texto
+  /// del buscador (Victor, 2026-12-17).
+  void _quitarFiltros() {
+    setState(() => _elegidos = const _FiltrosMov());
+    _cargar();
+  }
+
+  /// Limpia el buscador sin tocar los filtros (Victor, 2026-12-17).
+  void _limpiarBusqueda() {
+    _buscar.clear();
+    setState(() => _q = '');
+  }
+
   @override
   void initState() {
     super.initState();
@@ -1628,16 +1649,41 @@ class _MovimientosScreenState extends State<MovimientosScreen> {
                   ? Padding(
                       key: const ValueKey('vacio'),
                       padding: EdgeInsets.only(top: arribaResumen),
-                      child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(
-                            vacioConFiltros ? 'No hay resultados con esos filtros' : 'No hay movimientos aún registrados',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: p.textoSecundario),
-                          ),
-                        ),
-                      ),
+                      child: vacioConFiltros
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'No hay resultados con esos filtros',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(color: p.textoSecundario),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    // Con filtros o búsqueda: volver a ver todo (Victor, 2026-12-17).
+                                    if (_q.trim().isNotEmpty && _hayFiltros)
+                                      FilledButton.tonal(onPressed: _quitarFiltros, child: const Text('Buscar en todo'))
+                                    else if (_hayFiltros)
+                                      OutlinedButton(onPressed: _quitarFiltros, child: const Text('Quitar filtros'))
+                                    else
+                                      OutlinedButton(onPressed: _limpiarBusqueda, child: const Text('Quitar búsqueda')),
+                                  ],
+                                ),
+                              ),
+                            )
+                          : ListView(
+                              padding: EdgeInsets.fromLTRB(16, 0, 16, aireAbajo(context)),
+                              children: const [
+                                TarjetaCrear(
+                                  icono: Symbols.receipt_long_rounded,
+                                  seccion: 'recaudacion',
+                                  titulo: 'Sin movimientos',
+                                  texto: 'No hay movimientos aún registrados.',
+                                ),
+                              ],
+                            ),
                     )
                   : ListView(
                       key: const ValueKey('lista'),
@@ -2050,9 +2096,12 @@ class _SaldosScreenState extends State<SaldosScreen> {
                   texto: 'Préstamos, merch o pagos de más: aparte de la cuota. Al cobrar la cuota se avisa y se elige cómo aplicarlo.',
                 ),
                 if (l.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 24),
-                    child: Text('Nadie tiene saldo pendiente.', style: TextStyle(color: p.textoSecundario)),
+                  // Mismo recuadro que el resto de vacíos; el FAB de arriba sigue registrando (Victor, 2026-12-17).
+                  const TarjetaCrear(
+                    icono: Symbols.account_balance_wallet_rounded,
+                    seccion: 'recaudacion',
+                    titulo: 'Sin saldos pendientes',
+                    texto: 'Nadie tiene saldo pendiente.',
                   ),
                 for (final x in l)
                   ListTile(
@@ -2740,9 +2789,12 @@ class _FondosViajeScreenState extends State<FondosViajeScreen> {
                   child: Text('VIAJES', style: PivotEstilos.tituloSeccion(p)),
                 ),
                 if (l.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 24),
-                    child: Text('Todavía no hay viajes.', style: TextStyle(color: p.textoSecundario)),
+                  // Mismo recuadro que el resto de vacíos; el FAB de arriba sigue creando (Victor, 2026-12-17).
+                  const TarjetaCrear(
+                    icono: Symbols.flight_takeoff_rounded,
+                    seccion: 'recaudacion',
+                    titulo: 'Sin viajes todavía',
+                    texto: 'Todavía no hay viajes.',
                   ),
                 for (final f in l)
                   Card(
