@@ -501,3 +501,18 @@ Hecho (commits e59ac8c3, e35706da, cd0a58b6):
 **Pendiente de Victor**: aplicar la migracion 20261216220000_social_invitados_asiste.sql en el SQL Editor (hasta que se aplique, los +1 siguen heredando la asistencia del anfitrion y el control queda de solo lectura).
 
 Decisiones de Victor: una moneda por liga para la beta (multimoneda despues, anotado); varias ligas y Mi perfil anotado para Claude; ubicacion como esta; cerrar el ano con el asistente (condonar/cobrar/pagar se hacen en sus pantallas, no en el asistente); Pro para auditoria de estilos (incluye Finanzas) y desktop.
+
+
+### Ronda 16-12 (parte 10, DeepSeek): ultimos ajustes de Finanzas y Que llevar
+
+Hecho (6312da54):
+- Cierres anteriores pasa a boton en la barra de Finanzas, a la derecha de la lupa (primero lupa, despues historial); se quita la fila del contenido.
+- Transferir pasa al bottom sheet de la cuenta (Transferir entre cuentas); se quita el boton debajo de cada card.
+- No se ofrece cerrar un ano sin movimientos no anulados; los cerrados siguen listados.
+- En Que llevar, las libres muestran la cantidad en vez de Cubierto (en la card, en El resto lleva y en Opcionales), con el tilde.
+
+Respuestas: si nunca se cierra un ano no se genera el informe anual, pero no se pierde nada: el ano sigue abierto y editable, la tarjeta de cierre queda todo el ano y Cierres anteriores permite cerrarlo despues; el CSV de movimientos se puede bajar igual desde el cierre en vista previa o desde Movimientos. Las secciones libres (vasos, platos, cubiertos) NO suman en Tu parte; si se quisiera que sumen habria que darles una meta.
+
+Pendiente de Victor: aplicar la migracion 20261216220000_social_invitados_asiste.sql (asistencia de +1 editable).
+
+Listo para pasar a Pro: auditoria de estilos (incluye Finanzas) y propuesta de desktop; despues los rediseños de Progreso.
