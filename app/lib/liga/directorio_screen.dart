@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -374,7 +376,7 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
                               children: [
                                 if (x['mia'] == true && widget.sesion.esAdmin)
                                   IconButton(
-                                    tooltip: 'Editar tu liga en el directorio',
+                                    tooltip: 'Editar tu liga en Pivot',
                                     onPressed: _editarMiLiga,
                                     icon: Icon(Symbols.settings_rounded, color: p.textoSecundario),
                                   ),
@@ -502,7 +504,10 @@ class _MiLigaDirectorioScreenState extends State<MiLigaDirectorioScreen> {
         'adminToken': widget.sesion.adminToken,
         'accion': 'guardar',
         'publica': ?publica,
-        'contacto': _contactoParaGuardar(),
+        // El cuerpo va como formulario y sus valores se vuelven texto: el
+        // contacto tiene que ir en JSON o el servidor no lo puede leer
+        // (Victor, 2026-12-17).
+        'contacto': jsonEncode(_contactoParaGuardar()),
       });
       if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo guardar.'}');
       if (!mounted) return true;
@@ -589,7 +594,7 @@ class _MiLigaDirectorioScreenState extends State<MiLigaDirectorioScreen> {
     final v = _publica;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: BarraPivot(title: const Text('Tu liga en el directorio'), ocupado: _guardando),
+      appBar: BarraPivot(title: const Text('Tu liga en Pivot'), ocupado: _guardando),
       body: v == null
           ? (_error == null ? const Esqueleto(forma: FormaEsqueleto.ajustes) : Center(child: Text(_error!)))
           : ListView(
@@ -603,7 +608,7 @@ class _MiLigaDirectorioScreenState extends State<MiLigaDirectorioScreen> {
                     SwitchListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                       title: const Text('Liga pública', style: TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: const Text('Los enlaces de comunidad serán visibles por otras ligas. Los enlaces a grupos de WhatsApp no los ven otras ligas.'),
+                      subtitle: const Text('Enlaces de comunidad visibles para otras ligas, menos los grupos de WhatsApp.'),
                       value: v,
                       onChanged: _guardando ? null : _cambiarPublica,
                     ),

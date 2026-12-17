@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:coach/core/api.dart';
 import 'package:coach/core/tema.dart';
 import 'package:coach/liga/directorio_screen.dart';
@@ -14,6 +16,15 @@ class _ApiFalsa extends Api {
   _ApiFalsa({this.canal = 'whatsapp'});
   final String canal;
   final llamadas = <(String, Map<String, Object?>)>[];
+  bool publicaPropia = true;
+  Map<String, dynamic> contactoPropio = {
+    'nombre': 'Ana Derby',
+    'username': 'Ana',
+    'persona': 'ana',
+    'telefono': '+593998690423',
+    'correo': 'ana@example.com',
+    'foto_perfil': '',
+  };
   final ligas = [
     {
       'id': 'otra',
@@ -50,22 +61,37 @@ class _ApiFalsa extends Api {
       return {
         'exito': true,
         'canal': canal,
-        'ligas': [for (final x in ligas) Map<String, dynamic>.from(x)],
+        'ligas': [
+          for (final x in ligas)
+            if (x['mia'] == true && x['visible'] != false)
+              {...Map<String, dynamic>.from(x), 'contacto': Map<String, dynamic>.from(contactoPropio)}
+            else
+              Map<String, dynamic>.from(x),
+        ],
       };
     }
     if (action == 'getComunidad') return {'exito': true, 'enlaces': <dynamic>[]};
     if (action == 'adminMiLigaDirectorio') {
       return {
         'exito': true,
-        'liga': {
-          'nombre': 'Mi Liga',
-          'visible': true,
-          'mostrar_comunidad': false,
-          'contacto': {'nombre': 'Ana Derby', 'username': 'Ana', 'persona': 'ana', 'telefono': '+593998690423', 'correo': 'ana@example.com', 'foto_perfil': ''},
-        },
+        'liga': {'nombre': 'Mi Liga', 'visible': publicaPropia, 'mostrar_comunidad': publicaPropia, 'contacto': Map<String, dynamic>.from(contactoPropio)},
       };
     }
-    if (action == 'getEquipo') return {'personas': <dynamic>[]};
+    if (action == 'getEquipo') {
+      return {
+        'personas': [
+          {
+            'username': 'caro',
+            'nombreDerby': 'Carolina',
+            'fotoPerfil': '',
+            'prefijo': '593',
+            'telefono': '0991234567',
+            'email': 'caro@example.com',
+            'rol': 'Mirlxs',
+          },
+        ],
+      };
+    }
     if (action == 'getRolesEquipo') return {'roles': <dynamic>[]};
     if (action == 'getEquipoPublico') return {'tiers': <dynamic>[]};
     return {};
@@ -74,6 +100,19 @@ class _ApiFalsa extends Api {
   @override
   Future<Map<String, dynamic>> post(String action, [Map<String, Object?> params = const {}, bool sinCola = false]) async {
     llamadas.add((action, params));
+    if (action == 'adminMiLigaDirectorio' && params['accion'] == 'guardar') {
+      // Así llega el contacto al servidor: como texto del formulario. Un Map
+      // de Dart se vuelve "{clave: valor}" y no se puede leer como JSON.
+      final crudo = params['contacto'];
+      final texto = crudo is String ? crudo : '$crudo';
+      try {
+        final m = jsonDecode(texto);
+        contactoPropio = m is Map ? Map<String, dynamic>.from(m) : <String, dynamic>{};
+      } catch (_) {
+        contactoPropio = <String, dynamic>{};
+      }
+      if (params['publica'] is bool) publicaPropia = params['publica']! as bool;
+    }
     return {'exito': true};
   }
 
@@ -106,7 +145,7 @@ void main() {
     expect(find.text('Buscar'), findsOneWidget);
     expect(find.byTooltip('Tu liga'), findsOneWidget);
     expect(find.textContaining('(tu liga)'), findsNothing);
-    expect(find.byTooltip('Editar tu liga en el directorio'), findsOneWidget);
+    expect(find.byTooltip('Editar tu liga en Pivot'), findsOneWidget);
     expect(t.getTopLeft(find.text('Mi Liga')).dy, lessThan(t.getTopLeft(find.text('Otra Liga')).dy));
 
     await t.tap(find.text('Buscar'));
@@ -129,10 +168,12 @@ void main() {
     await t.pumpWidget(_app(MiLigaDirectorioScreen(sesion: _sesion(api))));
     await t.pumpAndSettle();
 
+    expect(find.text('Tu liga en Pivot'), findsOneWidget);
+    expect(find.text('Tu liga en el directorio'), findsNothing);
     expect(find.text('Liga pública'), findsOneWidget);
     expect(find.text('Aparecer en Ligas en Pivot'), findsNothing);
     expect(find.text('Mostrar la comunidad'), findsNothing);
-    expect(find.textContaining('grupos de WhatsApp no los ven otras ligas'), findsOneWidget);
+    expect(find.text('Enlaces de comunidad visibles para otras ligas, menos los grupos de WhatsApp.'), findsOneWidget);
     expect(find.text('Ciudad'), findsNothing);
     expect(find.text('Crear comunidades'), findsOneWidget);
     expect(find.text('Persona de contacto'), findsNothing);
@@ -147,6 +188,50 @@ void main() {
     expect(guardado?.containsKey('visible'), isFalse);
     expect(guardado?.containsKey('mostrarComunidad'), isFalse);
     expect(guardado?.containsKey('ciudad'), isFalse);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('panel: la persona de contacto se guarda, se conserva al volver y sale en el directorio', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    t.view.physicalSize = const Size(390 * 3, 900 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+
+    final api = _ApiFalsa();
+    final sesion = _sesion(api);
+    await t.pumpWidget(_app(MiLigaDirectorioScreen(sesion: sesion)));
+    await t.pumpAndSettle();
+
+    await t.tap(find.text('Ana'));
+    await t.pumpAndSettle();
+    expect(find.text('Carolina'), findsOneWidget);
+    await t.tap(find.text('Carolina'));
+    await t.pumpAndSettle();
+
+    // El contacto viaja como JSON y guarda persona, usuario, teléfono y correo.
+    final guardado = api.ultimoGuardadoDirectorio;
+    final contacto = jsonDecode('${guardado?['contacto']}') as Map<String, dynamic>;
+    expect(contacto['persona'], 'caro');
+    expect(contacto['username'], 'caro');
+    expect(contacto['telefono'], '+593991234567');
+    expect(contacto['correo'], 'caro@example.com');
+    expect(find.text('caro'), findsOneWidget);
+    expect(find.text('+593991234567'), findsOneWidget);
+    expect(find.text('Ana'), findsNothing);
+
+    // Salir y volver: la pantalla se abre de nuevo y carga lo guardado.
+    await t.pumpWidget(_app(const SizedBox()));
+    await t.pumpWidget(_app(MiLigaDirectorioScreen(sesion: sesion)));
+    await t.pumpAndSettle();
+    expect(find.text('caro'), findsOneWidget);
+    expect(find.text('+593991234567'), findsOneWidget);
+    expect(find.text('Ana'), findsNothing);
+
+    // Si la liga es pública, la persona se ve en el directorio.
+    await t.pumpWidget(_app(DirectorioLigasScreen(sesion: sesion)));
+    await t.pumpAndSettle();
+    expect(find.text('caro'), findsOneWidget);
+    expect(find.text('+593991234567'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
