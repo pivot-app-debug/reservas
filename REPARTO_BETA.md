@@ -553,3 +553,23 @@ Hecho (commits 6f9e6f35, e3643d59, b04ce9f2, 30b14512, b5ea1f44, 871e65e6):
 - Siguen abiertos: varias ligas/cuentas, Femme Fatale, WFTDA/CRG en server y creditos, bloque liga punta de la piramide, pagos dobles, multimoneda (despues de la beta).
 
 **Auditoria de Pro (acordado, 17-12)**: estilos (incluye Finanzas); filtros siempre en bottom sheet; cargas con hueso en vez de rueda; **estados vacios con el patron de Cursos** (card con icono, titulo y texto) en toda la app; FABs en pill (radio 100 %); botones sin recuadro (Ver todas en Archivadas) y titulos flotantes; teclados que tapan botones; auditoria de textos que dependen de las reglas para dejarsela hecha a Claude; desktop; redisenos de Progreso con mockup.
+
+
+### Ronda 17-12 (parte 13, DeepSeek): pedidos nuevos y plan antes de la auditoria
+
+**Pedidos a resolver antes de la auditoria:**
+1. Tareas/Contenidos: al ABRIR el desplegable se rompe apenas (visto en Tareas Archivadas); mejorar la apertura sin perder el cierre suave.
+2. Que llevar: rehacer la navegacion IGUAL que Progreso (DefaultTabController + TabBarView real, pills TabsFlotantes, sin PageTransitionSwitcher/AnimatedSize/Stack casero ni esconder etiquetas). Explicado a Victor: se copio la estructura por partes y por eso seguia mal.
+3. Inventario: subtitulo de Equipamiento de gimnasio solo «Pesas, mancuernas, bandas elasticas» (sin puntos suspensivos).
+4. Ligas en Pivot: contacto con numero y botones redondos de WhatsApp y llamar (sin la pill Abrir en WhatsApp); cachear imagenes (auditoria de cacheo).
+5. Reglas: filtros por secciones (Liga, Equipos, Cambios de equipo, Avisos, Recompensas...) y lista agrupada con esos titulos; cada titulo es una opcion del filtro.
+6. Agregar saldo: quitar el titulo «de quien es el saldo» bajo el buscador. Flujo del gasto pagado de bolsillo: propuesta enviada (ver abajo).
+
+**Propuesta del pago personal** (ejemplo: pagar 5 a DeepSeek de tu bolsillo): en Ingreso y gasto, al elegir Gasto, agregar «Quien pago?»: una cuenta del equipo (como hoy) o «Alguien del equipo (de su bolsillo)»; si es una persona, el gasto se registra sin mover cuentas y se le crea un saldo a favor automatico. En Saldos de personas, un solo formulario con opciones en palabras (Puso plata por el equipo / Se llevo algo y lo debe / Nos paga / Le devolvemos / Le prestamos) y corregir que «Devolucion» dice que entra a una cuenta cuando sale. «Como se aplica?» solo cuando corresponde (deuda que se descuenta con la cuota) y con texto claro. Pendiente de aprobacion de Victor.
+
+**Auditoria de Pro (alcance ampliado, 17-12):** ademas de lo ya acordado, revisar y estandarizar: estados vacios tambien de buscadores sin resultados y de secciones que solo muestran texto (ej. Todavia no hay cierres de anos en Cierres anteriores) — patron de Cursos para lo que tiene accion, a definir para no hay resultados; subtitulos y parrafos largos fuera de cards (textos tirados); ayudas debajo de los buscadores («Escribe lo que buscas: ...») se quitan; titulos debajo del buscador se quitan; cacheo de imagenes y de datos para abrir mas rapido/sin conexion (Ligas en Pivot); QA dentro de la auditoria corrigiendo lo que aparezca. Sesiones: 3 (auditoria de solo lectura + documento; correcciones por tandas; desktop y redisenos de Progreso). Plata recomendada a Victor: 10 USD para auditoria + primera tanda, 15-20 si incluye desktop y Progreso.
+
+**Para Claude (17-12):**
+- Enviar comentarios: en Error pedir donde estaba y que hizo (reporte detallado); en Idea decir «Cuentanos mas sobre tu idea» y pedir detalle; en Otro igual; mas dinamico.
+- Novedades > Te recomendamos: una pill en cada card con el tema (por ejemplo «Tu perfil» en la de foto, «Salud», «Notificaciones», etc.) para saber a que se refiere.
+- Sigue: aviso antes de cambiar reglas que afectan puntos/recompensas/cobros (con ejemplo antes/despues); avisos de subir/bajar de equipo en push y Novedades con que hacer, salvo estado fijado (Veneno).
