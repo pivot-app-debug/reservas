@@ -742,7 +742,6 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         'datos': jsonEncode(_datos()),
         if (_idToken != null) 'idToken': _idToken else ...{'email': _email, 'registroToken': _registroToken},
       });
-      await PrimerosPasos.activar();
       if (_avanzado && _armarEntrenamientos == true) await CrearEventoScreen.pedirEntrenamientos();
       if (_perfilCompleto) await CompletarPerfil.pedir();
       if (!_avanzado) await SugerenciaReglas.marcarPendiente();

@@ -15,13 +15,10 @@ import '../sesion/sesion.dart';
 import '../core/vidrio.dart';
 import '../core/flotante.dart';
 import 'buscador_liga.dart';
-import 'reglas_liga_screen.dart';
 import 'editores_liga.dart';
 import '../equipo/equipo_repo.dart';
 import 'salud_liga_screen.dart';
 import 'categorias_screen.dart';
-import 'pivots_screen.dart';
-import '../liga/perfil_liga.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -183,23 +180,6 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Sin buscador (Victor, 2026-12-07): hay tan poco que no hace falta.
-                // Liga recién creada: lo que conviene hacer primero.
-                PrimerosPasos(
-                  pasos: [
-                    if (_pivot)
-                      ('invitar', Symbols.qr_code_2_rounded, 'Invita a tu gente con el enlace de cada equipo', () => _abrir(CategoriasScreen(sesion: sesion))),
-                    if (_pivot)
-                      ('perfil', Symbols.quiz_rounded, 'Responde el perfil de la liga para ajustar Pivot', () => _abrir(PerfilLigaScreen(sesion: sesion))),
-                    (
-                      'reglas',
-                      Symbols.rule_rounded,
-                      'Revisa las reglas de la liga: cuota, asistencia y estados',
-                      () => _abrir(ReglasLigaScreen(sesion: sesion)),
-                    ),
-                    ('pivots', Symbols.group_add_rounded, 'Suma otro Pivot y reparte las áreas', () => _abrir(PivotsScreen(sesion: sesion))),
-                  ],
-                ),
                 // Equipos, Pivots, Coaches, Personas archivadas y Avisos viven en
                 // Liga → Equipos y Comunicación (Victor, QA 2026-11-26); el
                 // buscador de arriba sigue llevando a cada uno.

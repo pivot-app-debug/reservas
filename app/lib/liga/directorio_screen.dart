@@ -256,7 +256,7 @@ class _DirectorioLigasScreenState extends State<DirectorioLigasScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Le llega a la liga un mensaje para que te mande su enlace. Con ese enlace te sumas y la ficha queda en Mis ligas.',
+                  'Le llega a la liga un mensaje para que te mande su enlace. Con ese enlace te sumas.',
                   style: TextStyle(fontSize: 12.5, color: c.pivot.textoSecundario),
                 ),
               ],
@@ -809,6 +809,18 @@ class SugerenciaReglas {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool(_clave) != true) return;
     if (DateTime.now().millisecondsSinceEpoch < (prefs.getInt(_hasta) ?? 0) || !context.mounted) return;
+    // Solo si la liga se creó por el camino rápido y no tocó ninguna regla
+    // (Victor, 2026-12-17): el servidor guarda cada ajuste en el historial.
+    try {
+      final estado = await s.api.get('sugerirReglasInfo', {'adminToken': ?s.adminToken});
+      if (estado['exito'] != true || estado['tocoReglas'] == true) {
+        if (estado['tocoReglas'] == true) await prefs.remove(_clave);
+        return;
+      }
+    } catch (_) {
+      return;
+    }
+    if (!context.mounted) return;
     final r = await abrirHoja<String>(
       context,
       builder: (c) => SafeArea(
@@ -821,7 +833,7 @@ class SugerenciaReglas {
               const Text('¿Armamos tus equipos y reglas?', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
               Text(
-                'Tu liga está con valores por defecto. En Liga, en Ajustes, ajustas equipos, cuota, entrenamientos y reglas en unos minutos.',
+                'Tu liga se creó con la configuración rápida. Puedes ajustar equipos, cuota, entrenamientos y reglas en unos minutos.',
                 style: TextStyle(height: 1.4, color: c.pivot.textoSecundario),
               ),
               const SizedBox(height: 16),
@@ -839,99 +851,6 @@ class SugerenciaReglas {
       await prefs.remove(_clave);
       if (r == 'si') abrir();
     }
-  }
-}
-
-/// Lista de primeros pasos en Mi Liga para una liga recién creada.
-class PrimerosPasos extends StatefulWidget {
-  const PrimerosPasos({super.key, required this.pasos});
-
-  /// (clave, ícono, texto, al tocar).
-  final List<(String, IconData, String, VoidCallback)> pasos;
-
-  static Future<void> activar() async {
-    final p = await SharedPreferences.getInstance();
-    await p.setBool('liga.primeros_pasos', true);
-  }
-
-  @override
-  State<PrimerosPasos> createState() => _PrimerosPasosState();
-}
-
-class _PrimerosPasosState extends State<PrimerosPasos> {
-  bool _activo = false;
-  Set<String> _hechos = {};
-
-  @override
-  void initState() {
-    super.initState();
-    SharedPreferences.getInstance().then((p) {
-      if (!mounted) return;
-      setState(() {
-        _activo = p.getBool('liga.primeros_pasos') == true;
-        _hechos = {...?p.getStringList('liga.primeros_pasos_hechos')};
-      });
-    });
-  }
-
-  Future<void> _marcar(String k) async {
-    final p = await SharedPreferences.getInstance();
-    setState(() => _hechos.add(k));
-    await p.setStringList('liga.primeros_pasos_hechos', _hechos.toList());
-    if (widget.pasos.every((x) => _hechos.contains(x.$1))) await p.remove('liga.primeros_pasos');
-  }
-
-  Future<void> _ocultar() async {
-    final p = await SharedPreferences.getInstance();
-    await p.remove('liga.primeros_pasos');
-    if (mounted) setState(() => _activo = false);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.pivot;
-    final visible = _activo && !widget.pasos.every((x) => _hechos.contains(x.$1));
-    return AnimatedSize(
-      duration: Movimiento.medio,
-      alignment: Alignment.topCenter,
-      child: !visible
-          ? const SizedBox(width: double.infinity)
-          : Container(
-              margin: const EdgeInsets.only(bottom: 16),
-              padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-              decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Primeros pasos',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
-                        ),
-                      ),
-                      TextButton(onPressed: _ocultar, child: const Text('Ocultar')),
-                    ],
-                  ),
-                  for (final x in widget.pasos)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                      leading: Icon(
-                        _hechos.contains(x.$1) ? Symbols.check_circle_rounded : x.$2,
-                        color: _hechos.contains(x.$1) ? p.marcaTexto : p.textoSecundario,
-                      ),
-                      title: Text(x.$3, style: TextStyle(fontSize: 15, decoration: _hechos.contains(x.$1) ? TextDecoration.lineThrough : null)),
-                      onTap: () {
-                        _marcar(x.$1);
-                        x.$4();
-                      },
-                    ),
-                ],
-              ),
-            ),
-    );
   }
 }
 

@@ -1835,6 +1835,15 @@ async function adminHistorialAjustes(params: Record<string, any>): Promise<Recor
   };
 }
 
+/** Para la sugerencia "¿Armamos tus equipos y reglas?" (Victor, 2026-12-17):
+ *  solo se muestra si la liga se creó por el camino rápido y no tocó ninguna
+ *  regla. Aquí se consulta si el historial de ajustes ya tiene algún cambio. */
+async function sugerirReglasInfo(params: Record<string, any>): Promise<Record<string, any>> {
+  if (!(await _validarAdminToken(String(params.adminToken ?? '')))) return { exito: false, error: 'Sesión de Pivot inválida.' };
+  const { data } = await supabase.from('historial_ajustes_liga').select('clave').limit(1);
+  return { exito: true, tocoReglas: (data ?? []).length > 0 };
+}
+
 /** Aplica un cambio de equipo guardado (aprobado por un Pivot o automático). */
 async function _aplicarCambioEquipo(fila: any, estado: 'aprobado' | 'auto', por: string): Promise<void> {
   const act = { ...(fila.actualizacion ?? {}), categoria: fila.a };
@@ -17596,6 +17605,7 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
                         case 'adminPivots':                     return json(await adminPivots(params));
             case 'getReglasLiga':                   return json(await getReglasLiga(params));
                         case 'adminReglasLiga':                 return json(await adminReglasLiga(params));
+            case 'sugerirReglasInfo':              return json(await sugerirReglasInfo(params));
       case 'adminRecompensas':                return json(await adminRecompensas(params));
                                                 case 'adminCambiosEquipo':              return json(await adminCambiosEquipo(params));
             case 'adminResolverRevisionEquipo':     return json(await adminResolverRevisionEquipo(params));
