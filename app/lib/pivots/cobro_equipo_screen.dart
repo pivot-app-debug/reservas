@@ -6,7 +6,7 @@ import '../core/banner_ayuda.dart';
 import '../core/config_liga.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
-import 'editores_liga.dart' show plataLiga, numeroLiga;
+import 'editores_liga.dart' show plataLiga, numeroLiga, repasarCambio;
 import '../core/moneda.dart';
 import '../core/selector_plazo.dart';
 import '../equipo/equipo_modelos.dart';
@@ -118,7 +118,43 @@ class _CobroEquipoScreenState extends State<CobroEquipoScreen> {
 
   num? _n(TextEditingController t) => num.tryParse(t.text.replaceAll(',', '.'));
 
+  /// Repaso antes de guardar (Victor, 17-12-2026): qué cambia en el cobro, con
+  /// un ejemplo de cómo es ahora y cómo queda, y qué se reajusta.
+  List<String> _repaso() {
+    final c = widget.config;
+    String como(String modo, num? mes, num? clase) {
+      final pm = mes ?? c.precioMensual, pc = clase ?? c.precioPorClase;
+      return switch (modo) {
+        'sin_cobro' => 'no paga',
+        'mes' => 'paga ${plataLiga(pm)} al mes',
+        'clase' => 'paga ${plataLiga(pc)} por clase',
+        'elige' => 'elige entre ${plataLiga(pm)} al mes o ${plataLiga(pc)} por clase',
+        _ => 'paga según su equipamiento (${plataLiga(pc)} por clase o ${plataLiga(pm)} al mes)',
+      };
+    }
+
+    final antes = como('${_orig['modo']}', _orig['precioMensual'] as num?, _orig['precioClase'] as num?);
+    final ahora = como(_modo, _propioMes ? _n(_mes) : null, _propioClase ? _n(_clase) : null);
+    if (antes == ahora) return const [];
+    return [
+      'Hoy, alguien de ${widget.equipo} $antes.',
+      'Desde que guardes, $ahora.',
+      if (_modo == 'sin_cobro') 'Las cuotas y recompensas por pagar de este equipo dejan de aplicarse.',
+      if ('${_orig['modo']}' == 'sin_cobro' && _modo != 'sin_cobro')
+        'Las personas del equipo empiezan a ver sus pagos, vencimientos y recompensas por pagar a tiempo.',
+    ];
+  }
+
   Future<void> _guardar() async {
+    final repaso = _repaso();
+    if (repaso.isNotEmpty) {
+      final seguir = await repasarCambio(
+        context,
+        cambia: repaso,
+        efecto: 'Rige para los pagos desde ahora. Lo que ya se pagó no cambia; se reajustan los cobros pendientes, el aviso de vencimiento y las recompensas por pagar.',
+      );
+      if (!seguir || !mounted) return;
+    }
     setState(() => _guardando = true);
     final m = Avisos(context);
     try {

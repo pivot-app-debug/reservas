@@ -142,6 +142,9 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
         SubAjustes.abrir(context, EquipamientoScreen(sesion: s));
       case 'notificaciones':
         SubAjustes.abrir(context, NotificacionesScreen(sesion: s));
+      case 'equipo_riesgo':
+        // Podrías cambiar de equipo (Victor, 17-12-2026): abre Progreso.
+        Navegacion.pantalla.value = 'progreso';
       case 'social_llevar':
         // Qué llevar a una fiesta (Victor, 17-12-2026): abre el evento.
         Navegacion.pantalla.value = r.pantalla;

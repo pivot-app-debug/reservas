@@ -11,6 +11,11 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Repaso antes de cambiar reglas y aviso de cambio de equipo (18-12-2026, Claude)
+
+- Repaso «Antes de guardar» (`repasarCambio`) también en: cobro de un equipo (`cobro_equipo_screen.dart`: cómo paga hoy y cómo pagará, con montos, y qué se reajusta) y los interruptores de la pirámide en Reglas (Puntos, Cambios de equipo, Equipo técnico). Ya estaba en puntos, recompensas, requisitos de equipo, deuda y vencimiento.
+- Servidor: `_avisarRiesgoEquipo` en `cronDiario` manda una push (`cambio_categoria`, ahora «Cambio de equipo») cuando alguien entra en riesgo de pasar a otro equipo, con qué hacer para quedarse; la primera vez solo anota quién ya estaba (no avisa a todxs). Novedades suma la recomendación `equipo_riesgo`, que abre Progreso. No corre si la liga no usa cambios de equipo.
+
 ## Registro rápido para cualquier liga (18-12-2026, Claude; pedido de Victor)
 
 - Ajuste (18-12): en la ficha de un equipo, «Invitar» abre una hoja con Registro rápido (clase de prueba o primera clase; `/registro-express/?equipo=<código>`, la página lo manda como `codigoEquipo` y entra a ese equipo si no pide equipamiento propio) y Registro completo (`/inscripcion/?equipo=`), cada uno con copiar y compartir. El registro rápido es siempre por clase.

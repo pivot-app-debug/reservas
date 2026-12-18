@@ -12,7 +12,7 @@ import '../core/campo_busqueda.dart';
 import '../core/hoja_vidrio.dart';
 import '../sesion/sesion.dart';
 import 'cobro_equipo_screen.dart' show ReservasReglasScreen, ClaseBienvenidaScreen, EstadosScreen;
-import 'editores_liga.dart' show numeroLiga, guardarReglaLiga;
+import 'editores_liga.dart' show numeroLiga, guardarReglaLiga, repasarCambio;
 import 'vencimiento_screen.dart' show VencimientoScreen;
 import 'periodos_sin_cobro_screen.dart' show PeriodosSinCobroScreen;
 import 'racha_editor.dart' show RachaAsistenciaScreen;
@@ -338,6 +338,33 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
 
   Future<void> _alternarPiramide(String clave, bool valor) async {
     if (_guardandoPiramide) return;
+    // Repaso antes de guardar (Victor, 17-12-2026): qué se apaga o se prende.
+    final (cambia, efecto) = switch ((clave, valor)) {
+      ('usaPuntos', false) => (
+        [
+          'Hoy cada asistencia suma puntos. Desde que guardes, no se suman puntos nuevos.',
+          'Se ocultan los puntos y la racha en Progreso y las recompensas por puntos.',
+        ],
+        'Los puntos ya ganados no se borran: vuelven a verse si se prende de nuevo.',
+      ),
+      ('usaPuntos', true) => (
+        ['Desde que guardes, cada asistencia suma puntos según las reglas de la liga.'],
+        'Cuenta desde hoy; las asistencias anteriores no suman.',
+      ),
+      ('cambiosEquipoActivo', false) => (
+        ['Hoy Pivot propone cada mes quién sube o baja de equipo. Desde que guardes, nadie cambia de equipo por su asistencia.'],
+        'Un Pivot cambia a alguien de equipo a mano cuando haga falta.',
+      ),
+      ('cambiosEquipoActivo', true) => (
+        ['Desde que guardes, Pivot revisa cada mes la asistencia y propone cambios de equipo según el mínimo de cada equipo.'],
+        'Los cambios llegan como propuesta: un Pivot los aprueba.',
+      ),
+      ('coachActivo', false) => (['Desde que guardes, se ocultan el equipo técnico, sus planes y el pago por entrenamiento.'], 'Lo ya registrado no se borra.'),
+      _ => (<String>[], ''),
+    };
+    if (cambia.isNotEmpty) {
+      if (!await repasarCambio(context, cambia: cambia, efecto: efecto) || !mounted) return;
+    }
     setState(() => _guardandoPiramide = true);
     try {
       await ConfigLiga.de(s).guardarReglas({clave: valor});

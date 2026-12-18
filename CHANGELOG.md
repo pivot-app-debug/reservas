@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-18
+- **Reglas:** antes de guardar un cambio en el cobro de un equipo o en Puntos, Cambios de equipo y Equipo técnico, se muestra qué cambia con un ejemplo. **Cambio de equipo:** aviso y Novedades cuando podrías pasar a otro equipo, con qué hacer para quedarte.
 - **Invitar a un equipo:** elige entre registro rápido (clase de prueba) y registro completo. Eliminar la liga solo se puede si no queda nadie más.
 - **Clase de prueba:** el enlace de registro rápido funciona para cualquier liga y se comparte desde la ficha de cada equipo.
 - **Eliminar la liga:** un Pivot a cargo de la liga puede eliminarla escribiendo su nombre. Quien entre después ve quién la eliminó y se cierra su sesión; a los 30 días se borran los datos.

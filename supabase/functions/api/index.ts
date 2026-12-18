@@ -15142,6 +15142,13 @@ async function getMiBandeja(params: Record<string, any>): Promise<Record<string,
     ...(!fila?.fecha_nacimiento ? [{ clave: 'identidad', titulo: 'Agrega tu fecha de nacimiento', texto: 'Para tu ficha y, si quieres, para saludarte en tu cumpleaños.' }] : []),
     ...(fila && fila.necesita_patines == null && fila.necesita_protecciones == null ? [{ clave: 'equipamiento', titulo: 'Cuéntanos tu equipamiento', texto: 'Si tienes el tuyo o necesitas el del equipo.' }] : []),
     ...(fila && fila.push_notificaciones_activas === false ? [{ clave: 'notificaciones', titulo: 'Activa las notificaciones', texto: 'Para enterarte de entrenamientos, cambios y respuestas a tus pedidos.' }] : []),
+    // Podrías cambiar de equipo (Victor, 17-12-2026).
+    ...(await (async () => {
+      const { data: rg } = await supabase.from('equipo').select('categoria, tier_riesgo_desde, tier_riesgo_hasta, tier_riesgo_objetivo').eq('username', yo).maybeSingle();
+      if (!rg?.tier_riesgo_desde || !rg.tier_riesgo_objetivo || (await _reglasLiga()).cambiosEquipoActivo === false) return [];
+      const hasta = rg.tier_riesgo_hasta ? ` antes del ${_fechaEs(String(rg.tier_riesgo_hasta).slice(0, 10))}` : '';
+      return [{ clave: 'equipo_riesgo', titulo: `Podrías pasar a ${rg.tier_riesgo_objetivo}`, texto: `Para quedarte en ${rg.categoria}, ponte al día${hasta}. En Progreso ves cuántas clases te faltan.` }];
+    })()),
     // Qué llevar a una fiesta (Victor, 17-12-2026): tú o tu +1 todavía no
     // lleva comida. Abre el evento.
     ...(await pendientesLlevar(_depsSocial(), yo).catch(() => [])).map((x: any) => ({
@@ -15545,7 +15552,7 @@ const CATALOGO_NOTIFICACIONES: CatalogoNotifEntry[] = [
   { clave: 'integrante_nuevo', nombre: 'Nuevo integrante', descripcion: 'Cuando alguien se une al equipo.', categoria: 'Equipo' },
         { clave: 'comprobante_pendiente', nombre: 'Comprobante pendiente', descripcion: 'Si hiciste una reserva y falta subir el comprobante de pago.', categoria: 'Cuenta' },
     { clave: 'cuota_pendiente', nombre: 'Recordatorios de cuota', descripcion: 'El día 1, el día antes de la fecha límite, el día después y después de tu clase de gracia, solo si aún no pagaste. No llegan si ya pagaste o tu pago está en revisión.', categoria: 'Cuenta' },
-    { clave: 'cambio_categoria', nombre: 'Cambio de categoría', descripcion: 'Cuando cambia tu categoría (Mirlxs/Quindes).', categoria: 'Cuenta' },
+    { clave: 'cambio_categoria', nombre: 'Cambio de equipo', descripcion: 'Cuando cambias de equipo o podrías cambiar si no te pones al día.', categoria: 'Cuenta' },
       { clave: 'reserva_sin_terminar', nombre: 'Suscripción sin terminar', descripcion: 'Si dejaste a medias una suscripción a una clase o mensualidad, te avisamos una vez para completarla.', categoria: 'Cuenta' },
   { clave: 'solicitud_resuelta', nombre: 'Respuesta a tus solicitudes', descripcion: 'Cuando aprueban o rechazan tus pagos, reservas o excepciones de cuota.', categoria: 'Cuenta' },
   // Notificaciones de entrenador (Victor, 2026-11-26).
@@ -17112,6 +17119,34 @@ async function _recordarCierreAnual(): Promise<void> {
   });
 }
 
+/// Aviso de subir o bajar de equipo (Victor, 17-12-2026): una vez cuando
+/// alguien entra en riesgo de cambiar de equipo, con qué hacer para quedarse.
+/// Se guarda a quién ya se avisó en config_app (`riesgo_avisos`).
+async function _avisarRiesgoEquipo(): Promise<void> {
+  if ((await _reglasLiga()).cambiosEquipoActivo === false) return;
+  const { data: gente } = await supabase.from('equipo').select('username, categoria, tier_riesgo_desde, tier_riesgo_hasta, tier_riesgo_objetivo')
+    .is('eliminado_en', null).not('tier_riesgo_desde', 'is', null);
+  const { data: fila } = await supabase.from('config_app').select('value').eq('key', 'riesgo_avisos').maybeSingle();
+  let mapa: Record<string, string> = {};
+  try { mapa = JSON.parse(String(fila?.value ?? '{}')) ?? {}; } catch { mapa = {}; }
+  const nuevo: Record<string, string> = {};
+  // La primera vez solo se anota quién ya estaba en riesgo: se avisa a quien
+  // entra después, no a todxs de golpe.
+  const primera = !fila;
+  for (const g of gente ?? []) {
+    const desde = String(g.tier_riesgo_desde);
+    nuevo[g.username] = desde;
+    if (primera || mapa[g.username] === desde || !g.tier_riesgo_objetivo) continue;
+    const hasta = g.tier_riesgo_hasta ? ` antes del ${_fechaEs(String(g.tier_riesgo_hasta).slice(0, 10))}` : '';
+    await sendPush({
+      tipo: 'cambio_categoria', include_external_user_ids: [g.username], personal: true, pantalla: 'progreso',
+      headings: { es: `Podrías pasar a ${g.tier_riesgo_objetivo}` },
+      contents: { es: `Para quedarte en ${g.categoria}, ponte al día${hasta}. En Progreso ves cuántas clases te faltan.` },
+    }).catch(() => {});
+  }
+  await supabase.from('config_app').upsert({ key: 'riesgo_avisos', value: JSON.stringify(nuevo) }, { onConflict: 'liga_id,key' });
+}
+
 async function cronDiario(): Promise<Record<string, any>> {
   // Evento social: aviso del día antes (amigo secreto / regalo robado).
     try { await cronSocialRecordatorios(_depsSocial()); } catch (e) { console.error('[social] recordatorio:', e); }
@@ -17123,6 +17158,8 @@ async function cronDiario(): Promise<Record<string, any>> {
   try { await _avisosEntrenadorxs(); } catch (e) { console.error('[coach] recordatorios:', e); }
   try { await _cronPartidos(); } catch (e) { console.error('[partidos] cron:', e); }
   try { await _avisarRetiroPin(); } catch (e) { console.error('[pin] retiro:', e); }
+  // Podrías cambiar de equipo (Victor, 17-12-2026): un aviso al entrar en riesgo.
+  try { await _avisarRiesgoEquipo(); } catch (e) { console.error('[equipo] riesgo:', e); }
   // Puntos de asistencia del mes actual y el anterior (bug 2026-11-13: antes solo con botón manual).
   try {
     const h = _hoyEcuadorISO();
