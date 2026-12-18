@@ -31,6 +31,9 @@ class SocialRepo {
       _post('socialGuardarConfig', {'config': jsonEncode(config), 'categorias': jsonEncode(categorias)});
 
   /// Cuánto come y toma cada persona en promedio (cambia las secciones de comida y bebida).
+  /// Quien organiza pasa lo que alguien anotó a otra sección (Victor, 18-12-2026).
+  Future<void> moverAporte(String aporteId, String categoriaId) =>
+      _post('socialComidaEditar', {'accion': 'mover', 'aporteId': aporteId, 'categoriaId': categoriaId});
   Future<void> editarConsumo({num? porciones, num? litros}) => _post('socialComidaEditar', {'accion': 'consumo', 'porciones': ?porciones, 'litros': ?litros});
 
   /// Deja de ir a la fiesta (Victor, 2026-11-22). amigo: 'sigue' | 'sale';

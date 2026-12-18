@@ -13,6 +13,8 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 ## Qué llevar en una sola pantalla y avisos de qué llevar (17-12-2026, Claude; pedido de Victor)
 
+- Ajuste (18-12, noche): la parte tiene peso (`pesoAporte` en social.ts y `_peso` en la app): plato principal 1, acompañamiento 0,75, postre o snack 0,5, bebida 0,25 (0,5 si cubre la mitad o más de lo necesario), cosas 0,25; la cantidad no suma más. Se completa con 1. La sugerencia pide lo más chico que alcanza para completar, entre lo que no sobra. Quien organiza mueve un aporte a otra sección (lápiz en cada aporte, `socialComidaEditar` accion `mover`). Lo que llevo en card con editar (reemplaza el aporte) y quitar. Porciones en la barra (hoja de abajo); Agregar una sección abajo con aire para el botón flotante. Sin el subtítulo de Quiénes pueden sumar ni «Ya te anotaste».
+
 - Ajuste (18-12): cumple su parte quien lleva comida (algo en porciones); solo bebida o cosas no alcanza (Victor: no una salida fácil). «Te sugerimos llevar» solo se ve si no llevas comida. «Quiénes pueden sumar algo» es una card con cada persona e invitadx (texto «invitadx de X»). Pills: «Puede que falte» (menos del 80 %) y «Puede que sobre» (más del 150 %); si está bien, nada. Sección vacía: «Nadie se anotó todavía» con «Me anoto». Al anotarse, si lo que escribes parece de otro tipo de plato (`tipoPlatoDe`), la app pregunta si lo pone en esa sección.
 
 - `QueLlevarVista` ya no tiene pestañas (Yo llevo, El resto lleva, Falta): una lista con el banner nuevo (`ayuda.social.que_llevar_v2`, sin «¿Hay que llegar al 100 %?») y `ComidaTarjeta(vista: 'unica')`.

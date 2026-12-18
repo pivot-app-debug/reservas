@@ -541,6 +541,18 @@ export function tipoPlato(nombre: unknown, tipo?: unknown): string {
   return 'principal';
 }
 
+/// Cuánto de la parte de una persona cubre lo que anotó (Victor, 18-12-2026):
+/// plato principal 1, acompañamiento 0,75, postre o snack 0,5; bebida 0,25 (0,5
+/// si cubre la mitad o más de lo que se necesita); cosas 0,25.
+export function pesoAporte(c: any, cantidad: number, meta: number): number {
+  if (_esPorcionMeta(c?.unidad, c?.modo) || String(c?.unidad ?? '').toLowerCase().includes('porci')) {
+    const t = tipoPlato(c?.nombre, c?.tipo_plato);
+    return t === 'principal' ? 1 : t === 'acompanamiento' ? 0.75 : 0.5;
+  }
+  if (/^(litros?|l|lts?)$/.test(String(c?.unidad ?? '').trim().toLowerCase())) return meta > 0 && cantidad >= meta * 0.5 ? 0.5 : 0.25;
+  return 0.25;
+}
+
 function _esPorcionMeta(unidad: unknown, modo: unknown): boolean {
   return String(unidad ?? '').toLowerCase().includes('porci') && (modo == null || modo === 'meta');
 }
@@ -1949,6 +1961,16 @@ async function socialComidaEditar(params: Record<string, any>, deps: DepsSocial)
   if (id && !actual) return { exito: false, error: 'No encontramos esa categoría.' };
       // Cuánto come y toma cada persona en promedio (Victor, 2026-11-20): cambia
   // todas las secciones de comida (porciones) y bebida (litros) según personas.
+  // Mover lo que alguien anotó a otra sección (Victor, 18-12-2026): quien
+  // organiza la comida corrige lo que quedó en el lugar equivocado.
+  if (params.accion === 'mover') {
+    if (!actual) return { exito: false, error: 'Elige a qué sección pasarlo.' };
+    const { data: ap } = await db.from('social_comida_aportes').select('id, categoria_id').eq('id', String(params.aporteId ?? '')).maybeSingle();
+    const { data: origen } = ap ? await db.from('social_comida_categorias').select('id_evento').eq('id', ap.categoria_id).maybeSingle() : { data: null };
+    if (!ap || origen?.id_evento !== q.idEvento) return { exito: false, error: 'No encontramos lo que se anotó.' };
+    await db.from('social_comida_aportes').update({ categoria_id: actual.id }).eq('id', ap.id);
+    return { exito: true };
+  }
   if (params.accion === 'consumo') {
     const porciones = _num(params.porciones), litros = _num(params.litros);
     const p = _piezas(cfg);
@@ -2643,7 +2665,7 @@ type FaltaLlevar = { usuario: string; nombre: string; invitado: string | null; d
 
 async function _faltaLlevar(db: any, idEvento: string): Promise<{ faltan: FaltaLlevar[]; sugerencia: string }> {
   const vacio = { faltan: [] as FaltaLlevar[], sugerencia: '' };
-  const { data: cats } = await db.from('social_comida_categorias').select('id, nombre, unidad, modo, por_persona, total').eq('id_evento', idEvento);
+  const { data: cats } = await db.from('social_comida_categorias').select('id, nombre, unidad, modo, por_persona, total, tipo_plato').eq('id_evento', idEvento);
   if (!(cats ?? []).length) return vacio;
   const [asisten, invitados] = await Promise.all([_asistentes(db, idEvento), _invitados(db, idEvento)]);
   const vanInv = invitados.filter((i: any) => _asisteInvitado(i, asisten) && String(i.nombre ?? '').trim());
@@ -2659,23 +2681,27 @@ async function _faltaLlevar(db: any, idEvento: string): Promise<{ faltan: FaltaL
   const abiertas = comida.filter((c: any) => cubierto(c) < 1).sort((a: any, b: any) => cubierto(a) - cubierto(b));
   if (!abiertas.length) return vacio;
   const sugerencia = String(abiertas[0].nombre).toLowerCase();
-  const idsComida = new Set(comida.map((c: any) => c.id));
-  const llevaComida = new Set((aps ?? []).filter((a: any) => idsComida.has(a.categoria_id)).map((a: any) => String(a.clave)));
+  // Cuánto de su parte cubre cada quien (Victor, 18-12-2026): no vale lo mismo
+  // un plato preparado que algo comprado. La cantidad no suma más.
+  const parte = new Map<string, number>();
   const anotado = new Map<string, string[]>();
   for (const a of aps ?? []) {
     const c = (cats ?? []).find((x: any) => x.id === a.categoria_id);
-    if (c) anotado.set(String(a.clave), [...(anotado.get(String(a.clave)) ?? []), String(c.nombre).toLowerCase()]);
+    if (!c) continue;
+    const k = String(a.clave);
+    parte.set(k, (parte.get(k) ?? 0) + pesoAporte(c, Number(a.cantidad ?? 0), _metaSeccion(c, total)));
+    anotado.set(k, [...(anotado.get(k) ?? []), String(c.nombre).toLowerCase()]);
   }
   const texto = (clave: string) => {
     const en = [...new Set(anotado.get(clave) ?? [])];
-    return en.length ? `Solo lleva ${listaEs(en)}: falta que sume algo de comida.` : 'No se anotó con nada.';
+    return en.length ? `Lleva ${listaEs(en)}: le falta sumar algo de comida para completar su parte.` : 'No se anotó con nada.';
   };
   const personas = await _personas(db, [...asisten]);
   const faltan: FaltaLlevar[] = [];
-  for (const u of asisten) if (!llevaComida.has(u)) faltan.push({ usuario: u, nombre: personas.get(u)?.nombre ?? u, invitado: null, detalle: texto(u) });
+  for (const u of asisten) if ((parte.get(u) ?? 0) < 0.999) faltan.push({ usuario: u, nombre: personas.get(u)?.nombre ?? u, invitado: null, detalle: texto(u) });
   for (const i of vanInv) {
     const k = 'inv:' + i.id;
-    if (!llevaComida.has(k)) faltan.push({ usuario: String(i.anfitrion), nombre: String(i.nombre).trim(), invitado: String(i.id), detalle: texto(k) });
+    if ((parte.get(k) ?? 0) < 0.999) faltan.push({ usuario: String(i.anfitrion), nombre: String(i.nombre).trim(), invitado: String(i.id), detalle: texto(k) });
   }
   return { faltan, sugerencia };
 }
@@ -2703,7 +2729,7 @@ export async function pendientesLlevar(deps: DepsSocial, username: string): Prom
       items.push({
         tipo: 'social_llevar', id: `${ev.id_evento}:${f.invitado ?? 'yo'}`, idEvento: ev.id_evento,
         titulo: f.invitado ? `${f.nombre}, tu invitadx, todavía no lleva comida a ${titulo}` : `¿Qué llevas a ${titulo}?`,
-        detalle: `${f.invitado ? f.detalle : f.detalle.replace('Solo lleva', 'Solo llevas').replace('que sume', 'que sumes').replace('No se anotó', 'No te anotaste')} Lo que más se necesita: ${sugerencia}.`,
+        detalle: `${f.invitado ? f.detalle : f.detalle.replace('Lleva ', 'Llevas ').replace('le falta', 'te falta').replace('su parte', 'tu parte').replace('No se anotó', 'No te anotaste')} Lo que más se necesita: ${sugerencia}.`,
         estado: 'pendiente', fecha: `${ev.fecha}T00:00:00`,
       });
     }
