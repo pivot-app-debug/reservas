@@ -541,16 +541,13 @@ export function tipoPlato(nombre: unknown, tipo?: unknown): string {
   return 'principal';
 }
 
-/// Cuánto de la parte de una persona cubre lo que anotó (Victor, 18-12-2026):
-/// plato principal 1, acompañamiento 0,75, postre o snack 0,5; bebida 0,25 (0,5
-/// si cubre la mitad o más de lo que se necesita); cosas 0,25.
-export function pesoAporte(c: any, cantidad: number, meta: number): number {
-  if (_esPorcionMeta(c?.unidad, c?.modo) || String(c?.unidad ?? '').toLowerCase().includes('porci')) {
-    const t = tipoPlato(c?.nombre, c?.tipo_plato);
-    return t === 'principal' ? 1 : t === 'acompanamiento' ? 0.75 : 0.5;
-  }
-  if (/^(litros?|l|lts?)$/.test(String(c?.unidad ?? '').trim().toLowerCase())) return meta > 0 && cantidad >= meta * 0.5 ? 0.5 : 0.25;
-  return 0.25;
+/// ¿Completó su parte? (Victor, 18-12-2026): algo de comer y algo de tomar,
+/// si la comida rinde para un cuarto de quienes van; o solo comida que rinde
+/// para la mitad. Solo bebida o cosas, no.
+export function parteCompleta(porcionesComida: number, llevaBebida: boolean, asistentes: number): boolean {
+  const n = Math.max(1, asistentes);
+  if (porcionesComida <= 0) return false;
+  return llevaBebida ? porcionesComida >= Math.ceil(n / 4) : porcionesComida >= Math.ceil(n / 2);
 }
 
 function _esPorcionMeta(unidad: unknown, modo: unknown): boolean {
@@ -2681,27 +2678,31 @@ async function _faltaLlevar(db: any, idEvento: string): Promise<{ faltan: FaltaL
   const abiertas = comida.filter((c: any) => cubierto(c) < 1).sort((a: any, b: any) => cubierto(a) - cubierto(b));
   if (!abiertas.length) return vacio;
   const sugerencia = String(abiertas[0].nombre).toLowerCase();
-  // Cuánto de su parte cubre cada quien (Victor, 18-12-2026): no vale lo mismo
-  // un plato preparado que algo comprado. La cantidad no suma más.
-  const parte = new Map<string, number>();
-  const anotado = new Map<string, string[]>();
+  // Cuándo alguien ya cumplió (Victor, 18-12-2026): algo de comer y algo de
+  // tomar, con comida que rinda para un cuarto de quienes van; o solo comida
+  // que rinda para la mitad. Cosas o solo bebida no alcanzan.
+  const esTomar = (c: any) => /^(litros?|l|lts?)$/.test(String(c?.unidad ?? '').trim().toLowerCase());
+  const porciones = new Map<string, number>();
+  const tomar = new Set<string>();
   for (const a of aps ?? []) {
     const c = (cats ?? []).find((x: any) => x.id === a.categoria_id);
     if (!c) continue;
     const k = String(a.clave);
-    parte.set(k, (parte.get(k) ?? 0) + pesoAporte(c, Number(a.cantidad ?? 0), _metaSeccion(c, total)));
-    anotado.set(k, [...(anotado.get(k) ?? []), String(c.nombre).toLowerCase()]);
+    if (String(c.unidad ?? '').toLowerCase().includes('porci')) porciones.set(k, (porciones.get(k) ?? 0) + Number(a.cantidad ?? 0));
+    else if (esTomar(c)) tomar.add(k);
   }
-  const texto = (clave: string) => {
-    const en = [...new Set(anotado.get(clave) ?? [])];
-    return en.length ? `Lleva ${listaEs(en)}: le falta sumar algo de comida para completar su parte.` : 'No se anotó con nada.';
+  const texto = (k: string) => {
+    const po = porciones.get(k) ?? 0;
+    if (po <= 0) return `Sugerido: aportar con algo de ${sugerencia}.`;
+    if (!tomar.has(k)) return 'Podría llevar algo de tomar o un poco más de comida.';
+    return `Sugerido: aportar con algo más de ${sugerencia}.`;
   };
   const personas = await _personas(db, [...asisten]);
   const faltan: FaltaLlevar[] = [];
-  for (const u of asisten) if ((parte.get(u) ?? 0) < 0.999) faltan.push({ usuario: u, nombre: personas.get(u)?.nombre ?? u, invitado: null, detalle: texto(u) });
+  for (const u of asisten) if (!parteCompleta(porciones.get(u) ?? 0, tomar.has(u), total)) faltan.push({ usuario: u, nombre: personas.get(u)?.nombre ?? u, invitado: null, detalle: texto(u) });
   for (const i of vanInv) {
     const k = 'inv:' + i.id;
-    if ((parte.get(k) ?? 0) < 0.999) faltan.push({ usuario: String(i.anfitrion), nombre: String(i.nombre).trim(), invitado: String(i.id), detalle: texto(k) });
+    if (!parteCompleta(porciones.get(k) ?? 0, tomar.has(k), total)) faltan.push({ usuario: String(i.anfitrion), nombre: String(i.nombre).trim(), invitado: String(i.id), detalle: texto(k) });
   }
   return { faltan, sugerencia };
 }
@@ -2728,8 +2729,8 @@ export async function pendientesLlevar(deps: DepsSocial, username: string): Prom
     for (const f of mios) {
       items.push({
         tipo: 'social_llevar', id: `${ev.id_evento}:${f.invitado ?? 'yo'}`, idEvento: ev.id_evento,
-        titulo: f.invitado ? `${f.nombre}, tu invitadx, todavía no lleva comida a ${titulo}` : `¿Qué llevas a ${titulo}?`,
-        detalle: `${f.invitado ? f.detalle : f.detalle.replace('Lleva ', 'Llevas ').replace('le falta', 'te falta').replace('su parte', 'tu parte').replace('No se anotó', 'No te anotaste')} Lo que más se necesita: ${sugerencia}.`,
+        titulo: f.invitado ? `Sugerencia para ${f.nombre}, tu invitadx, en ${titulo}` : `¿Qué llevas a ${titulo}?`,
+        detalle: f.invitado ? f.detalle : f.detalle.replace('Podría llevar', 'Podrías llevar'),
         estado: 'pendiente', fecha: `${ev.fecha}T00:00:00`,
       });
     }
@@ -2767,11 +2768,11 @@ export async function cronSocialFaltaLlevar(deps: DepsSocial): Promise<number> {
       try {
         await deps.push({
           tipo: 'social', include_external_user_ids: [f.usuario], evento: { idEvento: ev.id_evento }, url: _url(deps, ev.id_evento),
-          headings: { es: f.invitado ? `Tu invitadx todavía no lleva comida` : `¿Qué llevas a ${titulo}?` },
+          headings: { es: f.invitado ? `Sugerencia para tu invitadx` : `¿Qué llevas a ${titulo}?` },
           contents: {
             es: f.invitado
-              ? `${f.nombre} va a ${titulo} ${cuando} y todavía no se anotó con comida. Lo que más se necesita: ${sugerencia}.`
-              : `${titulo} es ${cuando}. Todavía no te anotaste con comida. Lo que más se necesita: ${sugerencia}.`,
+              ? `${f.nombre} va a ${titulo} ${cuando}. ${f.detalle}`
+              : `${titulo} es ${cuando}. ${f.detalle.replace('Podría llevar', 'Podrías llevar')}`,
           },
         });
         enviados++;

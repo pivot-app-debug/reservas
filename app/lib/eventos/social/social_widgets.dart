@@ -1922,60 +1922,39 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
     widget.t.anotarEn(context, elegida);
   }
 
-  // ─── Tu parte con peso (Victor, 18-12-2026) ─────────────────────────────
-  // No vale lo mismo un plato preparado que algo comprado: plato principal 1,
-  // acompañamiento 0,75, postre o snack 0,5; bebida 0,25 (0,5 si cubre la
-  // mitad o más de lo que se necesita); cosas 0,25. La cantidad no suma más.
-  static double _peso(CategoriaComida c, Map a) {
-    if (c.enPorciones) {
-      final tp = c.tipoPlato ?? tipoPlatoDe(c.nombre) ?? 'principal';
-      return tp == 'principal' ? 1 : (tp == 'acompanamiento' ? 0.75 : 0.5);
-    }
-    if (c.liquida) return c.meta > 0 && ((a['cantidad'] as num?) ?? 0) >= c.meta * 0.5 ? 0.5 : 0.25;
-    return 0.25;
-  }
+  // ─── Tu parte (Victor, 18-12-2026) ──────────────────────────────────────
+  // Cumple quien lleva algo de comer y algo de tomar, con comida que rinda
+  // para un cuarto de quienes van; o solo comida que rinda para la mitad.
+  // Solo bebida o cosas (los adornos no se comen ni se toman), no.
+  int get _total => math.max(1, ((_e.conteo['total'] as num?) ?? (widget.t.asisten.length + _e.invitadosAsistencia.length)).toInt());
 
-  double _parte(bool Function(Map a) de) {
-    var t = 0.0;
+  (num, bool) _lleva(bool Function(Map a) de) {
+    num porciones = 0;
+    var tomar = false;
     for (final c in _e.comida) {
       for (final a in c.aportes) {
-        if (de(a)) t += _peso(c, a);
+        if (!de(a)) continue;
+        if (c.enPorciones) porciones += (a['cantidad'] as num?) ?? 0;
+        if (c.liquida) tomar = true;
       }
     }
-    return t;
+    return (porciones, tomar);
   }
 
-  /// Qué sumar para completar la parte: lo más chico que alcanza, entre lo que
-  /// todavía no sobra (justo: si ya llevas algo, no te pide lo más elaborado).
-  String _queSumar(double parte) {
-    final falta = 1 - parte;
-    final opciones = [
-      for (final c in _e.comida)
-        if (c.enPorciones && _cubierto(c) <= 1.5) c,
-    ];
-    double pesoDe(CategoriaComida c) => _peso(c, const {});
-    final alcanzan =
-        [
-          for (final c in opciones)
-            if (pesoDe(c) >= falta - 0.001) c,
-        ]..sort((a, b) {
-          final d = pesoDe(a).compareTo(pesoDe(b));
-          return d != 0 ? d : _cubierto(a).compareTo(_cubierto(b));
-        });
-    if (alcanzan.isNotEmpty) {
-      final x = alcanzan.first.nombre.toLowerCase();
-      return parte > 0 ? 'Te falta poco: con algo de $x completas tu parte.' : 'Con algo de $x cubres tu parte.';
-    }
-    final f = _masComida;
-    return f == null ? 'Suma algo de comida para completar tu parte.' : 'Suma algo de ${f.nombre.toLowerCase()} para completar tu parte.';
+  bool _cumple(bool Function(Map a) de) {
+    final (po, tomar) = _lleva(de);
+    if (po <= 0) return false;
+    return tomar ? po >= (_total / 4).ceil() : po >= (_total / 2).ceil();
   }
 
-  String _deTercera(String s) => s
-      .replaceFirst('Te falta poco: con', 'Le falta poco: con')
-      .replaceFirst(' completas tu parte', ' completa su parte')
-      .replaceFirst(' cubres tu parte', ' cubre su parte')
-      .replaceFirst('Suma algo', 'Podría sumar algo')
-      .replaceFirst('completar tu parte', 'completar su parte');
+  /// Sugerencia en tono suave: «Sugerido: aportar con…» o «Podrías llevar…».
+  String _sugerirA(bool Function(Map a) de, {bool yo = true}) {
+    final (po, tomar) = _lleva(de);
+    final f = _masComida?.nombre.toLowerCase();
+    if (po <= 0) return f == null ? 'Sugerido: aportar con algo de comer.' : 'Sugerido: aportar con algo de $f.';
+    if (!tomar) return yo ? 'Podrías llevar algo de tomar o un poco más de comida.' : 'Podría llevar algo de tomar o un poco más de comida.';
+    return f == null ? 'Sugerido: aportar con un poco más de comida.' : 'Sugerido: aportar con algo más de $f.';
+  }
 
   /// Mover lo que alguien anotó a otra sección (quien organiza).
   Future<void> _mover(BuildContext context, CategoriaComida desde, Map a) async {
@@ -2017,20 +1996,20 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
   Widget _vistaUnica(BuildContext context, PivotPaleta p, List<(CategoriaComida, Map<String, dynamic>)> mias) {
     final e = _e, t = widget.t;
     final admin = e.puedeComida;
-    final miParte = _parte((a) => a['mio'] == true);
+    bool esMio(Map a) => a['mio'] == true;
+    final cumplo = _cumple(esMio);
     // Quien organiza: a quién le falta completar su parte, también lxs
     // invitadxs (Victor, 17-12-2026 y 18-12-2026).
     final puedenSumar = <(String, String, String)>[];
     if (e.organiza) {
       String enQue(bool Function(Map a) esDe) {
-        final parte = _parte(esDe);
-        if (parte >= 0.999) return '';
+        if (_cumple(esDe)) return '';
         final secciones = [
           for (final c in e.comida)
             if (c.aportes.any((a) => esDe(a))) c.nombre.toLowerCase(),
         ].toSet();
-        final sumar = _deTercera(_queSumar(parte));
-        return secciones.isEmpty ? 'No se anotó con nada. $sumar' : 'Lleva ${secciones.join(', ')}. $sumar';
+        final sugerido = _sugerirA(esDe, yo: false);
+        return secciones.isEmpty ? 'Todavía no se anotó. $sugerido' : 'Lleva ${secciones.join(', ')}. $sugerido';
       }
 
       for (final (u, n) in t.asisten) {
@@ -2116,7 +2095,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
             padding: const EdgeInsets.only(top: 8),
             child: Text(admin ? 'Todavía no hay secciones. Agrega la primera abajo.' : 'Quien organiza todavía no armó la lista.', style: secundario),
           )
-        else if (!e.asiste || miParte < 0.999)
+        else if (!e.asiste || !cumplo)
           // Te sugerimos llevar: a quien todavía no completó su parte.
           Container(
             margin: const EdgeInsets.only(top: 10),
@@ -2136,7 +2115,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                         style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave),
                       ),
                       const SizedBox(height: 2),
-                      Text(mias.isEmpty ? '${_sugerencia()} ${_queSumar(0)}' : _queSumar(miParte), style: TextStyle(height: 1.35, color: p.sobreSuave)),
+                      Text(_sugerirA(esMio), style: TextStyle(height: 1.35, color: p.sobreSuave)),
                     ],
                   ),
                 ),
@@ -2169,7 +2148,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
         if (puedenSumar.isNotEmpty)
           card(
             icono: Symbols.volunteer_activism_rounded,
-            texto: 'Quiénes pueden sumar algo',
+            texto: 'Sugerencias para aportar',
             contador: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(color: PivotExpresivo.activo(p), borderRadius: BorderRadius.circular(PivotRadios.chip)),
@@ -2264,7 +2243,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                             IconButton(
                               tooltip: 'Pasar a otra sección',
                               visualDensity: VisualDensity.compact,
-                              icon: Icon(Symbols.edit_rounded, size: 18, color: p.textoSecundario),
+                              icon: Icon(Symbols.drive_file_move_rounded, size: 18, color: p.textoSecundario),
                               onPressed: () => _mover(context, c, a),
                             ),
                         ],

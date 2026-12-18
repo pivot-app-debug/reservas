@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-18
+- **Qué llevar, regla final:** algo de comer y algo de tomar completa tu parte si la comida rinde para un cuarto de quienes van; solo comida, si rinde para la mitad. Las sugerencias dicen «Sugerido: aportar con…» y la card se llama Sugerencias para aportar.
 - **Qué llevar, más justo:** cada cosa cubre una parte distinta (un plato principal más que bebidas o vasos) y la app te pide lo más chico que te falta para completar. Quien organiza puede pasar lo que alguien anotó a otra sección. Puedes editar lo que llevas sin borrarlo. Porciones está arriba, en la barra.
 - **Qué llevar:** si algo parece de otra sección, una ventana pregunta «Espera… esto parece un snack. ¿Quieres anotarlo en Snacks?» antes de guardar.
 - **Qué llevar:** solo bebida o cosas ya no cuenta como tu parte: se sugiere sumar comida. Pills «Puede que falte» y «Puede que sobre», secciones vacías más claras, «invitadx de» en lugar de +1 y aviso si anotas algo en la sección equivocada.
