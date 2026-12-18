@@ -21,6 +21,13 @@ class FuncionesLiga {
   static bool finanzas(Sesion s) => ConfigLiga.de(s).reglas['finanzasActiva'] != false;
   static bool coach(Sesion s) => ConfigLiga.de(s).reglas['coachActivo'] != false;
 
+  /// Secciones que se prenden por liga (beta, Victor 13-12-2026): Progreso
+  /// está prendido salvo que la liga lo apague (las ligas nuevas nacen con
+  /// `progresoActivo: false`); Partidos y Reglamento solo si se prenden.
+  static bool progreso(Sesion s) => ConfigLiga.de(s).reglas['progresoActivo'] != false;
+  static bool partidos(Sesion s) => ConfigLiga.de(s).reglas['partidosActivo'] == true;
+  static bool reglamento(Sesion s) => ConfigLiga.de(s).reglas['reglamentoActivo'] == true;
+
   /// Coach aprobadx y la liga usa Coach: ve las herramientas de coach
   /// (Habilidades en Equipo, Evaluar en los entrenamientos, Coach en Ajustes).
   static bool usaCoach(Sesion s) => s.esCoach && coach(s);

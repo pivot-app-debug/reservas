@@ -1755,7 +1755,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       _busqueda.text,
       personas,
       canales: [for (final e in comunidad.enlaces) CanalLiga(red: e.red, nombre: e.nombre, url: e.url)],
-      permisos: PermisosBuscador(finanzas: _conFinanzas, pivot: _pivot, inventario: _inventarioVisible),
+      permisos: PermisosBuscador(finanzas: _conFinanzas, pivot: _pivot, inventario: _inventarioVisible, reglamento: FuncionesLiga.reglamento(repo.sesion)),
       favoritos: repo.favoritos,
       yo: s.nombre,
       hoy: hoy,

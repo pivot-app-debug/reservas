@@ -1611,7 +1611,7 @@ async function adminReglasLiga(params: Record<string, any>): Promise<Record<stri
       if (Number.isFinite(n)) r[k] = Math.min(max, Math.max(min, n));
     };
     // Herramientas de la liga (Victor, 2026-11-19): activar o desactivar Finanzas y Coach.
-    for (const k of ['finanzasActiva', 'coachActivo']) if (reglasNuevas[k] !== undefined) r[k] = reglasNuevas[k] !== false && reglasNuevas[k] !== 'false';
+    for (const k of ['finanzasActiva', 'coachActivo', 'progresoActivo', 'partidosActivo', 'reglamentoActivo']) if (reglasNuevas[k] !== undefined) r[k] = reglasNuevas[k] !== false && reglasNuevas[k] !== 'false';
     // Personal de liga: que gane puntos y que reciba fondos de viaje (Victor,
     // 2026-12-10). Se guardan como periodos desde el día en que se activa, así
     // nunca cambian puntos ya ganados ni fondos ya armados.
@@ -6439,6 +6439,9 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
         cuotaRecargoModo: c.recargoModo === 'mensual' ? 'mensual' : 'unico',
         recompensaPago: premioPago ? { activa: true, ...premioPago } : { activa: x.premios === true, puntos: 1, claseGratis: false, saldo: 0 },
         cobroEquipos, graciaClases: {},
+        // Secciones de la beta (Victor, 13-12-2026): en una liga nueva Progreso,
+        // Partidos y Reglamento nacen apagados.
+        progresoActivo: false, partidosActivo: false, reglamentoActivo: false,
         ...(pts ? { tardeCuentaClase: pts.tardeCuenta } : {}),
         // Perfil de la liga (2026-12-04): equipo técnico, cuentas en Pivot y cuota del personal.
         ...(x.perfilLiga && typeof x.perfilLiga === 'object' ? {
@@ -7765,7 +7768,8 @@ async function _cronReglamento(): Promise<void> {
       v.avisadas = [...(v.avisadas ?? []), liga0];
       await _guardarContenido('reglamento_cambios', rc.valor, rc.version);
       const { data: lg } = await supabaseServicio.from('ligas').select('deporte').eq('id', liga0).maybeSingle();
-      if ((lg?.deporte ?? 'roller_derby') === 'roller_derby') {
+      // Solo si la liga usa el Reglamento (interruptor por liga, 17-12-2026).
+      if ((lg?.deporte ?? 'roller_derby') === 'roller_derby' && (await _reglasLiga()).reglamentoActivo === true) {
         const reglas = (v.cambios ?? []).filter((c: any) => String(c.clave).startsWith('R:')).length;
         await sendPush({
           tipo: 'reglamento', broadcastEquipo: true, pantalla: 'reglamento',
@@ -7777,6 +7781,7 @@ async function _cronReglamento(): Promise<void> {
   } catch (e) { console.error('[reglamento] aviso cambios:', e); }
   const cambio = await _contenido('wftda_cambio');
   if (!cambio?.valor || cambio.valor.visto) return;
+  if ((await _reglasLiga()).reglamentoActivo !== true) return; // Reglamento apagado en la liga (17-12-2026).
   const liga = _ligaEnCurso();
   const avisadas: string[] = cambio.valor.avisadas ?? [];
   if (avisadas.includes(liga)) return;

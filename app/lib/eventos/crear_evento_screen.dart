@@ -1,3 +1,4 @@
+import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
 import '../core/selector_hora.dart';
 
 import 'package:flutter/material.dart';
@@ -103,9 +104,10 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
   bool _guardando = false;
 
   // Ya no se crean tipos propios (Victor, 2026-12-07): sin Personalizado.
+  // Partido y Torneo solo si la liga usa Partidos (interruptor, 17-12-2026).
   List<String> get _categorias => [
     for (final t in kTiposEventoBase)
-      if (t != 'Otro') t,
+      if (t != 'Otro' && ((t != 'Partido' && t != 'Torneo') || FuncionesLiga.partidos(widget.repo.sesion))) t,
   ];
   static const _diasCortos = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
   static const _diasPlural = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados', 'domingos'];

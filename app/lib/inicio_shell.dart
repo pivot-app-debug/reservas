@@ -18,6 +18,7 @@ import 'core/tour.dart';
 import 'ajustes/ajustes_screen.dart';
 import 'core/aviso_sin_conexion.dart';
 import 'equipo/equipo_repo.dart';
+import 'ajustes/herramientas_liga.dart' show FuncionesLiga;
 import 'coach/coach_screen.dart' show PlanEnEvento;
 import 'coach/entrenamiento_screen.dart';
 import 'cursos/cursos_screen.dart' show estadoCursos;
@@ -100,7 +101,7 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
     // Coach (ahora en Ajustes → Herramientas de la liga, Victor 2026-11-19).
     widget.sesion.cargarCoach();
     // Ajustes y reglas de la liga (inactividad, tolerancia…) desde el inicio.
-    ConfigLiga.de(widget.sesion);
+    ConfigLiga.de(widget.sesion).addListener(_alCambiarConfig);
     // Liga y todo lo que usa, cargado antes de entrar (Victor, 2026-12-10):
     // personas, equipos con sus logos, Comunidad, finanzas y el enlace de
     // Personal de liga. Al abrir Liga no se ve la carga progresiva.
@@ -170,6 +171,10 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
     await DatosPendientes.recordarSiCorresponde(context, widget.sesion, abrir: (clave) => abrirPendiente(context, widget.sesion, clave));
   }
 
+  void _alCambiarConfig() {
+    if (mounted) setState(() {});
+  }
+
   /// Otra pantalla pidió abrir una pestaña (ej. Mi perfil desde tu ficha).
   void _irAPestana() {
     final p = Navegacion.ir.value;
@@ -187,6 +192,7 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
       Pestana.perfil => 3,
     };
     if (nuevo == _indice) return;
+    if (nuevo == 1 && !FuncionesLiga.progreso(widget.sesion)) return;
     setState(() {
       _historial
         ..remove(nuevo)
@@ -209,6 +215,7 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     Navegacion.ir.removeListener(_irAPestana);
+    ConfigLiga.de(widget.sesion).removeListener(_alCambiarConfig);
     WidgetsBinding.instance.removeObserver(this);
     _irAHoy.dispose();
     super.dispose();
@@ -346,6 +353,13 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
         AjustesScreen(sesion: widget.sesion, eventos: widget.repo),
       ),
     ];
+    // Progreso se esconde si la liga lo apagó (interruptor por liga, 17-12-2026):
+    // la barra muestra solo las pestañas visibles y traduce su posición.
+    final reales = [
+      for (var i = 0; i < destinos.length; i++)
+        if (i != 1 || FuncionesLiga.progreso(widget.sesion)) i,
+    ];
+    if (!reales.contains(_indice)) _indice = 0;
     final indice = _indice.clamp(0, destinos.length - 1);
     _actual = destinos[indice].$1.label;
     // La pestaña que se ve es la que miran los recordatorios para no salir
@@ -400,9 +414,10 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
             // Barra flotante de vidrio (estilo expresivo, Victor 2026-12-10).
             BarraFlotante(
               key: ClavesTour.navegacion,
-              indice: indice,
-              destinos: [for (final d in destinos) d.$1],
-              alElegir: (i) {
+              indice: reales.indexOf(indice),
+              destinos: [for (final r in reales) destinos[r].$1],
+              alElegir: (pos) {
+                final i = reales[pos];
                 if (_historial.isNotEmpty) setState(_historial.clear);
                 // Tocar la pestaña en la que estás: si hay una subsección abierta,
                 // atrás la cierra; si no, se avisa a la sección para que vuelva a

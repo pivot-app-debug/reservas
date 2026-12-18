@@ -29,7 +29,10 @@ enum AccesoLiga {
 
 /// Qué secciones puede abrir quien busca (mismas reglas que el resto de Liga).
 class PermisosBuscador {
-  const PermisosBuscador({this.finanzas = false, this.pivot = false, this.inventario = true});
+  const PermisosBuscador({this.finanzas = false, this.pivot = false, this.inventario = true, this.reglamento = true});
+
+  /// La liga usa el Reglamento (interruptor por liga, 17-12-2026).
+  final bool reglamento;
 
   /// Pivot con el área de Finanzas y la función activa en la liga.
   final bool finanzas;
@@ -45,6 +48,7 @@ class PermisosBuscador {
     AccesoLiga.finanzas => finanzas,
     AccesoLiga.inventario || AccesoLiga.emergencia => inventario,
     AccesoLiga.ajustesLiga || AccesoLiga.archivadas => pivot,
+    AccesoLiga.reglamento => reglamento,
     _ => true,
   };
 }

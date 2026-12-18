@@ -378,7 +378,8 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
                               ),
                             (Symbols.sports_rounded, 'Equipo técnico: quién arma los entrenamientos y evalúa.'),
                             (Symbols.event_rounded, 'Los entrenamientos de la semana, con su plan si se comparte.'),
-                            if (Deporte.esDerby) (Symbols.menu_book_rounded, 'En Contenidos, el reglamento: busca una duda o ponte a prueba.'),
+                            if (Deporte.esDerby && FuncionesLiga.reglamento(s))
+                              (Symbols.menu_book_rounded, 'En Contenidos, el reglamento: busca una duda o ponte a prueba.'),
                           ],
                         ),
                         // Solo equipo técnico (no juega): sin la tarjeta de tu progreso.
@@ -393,7 +394,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
                     // Cursos, como desplegables con encabezado fijo (Victor,
                     // 2026-12-10).
                     contenidosArriba: [
-                      if (Deporte.esDerby) ...[
+                      if (Deporte.esDerby && FuncionesLiga.reglamento(s)) ...[
                         KeyedSubtree(
                           key: ClavesTour.progresoReglamento,
                           child: TarjetaReglamento(sesion: s),
@@ -489,7 +490,7 @@ class _EntrenamientoScreenState extends State<EntrenamientoScreen> {
                   key: ClavesTour.progresoTecnico,
                   child: EquipoTecnicoSeccion(sesion: s),
                 ),
-              if (Deporte.esDerby)
+              if (Deporte.esDerby && FuncionesLiga.reglamento(s))
                 KeyedSubtree(
                   key: ClavesTour.progresoReglamento,
                   child: TarjetaReglamento(sesion: s),

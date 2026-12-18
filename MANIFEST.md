@@ -9,6 +9,13 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+
+## Interruptores de Progreso, Partidos y Reglamento por liga (17-12-2026, Claude)
+
+- Claves en las reglas de la liga: `progresoActivo` (sin guardar = prendido), `partidosActivo` y `reglamentoActivo` (sin guardar = apagados). `crearLiga` guarda los tres en `false`. Quindes y la liga de prueba quedan con Progreso prendido y Partidos y Reglamento apagados. `adminReglasLiga` acepta las tres claves (hoy sin interruptor en la app: se prenden desde el servidor).
+- App: `FuncionesLiga.progreso/partidos/reglamento` (`ajustes/herramientas_liga.dart`). `inicio_shell.dart` esconde la pestaña Progreso si está apagado (la barra traduce posiciones con `reales`; escucha `ConfigLiga`). Crear evento no ofrece Partido ni Torneo sin Partidos. Progreso y el buscador de Liga no muestran el Reglamento sin `reglamentoActivo`.
+- Servidor: los avisos del reglamento (cambio de WFTDA a la liga y a quienes lo mantienen) solo salen si la liga tiene `reglamentoActivo`.
+
 ## Permisos por rol en el servidor (17-12-2026, Claude; decisiones de Victor sobre R1 a R7)
 
 - `_pivotConArea(adminToken, area)` (nuevo): email del Pivot si tiene esa área.
