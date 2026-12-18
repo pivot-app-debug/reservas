@@ -11,6 +11,12 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Eliminar la liga (18-12-2026, Claude; pedido de Victor)
+
+- Migración `20261218010000_ligas_eliminadas.sql` (aplicada): `ligas.eliminada_en`, `ligas.eliminada_por` y la función `purgar_liga(uuid)` (borra todo lo que tenga ese liga_id en varias pasadas y después la liga; nunca Quindes; solo service role).
+- Servidor: acción `eliminarLiga` (Pivot con área liga, escribir el nombre de la liga; Quindes no). Cada pedido de una liga eliminada responde `ligaEliminada: true` con «X eliminó la liga Y» (caché de 60 s por liga). Los cron saltan las ligas eliminadas y `cronDiario` purga las eliminadas hace más de 30 días.
+- App: Ajustes de la liga, «Eliminar la liga» (hoja con confirmación por nombre); `Api.alLigaEliminada` muestra el aviso y cierra la sesión.
+
 ## Crear fiesta: paso Cuándo (18-12-2026, Claude; respuesta #31 de Victor)
 
 - `crear_social_screen.dart`: Fecha y Horario en un solo paso «Cuándo» (`_orden` sin `_P.hora`; `_pasoFecha` suma `_horas`; la validación pide día y hora de inicio). `_pasoHora` queda solo para editar el horario desde el resumen. #30 ya estaba: se puede crear sin piezas.
