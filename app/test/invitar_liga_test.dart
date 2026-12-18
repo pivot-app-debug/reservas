@@ -4,16 +4,16 @@ import 'package:coach/core/tabs_flotantes.dart';
 import 'package:coach/core/tema.dart';
 import 'package:coach/equipo/equipo_repo.dart';
 import 'package:coach/equipo/equipo_screen.dart';
-import 'package:coach/pivots/categorias_screen.dart' show PersonalLigaScreen;
+import 'package:coach/pivots/categorias_screen.dart' show NuevoEquipoScreen, PersonalLigaScreen;
 import 'package:coach/sesion/sesion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Invitar desde Liga (Victor, 2026-12-17): pill Invitar en la hoja del
-/// selector para cada equipo, Equipo técnico y Personal de liga, y también en
-/// la vista del equipo o grupo. Solo para Pivots.
+/// Invitar desde Liga (Victor, 2026-12-17): el FAB de la hoja del selector
+/// ofrece "Invitar a <equipo>" (o al grupo que se está mirando) y "Crear un
+/// equipo". Ya no hay pills de Invitar en el desplegable ni arriba de la lista.
 const _canalShare = MethodChannel('dev.fluttercommunity.plus/share');
 
 List<Map<String, dynamic>> _tiers() => [
@@ -113,6 +113,19 @@ Future<void> _abrirHoja(WidgetTester t, String equipo) async {
   await t.pumpAndSettle();
 }
 
+/// Elige una vista en la hoja del selector.
+Future<void> _elegirVista(WidgetTester t, String actual, String nueva) async {
+  await _abrirHoja(t, actual);
+  await t.tap(find.text(nueva));
+  await t.pumpAndSettle();
+}
+
+/// Abre el menú del FAB ("Invitar a …" y "Crear un equipo").
+Future<void> _abrirFab(WidgetTester t) async {
+  await t.tap(find.byTooltip('Invitar o crear'));
+  await t.pumpAndSettle();
+}
+
 /// Deja correr el recordatorio del perfil de la liga y cierra la pantalla para
 /// que no queden temporizadores pendientes al terminar el test.
 Future<void> _cerrar(WidgetTester t) async {
@@ -135,77 +148,71 @@ List<String> _capturarCompartir() {
 }
 
 void main() {
-  testWidgets('Pivots ven Invitar en la hoja para equipos, Equipo técnico y Personal de liga', (t) async {
-    await _abrir(t, pivot: true, token: 'tok-hoja-1');
-    await _abrirHoja(t, 'Quindes');
-
-    expect(find.byKey(const ValueKey('invitar-hoja-Quindes')), findsOneWidget);
-    expect(find.byKey(const ValueKey('invitar-hoja-Mirlxs')), findsOneWidget);
-    expect(find.byKey(const ValueKey('invitar-hoja-__equipo_tecnico')), findsOneWidget);
-    expect(find.byKey(const ValueKey('invitar-hoja-__personal')), findsOneWidget);
-    expect(find.byKey(const ValueKey('invitar-hoja-__pivots')), findsNothing);
+  testWidgets('Un solo FAB ofrece Invitar al equipo que se está mirando y Crear un equipo', (t) async {
+    await _abrir(t, pivot: true, token: 'tok-fab-1');
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+    await _abrirFab(t);
+    expect(find.text('Invitar a Quindes'), findsOneWidget);
+    expect(find.text('Crear un equipo'), findsOneWidget);
     await _cerrar(t);
   });
 
-  testWidgets('Quien no es Pivot no ve Invitar', (t) async {
-    await _abrir(t, pivot: false, token: 'tok-hoja-2');
-    await _abrirHoja(t, 'Quindes');
-
-    expect(find.byKey(const ValueKey('invitar-hoja-Quindes')), findsNothing);
-    expect(find.byKey(const ValueKey('invitar-hoja-Mirlxs')), findsNothing);
-    expect(find.byKey(const ValueKey('invitar-hoja-__equipo_tecnico')), findsNothing);
-    expect(find.byKey(const ValueKey('invitar-hoja-__personal')), findsNothing);
-    expect(find.text('Invitar'), findsNothing);
-    await _cerrar(t);
-  });
-
-  testWidgets('Invitar de Equipo técnico abre donde se suma a alguien de la liga', (t) async {
-    await _abrir(t, pivot: true, token: 'tok-coach-1');
-    await _abrirHoja(t, 'Quindes');
-
-    await t.tap(find.byKey(const ValueKey('invitar-hoja-__equipo_tecnico')));
-    await t.pumpAndSettle();
-
-    expect(find.byType(EquipoTecnicoScreen), findsOneWidget);
-    expect(find.byKey(const ValueKey('invitar-hoja-Quindes')), findsNothing);
-    await _cerrar(t);
-  });
-
-  testWidgets('Invitar de un equipo comparte su enlace', (t) async {
+  testWidgets('Invitar a Quindes comparte su enlace', (t) async {
     final enviados = _capturarCompartir();
     await _abrir(t, pivot: true, token: 'tok-equipo-1');
-    await _abrirHoja(t, 'Quindes');
-
-    await t.tap(find.byKey(const ValueKey('invitar-hoja-Quindes')));
+    await _abrirFab(t);
+    await t.tap(find.text('Invitar a Quindes'));
     await t.pumpAndSettle();
-
     expect(enviados, ['Únete a Quindes en Pivot: https://pivot-d65f4.web.app/inscripcion/?equipo=codq']);
     await _cerrar(t);
   });
 
-  testWidgets('Invitar de Personal de liga comparte su enlace', (t) async {
+  testWidgets('El desplegable ya no tiene pills de Invitar y la vista del equipo tampoco', (t) async {
+    await _abrir(t, pivot: true, token: 'tok-sinpills-1');
+    expect(find.text('Invitar'), findsNothing);
+    await _abrirHoja(t, 'Quindes');
+    expect(find.text('Invitar'), findsNothing);
+    await _cerrar(t);
+  });
+
+  testWidgets('Invitar a Equipo técnico abre donde se suma a alguien de la liga', (t) async {
+    await _abrir(t, pivot: true, token: 'tok-coach-1');
+    await _elegirVista(t, 'Quindes', 'Equipo técnico');
+    await _abrirFab(t);
+    expect(find.text('Invitar a Equipo técnico'), findsOneWidget);
+    await t.tap(find.text('Invitar a Equipo técnico'));
+    await t.pumpAndSettle();
+    expect(find.byType(EquipoTecnicoScreen), findsOneWidget);
+    await _cerrar(t);
+  });
+
+  testWidgets('Invitar a Personal de liga comparte su enlace', (t) async {
     final enviados = _capturarCompartir();
     await _abrir(t, pivot: true, token: 'tok-personal-1');
-    await _abrirHoja(t, 'Quindes');
-
-    await t.tap(find.byKey(const ValueKey('invitar-hoja-__personal')));
+    await _elegirVista(t, 'Quindes', 'Personal de liga');
+    await _abrirFab(t);
+    expect(find.text('Invitar a Personal de liga'), findsOneWidget);
+    await t.tap(find.text('Invitar a Personal de liga'));
     await t.pumpAndSettle();
-
     expect(enviados, ['Únete a la liga en Pivot como Personal de liga: https://pivot-d65f4.web.app/inscripcion/?personal=per123']);
     await _cerrar(t);
   });
 
-  testWidgets('La vista del equipo muestra Invitar y Personal de liga no lo duplica', (t) async {
-    await _abrir(t, pivot: true, token: 'tok-vista-1');
-    expect(find.byKey(const ValueKey('invitar-vista-Quindes')), findsOneWidget);
-    expect(find.byKey(const ValueKey('invitar-vista-Mirlxs')), findsNothing);
-
-    await _abrirHoja(t, 'Quindes');
-    await t.tap(find.text('Personal de liga'));
+  testWidgets('En una vista que no se invita el FAB dice solo Crear un equipo', (t) async {
+    await _abrir(t, pivot: true, token: 'tok-pivots-1');
+    await _elegirVista(t, 'Quindes', 'Pivots');
+    expect(find.byTooltip('Invitar o crear'), findsNothing);
+    expect(find.text('Crear un equipo'), findsOneWidget);
+    await t.tap(find.text('Crear un equipo'));
     await t.pumpAndSettle();
+    expect(find.byType(NuevoEquipoScreen), findsOneWidget);
+    await _cerrar(t);
+  });
 
-    expect(find.byKey(const ValueKey('invitar-vista-__personal')), findsNothing);
-    expect(find.text('Invitar a tu liga'), findsOneWidget);
+  testWidgets('Quien no es Pivot no tiene FAB ni Invitar', (t) async {
+    await _abrir(t, pivot: false, token: 'tok-nopivot-1');
+    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(find.text('Invitar'), findsNothing);
     await _cerrar(t);
   });
 

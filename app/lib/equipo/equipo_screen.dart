@@ -56,6 +56,7 @@ import 'persona_screen.dart';
 import '../core/esqueleto.dart';
 import '../core/movimiento.dart';
 import '../core/hoja_vidrio.dart';
+import '../core/menu_acciones.dart';
 import '../sesion/sesion.dart';
 import '../core/dialogo.dart';
 import '../core/toast.dart';
@@ -336,9 +337,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           ),
         ),
         // Crear un equipo (Victor, 2026-12-11: FAB sólido, solo Pivots).
-        floatingActionButton: _pivot && _pestanaLiga == 0 && !_buscando && _busqueda.text.trim().isEmpty
-            ? FloatingActionButton.extended(onPressed: _crearEquipo, icon: const Icon(Symbols.group_add_rounded), label: const Text('Crear un equipo'))
-            : null,
+        // Un solo FAB (Victor, 2026-12-17): invitar a lo que se está mirando y
+        // crear un equipo.
+        floatingActionButton: _pivot && _pestanaLiga == 0 && !_buscando && _busqueda.text.trim().isEmpty ? _fabLiga() : null,
         body: ZonaArrastrePestanas(
           indice: _pestanaLiga,
           cantidad: 2,
@@ -580,18 +581,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
               },
             ),
           ),
-          if (_puedeInvitarVista(o.clave))
-            Padding(
-              padding: const EdgeInsets.only(left: 6),
-              child: _pillInvitar(
-                o.clave,
-                clave: 'invitar-hoja-${o.clave}',
-                alTocar: () {
-                  Navigator.of(h).pop();
-                  _invitarVista(o.clave);
-                },
-              ),
-            ),
           if (accion != null)
             IconButton(
               tooltip: _tooltipAccion(o.clave),
@@ -685,23 +674,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
           ],
         );
       }
-      // Invitar a la vista que se está mirando (Victor, 2026-12-17): equipos
-      // y Equipo técnico. Personal de liga ya tiene sus botones en su tarjeta.
-      contenido = Column(
-        key: ValueKey('vista-$vista'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (_puedeInvitarVista(vista) && vista != _vPersonal)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: _pillInvitar(vista, clave: 'invitar-vista-$vista'),
-              ),
-            ),
-          cuerpoVista,
-        ],
-      );
+      contenido = KeyedSubtree(key: ValueKey('vista-$vista'), child: cuerpoVista);
     }
 
     return _envolverScroll(
@@ -1356,31 +1329,28 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     return _esEquipo(vista) && repo.tiers.containsKey(vista);
   }
 
-  /// Pill rojo Invitar (Victor, 2026-12-17), en la hoja del selector y en
-  /// la vista del equipo o grupo.
-  Widget _pillInvitar(String vista, {required String clave, VoidCallback? alTocar}) {
-    final p = context.pivot;
-    return PillFlotante(
-      key: ValueKey(clave),
-      color: PivotExpresivo.activo(p),
-      brillo: false,
-      alto: 40,
-      child: TextButton.icon(
-        style: TextButton.styleFrom(
-          foregroundColor: PivotExpresivo.sobreActivo(p),
-          minimumSize: const Size(0, 40),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          shape: const StadiumBorder(),
-        ),
-        onPressed: alTocar ?? () => _invitarVista(vista),
-        icon: const Icon(Symbols.person_add_rounded, size: 18),
-        label: const Text('Invitar'),
-      ),
+  /// El FAB de Liga (Victor, 2026-12-17): uno solo que, al tocarlo, ofrece
+  /// invitar a lo que se está mirando (si se puede) y crear un equipo. Con
+  /// una sola opción dice cuál es, como el "+" de Calendario.
+  Widget _fabLiga() {
+    final vista = _vistaActual;
+    final acciones = <AccionMenu>[
+      if (vista != null && _puedeInvitarVista(vista)) AccionMenu(Symbols.person_add_rounded, 'Invitar a ${_tituloVista(vista)}', () => _invitarVista(vista)),
+      AccionMenu(Symbols.group_add_rounded, 'Crear un equipo', _crearEquipo),
+    ];
+    if (acciones.length == 1) {
+      final a = acciones.first;
+      return FloatingActionButton.extended(onPressed: a.alTocar, icon: Icon(a.icono), label: Text(a.texto));
+    }
+    return FloatingActionButton(
+      tooltip: 'Invitar o crear',
+      onPressed: () => MenuAcciones.abrir(context, acciones, abajo: 80),
+      child: const Icon(Symbols.add_rounded),
     );
   }
 
   /// Lleva a la acción de invitar que corresponde (Victor, 2026-12-17):
+  /// se abre desde el FAB del selector de Liga ("Invitar a …").
   /// comparte el enlace del equipo o de Personal de liga y, en Equipo técnico,
   /// abre donde se suma a alguien que ya está en la liga (no tiene enlace).
   Future<void> _invitarVista(String vista) async {

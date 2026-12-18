@@ -99,9 +99,16 @@ class _MenuAccionesState extends State<MenuAcciones> {
                                   children: [
                                     Icon(ac.icono, color: p.marcaTexto),
                                     const SizedBox(width: 12),
-                                    Text(
-                                      ac.texto,
-                                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.texto),
+                                    // Un texto largo (por ejemplo "Invitar a Equipo
+                                    // técnico") se acorta con puntos suspensivos y no
+                                    // desborda en pantallas angostas (Victor, 2026-12-17).
+                                    Flexible(
+                                      child: Text(
+                                        ac.texto,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.texto),
+                                      ),
                                     ),
                                   ],
                                 ),
