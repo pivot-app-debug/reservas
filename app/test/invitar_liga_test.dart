@@ -1,4 +1,4 @@
-import 'package:coach/coach/coach_screen.dart' show NombrarCoachScreen;
+import 'package:coach/core/seleccion_personas.dart';
 import 'package:coach/core/api.dart';
 import 'package:coach/core/tabs_flotantes.dart';
 import 'package:coach/core/tema.dart';
@@ -189,7 +189,7 @@ void main() {
     await t.tap(find.text('Invitar a Equipo técnico'));
     await t.pumpAndSettle();
     // Directo a elegir a quién sumar (Victor, 18-12-2026).
-    expect(find.byType(NombrarCoachScreen), findsOneWidget);
+    expect(find.byType(SeleccionPersonasScreen), findsOneWidget);
     await _cerrar(t);
   });
 

@@ -37,6 +37,7 @@ class Asistente extends StatelessWidget {
     this.acciones = const [],
     this.alSaltar,
     this.textoSaltar = 'Omitir',
+    this.fundido = true,
   });
 
   /// Paso opcional: debajo del botón principal va «Omitir»
@@ -54,6 +55,10 @@ class Asistente extends StatelessWidget {
   final String? ayuda;
   final Object clavePaso;
   final Widget cuerpo;
+
+  /// Sin fundido arriba: el paso lo pone donde va, por ejemplo debajo de su
+  /// buscador (Victor, 18-12-2026).
+  final bool fundido;
   final bool adelante;
   final VoidCallback alAtras;
 
@@ -108,7 +113,7 @@ class Asistente extends StatelessWidget {
                 ),
                 // El paso se desliza bajo el título con un fundido, sin corte
                 // duro (Victor, 2026-12-11 noche).
-                Expanded(child: FundidoArriba(child: cuerpo)),
+                Expanded(child: fundido ? FundidoArriba(child: cuerpo) : cuerpo),
               ],
             ),
           ),

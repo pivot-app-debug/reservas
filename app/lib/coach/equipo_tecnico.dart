@@ -2,12 +2,14 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../core/seleccion_personas.dart';
+
 import '../ajustes/componentes.dart' show SubAjustes;
 import '../core/tema.dart';
 import '../equipo/funciones_tecnicas.dart';
 import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import '../sesion/sesion.dart';
-import 'coach_screen.dart' show NombrarCoachScreen, elegirEquiposCoach, errorCoach;
+import 'coach_screen.dart' show elegirEquiposCoach, errorCoach;
 import 'mi_estimado.dart';
 import '../core/movimiento.dart';
 
@@ -304,26 +306,88 @@ extension on _EquipoTecnicoSeccionState {
   }
 }
 
-/// Sumar a alguien al equipo técnico (Victor, 18-12-2026): elegir persona y
-/// equipos. Lo usan Gestionar equipo técnico y el FAB de Liga, sin pasos de más.
-Future<bool> sumarAlEquipoTecnico(BuildContext context, Sesion s, {List<Map<String, dynamic>> coaches = const []}) async {
-  final elegida = await SubAjustes.abrir<Map<String, dynamic>>(context, NombrarCoachScreen(sesion: s, coaches: coaches));
-  if (elegida == null || !context.mounted) return false;
-  final eq = await elegirEquiposCoach(context, s, const []);
-  if (eq == null) return false;
+/// Sumar o quitar del equipo técnico (Victor, 18-12-2026): casillas y Guardar.
+/// A quienes se suman se les eligen los equipos una vez; quitar pide confirmar.
+/// Lo usan Gestionar equipo técnico y el FAB de Liga.
+Future<bool> sumarAlEquipoTecnico(BuildContext context, Sesion s, {List<Map<String, dynamic>>? coaches}) async {
+  // Se abre al instante; la lista y quiénes ya están llegan después.
+  final datos = ValueNotifier<(List<PersonaElegible>, Set<String>)?>(null);
+  final inicial = <String>{};
+  Future<void> cargar() async {
+    try {
+      final rs = await Future.wait([
+        s.api.get('adminGetRosterEquipo', {'adminToken': s.adminToken}),
+        if (coaches == null) s.api.post('adminCoaches', {'adminToken': s.adminToken, 'accion': 'listar'}),
+      ]);
+      final actuales = coaches ?? [for (final x in (rs[1]['coaches'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+      inicial.addAll({
+        for (final c in actuales)
+          if (c['estado'] == 'aprobado') '${c['username']}',
+      });
+      datos.value = (
+        [
+          for (final x in (rs[0]['personas'] as List? ?? const []))
+            PersonaElegible(
+              usuario: '${(x as Map)['nombre']}',
+              nombre: '${(x['nombreDerby'] ?? '').toString().isEmpty ? x['nombre'] : x['nombreDerby']}',
+              foto: '${x['fotoPerfil'] ?? ''}',
+              detalle: '@${x['nombre']}',
+            ),
+        ],
+        {...inicial},
+      );
+    } catch (e) {
+      datos.value = (const <PersonaElegible>[], <String>{});
+      if (context.mounted) Avisos(context).mostrar(errorCoach(e), error: true);
+    }
+  }
+
+  final carga = cargar();
+  final elegidos = await SubAjustes.abrir<Set<String>>(
+    context,
+    ValueListenableBuilder<(List<PersonaElegible>, Set<String>)?>(
+      valueListenable: datos,
+      builder: (_, d, _) => SeleccionPersonasScreen(personas: d?.$1, inicial: d?.$2 ?? const {}, hint: 'Buscar para el equipo técnico'),
+    ),
+  );
+  await carga;
+  if (elegidos == null || !context.mounted) return false;
+  final suman = elegidos.difference(inicial), quitan = inicial.difference(elegidos);
+  if (suman.isEmpty && quitan.isEmpty) return false;
+  List<String> eq = const [];
+  if (suman.isNotEmpty) {
+    final r = await elegirEquiposCoach(context, s, const []);
+    if (r == null) return false;
+    eq = r;
+  }
+  if (quitan.isNotEmpty && context.mounted) {
+    final ok = await mostrarDialogo<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text(quitan.length == 1 ? '¿Quitar a 1 persona del equipo técnico?' : '¿Quitar a ${quitan.length} personas del equipo técnico?'),
+        content: const Text('Dejan de ver las herramientas de entrenamiento. Lo que hicieron se conserva.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(d).pop(false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.of(d).pop(true), child: const Text('Quitar')),
+        ],
+      ),
+    );
+    if (ok != true) return false;
+  }
   try {
-    final Map<String, dynamic> r = await s.api.post('adminCoaches', {
-      'adminToken': s.adminToken,
-      'accion': 'nombrar',
-      'username': elegida['nombre'],
-      'equipos': jsonEncode(eq),
-    });
-    if (r['exito'] == false) throw Exception('${r['error']}');
-    if (context.mounted) Avisos(context).mostrar('Se sumó al equipo técnico');
+    for (final u in suman) {
+      final r = await s.api.post('adminCoaches', {'adminToken': s.adminToken, 'accion': 'nombrar', 'username': u, 'equipos': jsonEncode(eq)});
+      if (r['exito'] == false) throw Exception('${r['error']}');
+    }
+    for (final u in quitan) {
+      final r = await s.api.post('adminCoaches', {'adminToken': s.adminToken, 'accion': 'quitar', 'username': u});
+      if (r['exito'] == false) throw Exception('${r['error']}');
+    }
+    if (context.mounted) Avisos(context).mostrar('Equipo técnico actualizado');
     return true;
   } catch (e) {
     if (context.mounted) Avisos(context).mostrar(errorCoach(e), error: true);
-    return false;
+    return true;
   }
 }
 

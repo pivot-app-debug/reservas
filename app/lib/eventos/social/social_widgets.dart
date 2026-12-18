@@ -2093,7 +2093,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
           // Fundido a los costados: los anillos no se cortan de golpe
           // (Victor, 18-12-2026).
           BordesDifuminados(
-            ancho: 0.08,
+            ancho: 0.04,
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final c in l) _anillo(p, c)]),
@@ -2112,18 +2112,19 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
       1 => PivotExpresivo.semaforoSobra(p),
       _ => PivotExpresivo.semaforoListo(p),
     };
+    // Palabras cortas que entran sin moverse (Victor, 18-12-2026: se veía raro).
     final texto = switch (grupo) {
       0 => r >= 0.8 ? 'Casi listo' : 'Falta',
-      1 => 'Puede que sobre',
-      _ => 'Cubierto',
+      1 => 'Sobra',
+      _ => 'Listo',
     };
     return InkWell(
       borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
       onTap: () => _irASeccion(c),
       child: SizedBox(
-        width: 96,
+        width: 92,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
           child: Column(
             children: [
               SizedBox(
@@ -2142,7 +2143,8 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                           strokeWidth: 6,
                           strokeCap: StrokeCap.round,
                           color: color,
-                          backgroundColor: grupo == 0 ? color.withValues(alpha: 0.18) : color,
+                          // Pista sólida y suave, sin transparencias encima del fondo.
+                          backgroundColor: grupo == 0 ? p.suave : color,
                         ),
                       ),
                       Icon(grupo == 2 ? Symbols.check_rounded : ComidaTarjeta.iconoPara(c), size: 24, color: color),
@@ -2158,9 +2160,11 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                 estilo: TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w700, color: p.texto),
               ),
               const SizedBox(height: 2),
-              TextoDeslizante(
-                texto: texto,
-                estilo: TextStyle(fontSize: 11.5, height: 1.2, fontWeight: FontWeight.w600, color: color),
+              Text(
+                texto,
+                maxLines: 1,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, height: 1.2, fontWeight: FontWeight.w700, color: color),
               ),
             ],
           ),

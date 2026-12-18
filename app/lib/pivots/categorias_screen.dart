@@ -16,7 +16,6 @@ import 'cobro_equipo_screen.dart' show modosCobro, CobroEquipoScreen;
 import '../equipo/inventario_modelos.dart';
 import '../equipo/inventario_screen.dart';
 import '../equipo/equipo_repo.dart';
-import '../equipo/buscador_equipo.dart';
 import '../ajustes/componentes.dart' show SubAjustes;
 
 import '../core/encabezado_seccion.dart' show IconoRecuadro;
@@ -29,6 +28,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../ajustes/recorte_foto.dart';
 import '../core/api.dart';
+import '../core/seleccion_personas.dart';
 import 'invitar_equipo.dart';
 import '../core/nombre_equipo.dart';
 import 'buscador_liga.dart';
@@ -3824,8 +3824,10 @@ class _AjustesEquipoScreenState extends State<AjustesEquipoScreen> {
   Widget build(BuildContext context) {
     final l = _tiers;
     final i = l?.indexWhere((t) => '${t['nombre']}' == widget.nombre) ?? -1;
+    // Del esqueleto al contenido con fundido (Victor, 18-12-2026).
+    final Widget vista;
     if (l == null || i < 0) {
-      return Scaffold(
+      vista = Scaffold(
         extendBodyBehindAppBar: true,
         appBar: BarraPivot(title: Text(widget.nombre)),
         body: _error != null
@@ -3834,8 +3836,14 @@ class _AjustesEquipoScreenState extends State<AjustesEquipoScreen> {
             ? Esqueleto(forma: FormaEsqueleto.ajustes, arriba: aireArriba(context))
             : const Center(child: Text('Ese equipo ya no existe.')),
       );
+    } else {
+      vista = _EquipoScreen(sesion: widget.sesion, tiers: l, indice: i, gente: _gente, buscar: widget.buscar);
     }
-    return _EquipoScreen(sesion: widget.sesion, tiers: l, indice: i, gente: _gente, buscar: widget.buscar);
+    return AnimatedSwitcher(
+      duration: Movimiento.medio,
+      transitionBuilder: Movimiento.fundido,
+      child: KeyedSubtree(key: ValueKey(l != null && i >= 0), child: vista),
+    );
   }
 }
 
@@ -4097,8 +4105,10 @@ class _VerEquipoScreenState extends State<VerEquipoScreen> {
     if (_pivot) return AjustesEquipoScreen(sesion: widget.sesion, nombre: widget.nombre);
     final l = _tiers;
     final i = l?.indexWhere((t) => '${t['nombre']}' == widget.nombre) ?? -1;
+    // Del esqueleto al contenido con fundido (Victor, 18-12-2026).
+    final Widget vista;
     if (l == null || i < 0) {
-      return Scaffold(
+      vista = Scaffold(
         extendBodyBehindAppBar: true,
         appBar: BarraPivot(title: Text(widget.nombre)),
         body: _error != null
@@ -4107,8 +4117,14 @@ class _VerEquipoScreenState extends State<VerEquipoScreen> {
             ? Esqueleto(forma: FormaEsqueleto.ajustes, arriba: aireArriba(context))
             : const Center(child: Text('Ese equipo ya no existe.')),
       );
+    } else {
+      vista = _EquipoScreen(sesion: widget.sesion, tiers: l, indice: i, gente: const [], soloLectura: true);
     }
-    return _EquipoScreen(sesion: widget.sesion, tiers: l, indice: i, gente: const [], soloLectura: true);
+    return AnimatedSwitcher(
+      duration: Movimiento.medio,
+      transitionBuilder: Movimiento.fundido,
+      child: KeyedSubtree(key: ValueKey(l != null && i >= 0), child: vista),
+    );
   }
 }
 
@@ -4837,7 +4853,7 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
   /// Abre la subsección para sumar a alguien que ya está en la liga (Victor,
   /// 2026-12-09: antes había que abrir su perfil y luego Funciones de Pivot).
   Future<void> _invitar() async {
-    await SubAjustes.abrir<void>(context, _InvitarPersonalScreen(sesion: widget.sesion));
+    await elegirPersonalDeLiga(context, widget.sesion);
     if (mounted) setState(() {});
   }
 
@@ -5035,11 +5051,6 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
               TextButton.icon(onPressed: _nuevo, icon: const Icon(Symbols.refresh_rounded), label: const Text('Crear un enlace nuevo')),
             ],
             const SizedBox(height: 6),
-            Text(
-              'Comparte el enlace: quien se registra con él entra como Personal de liga.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, height: 1.35, color: p.textoSecundario),
-            ),
             if (!vacio)
               TextButton.icon(
                 onPressed: () async {
@@ -5057,11 +5068,6 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
               child: OutlinedButton.icon(onPressed: _invitar, icon: const Icon(Symbols.person_add_rounded), label: const Text('Invitar a alguien de la liga')),
             ),
             const SizedBox(height: 6),
-            Text(
-              'Ya tiene cuenta en Pivot: pasa a Personal de liga sin registrarse otra vez.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, height: 1.35, color: p.textoSecundario),
-            ),
             if (!vacio) ...[
               const SizedBox(height: 2),
               TextButton.icon(onPressed: _nuevo, icon: const Icon(Symbols.refresh_rounded), label: const Text('Crear un enlace nuevo')),
@@ -5093,30 +5099,74 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
 /// Invitar a Personal de liga a alguien que ya está en la liga (Victor,
 /// 2026-12-09): buscador con las personas de la liga y un toque para sumar o
 /// quitar. Usa `EquipoRepo.cambiarPersonalLiga` (`adminPersonalLiga`).
+/// Sumar o quitar de Personal de liga a quienes ya están en la liga (Victor,
+/// 18-12-2026): casillas y Guardar, con lo elegido fijo arriba.
+Future<void> elegirPersonalDeLiga(BuildContext context, Sesion s) async {
+  final repo = EquipoRepo.de(s);
+  if (repo.personas == null) repo.cargar();
+  List<PersonaElegible>? lista() => repo.personas == null
+      ? null
+      : [
+          for (final x in repo.personas!)
+            PersonaElegible(
+              usuario: x.username,
+              nombre: x.nombreMostrar,
+              foto: x.foto,
+              detalle: x.personalLiga ? x.etiquetaPersonal : (x.roles.isEmpty ? '@${x.username}' : x.roles.map(nombreRol).join(' · ')),
+            ),
+        ];
+  Set<String> inicial() => {
+    for (final x in repo.personas ?? const <Integrante>[])
+      if (x.personalLiga) x.username,
+  };
+  final antes = inicial();
+  final elegidos = await SubAjustes.abrir<Set<String>>(
+    context,
+    ListenableBuilder(
+      listenable: repo,
+      builder: (_, _) => SeleccionPersonasScreen(personas: lista(), inicial: inicial(), hint: 'Buscar para Personal de liga'),
+    ),
+  );
+  if (elegidos == null || !context.mounted) return;
+  final base = antes.isEmpty ? inicial() : antes;
+  try {
+    for (final x in repo.personas ?? const <Integrante>[]) {
+      final ahora = elegidos.contains(x.username);
+      if (ahora != base.contains(x.username)) await repo.cambiarPersonalLiga(x, ahora);
+    }
+    if (context.mounted) Avisos(context).mostrar('Personal de liga actualizado');
+  } catch (e) {
+    if (context.mounted) Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
+  }
+}
+
 /// Invitar a Personal de liga (Victor, 18-12-2026): como en los equipos, una
 /// hoja para elegir entre alguien que ya está en la liga (buscar y sumar) o
 /// alguien de afuera (enlace de invitación).
 Future<void> abrirInvitarPersonal(BuildContext context, Sesion s) async {
+  // El enlace se pide al abrir: Alguien de afuera tiene Copiar y Compartir,
+  // como en los equipos (Victor, 18-12-2026).
+  final enlace = PersonalLigaScreen.enlaceDeInvitacion(s);
   final que = await abrirHoja<String>(
     context,
     builder: (h) {
       final p = h.pivot;
-      Widget opcion(IconData icono, String titulo, String texto, String valor) => Padding(
+      Widget caja({required IconData icono, required String titulo, required String texto, Widget? fin, VoidCallback? alTocar}) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Material(
           color: PivotExpresivo.secundaria(p),
           borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
           clipBehavior: Clip.antiAlias,
           child: ListTile(
-            contentPadding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
+            contentPadding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
             leading: Icon(icono, color: p.marcaTexto),
             title: Text(
               titulo,
               style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
             ),
             subtitle: Text(texto, style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario)),
-            trailing: Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
-            onTap: () => Navigator.pop(h, valor),
+            trailing: fin,
+            onTap: alTocar,
           ),
         ),
       );
@@ -5134,148 +5184,48 @@ Future<void> abrirInvitarPersonal(BuildContext context, Sesion s) async {
               const SizedBox(height: 4),
               Text('Acompaña a la liga sin jugar ni pagar cuota.', style: TextStyle(color: p.textoSecundario)),
               const SizedBox(height: 12),
-              opcion(Symbols.person_search_rounded, 'Alguien de la liga', 'Ya tiene cuenta en la liga: lo buscas y lo sumas.', 'liga'),
-              opcion(Symbols.link_rounded, 'Alguien de afuera', 'Le mandas un enlace: se registra y entra como Personal de liga.', 'afuera'),
+              caja(
+                icono: Symbols.person_search_rounded,
+                titulo: 'Alguien de la liga',
+                texto: 'Ya tiene cuenta en la liga: lo buscas y lo sumas.',
+                fin: Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
+                alTocar: () => Navigator.pop(h, 'liga'),
+              ),
+              caja(
+                icono: Symbols.link_rounded,
+                titulo: 'Alguien de afuera',
+                texto: 'Le mandas el enlace: se registra y entra como Personal de liga.',
+                fin: FutureBuilder<String?>(
+                  future: enlace,
+                  builder: (_, e) => Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Copiar',
+                        icon: const Icon(Symbols.content_copy_rounded),
+                        onPressed: e.data == null
+                            ? null
+                            : () async {
+                                await Clipboard.setData(ClipboardData(text: e.data!));
+                                if (h.mounted) Avisos(h).mostrar('Enlace copiado');
+                              },
+                      ),
+                      IconButton(
+                        tooltip: 'Compartir',
+                        icon: const Icon(Symbols.share_rounded),
+                        onPressed: e.data == null
+                            ? null
+                            : () => SharePlus.instance.share(ShareParams(text: 'Únete a la liga en Pivot como Personal de liga: ${e.data}')),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ),
       );
     },
   );
-  if (que == null || !context.mounted) return;
-  if (que == 'liga') {
-    await SubAjustes.abrir<void>(context, _InvitarPersonalScreen(sesion: s));
-    return;
-  }
-  final enlace = await PersonalLigaScreen.enlaceDeInvitacion(s);
-  if (!context.mounted) return;
-  if (enlace == null) {
-    Avisos(context).mostrar('No se pudo obtener el enlace de Personal de liga. Revisa tu conexión.', error: true);
-    return;
-  }
-  try {
-    await SharePlus.instance.share(ShareParams(text: 'Únete a la liga en Pivot como Personal de liga: $enlace'));
-  } catch (_) {
-    if (context.mounted) Avisos(context).mostrar('No se pudo abrir el menú para compartir. Inténtalo de nuevo.', error: true);
-  }
-}
-
-class _InvitarPersonalScreen extends StatefulWidget {
-  const _InvitarPersonalScreen({required this.sesion});
-  final Sesion sesion;
-
-  @override
-  State<_InvitarPersonalScreen> createState() => _InvitarPersonalScreenState();
-}
-
-class _InvitarPersonalScreenState extends State<_InvitarPersonalScreen> {
-  final _busqueda = TextEditingController();
-  final _foco = FocusNode();
-  String _q = '';
-  String? _cambiando;
-
-  EquipoRepo get _repo => EquipoRepo.de(widget.sesion);
-
-  @override
-  void initState() {
-    super.initState();
-    _repo.cargar();
-  }
-
-  @override
-  void dispose() {
-    _busqueda.dispose();
-    _foco.dispose();
-    super.dispose();
-  }
-
-  Future<void> _cambiar(Integrante x) async {
-    if (_cambiando != null) return;
-    setState(() => _cambiando = x.username);
-    try {
-      await _repo.cambiarPersonalLiga(x, !x.personalLiga);
-    } catch (e) {
-      if (mounted) {
-        Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
-      }
-    } finally {
-      if (mounted) setState(() => _cambiando = null);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.pivot;
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      // Buscador en la barra, como Sumar al equipo técnico (Victor, 18-12-2026).
-      appBar: BarraPivot(
-        title: CampoBusqueda(
-          controller: _busqueda,
-          focusNode: _foco,
-          hint: 'Buscar a quién sumar a Personal de liga',
-          autofocus: true,
-          onChanged: (v) => setState(() => _q = v),
-          onLimpiar: () => setState(() => _q = ''),
-        ),
-      ),
-      body: ListenableBuilder(
-        listenable: _repo,
-        builder: (context, _) {
-          final personas = _repo.personas;
-          if (personas == null) return Esqueleto(forma: FormaEsqueleto.lista, arriba: aireArriba(context));
-          final q = BuscadorEquipo.normalizar(_q);
-          final gente =
-              [
-                for (final x in personas)
-                  if (q.isEmpty || BuscadorEquipo.normalizar(x.nombreMostrar).contains(q) || BuscadorEquipo.normalizar(x.username).contains(q)) x,
-              ]..sort((a, b) {
-                if (a.personalLiga != b.personalLiga) return a.personalLiga ? -1 : 1;
-                return BuscadorEquipo.normalizar(a.nombreMostrar).compareTo(BuscadorEquipo.normalizar(b.nombreMostrar));
-              });
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 4),
-                child: Text(
-                  'Suma a alguien que ya está en la liga. Pasa a Personal de liga: sin cuota ni puntos.',
-                  style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: ListView(
-                  children: [
-                    for (final x in gente)
-                      ListTile(
-                        leading: AvatarPersona(nombre: x.nombreMostrar, foto: x.foto, tamano: 40),
-                        title: Text(x.nombreMostrar, style: const TextStyle(fontWeight: FontWeight.w600)),
-                        subtitle: Text(x.personalLiga ? x.etiquetaPersonal : (x.roles.isEmpty ? '@${x.username}' : x.roles.map(nombreRol).join(' · '))),
-                        trailing: _cambiando == x.username
-                            ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
-                            : Icon(
-                                x.personalLiga ? Symbols.check_circle_rounded : Symbols.add_circle_outline_rounded,
-                                color: x.personalLiga ? p.marcaTexto : p.textoSecundario,
-                              ),
-                        onTap: () => _cambiar(x),
-                      ),
-                    if (gente.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Text(
-                          personas.isEmpty ? 'No hay personas aún registradas' : 'No hay resultados con esos filtros',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: p.textoSecundario),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
+  if (que == 'liga' && context.mounted) await elegirPersonalDeLiga(context, s);
 }

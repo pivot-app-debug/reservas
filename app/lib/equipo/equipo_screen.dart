@@ -38,7 +38,7 @@ import '../pivots/ajustes_liga_screen.dart' show AjustesLigaScreen, elegirLogoDe
 import '../pivots/archivadas_screen.dart' show ArchivadasScreen;
 import '../pivots/buscador_liga.dart' show EntradaAjuste, buscarAjustes, entradasLiga;
 import '../pivots/editores_liga.dart' show cambiarPaisLiga, elegirMonedaLiga, elegirZonaLiga, guardarLiga, textoMonedaLiga;
-import '../pivots/pivots_screen.dart' show NombrarPivotAsistente, PivotsRepo, PivotsScreen, areasPivot;
+import '../pivots/pivots_screen.dart' show NombrarPivotAsistente, PivotInfo, PivotsRepo, PivotsScreen, areasPivot;
 import '../pivots/salud_liga_screen.dart' show SaludLigaScreen;
 import '../ajustes/datos_screens.dart' show EquipamientoScreen;
 import '../core/iconos_marca.dart';
@@ -1287,12 +1287,13 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   /// Nombrar Pivot desde el FAB de Liga (Victor, 18-12-2026): el mismo asistente
   /// de Pivots y permisos (área, a quién, etc.).
   Future<void> _nombrarPivot() async {
+    // Se abre al instante (Victor, 18-12-2026): quiénes ya son Pivots salen de
+    // lo ya cargado; si no está, se completa mientras se elige.
     final pr = PivotsRepo(repo.sesion);
-    Set<String> excluir = {};
-    try {
-      excluir = {for (final x in (await pr.listar()).$1) x.username};
-    } catch (_) {}
-    if (!mounted) return;
+    final excluir = <String>{for (final x in PivotsRepo.consultasCargadas(repo.sesion)?.$1 ?? const <PivotInfo>[]) x.username};
+    if (excluir.isEmpty) {
+      PivotsRepo.consultas(repo.sesion).then((r) => excluir.addAll(r.$1.map((x) => x.username)), onError: (_) {});
+    }
     final ok = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => NombrarPivotAsistente(sesion: repo.sesion, repo: pr, excluir: excluir),

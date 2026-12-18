@@ -453,6 +453,8 @@ class _NombrarPivotAsistenteState extends State<NombrarPivotAsistente> {
       indice: _paso.index - inicio,
       total: _PasoPivot.values.length - inicio,
       clavePaso: _paso,
+      // En Persona, el fundido va debajo del buscador (Victor, 18-12-2026).
+      fundido: _paso != _PasoPivot.persona,
       adelante: _adelante,
       alAtras: () => _ir(-1),
       tituloPaso: switch (_paso) {
@@ -501,24 +503,26 @@ class _NombrarPivotAsistenteState extends State<NombrarPivotAsistente> {
         Expanded(
           child: equipo.personas == null
               ? const Esqueleto(forma: FormaEsqueleto.lista, arriba: 8)
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
-                  itemCount: gente.length,
-                  itemBuilder: (_, i) {
-                    final x = gente[i];
-                    return ListTile(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-                      leading: AvatarPersona(nombre: x.nombreMostrar, foto: x.foto, tamano: 40),
-                      title: Text(
-                        x.nombreMostrar,
-                        style: TextStyle(fontWeight: FontWeight.w600, color: p.texto),
-                      ),
-                      onTap: () {
-                        _persona = x;
-                        _ir(1);
-                      },
-                    );
-                  },
+              : FundidoArriba(
+                  child: ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+                    itemCount: gente.length,
+                    itemBuilder: (_, i) {
+                      final x = gente[i];
+                      return ListTile(
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                        leading: AvatarPersona(nombre: x.nombreMostrar, foto: x.foto, tamano: 40),
+                        title: Text(
+                          x.nombreMostrar,
+                          style: TextStyle(fontWeight: FontWeight.w600, color: p.texto),
+                        ),
+                        onTap: () {
+                          _persona = x;
+                          _ir(1);
+                        },
+                      );
+                    },
+                  ),
                 ),
         ),
       ],

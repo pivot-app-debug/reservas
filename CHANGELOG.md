@@ -4,6 +4,9 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-18
+- **Qué llevar:** anillos más legibles: estados cortos (Falta, Casi listo, Sobra, Listo) sin deslizarse, pista sólida, fundido más angosto.
+- **Equipo técnico y Personal de liga:** sumar o quitar con casillas y Guardar (`SeleccionPersonasScreen`), con lo elegido fijo arriba y el buscador en la barra; se abre al instante. Personal de liga, Alguien de afuera: Copiar y Compartir en la hoja. Sin los párrafos debajo de los botones en su tarjeta.
+- **Ajustes de un equipo:** del esqueleto al contenido con fundido. **Nombrar Pivot:** abre al instante desde el FAB; en el paso Persona el fundido queda debajo del buscador.
 - **TextoDeslizante** mide con la fuente del tema (antes quedaba con puntos suspensivos sin deslizarse). **Asistencia:** el ícono de come y bebe queda alineado en la fila propia.
 - **Personal de liga:** el FAB abre una hoja: Alguien de la liga (buscador en la barra) o Alguien de afuera (enlace). Sin la tarjeta de ayuda repetida cuando no hay nadie.
 - **Estadísticas:** Como equipo técnico; sin el botón Lo que cobra. **Ventanas:** velo y desenfoque más largos y con curva suave.

@@ -4,7 +4,6 @@ import '../core/movimiento.dart';
 import '../core/tema.dart';
 import '../sesion/sesion.dart';
 
-
 /// Rendimiento de una persona del equipo técnico (Victor, 2026-12-06): en el
 /// último año, cuánto evaluó, dio feedback, escribió notas y armó planes, mes
 /// a mes, y a cuántos entrenamientos llegó a tiempo o tarde. Para Pivots de
