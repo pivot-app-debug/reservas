@@ -465,6 +465,9 @@ class AnticipadaRepo {
     // Cualquier equipo de la liga que no reserve clase por clase (Victor,
     // 2026-11-17: antes solo "Quindes" y "Mirlxs").
     final modo = '${ConfigLiga.de(sesion).cobroEquipo('${d['categoria'] ?? ''}')['modo']}';
+    // Si el equipo no cobra, con Asistiré alcanza aunque use equipamiento de la
+    // liga: no hay nada que reservar (Victor, 13-12-2026).
+    if (modo == 'sin_cobro') return cat.isNotEmpty;
     return cat.isNotEmpty && modo != 'clase' && !usa(d['necesitaPatines']) && !usa(d['necesitaProtecciones']);
   }
 

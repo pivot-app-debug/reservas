@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../ajustes/componentes.dart' show SubAjustes;
+import '../core/config_liga.dart';
 import '../core/movimiento.dart';
 import '../core/tema.dart';
 import '../core/encabezado_seccion.dart';
@@ -237,7 +238,8 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
         Row(
           children: [
             _Dato(valor: pct == null ? '—' : '$pct %', etiqueta: 'Asistencia este mes'),
-            if (yo?.personalLiga != true) ...[
+            // Sin puntos en la liga, sin puntos ni racha (17-12-2026).
+            if (yo?.personalLiga != true && ConfigLiga.de(widget.sesion).reglas['usaPuntos'] != false) ...[
               const SizedBox(width: 8),
               _Dato(valor: numero(yo?.puntos ?? 0), etiqueta: 'Puntos este mes'),
               const SizedBox(width: 8),

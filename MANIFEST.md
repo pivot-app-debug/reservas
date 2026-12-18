@@ -10,6 +10,14 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+
+## Mostrar solo lo que la liga usa y liga con un solo Pivot (17-12-2026, Claude)
+
+- Ya estaba hecho (no repetir): sin cobro (`modo: 'sin_cobro'`) no hay reservas ni excepción de cuota (`ReservasRepo.opciones`); Equipamiento en Mi perfil solo si la liga presta (`ajustes_screen._muestraEquipamiento`).
+- Asistencia anticipada (`Anticipada.disponible`): en un equipo sin cobro está siempre disponible, aunque la persona use equipamiento de la liga.
+- `crearLiga` guarda `usaPuntos: false` si la liga eligió no usar puntos; Progreso, Resumen (`EstadisticasBloque`) no muestra Puntos ni Racha con esa regla.
+- `pedirCoach`: si quien pide es la única persona Pivot (o los pedidos de Pivots se aprueban solos, `_pedidoDePivot`), entra directo al equipo técnico. El resto de pedidos (excepciones, ausencias, préstamos, tareas) ya se aprobaban solos así.
+
 ## Interruptores de Progreso, Partidos y Reglamento por liga (17-12-2026, Claude)
 
 - Claves en las reglas de la liga: `progresoActivo` (sin guardar = prendido), `partidosActivo` y `reglamentoActivo` (sin guardar = apagados). `crearLiga` guarda los tres en `false`. Quindes y la liga de prueba quedan con Progreso prendido y Partidos y Reglamento apagados. `adminReglasLiga` acepta las tres claves (hoy sin interruptor en la app: se prenden desde el servidor).

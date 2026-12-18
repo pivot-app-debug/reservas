@@ -6442,6 +6442,8 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
         // Secciones de la beta (Victor, 13-12-2026): en una liga nueva Progreso,
         // Partidos y Reglamento nacen apagados.
         progresoActivo: false, partidosActivo: false, reglamentoActivo: false,
+        // Sin puntos por asistencia, la app no muestra puntos ni rachas (17-12-2026).
+        ...(pts && pts.aTiempo === 0 ? { usaPuntos: false } : {}),
         ...(pts ? { tardeCuentaClase: pts.tardeCuenta } : {}),
         // Perfil de la liga (2026-12-04): equipo técnico, cuentas en Pivot y cuota del personal.
         ...(x.perfilLiga && typeof x.perfilLiga === 'object' ? {
@@ -8073,6 +8075,13 @@ async function pedirCoach(params: Record<string, any>): Promise<Record<string, a
   if (!yo) return { exito: false, error: 'Sesión inválida.' };
   const { data: ya } = await supabase.from('coaches').select('estado').eq('username', yo).maybeSingle();
   if (ya?.estado === 'aprobado') return { exito: true, estado: 'aprobado' };
+  // Liga con un solo Pivot (o Pivots que se aprueban solos): si lo pide la
+  // única persona Pivot, no hay nadie más que lo apruebe y entra directo.
+  const piv = await _pedidoDePivot(yo);
+  if (piv.auto) {
+    const r = await adminCoaches({ adminToken: _TOKEN_INTERNO, accion: 'aprobar', username: yo, equipos: '[]' });
+    return r?.exito === false ? r : { exito: true, estado: 'aprobado' };
+  }
   await supabase.from('coaches').upsert({ username: yo, estado: 'pendiente', mensaje: String(params.mensaje ?? '').trim().slice(0, 300) || null, pedido_en: new Date().toISOString(), resuelto_por: null, resuelto_en: null });
   const admins = await _adminDestinatariosPush(undefined, 'equipo');
   if (admins.length) {
