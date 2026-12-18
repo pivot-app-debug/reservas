@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-18
+- **Qué llevar:** si la comida alcanza en total, lo que falta en una sección se ve como Sugerido (por variedad, tono suave) y el resumen lo dice. La bebida va aparte.
 - **Tus ingresos (equipo técnico):** tarjeta en Progreso, Resumen (este mes, en el año, se te debe) y pantalla con cada mes y cada clase (a tiempo o tarde y lo que dejó), pagos recibidos y Solicitar pago con nota. El Pivot de Finanzas paga eligiendo la cuenta o rechaza (Pago al equipo técnico, arriba). La persona confirma Me llegó / No me llegó; recién al confirmar (o a los 7 días, con aviso diario) sale de la cuenta. Push y Novedades para los dos lados.
 - **Liga:** todas las filas de personas con flecha (en Sin actividad, al lado de Archivar). **Casillas:** lo elegido en pills grandes y en color. **Nombrar Pivot:** esqueleto hasta saber quiénes ya son Pivots. **Estadísticas:** sin el título Rendimiento en el período.
 - **Liga:** flecha en todas las filas de personas (junto a archivar en Sin actividad). **Casillas:** lo elegido como pills grandes en rojo sutil. **Nombrar Pivot:** esqueleto hasta saber quiénes ya son Pivots.

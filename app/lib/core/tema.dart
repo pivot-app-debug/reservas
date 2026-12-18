@@ -369,6 +369,9 @@ class PivotExpresivo {
   /// amarillo y cubierto en verde.
   static Color semaforoFalta(PivotPaleta p) => p.marcaTexto;
   static Color semaforoSobra(PivotPaleta p) => _osc(p) ? const Color(0xFFFACC15) : const Color(0xFFB7791F);
+
+  /// Falta en una sección pero la comida alcanza en total: solo por variedad.
+  static Color semaforoVariedad(PivotPaleta p) => _osc(p) ? const Color(0xFFF2A79C) : const Color(0xFFC0675B);
   static Color semaforoListo(PivotPaleta p) => _osc(p) ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
 
   /// Superficie secundaria translúcida (botones no elegidos, filas), en vez de gris.

@@ -2051,11 +2051,24 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
     Scrollable.ensureVisible(ctx, duration: Movimiento.pantalla, curve: Movimiento.curva, alignment: 0.08);
   }
 
-  /// 0 falta, 1 sobra, 2 cubierto: primero lo que falta, al final lo listo.
-  static int _semaforo(CategoriaComida c) {
+  /// ¿La comida alcanza en total? (Victor, 18-12-2026): lo que sobra en una
+  /// sección compensa lo que falta en otra. La bebida va aparte.
+  bool get _comidaAlcanza {
+    num meta = 0, hay = 0;
+    for (final c in _medibles) {
+      if (!c.enPorciones) continue;
+      meta += c.meta;
+      hay += c.aportado;
+    }
+    return meta > 0 && hay >= meta;
+  }
+
+  /// 0 falta, 1 solo por variedad (la comida alcanza), 2 sobra, 3 cubierto:
+  /// primero lo que falta, al final lo listo.
+  int _semaforo(CategoriaComida c) {
     final r = _cubierto(c);
-    if (r < 1) return 0;
-    return r > 1.5 ? 1 : 2;
+    if (r < 1) return c.enPorciones && _comidaAlcanza ? 1 : 0;
+    return r > 1.5 ? 2 : 3;
   }
 
   Widget _anillos(BuildContext context, PivotPaleta p) {
@@ -2111,6 +2124,19 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
     ]..sort((a, b) => _cubierto(b).compareTo(_cubierto(a)));
     final rojo = PivotExpresivo.semaforoFalta(p), amarillo = PivotExpresivo.semaforoSobra(p);
     if (faltan.isEmpty && sobran.isEmpty) return const TextSpan(text: 'La comida está bien repartida. Igual se puede llevar más.');
+    // La comida alcanza en total: lo que falta es por variedad (Victor, 18-12-2026).
+    final soloVariedad = faltan.where((c) => c.enPorciones && _comidaAlcanza).toList();
+    if (soloVariedad.isNotEmpty && soloVariedad.length == faltan.length) {
+      final suave = PivotExpresivo.semaforoVariedad(p);
+      return TextSpan(
+        children: [
+          const TextSpan(text: 'La comida alcanza. Para que haya variedad, sería bueno algo de '),
+          n(soloVariedad.first, suave),
+          if (soloVariedad.length > 1) ...[const TextSpan(text: ' o de '), n(soloVariedad[1], suave)],
+          const TextSpan(text: '.'),
+        ],
+      );
+    }
     if (faltan.isEmpty) {
       return TextSpan(
         children: [
@@ -2150,13 +2176,15 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
     final grupo = _semaforo(c);
     final color = switch (grupo) {
       0 => PivotExpresivo.semaforoFalta(p),
-      1 => PivotExpresivo.semaforoSobra(p),
+      1 => PivotExpresivo.semaforoVariedad(p),
+      2 => PivotExpresivo.semaforoSobra(p),
       _ => PivotExpresivo.semaforoListo(p),
     };
     // Palabras cortas que entran sin moverse (Victor, 18-12-2026: se veía raro).
     final texto = switch (grupo) {
       0 => r >= 0.8 ? 'Casi listo' : 'Falta',
-      1 => 'Sobra',
+      1 => 'Sugerido',
+      2 => 'Sobra',
       _ => 'Listo',
     };
     return InkWell(
@@ -2185,10 +2213,10 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                           strokeCap: StrokeCap.round,
                           color: color,
                           // Pista sólida y suave, sin transparencias encima del fondo.
-                          backgroundColor: grupo == 0 ? p.suave : color,
+                          backgroundColor: grupo <= 1 ? p.suave : color,
                         ),
                       ),
-                      Icon(grupo == 2 ? Symbols.check_rounded : ComidaTarjeta.iconoPara(c), size: 24, color: color),
+                      Icon(grupo == 3 ? Symbols.check_rounded : ComidaTarjeta.iconoPara(c), size: 24, color: color),
                     ],
                   ),
                 ),
