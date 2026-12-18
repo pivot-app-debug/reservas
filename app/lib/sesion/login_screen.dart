@@ -34,6 +34,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   // Correo (preparado, Victor 2026-11-13): solo aparece si el servidor lo activa.
   bool _correoActivo = false;
+
+  /// Llegó al código por «Olvidé mi contraseña» (17-12-2026).
+  bool _olvido = false;
   String _modoCorreo = ''; // '' | 'correo' | 'codigo' | 'nueva'
   String? _registroToken;
   final _correo = TextEditingController();
@@ -279,6 +282,13 @@ class _LoginScreenState extends State<LoginScreen> {
       key: ValueKey('correo-$_modoCorreo'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (_modoCorreo == 'correo' && _olvido) ...[
+          Text(
+            'Te mandamos un código a tu correo para entrar. Después, en Mi perfil, en Cuenta, creas una contraseña nueva.',
+            style: TextStyle(height: 1.4, color: context.pivot.textoSecundario),
+          ),
+          const SizedBox(height: 12),
+        ],
         if (_modoCorreo == 'correo')
           TextField(
             controller: _correo,
@@ -376,7 +386,27 @@ class _LoginScreenState extends State<LoginScreen> {
           decoration: const InputDecoration(labelText: 'Contraseña o PIN'),
           onSubmitted: (_) => _entrarConPin(),
         ),
-        const SizedBox(height: 16),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: _ocupado
+                ? null
+                : () => setState(() {
+                    if (!_correoActivo) {
+                      _error = 'Pide a un Pivot de tu liga que te ayude a entrar.';
+                      return;
+                    }
+                    final id = _identificador.text.trim();
+                    if (id.contains('@') && _correo.text.trim().isEmpty) _correo.text = id;
+                    _olvido = true;
+                    _modoPin = false;
+                    _modoCorreo = 'correo';
+                    _error = null;
+                  }),
+            child: const Text('Olvidé mi contraseña'),
+          ),
+        ),
+        const SizedBox(height: 4),
         FilledButton(
           style: EstiloBoton.principal,
           onPressed: _ocupado ? null : _entrarConPin,
@@ -394,6 +424,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ? null
                 : () => setState(() {
                     _modoPin = false;
+                    _olvido = false;
                     _modoCorreo = 'correo';
                     _error = null;
                   }),

@@ -274,6 +274,10 @@ class Sesion extends ChangeNotifier {
     if (res['valido'] != true) throw LoginFallido('${res['error'] ?? 'No se pudo verificar el código.'}');
     if (res['token'] == null) throw LoginFallido('Esta cuenta es solo de administración. Por ahora úsala desde la web.');
     await _guardar(res);
+    // Entró con el correo verificado: durante una hora puede crear una
+    // contraseña nueva sin escribir la actual (olvidé mi contraseña, 17-12-2026).
+    correoVerificado = res['registroToken'] is String ? res['registroToken'] as String : null;
+    correoVerificadoHasta = DateTime.now().add(const Duration(minutes: 55));
     return null;
   }
 
@@ -509,8 +513,16 @@ class Sesion extends ChangeNotifier {
   }
 
   /// Crea o cambia la contraseña ([actual] solo si ya tiene una).
+  /// Prueba de correo verificado al entrar con código (dura una hora).
+  String? correoVerificado;
+  DateTime? correoVerificadoHasta;
+  bool get puedeRestablecer => correoVerificado != null && (correoVerificadoHasta?.isAfter(DateTime.now()) ?? false);
+
   Future<void> cambiarPassword({String actual = '', required String nueva}) async {
-    _ok(await api.post('cambiarPassword', {'actual': actual, 'nueva': nueva}), 'No se pudo guardar la contraseña.');
+    _ok(
+      await api.post('cambiarPassword', {'actual': actual, 'nueva': nueva, if (actual.isEmpty && puedeRestablecer) 'registroToken': correoVerificado}),
+      'No se pudo guardar la contraseña.',
+    );
     datos = {...datos, 'tienePassword': true};
     notifyListeners();
   }

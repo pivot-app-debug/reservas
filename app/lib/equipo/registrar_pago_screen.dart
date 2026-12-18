@@ -18,6 +18,7 @@ import '../core/flotante.dart';
 import '../core/espacio_barra.dart';
 import '../core/vidrio.dart';
 import '../core/toast.dart';
+import '../core/dialogo.dart';
 
 /// Registrar un pago a mano (Victor, 2026-11-21). Subsección (antes era un
 /// panel que tardaba en abrir): se abre al instante y carga precios y meses
@@ -211,6 +212,22 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
     return 'Registrar $total de ${_meses.length} meses';
   }
 
+  /// null = no hacer nada; 'aprobar' = aprobar la pendiente; 'manual' = registrar este y anular la pendiente.
+  Future<String?> _preguntarPendiente(String mensaje) => mostrarDialogo<String>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: const Text('Ya hay un pago pendiente'),
+      content: Text(
+        '$mensaje Para que no quede cobrado dos veces, aprueba ese pago o registra este y la solicitud pendiente se anula. A la persona le llega un aviso.',
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(c).pop(), child: const Text('Volver')),
+        TextButton(onPressed: () => Navigator.of(c).pop('manual'), child: const Text('Registrar este')),
+        FilledButton(onPressed: () => Navigator.of(c).pop('aprobar'), child: const Text('Aprobar el pendiente')),
+      ],
+    ),
+  );
+
   Future<void> _guardar() async {
     if (_valor <= 0) return _aviso('Indica el monto.', error: true);
     if (_tipo == 'clase' && _clase == null) return _aviso('Elige la clase.', error: true);
@@ -224,16 +241,36 @@ class _RegistrarPagoScreenState extends State<RegistrarPagoScreen> {
     // Un registro por mes (Victor, 2026-12-12): cada uno con su movimiento en
     // Tesorería y, si paga de más, con lo que sobra a favor de ese mes.
     for (final m in _tipo == 'mensual' ? meses : <DateTime?>[null]) {
+      Future<void> registrar({bool anular = false}) => widget.repo.registrarPago(
+        widget.persona,
+        mes: m ?? _mesDeLaClase,
+        monto: _valor,
+        forma: _forma,
+        notas: _notas.text,
+        tipo: _tipo,
+        idEvento: _tipo == 'clase' ? _clase : null,
+        anularPendiente: anular,
+      );
       try {
-        await widget.repo.registrarPago(
-          widget.persona,
-          mes: m ?? _mesDeLaClase,
-          monto: _valor,
-          forma: _forma,
-          notas: _notas.text,
-          tipo: _tipo,
-          idEvento: _tipo == 'clase' ? _clase : null,
-        );
+        try {
+          await registrar();
+        } on PagoPendiente catch (x) {
+          // Pagos dobles (Victor, 2026-12-15): aprobar la que mandó la persona
+          // o registrar este pago y anular la pendiente, con aviso.
+          final eleccion = await _preguntarPendiente(x.mensaje);
+          if (eleccion == 'aprobar') {
+            final r = await widget.repo.sesion.api.post('adminSetEstadoReserva', {
+              'adminToken': widget.repo.sesion.adminToken,
+              'id': x.idReserva,
+              'estado': 'Confirmada',
+            });
+            if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo aprobar.'}');
+          } else if (eleccion == 'manual') {
+            await registrar(anular: true);
+          } else {
+            throw ApiException('No se registró: hay un pago pendiente de revisar.');
+          }
+        }
       } catch (e) {
         final texto = e is ApiException ? e.message : 'No se pudo registrar. Revisa tu conexión.';
         fallidos.add(m == null ? texto : '${Fechas.mesAnio(m)}: $texto');

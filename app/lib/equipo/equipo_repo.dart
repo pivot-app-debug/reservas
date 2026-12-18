@@ -372,20 +372,31 @@ class EquipoRepo extends ChangeNotifier {
     String notas = '',
     String tipo = 'mensual',
     String? idEvento,
-  }) => _admin('adminRegistrarPago', {
-    'datosJson': jsonEncode({
-      'nombre': p.username,
-      'mes': mes.month,
-      'anio': mes.year,
-      'monto': monto,
-      'formaPago': forma,
-      'tipo': tipo,
-      'idEvento': ?idEvento,
-      'esManual': true,
-      'fecha': Fechas.iso(Fechas.hoy()),
-      if (notas.trim().isNotEmpty) 'notas': notas.trim(),
-    }),
-  });
+    bool anularPendiente = false,
+  }) async {
+    final r = await _api.post('adminRegistrarPago', {
+      'adminToken': sesion.adminToken,
+      'datosJson': jsonEncode({
+        'nombre': p.username,
+        'mes': mes.month,
+        'anio': mes.year,
+        'monto': monto,
+        'formaPago': forma,
+        'tipo': tipo,
+        'idEvento': ?idEvento,
+        'esManual': true,
+        'fecha': Fechas.iso(Fechas.hoy()),
+        if (notas.trim().isNotEmpty) 'notas': notas.trim(),
+        if (anularPendiente) 'anularPendiente': true,
+      }),
+    });
+    if (r['exito'] == false) {
+      // Pagos dobles: la persona ya mandó ese pago y está pendiente.
+      if (r['pendiente'] is Map) throw PagoPendiente('${r['error'] ?? ''}', '${(r['pendiente'] as Map)['id']}');
+      throw ApiException('${r['error'] ?? 'No se pudo guardar.'}');
+    }
+    await cargar(forzar: true);
+  }
 
   /// "No paga (mes)": excepción manual de ese mes, queda en su historial.
   Future<void> noPagaMes(Integrante p, DateTime mes, {String notas = ''}) => _admin('guardarExcepcionCuota', {
@@ -449,4 +460,11 @@ class EquipoRepo extends ChangeNotifier {
   }
 
   Future<void> cancelarViaje(Integrante p) => _admin('adminCancelarViaje', {'idJugadora': p.username});
+}
+
+/// Ya hay un pago de ese mes o clase mandado por la persona y sin revisar.
+class PagoPendiente implements Exception {
+  PagoPendiente(this.mensaje, this.idReserva);
+  final String mensaje;
+  final String idReserva;
 }

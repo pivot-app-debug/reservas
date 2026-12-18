@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-17
+- **Entrar y pagos:** vuelve el botón de entrar con código por correo en el inicio, hay «Olvidé mi contraseña» y, tras entrar con código, se crea una contraseña nueva sin la anterior. Al registrar un pago a mano, si la persona ya mandó uno pendiente del mismo mes o clase, se pregunta si aprobarlo o anularlo. Los avisos del reglamento ya no dicen WFTDA.
 - **Crear liga:** tu perfil ahora va en 3 pasos cortos y, al terminar, aparece «¡Listo! Tu liga ya está creada» antes de la bienvenida.
 - **Reglas en pirámide:** arriba, «Lo que usa tu liga» con interruptores de Puntos, Cambios de equipo y Equipo técnico, y el estado de los Cobros. Lo apagado no llena la lista: queda una sola tarjeta que explica cómo activarlo.
 - **Crear liga, nueva versión:** cada paso explica para qué sirve y nada se configura por ti. El modo rápido solo pregunta tus equipos y si cobran. El paso a paso pregunta cómo paga cada equipo, si la liga presta equipamiento, los puntos, los cambios de equipo con un mínimo de clases al mes, el pago al equipo técnico y las recompensas solo si se usan.

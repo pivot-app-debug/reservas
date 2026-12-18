@@ -728,3 +728,5 @@ Para DeepSeek: en la app, donde un botón de Pivot se muestre con `esAdmin` pero
 - Para DeepSeek (opcional): revisar que, con `usaPuntos === false`, ninguna otra pantalla (Recompensas, Mi perfil, Calendario) muestre puntos.
 
 - Claude, 17-12 noche: tarea de Quindes «Gestionar equipamiento del fresh/mirlxs» pasada de expirada a Terminadas (Vic aprobada; la asignación iniciada de Laru sin cambios). Era la única. Pendiente cerrado.
+
+- Claude, 17-12 noche: hechos pagos dobles, olvidé mi contraseña (y arreglo del código por correo sin liga), títulos de avisos del reglamento sin WFTDA. Marcar asistencia ya lo había hecho DeepSeek (ronda 16-12, punto 4): lo doy por cerrado.

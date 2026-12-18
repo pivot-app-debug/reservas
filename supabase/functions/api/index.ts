@@ -774,9 +774,13 @@ async function loginGoogle(params: Record<string, any>): Promise<Record<string, 
 // Código de 6 dígitos por correo (Supabase Auth OTP). Apagado hasta que Victor
 // lo active: config_app `login_correo` = 'true' y el proveedor de correo
 // habilitado en Supabase Auth.
+// El código por correo es de Pivot, no de una liga (17-12-2026): en la
+// pantalla de inicio todavía no se sabe la liga y, desde el bloque de
+// seguridad, un pedido sin liga ya no cae en Quindes. Se lee con la llave de
+// servicio: está activo si alguna liga lo activó.
 async function _loginCorreoActivo(): Promise<boolean> {
-  const { data } = await supabase.from('config_app').select('value').eq('key', 'login_correo').maybeSingle();
-  return data?.value === 'true';
+  const { data } = await supabaseServicio.from('config_app').select('value').eq('key', 'login_correo').eq('value', 'true').limit(1);
+  return (data ?? []).length > 0;
 }
 
 async function _firmaRegistro(email: string, exp: number): Promise<string> {
@@ -815,8 +819,11 @@ function _claveCodigoCorreo(email: string): string {
   return `codigo_correo_${email.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
 }
 
+// Los intentos del código se guardan aparte de cualquier liga (la persona
+// puede no tener liga todavía, como al crear una): en una sola fila por correo,
+// con la llave de servicio y en la liga base, que es solo su lugar de guardado.
 async function _leerCodigoCorreo(email: string): Promise<{ enviado: number; intentos: number } | null> {
-  const { data } = await supabase.from('config_app').select('value').eq('key', _claveCodigoCorreo(email)).maybeSingle();
+  const { data } = await supabaseServicio.from('config_app').select('value').eq('liga_id', LIGA_QUINDES).eq('key', _claveCodigoCorreo(email)).maybeSingle();
   try {
     const v = JSON.parse(String(data?.value ?? 'null'));
     if (!v || typeof v.enviado !== 'number') return null;
@@ -825,11 +832,11 @@ async function _leerCodigoCorreo(email: string): Promise<{ enviado: number; inte
 }
 
 async function _guardarCodigoCorreo(email: string, enviado: number, intentos: number): Promise<void> {
-  await supabase.from('config_app').upsert({ key: _claveCodigoCorreo(email), value: JSON.stringify({ enviado, intentos }) }, { onConflict: 'liga_id,key' });
+  await supabaseServicio.from('config_app').upsert({ liga_id: LIGA_QUINDES, key: _claveCodigoCorreo(email), value: JSON.stringify({ enviado, intentos }) }, { onConflict: 'liga_id,key' });
 }
 
 async function _borrarCodigoCorreo(email: string): Promise<void> {
-  await supabase.from('config_app').delete().eq('key', _claveCodigoCorreo(email));
+  await supabaseServicio.from('config_app').delete().eq('liga_id', LIGA_QUINDES).eq('key', _claveCodigoCorreo(email));
 }
 
 async function enviarCodigoCorreo(params: Record<string, any>): Promise<Record<string, any>> {
@@ -1288,7 +1295,10 @@ async function cambiarPassword(params: Record<string, any>): Promise<Record<stri
   const nueva = String(params.nueva ?? '');
   const err = _passwordValida(nueva);
   if (err) return { exito: false, error: err };
-  if (row.password_hash && !(await _verificarPassword(String(params.actual ?? ''), row.password_hash))) {
+  // Olvidé mi contraseña (17-12-2026): quien entró con un código a su correo
+  // trae la prueba (dura una hora) y crea una nueva sin la actual.
+  const correoProbado = !!row.email && !!params.registroToken && await _registroValido(String(row.email).toLowerCase(), String(params.registroToken));
+  if (row.password_hash && !correoProbado && !(await _verificarPassword(String(params.actual ?? ''), row.password_hash))) {
     return { exito: false, error: 'La contraseña actual no es correcta.' };
   }
   await supabase.from('equipo').update({ password_hash: await _hashPassword(nueva) }).eq('username', username);
@@ -7825,7 +7835,7 @@ async function _cronReglamento(): Promise<void> {
         const reglas = (v.cambios ?? []).filter((c: any) => String(c.clave).startsWith('R:')).length;
         await sendPush({
           tipo: 'reglamento', broadcastEquipo: true, pantalla: 'reglamento',
-          headings: { es: '📏 Cambió el reglamento de WFTDA' },
+          headings: { es: '📏 Cambió el reglamento' },
           contents: { es: `${v.total} ${v.total === 1 ? 'cambio' : 'cambios'}${reglas ? ` (${reglas} en las reglas)` : ''}. Mira qué cambió en Progreso, en Reglamento.` },
         });
       }
@@ -7846,7 +7856,7 @@ async function _cronReglamento(): Promise<void> {
   if (!usuarios.length) return;
   await sendPush({
     tipo: 'avisos_admin', personal: true, include_external_user_ids: usuarios, pantalla: 'reglamento',
-    headings: { es: '📏 WFTDA actualizó las reglas' }, contents: { es: 'Revisa los cambios y actualiza el documento del reglamento. Pivot lo toma solo al día siguiente.' },
+    headings: { es: '📏 Hay reglas nuevas en el reglamento' }, contents: { es: 'Revisa los cambios y actualiza el documento del reglamento. Pivot lo toma solo al día siguiente.' },
   });
 }
 
@@ -10166,6 +10176,13 @@ async function guardarReserva(params: Record<string, any>): Promise<Record<strin
     const { data: dupsMes } = await supabase.from('reservas').select('id, validez_hasta').eq('nombre_usuario', nombre).eq('mes_texto', fecha).neq('estado', 'Cancelada');
     const dupMensual = (dupsMes ?? []).some((r: any) => !r.validez_hasta || r.validez_hasta === vigencia);
     if (dupMensual) return { exito: false, mensaje: 'Ya tienes una reserva pendiente para ese mes. Espera a que sea revisada.' };
+    // Pagos dobles (Victor, 2026-12-15): si un Pivot ya registró ese mes a mano, no se manda otro.
+    const mesNum = _MESES_ES.indexOf(String(fecha ?? '').trim().toLowerCase()) + 1;
+    const anioV = Number(String(vigencia ?? '').slice(0, 4));
+    if (mesNum > 0 && anioV) {
+      const { data: yaPago } = await supabase.from('pagos').select('id').eq('nombre_usuario', nombre).eq('tipo', 'mensual').eq('anulado', false).eq('mes', mesNum).eq('anio', anioV).limit(1);
+      if ((yaPago ?? []).length) return { exito: false, mensaje: 'Ese mes ya está pagado. Si crees que es un error, escríbele a un Pivot de tu liga.' };
+    }
   }
 
     // Precio server-side (con el precio propio de su equipo, si tiene)
@@ -11894,6 +11911,35 @@ async function adminRegistrarPago(params: Record<string, any>): Promise<any> {
   let extraClase = 0;
   // Vínculos para que anular el pago en Tesorería deshaga también esto (2026-11-26).
   let reservaId: string | null = null, saldoId: string | null = null;
+  // Pagos dobles (Victor, 2026-12-15): si la persona ya mandó un pago de ese
+  // mes o de esa clase y está pendiente, se avisa antes. El Pivot elige aprobar
+  // la pendiente o registrar este pago; en ese caso la pendiente se anula con
+  // motivo (no se borra) y se le avisa a la persona.
+  if (nombre && datos.tipo !== 'saldo') {
+    let pendientes: any[] = [];
+    if (datos.tipo === 'clase' && datos.idEvento) {
+      pendientes = (await supabase.from('reservas').select('id, monto, mes_texto, id_evento').eq('nombre_usuario', nombre).eq('id_evento', String(datos.idEvento)).eq('estado', 'Pendiente')).data ?? [];
+    } else if (datos.tipo !== 'clase' && Number(datos.mes) >= 1 && Number(datos.mes) <= 12) {
+      const nombreMes = _MESES_ES[Number(datos.mes) - 1].toLowerCase();
+      const { data: pm } = await supabase.from('reservas').select('id, monto, mes_texto, id_evento').eq('nombre_usuario', nombre).eq('tipo', 'mensual').eq('estado', 'Pendiente');
+      pendientes = (pm ?? []).filter((x: any) => String(x.mes_texto ?? '').trim().toLowerCase() === nombreMes);
+    }
+    if (pendientes.length) {
+      if (datos.anularPendiente !== true) {
+        const que = datos.tipo === 'clase' ? 'esa clase' : `${_MESES_ES[Number(datos.mes) - 1].toLowerCase()}`;
+        return {
+          exito: false, pendiente: { id: pendientes[0].id, monto: Number(pendientes[0].monto) || 0 },
+          error: `Ya hay un pago de ${que} que la persona mandó y está pendiente de revisar.`,
+        };
+      }
+      for (const x of pendientes) {
+        await _setEstadoReserva(adminEmail, {
+          id: x.id, estado: 'Cancelada', motivo: 'Se registró un pago a mano',
+          mensaje: 'Un Pivot registró tu pago a mano. Tu solicitud pendiente se anuló para que no quede cobrado dos veces.',
+        });
+      }
+    }
+  }
   if (datos.tipo !== 'clase' && nombre && datos.mes && datos.anio) {
     const { data: ya } = await supabase.from('pagos').select('id, monto, exoneradx').eq('nombre_usuario', nombre).eq('mes', datos.mes).eq('anio', datos.anio)
       .eq('tipo', 'mensual').eq('anulado', false);
@@ -11905,7 +11951,6 @@ async function adminRegistrarPago(params: Record<string, any>): Promise<any> {
     if (!(montoTotal > 0)) return { exito: false, error: 'Indica el monto.' };
     const { data: rs } = await supabase.from('reservas').select('id, estado, motivo_rechazo, monto, saldo_movimiento_id').eq('nombre_usuario', nombre).eq('id_evento', idEvento);
     if ((rs ?? []).some((r: any) => r.estado === 'Confirmada')) return { exito: false, error: 'Esa clase ya está pagada.' };
-    if ((rs ?? []).some((r: any) => r.estado === 'Pendiente')) return { exito: false, error: 'Tiene una reserva pendiente para esa clase: apruébala desde Novedades.' };
     const { data: ev } = await supabase.from('asistencias').select('fecha').eq('id_evento', idEvento).maybeSingle();
     const que = ev?.fecha ? `Clase del ${_fechaCorta(ev.fecha)}` : 'Clase';
     const deuda = (rs ?? []).find((r: any) => r.estado === 'Cancelada' && (r.motivo_rechazo === VINO_SIN_RESERVA || r.motivo_rechazo === 'Pasó a deuda'));

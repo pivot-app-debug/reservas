@@ -161,7 +161,8 @@ class CuentaScreen extends StatelessWidget {
 
   /// Crear o cambiar la contraseña. Público por el buscador de Mi perfil.
   static Future<void> editarContrasena(BuildContext context, Sesion sesion) async {
-    final tiene = sesion.datos['tienePassword'] == true;
+    // Entró con un código por correo: crea una nueva sin pedir la actual (17-12-2026).
+    final tiene = sesion.datos['tienePassword'] == true && !sesion.puedeRestablecer;
     final r = await abrirFormulario<(String, String)>(context, pieFijo: true, builder: (_) => HojaContrasena(tieneActual: tiene));
     if (r == null || !context.mounted) return;
     await guardarConAviso(
@@ -176,7 +177,7 @@ class CuentaScreen extends StatelessWidget {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('¿Cerrar sesión?'),
-        content: const Text('Para volver a entrar necesitas tu cuenta de Google o tu contraseña.'),
+        content: const Text('Para volver a entrar usa tu cuenta de Google, tu contraseña o un código por correo.'),
         actions: [
           TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('Volver')),
           FilledButton(onPressed: () => Navigator.of(c).pop(true), child: const Text('Cerrar sesión')),

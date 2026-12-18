@@ -11,6 +11,13 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Entrar sin contraseña, pagos dobles y avisos del reglamento (17-12-2026, Claude)
+
+- Código por correo independiente de la liga: `_loginCorreoActivo` lee `login_correo` con la llave de servicio (activo si alguna liga lo activó) y los intentos del código (`codigo_correo_*`) se guardan con la llave de servicio en la liga base. Antes, desde el bloque de seguridad, la pantalla de inicio (sin liga) no mostraba el botón del código y crear liga con correo nuevo fallaba.
+- «Olvidé mi contraseña» en el inicio: pasa al código por correo con una línea que explica qué sigue. Quien entra con código trae `registroToken` (una hora): `cambiarPassword` acepta crear una nueva sin la actual si la prueba es válida; en la app `Sesion.puedeRestablecer` y Cuenta pide solo la nueva.
+- Pagos dobles: `adminRegistrarPago` busca una reserva Pendiente del mismo mes (por nombre del mes) o de la misma clase. Sin `anularPendiente` responde `pendiente {id, monto}`; la app pregunta «Aprobar el pendiente» (`adminSetEstadoReserva` Confirmada) o «Registrar este» (anula la pendiente con `_setEstadoReserva` Cancelada, motivo «Se registró un pago a mano» y aviso a la persona). `guardarReserva` mensual rechaza un mes que ya tiene pago manual.
+- Avisos del reglamento sin «WFTDA» en el título.
+
 ## Reglas en pirámide (17-12-2026, Claude)
 
 - Arriba de las tarjetas de la liga (solo Pivots, sin búsqueda ni filtros): «Lo que usa tu liga» con Cobros (se deduce de `cobroEquipos`; si ningún equipo cobra, «Configurar» abre las reglas del primer equipo filtradas en Cobros), Puntos (`usaPuntos`), Cambios de equipo (`cambiosEquipoActivo`, solo con más de un equipo) y Equipo técnico (`coachActivo`).
