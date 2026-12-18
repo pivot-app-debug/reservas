@@ -726,3 +726,5 @@ Para DeepSeek: en la app, donde un botón de Pivot se muestre con `esAdmin` pero
 - Hecho también: Reglas en pirámide (ver MANIFEST). La nota anterior para DeepSeek sobre «Sin configurar» ya no hace falta.
 - Hecho también: perfil en 3 pasos y pantalla «¡Listo!» (la liga se crea al terminar el perfil).
 - Para DeepSeek (opcional): revisar que, con `usaPuntos === false`, ninguna otra pantalla (Recompensas, Mi perfil, Calendario) muestre puntos.
+
+- Claude, 17-12 noche: tarea de Quindes «Gestionar equipamiento del fresh/mirlxs» pasada de expirada a Terminadas (Vic aprobada; la asignación iniciada de Laru sin cambios). Era la única. Pendiente cerrado.
