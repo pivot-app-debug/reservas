@@ -38,6 +38,7 @@ import 'rectificacion.dart';
 import 'social/social_evento.dart';
 import 'social/social_vista.dart';
 import 'social/social_repo.dart' show SocialRepo;
+import 'social/social_widgets.dart' show elegirComeBebe, iconoComeBebe;
 import 'tipos_evento.dart';
 import 'modelos.dart';
 import 'encuentro.dart' show EncuentroEnEvento;
@@ -1270,6 +1271,38 @@ class _DetalleScreenState extends State<DetalleScreen> {
     return id.isNotEmpty && e.misInvitados.any((m) => '${m['id'] ?? ''}' == id);
   }
 
+  /// Si come y bebe (Victor, 18-12-2026): se ve un ícono cuando no come o no
+  /// bebe; quien organiza (o quien invitó, para su +1) lo cambia tocándolo.
+  Widget _comeBebeFila(Evento ev, String clave, String nombre, {required bool organiza}) {
+    final e = estadosSociales[ev.id];
+    if (ev.tipo != kTipoSocial || e == null || e.comida.isEmpty) return const SizedBox.shrink();
+    final cb = clave.toLowerCase() == (repo.sesion.nombre ?? '').toLowerCase() ? e.miComeBebe : e.comeBebeDe(clave);
+    final puede = !ev.yaEmpezo && (e.organiza || (organiza && clave.startsWith('inv:')));
+    if (cb.todo && !puede) return const SizedBox.shrink();
+    final p = context.pivot;
+    return IconButton(
+      tooltip: cb.textoDe,
+      visualDensity: VisualDensity.compact,
+      icon: Icon(iconoComeBebe(cb), size: 20, color: cb.todo ? p.textoSecundario : p.marcaTexto),
+      onPressed: !puede
+          ? () => _avisar('$nombre: ${cb.textoDe.toLowerCase()}.')
+          : () async {
+              final r = await elegirComeBebe(context, cb, de: nombre);
+              if (r == null || r == cb || !mounted) return;
+              try {
+                await SocialRepo.miembro(
+                  repo.sesion.api,
+                  idEvento: ev.id,
+                  adminToken: repo.sesion.adminToken,
+                ).comeBebe(come: r.come, bebe: r.bebe, para: clave);
+                await _recargarSocial(ev);
+              } catch (err) {
+                _avisar(err.toString(), error: true);
+              }
+            },
+    );
+  }
+
   Future<void> _cambiarAsistenciaInvitado(Evento ev, Map<String, dynamic> inv) async {
     final actual = inv.containsKey('manual') ? (inv['manual'] is bool ? inv['manual'] as bool : null) : (inv['asiste'] is bool ? inv['asiste'] as bool : null);
     final nombre = '${inv['nombre'] ?? ''}'.trim();
@@ -1736,6 +1769,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                                                   padding: const EdgeInsets.only(left: 6),
                                                   child: Etiqueta(texto: _llevar[per.username.toLowerCase()]!, icono: Symbols.content_paste_rounded),
                                                 ),
+                                              if (elegido.$1 == _Grupo.asisten) _comeBebeFila(ev, per.username, per.nombreMostrar, organiza: true),
                                               if (_esAdmin &&
                                                   marcadxs.contains(per.username.trim().toLowerCase()) &&
                                                   per.username.toLowerCase() != (repo.sesion.nombre ?? '').toLowerCase())
@@ -1775,6 +1809,8 @@ class _DetalleScreenState extends State<DetalleScreen> {
                                                 ],
                                               ),
                                             ),
+                                            if (elegido.$1 == _Grupo.asisten && '${i['nombre'] ?? ''}'.isNotEmpty)
+                                              _comeBebeFila(ev, 'inv:${i['id']}', '${i['nombre']}', organiza: _puedeCambiarInvitado(ev, i)),
                                             if (_puedeCambiarInvitado(ev, i) && !ev.yaEmpezo)
                                               IconButton(
                                                 tooltip: 'Cambiar asistencia',

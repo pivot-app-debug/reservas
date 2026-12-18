@@ -43,6 +43,10 @@ class SocialRepo {
   /// ¿Participa del amigo secreto y del regalo robado? (Victor, 2026-11-20).
   Future<void> participar({bool? amigo, bool? robado}) => _post('socialParticipar', {'amigo': ?amigo, 'robado': ?robado});
 
+  /// ¿Come y bebe en la fiesta? (Victor, 18-12-2026). [para]: usuario o
+  /// 'inv:<id>' (quien organiza o quien invitó); sin él, lo propio.
+  Future<void> comeBebe({required bool come, required bool bebe, String? para}) => _post('socialComeBebe', {'come': come, 'bebe': bebe, 'para': ?para});
+
   /// Editar una tarjeta sin pasar por el asistente (Victor, 2026-11-20):
   /// 'amigo', 'robado', 'playlist', 'dress' o 'invitados'.
   Future<void> editarPieza(String pieza, Map<String, Object?> datos) => _post('socialEditarPieza', {'pieza': pieza, 'datos': jsonEncode(datos)});
@@ -293,6 +297,11 @@ class EstadoSocial {
   bool get participaRobado => _participa['robado'] != false;
   bool get respondioParticipa => _participa['respondio'] == true;
 
+  /// Si come y bebe (Victor, 18-12-2026). Sin responder = come y bebe.
+  ComeBebe get miComeBebe => ComeBebe.desde(yo['comeBebe']);
+  bool get respondioComeBebe => yo['comeBebeRespondio'] == true;
+  ComeBebe comeBebeDe(String clave) => ComeBebe.desde((raw['comeBebe'] as Map?)?[clave]);
+
   /// +1 que todavía no escribió su nombre.
   bool get necesitaNombre => yo['necesitaNombre'] == true;
 
@@ -516,4 +525,35 @@ String? tipoPlatoDe(String texto) {
   if (RegExp(r'ensalad|acompa|guarnic|arroz|pure|papas|papitas|vegetal|verdura|menestra').hasMatch(n)) return 'acompanamiento';
   if (RegExp(r'pollo|pavo|pernil|carne|cerdo|lomo|pescado|lasa|pasta|plato|asado|chancho|hornado|salado').hasMatch(n)) return 'principal';
   return null;
+}
+
+/// Si alguien come y bebe en la fiesta (Victor, 18-12-2026).
+class ComeBebe {
+  const ComeBebe(this.come, this.bebe);
+  factory ComeBebe.desde(Object? v) => v is Map ? ComeBebe(v['come'] != false, v['bebe'] != false) : const ComeBebe(true, true);
+  final bool come;
+  final bool bebe;
+  bool get todo => come && bebe;
+
+  static const opciones = [ComeBebe(true, true), ComeBebe(false, true), ComeBebe(true, false), ComeBebe(false, false)];
+
+  String get texto => switch ((come, bebe)) {
+    (true, true) => 'Como y bebo',
+    (false, true) => 'Solo bebo',
+    (true, false) => 'Solo como',
+    _ => 'Solo voy a estar',
+  };
+
+  /// Igual, en tercera persona (para otra persona).
+  String get textoDe => switch ((come, bebe)) {
+    (true, true) => 'Come y bebe',
+    (false, true) => 'Solo bebe',
+    (true, false) => 'Solo come',
+    _ => 'Solo va a estar',
+  };
+
+  @override
+  bool operator ==(Object o) => o is ComeBebe && o.come == come && o.bebe == bebe;
+  @override
+  int get hashCode => Object.hash(come, bebe);
 }

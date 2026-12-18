@@ -409,6 +409,62 @@ Future<void> preguntarParticipacion(BuildContext context, SocialRepo repo, Estad
   } catch (_) {}
 }
 
+/// ¿Comes y bebes? (Victor, 18-12-2026). Devuelve lo elegido o null.
+/// [de]: nombre de otra persona (quien organiza o quien invitó).
+Future<ComeBebe?> elegirComeBebe(BuildContext context, ComeBebe actual, {String? de}) => abrirHoja<ComeBebe>(
+  context,
+  builder: (h) => SafeArea(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text(
+              de == null ? '¿Comes y bebes en la fiesta?' : '¿$de come y bebe en la fiesta?',
+              style: Theme.of(h).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+            child: Text(
+              'Así se calcula mejor cuánto llevar. Si vienes, igual aportas con algo, aunque sea chico.',
+              style: TextStyle(color: h.pivot.textoSecundario),
+            ),
+          ),
+          for (final o in ComeBebe.opciones)
+            ListTile(
+              leading: Icon(iconoComeBebe(o)),
+              title: Text(de == null ? o.texto : o.textoDe),
+              trailing: o == actual ? const Icon(Symbols.check_rounded) : null,
+              onTap: () => Navigator.pop(h, o),
+            ),
+        ],
+      ),
+    ),
+  ),
+);
+
+IconData iconoComeBebe(ComeBebe o) => switch ((o.come, o.bebe)) {
+  (true, true) => Symbols.restaurant_rounded,
+  (false, true) => Symbols.no_meals_rounded,
+  (true, false) => Symbols.no_drinks_rounded,
+  _ => Symbols.celebration_rounded,
+};
+
+/// Después de marcar Asistiré, una vez (Victor, 18-12-2026). Si se cierra sin
+/// elegir, queda como come y bebe para no volver a preguntar.
+Future<void> preguntarComeBebe(BuildContext context, SocialRepo repo, EstadoSocial e, VoidCallback alCambiar) async {
+  if (!e.asiste || e.respondioComeBebe || e.comida.isEmpty) return;
+  final r = await elegirComeBebe(context, e.miComeBebe) ?? const ComeBebe(true, true);
+  try {
+    await repo.comeBebe(come: r.come, bebe: r.bebe);
+    alCambiar();
+  } catch (_) {}
+}
+
 /// Formulario grande en su propia pantalla (Victor, 2026-11-20): lo que tiene
 /// muchos campos va en una subsección; lo corto, en [hojaFormulario].
 Future<bool?> pantallaFormulario(
@@ -1949,7 +2005,8 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
   // Cumple quien lleva algo de comer y algo de tomar, con comida que rinda
   // para un cuarto de quienes van; o solo comida que rinda para la mitad.
   // Solo bebida o cosas (los adornos no se comen ni se toman), no.
-  int get _total => math.max(1, ((_e.conteo['total'] as num?) ?? (widget.t.asisten.length + _e.invitadosAsistencia.length)).toInt());
+  int get _total =>
+      math.max(1, ((_e.conteo['comen'] as num?) ?? (_e.conteo['total'] as num?) ?? (widget.t.asisten.length + _e.invitadosAsistencia.length)).toInt());
 
   (num, bool) _lleva(bool Function(Map a) de) {
     num porciones = 0;
@@ -1964,14 +2021,21 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
     return (porciones, tomar);
   }
 
-  bool _cumple(bool Function(Map a) de) {
+  /// [cb]: si come y bebe (Victor, 18-12-2026). Quien no come o no bebe
+  /// aporta menos, pero siempre algo.
+  bool _cumple(bool Function(Map a) de, [ComeBebe cb = const ComeBebe(true, true)]) {
     final (po, tomar) = _lleva(de);
+    if (!cb.come && !cb.bebe) return po > 0 || tomar || _e.comida.any((c) => c.aportes.any(de));
+    if (!cb.come) return tomar || po > 0;
+    if (!cb.bebe) return po >= (_total / 4).ceil();
     if (po <= 0) return false;
     return tomar ? po >= (_total / 4).ceil() : po >= (_total / 2).ceil();
   }
 
   /// Sugerencia en tono suave: «Sugerido: aportar con…» o «Podrías llevar…».
-  String _sugerirA(bool Function(Map a) de, {bool yo = true}) {
+  String _sugerirA(bool Function(Map a) de, {bool yo = true, ComeBebe cb = const ComeBebe(true, true)}) {
+    if (!cb.come && !cb.bebe) return 'Sugerido: algo chico para compartir, como algo para brindar, hielo o un adorno.';
+    if (!cb.come) return 'Sugerido: aportar con algo de tomar o algo para picar.';
     final (po, tomar) = _lleva(de);
     final f = _masComida?.nombre.toLowerCase();
     if (po <= 0) return f == null ? 'Sugerido: aportar con algo de comer.' : 'Sugerido: aportar con algo de $f.';
@@ -2074,28 +2138,28 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
         for (final a in c.aportes)
           if (idsMisInv.contains('${a['invitadoId'] ?? ''}')) (c, a),
     ];
-    final cumplo = _cumple(esMio);
+    final cumplo = _cumple(esMio, e.miComeBebe);
     // Quien organiza: a quién le falta completar su parte, también lxs
     // invitadxs (Victor, 17-12-2026 y 18-12-2026).
     final puedenSumar = <(String, String, String)>[];
     if (e.organiza) {
-      String enQue(bool Function(Map a) esDe) {
-        if (_cumple(esDe)) return '';
+      String enQue(bool Function(Map a) esDe, ComeBebe cb) {
+        if (_cumple(esDe, cb)) return '';
         final secciones = [
           for (final c in e.comida)
             if (c.aportes.any((a) => esDe(a))) c.nombre.toLowerCase(),
         ].toSet();
-        final sugerido = _sugerirA(esDe, yo: false);
+        final sugerido = _sugerirA(esDe, yo: false, cb: cb);
         return secciones.isEmpty ? 'Todavía no se anotó. $sugerido' : 'Lleva ${secciones.join(', ')}. $sugerido';
       }
 
       for (final (u, n) in t.asisten) {
-        final txt = enQue((a) => '${a['usuario'] ?? ''}'.toLowerCase() == u.toLowerCase());
+        final txt = enQue((a) => '${a['usuario'] ?? ''}'.toLowerCase() == u.toLowerCase(), e.comeBebeDe(u));
         if (txt.isNotEmpty) puedenSumar.add((n, txt, ''));
       }
       for (final i in e.invitadosAsistencia) {
         if (i['confirmado'] != true || (i['asiste'] is bool && i['asiste'] != true)) continue;
-        final txt = enQue((a) => '${a['invitadoId'] ?? ''}' == '${i['id']}');
+        final txt = enQue((a) => '${a['invitadoId'] ?? ''}' == '${i['id']}', e.comeBebeDe('inv:${i['id']}'));
         if (txt.isNotEmpty) puedenSumar.add(('${i['nombre']}', txt, 'invitadx de ${i['anfitrion'] ?? ''}'));
       }
     }
@@ -2167,6 +2231,32 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
               style: TextStyle(color: p.sobreSuave),
             ),
           ),
+        // ¿Comes y bebes? (Victor, 18-12-2026): se cambia desde aquí.
+        if (e.asiste && e.comida.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Material(
+              color: p.tarjeta,
+              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+              child: ListTile(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                leading: Icon(iconoComeBebe(e.miComeBebe), color: p.marcaTexto),
+                title: Text(e.miComeBebe.texto, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: const Text('Toca para cambiarlo'),
+                trailing: const Icon(Symbols.chevron_right_rounded),
+                onTap: () async {
+                  final r = await elegirComeBebe(context, e.miComeBebe);
+                  if (r == null || r == e.miComeBebe) return;
+                  try {
+                    await t.repo.comeBebe(come: r.come, bebe: r.bebe);
+                    t.alCambiar();
+                  } catch (err) {
+                    if (context.mounted) avisarSocial(context, err.toString());
+                  }
+                },
+              ),
+            ),
+          ),
         if (e.comida.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -2192,7 +2282,10 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                         style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave),
                       ),
                       const SizedBox(height: 2),
-                      Text(_sugerirA(esMio), style: TextStyle(height: 1.35, color: p.sobreSuave)),
+                      Text(
+                        _sugerirA(esMio, cb: e.miComeBebe),
+                        style: TextStyle(height: 1.35, color: p.sobreSuave),
+                      ),
                     ],
                   ),
                 ),

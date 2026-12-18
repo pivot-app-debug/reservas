@@ -90,9 +90,14 @@ class SocialEnEventoState extends State<SocialEnEvento> {
         });
         _intentarAccion();
         // Recién marcó Asistiré: ¿participa del amigo secreto y del regalo robado?
-        if (!_preguntado && e.asiste && !e.respondioParticipa) {
+        // Y después, ¿come y bebe? (Victor, 18-12-2026).
+        if (!_preguntado && e.asiste && (!e.respondioParticipa || (!e.respondioComeBebe && e.comida.isNotEmpty))) {
           _preguntado = true;
-          unawaited(preguntarParticipacion(context, _social, e, _cargar));
+          unawaited(() async {
+            await preguntarParticipacion(context, _social, e, () {});
+            if (mounted) await preguntarComeBebe(context, _social, e, () {});
+            if (mounted) await _cargar();
+          }());
         }
       }
     } catch (e) {

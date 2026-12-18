@@ -56,7 +56,7 @@ export const ACCIONES_SOCIAL = new Set([
   'socialEquipo', 'socialAprobar', 'socialRechazar',
         'socialAnotarTraer', 'socialQuitarTraer', 'socialMensaje', 'socialAportarRegalo', 'socialLiberarMensajes', 'socialComidaEditar', 'socialInvitadoNombre',
   'socialInvitadoRestricciones',
-                  'socialJuego', 'socialEditarPieza', 'socialParticipar', 'socialSinRespuesta', 'socialDejaDeIr',
+                  'socialJuego', 'socialEditarPieza', 'socialParticipar', 'socialComeBebe', 'socialSinRespuesta', 'socialDejaDeIr',
   'socialPreguntarAmigo', 'socialResponderAmigo', 'socialPreguntasInvitadx', 'avisosDiariosProgreso',
   ...ACCIONES_PLAN,
   ...ACCIONES_CURSOS_PERSONA,
@@ -204,6 +204,7 @@ export async function accionSocial(action: string, params: Record<string, any>, 
             case 'socialJuego': return await socialJuego(params, deps);
             case 'socialEditarPieza': return await socialEditarPieza(params, deps);
             case 'socialParticipar': return await socialParticipar(params, deps);
+            case 'socialComeBebe': return await socialComeBebe(params, deps);
             case 'socialSinRespuesta': return await socialSinRespuesta(params, deps);
       case 'socialDejaDeIr': return await socialDejaDeIr(params, deps);
       case 'socialLiberarMensajes': return await socialLiberarMensajes(params, deps);
@@ -544,10 +545,46 @@ export function tipoPlato(nombre: unknown, tipo?: unknown): string {
 /// ¿Completó su parte? (Victor, 18-12-2026): algo de comer y algo de tomar,
 /// si la comida rinde para un cuarto de quienes van; o solo comida que rinde
 /// para la mitad. Solo bebida o cosas, no.
-export function parteCompleta(porcionesComida: number, llevaBebida: boolean, asistentes: number): boolean {
+export function parteCompleta(porcionesComida: number, llevaBebida: boolean, asistentes: number, cb: ComeBebe = COME_Y_BEBE, llevaAlgo = false): boolean {
   const n = Math.max(1, asistentes);
+  // Según si come y bebe (Victor, 18-12-2026): quien no come o no bebe aporta
+  // menos, pero algo siempre (aunque sea para brindar, hielo o un adorno).
+  if (!cb.come && !cb.bebe) return llevaAlgo || porcionesComida > 0 || llevaBebida;
+  if (!cb.come) return llevaBebida || porcionesComida > 0;
+  if (!cb.bebe) return porcionesComida >= Math.ceil(n / 4);
   if (porcionesComida <= 0) return false;
   return llevaBebida ? porcionesComida >= Math.ceil(n / 4) : porcionesComida >= Math.ceil(n / 2);
+}
+
+export type ComeBebe = { come: boolean; bebe: boolean };
+export const COME_Y_BEBE: ComeBebe = { come: true, bebe: true };
+
+/// Quién come y quién bebe (Victor, 18-12-2026). Sin fila = come y bebe.
+async function _comeBebe(db: any, idEvento: string): Promise<Map<string, ComeBebe>> {
+  try {
+    const { data, error } = await db.from('social_consumo').select('clave, come, bebe').eq('id_evento', idEvento);
+    if (error) return new Map();
+    return new Map((data ?? []).map((r: any) => [String(r.clave), { come: r.come !== false, bebe: r.bebe !== false }]));
+  } catch { return new Map(); }
+}
+
+/// Cuántxs comen y cuántxs beben entre quienes van (claves: usuario o inv:id).
+function _cuentaComeBebe(claves: string[], cb: Map<string, ComeBebe>): { comen: number; beben: number } {
+  let comen = 0, beben = 0;
+  for (const k of claves) {
+    const x = cb.get(k) ?? COME_Y_BEBE;
+    if (x.come) comen++;
+    if (x.bebe) beben++;
+  }
+  return { comen, beben };
+}
+
+/// Para cuántas personas se calcula una sección: comida en porciones con
+/// quienes comen; bebida en litros con quienes beben; lo demás con todxs.
+function _baseSeccion(c: any, total: number, comen: number, beben: number): number {
+  if (String(c?.unidad ?? '').toLowerCase().includes('porci')) return comen;
+  if (/^(litros?|l|lts?)$/.test(String(c?.unidad ?? '').trim().toLowerCase())) return beben;
+  return total;
 }
 
 function _esPorcionMeta(unidad: unknown, modo: unknown): boolean {
@@ -768,7 +805,15 @@ async function socialGet(params: Record<string, any>, deps: DepsSocial): Promise
     out.yo.restricciones = String(q.invitado.restricciones ?? '');
   }
   // Lxs +1 no ven la lista de asistentes, solo cuántxs son (para la comida).
-  out.conteo = { asistentes: asisten.size, invitados: invitadosQueCuentan.length, total };
+  const cbMapa = await _comeBebe(db, q.idEvento);
+  const { comen, beben } = _cuentaComeBebe([...asisten, ...invitadosQueCuentan.map((i: any) => 'inv:' + i.id)], cbMapa);
+  out.conteo = { asistentes: asisten.size, invitados: invitadosQueCuentan.length, total, comen, beben };
+  // Quien no come o no bebe (solo las excepciones).
+  out.comeBebe = esInv ? {} : Object.fromEntries([...cbMapa].filter(([, v]) => !v.come || !v.bebe));
+  if (q.clave) {
+    out.yo.comeBebe = cbMapa.get(q.clave) ?? COME_Y_BEBE;
+    out.yo.comeBebeRespondio = cbMapa.has(q.clave);
+  }
 
   if (q.tipo !== 'invitado') {
     if (q.clave) {
@@ -849,7 +894,7 @@ async function socialGet(params: Record<string, any>, deps: DepsSocial): Promise
     out.comida = (cats ?? []).map((c: any) => {
       const ap = (aportes ?? []).filter((a: any) => a.categoria_id === c.id);
       const aportado = ap.reduce((s: number, a: any) => s + Number(a.cantidad ?? 0), 0);
-                        const meta = _metaSeccion(c, total);
+                        const meta = _metaSeccion(c, _baseSeccion(c, total, comen, beben));
       const limite = _limiteSeccion(c, total);
       const mias = ap.filter((a: any) => a.clave === q.clave);
       return {
@@ -2275,6 +2320,35 @@ async function socialDejaDeIr(params: Record<string, any>, deps: DepsSocial): Pr
   return { exito: true };
 }
 
+/// ¿Come y bebe? (Victor, 18-12-2026). Cada quien lo suyo; quien invitó, por
+/// su invitadx; quien organiza, por cualquiera. `para`: usuario o 'inv:<id>'.
+async function socialComeBebe(params: Record<string, any>, deps: DepsSocial): Promise<Record<string, any>> {
+  const db = deps.db, liga = deps.ligaEnCurso();
+  const q = await _quien(params, deps);
+  if ('error' in q) return { exito: false, error: q.error };
+  if (!q.clave) return { exito: false, error: 'Inicia sesión para responder.' };
+  const cfg = await _config(db, q.idEvento);
+  if (!cfg) return { exito: false, error: 'No encontramos este evento.' };
+  let clave = q.clave;
+  const para = _texto(params.para, 80);
+  if (para && para !== q.clave) {
+    let puede = _organiza(q, cfg);
+    if (!puede && para.startsWith('inv:') && q.tipo === 'miembro') {
+      const { data: inv } = await db.from('social_invitados').select('anfitrion, id_evento').eq('id', para.slice(4)).maybeSingle();
+      puede = !!inv && inv.id_evento === q.idEvento && inv.anfitrion === q.clave;
+    }
+    if (!puede) return { exito: false, error: 'Solo quien organiza puede cambiar esto por otra persona.' };
+    clave = para;
+  } else if (!_asiste(q, await _asistentes(db, q.idEvento))) {
+    return { exito: false, error: 'Primero marca Asistiré.' };
+  }
+  const si = (v: unknown) => !(v === false || v === 'false');
+  const fila = { id_evento: q.idEvento, clave, liga_id: liga, come: si(params.come), bebe: si(params.bebe), actualizado_en: new Date().toISOString() };
+  const { error } = await db.from('social_consumo').upsert(fila, { onConflict: 'id_evento,clave' });
+  if (error) return { exito: false, error: 'No se pudo guardar.' };
+  return { exito: true, comeBebe: { come: fila.come, bebe: fila.bebe } };
+}
+
 async function socialParticipar(params: Record<string, any>, deps: DepsSocial): Promise<Record<string, any>> {
   const db = deps.db, liga = deps.ligaEnCurso();
   const q = await _quien(params, deps);
@@ -2700,11 +2774,13 @@ async function _faltaLlevar(db: any, idEvento: string): Promise<{ faltan: FaltaL
   const [asisten, invitados] = await Promise.all([_asistentes(db, idEvento), _invitados(db, idEvento)]);
   const vanInv = invitados.filter((i: any) => _asisteInvitado(i, asisten) && String(i.nombre ?? '').trim());
   const total = asisten.size + vanInv.length;
+  const cbMapa = await _comeBebe(db, idEvento);
+  const { comen, beben } = _cuentaComeBebe([...asisten, ...vanInv.map((i: any) => 'inv:' + i.id)], cbMapa);
   const ids = (cats ?? []).map((c: any) => c.id);
   const { data: aps } = await db.from('social_comida_aportes').select('categoria_id, clave, cantidad').in('categoria_id', ids);
   const comida = (cats ?? []).filter((c: any) => _esPorcionMeta(c.unidad, c.modo));
   const cubierto = (c: any) => {
-    const meta = _metaSeccion(c, total);
+    const meta = _metaSeccion(c, _baseSeccion(c, total, comen, beben));
     const ap = (aps ?? []).filter((a: any) => a.categoria_id === c.id).reduce((t: number, a: any) => t + Number(a.cantidad ?? 0), 0);
     return meta > 0 ? ap / meta : 1;
   };
@@ -2717,7 +2793,9 @@ async function _faltaLlevar(db: any, idEvento: string): Promise<{ faltan: FaltaL
   const esTomar = (c: any) => /^(litros?|l|lts?)$/.test(String(c?.unidad ?? '').trim().toLowerCase());
   const porciones = new Map<string, number>();
   const tomar = new Set<string>();
+  const algo = new Set<string>();
   for (const a of aps ?? []) {
+    algo.add(String(a.clave));
     const c = (cats ?? []).find((x: any) => x.id === a.categoria_id);
     if (!c) continue;
     const k = String(a.clave);
@@ -2726,16 +2804,20 @@ async function _faltaLlevar(db: any, idEvento: string): Promise<{ faltan: FaltaL
   }
   const texto = (k: string) => {
     const po = porciones.get(k) ?? 0;
+    const cb = cbMapa.get(k) ?? COME_Y_BEBE;
+    if (!cb.come && !cb.bebe) return 'Sugerido: algo chico para compartir, como algo para brindar, hielo o un adorno.';
+    if (!cb.come) return 'Sugerido: aportar con algo de tomar o algo para picar.';
     if (po <= 0) return `Sugerido: aportar con algo de ${sugerencia}.`;
     if (!tomar.has(k)) return 'Podría llevar algo de tomar o un poco más de comida.';
     return `Sugerido: aportar con algo más de ${sugerencia}.`;
   };
   const personas = await _personas(db, [...asisten]);
   const faltan: FaltaLlevar[] = [];
-  for (const u of asisten) if (!parteCompleta(porciones.get(u) ?? 0, tomar.has(u), total)) faltan.push({ usuario: u, nombre: personas.get(u)?.nombre ?? u, invitado: null, detalle: texto(u) });
+  const cumple = (k: string) => parteCompleta(porciones.get(k) ?? 0, tomar.has(k), comen, cbMapa.get(k) ?? COME_Y_BEBE, algo.has(k));
+  for (const u of asisten) if (!cumple(u)) faltan.push({ usuario: u, nombre: personas.get(u)?.nombre ?? u, invitado: null, detalle: texto(u) });
   for (const i of vanInv) {
     const k = 'inv:' + i.id;
-    if (!parteCompleta(porciones.get(k) ?? 0, tomar.has(k), total)) faltan.push({ usuario: String(i.anfitrion), nombre: String(i.nombre).trim(), invitado: String(i.id), detalle: texto(k) });
+    if (!cumple(k)) faltan.push({ usuario: String(i.anfitrion), nombre: String(i.nombre).trim(), invitado: String(i.id), detalle: texto(k) });
   }
   return { faltan, sugerencia };
 }

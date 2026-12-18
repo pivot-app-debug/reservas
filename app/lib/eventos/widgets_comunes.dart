@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../core/tema.dart';
 import 'modelos.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Avatar circular: foto si la hay, si no la inicial sobre un color estable

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../core/tema.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Detalle animado de los eventos especiales (Victor, 2026-11-21 y 22): luces
