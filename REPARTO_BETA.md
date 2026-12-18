@@ -708,3 +708,8 @@ Hecho (esta ronda):
 7. **PARA_CLAUDE.md** creado: dice que leer, decisiones pendientes (preguntas 2 a 5 de Victor y el testeo por rol) y resumen de lo hecho el 15, 16 y 17 de diciembre.
 
 Verificacion: 343 tests verdes, flutter analyze sin errores ni warnings, deno check 32 errores (base 33).
+
+## Pedidos de Victor (17-12-2026, noche), para Claude
+
+- **Borrar la liga:** botón para borrar la liga entera con todos sus datos, con advertencia clara y confirmación (pedido de Victor). La liga «Test» (Pruebita1 y Pruebita2) se borró a mano desde la base el 17-12 a pedido de Victor.
+- **Registro express para cualquier liga:** hoy `registro-express/` solo funciona para Quindes porque no manda la liga. Debe funcionar en cualquier liga, solo para los equipos de esa liga, y el enlace se tiene que poder enviar fácil y rápido desde la app (con la definición del 15-12: una vez por persona, solo por clase, con equipamiento, nombre y teléfono obligatorios, y que la clase elegida quede reservada).
