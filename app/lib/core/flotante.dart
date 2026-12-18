@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+
+import 'grupo_conectado.dart';
+
 import 'package:flutter/services.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
@@ -367,8 +370,13 @@ class BarraPivot extends StatelessWidget implements PreferredSizeWidget {
             enBusqueda: t is CampoBusqueda || t is CampoBusquedaBarra,
             hijo: esTexto ? TituloFlotante(ocupado: ocupado || _abajoEsCarga, child: t) : t,
           );
+    // Un Mes / Año (GrupoConectado) va solo, sin la pill de fondo: al
+    // agrandarse la elección, los bordes no coincidían (Victor, 18-12-2026).
+    final soloGrupo = actions != null && actions!.where((w) => w is! SizedBox).every((w) => w is GrupoConectado);
     final acciones = actions == null || actions!.isEmpty
         ? null
+        : soloGrupo
+        ? Row(mainAxisSize: MainAxisSize.min, children: actions!)
         : PillFlotante(
             // Con un solo botón, un círculo (no un óvalo).
             circulo: _unaAccion,

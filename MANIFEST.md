@@ -4,6 +4,11 @@
 
 Referencia del estado actual de la arquitectura. El historial de cambios vive en `CHANGELOG.md` — este archivo describe solo cómo es el proyecto hoy.
 
+## Equipo técnico y estadísticas (2026-12-18, noche)
+- `sumarAlEquipoTecnico(context, sesion)` (coach/equipo_tecnico.dart): elegir persona y equipos y llamar `adminCoaches` nombrar; lo usan Gestionar equipo técnico y `_invitarVista` de Liga.
+- `estadisticasCoach` acepta `anio`. `EstadisticasCoach(anio:, meses:)` se muestra en `EstadisticasScreen` con el toggle Como jugador / Equipo técnico (`_esTecnico`); ya no está en la ficha técnica de Liga.
+- `BarraPivot`: si las acciones son solo `GrupoConectado`, van sin `PillFlotante`.
+
 ## Liga e invitar (2026-12-18, tarde)
 - `pivots/invitar_equipo.dart` `abrirInvitarEquipo(context, nombre:, codigo:)`: hoja Registro rápido / completo; la usan la tarjeta del equipo y `_invitarVista` del FAB de Liga (`EquipoRepo.codigoInvitacionEquipo`).
 - `MenuAcciones.abrir` mide el botón que lo abre (`ancla`) para armar el menú en su lugar. `DialogoVidrio`: 420 ms, `easeInOutCubic`, y al cerrar sigue a la ruta.

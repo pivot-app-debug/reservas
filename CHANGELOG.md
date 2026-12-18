@@ -4,6 +4,10 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-18
+- **Qué llevar:** fundido a los costados de los anillos y nombres largos que se deslizan. **Asistencia:** come y bebe como ícono.
+- **Equipo técnico:** Invitar a Equipo técnico (FAB de Liga) abre directo a quién sumar; la pantalla de sumar ya no se ve gris al abrir, con el buscador en la barra y sin título. Sus estadísticas pasan a Progreso (Estadísticas: Como jugador / Equipo técnico, con los filtros de mes y año); se quitaron de Liga.
+- **Estadísticas:** Mes / Año sin la pill de fondo. **Liga, Pivots:** el FAB ofrece Nombrar Pivot (mismo asistente) y Crear un equipo.
+- **Reglas:** Lo que usa tu liga sin switches: dice si se usa y Apagar / Activar abre el repaso antes de guardar. Quien no gestiona no ve las reglas desactivadas.
 - **Reglas:** sin la pill Activa (solo se marca Desactivada) y sin el título suelto Reglas de X al entrar a un equipo.
 - **Liga:** Personal de liga con su engranaje (Gestionar Personal de liga), como Pivots. Las vistas vacías ya no tienen botones de invitar en la tarjeta: el FAB se expande en rojo y dice Invitar a la vista (en Personal de liga abre su pantalla con el enlace y Sumar a alguien de la liga). El texto de Personal de liga vacío se ve entero.
 - **Qué llevar:** anillos como semáforo (falta en rojo, sobra en amarillo, cubierto en verde y al final), nombres y estados en dos líneas, Falta en vez de Nadie todavía, sin título ni tarjeta de ayuda arriba.

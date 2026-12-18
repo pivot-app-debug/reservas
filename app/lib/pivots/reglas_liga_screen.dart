@@ -404,11 +404,14 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                     subtitle: Text(on ? 'Al menos un equipo cobra.' : 'Ningún equipo cobra.'),
                     trailing: on || !puedeFinanzas ? null : TextButton(onPressed: _irACobros, child: const Text('Configurar')),
                   )
-                : SwitchListTile(
+                // Sin switch (Victor, 18-12-2026: daba miedo tocarlo): dice si se
+                // usa y Cambiar abre el repaso con lo que pasa antes de guardar.
+                : ListTile(
                     title: Text(nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text(que, style: TextStyle(height: 1.35, color: p.textoSecundario)),
-                    value: on,
-                    onChanged: _guardandoPiramide || !puedeEquipo ? null : (v) => _alternarPiramide(clave, v),
+                    subtitle: Text(on ? 'Se usa. $que' : 'No se usa en tu liga.', style: TextStyle(height: 1.35, color: p.textoSecundario)),
+                    trailing: !puedeEquipo
+                        ? null
+                        : TextButton(onPressed: _guardandoPiramide ? null : () => _alternarPiramide(clave, !on), child: Text(on ? 'Apagar' : 'Activar')),
                   ),
         ],
       ),
@@ -1643,7 +1646,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     // las que arma la app; sin Más reglas de la liga ni Armar con preguntas.
     // Se agrupan por tema y cada tema es una sección de la lista y del filtro
     // (Victor, 2026-12-17).
-    final cards = [...l, ..._locales(ConfigLiga.de(s))].where(_coincide).where(_pasaEstado).toList();
+    // Quien no gestiona no ve las reglas desactivadas (Victor, 18-12-2026).
+    final cards = [...l, ..._locales(ConfigLiga.de(s))].where(_coincide).where(_pasaEstado).where((t) => _gestiona || _estadoDe(t) != false).toList();
     final apagados = _temasApagados(ConfigLiga.de(s));
     final porTema = <String, List<Map<String, dynamic>>>{};
     for (final (clave, _, _) in _temas) {

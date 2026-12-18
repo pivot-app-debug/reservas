@@ -13,9 +13,14 @@ import 'package:material_symbols_icons/symbols.dart';
 /// a mes, y a cuántos entrenamientos llegó a tiempo o tarde. Para Pivots de
 /// Finanzas, un acceso a lo que cobró.
 class EstadisticasCoach extends StatefulWidget {
-  const EstadisticasCoach({super.key, required this.sesion, required this.username});
+  const EstadisticasCoach({super.key, required this.sesion, required this.username, this.anio, this.meses});
   final Sesion sesion;
   final String username;
+
+  /// En Progreso (Victor, 18-12-2026): el año elegido y, si se mira por mes,
+  /// los meses elegidos. Sin año, los últimos 12 meses.
+  final int? anio;
+  final Set<int>? meses;
 
   @override
   State<EstadisticasCoach> createState() => _EstadisticasCoachState();
@@ -30,9 +35,15 @@ class _EstadisticasCoachState extends State<EstadisticasCoach> {
     _cargar();
   }
 
+  @override
+  void didUpdateWidget(EstadisticasCoach old) {
+    super.didUpdateWidget(old);
+    if (old.anio != widget.anio || old.username != widget.username) _cargar();
+  }
+
   Future<void> _cargar() async {
     try {
-      final r = await widget.sesion.api.post('estadisticasCoach', {'username': widget.username, 'adminToken': ?widget.sesion.adminToken});
+      final r = await widget.sesion.api.post('estadisticasCoach', {'username': widget.username, 'adminToken': ?widget.sesion.adminToken, 'anio': ?widget.anio});
       if (mounted && r['exito'] != false) setState(() => _d = r);
     } catch (_) {}
   }
@@ -52,9 +63,18 @@ class _EstadisticasCoachState extends State<EstadisticasCoach> {
   }
 
   Widget _contenido(BuildContext context, PivotPaleta p, Map<String, dynamic> d) {
-    final t = Map<String, dynamic>.from(d['total'] as Map? ?? const {});
-    final meses = [for (final m in (d['porMes'] as List? ?? const [])) Map<String, dynamic>.from(m as Map)];
     int n(Map m, String k) => (m[k] as num?)?.toInt() ?? 0;
+    final elegidos = widget.meses;
+    final meses = [
+      for (final m in (d['porMes'] as List? ?? const []))
+        if (elegidos == null || elegidos.contains(int.tryParse('${(m as Map)['mes']}'.split('-').last))) Map<String, dynamic>.from(m as Map),
+    ];
+    // El total del período elegido.
+    final t = <String, dynamic>{
+      for (final k in const ['evaluaciones', 'feedback', 'notas', 'planes', 'aTiempo', 'tarde', 'sinVenir', 'cancelados'])
+        k: meses.fold<int>(0, (a, m) => a + n(m, k)),
+    };
+    final periodo = widget.anio == null ? 'en el último año' : (elegidos == null ? 'en ${widget.anio}' : 'en el período');
     final fueron = n(t, 'aTiempo') + n(t, 'tarde');
     final porc = fueron == 0 ? null : (n(t, 'aTiempo') * 100 / fueron).round();
     final actividad = [for (final m in meses) n(m, 'evaluaciones') + n(m, 'feedback') + n(m, 'notas') + n(m, 'planes')];
@@ -79,7 +99,7 @@ class _EstadisticasCoachState extends State<EstadisticasCoach> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 8),
-        Text('RENDIMIENTO EN EL ÚLTIMO AÑO', style: PivotEstilos.tituloSeccion(p)),
+        Text('RENDIMIENTO ${periodo.toUpperCase()}', style: PivotEstilos.tituloSeccion(p)),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(14),
@@ -158,7 +178,7 @@ class _EstadisticasCoachState extends State<EstadisticasCoach> {
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
-                    n(t, 'cancelados') == 1 ? 'Se canceló 1 entrenamiento en el año.' : 'Se cancelaron ${n(t, 'cancelados')} entrenamientos en el año.',
+                    n(t, 'cancelados') == 1 ? 'Se canceló 1 entrenamiento $periodo.' : 'Se cancelaron ${n(t, 'cancelados')} entrenamientos $periodo.',
                     style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
                   ),
                 ),

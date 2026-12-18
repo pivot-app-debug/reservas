@@ -8,7 +8,6 @@ import '../equipo/funciones_tecnicas.dart';
 import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import '../sesion/sesion.dart';
 import 'coach_screen.dart' show NombrarCoachScreen, elegirEquiposCoach, errorCoach;
-import 'estadisticas_coach.dart';
 import 'mi_estimado.dart';
 import '../core/movimiento.dart';
 
@@ -76,13 +75,7 @@ class _EquipoTecnicoSeccionState extends State<EquipoTecnicoSeccion> {
   }
 
   Future<void> _sumar() async {
-    // Con la misma transición de las subsecciones (Victor, 2026-12-05: la
-    // pantalla se ponía gris un momento).
-    final elegida = await SubAjustes.abrir<Map<String, dynamic>>(context, NombrarCoachScreen(sesion: s, coaches: _l ?? const []));
-    if (elegida == null || !mounted) return;
-    final eq = await elegirEquiposCoach(context, s, const []);
-    if (eq == null) return;
-    await _cargar({'accion': 'nombrar', 'username': elegida['nombre'], 'equipos': jsonEncode(eq)});
+    if (await sumarAlEquipoTecnico(context, s, coaches: _l ?? const [])) await _cargar();
   }
 
   Future<void> _dejar() async {
@@ -311,6 +304,29 @@ extension on _EquipoTecnicoSeccionState {
   }
 }
 
+/// Sumar a alguien al equipo técnico (Victor, 18-12-2026): elegir persona y
+/// equipos. Lo usan Gestionar equipo técnico y el FAB de Liga, sin pasos de más.
+Future<bool> sumarAlEquipoTecnico(BuildContext context, Sesion s, {List<Map<String, dynamic>> coaches = const []}) async {
+  final elegida = await SubAjustes.abrir<Map<String, dynamic>>(context, NombrarCoachScreen(sesion: s, coaches: coaches));
+  if (elegida == null || !context.mounted) return false;
+  final eq = await elegirEquiposCoach(context, s, const []);
+  if (eq == null) return false;
+  try {
+    final Map<String, dynamic> r = await s.api.post('adminCoaches', {
+      'adminToken': s.adminToken,
+      'accion': 'nombrar',
+      'username': elegida['nombre'],
+      'equipos': jsonEncode(eq),
+    });
+    if (r['exito'] == false) throw Exception('${r['error']}');
+    if (context.mounted) Avisos(context).mostrar('Se sumó al equipo técnico');
+    return true;
+  } catch (e) {
+    if (context.mounted) Avisos(context).mostrar(errorCoach(e), error: true);
+    return false;
+  }
+}
+
 /// Subsección de alguien del equipo técnico (QA 2026-11-27): sus equipos y
 /// funciones, lo que lleva este mes si eres tú, y lo que se puede hacer.
 class _PersonaTecnicaScreen extends StatefulWidget {
@@ -383,7 +399,7 @@ class _PersonaTecnicaScreenState extends State<_PersonaTecnicaScreen> {
           if (propio && s.esCoach) ...[MiEstimado(sesion: s), const SizedBox(height: 12)],
           if (!pendiente) fila(Symbols.groups_rounded, 'Equipos', equipos.isEmpty ? 'Todos los equipos' : equipos.join(', ')),
           // Rendimiento como coach (Victor, 2026-12-06).
-          if (!pendiente) EstadisticasCoach(sesion: s, username: '${c['username']}'),
+          // Sus estadísticas están en Progreso (Victor, 18-12-2026).
           // Sin «Funciones» (Victor, 2026-11-28): los roles ya se ven en Liga.
           const SizedBox(height: 16),
           if (pendiente && widget.pivot)

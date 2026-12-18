@@ -1,4 +1,4 @@
-import 'package:coach/coach/equipo_tecnico.dart';
+import 'package:coach/coach/coach_screen.dart' show NombrarCoachScreen;
 import 'package:coach/core/api.dart';
 import 'package:coach/core/tabs_flotantes.dart';
 import 'package:coach/core/tema.dart';
@@ -181,14 +181,15 @@ void main() {
     await _cerrar(t);
   });
 
-  testWidgets('Invitar a Equipo técnico abre donde se suma a alguien de la liga', (t) async {
+  testWidgets('Invitar a Equipo técnico abre directo a quién sumar', (t) async {
     await _abrir(t, pivot: true, token: 'tok-coach-1');
     await _elegirVista(t, 'Quindes', 'Equipo técnico');
     // Vista vacía: el FAB ya está expandido y dice a quién invita (Victor, 18-12-2026).
     expect(find.text('Invitar a Equipo técnico'), findsOneWidget);
     await t.tap(find.text('Invitar a Equipo técnico'));
     await t.pumpAndSettle();
-    expect(find.byType(EquipoTecnicoScreen), findsOneWidget);
+    // Directo a elegir a quién sumar (Victor, 18-12-2026).
+    expect(find.byType(NombrarCoachScreen), findsOneWidget);
     await _cerrar(t);
   });
 
@@ -202,10 +203,11 @@ void main() {
     await _cerrar(t);
   });
 
-  testWidgets('En una vista que no se invita el FAB dice solo Crear un equipo', (t) async {
+  testWidgets('En Pivots el FAB ofrece Nombrar Pivot y Crear un equipo', (t) async {
     await _abrir(t, pivot: true, token: 'tok-pivots-1');
     await _elegirVista(t, 'Quindes', 'Pivots');
-    expect(find.byTooltip('Invitar o crear'), findsNothing);
+    await _abrirFab(t);
+    expect(find.text('Nombrar Pivot'), findsOneWidget);
     expect(find.text('Crear un equipo'), findsOneWidget);
     await t.tap(find.text('Crear un equipo'));
     await t.pumpAndSettle();

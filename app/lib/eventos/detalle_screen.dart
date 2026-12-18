@@ -1281,38 +1281,28 @@ class _DetalleScreenState extends State<DetalleScreen> {
     final puede = e.organiza && !ev.yaEmpezo;
     if (cb.todo && !puede) return const SizedBox.shrink();
     final p = context.pivot;
-    final color = puede ? p.marcaTexto : p.textoSecundario;
-    final pill = Container(
-      margin: const EdgeInsets.only(left: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: puede ? p.suave : p.apagadoFondo, borderRadius: BorderRadius.circular(PivotRadios.chip)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(iconoComeBebe(cb), size: 15, color: color),
-          const SizedBox(width: 4),
-          Text(
-            cb.textoDe,
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color),
-          ),
-          if (puede) ...[const SizedBox(width: 4), Icon(Symbols.edit_rounded, size: 13, color: color)],
-        ],
-      ),
-    );
-    if (!puede) return pill;
-    return InkWell(
-      borderRadius: BorderRadius.circular(PivotRadios.chip),
-      onTap: () async {
-        final r = await elegirComeBebe(context, cb, de: nombre);
-        if (r == null || r == cb || !mounted) return;
-        try {
-          await SocialRepo.miembro(repo.sesion.api, idEvento: ev.id, adminToken: repo.sesion.adminToken).comeBebe(come: r.come, bebe: r.bebe, para: clave);
-          await _recargarSocial(ev);
-        } catch (err) {
-          _avisar(err.toString(), error: true);
-        }
-      },
-      child: pill,
+    // Solo un ícono, como editar asistencia (Victor, 18-12-2026: la pill
+    // ocupaba mucho). Quien organiza lo toca para cambiarlo.
+    return IconButton(
+      tooltip: cb.textoDe,
+      visualDensity: VisualDensity.compact,
+      icon: Icon(iconoComeBebe(cb), color: puede && !cb.todo ? p.marcaTexto : p.textoSecundario),
+      onPressed: !puede
+          ? () => _avisar('$nombre: ${cb.textoDe.toLowerCase()}.')
+          : () async {
+              final r = await elegirComeBebe(context, cb, de: nombre);
+              if (r == null || r == cb || !mounted) return;
+              try {
+                await SocialRepo.miembro(
+                  repo.sesion.api,
+                  idEvento: ev.id,
+                  adminToken: repo.sesion.adminToken,
+                ).comeBebe(come: r.come, bebe: r.bebe, para: clave);
+                await _recargarSocial(ev);
+              } catch (err) {
+                _avisar(err.toString(), error: true);
+              }
+            },
     );
   }
 

@@ -4705,7 +4705,9 @@ class NombrarCoachScreen extends StatefulWidget {
 }
 
 class _NombrarCoachScreenState extends State<NombrarCoachScreen> {
-  late List<Map<String, dynamic>> _personas;
+  // Null mientras carga: antes era late y la pantalla se veía gris un momento
+  // (Victor, 18-12-2026).
+  List<Map<String, dynamic>>? _personas;
   final _q = TextEditingController();
   String _query = '';
 
@@ -4736,30 +4738,29 @@ class _NombrarCoachScreenState extends State<NombrarCoachScreen> {
       for (final c in widget.coaches)
         if (c['estado'] == 'aprobado') c['username'],
     };
-    final filtrados = _personas
+    final filtrados = (_personas ?? const <Map<String, dynamic>>[])
         .where((x) => !ya.contains(x['nombre']) && '${x['nombreDerby']} ${x['nombre']}'.toLowerCase().contains(_query.toLowerCase()))
         .toList();
 
+    // Buscador en la barra y sin título (Victor, 18-12-2026).
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
-        title: const Text('Sumar al equipo técnico', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: CampoBusqueda(
+          controller: _q,
+          autofocus: true,
+          hint: 'Buscar a quién sumar al equipo técnico',
+          onChanged: (v) => setState(() => _query = v),
+          onLimpiar: () => setState(() => _query = ''),
+        ),
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-              child: TextField(
-                controller: _q,
-                autofocus: true,
-                onChanged: (v) => setState(() => _query = v),
-                decoration: const InputDecoration(prefixIcon: Icon(Symbols.search_rounded), hintText: 'Buscar en personas'),
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+      body: AnimatedSwitcher(
+        duration: Movimiento.medio,
+        child: _personas == null
+            ? Esqueleto(forma: FormaEsqueleto.lista, key: const ValueKey('c'), arriba: aireArriba(context))
+            : ListView(
+                key: const ValueKey('l'),
+                padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                 children: [
                   for (final x in filtrados)
                     ListTile(
@@ -4770,9 +4771,6 @@ class _NombrarCoachScreenState extends State<NombrarCoachScreen> {
                     ),
                 ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }

@@ -20,6 +20,7 @@ import '../core/hoja_vidrio.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/grupo_conectado.dart';
+import '../coach/estadisticas_coach.dart';
 import '../core/flotante.dart';
 
 /// Un evento con asistencia tomada y cómo le fue a la persona.
@@ -179,6 +180,15 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
   final Map<int, String> _errores = {};
   bool _verTareas = false;
   bool _verAnio = false;
+
+  /// Como jugador o como equipo técnico (Victor, 18-12-2026): las estadísticas
+  /// del equipo técnico viven aquí, con los mismos filtros de mes y año.
+  bool _verTecnico = false;
+  bool get _esTecnico {
+    if (_yo && repo.sesion.esCoach) return true;
+    final x = repo.persona(widget.username);
+    return x != null && (x.esCoach || x.funcionesTecnicas.isNotEmpty);
+  }
 
   /// La pill del mes principal, para dejarla a la vista al entrar o cambiar
   /// de año (Victor, 2026-12-09).
@@ -571,7 +581,10 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
                   )
                 : _contenidoAnio(anioUnico!))
           : (d == null ? _cartaCargando(_anio) : (comparando ? _comparacionMeses(d) : _mesCaja(d)));
-      final claveContenido = vacio
+      final tecnico = _esTecnico && _verTecnico;
+      final claveContenido = tecnico
+          ? 'tecnico'
+          : vacio
           ? 'vacio-${_verAnio ? 'anio' : 'mes'}-$_anio'
           : _verAnio
           ? 'anio-${comparando ? 'varios' : 'uno'}'
@@ -603,13 +616,38 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
             child: KeyedSubtree(key: ValueKey(_verAnio), child: _verAnio ? _filaAnios(base) : _filaMeses(base)),
           ),
           const SizedBox(height: 12),
+          if (_esTecnico) ...[
+            SizedBox(
+              width: double.infinity,
+              child: GrupoConectado<bool>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: false, label: Text('Como jugador')),
+                  ButtonSegment(value: true, label: Text('Equipo técnico')),
+                ],
+                selected: {_verTecnico},
+                onSelectionChanged: (v) => setState(() => _verTecnico = v.first),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           AnimatedSwitcher(
             duration: Movimiento.medio,
             switchInCurve: Movimiento.curva,
             switchOutCurve: Movimiento.curvaSalida,
             transitionBuilder: Movimiento.fundido,
             layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
-            child: KeyedSubtree(key: ValueKey(claveContenido), child: contenido),
+            child: KeyedSubtree(
+              key: ValueKey(claveContenido),
+              child: tecnico
+                  ? EstadisticasCoach(
+                      sesion: repo.sesion,
+                      username: widget.username,
+                      anio: _verAnio ? _aniosElegidos.reduce((a, b) => a > b ? a : b) : _anio,
+                      meses: _verAnio ? null : _mesesElegidos,
+                    )
+                  : contenido,
+            ),
           ),
           AnimatedSize(
             duration: Movimiento.medio,
@@ -621,7 +659,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
               switchOutCurve: Movimiento.curvaSalida,
               transitionBuilder: Movimiento.fundido,
               layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
-              child: comparando || vacio || (!_verAnio && d == null)
+              child: tecnico || comparando || vacio || (!_verAnio && d == null)
                   ? const SizedBox(key: ValueKey('sin-grafico'), width: double.infinity)
                   : Padding(
                       key: ValueKey('grafico-${_verAnio ? 'anio' : 'mes'}-$_anio'),
@@ -640,7 +678,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
               switchOutCurve: Movimiento.curvaSalida,
               transitionBuilder: Movimiento.fundido,
               layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
-              child: extras.isEmpty
+              child: tecnico || extras.isEmpty
                   ? const SizedBox(key: ValueKey('sin-extras'), width: double.infinity)
                   : Padding(
                       // La card de Mi equipo cambia con el mes elegido: se
@@ -656,7 +694,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
                     ),
             ),
           ),
-          if ((_pruebas ?? const []).isNotEmpty) ...[const SizedBox(height: 12), _pruebasCaja()],
+          if (!tecnico && (_pruebas ?? const []).isNotEmpty) ...[const SizedBox(height: 12), _pruebasCaja()],
         ],
       );
     }

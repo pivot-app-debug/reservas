@@ -26,7 +26,7 @@ import '../eventos/widgets_comunes.dart';
 import '../ajustes/componentes.dart';
 import '../ajustes/campos.dart' show elegirCiudad, elegirPais;
 import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
-import '../coach/equipo_tecnico.dart' show EquipoTecnicoScreen;
+import '../coach/equipo_tecnico.dart' show EquipoTecnicoScreen, sumarAlEquipoTecnico;
 import '../core/config_liga.dart';
 import '../core/paises.dart';
 import '../core/zonas_horarias.dart';
@@ -38,7 +38,7 @@ import '../pivots/ajustes_liga_screen.dart' show AjustesLigaScreen, elegirLogoDe
 import '../pivots/archivadas_screen.dart' show ArchivadasScreen;
 import '../pivots/buscador_liga.dart' show EntradaAjuste, buscarAjustes, entradasLiga;
 import '../pivots/editores_liga.dart' show cambiarPaisLiga, elegirMonedaLiga, elegirZonaLiga, guardarLiga, textoMonedaLiga;
-import '../pivots/pivots_screen.dart' show PivotsRepo, PivotsScreen, areasPivot;
+import '../pivots/pivots_screen.dart' show NombrarPivotAsistente, PivotsRepo, PivotsScreen, areasPivot;
 import '../pivots/salud_liga_screen.dart' show SaludLigaScreen;
 import '../ajustes/datos_screens.dart' show EquipamientoScreen;
 import '../core/iconos_marca.dart';
@@ -1284,6 +1284,26 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     ),
   );
 
+  /// Nombrar Pivot desde el FAB de Liga (Victor, 18-12-2026): el mismo asistente
+  /// de Pivots y permisos (área, a quién, etc.).
+  Future<void> _nombrarPivot() async {
+    final pr = PivotsRepo(repo.sesion);
+    Set<String> excluir = {};
+    try {
+      excluir = {for (final x in (await pr.listar()).$1) x.username};
+    } catch (_) {}
+    if (!mounted) return;
+    final ok = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => NombrarPivotAsistente(sesion: repo.sesion, repo: pr, excluir: excluir),
+      ),
+    );
+    if (ok == true && mounted) {
+      Avisos(context).mostrar('Listo. Se le avisó a la persona.');
+      repo.cargar(forzar: true);
+    }
+  }
+
   /// Crear un equipo con el botón flotante (Victor, 2026-12-11: volvió el FAB).
   Future<void> _crearEquipo() async {
     await SubAjustes.abrir(context, NuevoEquipoScreen(sesion: repo.sesion));
@@ -1340,6 +1360,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     }
     final acciones = <AccionMenu>[
       if (vista != null && _puedeInvitarVista(vista)) AccionMenu(Symbols.person_add_rounded, 'Invitar a ${_tituloVista(vista)}', () => _invitarVista(vista)),
+      // En Pivots, también nombrar uno (Victor, 18-12-2026).
+      if (vista == _vPivots && repo.sesion.tieneArea('liga')) AccionMenu(Symbols.admin_panel_settings_rounded, 'Nombrar Pivot', _nombrarPivot),
       AccionMenu(Symbols.group_add_rounded, 'Crear un equipo', _crearEquipo),
     ];
     if (acciones.length == 1) {
@@ -1360,7 +1382,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   Future<void> _invitarVista(String vista) async {
     if (!_pivot) return;
     if (vista == _vCoaches) {
-      _entrar('Coaches');
+      // Directo a elegir a quién sumar (Victor, 18-12-2026).
+      if (await sumarAlEquipoTecnico(context, repo.sesion) && mounted) repo.cargar(forzar: true);
       return;
     }
     if (vista == _vPersonal) {

@@ -23,10 +23,20 @@ export async function estadisticasCoach(params: Record<string, any>, deps: DepsS
   }
 
   const hoy = new Date();
-  const desde = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth() - 11, 1)).toISOString();
+  // Con `anio` (Victor, 18-12-2026: en Progreso se filtra por mes o año): los
+  // meses de ese año que ya empezaron; sin él, los últimos 12 meses.
+  const anio = Number(params.anio) || 0;
   const meses: string[] = [];
-  for (let i = 11; i >= 0; i--) {
-    meses.push(new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth() - i, 1)).toISOString().substring(0, 7));
+  let desde: string;
+  if (anio >= 2000 && anio <= hoy.getUTCFullYear()) {
+    const hasta = anio === hoy.getUTCFullYear() ? hoy.getUTCMonth() : 11;
+    for (let m = 0; m <= hasta; m++) meses.push(`${anio}-${String(m + 1).padStart(2, '0')}`);
+    desde = new Date(Date.UTC(anio, 0, 1)).toISOString();
+  } else {
+    desde = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth() - 11, 1)).toISOString();
+    for (let i = 11; i >= 0; i--) {
+      meses.push(new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth() - i, 1)).toISOString().substring(0, 7));
+    }
   }
   const base = () => Object.fromEntries(meses.map((m) => [m, 0])) as Record<string, number>;
   const ev = base(), fb = base(), no = base(), pl = base(), aTiempo = base(), tarde = base(), cancelados = base(), sinVenir = base();

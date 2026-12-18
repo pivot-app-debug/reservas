@@ -2090,9 +2090,14 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                 style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario),
               ),
             ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final c in l) _anillo(p, c)]),
+          // Fundido a los costados: los anillos no se cortan de golpe
+          // (Victor, 18-12-2026).
+          BordesDifuminados(
+            ancho: 0.08,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final c in l) _anillo(p, c)]),
+            ),
           ),
         ],
       ),
@@ -2146,19 +2151,16 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                 ),
               ),
               const SizedBox(height: 6),
-              // Nombre y estado completos, en dos líneas si hace falta.
-              Text(
-                c.nombre,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w700, color: p.texto),
+              // Una línea que se desliza si no entra, como en Tareas
+              // (Victor, 18-12-2026).
+              TextoDeslizante(
+                texto: c.nombre,
+                estilo: TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w700, color: p.texto),
               ),
               const SizedBox(height: 2),
-              Text(
-                texto,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 11.5, height: 1.2, fontWeight: FontWeight.w600, color: color),
+              TextoDeslizante(
+                texto: texto,
+                estilo: TextStyle(fontSize: 11.5, height: 1.2, fontWeight: FontWeight.w600, color: color),
               ),
             ],
           ),
