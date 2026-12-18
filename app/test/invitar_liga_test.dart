@@ -184,7 +184,7 @@ void main() {
   testWidgets('Invitar a Equipo técnico abre donde se suma a alguien de la liga', (t) async {
     await _abrir(t, pivot: true, token: 'tok-coach-1');
     await _elegirVista(t, 'Quindes', 'Equipo técnico');
-    await _abrirFab(t);
+    // Vista vacía: el FAB ya está expandido y dice a quién invita (Victor, 18-12-2026).
     expect(find.text('Invitar a Equipo técnico'), findsOneWidget);
     await t.tap(find.text('Invitar a Equipo técnico'));
     await t.pumpAndSettle();
@@ -192,15 +192,13 @@ void main() {
     await _cerrar(t);
   });
 
-  testWidgets('Invitar a Personal de liga comparte su enlace', (t) async {
-    final enviados = _capturarCompartir();
+  testWidgets('Invitar a Personal de liga abre su enlace y la opción de sumar a alguien', (t) async {
     await _abrir(t, pivot: true, token: 'tok-personal-1');
     await _elegirVista(t, 'Quindes', 'Personal de liga');
-    await _abrirFab(t);
     expect(find.text('Invitar a Personal de liga'), findsOneWidget);
     await t.tap(find.text('Invitar a Personal de liga'));
     await t.pumpAndSettle();
-    expect(enviados, ['Únete a la liga en Pivot como Personal de liga: https://pivot-d65f4.web.app/inscripcion/?personal=per123']);
+    expect(find.byType(PersonalLigaScreen), findsOneWidget);
     await _cerrar(t);
   });
 

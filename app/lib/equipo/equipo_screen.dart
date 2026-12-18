@@ -10,7 +10,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../pivots/invitar_equipo.dart';
 
@@ -665,14 +664,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                 ),
               ),
             ),
-            // Personal de liga se sigue gestionando adentro de la lista, como
-            // hasta ahora (Victor, 2026-12-09). Con miembros, la tarjeta de vacío
-            // ya no aparece (Victor, 2026-12-09).
-            if (vista == _vPersonal && _pivot)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-                child: PersonalLigaScreen(sesion: repo.sesion, embebido: true, conMiembros: true),
-              ),
           ],
         );
       }
@@ -1028,21 +1019,16 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   /// Un desplegable sin nadie (Victor, 2026-12-08): tarjeta centrada con
   /// ícono en recuadro, igual que Cursos cuando no hay cursos.
   Widget _vacio(String g) {
-    if (g == 'Personal' && _pivot) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [PersonalLigaScreen(sesion: repo.sesion, embebido: true)],
-        ),
-      );
-    }
     final (icono, seccion, titulo, texto) = switch (g) {
       'Personal' => (
         Symbols.badge_rounded,
         'organizacion',
         'Todavía no hay personal de liga',
-        'Quien acompaña a la liga sin jugar ni pagar cuota aparecerá aquí.',
+        // Texto completo y sin botones: se invita con el botón flotante
+        // (Victor, 18-12-2026).
+        _pivot
+            ? 'Personas que acompañan a la liga sin jugar ni pagar cuota: oficiales y otras funciones. Entran con su enlace, eligen su función y pueden confirmar asistencia.'
+            : 'Quien acompaña a la liga sin jugar ni pagar cuota aparecerá aquí.',
       ),
       'Coaches' => (
         Symbols.sports_rounded,
@@ -1309,7 +1295,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   /// Acción del engranaje de la tarjeta, si esa vista tiene una pantalla de
   /// gestión (Victor, 2026-12-09). Personal y Ajustes se gestionan adentro.
   VoidCallback? _accionVista(String vista) {
-    if (vista == _vPersonal || vista == _vAjustes) return null;
+    if (vista == _vAjustes) return null;
+    // Personal de liga con su engranaje, como Pivots (Victor, 18-12-2026).
+    if (vista == _vPersonal) return _pivot ? () => SubAjustes.abrir(context, PersonalLigaScreen(sesion: repo.sesion)) : null;
     if (vista == _vInactivxs) return _pivot ? () => _entrar('Inactivxs') : null;
     if (vista == _vCoaches) return FuncionesLiga.usaCoach(repo.sesion) || _pivot ? () => _entrar('Coaches') : null;
     if (vista == _vPivots) return () => _entrar('Pivots');
@@ -1320,6 +1308,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     _vInactivxs => 'Personas inactivas',
     _vCoaches => 'Gestionar equipo técnico',
     _vPivots => 'Gestionar Pivots',
+    _vPersonal => 'Gestionar Personal de liga',
     _ => 'Abrir ${_tituloVista(vista)}',
   };
 
@@ -1336,6 +1325,19 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   /// una sola opción dice cuál es, como el "+" de Calendario.
   Widget _fabLiga() {
     final vista = _vistaActual;
+    // Vista vacía que se puede invitar (Victor, 18-12-2026): el FAB se
+    // expande en rojo y dice a quién invita, en lugar de botones en la tarjeta.
+    final personas = repo.personas;
+    if (vista != null && personas != null && _puedeInvitarVista(vista) && !_hayFiltrosVista(vista) && _personasDeVista(vista, personas).isEmpty) {
+      final p = context.pivot;
+      return FloatingActionButton.extended(
+        backgroundColor: p.marca,
+        foregroundColor: p.sobreMarca,
+        onPressed: () => _invitarVista(vista),
+        icon: const Icon(Symbols.person_add_rounded),
+        label: Text('Invitar a ${_tituloVista(vista)}'),
+      );
+    }
     final acciones = <AccionMenu>[
       if (vista != null && _puedeInvitarVista(vista)) AccionMenu(Symbols.person_add_rounded, 'Invitar a ${_tituloVista(vista)}', () => _invitarVista(vista)),
       AccionMenu(Symbols.group_add_rounded, 'Crear un equipo', _crearEquipo),
@@ -1362,13 +1364,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       return;
     }
     if (vista == _vPersonal) {
-      final enlace = await PersonalLigaScreen.enlaceDeInvitacion(repo.sesion);
-      if (!mounted) return;
-      if (enlace == null) {
-        Avisos(context).mostrar('No se pudo obtener el enlace de Personal de liga. Revisa tu conexión.', error: true);
-        return;
-      }
-      await _compartir('Únete a la liga en Pivot como Personal de liga: $enlace');
+      // Con el enlace o sumando a alguien de la liga, con qué es cada uno.
+      await SubAjustes.abrir(context, PersonalLigaScreen(sesion: repo.sesion));
+      if (mounted) repo.cargar(forzar: true);
       return;
     }
     // Registro rápido o completo, con qué es cada uno (Victor, 18-12-2026).
@@ -1383,15 +1381,6 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       return;
     }
     await abrirInvitarEquipo(context, nombre: vista, codigo: codigo);
-  }
-
-  /// Abre el menú para compartir y, si falla, lo avisa sin cortar la pantalla.
-  Future<void> _compartir(String texto) async {
-    try {
-      await SharePlus.instance.share(ShareParams(text: texto));
-    } catch (_) {
-      if (mounted) Avisos(context).mostrar('No se pudo abrir el menú para compartir. Inténtalo de nuevo.', error: true);
-    }
   }
 
   /// Coach en la lista: solo lo básico y su ficha, sin estadísticas.
