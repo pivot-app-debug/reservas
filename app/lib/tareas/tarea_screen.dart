@@ -158,8 +158,10 @@ class _TareaScreenState extends State<TareaScreen> {
                     ),
                   ],
                 ),
+              // Personas en una sola sección (Victor, 18-12-2026): quién la
+              // tiene, los puntos de cada una y Cambiar personas ahí mismo.
               GrupoAjustes(
-                titulo: 'QUIÉNES LA TIENEN',
+                titulo: 'PERSONAS',
                 pie: t.libres > 0
                     ? (t.libres == 1 ? 'Queda 1 cupo libre de ${t.cupos}.' : 'Quedan ${t.libres} cupos libres de ${t.cupos}.')
                     : 'Sin cupos libres.',
@@ -170,8 +172,17 @@ class _TareaScreenState extends State<TareaScreen> {
                           child: Text('Nadie la tomó todavía.', style: TextStyle(color: context.pivot.textoSecundario)),
                         ),
                       ]
-                    : [for (final x in t.personas) _filaPersona(x)],
+                    : [for (final x in t.personas) _filaPersona(x, t)],
               ),
+              if (repo.esAdmin && !t.enBaul)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: _ocupado ? null : () => _asignar(t),
+                    icon: const Icon(Symbols.group_rounded, size: 18),
+                    label: Text(t.personas.isEmpty ? 'Asignar personas' : 'Cambiar personas'),
+                  ),
+                ),
               const SizedBox(height: 4),
               ..._acciones(t, mia),
             ],
@@ -181,7 +192,7 @@ class _TareaScreenState extends State<TareaScreen> {
     );
   }
 
-  Widget _filaPersona(PersonaTarea x) {
+  Widget _filaPersona(PersonaTarea x, Tarea t) {
     final p = context.pivot;
     final revisar = repo.esAdmin && x.enRevision;
     return Padding(
@@ -201,6 +212,13 @@ class _TareaScreenState extends State<TareaScreen> {
                 Text(
                   x.estado == 'aprobada' ? 'Aprobada' : (x.enRevision ? 'Enviada a revisión' : 'En curso'),
                   style: TextStyle(fontSize: 13, color: p.textoSecundario),
+                ),
+                // Puntos de cada persona (Victor, 18-12-2026).
+                Text(
+                  x.estado == 'aprobada'
+                      ? 'Recibió ${textoPuntos((x.puntosCreditados > 0 ? x.puntosCreditados : t.puntos).round())}'
+                      : 'Recibiría ${textoPuntos(t.puntos)}',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.marcaTexto),
                 ),
               ],
             ),
@@ -395,7 +413,6 @@ class _TareaScreenState extends State<TareaScreen> {
       itemBuilder: (_) => [
         const PopupMenuItem(value: 'editar', child: Text('Editar')),
         const PopupMenuItem(value: 'duplicar', child: Text('Duplicar')),
-        if (!t.enBaul) const PopupMenuItem(value: 'asignar', child: Text('Asignar personas')),
         if (t.recurrente) const PopupMenuItem(value: 'pausar', child: Text('Pausar recurrente')),
         const PopupMenuItem(value: 'archivar', child: Text('Archivar')),
         const PopupMenuItem(value: 'eliminar', child: Text('Eliminar')),

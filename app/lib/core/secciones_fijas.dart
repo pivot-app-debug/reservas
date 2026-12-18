@@ -145,7 +145,20 @@ class _SeccionesFijasState extends State<SeccionesFijas> with TickerProviderStat
       final altoNuevo = _altosContenido[abierta];
       var maxFinal = pos.maxScrollExtent;
       if (cajaContenido is RenderBox && cajaContenido.hasSize && altoNuevo != null) {
-        maxFinal = (pos.maxScrollExtent + altoNuevo - cajaContenido.size.height).clamp(pos.minScrollExtent, double.infinity).toDouble();
+        // Largo real de la lista (suma de los slivers), no `maxScrollExtent`:
+        // con poco contenido el máximo queda en 0 y no dice cuánto falta para
+        // llenar la pantalla. Antes se animaba hacia un destino que después no
+        // existía y la vista volvía de golpe (Victor, 18-12-2026: Recurrentes
+        // con todo cerrado).
+        final vp = c.findAncestorRenderObjectOfType<RenderViewport>();
+        var largo = 0.0;
+        var hijo = vp?.firstChild;
+        while (hijo != null) {
+          largo += hijo.geometry?.scrollExtent ?? 0;
+          hijo = vp!.childAfter(hijo);
+        }
+        final largoFinal = largo + altoNuevo - cajaContenido.size.height;
+        maxFinal = (largoFinal - pos.viewportDimension).clamp(pos.minScrollExtent, double.infinity).toDouble();
       }
       final destino = (encabezado.constraints.precedingScrollExtent - margenArriba - altoArriba).clamp(pos.minScrollExtent, maxFinal).toDouble();
       if ((destino - pos.pixels).abs() < 1) return;

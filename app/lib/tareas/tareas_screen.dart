@@ -979,6 +979,9 @@ class TareasScreenState extends State<TareasScreen> {
       puntos: (x['puntos'] as num?)?.toInt() ?? 0,
       detalle: d == null ? 'Archivada' : 'Archivada el ${Fechas.corta(d)}',
       personas: _personasArchivada(x),
+      // Igual que en Ver todas (Victor, 18-12-2026): la hoja deja editar,
+      // cambiar personas y borrar.
+      alTocar: () => AccionesArchivada(context, repo, recargar: _recargarArchivadas, alBorrar: (_) => _recargarArchivadas()).abrir(x),
     );
   }
 
@@ -990,6 +993,13 @@ class TareasScreenState extends State<TareasScreen> {
   /// Abre la pantalla completa de archivadas (con buscador y la opción de
   /// borrar) y, al volver, actualiza el contador por si se borró algo
   /// (Victor, 2026-12-09).
+  Future<void> _recargarArchivadas() async {
+    try {
+      final a = await repo.archivadas();
+      if (mounted) setState(() => _archivadas = a);
+    } catch (_) {}
+  }
+
   Future<void> _abrirArchivadas() async {
     await SubAjustes.abrir<void>(context, TareasArchivadasScreen(repo: repo));
     if (!mounted) return;

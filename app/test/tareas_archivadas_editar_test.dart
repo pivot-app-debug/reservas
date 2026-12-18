@@ -101,7 +101,7 @@ void main() {
     final api = await _abrir(t);
     expect(find.text('Tarea archivada'), findsOneWidget);
     expect(find.text('Editar'), findsOneWidget);
-    expect(find.text('Personas'), findsOneWidget);
+    expect(find.text('Cambiar'), findsOneWidget);
     expect(find.text('Borrar'), findsOneWidget);
     expect(find.text('Ana'), findsOneWidget);
 
@@ -142,7 +142,7 @@ void main() {
 
   testWidgets('Tareas archivadas: cambiar personas suma los puntos al que entra', (t) async {
     final api = await _abrir(t);
-    await t.tap(find.text('Personas'));
+    await t.tap(find.text('Cambiar'));
     await t.pumpAndSettle();
 
     // Lista de personas activas: se agrega Beto y se guarda.

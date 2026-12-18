@@ -11,6 +11,12 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Tareas: desplegables sin salto, archivadas editables y personas en una sección (18-12-2026, Claude; pedido de Victor)
+
+- `core/secciones_fijas.dart` `_acomodar`: el máximo final se calcula con el largo real de la lista (suma de los slivers del `RenderViewport`) y no con `maxScrollExtent`, que queda en 0 con poco contenido. Antes, con todo cerrado, abrir Recurrentes animaba hacia arriba y volvía de golpe. Test `secciones_sin_salto_test.dart` (cuadro por cuadro, sin saltos de más de 40 px).
+- `tareas_archivadas_screen.dart`: nueva clase `AccionesArchivada` (hoja de detalle, editar, cambiar personas, borrar) que usan la pantalla de Archivadas y el desplegable de Tareas (`_tarjetaArchivada` con `alTocar`). En la hoja, PERSONAS es una sola sección con Cambiar (o Agregar) y lo que recibió o recibiría cada persona.
+- `tarea_screen.dart`: la sección se llama PERSONAS, cada persona muestra los puntos que recibió o recibiría y «Cambiar personas» está debajo de la lista (se quitó «Asignar personas» del menú de tres puntos).
+
 ## Repaso antes de cambiar reglas y aviso de cambio de equipo (18-12-2026, Claude)
 
 - Repaso «Antes de guardar» (`repasarCambio`) también en: cobro de un equipo (`cobro_equipo_screen.dart`: cómo paga hoy y cómo pagará, con montos, y qué se reajusta) y los interruptores de la pirámide en Reglas (Puntos, Cambios de equipo, Equipo técnico). Ya estaba en puntos, recompensas, requisitos de equipo, deuda y vencimiento.

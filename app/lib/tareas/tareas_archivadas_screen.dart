@@ -262,278 +262,20 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
     }
   }
 
-  static num _creditado(Map<String, dynamic> t, PersonaTarea x) => x.m['puntosCreditados'] is num ? x.puntosCreditados : ((t['puntos'] as num?) ?? 0);
-
-  static num _creditoConPuntos(PersonaTarea x, int puntos) {
-    // (Victor, 2026-12-17): solo para el aviso del diálogo; el ajuste real lo
-    // hace el servidor con `_puntosTareaCreditados()`, con la misma fórmula.
-    final atraso = puntos - x.diasTarde;
-    final mitad = puntos / 2;
-    return atraso > mitad ? atraso : mitad;
-  }
-
-  static String _cantidad(num n) {
-    if (n == n.roundToDouble()) return n.round().toString();
-    final s = n.toStringAsFixed(2).replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
-    return s.replaceAll('.', ',');
-  }
-
-  static String _textoPuntosNum(num n) => n == 1 ? '1 punto' : '${_cantidad(n)} puntos';
-
-  String _nombreDe(String username, List<PersonaTarea> actuales) {
-    for (final x in actuales) {
-      if (x.username == username) return x.nombreMostrar;
-    }
-    return EquipoRepo.de(widget.repo.sesion).persona(username)?.nombreMostrar ?? username;
-  }
-
-  String _avisoPuntosEdit(Map<String, dynamic> t, int puntosNuevos) {
-    final puntosViejos = (t['puntos'] as num?)?.toInt() ?? 0;
-    if (puntosViejos == puntosNuevos) return 'No se ajustan puntos porque los puntos no cambiaron.';
-    final aprobadas = _personas(t).where((x) => x.estado == 'aprobada').toList();
-    if (aprobadas.isEmpty) return 'Nadie tiene esta tarea aprobada, así que no se ajustan puntos ya dados.';
-    final partes = <String>[];
-    for (final x in aprobadas) {
-      final antes = _creditado(t, x);
-      final despues = _creditoConPuntos(x, puntosNuevos);
-      if (antes == despues) continue;
-      partes.add('a ${x.nombreMostrar} se le restan ${_textoPuntosNum(antes)} y se le suman ${_textoPuntosNum(despues)}');
-    }
-    if (partes.isEmpty) return 'Los puntos ya dados no cambian.';
-    return 'Se ajustan los puntos ya dados: ${partes.join('; ')}.';
-  }
-
-  // (Victor, 2026-12-17): edita título, notas, área y puntos de una tarea
-  // archivada. Los textos van con `editarTexto` y el área con `elegirOpciones`
-  // (nada con teclado en una hoja de abajo). Si cambian los puntos, el
-  // diálogo explica exactamente qué se ajusta a cada persona.
-  Future<void> _editar(Map<String, dynamic> t) async {
-    final tituloActual = '${t['titulo'] ?? ''}'.trim();
-    final notasActual = '${t['notas'] ?? ''}'.trim();
-    final areaActual = AreaTarea.unir(AreaTarea.separar('${t['area'] ?? ''}'));
-    final puntosActual = (t['puntos'] as num?)?.toInt() ?? 0;
-
-    final titulo = await editarTexto(
-      context,
-      titulo: 'Título',
-      valor: tituloActual,
-      maxLength: maxTituloTarea,
-      validar: (v) => v.length < 3 ? 'Escribe al menos 3 caracteres.' : (v.length > maxTituloTarea ? 'Usa hasta $maxTituloTarea caracteres.' : null),
-    );
-    if (titulo == null || !mounted) return;
-    final notas = await editarTexto(context, titulo: 'Detalles', valor: notasActual, lineas: 6, maxLength: 1000);
-    if (notas == null || !mounted) return;
-    final area = await elegirOpciones(
-      context,
-      titulo: 'Áreas',
-      ayuda: 'Puedes elegir una o varias.',
-      multi: true,
-      opciones: [for (final a in AreaTarea.lista) a.nombre],
-      valor: areaActual,
-    );
-    if (area == null || !mounted) return;
-    final textoPuntos = await editarTexto(
-      context,
-      titulo: 'Puntos',
-      valor: '$puntosActual',
-      teclado: TextInputType.number,
-      maxLength: 3,
-      validar: (v) {
-        final n = int.tryParse(v);
-        if (n == null) return 'Escribe un número.';
-        if (n < 0 || n > 100) return 'Usa un número entre 0 y 100.';
-        return null;
-      },
-    );
-    if (textoPuntos == null || !mounted) return;
-    final puntos = int.parse(textoPuntos);
-    final areaFinal = area.trim().isEmpty ? areaActual : AreaTarea.unir(AreaTarea.separar(area));
-    if (titulo == tituloActual && notas == notasActual && areaFinal == areaActual && puntos == puntosActual) return;
-    final aviso = _avisoPuntosEdit(t, puntos);
-    final ok = await mostrarDialogo<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('¿Guardar cambios?'),
-        content: Text('$aviso La tarea sigue archivada.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Guardar')),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-    final m = Avisos(context);
-    try {
-      await widget.repo.editarArchivada(t['idTarea'] as Object, titulo: titulo, notas: notas, area: areaFinal, puntos: puntos);
-      m.mostrar('Tarea actualizada.');
-      if (mounted) await _cargar(avisar: true);
-    } catch (e) {
-      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
-    }
-  }
-
-  // (Victor, 2026-12-17): cambia quiénes hicieron la tarea archivada, con
-  // `elegirPersonas` como en el detalle de una tarea normal. El diálogo dice
-  // cuántos puntos se restan a quien sale y se suman a quien entra.
-  Future<void> _cambiarPersonas(Map<String, dynamic> t) async {
-    final actuales = _personas(t);
-    final cupos = (t['cuposTotales'] as num?)?.toInt() ?? (actuales.isEmpty ? 1 : actuales.length);
-    final elegidas = await elegirPersonas(context, repo: widget.repo, iniciales: {for (final x in actuales) x.username}, maximo: cupos);
-    if (elegidas == null || !mounted) return;
-    final antes = {for (final x in actuales) x.username};
-    if (elegidas.length == antes.length && elegidas.containsAll(antes)) return;
-    final aprobadas = {
-      for (final x in actuales)
-        if (x.estado == 'aprobada') x.username,
-    };
-    final quitadas = actuales.where((x) => x.estado == 'aprobada' && !elegidas.contains(x.username)).toList();
-    final agregadas = elegidas.where((n) => !aprobadas.contains(n)).toList();
-    final creditoNuevo = (t['puntosNuevoIntegrante'] as num?) ?? ((t['puntos'] as num?) ?? 0);
-    final partes = <String>[];
-    for (final x in quitadas) {
-      final puntos = _creditado(t, x);
-      if (puntos > 0) partes.add('a ${x.nombreMostrar} se le restan ${_textoPuntosNum(puntos)}');
-    }
-    for (final n in agregadas) {
-      if (creditoNuevo > 0) partes.add('a ${_nombreDe(n, actuales)} se le suman ${_textoPuntosNum(creditoNuevo)}');
-    }
-    final aviso = partes.isEmpty ? 'Se actualizan las personas de la tarea. No se ajustan puntos.' : 'Se ajustan los puntos ya dados: ${partes.join('; ')}.';
-    final ok = await mostrarDialogo<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('¿Cambiar las personas?'),
-        content: Text('$aviso\nLa tarea sigue archivada.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Guardar')),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-    final m = Avisos(context);
-    try {
-      await widget.repo.personasArchivada(t['idTarea'] as Object, elegidas.toList());
-      m.mostrar('Personas actualizadas.');
-      if (mounted) await _cargar(avisar: true);
-    } catch (e) {
-      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
-    }
-  }
-
-  // (Victor, 2026-12-17): detalle de una tarea archivada al tocar su tarjeta.
-  // Solo muestra datos y opciones (sin teclado); editar abre sus formularios.
-  Future<void> _abrirDetalle(Map<String, dynamic> t) async {
-    FocusScope.of(context).unfocus();
-    final accion = await abrirHoja<String>(
-      context,
-      builder: (c) {
-        final p = c.pivot;
-        final personas = _personas(t);
-        final areas = AreaTarea.separar('${t['area'] ?? ''}');
-        final titulo = '${t['titulo'] ?? ''}'.trim();
-        final notas = '${t['notas'] ?? ''}'.trim();
-        final archivada = _fecha(t['fechaArchivado']);
-        return HojaBase(
-          titulo: 'Tarea archivada',
-          ayuda: '${areas.join(', ')} · ${textoPuntos((t['puntos'] as num?)?.toInt() ?? 0)}${archivada.isEmpty ? '' : ' · Archivada el $archivada'}',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                titulo,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.texto),
-              ),
-              if (notas.isNotEmpty) ...[const SizedBox(height: 8), Text(notas, style: TextStyle(fontSize: 14.5, height: 1.4, color: p.texto))],
-              const SizedBox(height: 14),
-              Text('PERSONAS', style: PivotEstilos.tituloSeccion(p)),
-              const SizedBox(height: 6),
-              if (personas.isEmpty)
-                Text('Sin personas', style: TextStyle(fontSize: 14, color: p.textoSecundario))
-              else
-                for (final x in personas)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 5),
-                    child: Row(
-                      children: [
-                        AvatarPersona(nombre: x.nombreMostrar, foto: x.foto, tamano: 32),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            x.nombreMostrar,
-                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.texto),
-                          ),
-                        ),
-                        if (textoEstadoPersona(x.estado).isNotEmpty)
-                          Text(textoEstadoPersona(x.estado), style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
-                      ],
-                    ),
-                  ),
-              const SizedBox(height: 10),
-              ListTile(
-                leading: const Icon(Symbols.edit_rounded),
-                title: const Text('Editar'),
-                subtitle: const Text('Título, notas, área y puntos'),
-                onTap: () => Navigator.pop(c, 'editar'),
-              ),
-              ListTile(
-                leading: const Icon(Symbols.group_rounded),
-                title: const Text('Personas'),
-                subtitle: const Text('Quién la hizo'),
-                onTap: () => Navigator.pop(c, 'personas'),
-              ),
-              ListTile(
-                leading: Icon(Symbols.delete_outline_rounded, color: p.marcaTexto),
-                title: Text('Borrar', style: TextStyle(color: p.marcaTexto)),
-                subtitle: const Text('Quita la tarea y los puntos que dio'),
-                onTap: () => Navigator.pop(c, 'borrar'),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-    if (accion == null || !mounted) return;
-    if (accion == 'editar') await _editar(t);
-    if (accion == 'personas') await _cambiarPersonas(t);
-    if (accion == 'borrar') await _eliminar(t);
-  }
-
-  Future<void> _eliminar(Map<String, dynamic> t) async {
-    final p = context.pivot;
-    final aprobadas = (t['personas'] as List? ?? const []).where((x) => x is Map && x['estado'] == 'aprobada').length;
-    final ok = await mostrarDialogo<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('¿Borrar esta tarea?'),
-        content: Text(
-          aprobadas == 0
-              ? 'Será como si nunca hubiera existido. No se puede deshacer.'
-              : 'Será como si nunca hubiera existido: se quitarán los ${t['puntos'] ?? 0} puntos a ${aprobadas == 1 ? 'la persona que la hizo' : 'las $aprobadas personas que la hicieron'}. No se puede deshacer. Si solo quieres que no se vea, déjala archivada.',
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
-          TextButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: Text('Borrar', style: TextStyle(color: p.marcaTexto)),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-    final m = Avisos(context);
-    try {
-      await widget.repo.eliminarArchivada(t['idTarea'] as Object);
+  /// Ver, editar, cambiar personas y borrar (lo comparte el desplegable de
+  /// Tareas, Victor 18-12-2026).
+  late final _acciones = AccionesArchivada(
+    context,
+    widget.repo,
+    recargar: () => _cargar(avisar: true),
+    alBorrar: (t) {
       if (mounted) setState(() => _l = [...?_l]..remove(t));
-      m.mostrar('Tarea borrada.');
-    } catch (e) {
-      m.mostrar(e is ApiException ? e.message : 'No se pudo borrar. Revisa tu conexión.', error: true);
-    }
-  }
+    },
+  );
 
-  String _fecha(Object? iso) {
-    final d = DateTime.tryParse('${iso ?? ''}');
-    return d == null ? '' : Fechas.corta(d.toLocal());
-  }
+  Future<void> _abrirDetalle(Map<String, dynamic> t) => _acciones.abrir(t);
+
+  String _fecha(Object? iso) => AccionesArchivada.fecha(iso);
 
   @override
   Widget build(BuildContext context) {
@@ -659,7 +401,7 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
                       tooltip: 'Borrar',
                       visualDensity: VisualDensity.compact,
                       icon: Icon(Symbols.delete_outline_rounded, color: p.textoSecundario),
-                      onPressed: () => _eliminar(t),
+                      onPressed: () => _acciones.eliminar(t),
                     ),
                   ],
                 ),
@@ -693,5 +435,307 @@ class _TareasArchivadasScreenState extends State<TareasArchivadasScreen> {
         ),
       ),
     );
+  }
+}
+
+/// Acciones de una tarea archivada (Victor, 17 y 18-12-2026): el detalle en
+/// una hoja con editar, personas (con los puntos de cada una) y borrar. La usan
+/// la pantalla de Archivadas y el desplegable de Tareas.
+class AccionesArchivada {
+  AccionesArchivada(this.context, this.repo, {required this.recargar, required this.alBorrar});
+  final BuildContext context;
+  final TareasRepo repo;
+  final Future<void> Function() recargar;
+  final void Function(Map<String, dynamic> t) alBorrar;
+
+  static List<PersonaTarea> _personas(Map<String, dynamic> t) => [
+    for (final x in (t['personas'] as List? ?? const []))
+      if (x is Map) PersonaTarea(Map<String, dynamic>.from(x)),
+  ];
+
+  static num _creditado(Map<String, dynamic> t, PersonaTarea x) => x.m['puntosCreditados'] is num ? x.puntosCreditados : ((t['puntos'] as num?) ?? 0);
+
+  static num _creditoConPuntos(PersonaTarea x, int puntos) {
+    // (Victor, 2026-12-17): solo para el aviso del diálogo; el ajuste real lo
+    // hace el servidor con `_puntosTareaCreditados()`, con la misma fórmula.
+    final atraso = puntos - x.diasTarde;
+    final mitad = puntos / 2;
+    return atraso > mitad ? atraso : mitad;
+  }
+
+  static String _cantidad(num n) {
+    if (n == n.roundToDouble()) return n.round().toString();
+    final s = n.toStringAsFixed(2).replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+    return s.replaceAll('.', ',');
+  }
+
+  static String _textoPuntosNum(num n) => n == 1 ? '1 punto' : '${_cantidad(n)} puntos';
+
+  String _nombreDe(String username, List<PersonaTarea> actuales) {
+    for (final x in actuales) {
+      if (x.username == username) return x.nombreMostrar;
+    }
+    return EquipoRepo.de(repo.sesion).persona(username)?.nombreMostrar ?? username;
+  }
+
+  String _avisoPuntosEdit(Map<String, dynamic> t, int puntosNuevos) {
+    final puntosViejos = (t['puntos'] as num?)?.toInt() ?? 0;
+    if (puntosViejos == puntosNuevos) return 'No se ajustan puntos porque los puntos no cambiaron.';
+    final aprobadas = _personas(t).where((x) => x.estado == 'aprobada').toList();
+    if (aprobadas.isEmpty) return 'Nadie tiene esta tarea aprobada, así que no se ajustan puntos ya dados.';
+    final partes = <String>[];
+    for (final x in aprobadas) {
+      final antes = _creditado(t, x);
+      final despues = _creditoConPuntos(x, puntosNuevos);
+      if (antes == despues) continue;
+      partes.add('a ${x.nombreMostrar} se le restan ${_textoPuntosNum(antes)} y se le suman ${_textoPuntosNum(despues)}');
+    }
+    if (partes.isEmpty) return 'Los puntos ya dados no cambian.';
+    return 'Se ajustan los puntos ya dados: ${partes.join('; ')}.';
+  }
+
+  // (Victor, 2026-12-17): edita título, notas, área y puntos de una tarea
+  // archivada. Los textos van con `editarTexto` y el área con `elegirOpciones`
+  // (nada con teclado en una hoja de abajo). Si cambian los puntos, el
+  // diálogo explica exactamente qué se ajusta a cada persona.
+  Future<void> _editar(Map<String, dynamic> t) async {
+    final tituloActual = '${t['titulo'] ?? ''}'.trim();
+    final notasActual = '${t['notas'] ?? ''}'.trim();
+    final areaActual = AreaTarea.unir(AreaTarea.separar('${t['area'] ?? ''}'));
+    final puntosActual = (t['puntos'] as num?)?.toInt() ?? 0;
+
+    final titulo = await editarTexto(
+      context,
+      titulo: 'Título',
+      valor: tituloActual,
+      maxLength: maxTituloTarea,
+      validar: (v) => v.length < 3 ? 'Escribe al menos 3 caracteres.' : (v.length > maxTituloTarea ? 'Usa hasta $maxTituloTarea caracteres.' : null),
+    );
+    if (titulo == null || !context.mounted) return;
+    final notas = await editarTexto(context, titulo: 'Detalles', valor: notasActual, lineas: 6, maxLength: 1000);
+    if (notas == null || !context.mounted) return;
+    final area = await elegirOpciones(
+      context,
+      titulo: 'Áreas',
+      ayuda: 'Puedes elegir una o varias.',
+      multi: true,
+      opciones: [for (final a in AreaTarea.lista) a.nombre],
+      valor: areaActual,
+    );
+    if (area == null || !context.mounted) return;
+    final textoPuntos = await editarTexto(
+      context,
+      titulo: 'Puntos',
+      valor: '$puntosActual',
+      teclado: TextInputType.number,
+      maxLength: 3,
+      validar: (v) {
+        final n = int.tryParse(v);
+        if (n == null) return 'Escribe un número.';
+        if (n < 0 || n > 100) return 'Usa un número entre 0 y 100.';
+        return null;
+      },
+    );
+    if (textoPuntos == null || !context.mounted) return;
+    final puntos = int.parse(textoPuntos);
+    final areaFinal = area.trim().isEmpty ? areaActual : AreaTarea.unir(AreaTarea.separar(area));
+    if (titulo == tituloActual && notas == notasActual && areaFinal == areaActual && puntos == puntosActual) return;
+    final aviso = _avisoPuntosEdit(t, puntos);
+    final ok = await mostrarDialogo<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('¿Guardar cambios?'),
+        content: Text('$aviso La tarea sigue archivada.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Guardar')),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    final m = Avisos(context);
+    try {
+      await repo.editarArchivada(t['idTarea'] as Object, titulo: titulo, notas: notas, area: areaFinal, puntos: puntos);
+      m.mostrar('Tarea actualizada.');
+      await recargar();
+    } catch (e) {
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
+    }
+  }
+
+  // (Victor, 2026-12-17): cambia quiénes hicieron la tarea archivada, con
+  // `elegirPersonas` como en el detalle de una tarea normal. El diálogo dice
+  // cuántos puntos se restan a quien sale y se suman a quien entra.
+  Future<void> _cambiarPersonas(Map<String, dynamic> t) async {
+    final actuales = _personas(t);
+    final cupos = (t['cuposTotales'] as num?)?.toInt() ?? (actuales.isEmpty ? 1 : actuales.length);
+    final elegidas = await elegirPersonas(context, repo: repo, iniciales: {for (final x in actuales) x.username}, maximo: cupos);
+    if (elegidas == null || !context.mounted) return;
+    final antes = {for (final x in actuales) x.username};
+    if (elegidas.length == antes.length && elegidas.containsAll(antes)) return;
+    final aprobadas = {
+      for (final x in actuales)
+        if (x.estado == 'aprobada') x.username,
+    };
+    final quitadas = actuales.where((x) => x.estado == 'aprobada' && !elegidas.contains(x.username)).toList();
+    final agregadas = elegidas.where((n) => !aprobadas.contains(n)).toList();
+    final creditoNuevo = (t['puntosNuevoIntegrante'] as num?) ?? ((t['puntos'] as num?) ?? 0);
+    final partes = <String>[];
+    for (final x in quitadas) {
+      final puntos = _creditado(t, x);
+      if (puntos > 0) partes.add('a ${x.nombreMostrar} se le restan ${_textoPuntosNum(puntos)}');
+    }
+    for (final n in agregadas) {
+      if (creditoNuevo > 0) partes.add('a ${_nombreDe(n, actuales)} se le suman ${_textoPuntosNum(creditoNuevo)}');
+    }
+    final aviso = partes.isEmpty ? 'Se actualizan las personas de la tarea. No se ajustan puntos.' : 'Se ajustan los puntos ya dados: ${partes.join('; ')}.';
+    final ok = await mostrarDialogo<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('¿Cambiar las personas?'),
+        content: Text('$aviso\nLa tarea sigue archivada.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Guardar')),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    final m = Avisos(context);
+    try {
+      await repo.personasArchivada(t['idTarea'] as Object, elegidas.toList());
+      m.mostrar('Personas actualizadas.');
+      await recargar();
+    } catch (e) {
+      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
+    }
+  }
+
+  // (Victor, 2026-12-17): detalle de una tarea archivada al tocar su tarjeta.
+  // Solo muestra datos y opciones (sin teclado); editar abre sus formularios.
+  Future<void> abrir(Map<String, dynamic> t) async {
+    FocusScope.of(context).unfocus();
+    final accion = await abrirHoja<String>(
+      context,
+      builder: (c) {
+        final p = c.pivot;
+        final personas = _personas(t);
+        final areas = AreaTarea.separar('${t['area'] ?? ''}');
+        final titulo = '${t['titulo'] ?? ''}'.trim();
+        final notas = '${t['notas'] ?? ''}'.trim();
+        final archivada = fecha(t['fechaArchivado']);
+        return HojaBase(
+          titulo: 'Tarea archivada',
+          ayuda: '${areas.join(', ')} · ${textoPuntos((t['puntos'] as num?)?.toInt() ?? 0)}${archivada.isEmpty ? '' : ' · Archivada el $archivada'}',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                titulo,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.texto),
+              ),
+              if (notas.isNotEmpty) ...[const SizedBox(height: 8), Text(notas, style: TextStyle(fontSize: 14.5, height: 1.4, color: p.texto))],
+              const SizedBox(height: 14),
+              // Personas en una sola sección (Victor, 18-12-2026): quién la
+              // hizo, cuántos puntos recibió cada una y Cambiar ahí mismo.
+              Row(
+                children: [
+                  Expanded(child: Text('PERSONAS', style: PivotEstilos.tituloSeccion(p))),
+                  TextButton.icon(
+                    onPressed: () => Navigator.pop(c, 'personas'),
+                    icon: const Icon(Symbols.group_rounded, size: 18),
+                    label: Text(personas.isEmpty ? 'Agregar' : 'Cambiar'),
+                  ),
+                ],
+              ),
+              if (personas.isEmpty)
+                Text('Sin personas', style: TextStyle(fontSize: 14, color: p.textoSecundario))
+              else
+                for (final x in personas)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Row(
+                      children: [
+                        AvatarPersona(nombre: x.nombreMostrar, foto: x.foto, tamano: 32),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            x.nombreMostrar,
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.texto),
+                          ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              x.estado == 'aprobada' ? 'Recibió ${_textoPuntosNum(_creditado(t, x))}' : 'Recibiría ${_textoPuntosNum(_creditado(t, x))}',
+                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.marcaTexto),
+                            ),
+                            if (textoEstadoPersona(x.estado).isNotEmpty)
+                              Text(textoEstadoPersona(x.estado), style: TextStyle(fontSize: 12, color: p.textoSecundario)),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+              const SizedBox(height: 10),
+              ListTile(
+                leading: const Icon(Symbols.edit_rounded),
+                title: const Text('Editar'),
+                subtitle: const Text('Título, notas, área y puntos'),
+                onTap: () => Navigator.pop(c, 'editar'),
+              ),
+              ListTile(
+                leading: Icon(Symbols.delete_outline_rounded, color: p.marcaTexto),
+                title: Text('Borrar', style: TextStyle(color: p.marcaTexto)),
+                subtitle: const Text('Quita la tarea y los puntos que dio'),
+                onTap: () => Navigator.pop(c, 'borrar'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (accion == null || !context.mounted) return;
+    if (accion == 'editar') await _editar(t);
+    if (accion == 'personas') await _cambiarPersonas(t);
+    if (accion == 'borrar') await eliminar(t);
+  }
+
+  Future<void> eliminar(Map<String, dynamic> t) async {
+    final p = context.pivot;
+    final aprobadas = (t['personas'] as List? ?? const []).where((x) => x is Map && x['estado'] == 'aprobada').length;
+    final ok = await mostrarDialogo<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('¿Borrar esta tarea?'),
+        content: Text(
+          aprobadas == 0
+              ? 'Será como si nunca hubiera existido. No se puede deshacer.'
+              : 'Será como si nunca hubiera existido: se quitarán los ${t['puntos'] ?? 0} puntos a ${aprobadas == 1 ? 'la persona que la hizo' : 'las $aprobadas personas que la hicieron'}. No se puede deshacer. Si solo quieres que no se vea, déjala archivada.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text('Borrar', style: TextStyle(color: p.marcaTexto)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    final m = Avisos(context);
+    try {
+      await repo.eliminarArchivada(t['idTarea'] as Object);
+      alBorrar(t);
+      m.mostrar('Tarea borrada.');
+    } catch (e) {
+      m.mostrar(e is ApiException ? e.message : 'No se pudo borrar. Revisa tu conexión.', error: true);
+    }
+  }
+
+  static String fecha(Object? iso) {
+    final d = DateTime.tryParse('${iso ?? ''}');
+    return d == null ? '' : Fechas.corta(d.toLocal());
   }
 }
