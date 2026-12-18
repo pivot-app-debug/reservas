@@ -1161,14 +1161,20 @@ class ComidaTarjeta extends StatelessWidget {
       final otra = estado.comida.where((x) => x.enPorciones && x.id != c.id && (x.tipoPlato ?? tipoPlatoDe(x.nombre)) == parece).firstOrNull;
       if (parece != null && actual != parece && otra != null && context.mounted) {
         final nombreTipo = tiposPlato.firstWhere((t) => t.$1 == parece).$2.toLowerCase();
+        final tipoActual = tiposPlato.where((t) => t.$1 == actual).firstOrNull?.$2.toLowerCase();
+        // Siempre que sospeche, una ventana para que se lea (Victor, 18-12-2026).
         final mover = await mostrarDialogo<bool>(
           context: context,
           builder: (d) => AlertDialog(
-            title: Text('¿Lo ponemos en ${otra.nombre}?'),
-            content: Text('$texto parece $nombreTipo. En ${otra.nombre} ayuda a calcular mejor lo que falta.'),
+            icon: const Icon(Symbols.help_rounded),
+            title: const Text('Espera…'),
+            content: Text(
+              '$texto parece $nombreTipo. ¿Quieres anotarlo en ${otra.nombre}?'
+              '${tipoActual == null ? '' : ' ¿O crees que es $tipoActual?'}\n\nSi queda en su lugar, Pivot calcula mejor lo que falta y lo que sobra.',
+            ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(d, false), child: Text('Dejar en ${c.nombre}')),
-              FilledButton(onPressed: () => Navigator.pop(d, true), child: Text('Poner en ${otra.nombre}')),
+              TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tipoActual == null ? 'Dejar en ${c.nombre}' : 'Es $tipoActual')),
+              FilledButton(onPressed: () => Navigator.pop(d, true), child: Text('Anotar en ${otra.nombre}')),
             ],
           ),
         );

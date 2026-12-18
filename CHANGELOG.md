@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-18
+- **Qué llevar:** si algo parece de otra sección, una ventana pregunta «Espera… esto parece un snack. ¿Quieres anotarlo en Snacks?» antes de guardar.
 - **Qué llevar:** solo bebida o cosas ya no cuenta como tu parte: se sugiere sumar comida. Pills «Puede que falte» y «Puede que sobre», secciones vacías más claras, «invitadx de» en lugar de +1 y aviso si anotas algo en la sección equivocada.
 
 ## 2026-12-17

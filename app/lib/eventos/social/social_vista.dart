@@ -703,7 +703,7 @@ class _QueLlevarVistaState extends State<QueLlevarVista> {
               'Son sugerencias: lleva lo que puedas.',
           margenAbajo: 12,
           pasos: [
-            (Symbols.add_rounded, 'Toca «Me anoto con algo» cuando quieras: te muestra primero lo que más se necesita.'),
+            (Symbols.add_rounded, 'Toca Me anoto con algo cuando quieras: te muestra primero lo que más se necesita.'),
             (Symbols.groups_rounded, 'Si se suma o se baja alguien, las sugerencias se ajustan solas.'),
             (Symbols.restaurant_rounded, 'Las dietas y alergias de quienes van (sin nombres) también cuentan.'),
           ],
