@@ -143,6 +143,7 @@ class _RaizState extends State<_Raiz> {
   StreamSubscription<AperturaPush>? _sub;
   AperturaPush? _pendiente;
   String? _registradoPara;
+  bool _avisandoLigaEliminada = false;
 
   @override
   void initState() {
@@ -160,6 +161,28 @@ class _RaizState extends State<_Raiz> {
       _abrirPendiente();
     });
     Navegacion.pantalla.addListener(_abrirPantallaPedida);
+    // Liga eliminada (Victor, 18-12-2026): se avisa quién la eliminó y se
+    // cierra la sesión, una sola vez.
+    Api.alLigaEliminada = (mensaje) {
+      if (_avisandoLigaEliminada || !widget.sesion.activa) return;
+      _avisandoLigaEliminada = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        final ctx = _navegador.currentContext;
+        if (ctx != null) {
+          await showDialog<void>(
+            context: ctx,
+            builder: (d) => AlertDialog(
+              icon: const Icon(Icons.info_outline),
+              title: const Text('La liga fue eliminada'),
+              content: Text(mensaje),
+              actions: [FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Entendido'))],
+            ),
+          );
+        }
+        await widget.sesion.cerrar(avisarBackend: false);
+        _avisandoLigaEliminada = false;
+      });
+    };
     // Web: un aviso abre la app con ?evento=<id>[&accion=cancelar] (mismo
     // enlace que usa la web vieja), así funcionan igual al cambiar de dirección.
     if (kIsWeb) {

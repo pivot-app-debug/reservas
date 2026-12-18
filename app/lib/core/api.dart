@@ -47,6 +47,9 @@ class Api {
 
   static const _timeout = Duration(seconds: 20);
 
+  /// La pone la app: la liga de esta sesión fue eliminada.
+  static void Function(String mensaje)? alLigaEliminada;
+
   Map<String, String> get _headers => {'apikey': ApiConfig.anonKey, 'Authorization': 'Bearer ${ApiConfig.anonKey}'};
 
   Map<String, String> _conToken(Map<String, Object?> params) {
@@ -213,6 +216,8 @@ class Api {
       throw ApiException('Respuesta inesperada del servidor (${resp.statusCode}).', deRed: true);
     }
     if (resp.statusCode >= 500 && data['error'] == null) throw ApiException('El servidor no respondió (${resp.statusCode}).', deRed: true);
+    // La liga fue eliminada (Victor, 18-12-2026): la app avisa y cierra la sesión.
+    if (data['ligaEliminada'] == true) alLigaEliminada?.call('${data['error'] ?? 'La liga fue eliminada.'}');
     if (data['error'] is String && (data['error'] as String).isNotEmpty) {
       throw ApiException(data['error'] as String);
     }

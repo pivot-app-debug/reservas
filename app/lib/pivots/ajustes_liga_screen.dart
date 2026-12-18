@@ -257,6 +257,18 @@ class _AjustesLigaScreenState extends State<AjustesLigaScreen> {
                     ),
                   ],
                 ),
+                // Eliminar la liga (Victor, 18-12-2026): solo Pivots a cargo de la liga.
+                if (sesion.tieneArea('liga'))
+                  GrupoAjustes(
+                    filas: [
+                      FilaAjuste(
+                        icono: Symbols.delete_forever_rounded,
+                        titulo: 'Eliminar la liga',
+                        peligro: true,
+                        alTocar: () => eliminarLaLiga(context, sesion, c.nombreLiga),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -427,4 +439,52 @@ Future<void> elegirNombreDeLaLiga(BuildContext context, Sesion sesion, ConfigLig
   nombre = nombre.trim();
   if (nombre.isEmpty || nombre == c.nombreLiga) return;
   await guardarLiga(context, c, {'nombreLiga': nombre});
+}
+
+/// Eliminar la liga (Victor, 18-12-2026): se confirma escribiendo el nombre.
+/// Nadie puede volver a entrar; a los 30 días se borra todo.
+Future<void> eliminarLaLiga(BuildContext context, Sesion sesion, String nombre) async {
+  final si = await abrirFormulario<bool>(context, pieFijo: true, builder: (_) => _HojaEliminarLiga(nombre: nombre));
+  if (si != true || !context.mounted) return;
+  try {
+    final r = await sesion.api.post('eliminarLiga', {'adminToken': sesion.adminToken, 'confirmacion': nombre});
+    if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo eliminar la liga.'}');
+    if (!context.mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    await sesion.cerrar();
+  } catch (e) {
+    if (context.mounted) Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo eliminar la liga. Revisa tu conexión.');
+  }
+}
+
+class _HojaEliminarLiga extends StatefulWidget {
+  const _HojaEliminarLiga({required this.nombre});
+  final String nombre;
+
+  @override
+  State<_HojaEliminarLiga> createState() => _HojaEliminarLigaState();
+}
+
+class _HojaEliminarLigaState extends State<_HojaEliminarLiga> {
+  String _texto = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final ok = _texto.trim().toLowerCase() == widget.nombre.trim().toLowerCase();
+    return HojaBase(
+      titulo: 'Eliminar la liga',
+      ayuda:
+          'Nadie de la liga va a poder volver a entrar: al abrir la app verán quién la eliminó y se cerrará su sesión. '
+          'A los 30 días se borran todos los datos (personas, pagos, asistencias, eventos). Hasta entonces se puede recuperar escribiendo a Pivot.\n\n'
+          'Para confirmar, escribe el nombre de la liga: ${widget.nombre}',
+      hayCambios: _texto.isNotEmpty,
+      accion: ('Eliminar la liga', ok ? () => Navigator.of(context).pop(true) : null),
+      child: TextField(
+        autofocus: true,
+        autocorrect: false,
+        onChanged: (v) => setState(() => _texto = v),
+        decoration: const InputDecoration(labelText: 'Nombre de la liga'),
+      ),
+    );
+  }
 }

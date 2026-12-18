@@ -161,6 +161,50 @@ async function _ligaDelPedido(p: Record<string, any>): Promise<string | null> {
 // (que no manda liga) sigue yendo a Quindes. Cada caso queda en el log como
 // «[sin liga]» para revisar si alguna pantalla nueva olvidó mandar su liga.
 const LIGA_NINGUNA = '00000000-0000-4000-8000-000000000000';
+
+// ─── Eliminar una liga (Victor, 18-12-2026) ────────────────────────────────
+// La liga queda marcada como eliminada: nadie puede entrar y la app avisa
+// quién la eliminó y cierra la sesión. A los 30 días se borra todo
+// (`purgar_liga`); antes, se puede recuperar a pedido.
+const _ligasEliminadas = new Map<string, { msg: string | null; hasta: number }>();
+async function _ligaEliminada(ligaId: string): Promise<string | null> {
+  if (ligaId === LIGA_NINGUNA || ligaId === LIGA_QUINDES) return null;
+  const c = _ligasEliminadas.get(ligaId);
+  if (c && c.hasta > Date.now()) return c.msg;
+  const { data } = await supabaseServicio.from('ligas').select('nombre, eliminada_en, eliminada_por').eq('id', ligaId).maybeSingle();
+  const msg = data?.eliminada_en ? `${data.eliminada_por || 'Un Pivot'} eliminó la liga ${data.nombre}. Ya no se puede entrar.` : null;
+  _ligasEliminadas.set(ligaId, { msg, hasta: Date.now() + 60_000 });
+  return msg;
+}
+
+async function eliminarLiga(params: Record<string, any>): Promise<Record<string, any>> {
+  const email = await _pivotConArea(String(params.adminToken ?? ''), 'liga');
+  if (!email) return { exito: false, error: 'Solo un Pivot a cargo de la liga puede eliminarla.' };
+  const ligaId = _ligaEnCurso();
+  if (ligaId === LIGA_QUINDES) return { exito: false, error: 'Esta liga no se puede eliminar desde la app.' };
+  const { data: liga } = await supabaseServicio.from('ligas').select('nombre').eq('id', ligaId).maybeSingle();
+  if (!liga) return { exito: false, error: 'No encontramos la liga.' };
+  const escrito = String(params.confirmacion ?? '').trim().toLowerCase();
+  const { data: cfgNombre } = await supabase.from('config_app').select('value').eq('key', 'nombre_liga').maybeSingle();
+  const validos = [String(liga.nombre), String(cfgNombre?.value ?? '')].map((x) => x.trim().toLowerCase()).filter(Boolean);
+  if (!validos.includes(escrito)) return { exito: false, error: 'Escribe el nombre de la liga tal como aparece.' };
+  const { data: yo } = await supabase.from('equipo').select('nombre_derby, nombre, username').ilike('email', email.replace(/[\\%_]/g, (c) => '\\' + c)).maybeSingle();
+  const quien = String(yo?.nombre_derby || yo?.nombre || yo?.username || 'Un Pivot');
+  const { error } = await supabaseServicio.from('ligas').update({ eliminada_en: new Date().toISOString(), eliminada_por: quien, visible: false }).eq('id', ligaId);
+  if (error) return { exito: false, error: 'No se pudo eliminar la liga.' };
+  _ligasEliminadas.delete(ligaId);
+  return { exito: true };
+}
+
+async function _purgarLigasEliminadas(): Promise<void> {
+  const limite = new Date(Date.now() - 30 * 86400000).toISOString();
+  const { data } = await supabaseServicio.from('ligas').select('id').lt('eliminada_en', limite);
+  for (const l of data ?? []) {
+    if (l.id === LIGA_QUINDES) continue;
+    const { error } = await supabaseServicio.rpc('purgar_liga', { p_liga: l.id });
+    if (error) console.error('[liga] purgar', l.id, error.message);
+  }
+}
 const ACCIONES_REGISTRO_EXPRESS_QUINDES = new Set([
   'getFechasDisponibles', 'getPreciosClases', 'getTallasDisponibles',
   'inscribirPersonaExpress', 'verificarNombreDisponible', 'verificarGoogle',
@@ -17979,7 +18023,9 @@ Deno.serve(async (req: Request) => {
   try {
     // Tareas programadas: corren una vez por cada liga.
     if (String(params.action ?? '').startsWith('cron')) {
-      const { data: ligas } = await supabaseServicio.from('ligas').select('id');
+      const { data: ligas } = await supabaseServicio.from('ligas').select('id').is('eliminada_en', null);
+      // Ligas eliminadas hace más de 30 días: se borran del todo (17-12-2026).
+      if (String(params.action) === 'cronDiario') await _purgarLigasEliminadas().catch((e) => console.error('[liga] purga:', e));
       let ultima: Response = json({ exito: true });
       for (const l of ligas ?? [{ id: LIGA_QUINDES }]) {
         const cliente = await _clienteDeLiga(l.id);
@@ -17988,6 +18034,10 @@ Deno.serve(async (req: Request) => {
       return ultima;
     }
     const ligaId = (await _ligaDelPedido(params)) ?? _ligaSinIdentificar(String(params.action ?? ''));
+    // Liga eliminada (Victor, 18-12-2026): la app avisa quién la eliminó y
+    // cierra la sesión.
+    const borrada = await _ligaEliminada(ligaId);
+    if (borrada) return json({ exito: false, ligaEliminada: true, error: borrada });
     const cliente = await _clienteDeLiga(ligaId);
     return await _alsLiga.run({ cliente, ligaId }, () => _rutear(req, params));
   } catch (e) {
@@ -18057,6 +18107,7 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
       case 'inscribirPersona':                return json(await inscribirPersona(params));
       case 'inscribirPersonaExpress':          return json(await inscribirPersonaExpress(params));
       case 'eliminarCuenta':                  return json(await eliminarCuenta(params));
+      case 'eliminarLiga':                    return json(await eliminarLiga(params));
       // Perfil
       case 'getDatosCompletos':               return json(await getDatosCompletosAction(params));
       case 'getDatosPersona':                 return json(await getDatosPersona(params));
