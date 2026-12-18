@@ -1074,6 +1074,9 @@ class ComidaTarjeta extends StatelessWidget {
     final detalle = TextEditingController(text: previo != null ? '${previo['detalle'] ?? ''}' : (sugerencia ?? ''));
     bool? paraTodxs;
     final yaParte = e.miParte;
+    // Para quién lo anotas: tú o tu invitadx (Victor, 18-12-2026).
+    final invitables = e.asiste ? e.invitadxsParaAnotar : const <Map<String, dynamic>>[];
+    String? paraInv = previo == null ? null : ('${previo['invitadoId'] ?? ''}'.isEmpty ? null : '${previo['invitadoId']}');
     final ok = await pantallaFormulario(
       context,
       titulo: c.nombre,
@@ -1090,6 +1093,20 @@ class ComidaTarjeta extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (invitables.isNotEmpty) ...[
+              const Text('¿Para quién lo anotas?'),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ChoiceChip(label: const Text('Para mí'), selected: paraInv == null, onSelected: (_) => set(() => paraInv = null)),
+                  for (final i in invitables)
+                    ChoiceChip(label: Text('Para ${i['nombre']}'), selected: paraInv == '${i['id']}', onSelected: (_) => set(() => paraInv = '${i['id']}')),
+                ],
+              ),
+              const SizedBox(height: 16),
+            ],
             if (c.cerrada || c.limite > 0)
               Text(
                 c.limite > 0
@@ -1136,7 +1153,7 @@ class ComidaTarjeta extends StatelessWidget {
               ),
             ],
             // Sin «Ya cubriste tu parte» si ya tenías el 100 % (QA 2026-11-27).
-            if (e.asiste && e.cuentaParaParte(c) && paraTodxs != false && yaParte < 1) ...[
+            if (paraInv == null && e.asiste && e.cuentaParaParte(c) && paraTodxs != false && yaParte < 1) ...[
               const SizedBox(height: 10),
               Text(
                 yaParte + parte >= 1 ? 'Con esto cubres tu parte ✓' : 'Con esto llegas al ${((yaParte + parte) * 100).round()} % de tu parte.',
@@ -1190,7 +1207,13 @@ class ComidaTarjeta extends StatelessWidget {
     }
     try {
       // Si no se preguntó, no se guarda (cuenta como para todxs).
-      await repo.anotarComida(destino.id, n, texto, paraTodxs: esDeUsoPersonal(destino.nombre) || esDeUsoPersonal(texto) ? paraTodxs : null);
+      await repo.anotarComida(
+        destino.id,
+        n,
+        texto,
+        paraTodxs: esDeUsoPersonal(destino.nombre) || esDeUsoPersonal(texto) ? paraTodxs : null,
+        paraInvitado: paraInv,
+      );
       // Al editar, lo nuevo ya quedó: se quita lo anterior.
       if (previo != null) await repo.quitarAporte('${previo['id']}');
       alCambiar();
@@ -1957,6 +1980,54 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
   }
 
   /// Mover lo que alguien anotó a otra sección (quien organiza).
+  /// Quien organiza: cambiar de sección o quitar (Victor, 18-12-2026).
+  Future<void> _organizar(BuildContext context, CategoriaComida desde, Map a) async {
+    final que = '${a['detalle'] ?? ''}'.trim().isEmpty ? desde.nombre : '${a['detalle']}'.trim();
+    final accion = await abrirHoja<String>(
+      context,
+      builder: (h) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                que,
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: h.pivot.texto),
+              ),
+              const SizedBox(height: 4),
+              Text('Lo lleva ${a['mio'] == true ? 'tú' : _e.nombreAporte(a)}.', style: TextStyle(color: h.pivot.textoSecundario)),
+              const SizedBox(height: 8),
+              ListTile(leading: const Icon(Symbols.drive_file_move_rounded), title: const Text('Cambiar de sección'), onTap: () => Navigator.pop(h, 'mover')),
+              ListTile(
+                leading: Icon(Symbols.delete_outline_rounded, color: h.pivot.marcaTexto),
+                title: Text('Quitar', style: TextStyle(color: h.pivot.marcaTexto)),
+                subtitle: a['mio'] == true ? null : const Text('Le avisamos a quien lo iba a llevar.'),
+                onTap: () => Navigator.pop(h, 'quitar'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (accion == null || !context.mounted) return;
+    if (accion == 'mover') return _mover(context, desde, a);
+    final ok = await mostrarDialogo<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('¿Quitar?'),
+        content: Text(a['mio'] == true ? 'Se quita $que de lo que llevas.' : 'Se quita $que de ${_e.nombreAporte(a)}. ¿Seguro?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Quitar')),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    await widget.t._quitar(context, '${a['id']}');
+  }
+
   Future<void> _mover(BuildContext context, CategoriaComida desde, Map a) async {
     final destino = await abrirHoja<CategoriaComida>(
       context,
@@ -1997,6 +2068,12 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
     final e = _e, t = widget.t;
     final admin = e.puedeComida;
     bool esMio(Map a) => a['mio'] == true;
+    final idsMisInv = {for (final i in e.misInvitados) '${i['id']}'};
+    final deMisInvitadxs = [
+      for (final c in e.comida)
+        for (final a in c.aportes)
+          if (idsMisInv.contains('${a['invitadoId'] ?? ''}')) (c, a),
+    ];
     final cumplo = _cumple(esMio);
     // Quien organiza: a quién le falta completar su parte, también lxs
     // invitadxs (Victor, 17-12-2026 y 18-12-2026).
@@ -2123,16 +2200,17 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
             ),
           ),
         // Lo que llevo, con el mismo estilo que Quiénes pueden sumar algo.
-        if (e.asiste && mias.isNotEmpty)
+        // También lo que anotaste por tus invitadxs (Victor, 18-12-2026).
+        if (e.asiste && (mias.isNotEmpty || deMisInvitadxs.isNotEmpty))
           card(
             icono: Symbols.shopping_bag_rounded,
             texto: 'Lo que llevo',
             hijos: [
-              for (final (c, a) in mias)
+              for (final (c, a) in [...mias, ...deMisInvitadxs])
                 fila(
                   inicio: Icon(ComidaTarjeta.iconoPara(c), size: 26, color: p.marcaTexto),
                   arriba: '${a['detalle'] ?? ''}'.isEmpty ? c.nombre : '${a['detalle']}',
-                  medio: c.nombre,
+                  medio: a['mio'] == true ? c.nombre : 'Para ${a['nombre']} · ${c.nombre}',
                   abajo: c.porCosa ? '' : '${cantidadSocial(a['cantidad'] as num)} ${unidadSocial(c.unidad, a['cantidad'] as num)}',
                   fin: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -2229,7 +2307,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                               TextSpan(
                                 children: [
                                   TextSpan(
-                                    text: a['mio'] == true ? 'Tú' : '${a['nombre']}',
+                                    text: a['mio'] == true ? 'Tú' : e.nombreAporte(a),
                                     style: const TextStyle(fontWeight: FontWeight.w700),
                                   ),
                                   TextSpan(text: ' · ${_linea(c, a)}'),
@@ -2238,13 +2316,14 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                               style: TextStyle(fontSize: 14, color: p.texto),
                             ),
                           ),
-                          // Quien organiza la pasa a otra sección (Victor, 18-12-2026).
+                          // Quien organiza la pasa a otra sección o la quita
+                          // (Victor, 18-12-2026).
                           if (admin)
                             IconButton(
-                              tooltip: 'Pasar a otra sección',
+                              tooltip: 'Reordenar o quitar',
                               visualDensity: VisualDensity.compact,
                               icon: Icon(Symbols.drive_file_move_rounded, size: 18, color: p.textoSecundario),
-                              onPressed: () => _mover(context, c, a),
+                              onPressed: () => _organizar(context, c, a),
                             ),
                         ],
                       ),

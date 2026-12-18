@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-18
+- **Fiestas, Qué llevar:** quien invitó puede anotar comida por su invitadx (¿Para quién lo anotas?). Queda a nombre de esa persona, cuenta como su parte y aparece en Lo que llevo con Para X. En la lista se ve como Nombre (invitadx de Anfitrión). Quien organiza puede quitar algo con el mismo botón de cambiar de sección; a quien lo iba a llevar (o a quien invitó) le llega un aviso.
 - **Tareas:** filtro nuevo Estado (Aprobadas, Rechazadas, Sin terminar). Con una persona elegida mira el estado de esa persona.
 - **Tareas:** al archivar, el Pivot elige por cada persona si la terminó o no, la haya enviado a revisar o no. La terminó: aprobada con sus puntos. No la terminó: 0 puntos y estado No la terminó. En una archivada se cambia tocando a la persona (los puntos se ajustan). Los puntos van en una pill al lado del nombre; en curso se ve más suave.
 - **Equipo técnico:** los avisos de armar plan y de evaluar ya no llegan por fiestas, partidos, cursos ni entrenamientos eliminados o cancelados.

@@ -94,8 +94,14 @@ class SocialRepo {
     return FichaAmigo(Map<String, dynamic>.from(r['ficha'] as Map));
   }
 
-  Future<void> anotarComida(String categoriaId, num cantidad, String detalle, {bool? paraTodxs}) =>
-      _post('socialAnotarComida', {'categoriaId': categoriaId, 'cantidad': cantidad, 'detalle': detalle, 'paraTodxs': ?paraTodxs});
+  /// [paraInvitado]: id de tu invitadx, para anotarle comida (Victor, 18-12-2026).
+  Future<void> anotarComida(String categoriaId, num cantidad, String detalle, {bool? paraTodxs, String? paraInvitado}) => _post('socialAnotarComida', {
+    'categoriaId': categoriaId,
+    'cantidad': cantidad,
+    'detalle': detalle,
+    'paraTodxs': ?paraTodxs,
+    'paraInvitado': ?paraInvitado,
+  });
 
   Future<void> quitarAporte(String id) => _post('socialQuitarAporte', {'id': id});
 
@@ -331,6 +337,23 @@ class EstadoSocial {
   }
 
   List<Map<String, dynamic>> get misInvitados => [for (final x in (raw['misInvitados'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+
+  /// Mis invitadxs que ya entraron y vienen: les puedo anotar comida
+  /// (Victor, 18-12-2026).
+  List<Map<String, dynamic>> get invitadxsParaAnotar => [
+    for (final x in misInvitados)
+      if (x['entro'] == true && x['asiste'] == true && '${x['nombre'] ?? ''}'.trim().isNotEmpty) x,
+  ];
+
+  /// "Zafiro (invitadx de Pechugas)" para lo anotado a nombre de un +1.
+  String nombreAporte(Map a) {
+    final id = '${a['invitadoId'] ?? ''}';
+    if (id.isEmpty) return '${a['nombre'] ?? ''}';
+    final i = invitadosAsistencia.where((x) => '${x['id']}' == id).firstOrNull;
+    final de = '${i?['anfitrion'] ?? ''}'.trim();
+    return de.isEmpty ? '${a['nombre'] ?? ''}' : '${a['nombre'] ?? ''} (invitadx de $de)';
+  }
+
   PerfilSocial get perfil => PerfilSocial.desde(raw['perfil']);
   String get estadoAmigo => '${(raw['amigo'] as Map?)?['estado'] ?? ''}';
 

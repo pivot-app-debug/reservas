@@ -2085,8 +2085,19 @@ async function socialAnotarComida(params: Record<string, any>, deps: DepsSocial)
     const { data: ya } = await db.from('social_comida_aportes').select('id').eq('uid', uid).maybeSingle();
     if (ya) return { exito: true };
   }
+  // Anotar por tu invitadx (Victor, 18-12-2026): quien invitó le anota
+  // comida; queda a nombre de esa persona y cuenta como su parte.
+  let clave = q.clave, nombreAporte = q.nombre;
+  if (params.paraInvitado) {
+    if (q.tipo !== 'miembro') return { exito: false, error: 'Solo quien invitó puede anotar por su invitadx.' };
+    const { data: inv } = await db.from('social_invitados').select('*').eq('id', String(params.paraInvitado)).maybeSingle();
+    if (!inv || inv.id_evento !== cat.id_evento || inv.anfitrion !== q.clave) return { exito: false, error: 'No encontramos a tu invitadx.' };
+    if (!inv.nombre || !_asisteInvitado(inv, asisten)) return { exito: false, error: 'Tu invitadx todavía no confirmó que viene.' };
+    clave = 'inv:' + inv.id;
+    nombreAporte = String(inv.nombre);
+  }
   const { error } = await db.from('social_comida_aportes').insert({
-    categoria_id: cat.id, clave: q.clave, nombre: q.nombre, cantidad, detalle: _texto(params.detalle, 80) || null, liga_id: liga,
+    categoria_id: cat.id, clave, nombre: nombreAporte, cantidad, detalle: _texto(params.detalle, 80) || null, liga_id: liga,
     para_todxs: pt === true || pt === 'true' ? true : pt === false || pt === 'false' ? false : null,
     ...(uid ? { uid } : {}),
   });
@@ -2097,13 +2108,35 @@ async function socialAnotarComida(params: Record<string, any>, deps: DepsSocial)
 
 async function socialQuitarAporte(params: Record<string, any>, deps: DepsSocial): Promise<Record<string, any>> {
   const db = deps.db;
-  const { data: ap } = await db.from('social_comida_aportes').select('id, clave, categoria_id').eq('id', String(params.id ?? '')).maybeSingle();
+  const { data: ap } = await db.from('social_comida_aportes').select('id, clave, categoria_id, detalle').eq('id', String(params.id ?? '')).maybeSingle();
   if (!ap) return { exito: false, error: 'No encontramos ese aporte.' };
-  const { data: cat } = await db.from('social_comida_categorias').select('id_evento').eq('id', ap.categoria_id).maybeSingle();
+  const { data: cat } = await db.from('social_comida_categorias').select('id_evento, nombre').eq('id', ap.categoria_id).maybeSingle();
   const q = await _quien({ ...params, idEvento: cat?.id_evento ?? '-' }, deps);
   if ('error' in q) return { exito: false, error: q.error };
-  if (ap.clave !== q.clave && !_organiza(q, await _config(db, cat?.id_evento ?? '-'))) return { exito: false, error: 'Solo puedes quitar lo que anotaste tú.' };
+  const clave = String(ap.clave ?? '');
+  // Lo de tu invitadx también es tuyo para editar o quitar (Victor, 18-12-2026).
+  let anfitrion = '';
+  if (clave.startsWith('inv:')) {
+    const { data: inv } = await db.from('social_invitados').select('anfitrion').eq('id', clave.slice(4)).maybeSingle();
+    anfitrion = String(inv?.anfitrion ?? '');
+  }
+  const propio = clave === q.clave || (!!anfitrion && anfitrion === q.clave);
+  const cfg = await _config(db, cat?.id_evento ?? '-');
+  if (!propio && !_organiza(q, cfg)) return { exito: false, error: 'Solo puedes quitar lo que anotaste tú.' };
   await db.from('social_comida_aportes').delete().eq('id', ap.id);
+  // Si quien organiza quita lo de otra persona, le avisa (Victor, 18-12-2026).
+  const avisar = propio ? '' : (anfitrion || (clave.startsWith('inv:') ? '' : clave));
+  if (avisar && deps.push && cat?.id_evento) {
+    const que = String(ap.detalle ?? '').trim() || String(cat.nombre ?? 'lo que ibas a llevar');
+    const nombreEv = String(cfg?.nombre || cfg?.nombre_neutro || 'la fiesta');
+    try {
+      await deps.push({
+        tipo: 'social', include_external_user_ids: [avisar], evento: { idEvento: cat.id_evento }, url: _url(deps, cat.id_evento),
+        headings: { es: 'Cambió lo que llevas' },
+        contents: { es: anfitrion ? `Quien organiza ${nombreEv} quitó ${que} de tu invitadx. Revisa Qué llevar.` : `Quien organiza ${nombreEv} quitó ${que} de lo que llevas. Revisa Qué llevar.` },
+      });
+    } catch { /* el aviso no frena el cambio */ }
+  }
   return { exito: true };
 }
 

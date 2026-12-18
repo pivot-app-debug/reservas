@@ -4,6 +4,11 @@
 
 Referencia del estado actual de la arquitectura. El historial de cambios vive en `CHANGELOG.md` — este archivo describe solo cómo es el proyecto hoy.
 
+## Qué llevar: anotar por tu invitadx y quitar (2026-12-18)
+- `socialAnotarComida` acepta `paraInvitado` (id de `social_invitados`): solo su anfitrión, con la persona ya entrada y que asiste. El aporte se guarda con `clave='inv:<id>'` y su nombre.
+- `socialQuitarAporte`: también el anfitrión del +1 puede quitar; si quien organiza quita lo de otra persona, push `social` a esa persona (o a su anfitrión).
+- App: `invitadxsParaAnotar`, `nombreAporte` en `social_repo.dart`; chips ¿Para quién lo anotas? en `_anotar`; `_organizar` (Cambiar de sección / Quitar) en `social_widgets.dart`.
+
 ## Tareas: quién la terminó al archivar (2026-12-18)
 - `adminArchivarTarea` acepta `decisiones` (JSON `{usuario: 'terminada'|'no'}`): terminada pasa por `_aprobarAsignacionTarea`; no queda `estado='no_terminada'` con 0 puntos. Sin decisiones sigue como antes.
 - `adminDecidirArchivada {idAsignacion, terminada}` (área tareas): en archivadas aprueba o resta lo acreditado (`_restarPuntosTarea`) y marca `no_terminada`.
