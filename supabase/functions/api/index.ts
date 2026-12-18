@@ -370,6 +370,7 @@ for (const [area, acciones] of Object.entries({
         'adminBackfillHistorialTier', 'adminRecalcularStats', 'adminCambiosEquipo', 'adminResolverRevisionEquipo', 'adminRecompensas', 'adminPersonalLiga'],
   salud: ['adminFichaEmergencia', 'adminAprobarLesion', 'adminRechazarLesion', 'adminGetSolicitudesLesion'],
   inventario: ['adminInventarioLista', 'adminPrestamo', 'adminReglaPrestamo', 'adminGuardarEquipamiento', 'registrarUsoInventario'],
+  // Fiestas con autoridad completa (Victor, 17-12-2026).
   sociales: ['socialGuardarConfig', 'socialAprobar', 'socialRechazar'],
   tareas: ['adminCrearTarea', 'adminEditarTarea', 'adminEliminarTarea', 'adminArchivarTarea', 'adminEliminarTareaArchivada', 'adminPersonasArchivada', 'adminValidarTarea', 'adminDesvalidarTarea',
     'adminEditarAsignacionesTarea', 'adminCrearTareaRecurrente', 'adminEditarTareaRecurrente', 'adminEstadoTareaRecurrente', 'adminAplicarTareaRecurrenteHistorico',
@@ -4141,9 +4142,20 @@ async function escrituraDirecta(params: Record<string, any>): Promise<Record<str
 
   if (ESCRITURA_TABLAS_PIVOT.includes(tabla)) {
     if (!(await _validarAdminToken(String(params.adminToken ?? '')))) return { exito: false, error: 'Sesión admin inválida.' };
-    // R1 (17-12-2026): eventos, lugares y asistencias solo con el área Asistencia.
+    // R1 (17-12-2026): eventos, lugares y asistencias solo con el área
+    // Asistencia. Un Pivot de Fiestas maneja sus eventos sociales completos
+    // (Victor, 17-12-2026): puede escribir filas de asistencias de tipo Social.
     if (!(await _pivotConArea(String(params.adminToken ?? ''), 'asistencia'))) {
-      return { exito: false, error: 'No tienes permiso para esta área. Otro Pivot te la puede dar en Ajustes de la liga, en Pivots y permisos.' };
+      let soloSociales = false;
+      if (tabla === 'asistencias' && (await _pivotConArea(String(params.adminToken ?? ''), 'sociales'))) {
+        if (metodo === 'POST') {
+          soloSociales = (Array.isArray(cuerpo) ? cuerpo : [cuerpo]).every((f: any) => f?.tipo_evento === 'Social');
+        } else if (!cuerpo || cuerpo.tipo_evento === undefined || cuerpo.tipo_evento === 'Social') {
+          let qv: any = supabase.from('asistencias').select('tipo_evento');
+          try { const rr = _filtrosPostgrest(qv, qs); if (rr.n) { qv = rr.q; const { data: filas } = await qv.limit(2000); soloSociales = (filas ?? []).length > 0 && (filas ?? []).every((f: any) => f.tipo_evento === 'Social'); } } catch { soloSociales = false; }
+        }
+      }
+      if (!soloSociales) return { exito: false, error: 'No tienes permiso para esta área. Otro Pivot te la puede dar en Ajustes de la liga, en Pivots y permisos.' };
     }
     if (tabla === 'log_asistencias' && metodo !== 'DELETE') return { exito: false, error: 'Operación inválida.' };
     if (metodo === 'POST') {
@@ -17864,9 +17876,17 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
     }
     // Permisos por área: un Pivot sin esa área no puede usar la acción.
     const areaAccion = AREA_DE_ACCION[String(action)];
+    // Una persona puede ser Pivot de otra área y a la vez del equipo técnico
+    // (Victor, 17-12-2026): sin el área, la acción sigue como equipo técnico
+    // (sin el adminToken) y es la acción la que decide si puede.
+    const comoTecnico = async (): Promise<boolean> => {
+      if (!params.token || !(await _coachDe(String(params.token)))) return false;
+      delete params.adminToken;
+      return true;
+    };
     if (areaAccion && params.adminToken) {
       const em = await _validarAdminToken(String(params.adminToken));
-      if (em && !(await _areasDe(em)).includes(areaAccion)) {
+      if (em && !(await _areasDe(em)).includes(areaAccion) && !(await comoTecnico())) {
         return json({ exito: false, error: 'No tienes permiso para esta área. Otro Pivot te la puede dar en Ajustes de la liga, en Pivots y permisos.' });
       }
     }
@@ -17876,7 +17896,7 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
     const esHerramientaPivot = (String(action).startsWith('admin') || ACCIONES_SOLO_PIVOTS.has(String(action)) || !!areaAccion) && areaAccion !== 'sociales';
     if (esHerramientaPivot && params.adminToken && !(action === 'adminPivots' && params.accion === 'misAreas')) {
       const em = await _validarAdminToken(String(params.adminToken));
-      if (em && _soloSociales(await _areasDe(em))) {
+      if (em && _soloSociales(await _areasDe(em)) && !(await comoTecnico())) {
         return json({ exito: false, error: 'Tu rol de Pivot es de fiestas y eventos sociales; esta herramienta es de otras áreas.' });
       }
     }
