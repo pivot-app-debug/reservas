@@ -82,6 +82,9 @@ class TareasScreenState extends State<TareasScreen> {
   String _q = '';
   final Set<String> _areasFiltro = {};
   final Set<String> _personasFiltro = {};
+  // Estado de cada persona en la tarea (Victor, 18-12-2026).
+  final Set<String> _estadosFiltro = {};
+  static const _estadosOpciones = {'aprobada': 'Aprobadas', 'rechazada': 'Rechazadas', 'no_terminada': 'Sin terminar'};
   DateTime? _mes;
   DateTimeRange? _rango;
 
@@ -411,7 +414,7 @@ class TareasScreenState extends State<TareasScreen> {
     return l;
   }
 
-  bool get _hayFiltros => _areasFiltro.isNotEmpty || _personasFiltro.isNotEmpty || _mes != null || _rango != null;
+  bool get _hayFiltros => _areasFiltro.isNotEmpty || _personasFiltro.isNotEmpty || _estadosFiltro.isNotEmpty || _mes != null || _rango != null;
   bool get _hayBusquedaOFiltros => _hayFiltros || _q.trim().isNotEmpty;
 
   String get _textoQuitar => _q.trim().isEmpty ? 'Quitar filtros' : (_hayFiltros ? 'Quitar búsqueda y filtros' : 'Quitar búsqueda');
@@ -434,8 +437,19 @@ class TareasScreenState extends State<TareasScreen> {
   /// Busca por título, notas, área y persona, y aplica área, fechas y persona
   /// (Victor, 2026-12-09). [conFecha] se apaga en Recurrentes, que no tienen
   /// fecha.
-  bool _pasaCampos({required List<String> areas, required List<(String, String)> personas, required DateTime? fecha, String texto = '', bool conFecha = true}) {
+  bool _pasaCampos({
+    required List<String> areas,
+    required List<(String, String)> personas,
+    required DateTime? fecha,
+    String texto = '',
+    bool conFecha = true,
+    List<(String, String)> estados = const [],
+  }) {
     if (_areasFiltro.isNotEmpty && !areas.any(_areasFiltro.contains)) return false;
+    // Con persona elegida, mira el estado de esa persona; si no, el de cualquiera.
+    if (_estadosFiltro.isNotEmpty && !estados.any((e) => _estadosFiltro.contains(e.$2) && (_personasFiltro.isEmpty || _personasFiltro.contains(e.$1)))) {
+      return false;
+    }
     if (_personasFiltro.isNotEmpty && !personas.any((x) => _personasFiltro.contains(x.$1))) return false;
     if (conFecha && !_pasaFecha(fecha)) return false;
     final q = _q.trim().toLowerCase();
@@ -453,6 +467,7 @@ class TareasScreenState extends State<TareasScreen> {
     personas: [for (final x in t.personas) (x.username, x.nombreMostrar)],
     fecha: fecha ?? t.vence,
     texto: '${t.titulo} ${t.notas}',
+    estados: [for (final x in t.personas) (x.username, x.estado)],
   );
 
   static List<PersonaTarea> _personasArchivada(Map<String, dynamic> t) => [
@@ -629,6 +644,20 @@ class TareasScreenState extends State<TareasScreen> {
                           ],
                         ),
                 ),
+                const TituloFiltro('Estado'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: ChipsFiltro(
+                    children: [
+                      for (final e in _estadosOpciones.entries)
+                        ChipFiltro(
+                          texto: e.value,
+                          elegido: _estadosFiltro.contains(e.key),
+                          alTocar: (si) => cambiar(() => si ? _estadosFiltro.add(e.key) : _estadosFiltro.remove(e.key)),
+                        ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 12),
               ],
             ),
@@ -710,6 +739,7 @@ class TareasScreenState extends State<TareasScreen> {
   void _limpiarFiltros() {
     _areasFiltro.clear();
     _personasFiltro.clear();
+    _estadosFiltro.clear();
     _mes = null;
     _rango = null;
   }
@@ -942,6 +972,7 @@ class TareasScreenState extends State<TareasScreen> {
                 personas: [for (final y in _personasArchivada(x)) (y.username, y.nombreMostrar)],
                 fecha: _dia(x['fechaArchivado']),
                 texto: '${x['titulo'] ?? ''} ${x['notas'] ?? ''}',
+                estados: [for (final y in _personasArchivada(x)) (y.username, y.estado)],
               ),
             )
             .toList()
