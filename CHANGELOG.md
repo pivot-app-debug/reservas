@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-17
+- **Permisos por rol:** cada Pivot solo puede usar las herramientas de su área (asistencia y eventos, finanzas y reglas de dinero, inventario, fiestas), el equipo técnico solo gestiona los partidos de sus equipos y ya no puede cambiarse sus equipos ni sumar gente sin aprobación, y nadie fuera de Pivots y el equipo técnico de su equipo ve la asistencia de otras personas. La clase gratis de bienvenida pasó a Cuotas y pagos.
 - **Seguridad antes de la beta:** si un pedido llega sin decir de qué liga es, ya no cae en Quindes (salvo el registro express viejo de Quindes). Al eliminar tu cuenta se cierra también tu acceso de Pivot, y la única persona Pivot no puede irse dejando la liga sin administración. La app ya no lee datos con la clave pública; las últimas lecturas públicas se cierran el día de la beta.
 
 ## 2026-12-13

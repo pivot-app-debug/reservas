@@ -713,3 +713,8 @@ Verificacion: 343 tests verdes, flutter analyze sin errores ni warnings, deno ch
 
 - **Borrar la liga:** botón para borrar la liga entera con todos sus datos, con advertencia clara y confirmación (pedido de Victor). La liga «Test» (Pruebita1 y Pruebita2) se borró a mano desde la base el 17-12 a pedido de Victor.
 - **Registro express para cualquier liga:** hoy `registro-express/` solo funciona para Quindes porque no manda la liga. Debe funcionar en cualquier liga, solo para los equipos de esa liga, y el enlace se tiene que poder enviar fácil y rápido desde la app (con la definición del 15-12: una vez por persona, solo por clase, con equipamiento, nombre y teléfono obligatorios, y que la clase elegida quede reservada).
+
+## Claude, 17-12-2026: permisos por rol (R1 a R7, decisiones de Victor)
+
+Hecho en el servidor (ver MANIFEST, «Permisos por rol en el servidor»): R1 a R4 y R6 como recomendaba la auditoría; R5 opción B (Personal de liga se anota a entrenar y toma tareas, sin cuota, puntos ni partidos; no se cambió código); R7: sin tema Descuentos, la clase gratis va en Cuotas y pagos.
+Para DeepSeek: en la app, donde un botón de Pivot se muestre con `esAdmin` pero ahora el servidor pide un área (R7 de la auditoría), la acción va a responder «No tienes permiso para esta área». Conviene pasar esos botones a `tieneArea` con el área que figura en MANIFEST. Tampoco se cambió la app para la propuesta pendiente del equipo técnico: aparece como pedido pendiente para los Pivots, igual que cuando alguien pide sumarse.

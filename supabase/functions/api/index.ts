@@ -357,15 +357,20 @@ const AREA_DE_ACCION: Record<string, string> = {};
 for (const [area, acciones] of Object.entries({
   finanzas: ['adminGetEstadoPagosMes', 'adminGetPagosAnual', 'adminGetBalanceFinanciero', 'adminRegistrarEgreso', 'adminRegistrarIngreso', 'adminRegistrarPago',
     'adminResolverSolicitudPago', 'adminGetSolicitudesPago', 'adminClasesParaPago', 'adminMesesCuota', 'adminSetExentaCuota', 'adminCuponDescuento', 'adminPlanes', 'adminSetPreciosClases', 'adminSetFondosViajeConfig', 'adminToggleCupon',
-    'adminGetExcepciones', 'adminGetExcepcionesVigentes', 'adminSetEstadoExcepcion', 'adminCancelarExcepcion', 'adminSetEstadoReserva', 'adminTesoreria', 'adminPagoCoaches'],
+    'adminGetExcepciones', 'adminGetExcepcionesVigentes', 'adminSetEstadoExcepcion', 'adminCancelarExcepcion', 'adminSetEstadoReserva', 'adminTesoreria', 'adminPagoCoaches',
+    // Permisos por rol (Victor, 17-12-2026, R4): todo lo que toca dinero pide Finanzas.
+    'adminFondosViajePersona', 'adminDeudaReserva', 'adminPedirComprobante', 'adminGetReservas'],
   asistencia: ['adminMarcarAsistencia', 'adminCambiarRespuesta', 'adminGetRectificaciones', 'adminSetEstadoRectificacion', 'adminSugeridosAsistencia',
     'adminRegistrarAsistenciaExterna', 'adminEliminarAsistenciaExterna', 'adminGetAsistenciasExternas', 'adminRecalcularPuntosAsistencia', 'adminBorrarEvento',
-    'adminCancelarEvento', 'adminRegenerarVentanaAsistencias', 'adminCrearVenue', 'adminEditarVenue', 'adminEliminarVenue', 'adminCursos'],
+    'adminCancelarEvento', 'adminRegenerarVentanaAsistencias', 'adminCrearVenue', 'adminEditarVenue', 'adminEliminarVenue', 'adminCursos',
+    // R1 y R2 (17-12-2026): reactivar eventos y organizar encuentros.
+    'adminReactivarEvento', 'adminEncuentro'],
   equipo: ['adminSetCategoria', 'adminSetTierModo', 'upsertTier', 'deleteTier', 'adminDatosCategorias', 'adminSetEstadoMiembro', 'adminActualizarEstadoViaje',
     'adminCancelarViaje', 'adminEliminarUsuario', 'adminRestaurarUsuario', 'adminBorrarDatosPersona', 'adminCoaches', 'adminRolesEquipo', 'adminGuardarTemporadaDescanso', 'adminEliminarTemporadaDescanso',
-        'adminBackfillHistorialTier', 'adminRecalcularStats', 'adminReglasLiga', 'adminCambiosEquipo', 'adminResolverRevisionEquipo', 'adminRecompensas'],
+        'adminBackfillHistorialTier', 'adminRecalcularStats', 'adminCambiosEquipo', 'adminResolverRevisionEquipo', 'adminRecompensas', 'adminPersonalLiga'],
   salud: ['adminFichaEmergencia', 'adminAprobarLesion', 'adminRechazarLesion', 'adminGetSolicitudesLesion'],
-  inventario: ['adminInventarioLista', 'adminPrestamo', 'adminReglaPrestamo', 'adminGuardarEquipamiento'],
+  inventario: ['adminInventarioLista', 'adminPrestamo', 'adminReglaPrestamo', 'adminGuardarEquipamiento', 'registrarUsoInventario'],
+  sociales: ['socialGuardarConfig', 'socialAprobar', 'socialRechazar'],
   tareas: ['adminCrearTarea', 'adminEditarTarea', 'adminEliminarTarea', 'adminArchivarTarea', 'adminEliminarTareaArchivada', 'adminPersonasArchivada', 'adminValidarTarea', 'adminDesvalidarTarea',
     'adminEditarAsignacionesTarea', 'adminCrearTareaRecurrente', 'adminEditarTareaRecurrente', 'adminEstadoTareaRecurrente', 'adminAplicarTareaRecurrenteHistorico',
     'getTareasArchivadas', 'getTareasPendientesValidacion', 'adminGetTareasRecurrentes'],
@@ -380,6 +385,13 @@ async function _areasDe(email: string): Promise<string[]> {
   const { data } = await supabase.from('admins').select('areas').ilike('email', e).maybeSingle();
   if (!data) return [];
   return Array.isArray(data.areas) ? data.areas.filter((a: string) => AREAS_PIVOT.includes(a)) : AREAS_PIVOT;
+}
+
+/** Email del Pivot si su sesión es válida y tiene el área pedida (permisos por rol, 17-12-2026). */
+async function _pivotConArea(adminToken: string, area: string): Promise<string | null> {
+  const e = await _validarAdminToken(String(adminToken ?? ''));
+  if (!e) return null;
+  return (await _areasDe(e)).includes(area) ? e : null;
 }
 
 /** Pivot que solo tiene el área de fiestas y eventos sociales. */
@@ -1569,12 +1581,26 @@ async function getReglasLiga(params: Record<string, any>): Promise<Record<string
   };
 }
 
+const REGLAS_DE_DINERO = /cobro|precio|recargo|venc|gracia|cuota|fondo|finanzas|viaje|pago|cupon|descuento|deuda|monto|moneda|exenci|plan/i;
+
 async function adminReglasLiga(params: Record<string, any>): Promise<Record<string, any>> {
   const email = await _validarAdminToken(String(params.adminToken ?? ''));
   if (!email) return { exito: false, error: 'Sesión de Pivot inválida.' };
   const leer = (v: unknown) => { if (v == null || v === '') return null; if (typeof v === 'object') return v as Record<string, any>; try { return JSON.parse(String(v)); } catch { return null; } };
   const hoy = _hoyEcuadorISO();
   const reglasNuevas = leer(params.reglas);
+  // R4 (17-12-2026): las reglas de dinero piden Finanzas y el resto Equipos.
+  {
+    const areas = await _areasDe(email);
+    if (!areas.includes('equipo') && !areas.includes('finanzas')) {
+      return { exito: false, error: 'No tienes permiso para esta área. Otro Pivot te la puede dar en Ajustes de la liga, en Pivots y permisos.' };
+    }
+    const fuera = ['action', 'adminToken', 'token', 'reglas', 'equipo', 'liga'];
+    const claves = [...Object.keys(reglasNuevas ?? {}), ...Object.keys(params).filter((k) => !fuera.includes(k))];
+    const dinero = claves.filter((k) => REGLAS_DE_DINERO.test(k));
+    if (dinero.length && !areas.includes('finanzas')) return { exito: false, error: 'Las reglas de cuotas, pagos y fondos las cambia un Pivot con el área Finanzas.' };
+    if (claves.length > dinero.length && !areas.includes('equipo')) return { exito: false, error: 'Estas reglas las cambia un Pivot con el área Equipos.' };
+  }
   if (reglasNuevas) {
     const antes = await _reglasLiga();
     const r: Record<string, any> = { ...antes };
@@ -4115,6 +4141,10 @@ async function escrituraDirecta(params: Record<string, any>): Promise<Record<str
 
   if (ESCRITURA_TABLAS_PIVOT.includes(tabla)) {
     if (!(await _validarAdminToken(String(params.adminToken ?? '')))) return { exito: false, error: 'Sesión admin inválida.' };
+    // R1 (17-12-2026): eventos, lugares y asistencias solo con el área Asistencia.
+    if (!(await _pivotConArea(String(params.adminToken ?? ''), 'asistencia'))) {
+      return { exito: false, error: 'No tienes permiso para esta área. Otro Pivot te la puede dar en Ajustes de la liga, en Pivots y permisos.' };
+    }
     if (tabla === 'log_asistencias' && metodo !== 'DELETE') return { exito: false, error: 'Operación inválida.' };
     if (metodo === 'POST') {
       const { data, error } = await supabase.from(tabla).insert(cuerpo).select();
@@ -4231,8 +4261,8 @@ async function _sincronizarSistema(listaId: string): Promise<void> {
 }
 
 async function getInventario(params: Record<string, any>): Promise<Record<string, any>> {
-  const esPivot = !!(await _validarAdminToken(String(params.adminToken ?? '')));
-  const yo = esPivot ? await _validarToken(String(params.token ?? '')) : await _validarToken(String(params.token ?? ''));
+  const esPivot = !!(await _pivotConArea(String(params.adminToken ?? ''), 'inventario'));
+  const yo = await _validarToken(String(params.token ?? ''));
   if (!esPivot && !yo) return { exito: false, error: 'Inicia sesión.' };
   const [{ listas, stock }, proximos, { data: prest }] = await Promise.all([
     _listasInventario(),
@@ -4532,9 +4562,10 @@ async function adminReglaPrestamo(params: Record<string, any>): Promise<Record<s
 // Registrar lo que se usó del botiquín o de los insumos: descuenta y, si
 // queda por debajo del mínimo, avisa a los Pivots para reponer.
 async function registrarUsoInventario(params: Record<string, any>): Promise<Record<string, any>> {
+  // R4 (17-12-2026): descontar stock es del área Inventario.
+  const pivot = await _pivotConArea(String(params.adminToken ?? ''), 'inventario');
+  if (!pivot) return { exito: false, error: 'Lo registra un Pivot con el área Inventario.' };
   const yo = await _validarToken(String(params.token ?? ''));
-  const pivot = await _validarAdminToken(String(params.adminToken ?? ''));
-  if (!yo && !pivot) return { exito: false, error: 'Inicia sesión.' };
   const listaId = String(params.listaId ?? ''), variante = String(params.variante ?? '');
   const cantidad = Math.max(1, Math.min(999, Number(params.cantidad) || 1));
   const { data: f } = await supabase.from('inventario_stock').select('id, cantidad, minimo').eq('lista_id', listaId).eq('variante', variante).maybeSingle();
@@ -6733,15 +6764,23 @@ const POSICIONES_PARTIDO = ['Jammer', 'Blocker', 'Pivot'];
 
 /** Quién gestiona el partido: un Pivot o alguien del equipo técnico. */
 async function _gestorPartido(params: Record<string, any>): Promise<string | null> {
+  // R2 (17-12-2026): Pivots con el área Asistencia; el equipo técnico, solo
+  // los partidos de sus equipos (sin equipos asignados = todos).
   if (params.adminToken) {
-    const e = await _validarAdminToken(String(params.adminToken));
+    const e = await _pivotConArea(String(params.adminToken), 'asistencia');
     if (e) return e;
   }
   if (params.token) {
     const c = await _coachDe(String(params.token));
-    if (c) return c.user;
+    if (c && (await _coachVePartido(c, String(params.idEvento ?? '')))) return c.user;
   }
   return null;
+}
+
+async function _coachVePartido(c: { equipos: string[] }, idEvento: string): Promise<boolean> {
+  if (!c.equipos.length || !idEvento.trim()) return true;
+  const { data: p } = await supabase.from('partidos').select('equipo').eq('id_evento', idEvento.trim()).maybeSingle();
+  return !p?.equipo || c.equipos.includes(p.equipo);
 }
 
 async function _personasPartido(equipo: string | null): Promise<any[]> {
@@ -7355,6 +7394,7 @@ async function adminEncuentro(params: Record<string, any>): Promise<Record<strin
       return { exito: true };
     }
     case 'cerrarCaja': {
+      if (!(await _pivotConArea(String(params.adminToken ?? ''), 'finanzas'))) return { exito: false, error: 'Cerrar la caja lo hace un Pivot con el área Finanzas.' };
       if (enc.caja_cerrada_en) return { exito: false, error: 'La caja ya está cerrada.' };
       const { data: ventas } = await supabase.from('encuentro_ventas').select('*').eq('encuentro_id', id).is('anulada_en', null);
       const grupos: Record<string, { cuenta: string; concepto: string; monto: number; n: number }> = {};
@@ -7474,7 +7514,7 @@ async function torneoPublico(params: Record<string, any>): Promise<Record<string
 /** Caja del evento: quienes manejan la caja (o un Pivot) anotan y anulan ventas. */
 async function cajaEncuentro(params: Record<string, any>): Promise<Record<string, any>> {
   const yo = params.token ? await _validarToken(String(params.token)) : null;
-  const pivot = params.adminToken ? await _validarAdminToken(String(params.adminToken)) : null;
+  const pivot = params.adminToken ? await _pivotConArea(String(params.adminToken), 'finanzas') : null;
   const { data: enc } = await supabase.from('encuentros').select('id, cajeros, caja_cerrada_en').eq('id', String(params.id ?? '')).maybeSingle();
   if (!enc) return { exito: false, error: 'No encontramos el encuentro.' };
   const quien = pivot ?? yo;
@@ -7503,7 +7543,7 @@ async function cajaEncuentro(params: Record<string, any>): Promise<Record<string
 // técnico y los oficiales del encuentro; mirar puede cualquiera de la liga.
 async function marcador(params: Record<string, any>): Promise<Record<string, any>> {
   const yo = params.token ? await _validarToken(String(params.token)) : null;
-  const pivot = params.adminToken ? await _validarAdminToken(String(params.adminToken)) : null;
+  const pivot = params.adminToken ? await _pivotConArea(String(params.adminToken), 'asistencia') : null;
   if (!yo && !pivot) return { exito: false, error: 'Inicia sesión para ver el marcador.' };
   const accion = String(params.accion ?? 'sync');
   const d = typeof params.datos === 'string' ? JSON.parse(params.datos || '{}') : (params.datos ?? {});
@@ -7511,7 +7551,8 @@ async function marcador(params: Record<string, any>): Promise<Record<string, any
 
   const puedeAnotar = async (p: any): Promise<boolean> => {
     if (pivot) return true;
-    if (yo && (await _coachDe(String(params.token)))) return true;
+    const c = yo ? await _coachDe(String(params.token)) : null;
+    if (c && (await _coachVePartido(c, String(p?.id_evento ?? '')))) return true;
     if (!yo || !p?.encuentro_partido_id) return false;
     const { data: ep } = await supabase.from('encuentro_partidos').select('encuentro_id').eq('id', p.encuentro_partido_id).maybeSingle();
     if (!ep) return false;
@@ -8327,11 +8368,21 @@ async function adminCoaches(params: Record<string, any>): Promise<Record<string,
   if (!emailPivot && !tecnico) return { exito: false, error: 'Solo Pivots o el equipo técnico.' };
   const email = emailPivot ?? tecnico!.user;
   const accion = String(params.accion ?? 'listar');
-  if (!emailPivot && !['listar', 'nombrar', 'equipos'].includes(accion)) return { exito: false, error: 'Eso lo hace un Pivot.' };
+  // R3 (17-12-2026): cambiar equipos es solo de Pivots; si el equipo técnico
+  // suma a alguien, queda pendiente hasta que un Pivot lo apruebe.
+  if (!emailPivot && !['listar', 'nombrar'].includes(accion)) return { exito: false, error: 'Eso lo hace un Pivot.' };
   const username = String(params.username ?? '').trim();
   let equipos: string[] = [];
   try { equipos = JSON.parse(String(params.equipos ?? '[]')).map((x: any) => String(x)).slice(0, 30); } catch { equipos = []; }
-  if (accion === 'aprobar' || accion === 'nombrar') {
+  if (accion === 'nombrar' && !emailPivot) {
+    if (!username) return { exito: false, error: 'Falta la persona.' };
+    const { data: e } = await supabase.from('equipo').select('username').eq('username', username).maybeSingle();
+    if (!e) return { exito: false, error: 'No encontramos a esa persona.' };
+    const { data: ya } = await supabase.from('coaches').select('estado').eq('username', username).maybeSingle();
+    if (ya?.estado !== 'aprobado') {
+      await supabase.from('coaches').upsert({ username, estado: 'pendiente', equipos, mensaje: `Propuesta por ${tecnico!.user}`, pedido_en: new Date().toISOString() });
+    }
+  } else if (accion === 'aprobar' || accion === 'nombrar') {
     if (!username) return { exito: false, error: 'Falta la persona.' };
     const { data: e } = await supabase.from('equipo').select('username').eq('username', username).maybeSingle();
     if (!e) return { exito: false, error: 'No encontramos a esa persona.' };
@@ -14465,6 +14516,19 @@ async function getEquipo(params: Record<string, any> = {}): Promise<Record<strin
       for (const k of ['puntosTotal', 'puntosAsistencia', 'puntosTareas', 'puntosRacha', 'puntosEfectivos', 'puntosAnteriores']) if (k in p) p[k] = 0;
     }
   }
+  // R6 (17-12-2026): la asistencia de otras personas solo la ven Pivots y el
+  // equipo técnico de su equipo; cada persona ve la suya.
+  if (!vistaAdmin) {
+    const yo = await _validarToken(String(params.token ?? ''));
+    const c = await _coachDe(String(params.token ?? ''));
+    for (const p of personasOut as any[]) {
+      if (p.username === yo) continue;
+      if (c && (!c.equipos.length || c.equipos.includes(p.rol ?? p.categoria))) continue;
+      if ('asistenciasPeriodo' in p) p.asistenciasPeriodo = 0;
+      if ('eventosPeriodo' in p) p.eventosPeriodo = 0;
+      if ('ultimaAsistencia' in p) p.ultimaAsistencia = null;
+    }
+  }
   return { personas: personasOut };
 }
 
@@ -14554,6 +14618,16 @@ async function getEstadisticasPersona(params: Record<string, any>): Promise<Reco
   if (!quien && !yo) return { exito: false, error: 'Sesión inválida.' };
   const username = String(params.nombreUsuario ?? yo ?? '').trim();
   if (!username) return { exito: false, error: 'Falta la persona.' };
+  // R6 (17-12-2026): fuera de Pivots, cada persona ve lo suyo y el equipo
+  // técnico, a la gente de sus equipos.
+  if (!quien && username.toUpperCase() !== String(yo).toUpperCase()) {
+    const c = await _coachDe(String(params.token ?? ''));
+    if (!c) return { exito: false, error: 'Solo puedes ver tus propias estadísticas.' };
+    if (c.equipos.length) {
+      const { data: de } = await supabase.from('equipo').select('categoria').ilike('username', username).maybeSingle();
+      if (!de || !c.equipos.includes(de.categoria)) return { exito: false, error: 'Solo puedes ver las estadísticas de tus equipos.' };
+    }
+  }
   const hoy = new Date();
   const anio = Number(params.anio) || hoy.getUTCFullYear();
   const desde = `${anio}-01-01`, hasta = `${anio + 1}-01-01`;
@@ -17799,7 +17873,7 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
 
         // Pivot solo de fiestas y eventos sociales: ninguna otra herramienta de Pivot
     // (Victor, 2026-11-20). Puede leer sus propias áreas.
-    const esHerramientaPivot = String(action).startsWith('admin') || ACCIONES_SOLO_PIVOTS.has(String(action)) || !!areaAccion;
+    const esHerramientaPivot = (String(action).startsWith('admin') || ACCIONES_SOLO_PIVOTS.has(String(action)) || !!areaAccion) && areaAccion !== 'sociales';
     if (esHerramientaPivot && params.adminToken && !(action === 'adminPivots' && params.accion === 'misAreas')) {
       const em = await _validarAdminToken(String(params.adminToken));
       if (em && _soloSociales(await _areasDe(em))) {

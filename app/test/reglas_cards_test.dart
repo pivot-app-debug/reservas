@@ -204,7 +204,6 @@ void main() {
     // Cada tema tiene su título visible en la lista (Victor, 2026-12-17).
     for (final titulo in [
       'CUOTAS Y PAGOS',
-      'DESCUENTOS',
       'PUNTOS Y RECOMPENSAS',
       'ASISTENCIA',
       'VIAJES Y AUSENCIAS',
@@ -223,8 +222,9 @@ void main() {
 
     // Cuotas primero y después el resto en orden lógico (Victor, 2026-12-17).
     double y(String texto) => t.getTopLeft(find.text(texto)).dy;
-    expect(y('CUOTAS Y PAGOS'), lessThan(y('DESCUENTOS')));
-    expect(y('DESCUENTOS'), lessThan(y('PUNTOS Y RECOMPENSAS')));
+    // Sin tema Descuentos: la clase gratis va en Cuotas y pagos (Victor, 17-12-2026).
+    expect(find.text('DESCUENTOS'), findsNothing);
+    expect(y('CUOTAS Y PAGOS'), lessThan(y('PUNTOS Y RECOMPENSAS')));
     expect(y('PUNTOS Y RECOMPENSAS'), lessThan(y('ASISTENCIA')));
     expect(y('ASISTENCIA'), lessThan(y('VIAJES Y AUSENCIAS')));
     expect(y('VIAJES Y AUSENCIAS'), lessThan(y('EQUIPOS Y CAMBIOS DE EQUIPO')));

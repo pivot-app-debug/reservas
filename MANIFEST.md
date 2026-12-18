@@ -8,6 +8,18 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+
+## Permisos por rol en el servidor (17-12-2026, Claude; decisiones de Victor sobre R1 a R7)
+
+- `_pivotConArea(adminToken, area)` (nuevo): email del Pivot si tiene esa área.
+- **R1:** `escrituraDirecta` (asistencias, venues, log_asistencias) pide el área `asistencia`; `adminReactivarEvento` y `adminEncuentro` están en `asistencia`.
+- **R2:** `_gestorPartido` acepta Pivots con `asistencia` y equipo técnico solo para partidos de sus equipos (`_coachVePartido`; sin equipos asignados = todos). `marcador` igual. `cajaEncuentro` y `cerrarCaja` piden `finanzas`.
+- **R3:** `adminCoaches` desde el equipo técnico: solo `listar` y `nombrar`; `nombrar` deja a la persona `pendiente` («Propuesta por …») hasta que un Pivot apruebe. Cambiar equipos es solo de Pivots.
+- **R4:** a `finanzas`: `adminFondosViajePersona`, `adminDeudaReserva`, `adminPedirComprobante`, `adminGetReservas`. A `equipo`: `adminPersonalLiga`. A `inventario`: `registrarUsoInventario` (y la vista de Pivot de `getInventario`). A `sociales`: `socialGuardarConfig`, `socialAprobar`, `socialRechazar` (el Pivot solo de fiestas sí puede usarlas). `adminReglasLiga` salió del mapa: pide `equipo` o `finanzas`, y las claves de dinero (`REGLAS_DE_DINERO`) piden `finanzas`; el resto, `equipo`.
+- **R5:** Personal de liga queda como está (opción B): se anota a entrenar y toma tareas, sin cuota, puntos ni partidos.
+- **R6:** `getEstadisticasPersona` de otra persona: solo Pivots y equipo técnico de su equipo. `getEquipo` sin vista de Pivot: la asistencia ajena (`asistenciasPeriodo`, `eventosPeriodo`, `ultimaAsistencia`) va en 0 o vacía, salvo para el equipo técnico de ese equipo.
+- **R7:** en Reglas de la liga se quitó el tema Descuentos; la clase gratis de bienvenida va en Cuotas y pagos.
+
 ## Bloque 1 de seguridad antes de la beta (17-12-2026, Claude)
 
 - **Sin Quindes por defecto (A4):** `_ligaDelPedido` devuelve `null` si no encuentra liga. El despachador usa `_ligaSinIdentificar(accion)`: las 6 acciones de la página vieja de registro express (`ACCIONES_REGISTRO_EXPRESS_QUINDES`) siguen yendo a Quindes; el resto corre con `LIGA_NINGUNA` (no ve datos y no guarda en ninguna liga real) y deja «[sin liga] accion» en el log de la función.

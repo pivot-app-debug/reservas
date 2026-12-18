@@ -190,8 +190,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   /// en un solo tema, la lista muestra el título de cada uno y el filtro ofrece
   /// los mismos títulos. Las claves no chocan con las de otras secciones.
   static const _temas = <(String, String, Set<String>)>[
-    ('tema_cuotas', 'Cuotas y pagos', {'cuota', 'clases', 'deuda', 'sinCobro'}),
-    ('tema_descuentos', 'Descuentos', {'cupon'}),
+    // La clase gratis de bienvenida va en Cuotas y pagos (Victor, 17-12-2026).
+    ('tema_cuotas', 'Cuotas y pagos', {'cuota', 'clases', 'deuda', 'sinCobro', 'cupon'}),
     ('tema_puntos', 'Puntos y recompensas', {'puntos', 'racha', 'premios'}),
     ('tema_asistencia', 'Asistencia', {'tolerancia', 'rectificaciones', 'minimo'}),
     ('tema_viajes', 'Viajes y ausencias', {'ausencias'}),
