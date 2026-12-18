@@ -162,7 +162,14 @@ Future<void> editarRolesPerfil(BuildContext context, Sesion s) async {
   final v = await elegirOpciones(
     context,
     titulo: 'Roles en el equipo',
-    opciones: equipo.roles,
+    // Personal de liga nunca es jugadorx (Victor, 17-12-2026): solo sus
+    // funciones, equipo técnico o Pivot (el servidor lo valida igual).
+    opciones: (equipo.persona(s.nombre ?? '')?.personalLiga ?? false)
+        ? [
+            for (final r in equipo.roles)
+              if (const {'Coach', 'Bench', 'NSO', 'SO', 'Pivot'}.contains(r)) r,
+          ]
+        : equipo.roles,
     etiqueta: nombreRol,
     valor: roles.join(', '),
     multi: true,

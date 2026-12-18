@@ -11,6 +11,11 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Personal de liga nunca es jugadorx y mínimo de personas en 0 (17-12-2026, Claude)
+
+- `_rolDePersonal`: Coach, Bench, NSO, SO y Pivot. Al guardar roles de alguien con `personal_liga`, el servidor deja solo esos; al pasar a alguien a personal de liga (`adminPersonalLiga` cambiar) se le quitan los roles de jugadorx. En Mi perfil, el selector de roles del personal muestra solo esos.
+- `cronSugerirCancelar`: con `eventosMinPersonas` en 0 no avisa (antes avisaba igual con mínimo 1).
+
 ## Entrar sin contraseña, pagos dobles y avisos del reglamento (17-12-2026, Claude)
 
 - Código por correo independiente de la liga: `_loginCorreoActivo` lee `login_correo` con la llave de servicio (activo si alguna liga lo activó) y los intentos del código (`codigo_correo_*`) se guardan con la llave de servicio en la liga base. Antes, desde el bloque de seguridad, la pantalla de inicio (sin liga) no mostraba el botón del código y crear liga con correo nuevo fallaba.

@@ -1076,6 +1076,10 @@ async function actualizarDatosPersona(params: Record<string, any>): Promise<Reco
     const validos = await _rolesEquipo();
     const lista = Array.isArray(update.roles) ? update.roles : String(update.roles ?? '').split(',');
         update.roles = lista.map((x: any) => String(x).trim()).filter((x: string) => validos.includes(x));
+    // Personal de liga nunca es jugadorx (Victor, 17-12-2026): solo funciones
+    // del personal, equipo técnico o Pivot.
+    const { data: yoFila } = await supabase.from('equipo').select('personal_liga').eq('username', username).maybeSingle();
+    if (yoFila?.personal_liga === true) update.roles = update.roles.filter(_rolDePersonal);
     // Coach pasa por revisión (Victor, 2026-11-17): hasta que un Pivot lo
     // aprueba no queda en la ficha; el pedido llega a Notificaciones.
     if (update.roles.includes(ROL_COACH)) {
@@ -2784,7 +2788,9 @@ const MOTIVOS_CANCELAR = ['clima', 'asistencia', 'entrenadores', 'fuerza_mayor']
 // avisa solo a Pivots con un enlace que abre el evento para cancelarlo.
 async function cronSugerirCancelar(): Promise<Record<string, any>> {
   const reglas = await _reglasLiga();
-  const minimo = Math.max(1, Number(reglas.eventosMinPersonas ?? 5));
+  // Mínimo en 0 = la liga no quiere este aviso (17-12-2026): así dice la regla.
+  const minimo = Math.max(0, Number(reglas.eventosMinPersonas ?? 5) || 0);
+  if (minimo === 0) return { exito: true, sugeridos: [] };
   const hoy = _hoyEcuadorISO();
   const { data: evs } = await supabase.from('asistencias')
     .select('id_evento, inicia, estado, tipo_evento, sugerido_cancelar_en')
@@ -8091,6 +8097,10 @@ function _notaJson(n: any, quien: Record<string, any>) {
 // Bench, coaches, NSO o SO que no juegan: sin cuota, sin puntos y fuera de
 // los cambios de equipo (`tier_modo` 'fijo'), pero confirman asistencia.
 const FUNCIONES_PERSONAL = [ROL_COACH, 'Bench', 'NSO', 'SO'];
+/** Roles que puede tener el personal de liga: sus funciones, equipo técnico y Pivot. */
+function _rolDePersonal(r: string): boolean {
+  return FUNCIONES_PERSONAL.includes(r) || ROLES_TECNICOS.includes(r) || r === 'Pivot';
+}
 // El personal de liga nunca paga cuota (Victor, 2026-12-07): quien además juega
 // paga como jugador. Ya no hay opción para cobrarle.
 function _camposPersonalLiga(si: boolean, _pagaCuota = false): Record<string, any> {
@@ -8115,6 +8125,11 @@ async function adminPersonalLiga(params: Record<string, any>): Promise<Record<st
     const nombre = String(params.nombre ?? '');
     const si = params.personal === true || params.personal === 'true';
     const campos = _camposPersonalLiga(si, (await _reglasLiga()).personalPagaCuota === true);
+    // Al pasar a personal de liga deja los roles de jugadorx (17-12-2026).
+    if (si) {
+      const { data: f0 } = await supabase.from('equipo').select('roles').eq('username', nombre).maybeSingle();
+      if (Array.isArray(f0?.roles)) campos.roles = f0!.roles.filter((x: string) => _rolDePersonal(String(x)));
+    }
     // Al dejar de ser personal conserva la exención que haya puesto un Pivot o
     // la de su estado (Victor, 2026-12-11).
     if (!si) {

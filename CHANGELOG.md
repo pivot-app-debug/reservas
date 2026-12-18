@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-17
+- **Roles:** el personal de liga solo puede tener roles del personal, equipo técnico o Pivot. Con el mínimo de personas en 0 ya no llega el aviso de pocas personas anotadas.
 - **Entrar y pagos:** vuelve el botón de entrar con código por correo en el inicio, hay «Olvidé mi contraseña» y, tras entrar con código, se crea una contraseña nueva sin la anterior. Al registrar un pago a mano, si la persona ya mandó uno pendiente del mismo mes o clase, se pregunta si aprobarlo o anularlo. Los avisos del reglamento ya no dicen WFTDA.
 - **Crear liga:** tu perfil ahora va en 3 pasos cortos y, al terminar, aparece «¡Listo! Tu liga ya está creada» antes de la bienvenida.
 - **Reglas en pirámide:** arriba, «Lo que usa tu liga» con interruptores de Puntos, Cambios de equipo y Equipo técnico, y el estado de los Cobros. Lo apagado no llena la lista: queda una sola tarjeta que explica cómo activarlo.
