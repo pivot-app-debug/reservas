@@ -3,6 +3,9 @@
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
 
+## 2026-12-18
+- **Qué llevar:** solo bebida o cosas ya no cuenta como tu parte: se sugiere sumar comida. Pills «Puede que falte» y «Puede que sobre», secciones vacías más claras, «invitadx de» en lugar de +1 y aviso si anotas algo en la sección equivocada.
+
 ## 2026-12-17
 - **Qué llevar:** una sola pantalla sin pestañas. Pivot sugiere qué llevar para equilibrar la mesa, «Me anoto con algo» está siempre a mano y no hay porcentajes: se dice en qué se anotó cada persona y en qué puede sumar. Quien no lleva comida (o su +1) recibe un aviso dos días y un día antes, y lo ve en Novedades.
 - **Comida de eventos:** no todo se come igual. Pones las porciones del plato principal y el evento calcula el resto: acompañamientos igual, entradas, snacks y postres la mitad. Cada sección de comida puede marcar su tipo de plato.

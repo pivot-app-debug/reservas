@@ -479,3 +479,15 @@ const tiposPlato = [
   ('acompanamiento', 'Acompañamiento', 1.0),
   ('postre', 'Postre', 0.5),
 ];
+
+/// El tipo de plato que parece un texto (igual que el servidor), o null si no
+/// se reconoce. Sirve para avisar si algo quedó en otra sección.
+String? tipoPlatoDe(String texto) {
+  const tildes = {'á': 'a', 'é': 'e', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ü': 'u'};
+  final n = texto.toLowerCase().split('').map((ch) => tildes[ch] ?? ch).join();
+  if (RegExp(r'cake salado|snack|bocad|picar|piqueo|aperitiv|canape|nacho|chips|tabla|empanad').hasMatch(n)) return 'entrada';
+  if (RegExp(r'postre|pastel|torta|dulce|helado|galleta|brownie|cupcake|chocolate|tarta|flan|gelatina|pudding|pudin|budin|cake').hasMatch(n)) return 'postre';
+  if (RegExp(r'ensalad|acompa|guarnic|arroz|pure|papas|papitas|vegetal|verdura|menestra').hasMatch(n)) return 'acompanamiento';
+  if (RegExp(r'pollo|pavo|pernil|carne|cerdo|lomo|pescado|lasa|pasta|plato|asado|chancho|hornado|salado').hasMatch(n)) return 'principal';
+  return null;
+}

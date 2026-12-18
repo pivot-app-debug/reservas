@@ -2668,7 +2668,7 @@ async function _faltaLlevar(db: any, idEvento: string): Promise<{ faltan: FaltaL
   }
   const texto = (clave: string) => {
     const en = [...new Set(anotado.get(clave) ?? [])];
-    return en.length ? `Se anotó en ${listaEs(en)}, pero falta comida.` : 'No se anotó con nada.';
+    return en.length ? `Solo lleva ${listaEs(en)}: falta que sume algo de comida.` : 'No se anotó con nada.';
   };
   const personas = await _personas(db, [...asisten]);
   const faltan: FaltaLlevar[] = [];
@@ -2702,8 +2702,8 @@ export async function pendientesLlevar(deps: DepsSocial, username: string): Prom
     for (const f of mios) {
       items.push({
         tipo: 'social_llevar', id: `${ev.id_evento}:${f.invitado ?? 'yo'}`, idEvento: ev.id_evento,
-        titulo: f.invitado ? `${f.nombre}, tu +1, todavía no lleva comida a ${titulo}` : `¿Qué llevas a ${titulo}?`,
-        detalle: `${f.invitado ? f.detalle : f.detalle.replace('Se anotó', 'Te anotaste').replace('No se anotó', 'No te anotaste')} Lo que más se necesita: ${sugerencia}.`,
+        titulo: f.invitado ? `${f.nombre}, tu invitadx, todavía no lleva comida a ${titulo}` : `¿Qué llevas a ${titulo}?`,
+        detalle: `${f.invitado ? f.detalle : f.detalle.replace('Solo lleva', 'Solo llevas').replace('que sume', 'que sumes').replace('No se anotó', 'No te anotaste')} Lo que más se necesita: ${sugerencia}.`,
         estado: 'pendiente', fecha: `${ev.fecha}T00:00:00`,
       });
     }
@@ -2741,7 +2741,7 @@ export async function cronSocialFaltaLlevar(deps: DepsSocial): Promise<number> {
       try {
         await deps.push({
           tipo: 'social', include_external_user_ids: [f.usuario], evento: { idEvento: ev.id_evento }, url: _url(deps, ev.id_evento),
-          headings: { es: f.invitado ? `Tu +1 todavía no lleva comida` : `¿Qué llevas a ${titulo}?` },
+          headings: { es: f.invitado ? `Tu invitadx todavía no lleva comida` : `¿Qué llevas a ${titulo}?` },
           contents: {
             es: f.invitado
               ? `${f.nombre} va a ${titulo} ${cuando} y todavía no se anotó con comida. Lo que más se necesita: ${sugerencia}.`

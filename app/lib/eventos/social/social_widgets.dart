@@ -1152,9 +1152,33 @@ class ComidaTarjeta extends StatelessWidget {
     if (ok != true || !context.mounted) return;
     if (c.porCosa && texto.isEmpty) return avisarSocial(context, 'Escribe qué llevas.');
     if (n == null || n <= 0) return avisarSocial(context, 'Indica cuánto llevas.');
+    // ¿Está en la sección correcta? (Victor, 17-12-2026: una ensalada en
+    // postres desordena la cuenta). Se puede dejar igual.
+    var destino = c;
+    if (c.enPorciones && texto.isNotEmpty) {
+      final parece = tipoPlatoDe(texto);
+      final actual = c.tipoPlato ?? tipoPlatoDe(c.nombre);
+      final otra = estado.comida.where((x) => x.enPorciones && x.id != c.id && (x.tipoPlato ?? tipoPlatoDe(x.nombre)) == parece).firstOrNull;
+      if (parece != null && actual != parece && otra != null && context.mounted) {
+        final nombreTipo = tiposPlato.firstWhere((t) => t.$1 == parece).$2.toLowerCase();
+        final mover = await mostrarDialogo<bool>(
+          context: context,
+          builder: (d) => AlertDialog(
+            title: Text('¿Lo ponemos en ${otra.nombre}?'),
+            content: Text('$texto parece $nombreTipo. En ${otra.nombre} ayuda a calcular mejor lo que falta.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(d, false), child: Text('Dejar en ${c.nombre}')),
+              FilledButton(onPressed: () => Navigator.pop(d, true), child: Text('Poner en ${otra.nombre}')),
+            ],
+          ),
+        );
+        if (mover == null || !context.mounted) return;
+        if (mover) destino = otra;
+      }
+    }
     try {
       // Si no se preguntó, no se guarda (cuenta como para todxs).
-      await repo.anotarComida(c.id, n, texto, paraTodxs: esDeUsoPersonal(c.nombre) || esDeUsoPersonal(texto) ? paraTodxs : null);
+      await repo.anotarComida(destino.id, n, texto, paraTodxs: esDeUsoPersonal(destino.nombre) || esDeUsoPersonal(texto) ? paraTodxs : null);
       alCambiar();
     } catch (e) {
       if (context.mounted) avisarSocial(context, e.toString());
@@ -1796,22 +1820,33 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
     return 'Lo que más se necesita: ${falta.nombre.toLowerCase()}.';
   }
 
-  /// Estado suave de una sección, sin números exactos.
-  (String, bool) _estado(CategoriaComida c) {
-    final n = c.aportes.length;
-    if (n == 0) return ('Nadie todavía', true);
-    if (c.porCosa || c.meta <= 0) return ('$n ${n == 1 ? 'persona' : 'personas'}', false);
+  /// Pill de una sección (Victor, 17-12-2026): solo si puede faltar o sobrar;
+  /// si está bien, nada. (texto, ¿falta?) o null.
+  (String, bool)? _estado(CategoriaComida c) {
+    if (c.porCosa || c.meta <= 0 || c.aportes.isEmpty) return null;
     final r = _cubierto(c);
-    if (r < 0.5) return ('Poco', true);
-    if (r < 1) return ('Casi', true);
-    if (r <= 1.25) return ('Bien', false);
-    return ('De sobra', false);
+    if (r < 0.8) return ('Puede que falte', true);
+    if (r > 1.5) return ('Puede que sobre', false);
+    return null;
   }
+
+  /// Lleva comida: algo en porciones (Victor, 17-12-2026: solo bebida o cosas
+  /// del súper no alcanza si otras personas cocinan).
+  static bool _esComida(CategoriaComida c) => c.enPorciones;
 
   /// Qué puede sumar alguien que solo llevó bebida o cosas, o nada.
   String _puedeSumar() {
-    final f = _masFalta;
-    return f == null ? '' : ' Podría llevar ${f.nombre.toLowerCase()}.';
+    final f = _masComida;
+    return f == null ? ' Podría sumar algo de comida.' : ' Podría sumar ${f.nombre.toLowerCase()}.';
+  }
+
+  /// La comida que más se necesita (sin contar bebidas).
+  CategoriaComida? get _masComida {
+    final l = [
+      for (final c in _medibles)
+        if (_esComida(c)) c,
+    ]..sort((a, b) => _cubierto(a).compareTo(_cubierto(b)));
+    return l.firstOrNull;
   }
 
   /// Hoja «Me anoto con algo»: primero lo sugerido, después lo que más hace
@@ -1859,7 +1894,11 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                   contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                   leading: Icon(ComidaTarjeta.iconoPara(c), color: p.marcaTexto),
                   title: Text(c.nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text(c == sug && _cubierto(c) < 1 ? 'Sugerido: es lo que más se necesita' : _estado(c).$1),
+                  subtitle: Text(
+                    c == sug && _cubierto(c) < 1
+                        ? 'Sugerido: es lo que más se necesita'
+                        : (c.aportes.isEmpty ? 'Nadie se anotó todavía' : (_estado(c)?.$1 ?? 'Anótate si quieres')),
+                  ),
                   trailing: const Icon(Symbols.chevron_right_rounded),
                   onTap: () => Navigator.pop(h, c),
                 ),
@@ -1875,7 +1914,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
   Widget _vistaUnica(BuildContext context, PivotPaleta p, List<(CategoriaComida, Map<String, dynamic>)> mias) {
     final e = _e, t = widget.t;
     final admin = e.puedeComida;
-    final comidaMia = mias.any((m) => !m.$1.porCosa && !m.$1.liquida);
+    final comidaMia = mias.any((m) => _esComida(m.$1));
     // Quien organiza: quiénes no se anotaron o solo llevan bebida o cosas,
     // también lxs +1 (Victor, 17-12-2026).
     final puedenSumar = <(String, String, String)>[];
@@ -1886,9 +1925,9 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
             if (c.aportes.any((a) => esDe(a))) c,
         ];
         if (secciones.isEmpty) return 'No se anotó en nada.${_puedeSumar()}';
-        final conComida = secciones.any((c) => !c.porCosa && !c.liquida);
-        final lista = secciones.map((c) => c.nombre.toLowerCase()).join(', ');
-        return conComida ? '' : 'Se anotó en $lista.${_puedeSumar()}';
+        final conComida = secciones.any(_esComida);
+        final lista = secciones.map((c) => c.nombre.toLowerCase()).toSet().join(', ');
+        return conComida ? '' : 'Solo lleva $lista.${_puedeSumar()}';
       }
 
       for (final (u, n) in t.asisten) {
@@ -1898,7 +1937,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
       for (final i in e.invitadosAsistencia) {
         if (i['confirmado'] != true || (i['asiste'] is bool && i['asiste'] != true)) continue;
         final txt = enQue((a) => '${a['invitadoId'] ?? ''}' == '${i['id']}');
-        if (txt.isNotEmpty) puedenSumar.add(('${i['nombre']}', txt, '+1 de ${i['anfitrion'] ?? ''}'));
+        if (txt.isNotEmpty) puedenSumar.add(('${i['nombre']}', txt, 'invitadx de ${i['anfitrion'] ?? ''}'));
       }
     }
     final titulo = TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto);
@@ -1930,8 +1969,9 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
               style: secundario,
             ),
           )
-        else
-          // Te sugerimos llevar.
+        else if (!e.asiste || !comidaMia)
+          // Te sugerimos llevar: a quien no se anotó o solo lleva bebida o
+          // cosas (Victor, 17-12-2026).
           Container(
             margin: const EdgeInsets.only(top: 10),
             padding: const EdgeInsets.all(14),
@@ -1950,7 +1990,12 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                         style: TextStyle(fontWeight: FontWeight.w800, color: p.sobreSuave),
                       ),
                       const SizedBox(height: 2),
-                      Text(_sugerencia(), style: TextStyle(height: 1.35, color: p.sobreSuave)),
+                      Text(
+                        mias.isNotEmpty && _masComida != null
+                            ? 'Ya llevas ${mias.map((m) => m.$1.nombre.toLowerCase()).toSet().join(', ')}. Suma también algo de comida: lo que más se necesita es ${_masComida!.nombre.toLowerCase()}.'
+                            : _sugerencia(),
+                        style: TextStyle(height: 1.35, color: p.sobreSuave),
+                      ),
                     ],
                   ),
                 ),
@@ -1976,37 +2021,65 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                   IconButton(tooltip: 'Quitar', icon: const Icon(Symbols.close_rounded), onPressed: () => t._quitar(context, '${a['id']}')),
                 ],
               ),
-            if (!comidaMia && _masFalta != null) Text('Si quieres, también puedes sumar ${_masFalta!.nombre.toLowerCase()}.', style: secundario),
+            if (comidaMia) Text('Ya te anotaste. ¡Gracias!', style: secundario),
           ],
         ],
-        // Quiénes pueden sumar algo (quien organiza).
-        if (puedenSumar.isNotEmpty) ...[
-          const SizedBox(height: 18),
-          Text('Quiénes pueden sumar algo', style: titulo),
-          for (final (n, txt, extra) in puedenSumar)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AvatarPersona(nombre: n, foto: '', tamano: 36),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
+        // Quiénes pueden sumar algo (quien organiza), en una card (Victor, 17-12-2026).
+        if (puedenSumar.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(top: 18),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.grande)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const IconoTarjetaSocial(icono: Symbols.volunteer_activism_rounded),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text('Quiénes pueden sumar algo', style: titulo)),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(color: PivotExpresivo.activo(p), borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                      child: Text(
+                        '${puedenSumar.length}',
+                        style: TextStyle(fontWeight: FontWeight.w800, color: PivotExpresivo.sobreActivo(p)),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text('Todavía no llevan comida. Pivot les avisa dos días antes y el día antes.', style: secundario),
+                for (final (n, txt, extra) in puedenSumar)
+                  Container(
+                    margin: const EdgeInsets.only(top: 10),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          extra.isEmpty ? n : '$n · $extra',
-                          style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                        AvatarPersona(nombre: n, foto: '', tamano: 38),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                n,
+                                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.texto),
+                              ),
+                              if (extra.isNotEmpty) Text(extra, style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+                              const SizedBox(height: 4),
+                              Text(txt, style: secundario),
+                            ],
+                          ),
                         ),
-                        Text(txt, style: secundario),
                       ],
                     ),
                   ),
-                ],
-              ),
+              ],
             ),
-        ],
+          ),
         // Lo que ya se lleva, por sección y sin cuentas exactas.
         if (e.comida.isNotEmpty) ...[
           const SizedBox(height: 18),
@@ -2029,13 +2102,34 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
                         ),
                       ),
-                      Text(
-                        _estado(c).$1,
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: _estado(c).$2 ? p.marcaTexto : p.textoSecundario),
-                      ),
+                      if (_estado(c) case final (String, bool) st)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(color: st.$2 ? PivotExpresivo.activo(p) : p.suave, borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                          child: Text(
+                            st.$1,
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: st.$2 ? PivotExpresivo.sobreActivo(p) : p.sobreSuave),
+                          ),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 4),
+                  // Sección vacía con aire (Victor, 17-12-2026: no aplastada).
+                  if (c.aportes.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Row(
+                        children: [
+                          Expanded(child: Text('Nadie se anotó todavía.', style: secundario)),
+                          if (e.asiste)
+                            OutlinedButton.icon(
+                              onPressed: () => t.anotarEn(context, c),
+                              icon: const Icon(Symbols.add_rounded, size: 18),
+                              label: const Text('Me anoto'),
+                            ),
+                        ],
+                      ),
+                    ),
                   for (final a in c.aportes)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6),

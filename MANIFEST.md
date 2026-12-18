@@ -13,6 +13,8 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 ## Qué llevar en una sola pantalla y avisos de qué llevar (17-12-2026, Claude; pedido de Victor)
 
+- Ajuste (18-12): cumple su parte quien lleva comida (algo en porciones); solo bebida o cosas no alcanza (Victor: no una salida fácil). «Te sugerimos llevar» solo se ve si no llevas comida. «Quiénes pueden sumar algo» es una card con cada persona e invitadx (texto «invitadx de X»). Pills: «Puede que falte» (menos del 80 %) y «Puede que sobre» (más del 150 %); si está bien, nada. Sección vacía: «Nadie se anotó todavía» con «Me anoto». Al anotarse, si lo que escribes parece de otro tipo de plato (`tipoPlatoDe`), la app pregunta si lo pone en esa sección.
+
 - `QueLlevarVista` ya no tiene pestañas (Yo llevo, El resto lleva, Falta): una lista con el banner nuevo (`ayuda.social.que_llevar_v2`, sin «¿Hay que llegar al 100 %?») y `ComidaTarjeta(vista: 'unica')`.
 - Vista `unica` en `_ListaQueLleva`: «Te sugerimos llevar» (la comida o bebida medible con menos cubierto; si otra ya alcanza, lo dice), «Lo que llevo», «Quiénes pueden sumar algo» (quien organiza: personas y +1 sin comida, con en qué se anotaron), «Lo que ya se lleva» con estado en palabras (Nadie todavía, Poco, Casi, Bien, De sobra) y botones de quien organiza. FAB «Me anoto con algo» siempre visible: hoja con lo sugerido primero y después lo demás.
 - Porcentajes cambiados por palabras: resumen de la fiesta («Ya te anotaste», «Te anotaste con algo», «Todavía no te anotaste») y tarjetas viejas («Listo», «Algo anotado», «Sin anotar»).
