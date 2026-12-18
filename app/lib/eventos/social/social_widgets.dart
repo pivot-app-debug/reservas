@@ -409,9 +409,9 @@ Future<void> preguntarParticipacion(BuildContext context, SocialRepo repo, Estad
   } catch (_) {}
 }
 
-/// ¿Comes y bebes? (Victor, 18-12-2026). Devuelve lo elegido o null.
-/// [de]: nombre de otra persona (quien organiza o quien invitó).
-Future<ComeBebe?> elegirComeBebe(BuildContext context, ComeBebe actual, {String? de}) => abrirHoja<ComeBebe>(
+/// ¿Come y bebe? (Victor, 18-12-2026): solo quien organiza, para casos
+/// puntuales. Devuelve lo elegido o null.
+Future<ComeBebe?> elegirComeBebe(BuildContext context, ComeBebe actual, {required String de}) => abrirHoja<ComeBebe>(
   context,
   builder: (h) => SafeArea(
     child: Padding(
@@ -422,22 +422,16 @@ Future<ComeBebe?> elegirComeBebe(BuildContext context, ComeBebe actual, {String?
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Text(
-              de == null ? '¿Comes y bebes en la fiesta?' : '¿$de come y bebe en la fiesta?',
-              style: Theme.of(h).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-            ),
+            child: Text('¿$de come y bebe en la fiesta?', style: Theme.of(h).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-            child: Text(
-              'Así se calcula mejor cuánto llevar. Si vienes, igual aportas con algo, aunque sea chico.',
-              style: TextStyle(color: h.pivot.textoSecundario),
-            ),
+            child: Text('Así se calcula mejor cuánto llevar. Igual aporta con algo, aunque sea chico.', style: TextStyle(color: h.pivot.textoSecundario)),
           ),
           for (final o in ComeBebe.opciones)
             ListTile(
               leading: Icon(iconoComeBebe(o)),
-              title: Text(de == null ? o.texto : o.textoDe),
+              title: Text(o.textoDe),
               trailing: o == actual ? const Icon(Symbols.check_rounded) : null,
               onTap: () => Navigator.pop(h, o),
             ),
@@ -453,17 +447,6 @@ IconData iconoComeBebe(ComeBebe o) => switch ((o.come, o.bebe)) {
   (true, false) => Symbols.no_drinks_rounded,
   _ => Symbols.celebration_rounded,
 };
-
-/// Después de marcar Asistiré, una vez (Victor, 18-12-2026). Si se cierra sin
-/// elegir, queda como come y bebe para no volver a preguntar.
-Future<void> preguntarComeBebe(BuildContext context, SocialRepo repo, EstadoSocial e, VoidCallback alCambiar) async {
-  if (!e.asiste || e.respondioComeBebe || e.comida.isEmpty) return;
-  final r = await elegirComeBebe(context, e.miComeBebe) ?? const ComeBebe(true, true);
-  try {
-    await repo.comeBebe(come: r.come, bebe: r.bebe);
-    alCambiar();
-  } catch (_) {}
-}
 
 /// Formulario grande en su propia pantalla (Victor, 2026-11-20): lo que tiene
 /// muchos campos va en una subsección; lo corto, en [hojaFormulario].
@@ -2128,6 +2111,125 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
     }
   }
 
+  // ─── Así va la comida (Victor, 18-12-2026) ──────────────────────────────
+  // Un anillo por sección arriba de todo: de lo que más falta a lo que sobra.
+  // Tocarlo lleva a esa sección para anotarse.
+  final Map<String, GlobalKey> _claves = {};
+  GlobalKey _claveSeccion(String id) => _claves.putIfAbsent(id, GlobalKey.new);
+
+  void _irASeccion(CategoriaComida c) {
+    final ctx = _claves[c.id]?.currentContext;
+    if (ctx == null) return;
+    Scrollable.ensureVisible(ctx, duration: Movimiento.pantalla, curve: Movimiento.curva, alignment: 0.08);
+  }
+
+  Widget _anillos(BuildContext context, PivotPaleta p) {
+    final l = _medibles..sort((a, b) => _cubierto(a).compareTo(_cubierto(b)));
+    if (l.isEmpty) return const SizedBox.shrink();
+    final falta = l.where((c) => _cubierto(c) < 1).firstOrNull;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+      decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Así va la comida',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
+          ),
+          const SizedBox(height: 2),
+          Text.rich(
+            TextSpan(
+              children: falta == null
+                  ? [const TextSpan(text: 'Ya está todo cubierto. Igual puedes llevar más.')]
+                  : [
+                      const TextSpan(text: 'Lo que más falta: '),
+                      TextSpan(
+                        text: falta.nombre,
+                        style: TextStyle(fontWeight: FontWeight.w700, color: p.marcaTexto),
+                      ),
+                      const TextSpan(text: '. Toca un anillo para ir a esa sección.'),
+                    ],
+            ),
+            style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario),
+          ),
+          const SizedBox(height: 12),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final c in l) _anillo(p, c)]),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _anillo(PivotPaleta p, CategoriaComida c) {
+    final r = _cubierto(c);
+    final (texto, color) = c.aportes.isEmpty
+        ? ('Nadie todavía', p.marcaTexto)
+        : r < 0.8
+        ? ('Puede que falte', p.marcaTexto)
+        : r < 1
+        ? ('Casi listo', p.marcaTexto)
+        : r > 1.5
+        ? ('Puede que sobre', p.apagado)
+        : ('Cubierto', p.texto);
+    final completo = r >= 1;
+    return InkWell(
+      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+      onTap: () => _irASeccion(c),
+      child: SizedBox(
+        width: 84,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            children: [
+              SizedBox(
+                width: 60,
+                height: 60,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: r.clamp(0, 1).toDouble()),
+                  duration: Movimiento.cambioFondo,
+                  curve: Movimiento.curva,
+                  builder: (_, v, _) => Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Positioned.fill(
+                        child: CircularProgressIndicator(
+                          value: v,
+                          strokeWidth: 6,
+                          strokeCap: StrokeCap.round,
+                          color: color,
+                          backgroundColor: completo ? color : p.suave,
+                        ),
+                      ),
+                      Icon(completo && r <= 1.5 ? Symbols.check_rounded : ComidaTarjeta.iconoPara(c), size: 24, color: color),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                c.nombre,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.texto),
+              ),
+              Text(
+                texto,
+                maxLines: 1,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 11.5, color: color == p.texto ? p.textoSecundario : color),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _vistaUnica(BuildContext context, PivotPaleta p, List<(CategoriaComida, Map<String, dynamic>)> mias) {
     final e = _e, t = widget.t;
     final admin = e.puedeComida;
@@ -2219,6 +2321,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
           ? FloatingActionButton.extended(onPressed: () => _meAnoto(context), icon: const Icon(Symbols.add_rounded), label: const Text('Me anoto con algo'))
           : null,
       children: [
+        _anillos(context, p),
         if (!e.asiste) Text('Confirma tu asistencia para anotarte.', style: secundario),
         if (e.comidaAlergias.isNotEmpty)
           Container(
@@ -2229,32 +2332,6 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
             child: Text(
               'Ten en cuenta: entre quienes van hay estas alergias o restricciones: ${e.comidaAlergias.join(', ')}.',
               style: TextStyle(color: p.sobreSuave),
-            ),
-          ),
-        // ¿Comes y bebes? (Victor, 18-12-2026): se cambia desde aquí.
-        if (e.asiste && e.comida.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Material(
-              color: p.tarjeta,
-              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-              child: ListTile(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-                leading: Icon(iconoComeBebe(e.miComeBebe), color: p.marcaTexto),
-                title: Text(e.miComeBebe.texto, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: const Text('Toca para cambiarlo'),
-                trailing: const Icon(Symbols.chevron_right_rounded),
-                onTap: () async {
-                  final r = await elegirComeBebe(context, e.miComeBebe);
-                  if (r == null || r == e.miComeBebe) return;
-                  try {
-                    await t.repo.comeBebe(come: r.come, bebe: r.bebe);
-                    t.alCambiar();
-                  } catch (err) {
-                    if (context.mounted) avisarSocial(context, err.toString());
-                  }
-                },
-              ),
             ),
           ),
         if (e.comida.isEmpty)
@@ -2343,90 +2420,93 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
           const SizedBox(height: 18),
           Text('Lo que ya se lleva', style: titulo),
           for (final c in e.comida)
-            Container(
-              margin: const EdgeInsets.only(top: 10),
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
-              decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(ComidaTarjeta.iconoPara(c), size: 22, color: p.marcaTexto),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          c.nombre,
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
-                        ),
-                      ),
-                      if (_estado(c) case final (String, bool) st)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(color: st.$2 ? PivotExpresivo.activo(p) : p.suave, borderRadius: BorderRadius.circular(PivotRadios.chip)),
+            KeyedSubtree(
+              key: _claveSeccion(c.id),
+              child: Container(
+                margin: const EdgeInsets.only(top: 10),
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(ComidaTarjeta.iconoPara(c), size: 22, color: p.marcaTexto),
+                        const SizedBox(width: 10),
+                        Expanded(
                           child: Text(
-                            st.$1,
-                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: st.$2 ? PivotExpresivo.sobreActivo(p) : p.sobreSuave),
+                            c.nombre,
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
                           ),
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  // Sección vacía con aire (Victor, 17-12-2026: no aplastada).
-                  if (c.aportes.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: Row(
-                        children: [
-                          Expanded(child: Text('Nadie se anotó todavía.', style: secundario)),
-                          if (e.asiste)
-                            OutlinedButton.icon(
-                              onPressed: () => t.anotarEn(context, c),
-                              icon: const Icon(Symbols.add_rounded, size: 18),
-                              label: const Text('Me anoto'),
-                            ),
-                        ],
-                      ),
-                    ),
-                  for (final a in c.aportes)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Row(
-                        children: [
-                          AvatarPersona(nombre: '${a['nombre'] ?? ''}', foto: '${a['foto'] ?? ''}', tamano: 32),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: a['mio'] == true ? 'Tú' : e.nombreAporte(a),
-                                    style: const TextStyle(fontWeight: FontWeight.w700),
-                                  ),
-                                  TextSpan(text: ' · ${_linea(c, a)}'),
-                                ],
-                              ),
-                              style: TextStyle(fontSize: 14, color: p.texto),
+                        if (_estado(c) case final (String, bool) st)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(color: st.$2 ? PivotExpresivo.activo(p) : p.suave, borderRadius: BorderRadius.circular(PivotRadios.chip)),
+                            child: Text(
+                              st.$1,
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: st.$2 ? PivotExpresivo.sobreActivo(p) : p.sobreSuave),
                             ),
                           ),
-                          // Quien organiza la pasa a otra sección o la quita
-                          // (Victor, 18-12-2026).
-                          if (admin)
-                            IconButton(
-                              tooltip: 'Reordenar o quitar',
-                              visualDensity: VisualDensity.compact,
-                              icon: Icon(Symbols.drive_file_move_rounded, size: 18, color: p.textoSecundario),
-                              onPressed: () => _organizar(context, c, a),
-                            ),
-                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    // Sección vacía con aire (Victor, 17-12-2026: no aplastada).
+                    if (c.aportes.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Row(
+                          children: [
+                            Expanded(child: Text('Nadie se anotó todavía.', style: secundario)),
+                            if (e.asiste)
+                              OutlinedButton.icon(
+                                onPressed: () => t.anotarEn(context, c),
+                                icon: const Icon(Symbols.add_rounded, size: 18),
+                                label: const Text('Me anoto'),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                  if (admin)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(onPressed: () => t._editar(context, c), child: const Text('Editar sección')),
-                    ),
-                ],
+                    for (final a in c.aportes)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          children: [
+                            AvatarPersona(nombre: '${a['nombre'] ?? ''}', foto: '${a['foto'] ?? ''}', tamano: 32),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text.rich(
+                                TextSpan(
+                                  children: [
+                                    TextSpan(
+                                      text: a['mio'] == true ? 'Tú' : e.nombreAporte(a),
+                                      style: const TextStyle(fontWeight: FontWeight.w700),
+                                    ),
+                                    TextSpan(text: ' · ${_linea(c, a)}'),
+                                  ],
+                                ),
+                                style: TextStyle(fontSize: 14, color: p.texto),
+                              ),
+                            ),
+                            // Quien organiza la pasa a otra sección o la quita
+                            // (Victor, 18-12-2026).
+                            if (admin)
+                              IconButton(
+                                tooltip: 'Reordenar o quitar',
+                                visualDensity: VisualDensity.compact,
+                                icon: Icon(Symbols.drive_file_move_rounded, size: 18, color: p.textoSecundario),
+                                onPressed: () => _organizar(context, c, a),
+                              ),
+                          ],
+                        ),
+                      ),
+                    if (admin)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(onPressed: () => t._editar(context, c), child: const Text('Editar sección')),
+                      ),
+                  ],
+                ),
               ),
             ),
         ],

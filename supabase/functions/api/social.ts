@@ -810,10 +810,7 @@ async function socialGet(params: Record<string, any>, deps: DepsSocial): Promise
   out.conteo = { asistentes: asisten.size, invitados: invitadosQueCuentan.length, total, comen, beben };
   // Quien no come o no bebe (solo las excepciones).
   out.comeBebe = esInv ? {} : Object.fromEntries([...cbMapa].filter(([, v]) => !v.come || !v.bebe));
-  if (q.clave) {
-    out.yo.comeBebe = cbMapa.get(q.clave) ?? COME_Y_BEBE;
-    out.yo.comeBebeRespondio = cbMapa.has(q.clave);
-  }
+  if (q.clave) out.yo.comeBebe = cbMapa.get(q.clave) ?? COME_Y_BEBE;
 
   if (q.tipo !== 'invitado') {
     if (q.clave) {
@@ -2322,26 +2319,17 @@ async function socialDejaDeIr(params: Record<string, any>, deps: DepsSocial): Pr
 
 /// ¿Come y bebe? (Victor, 18-12-2026). Cada quien lo suyo; quien invitó, por
 /// su invitadx; quien organiza, por cualquiera. `para`: usuario o 'inv:<id>'.
+/// ¿Come y bebe? (Victor, 18-12-2026): solo lo cambia quien organiza, para
+/// casos puntuales. `para`: usuario o 'inv:<id>'.
 async function socialComeBebe(params: Record<string, any>, deps: DepsSocial): Promise<Record<string, any>> {
   const db = deps.db, liga = deps.ligaEnCurso();
   const q = await _quien(params, deps);
   if ('error' in q) return { exito: false, error: q.error };
-  if (!q.clave) return { exito: false, error: 'Inicia sesión para responder.' };
   const cfg = await _config(db, q.idEvento);
   if (!cfg) return { exito: false, error: 'No encontramos este evento.' };
-  let clave = q.clave;
-  const para = _texto(params.para, 80);
-  if (para && para !== q.clave) {
-    let puede = _organiza(q, cfg);
-    if (!puede && para.startsWith('inv:') && q.tipo === 'miembro') {
-      const { data: inv } = await db.from('social_invitados').select('anfitrion, id_evento').eq('id', para.slice(4)).maybeSingle();
-      puede = !!inv && inv.id_evento === q.idEvento && inv.anfitrion === q.clave;
-    }
-    if (!puede) return { exito: false, error: 'Solo quien organiza puede cambiar esto por otra persona.' };
-    clave = para;
-  } else if (!_asiste(q, await _asistentes(db, q.idEvento))) {
-    return { exito: false, error: 'Primero marca Asistiré.' };
-  }
+  if (!_organiza(q, cfg)) return { exito: false, error: 'Solo quien organiza puede cambiar esto.' };
+  const clave = _texto(params.para, 80);
+  if (!clave) return { exito: false, error: 'Elige a la persona.' };
   const si = (v: unknown) => !(v === false || v === 'false');
   const fila = { id_evento: q.idEvento, clave, liga_id: liga, come: si(params.come), bebe: si(params.bebe), actualizado_en: new Date().toISOString() };
   const { error } = await db.from('social_consumo').upsert(fila, { onConflict: 'id_evento,clave' });

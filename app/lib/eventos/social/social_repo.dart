@@ -43,9 +43,9 @@ class SocialRepo {
   /// ¿Participa del amigo secreto y del regalo robado? (Victor, 2026-11-20).
   Future<void> participar({bool? amigo, bool? robado}) => _post('socialParticipar', {'amigo': ?amigo, 'robado': ?robado});
 
-  /// ¿Come y bebe en la fiesta? (Victor, 18-12-2026). [para]: usuario o
-  /// 'inv:<id>' (quien organiza o quien invitó); sin él, lo propio.
-  Future<void> comeBebe({required bool come, required bool bebe, String? para}) => _post('socialComeBebe', {'come': come, 'bebe': bebe, 'para': ?para});
+  /// ¿Come y bebe? (Victor, 18-12-2026): solo quien organiza, por [para]
+  /// (usuario o 'inv:ID').
+  Future<void> comeBebe({required bool come, required bool bebe, required String para}) => _post('socialComeBebe', {'come': come, 'bebe': bebe, 'para': para});
 
   /// Editar una tarjeta sin pasar por el asistente (Victor, 2026-11-20):
   /// 'amigo', 'robado', 'playlist', 'dress' o 'invitados'.
@@ -299,7 +299,6 @@ class EstadoSocial {
 
   /// Si come y bebe (Victor, 18-12-2026). Sin responder = come y bebe.
   ComeBebe get miComeBebe => ComeBebe.desde(yo['comeBebe']);
-  bool get respondioComeBebe => yo['comeBebeRespondio'] == true;
   ComeBebe comeBebeDe(String clave) => ComeBebe.desde((raw['comeBebe'] as Map?)?[clave]);
 
   /// +1 que todavía no escribió su nombre.
@@ -553,7 +552,7 @@ class ComeBebe {
   };
 
   @override
-  bool operator ==(Object o) => o is ComeBebe && o.come == come && o.bebe == bebe;
+  bool operator ==(Object other) => other is ComeBebe && other.come == come && other.bebe == bebe;
   @override
   int get hashCode => Object.hash(come, bebe);
 }

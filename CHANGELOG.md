@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-18
+- **Fiestas, Qué llevar:** arriba de todo, Así va la comida: un anillo por sección ordenado de lo que más falta a lo que sobra; al tocarlo baja a esa sección. Come y bebe ahora solo lo cambia quien organiza, desde Asistencia, con una pill en cada persona (el resto ve solo las excepciones, apagadas). Sin pregunta después de Asistiré ni tarjeta en Qué llevar.
 - **Fiestas:** ¿Comes y bebes? (Como y bebo, Solo bebo, Solo como, Solo voy a estar). Se pregunta una vez después de marcar Asistiré y se cambia en Qué llevar. La comida se calcula con quienes comen y la bebida con quienes beben. Quien no come o no bebe aporta menos, y quien solo va a estar, algo chico para compartir. Quien organiza (y quien invitó, por su invitadx) lo cambia desde Asistencia, con un ícono.
 - **Fiestas, Qué llevar:** quien invitó puede anotar comida por su invitadx (¿Para quién lo anotas?). Queda a nombre de esa persona, cuenta como su parte y aparece en Lo que llevo con Para X. En la lista se ve como Nombre (invitadx de Anfitrión). Quien organiza puede quitar algo con el mismo botón de cambiar de sección; a quien lo iba a llevar (o a quien invitó) le llega un aviso.
 - **Tareas:** filtro nuevo Estado (Aprobadas, Rechazadas, Sin terminar). Con una persona elegida mira el estado de esa persona.

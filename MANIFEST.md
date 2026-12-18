@@ -6,9 +6,10 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 ## Fiestas: ¿come y bebe? (2026-12-18)
 - Tabla `social_consumo` (`id_evento`, `clave` usuario o `inv:<id>`, `come`, `bebe`; sin fila = come y bebe). Migración `20261218120000_social_consumo.sql`.
-- `socialComeBebe {come, bebe, para?}`: lo propio; `para` por su +1 (anfitrión) o por cualquiera (quien organiza).
+- `socialComeBebe {come, bebe, para}`: solo quien organiza (`_organiza`).
 - `socialGet`: `conteo.comen/beben`, `comeBebe` (excepciones, no a +1), `yo.comeBebe`, `yo.comeBebeRespondio`. Metas: `_baseSeccion` (porciones con quienes comen, litros con quienes beben). `parteCompleta(..., cb, llevaAlgo)`: no come ni bebe = cualquier aporte; no come = bebida o comida; no bebe = comida para un cuarto.
-- App: `ComeBebe` (social_repo), `elegirComeBebe`, `preguntarComeBebe` (social_widgets), fila en Qué llevar, ícono en Asistencia (`_comeBebeFila`, detalle_screen).
+- App: `ComeBebe` (social_repo), `elegirComeBebe` (social_widgets), pill en Asistencia (`_comeBebeFila`, detalle_screen). No se pregunta a cada persona.
+- Qué llevar: `_anillos` / `_anillo` arriba de todo (secciones medibles, de menos a más cubiertas); tocar uno hace `Scrollable.ensureVisible` sobre la sección (`_claveSeccion`).
 
 ## Qué llevar: anotar por tu invitadx y quitar (2026-12-18)
 - `socialAnotarComida` acepta `paraInvitado` (id de `social_invitados`): solo su anfitrión, con la persona ya entrada y que asiste. El aporte se guarda con `clave='inv:<id>'` y su nombre.
