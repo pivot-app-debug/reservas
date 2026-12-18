@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-17
+- **Reglas en pirámide:** arriba, «Lo que usa tu liga» con interruptores de Puntos, Cambios de equipo y Equipo técnico, y el estado de los Cobros. Lo apagado no llena la lista: queda una sola tarjeta que explica cómo activarlo.
 - **Crear liga, nueva versión:** cada paso explica para qué sirve y nada se configura por ti. El modo rápido solo pregunta tus equipos y si cobran. El paso a paso pregunta cómo paga cada equipo, si la liga presta equipamiento, los puntos, los cambios de equipo con un mínimo de clases al mes, el pago al equipo técnico y las recompensas solo si se usan.
 - **Solo lo que la liga usa:** en un equipo que no cobra se puede crear asistencia anticipada aunque uses equipamiento de la liga; en una liga sin puntos, Progreso no muestra puntos ni racha; y si la única persona Pivot pide sumarse al equipo técnico, entra directo.
 - **Secciones por liga:** las ligas nuevas nacen sin Progreso, sin Partidos y sin Reglamento. En Quindes sigue Progreso; Partidos (crear partidos o torneos) y el Reglamento quedan ocultos, y ya no llegan avisos del reglamento.

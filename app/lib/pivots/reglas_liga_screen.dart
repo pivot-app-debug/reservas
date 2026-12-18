@@ -288,6 +288,121 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     }
   }
 
+  // ─── Pirámide (Victor, 17-12-2026) ────────────────────────────────────
+  // Arriba, lo que usa la liga. Si algo está apagado, sus tarjetas no se
+  // muestran: en su lugar va una sola tarjeta que explica qué es y cómo se
+  // activa. Así la lista solo muestra lo que la liga usa de verdad.
+
+  /// ¿Algún equipo cobra? Sin reglas por equipo (ligas de antes) cuenta como sí.
+  bool _algunoCobra(ConfigLiga c) {
+    final ce = c.reglas['cobroEquipos'];
+    if (ce is! Map || ce.isEmpty) return true;
+    return ce.values.any((v) => v is Map && '${v['modo'] ?? 'mes'}' != 'sin_cobro');
+  }
+
+  /// (tema, nombre, qué es, clave en las reglas o null si se activa armando
+  /// los cobros de cada equipo, encendido).
+  List<(String, String, String, String?, bool)> _piramide(ConfigLiga c) => [
+    (
+      'tema_cuotas',
+      'Cobros',
+      'Pivot registra los pagos de cada persona, avisa cuándo vencen y lleva las cuentas. Con cobros también puedes dar descuentos y recompensas por pagar a tiempo.',
+      null,
+      _algunoCobra(c),
+    ),
+    ('tema_puntos', 'Puntos', 'Cada asistencia suma puntos. Sirven para dar recompensas y ver quién viene más.', 'usaPuntos', c.reglas['usaPuntos'] != false),
+    if (_equipos.length > 1)
+      (
+        'tema_equipos',
+        'Cambios de equipo',
+        'Cada equipo pide un mínimo de clases al mes. Pivot revisa la asistencia, propone los cambios y un Pivot los aprueba.',
+        'cambiosEquipoActivo',
+        c.reglas['cambiosEquipoActivo'] != false,
+      ),
+    (
+      'tema_tecnico',
+      'Equipo técnico',
+      'Entrenadores que arman los entrenamientos y siguen el avance de cada persona. Si cobran, se puede repartir un pago por entrenamiento.',
+      'coachActivo',
+      c.reglas['coachActivo'] != false,
+    ),
+  ];
+
+  /// Temas apagados: sus tarjetas no se muestran.
+  Set<String> _temasApagados(ConfigLiga c) => {
+    for (final (tema, _, _, _, on) in _piramide(c))
+      if (!on) tema,
+  };
+
+  bool _guardandoPiramide = false;
+
+  Future<void> _alternarPiramide(String clave, bool valor) async {
+    if (_guardandoPiramide) return;
+    setState(() => _guardandoPiramide = true);
+    try {
+      await ConfigLiga.de(s).guardarReglas({clave: valor});
+    } on ApiException catch (e) {
+      if (mounted) Avisos(context).mostrar(e.message);
+    } catch (_) {
+      if (mounted) Avisos(context).mostrar('No se pudo guardar. Revisa tu conexión.');
+    }
+    if (mounted) setState(() => _guardandoPiramide = false);
+  }
+
+  /// Los cobros se activan armando cómo paga cada equipo.
+  void _irACobros() => setState(() {
+    if (_equipos.isNotEmpty) _equipoSel = '${_equipos.first['nombre']}';
+    _seccionReglas = null;
+    _estadoReglas = _EstadoReglas.todas;
+    _filtros
+      ..clear()
+      ..add('cobros');
+  });
+
+  Widget _bloquePiramide(BuildContext context) {
+    final p = context.pivot;
+    final c = ConfigLiga.de(s);
+    final puedeFinanzas = s.tieneArea('finanzas');
+    final puedeEquipo = s.tieneArea('equipo');
+    return Material(
+      color: p.tarjeta,
+      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (final (_, nombre, que, clave, on) in _piramide(c))
+            clave == null
+                ? ListTile(
+                    title: Text(nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text(on ? 'Al menos un equipo cobra.' : 'Ningún equipo cobra.'),
+                    trailing: on || !puedeFinanzas ? null : TextButton(onPressed: _irACobros, child: const Text('Configurar')),
+                  )
+                : SwitchListTile(
+                    title: Text(nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text(que, style: TextStyle(height: 1.35, color: p.textoSecundario)),
+                    value: on,
+                    onChanged: _guardandoPiramide || !puedeEquipo ? null : (v) => _alternarPiramide(clave, v),
+                  ),
+        ],
+      ),
+    );
+  }
+
+  /// En lugar de las tarjetas de un tema apagado: qué es y cómo se activa.
+  Widget _tarjetaApagada(BuildContext context, String tema) {
+    final p = context.pivot;
+    final x = _piramide(ConfigLiga.de(s)).firstWhere((e) => e.$1 == tema);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: PivotExpresivo.informativa(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+      child: Text(
+        '${x.$2}: sin configurar. ${x.$3} ${x.$4 == null ? 'Para activarlo, configura cómo paga cada equipo.' : 'Se activa arriba, en Lo que usa tu liga.'}',
+        style: TextStyle(height: 1.4, color: p.sobreSuave),
+      ),
+    );
+  }
+
   Widget _tituloLista(BuildContext context, String texto, {double arriba = 12}) => Padding(
     padding: EdgeInsets.fromLTRB(4, arriba, 4, 8),
     child: Text(texto, style: PivotEstilos.tituloSeccion(context.pivot)),
@@ -1500,12 +1615,18 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     // Se agrupan por tema y cada tema es una sección de la lista y del filtro
     // (Victor, 2026-12-17).
     final cards = [...l, ..._locales(ConfigLiga.de(s))].where(_coincide).where(_pasaEstado).toList();
+    final apagados = _temasApagados(ConfigLiga.de(s));
     final porTema = <String, List<Map<String, dynamic>>>{};
     for (final (clave, _, _) in _temas) {
       final lista = _cartasDelTema(cards, clave);
       if (lista.isNotEmpty) porTema[clave] = lista;
     }
     return [
+      if (_gestiona && _seccionReglas == null && _busca.trim().isEmpty && _estadoReglas == _EstadoReglas.todas) ...[
+        _tituloLista(context, 'LO QUE USA TU LIGA', arriba: 4),
+        _bloquePiramide(context),
+        const SizedBox(height: 16),
+      ],
       // Sin conexión: se está viendo la última respuesta guardada de las reglas
       // (Victor, 2026-12-11).
       if (_viendoGuardado) ...[const AvisoGuardado(), const SizedBox(height: 10)],
@@ -1546,7 +1667,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       for (final (clave, titulo, _) in _temas)
         if (_verSeccion(clave) && (porTema[clave]?.isNotEmpty ?? false)) ...[
           _tituloLista(context, titulo.toUpperCase(), arriba: 4),
-          for (final t in porTema[clave]!) _tarjeta(context, t),
+          if (apagados.contains(clave)) ...[if (_gestiona) _tarjetaApagada(context, clave)] else for (final t in porTema[clave]!) _tarjeta(context, t),
         ],
       ?extra,
       // Preferencia de aviso del Pivot: antes vivía en Notificaciones (Victor, 2026-12-16).

@@ -723,5 +723,6 @@ Para DeepSeek: en la app, donde un botón de Pivot se muestre con `esAdmin` pero
 ## Claude, 17-12-2026: crear liga v2
 
 - Hecho: asistente nuevo (ver MANIFEST, «Crear liga v2»). Victor lo prueba en el teléfono.
-- Falta (Claude): pantalla «¡Listo!» y perfil en 3 pasos después de crear; Reglas en pirámide (interruptores arriba: Cobros, Puntos, Cambios de equipo, Equipamiento, Equipo técnico).
-- Para DeepSeek: en Reglas, `cambiosEquipoActivo === false` y `prestaEquipamiento === false` deben mostrarse como «Sin configurar» con botón para activarlos; no tocar la lógica del servidor.
+- Hecho también: Reglas en pirámide (ver MANIFEST). La nota anterior para DeepSeek sobre «Sin configurar» ya no hace falta.
+- Falta (Claude): pantalla «¡Listo!» y perfil en 3 pasos después de crear la liga.
+- Para DeepSeek (opcional): revisar que, con `usaPuntos === false`, ninguna otra pantalla (Recompensas, Mi perfil, Calendario) muestre puntos.

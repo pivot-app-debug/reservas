@@ -11,6 +11,13 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Reglas en pirámide (17-12-2026, Claude)
+
+- Arriba de las tarjetas de la liga (solo Pivots, sin búsqueda ni filtros): «Lo que usa tu liga» con Cobros (se deduce de `cobroEquipos`; si ningún equipo cobra, «Configurar» abre las reglas del primer equipo filtradas en Cobros), Puntos (`usaPuntos`), Cambios de equipo (`cambiosEquipoActivo`, solo con más de un equipo) y Equipo técnico (`coachActivo`).
+- Un tema apagado no muestra sus tarjetas: un Pivot ve una sola tarjeta que explica qué es y cómo se activa; el resto de las personas no ve nada de ese tema.
+- Servidor `adminReglasLiga`: acepta los booleanos `usaPuntos`, `cambiosEquipoActivo` y `prestaEquipamiento` (área Equipos).
+- Equipamiento no está en la pirámide: lo que ve cada persona depende de las listas del Inventario marcadas para entrenar.
+
 ## Crear liga v2 (17-12-2026, Claude; diseño aprobado por Victor)
 
 - Principio: nada se asume. Lo que no se pregunta queda apagado o vacío. Cada paso dice para qué sirve.
