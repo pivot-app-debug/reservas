@@ -6405,22 +6405,47 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
       // Equipos (el marcado como "entran aquí" recibe a la gente nueva).
       const equipos = (Array.isArray(x.equipos) && x.equipos.length ? x.equipos : [{ nombre: 'Equipo principal', nuevxs: true }])
         .slice(0, 12).map((e: any, i: number) => ({ nombre: String(e?.nombre ?? '').trim().slice(0, 40) || `Equipo ${i + 1}`, nuevxs: e?.nuevxs === true, cuota: e?.cuota }));
-      if (!equipos.some((e: any) => e.nuevxs)) equipos[equipos.length - 1].nuevxs = true;
+      // Crear liga v2 (17-12-2026): ya no se pregunta a qué equipo entran las
+      // personas nuevas; cada equipo tiene su enlace y el primero recibe el
+      // enlace general.
+      if (!equipos.some((e: any) => e.nuevxs)) equipos[0].nuevxs = true;
+      // Cambios de equipo por asistencia (paso a paso): mínimo de clases por
+      // equipo y a qué equipo pasa quien no cumple. Los equipos sin requisito
+      // van al final del orden, para que quien no cumple baje hacia ellos.
+      const req = x.requisitos && typeof x.requisitos === 'object' ? x.requisitos : {};
+      const cambiosOn = x.cambiosEquipo === true && equipos.length > 1;
+      const minDe = (n: string) => (cambiosOn ? Math.max(0, Math.min(60, Math.round(Number(req[n]?.minClases) || 0))) : 0);
+      equipos.sort((a: any, b: any) => (minDe(b.nombre) > 0 ? 1 : 0) - (minDe(a.nombre) > 0 ? 1 : 0));
       // Dos equipos de la liga no pueden llamarse igual (hallazgo A6, 2026-12-13).
       const nombresEquipo = equipos.map((e: any) => _normalizarNombreEquipo(e.nombre));
       if (new Set(nombresEquipo).size < nombresEquipo.length) throw new Error('Ya hay un equipo con ese nombre en la liga.');
       // Cada escritura se revisa (2026-12-03): antes un fallo pasaba callado y
       // la liga quedaba sin equipos o sin reglas.
       const ok = (r: { error?: { message?: string } | null }, que: string) => { if (r?.error) throw new Error(`No se pudo guardar ${que}: ${r.error.message ?? ''}`); };
-      ok(await supabase.from('config_tiers').insert(equipos.map((e: any, i: number) => ({ orden: i + 1, nombre: e.nombre, es_default: e.nuevxs, puntos_fuente: 'todos' }))), 'los equipos');
+      ok(await supabase.from('config_tiers').insert(equipos.map((e: any, i: number) => ({ orden: i + 1, nombre: e.nombre, es_default: e.nuevxs, puntos_fuente: 'todos', min_clases: minDe(e.nombre), min_puntos: 0, ventana_meses: 1 }))), 'los equipos');
       // Reglas.
       const c = x.cuota ?? {};
-      const cobra = c.cobra === true;
+      const cobrosV2 = x.cobros && typeof x.cobros === 'object' ? x.cobros : null;
+      const MODOS = ['sin_cobro', 'mes', 'clase', 'elige'];
+      const modoV2 = (n: string) => (MODOS.includes(String(cobrosV2?.[n]?.modo)) ? String(cobrosV2[n].modo) : 'sin_cobro');
+      const cobra = cobrosV2 ? equipos.some((e: any) => ['mes', 'elige'].includes(modoV2(e.nombre))) : (c.cobra === true || x.cobra === true);
       const cobroEquipos: Record<string, any> = {};
-      for (const e of equipos) {
+      if (cobrosV2) {
+        for (const e of equipos) {
+          const k = cobrosV2[e.nombre] ?? {};
+          const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : null; };
+          cobroEquipos[e.nombre] = { modo: modoV2(e.nombre), precioMensual: num(k.precioMensual), precioClase: num(k.precioClase) };
+        }
+      } else if (x.modo === 'rapido') {
+        // Modo rápido: solo «¿Cobran?»; el detalle se arma después en Reglas.
+        for (const e of equipos) cobroEquipos[e.nombre] = { modo: x.cobra === true ? 'mes' : 'sin_cobro', precioMensual: null, precioClase: null };
+      }
+      for (const e of (cobrosV2 || x.modo === 'rapido') ? [] : equipos) {
         const propio = c.igual === false ? Number(e.cuota) : null;
         cobroEquipos[e.nombre] = cobra ? { modo: 'mes', precioMensual: propio != null && Number.isFinite(propio) ? propio : null, precioClase: null } : { modo: x.claseSuelta?.vende ? 'clase' : 'sin_cobro', precioMensual: null, precioClase: null };
       }
+      const algunoCobra = Object.values(cobroEquipos).some((k: any) => k.modo !== 'sin_cobro');
+      const porClase = Object.values(cobroEquipos).some((k: any) => k.modo === 'clase' || k.modo === 'elige');
       const ec = String(x.pais ?? '') === 'EC';
       // Premios (2026-12-03): por pagar a tiempo (si hay cuota) y reglas de asistencia.
       const pr = x.premios && typeof x.premios === 'object' ? x.premios : null;
@@ -6439,6 +6464,16 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
         cuotaRecargoModo: c.recargoModo === 'mensual' ? 'mensual' : 'unico',
         recompensaPago: premioPago ? { activa: true, ...premioPago } : { activa: x.premios === true, puntos: 1, claseGratis: false, saldo: 0 },
         cobroEquipos, graciaClases: {},
+        // Crear liga v2 (17-12-2026): nada se asume. Sin cobro no hay finanzas
+        // ni clase gratis de bienvenida; la racha de puntos nace apagada salvo
+        // que se elija; sin cambios de equipo, nadie cambia solo.
+        ...((cobrosV2 || x.modo === 'rapido') ? {
+          finanzasActiva: algunoCobra,
+          cuponBienvenida: porClase,
+          racha: x.rachaPuntos && pts && pts.aTiempo > 0 ? { cada: _rachaCada(x.rachaPuntos.cada), puntos: Math.min(20, Math.max(0, Math.round(Number(x.rachaPuntos.puntos) || 0))), desde: null, antes: null } : { cada: 0, puntos: 0, desde: null, antes: null },
+          cambiosEquipoActivo: cambiosOn,
+          prestaEquipamiento: x.equipamiento?.presta === true,
+        } : {}),
         // Secciones de la beta (Victor, 13-12-2026): en una liga nueva Progreso,
         // Partidos y Reglamento nacen apagados.
         progresoActivo: false, partidosActivo: false, reglamentoActivo: false,
@@ -6475,11 +6510,13 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
         // Pago al equipo técnico propio de la liga: sin esto heredaba la regla de
         // ejemplo (activa, 25 %, coaches de Quindes). Apagado salvo que lo pida.
         { key: 'pago_coaches', value: JSON.stringify((() => {
-          const pc = x.perfilLiga?.pagoTecnico;
-          const modo = pc?.modo === 'fijo' ? 'fijo' : 'porcentaje';
+          const pc = x.tecnico ?? x.perfilLiga?.pagoTecnico;
+          // Sin cobros no hay porcentaje de lo cobrado: solo monto fijo.
+          const modo = pc?.modo === 'fijo' || !algunoCobra ? 'fijo' : 'porcentaje';
+          const tarde = [0, 0.5, 1].includes(Number(pc?.tarde)) ? Number(pc.tarde) : 0.5;
           return _limpiarReglaCoaches({
-            activa: x.perfilLiga?.equipoTecnico !== false && !!pc && pc.modo !== 'no',
-            desde: _hoyEcuadorISO().slice(0, 7), incluye: { cuotas: true, clases: true }, tarde: 0.5,
+            activa: (x.tecnico ? x.tecnico.tiene === true : x.perfilLiga?.equipoTecnico !== false) && !!pc && pc.modo !== 'no' && pc.modo != null,
+            desde: _hoyEcuadorISO().slice(0, 7), incluye: { cuotas: true, clases: true }, tarde,
             liga: { modo, porcentaje: Number(pc?.porcentaje) || 25, monto: Number(pc?.monto) || 0 },
             porEquipo: {}, coaches: {}, mesesIguales: [],
           });
@@ -6496,6 +6533,19 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
         })) }) });
       }
       ok(await supabase.from('config_app').upsert(filas, { onConflict: 'liga_id,key' }), 'la configuración');
+      // Equipamiento que presta la liga (crear liga v2): las listas quedan
+      // creadas y vacías; el inventario se completa después en Liga, Inventario.
+      const eqp = x.equipamiento && typeof x.equipamiento === 'object' ? x.equipamiento : null;
+      if (eqp?.presta === true) {
+        const quiere = new Set((Array.isArray(eqp.listas) ? eqp.listas : []).map(String));
+        const nuevas: any[] = [];
+        if (quiere.has('patines')) nuevas.push({ nombre: 'Patines', tipo: 'tallas', sistema: 'patines', orden: 1, seccion: 'equipamiento', para_entrenar: true, piezas: [] });
+        if (quiere.has('protecciones')) {
+          nuevas.push({ nombre: 'Protecciones', tipo: 'set', sistema: 'protecciones', orden: 2, seccion: 'equipamiento', para_entrenar: true,
+            piezas: [{ nombre: 'Casco', cantidad: 1 }, { nombre: 'Rodilleras', cantidad: 2 }, { nombre: 'Coderas', cantidad: 2 }, { nombre: 'Muñequeras', cantidad: 2 }] });
+        }
+        if (nuevas.length) ok(await supabase.from('inventario_listas').insert(nuevas), 'el equipamiento');
+      }
       // Premios por asistencia: reglas de recompensa que rigen desde hoy.
       const condiciones: Record<string, [string, number, number]> = { mes_completo: ['porcentaje_mes', 100, 100], racha: ['racha', 8, 60], tareas: ['tareas_mes', 2, 60] };
       const reglasPremio = (Array.isArray(pr?.asistencia) ? pr.asistencia : []).slice(0, 5).map((r: any) => {

@@ -718,3 +718,10 @@ Verificacion: 343 tests verdes, flutter analyze sin errores ni warnings, deno ch
 
 Hecho en el servidor (ver MANIFEST, «Permisos por rol en el servidor»): R1 a R4 y R6 como recomendaba la auditoría; R5 opción B (Personal de liga se anota a entrenar y toma tareas, sin cuota, puntos ni partidos; no se cambió código); R7: sin tema Descuentos, la clase gratis va en Cuotas y pagos.
 Para DeepSeek: en la app, donde un botón de Pivot se muestre con `esAdmin` pero ahora el servidor pide un área (R7 de la auditoría), la acción va a responder «No tienes permiso para esta área». Conviene pasar esos botones a `tieneArea` con el área que figura en MANIFEST. Tampoco se cambió la app para la propuesta pendiente del equipo técnico: aparece como pedido pendiente para los Pivots, igual que cuando alguien pide sumarse.
+
+
+## Claude, 17-12-2026: crear liga v2
+
+- Hecho: asistente nuevo (ver MANIFEST, «Crear liga v2»). Victor lo prueba en el teléfono.
+- Falta (Claude): pantalla «¡Listo!» y perfil en 3 pasos después de crear; Reglas en pirámide (interruptores arriba: Cobros, Puntos, Cambios de equipo, Equipamiento, Equipo técnico).
+- Para DeepSeek: en Reglas, `cambiosEquipoActivo === false` y `prestaEquipamiento === false` deben mostrarse como «Sin configurar» con botón para activarlos; no tocar la lógica del servidor.

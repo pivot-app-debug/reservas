@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-17
+- **Crear liga, nueva versión:** cada paso explica para qué sirve y nada se configura por ti. El modo rápido solo pregunta tus equipos y si cobran. El paso a paso pregunta cómo paga cada equipo, si la liga presta equipamiento, los puntos, los cambios de equipo con un mínimo de clases al mes, el pago al equipo técnico y las recompensas solo si se usan.
 - **Solo lo que la liga usa:** en un equipo que no cobra se puede crear asistencia anticipada aunque uses equipamiento de la liga; en una liga sin puntos, Progreso no muestra puntos ni racha; y si la única persona Pivot pide sumarse al equipo técnico, entra directo.
 - **Secciones por liga:** las ligas nuevas nacen sin Progreso, sin Partidos y sin Reglamento. En Quindes sigue Progreso; Partidos (crear partidos o torneos) y el Reglamento quedan ocultos, y ya no llegan avisos del reglamento.
 - **Permisos por rol:** cada Pivot solo puede usar las herramientas de su área (asistencia y eventos, finanzas y reglas de dinero, inventario, fiestas), el equipo técnico solo gestiona los partidos de sus equipos y ya no puede cambiarse sus equipos ni sumar gente sin aprobación, y nadie fuera de Pivots y el equipo técnico de su equipo ve la asistencia de otras personas. La clase gratis de bienvenida pasó a Cuotas y pagos.

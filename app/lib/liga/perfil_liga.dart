@@ -32,6 +32,9 @@ class PerfilLiga {
   String? pagoTecnico;
   int porcentaje = 25;
   final monto = TextEditingController();
+
+  /// Cuánto se paga si quien entrena llega tarde: 1 completo, 0.5 mitad, 0 nada.
+  double tarde = 0.5;
   bool? finanzas;
   bool? personalPagaCuota;
 
@@ -57,7 +60,8 @@ class PerfilLiga {
     'finanzas': finanzas ?? true,
     // El personal de liga nunca paga cuota (Victor, 2026-12-07).
     'personalPagaCuota': false,
-    if (equipoTecnico != false && pagoTecnico != null) 'pagoTecnico': {'modo': pagoTecnico, 'porcentaje': porcentaje, 'monto': montoNumero ?? 0},
+    if (equipoTecnico != false && pagoTecnico != null)
+      'pagoTecnico': {'modo': pagoTecnico, 'porcentaje': porcentaje, 'monto': montoNumero ?? 0, 'tarde': tarde},
   };
 
   /// Texto para el resumen.
@@ -79,7 +83,16 @@ class PerfilLiga {
 /// y al tocarla se abren las opciones (Victor, 2026-12-05). Al responder se
 /// cierra y se abre la siguiente sin responder. [futuro]: textos del asistente
 /// de crear liga («¿Llevarán…?»). [conPago]: false sin acceso a Finanzas.
-List<Widget> preguntasPerfilLiga(PerfilLiga x, {required String simbolo, required VoidCallback alCambiar, bool futuro = false, bool conPago = true}) {
+List<Widget> preguntasPerfilLiga(
+  PerfilLiga x, {
+  required String simbolo,
+  required VoidCallback alCambiar,
+  bool futuro = false,
+  bool conPago = true,
+  bool hayCobros = true,
+}) {
+  // Sin cobros no hay un porcentaje de lo cobrado: queda el monto fijo de la caja.
+  if (!hayCobros && x.pagoTecnico == 'porcentaje') x.pagoTecnico = null;
   String? siguiente() {
     if (x.equipoTecnico == null) return 'tecnico';
     if (x.equipoTecnico! && conPago && (x.pagoTecnico == null || (x.pagoTecnico == 'fijo' && x.montoNumero == null))) return 'tecnico';
@@ -149,14 +162,15 @@ List<Widget> preguntasPerfilLiga(PerfilLiga x, {required String simbolo, require
           abrir(x.equipoTecnico == true, [
             PreguntaPaso(futuro ? '¿Se le pagará al equipo técnico por dar entrenamientos?' : '¿Se le paga al equipo técnico por dar entrenamientos?'),
             op(Symbols.volunteer_activism_rounded, 'No, es voluntario', null, x.pagoTecnico == 'no', () => x.pagoTecnico = 'no'),
-            op(
-              Symbols.percent_rounded,
-              'Un porcentaje de lo cobrado',
-              'De las cuotas y clases de cada mes, repartido por entrenamiento dado.',
-              x.pagoTecnico == 'porcentaje',
-              () => x.pagoTecnico = 'porcentaje',
-              sigue: true,
-            ),
+            if (hayCobros)
+              op(
+                Symbols.percent_rounded,
+                'Un porcentaje de lo cobrado',
+                'De las cuotas y clases de cada mes, repartido por entrenamiento dado.',
+                x.pagoTecnico == 'porcentaje',
+                () => x.pagoTecnico = 'porcentaje',
+                sigue: true,
+              ),
             abrir(x.pagoTecnico == 'porcentaje', [
               Contador(
                 etiqueta: 'Porcentaje para el equipo técnico',
@@ -173,11 +187,20 @@ List<Widget> preguntasPerfilLiga(PerfilLiga x, {required String simbolo, require
             op(
               Symbols.payments_rounded,
               'Un monto fijo por entrenamiento',
-              'Cada entrenador cobra lo mismo por cada entrenamiento que da.',
+              hayCobros
+                  ? 'Cada persona del equipo técnico cobra lo mismo por cada entrenamiento que da.'
+                  : 'Sale de la caja de la liga, por cada entrenamiento dado.',
               x.pagoTecnico == 'fijo',
               () => x.pagoTecnico = 'fijo',
               sigue: true,
             ),
+            abrir(x.pagoTecnico == 'fijo' || x.pagoTecnico == 'porcentaje', [
+              PreguntaPaso(
+                futuro ? 'Si llega tarde a dar el entrenamiento, ¿cuánto se le paga?' : 'Si llega tarde a dar el entrenamiento, ¿cuánto se le paga?',
+              ),
+              for (final (v, t) in [(1.0, 'Lo mismo'), (0.5, 'La mitad'), (0.0, 'Nada')])
+                op(Symbols.schedule_rounded, t, null, x.tarde == v, () => x.tarde = v, sigue: true),
+            ]),
             abrir(x.pagoTecnico == 'fijo', [
               TextField(
                 controller: x.monto,

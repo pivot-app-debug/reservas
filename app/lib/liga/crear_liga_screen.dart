@@ -74,19 +74,46 @@ const _rolesPersonal = ['SO', 'NSO'];
 const _rolesRapido = ['Jammer', 'Pivot', 'Blocker', 'Bench', 'Coach', 'SO', 'NSO'];
 
 /// Pasos del asistente.
-enum _Paso { cuenta, basico, modo, equipos, cuota, clase, medios, entrenamientos, asistencia, roles, herramientas, premios, resumen, perfil }
+enum _Paso {
+  cuenta,
+  basico,
+  modo,
+  equipos,
+  cobran,
+  cobros,
+  medios,
+  equipamiento,
+  entrenamientos,
+  asistencia,
+  cambios,
+  roles,
+  herramientas,
+  premios,
+  resumen,
+  perfil,
+}
 
+// Crear liga v2 (Victor, 17-12-2026): cada paso dice para qué sirve, nada se
+// asume y lo que no se pregunta queda apagado («Sin configurar» en Reglas).
 const _pasosAvanzados = [
-  _Paso.equipos,
-  _Paso.cuota,
-  _Paso.clase,
+  _Paso.cobros,
   _Paso.medios,
+  _Paso.equipamiento,
   // Entrenamientos: ya no es un paso (Victor, 2026-12-05: confundía); se
   // ofrece armarlos en la bienvenida, al terminar.
   _Paso.asistencia,
-  _Paso.roles,
+  _Paso.cambios,
   _Paso.herramientas,
   _Paso.premios,
+  _Paso.roles,
+];
+
+/// Cómo pagan las personas de un equipo.
+const _modosCobro = [
+  ('sin_cobro', 'No pagan', Symbols.money_off_rounded, 'Entrenan sin pagar.'),
+  ('mes', 'Por mes', Symbols.calendar_month_rounded, 'Un pago mensual que vence el mismo día cada mes.'),
+  ('clase', 'Por clase', Symbols.confirmation_number_rounded, 'Pagan cada clase a la que vienen.'),
+  ('elige', 'Pueden elegir', Symbols.alt_route_rounded, 'Cada persona elige entre el pago mensual o por clase.'),
 ];
 
 class _Equipo {
@@ -94,9 +121,17 @@ class _Equipo {
   final int id;
   final TextEditingController nombre;
   final cuota = TextEditingController();
+  final precioClase = TextEditingController();
+
+  /// 'sin_cobro' | 'mes' | 'clase' | 'elige' (null = sin responder).
+  String? modo;
+
+  /// Clases al mes para quedarse en el equipo (0 = sin requisito).
+  int minClases = 0;
   void dispose() {
     nombre.dispose();
     cuota.dispose();
+    precioClase.dispose();
   }
 }
 
@@ -192,15 +227,19 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   // Paso a paso.
   int _sigId = 1;
   late final List<_Equipo> _equipos = [_Equipo(0)];
-  int _nuevxsId = 0;
-  bool? _cobra;
+
+  /// Modo rápido: solo «¿Cobran?».
+  bool? _cobraRapido;
+
+  /// Paso a paso: lo mismo para todos los equipos (usa el primero).
+  bool _cobroIgual = true;
   final _monto = TextEditingController();
-  bool _cuotaIgual = true;
+  bool? _presta;
+  bool? _tardeCuenta;
   int _vence = 10;
   bool? _recargo;
   final _recargoMonto = TextEditingController();
   String _recargoTipo = 'fijo';
-  bool? _vendeClase;
   final _precioClase = TextEditingController();
   final List<Map<String, dynamic>> _medios = [];
 
@@ -241,6 +280,41 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   /// Perfil completo (salud, emergencia y equipamiento al entrar) o solo lo básico (2026-12-04).
   bool _perfilCompleto = false;
 
+  /// Cómo paga cada equipo (con «lo mismo para todos», el del primero).
+  String? _modoDe(_Equipo e) {
+    final l = _equiposConNombre;
+    if (_cobroIgual && l.isNotEmpty) return l.first.modo;
+    return e.modo;
+  }
+
+  _Equipo _datosCobroDe(_Equipo e) {
+    final l = _equiposConNombre;
+    return _cobroIgual && l.isNotEmpty ? l.first : e;
+  }
+
+  /// ¿Algún equipo paga? null mientras falte responder.
+  bool? get _cobra {
+    if (!_avanzado) return _cobraRapido;
+    final modos = [for (final e in _equiposConNombre) _modoDe(e)];
+    if (modos.any((m) => m == 'mes' || m == 'elige')) return true;
+    if (modos.isEmpty || modos.any((m) => m == null)) return null;
+    return false;
+  }
+
+  /// ¿Algún equipo paga por clase?
+  bool? get _vendeClase {
+    if (!_avanzado) return _cobraRapido == null ? null : false;
+    final modos = [for (final e in _equiposConNombre) _modoDe(e)];
+    if (modos.any((m) => m == 'clase' || m == 'elige')) return true;
+    if (modos.isEmpty || modos.any((m) => m == null)) return null;
+    return false;
+  }
+
+  bool get _algunoPaga => _cobra == true || _vendeClase == true;
+
+  /// Hay recompensas que ofrecer: por pagar o por sumar puntos y venir.
+  bool get _hayRecompensas => _algunoPaga || _usaPuntos == true;
+
   @override
   void initState() {
     super.initState();
@@ -278,9 +352,11 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     _Paso.cuenta,
     _Paso.basico,
     _Paso.modo,
+    _Paso.equipos,
+    if (!_avanzado) _Paso.cobran,
     if (_avanzado)
       for (final p in _pasosAvanzados)
-        if (p != _Paso.medios || _cobra != false || _vendeClase != false) p,
+        if ((p != _Paso.medios || _algunoPaga) && (p != _Paso.cambios || _equiposConNombre.length > 1) && (p != _Paso.premios || _hayRecompensas)) p,
     _Paso.resumen,
     _Paso.perfil,
   ];
@@ -304,11 +380,13 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     _Paso.basico => 'Tu liga',
     _Paso.modo => 'Configuración',
     _Paso.equipos => 'Equipos',
-    _Paso.cuota => 'Pago mensual',
-    _Paso.clase => 'Clases sueltas',
+    _Paso.cobran => 'Cobros',
+    _Paso.cobros => 'Cobros',
+    _Paso.equipamiento => 'Equipamiento',
+    _Paso.cambios => 'Cambios de equipo',
     _Paso.medios => 'Formas de pago',
     _Paso.entrenamientos => 'Entrenamientos',
-    _Paso.asistencia => 'Asistencia',
+    _Paso.asistencia => 'Puntos',
     _Paso.roles => 'Roles',
     _Paso.herramientas => 'Tu liga en Pivot',
     _Paso.premios => 'Recompensas',
@@ -346,14 +424,18 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   void _olvidarIncompleto(_Paso p) {
     if (_validar(p) == null) return;
     switch (p) {
-      case _Paso.cuota:
-        _cobra = null;
+      case _Paso.cobros:
+        for (final e in _equipos) {
+          e.modo = null;
+        }
         _recargo = null;
-      case _Paso.clase:
-        _vendeClase = null;
       case _Paso.asistencia:
         _usaPuntos = null;
+        _tardeCuenta = null;
+      case _Paso.cambios:
         _cambiosEquipo = null;
+      case _Paso.equipamiento:
+        _presta = null;
       case _Paso.premios:
         _premioPagoActivo = _premioMesActivo = _premioRachaActivo = _premioTareasActivo = false;
       default:
@@ -381,14 +463,17 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         if (n.isEmpty) return 'Escribe el nombre de al menos un equipo.';
         final unicos = {for (final e in n) normalizarNombreEquipo(e.nombre.text)};
         if (unicos.length < n.length) return 'Ya hay un equipo con ese nombre en la liga.';
-      case _Paso.cuota:
-        if (_cobra == null) return 'Elige si hay pago mensual.';
-        if (_cobra!) {
-          if (_cuotaIgual || _equiposConNombre.length < 2) {
-            if (_numero(_monto.text) == null) return 'Escribe cuánto es el pago mensual.';
-          } else if (_equiposConNombre.any((e) => _numero(e.cuota.text) == null)) {
-            return 'Escribe el pago mensual de cada equipo.';
-          }
+      case _Paso.cobran:
+        if (_cobraRapido == null) return 'Elige si cobran.';
+      case _Paso.cobros:
+        final l = _cobroIgual ? _equiposConNombre.take(1) : _equiposConNombre;
+        for (final e in l) {
+          final n = _cobroIgual ? 'las personas de la liga' : e.nombre.text.trim();
+          if (e.modo == null) return 'Elige cómo pagan $n.';
+          if ((e.modo == 'mes' || e.modo == 'elige') && _numero(e.cuota.text) == null) return 'Escribe el pago mensual de $n.';
+          if ((e.modo == 'clase' || e.modo == 'elige') && _numero(e.precioClase.text) == null) return 'Escribe el precio por clase de $n.';
+        }
+        if (_cobra == true) {
           if (_recargo == null) return 'Elige si hay recargo por pagar tarde.';
           if (_recargo!) {
             final r = _numero(_recargoMonto.text);
@@ -396,12 +481,14 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
             if (_recargoTipo == 'porcentaje' && r > 100) return 'El porcentaje no puede pasar de 100.';
           }
         }
-      case _Paso.clase:
-        if (_vendeClase == null) return 'Elige si se puede pagar por clase.';
-        if (_vendeClase! && _numero(_precioClase.text) == null) return 'Escribe el precio por clase.';
+      case _Paso.equipamiento:
+        if (_presta == null) return 'Elige si la liga presta equipamiento.';
       case _Paso.asistencia:
         if (_usaPuntos == null) return 'Elige si usan puntos por asistencia.';
-        if (_equiposConNombre.length > 1 && _cambiosEquipo == null) return 'Elige si la gente cambia de equipo según cuánto viene.';
+        if (_tardeCuenta == null) return 'Elige si llegar tarde cuenta como clase.';
+      case _Paso.cambios:
+        if (_cambiosEquipo == null) return 'Elige si las personas pueden pasar de un equipo a otro.';
+        if (_cambiosEquipo! && !_equiposConNombre.any((e) => e.minClases > 0)) return 'Pon un mínimo de clases en al menos un equipo.';
       case _Paso.herramientas:
         return _perfilLiga.falta();
       case _Paso.premios:
@@ -658,9 +745,11 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
 
   Map<String, Object?> _datos() {
     final equipos = _equiposConNombre;
-    final nuevxs = equipos.any((e) => e.id == _nuevxsId) ? _nuevxsId : equipos.firstOrNull?.id;
-    final cobra = _cobra == true && _validar(_Paso.cuota) == null;
-    final vende = _vendeClase == true && _validar(_Paso.clase) == null;
+    final cobrosOk = _avanzado && _validar(_Paso.cobros) == null;
+    final cobra = _avanzado ? cobrosOk && _cobra == true : _cobraRapido == true;
+    final vende = cobrosOk && _vendeClase == true;
+    final primera = equipos.where((e) => _datosCobroDe(e).precioClase.text.trim().isNotEmpty).firstOrNull;
+    final primerMes = equipos.where((e) => _datosCobroDe(e).cuota.text.trim().isNotEmpty).firstOrNull;
     _ajustarPremios();
     final premiosOk = _validar(_Paso.premios) == null;
     return {
@@ -672,22 +761,45 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       'moneda': _monedaSimbolo,
       'monedaCodigo': _monedaCodigo,
       'modo': _avanzado ? 'pasos' : 'rapido',
+      if (equipos.isNotEmpty)
+        'equipos': [
+          for (final e in equipos) {'nombre': e.nombre.text.trim(), 'nuevxs': e == equipos.first, 'cuota': _numero(_datosCobroDe(e).cuota.text)},
+        ],
+      if (!_avanzado) ...{
+        'cobra': _cobraRapido == true,
+        'puntos': {'usa': false},
+      },
       if (_avanzado) ...{
-        if (equipos.isNotEmpty)
-          'equipos': [
-            for (final e in equipos) {'nombre': e.nombre.text.trim(), 'nuevxs': e.id == nuevxs, 'cuota': _numero(e.cuota.text)},
+        if (cobrosOk)
+          'cobros': {
+            for (final e in equipos)
+              e.nombre.text.trim(): {
+                'modo': _modoDe(e),
+                'precioMensual': _numero(_datosCobroDe(e).cuota.text),
+                'precioClase': _numero(_datosCobroDe(e).precioClase.text),
+              },
+          },
+        'equipamiento': {
+          'presta': _presta == true,
+          'listas': [
+            if (_presta == true && _deporte == 'roller_derby') ...['patines', 'protecciones'],
           ],
+        },
         'cuota': {
           'cobra': cobra,
-          'monto': cobra ? (_numero(_monto.text) ?? 0) : 0,
-          'igual': _cuotaIgual || equipos.length < 2,
+          'monto': cobra && primerMes != null ? (_numero(_datosCobroDe(primerMes).cuota.text) ?? 0) : 0,
+          'igual': _cobroIgual || equipos.length < 2,
           'dia': _vence,
           'recargo': cobra && _recargo == true ? (_numero(_recargoMonto.text) ?? 0) : 0,
           'recargoTipo': _recargoTipo,
         },
-        'claseSuelta': {'vende': vende, 'precio': vende ? (_numero(_precioClase.text) ?? 0) : 0},
+        'claseSuelta': {'vende': vende, 'precio': vende && primera != null ? (_numero(_datosCobroDe(primera).precioClase.text) ?? 0) : 0},
         'medios': _medios,
         'cambiosEquipo': _cambiosEquipo == true,
+        if (_cambiosEquipo == true)
+          'requisitos': {
+            for (final e in equipos) e.nombre.text.trim(): {'minClases': e.minClases},
+          },
         'roles': _roles,
         if (_validar(_Paso.herramientas) == null) 'perfilLiga': _perfilLiga.json(),
         if (_usaPuntos != null)
@@ -699,7 +811,9 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
               'nada' => 0,
               _ => _puntosAsistencia / 2,
             },
+            'tardeCuenta': _tardeCuenta != false,
           },
+        if (_usaPuntos == null && _tardeCuenta != null) 'puntos': {'usa': false, 'tardeCuenta': _tardeCuenta},
         'premios': {
           if (premiosOk && _premioPagoActivo && cobra) 'pago': _premioPago.json(),
           'asistencia': [
@@ -929,15 +1043,20 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     _Paso.basico => _pasoBasico(),
     _Paso.modo => _pasoModo(),
     _Paso.equipos => _pasoEquipos(),
-    _Paso.cuota => _pasoCuota(),
-    _Paso.clase => _pasoClase(),
+    _Paso.cobran => _pasoCobran(),
+    _Paso.cobros => _pasoCobros(),
+    _Paso.equipamiento => _pasoEquipamiento(),
+    _Paso.cambios => _pasoCambios(),
     _Paso.medios => _pasoMedios(),
     _Paso.entrenamientos => _pasoEntrenamientos(),
     _Paso.asistencia => _pasoAsistencia(),
     _Paso.roles => _pasoRoles(),
     _Paso.herramientas => [
-      _titulo('Tu liga en Pivot'),
-      ...preguntasPerfilLiga(_perfilLiga, simbolo: _monedaSimbolo, futuro: true, alCambiar: () => setState(() => _error = null)),
+      _titulo(
+        'Tu liga en Pivot',
+        'El equipo técnico arma los entrenamientos y sigue el avance de cada persona. Las cuentas de la liga muestran ingresos, gastos y saldos.',
+      ),
+      ...preguntasPerfilLiga(_perfilLiga, simbolo: _monedaSimbolo, futuro: true, hayCobros: _algunoPaga, alCambiar: () => setState(() => _error = null)),
     ],
     _Paso.premios => _pasoPremios(),
     _Paso.resumen => _pasoResumen(),
@@ -998,7 +1117,10 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       ];
     }
     return [
-      _titulo('Primero, tu cuenta', 'Con ella entrarás a Pivot y quedarás como Pivot de tu liga.'),
+      _titulo(
+        'Primero, tu cuenta',
+        'Con ella entrarás a Pivot y quedarás como Pivot de tu liga. Pivot es un administrador de la liga: organiza equipos, pagos y entrenamientos.',
+      ),
       BotonGoogle(alTocar: _ocupado ? null : _conGoogle, cargando: _ocupado),
       const SizedBox(height: 18),
       // Sin líneas a los lados (DISENO.md 5: nada de divisores).
@@ -1058,7 +1180,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     final pais = Paises.porCodigo(_pais);
     final (monedaNombre, simbolo) = monedaInfo(_monedaCodigo);
     return [
-      _titulo('Tu liga'),
+      _titulo('Tu liga', 'El país y la ciudad sirven para la moneda, la hora de los entrenamientos y para que otras personas encuentren tu liga.'),
       TextField(
         controller: _nombre,
         textCapitalization: TextCapitalization.words,
@@ -1142,16 +1264,14 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     TarjetaCamino(
       icono: Symbols.bolt_rounded,
       titulo: 'Rápido',
-      texto: 'Tu liga quedará lista en pocos pasos y con ciertos valores por defecto. Cuando quieras, desde Ajustes podrás cambiar o agregar configuraciones que se adapten a tu liga.',
-      pasos: '2 pasos más: el resumen y tu perfil',
+      texto: 'Tu liga queda lista en pocos pasos. Nada se configura por ti: las reglas de cada equipo las armas cuando quieras en Liga, en Reglas.',
+      pasos: '2 preguntas: tus equipos y si cobran',
       queSeCrea: [
-        (Symbols.groups_rounded, 'Un equipo, "Equipo principal", donde entra la gente nueva.'),
-        (Symbols.money_off_rounded, 'Sin pago mensual ni clases sueltas, y sin formas de pago.'),
+        (Symbols.groups_rounded, 'Tus equipos, cada uno con su enlace de invitación.'),
+        (Symbols.payments_rounded, 'Si cobran o no; los montos se completan después.'),
         (Symbols.event_busy_rounded, 'Sin entrenamientos: los creas después en el calendario.'),
-        (Symbols.badge_rounded, 'Los roles de siempre: Jammer, Blocker, Pivot, equipo técnico, SO y NSO.'),
-        (Symbols.star_outline_rounded, 'Asistencia con puntos (1 por asistencia) y recompensas apagadas.'),
-        (Symbols.swap_vert_rounded, 'Los cambios de equipo los revisa un Pivot.'),
-        (Symbols.login_rounded, 'Se entra con Google o con un código por correo.'),
+        (Symbols.badge_rounded, 'Los roles de siempre del deporte.'),
+        (Symbols.toggle_off_rounded, 'Puntos, recompensas y cambios de equipo apagados hasta que los actives.'),
       ],
       alElegir: () {
         setState(() => _avanzado = false);
@@ -1161,17 +1281,17 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     TarjetaCamino(
       icono: Symbols.tune_rounded,
       titulo: 'Paso a paso',
-      texto: 'Haz que Pivot se ajuste a tu liga hasta el último detalle.',
-      pasos: '8 preguntas cortas, más el resumen y tu perfil',
+      texto: 'Haz que Pivot se ajuste a tu liga hasta el último detalle. Cada pregunta explica para qué sirve.',
+      pasos: 'Preguntas cortas, más el resumen y tu perfil',
       queSeCrea: [
-        (Symbols.groups_rounded, 'Equipos y a cuál entra la gente nueva.'),
-        (Symbols.payments_rounded, 'Pago mensual, vencimiento y recargo.'),
-        (Symbols.confirmation_number_rounded, 'Clases sueltas.'),
-        (Symbols.account_balance_rounded, 'Formas de pago.'),
+        (Symbols.groups_rounded, 'Tus equipos.'),
+        (Symbols.payments_rounded, 'Cómo paga cada equipo: por mes, por clase o sin pago.'),
+        (Symbols.account_balance_rounded, 'Formas de pago, si cobran.'),
+        (Symbols.inventory_2_rounded, 'Si la liga presta equipamiento.'),
         (Symbols.star_outline_rounded, 'Puntos por asistencia y cambios de equipo.'),
+        (Symbols.tune_rounded, 'Equipo técnico y cuentas de la liga.'),
+        (Symbols.emoji_events_rounded, 'Recompensas, si las usan.'),
         (Symbols.badge_rounded, 'Roles de jugadores y del personal de liga.'),
-        (Symbols.tune_rounded, 'Equipo técnico, cuentas de la liga y pago mensual del personal.'),
-        (Symbols.emoji_events_rounded, 'Recompensas.'),
       ],
       alElegir: () {
         setState(() => _avanzado = true);
@@ -1184,7 +1304,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     final p = context.pivot;
     final conNombre = _equiposConNombre;
     return [
-      _titulo('Tus equipos'),
+      _titulo('Tus equipos', 'Cada equipo tiene su calendario, sus reglas y su enlace para sumar personas. Después puedes agregar más.'),
       for (var i = 0; i < _equipos.length; i++)
         Padding(
           key: ValueKey('equipo-${_equipos[i].id}'),
@@ -1220,53 +1340,76 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
             label: const Text('Agregar equipo'),
           ),
         ),
-      _abrir(conNombre.length > 1, [
-        const SizedBox(height: 10),
-        const PreguntaPaso('¿A qué equipo entra la gente nueva?'),
-        for (final e in conNombre)
-          OpcionGrande(
-            icono: Symbols.login_rounded,
-            titulo: e.nombre.text.trim(),
-            elegida: e.id == _nuevxsId || (!conNombre.any((x) => x.id == _nuevxsId) && e == conNombre.first),
-            alTocar: () => setState(() => _nuevxsId = e.id),
-          ),
-      ]),
-      if (conNombre.length == 1) Text('La gente nueva entra a ${conNombre.first.nombre.text.trim()}.', style: TextStyle(color: p.textoSecundario)),
+      const SizedBox(height: 8),
+      Text(
+        conNombre.length > 1
+            ? 'Cada equipo tiene su propio enlace de invitación: quien entra con el enlace de un equipo queda en ese equipo.'
+            : 'Tu equipo tiene su enlace de invitación para sumar a las personas.',
+        style: TextStyle(height: 1.4, color: p.textoSecundario),
+      ),
     ];
   }
 
-  List<Widget> _pasoCuota() {
+  List<Widget> _pasoCobran() => [
+    _titulo('¿Cobran?'),
+    const PreguntaPaso(
+      '¿Las personas pagan por entrenar?',
+      detalle: 'Pivot registra los pagos de cada persona, avisa cuándo vencen y lleva las cuentas de la liga. Si cobran, también puedes dar descuentos y recompensas por pagar a tiempo.',
+    ),
+    ..._siNo(
+      _cobraRapido,
+      (v) => _cobraRapido = v,
+      si: (Symbols.payments_rounded, 'Sí, cobramos', 'Los montos y fechas los completas después en Liga, en Reglas.'),
+      no: (Symbols.money_off_rounded, 'No cobramos', 'Si algún día cobran, se activa en Liga, en Reglas.'),
+    ),
+  ];
+
+  List<Widget> _pasoCobros() {
     final p = context.pivot;
     final equipos = _equiposConNombre;
+    final varios = equipos.length > 1;
+    final lista = _cobroIgual || !varios ? equipos.take(1) : equipos;
     return [
-      _titulo('Pago mensual'),
-      ..._siNo(
-        _cobra,
-        (v) => _cobra = v,
-        si: (Symbols.payments_rounded, 'Sí, hay pago mensual', null),
-        no: (Symbols.money_off_rounded, 'No hay pago mensual', null),
+      _titulo(
+        'Cobros',
+        'Pivot registra los pagos de cada persona, avisa cuándo vencen y lleva las cuentas de la liga. Si cobran, también puedes dar descuentos y recompensas por pagar a tiempo.',
       ),
-      _abrir(_cobra == true, [
-        const SizedBox(height: 6),
-        if (equipos.length > 1) ...[
-          GrupoConectado<bool>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: true, label: Text('Igual para todos')),
-              ButtonSegment(value: false, label: Text('Distinta por equipo')),
-            ],
-            selected: {_cuotaIgual},
-            onSelectionChanged: (v) => setState(() => _cuotaIgual = v.first),
+      if (varios) ...[
+        GrupoConectado<bool>(
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: true, label: Text('Lo mismo para todos los equipos')),
+            ButtonSegment(value: false, label: Text('Distinto por equipo')),
+          ],
+          selected: {_cobroIgual},
+          onSelectionChanged: (v) => setState(() {
+            _cobroIgual = v.first;
+            _error = null;
+          }),
+        ),
+        const SizedBox(height: 12),
+      ],
+      for (final e in lista) ...[
+        PreguntaPaso(_cobroIgual || !varios ? '¿Cómo pagan las personas de la liga?' : '¿Cómo pagan las personas de ${e.nombre.text.trim()}?'),
+        for (final (v, t, i, d) in _modosCobro)
+          OpcionGrande(
+            icono: i,
+            titulo: t,
+            detalle: d,
+            elegida: e.modo == v,
+            alTocar: () => setState(() {
+              e.modo = v;
+              _error = null;
+            }),
           ),
-          const SizedBox(height: 12),
-        ],
-        if (_cuotaIgual || equipos.length < 2)
-          _montoCampo(_monto, 'Cuánto es el pago mensual')
-        else
-          for (final e in equipos) Padding(padding: const EdgeInsets.only(bottom: 10), child: _montoCampo(e.cuota, 'Pago mensual de ${e.nombre.text.trim()}')),
-        const SizedBox(height: 8),
-        Contador(etiqueta: 'Vence el día', valor: _vence, min: 1, max: 28, alCambiar: (v) => setState(() => _vence = v)),
-        Text('de cada mes', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+        _abrir(e.modo == 'mes' || e.modo == 'elige', [const SizedBox(height: 6), _montoCampo(e.cuota, 'Pago mensual')]),
+        _abrir(e.modo == 'clase' || e.modo == 'elige', [const SizedBox(height: 6), _montoCampo(e.precioClase, 'Precio por clase')]),
+        const SizedBox(height: 10),
+      ],
+      _abrir(_cobra == true, [
+        const SizedBox(height: 4),
+        Contador(etiqueta: 'El pago mensual vence el día', valor: _vence, min: 1, max: 28, alCambiar: (v) => setState(() => _vence = v)),
+        Text('de cada mes. Pivot avisa antes a quien no pagó.', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
         const PreguntaPaso('¿Hay recargo por pagar tarde?'),
         ..._siNo(_recargo, (v) => _recargo = v, si: (Symbols.more_time_rounded, 'Sí, hay recargo', null), no: (Symbols.check_rounded, 'No hay recargo', null)),
         _abrir(_recargo == true, [
@@ -1287,17 +1430,19 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     ];
   }
 
-  // La pregunta sigue a lo que se respondió del pago mensual (QA-007).
-  List<Widget> _pasoClase() => [
-    _titulo('Clases sueltas'),
-    PreguntaPaso(_cobra == true ? '¿Se puede pagar por clase sin el pago mensual?' : '¿Se cobra cada clase?'),
+  List<Widget> _pasoEquipamiento() => [
+    _titulo('Equipamiento', 'Si la liga presta equipamiento, Pivot lleva el inventario, los préstamos y quién tiene qué.'),
+    const PreguntaPaso('¿La liga presta equipamiento para entrenar?'),
     ..._siNo(
-      _vendeClase,
-      (v) => _vendeClase = v,
-      si: (Symbols.confirmation_number_rounded, _cobra == true ? 'Sí, se puede pagar por clase' : 'Sí, se paga cada clase', null),
-      no: (Symbols.block_rounded, _cobra == true ? 'No, solo con el pago mensual' : 'No, las clases son gratis', null),
+      _presta,
+      (v) => _presta = v,
+      si: (
+        Symbols.inventory_2_rounded,
+        'Sí, prestamos equipamiento',
+        'Cada persona indica en su perfil qué equipamiento tiene y qué necesita. El inventario lo completas después en Liga, en Inventario.',
+      ),
+      no: (Symbols.do_not_disturb_on_rounded, 'No prestamos', 'Cada persona trae lo suyo. Se puede activar después.'),
     ),
-    _abrir(_vendeClase == true, [const SizedBox(height: 6), _montoCampo(_precioClase, 'Precio por clase')]),
   ];
 
   List<Widget> _pasoMedios() {
@@ -1369,14 +1514,9 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   ];
 
   List<Widget> _pasoAsistencia() {
-    final p = context.pivot;
-    final equipos = _equiposConNombre;
     return [
-      _titulo('Asistencia'),
-      const PreguntaPaso(
-        '¿Usarán puntos por asistencia?',
-        detalle: 'Cada vez que alguien viene suma puntos. Sirven para premiar la constancia: dar recompensas, ver quién viene más y, si un equipo los pide, para subir a ese equipo.',
-      ),
+      _titulo('Puntos', 'Cada vez que alguien viene suma puntos. Sirven para premiar la constancia: dar recompensas y ver quién viene más.'),
+      const PreguntaPaso('¿Usarán puntos por asistencia?'),
       ..._siNo(
         _usaPuntos,
         (v) => _usaPuntos = v,
@@ -1392,21 +1532,64 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       ]),
       const SizedBox(height: 10),
       const PreguntaPaso(
-        '¿La gente cambia de equipo según cuánto viene?',
-        detalle: 'Cada mes Pivot propone subir o bajar de equipo según la asistencia y un Pivot lo aprueba.',
+        'Llegar tarde, ¿cuenta como clase?',
+        detalle: 'Sirve para contar las clases de cada persona, por ejemplo para los cambios de equipo y las rachas.',
       ),
-      if (equipos.length > 1)
-        ..._siNo(
-          _cambiosEquipo,
-          (v) => _cambiosEquipo = v,
-          si: (Symbols.swap_vert_rounded, 'Sí, cambian según su asistencia', null),
-          no: (Symbols.lock_outline_rounded, 'No, cada quien se queda en su equipo', null),
-        )
-      else
+      ..._siNo(
+        _tardeCuenta,
+        (v) => _tardeCuenta = v,
+        si: (Symbols.check_circle_outline_rounded, 'Sí, cuenta como clase', null),
+        no: (Symbols.schedule_rounded, 'No, solo cuenta llegar a tiempo', null),
+      ),
+    ];
+  }
+
+  /// Orden en que se revisan los equipos: los que piden clases primero.
+  List<_Equipo> get _ordenCambios {
+    final l = _equiposConNombre;
+    return [...l.where((e) => e.minClases > 0), ...l.where((e) => e.minClases == 0)];
+  }
+
+  List<Widget> _pasoCambios() {
+    final p = context.pivot;
+    final orden = _ordenCambios;
+    return [
+      _titulo('Cambios de equipo', 'Sirve para que cada persona esté en el equipo que va con su constancia, sin que un Pivot tenga que llevar la cuenta.'),
+      const PreguntaPaso('¿Las personas pueden pasar de un equipo a otro según su asistencia?'),
+      ..._siNo(
+        _cambiosEquipo,
+        (v) => _cambiosEquipo = v,
+        si: (Symbols.swap_vert_rounded, 'Sí, según su asistencia', null),
+        no: (Symbols.lock_outline_rounded, 'No', 'Un Pivot cambia a alguien de equipo a mano cuando haga falta.'),
+      ),
+      _abrir(_cambiosEquipo == true, [
+        const SizedBox(height: 6),
+        for (final e in _equiposConNombre) ...[
+          Contador(
+            etiqueta: 'Clases al mes para estar en ${e.nombre.text.trim()}',
+            valor: e.minClases,
+            min: 0,
+            max: 30,
+            alCambiar: (v) => setState(() {
+              e.minClases = v;
+              _error = null;
+            }),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(() {
+              if (e.minClases == 0) return 'Sin mínimo: cualquier persona puede estar en ${e.nombre.text.trim()}.';
+              final i = orden.indexOf(e);
+              final destino = i >= 0 && i < orden.length - 1 ? orden[i + 1].nombre.text.trim() : null;
+              return 'Para estar en ${e.nombre.text.trim()} hay que venir al menos ${e.minClases} ${e.minClases == 1 ? 'clase' : 'clases'} al mes${destino == null ? '.' : '; si no, pasa a $destino.'}';
+            }(), style: TextStyle(height: 1.4, color: p.textoSecundario)),
+          ),
+        ],
         Text(
-          'Con un solo equipo no hay cambios de equipo. Si agregas más, se activan en Ajustes de la liga.',
-          style: TextStyle(height: 1.4, color: p.textoSecundario),
+          'Si un mes hubo menos clases que el mínimo (feriados, clases canceladas), alcanza con venir a todas las que hubo. Pivot revisa cada mes y te propone los cambios; tú los apruebas.',
+          style: TextStyle(fontSize: 13, height: 1.4, color: p.textoSecundario),
         ),
+      ]),
     ];
   }
 
@@ -1483,7 +1666,10 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     final p = context.pivot;
     final cobra = _cobra == true;
     return [
-      _titulo('Recompensas', 'Pequeños empujones para que la gente pague y venga. Elige por qué se recompensa y qué se recibe.'),
+      _titulo(
+        'Recompensas',
+        'Pequeños empujones para pagar a tiempo y venir seguido. Elige por qué se recompensa y qué se recibe. Lo que no elijas queda apagado.',
+      ),
       OpcionGrande(
         icono: Symbols.event_available_rounded,
         titulo: 'Pagar a tiempo',
@@ -1561,31 +1747,50 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   }
 
   String get _textoEquipos {
-    final n = _avanzado ? _equiposConNombre : <_Equipo>[];
-    if (n.isEmpty) return 'Equipo principal. Ahí entra la gente nueva.';
-    final nuevo = n.firstWhere((e) => e.id == _nuevxsId, orElse: () => n.first).nombre.text.trim();
-    return '${n.map((e) => e.nombre.text.trim()).join(', ')}. La gente nueva entra a $nuevo.';
+    final n = _equiposConNombre;
+    if (n.isEmpty) return 'Equipo principal.';
+    return '${n.map((e) => e.nombre.text.trim()).join(', ')}. Cada equipo tiene su enlace de invitación.';
+  }
+
+  String _textoCobroDe(_Equipo e) {
+    final d = _datosCobroDe(e);
+    return switch (_modoDe(e)) {
+      'mes' => '${_plata(d.cuota.text)} al mes',
+      'clase' => '${_plata(d.precioClase.text)} por clase',
+      'elige' => '${_plata(d.cuota.text)} al mes o ${_plata(d.precioClase.text)} por clase',
+      _ => 'no pagan',
+    };
   }
 
   String get _textoCuota {
-    if (!_avanzado || _cobra != true || _validar(_Paso.cuota) != null) return 'Sin pago mensual.';
+    if (!_avanzado) {
+      return switch (_cobraRapido) {
+        true => 'Sí cobran. Montos y fechas se completan después en Liga, en Reglas.',
+        _ => 'No cobran.',
+      };
+    }
+    if (_validar(_Paso.cobros) != null) return 'Sin configurar. Se completa después en Liga, en Reglas.';
     final n = _equiposConNombre;
-    final cuanto = _cuotaIgual || n.length < 2 ? '${_plata(_monto.text)} al mes' : n.map((e) => '${e.nombre.text.trim()}: ${_plata(e.cuota.text)}').join(' · ');
+    final cuanto = _cobroIgual || n.length < 2
+        ? 'Para todos los equipos: ${_textoCobroDe(n.first)}.'
+        : n.map((e) => 'En ${e.nombre.text.trim()}: ${_textoCobroDe(e)}.').join('\n');
+    if (_cobra != true) return cuanto;
     final recargo = _recargo == true
         ? 'Si se paga tarde, recargo de ${_recargoTipo == 'fijo' ? _plata(_recargoMonto.text) : '${_recargoMonto.text.trim()} %'}.'
         : 'Sin recargo por pagar tarde.';
-    return '$cuanto, vence el día $_vence de cada mes. $recargo';
+    return '$cuanto\nEl pago mensual vence el día $_vence de cada mes. $recargo';
   }
 
   String get _textoPuntos {
-    if (!_avanzado || _usaPuntos == null) return '1 punto por asistencia; llegar tarde suma medio punto.';
+    if (!_avanzado || _usaPuntos == null) return 'Sin puntos por asistencia. Se activan en Liga, en Reglas.';
     if (_usaPuntos == false) return 'Sin puntos por asistencia.';
     final tarde = switch (_tarde) {
       'igual' => 'llegar tarde suma lo mismo',
       'nada' => 'llegar tarde no suma',
       _ => 'llegar tarde suma la mitad',
     };
-    return '$_puntosAsistencia ${_puntosAsistencia == 1 ? 'punto' : 'puntos'} por asistencia; $tarde.';
+    final clase = _tardeCuenta == false ? ' Llegar tarde no cuenta como clase.' : '';
+    return '$_puntosAsistencia ${_puntosAsistencia == 1 ? 'punto' : 'puntos'} por asistencia; $tarde.$clase';
   }
 
   String get _textoPremios {
@@ -1610,38 +1815,53 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       FilaResumen(titulo: 'Deporte', valor: _nombreDeporte(_deporte), alEditar: () => _ir(_Paso.basico)),
       FilaResumen(titulo: 'País y ciudad', valor: [_ciudad.text.trim(), pais.nombre].where((x) => x.isNotEmpty).join(', '), alEditar: () => _ir(_Paso.basico)),
       FilaResumen(titulo: 'Moneda y hora', valor: '$monedaNombre ($simbolo) · ${etiquetaZona(_zona)}', alEditar: () => _ir(_Paso.basico)),
-      FilaResumen(titulo: 'Cómo se arma', valor: _avanzado ? 'Paso a paso' : 'Rápido, con valores por defecto', alEditar: () => _ir(_Paso.modo)),
+      FilaResumen(
+        titulo: 'Cómo se arma',
+        valor: _avanzado ? 'Paso a paso' : 'Rápido: las reglas de cada equipo las armas cuando quieras en Liga, en Reglas',
+        alEditar: () => _ir(_Paso.modo),
+      ),
       FilaResumen(titulo: 'Equipos', valor: _textoEquipos, alEditar: () => _editar(_Paso.equipos)),
-      FilaResumen(titulo: 'Pago mensual', valor: _textoCuota, alEditar: () => _editar(_Paso.cuota)),
-      FilaResumen(
-        titulo: 'Clases sueltas',
-        valor: _avanzado && _vendeClase == true && _validar(_Paso.clase) == null ? '${_plata(_precioClase.text)} por clase.' : 'No se vende clase suelta.',
-        alEditar: () => _editar(_Paso.clase),
-      ),
-      FilaResumen(
-        titulo: 'Formas de pago',
-        valor: medios.isEmpty ? 'Ninguna por ahora. Se agregan en Ajustes de la liga, en Pagos.' : medios.map((m) => '${m['nombre']}').join(', '),
-        alEditar: () => _editar(_Paso.medios),
-      ),
+      FilaResumen(titulo: 'Cobros', valor: _textoCuota, alEditar: () => _editar(_avanzado ? _Paso.cobros : _Paso.cobran)),
+      if (_avanzado)
+        FilaResumen(
+          titulo: 'Equipamiento',
+          valor: switch (_presta) {
+            true => 'La liga presta equipamiento. El inventario se completa en Liga, en Inventario.',
+            false => 'La liga no presta equipamiento.',
+            null => 'Sin configurar.',
+          },
+          alEditar: () => _editar(_Paso.equipamiento),
+        ),
+      if (_avanzado && _algunoPaga)
+        FilaResumen(
+          titulo: 'Formas de pago',
+          valor: medios.isEmpty ? 'Ninguna por ahora. Se agregan en Ajustes de la liga, en Pagos.' : medios.map((m) => '${m['nombre']}').join(', '),
+          alEditar: () => _editar(_Paso.medios),
+        ),
       // Entrenamientos ya no es un paso: se ofrecen al terminar (QA-003, sin lápiz).
       const FilaResumen(titulo: 'Entrenamientos', valor: 'Al terminar te ofrecemos armarlos; también se crean en el calendario.'),
       FilaResumen(titulo: 'Puntos por asistencia', valor: _textoPuntos, alEditar: () => _editar(_Paso.asistencia)),
-      FilaResumen(
-        titulo: 'Cambios de equipo',
-        valor: _avanzado && _cambiosEquipo == true
-            ? 'Cada mes Pivot propone subir o bajar de equipo según la asistencia y un Pivot lo aprueba.'
-            : 'Un Pivot revisa cada cambio de equipo; nada se aplica solo.',
-        alEditar: () => _editar(_Paso.asistencia),
-      ),
+      if (_equiposConNombre.length > 1)
+        FilaResumen(
+          titulo: 'Cambios de equipo',
+          valor: _avanzado && _cambiosEquipo == true
+              ? [
+                  for (final e in _equiposConNombre)
+                    if (e.minClases > 0) 'Para estar en ${e.nombre.text.trim()}: ${e.minClases} ${e.minClases == 1 ? 'clase' : 'clases'} al mes.',
+                  'Pivot propone los cambios cada mes y un Pivot los aprueba.',
+                ].join('\n')
+              : 'Un Pivot cambia a alguien de equipo a mano cuando haga falta.',
+          alEditar: () => _editar(_Paso.cambios),
+        ),
       FilaResumen(titulo: 'Roles', valor: _roles.map((r) => r == 'Coach' ? 'Coach (equipo técnico)' : r).join(', '), alEditar: () => _editar(_Paso.roles)),
       FilaResumen(
         titulo: 'Equipo técnico, cuentas y personal',
         valor: _avanzado && _validar(_Paso.herramientas) == null
             ? _perfilLiga.resumen(_monedaSimbolo)
-            : 'Equipo técnico activo sin pago, cuentas en Pivot y el personal de liga no hace el pago mensual.',
+            : 'Sin configurar. Se completa después en Ajustes de la liga.',
         alEditar: () => _editar(_Paso.herramientas),
       ),
-      FilaResumen(titulo: 'Recompensas', valor: _textoPremios, alEditar: () => _editar(_Paso.premios)),
+      if (!_avanzado || _hayRecompensas) FilaResumen(titulo: 'Recompensas', valor: _textoPremios, alEditar: () => _editar(_Paso.premios)),
       const FilaResumen(titulo: 'Inicio de sesión', valor: 'Con Google o con un código por correo.'),
       const FilaResumen(titulo: 'Solicitudes para ser Pivot', valor: 'Se aprueban automáticamente. Se cambia en Ajustes de la liga.'),
       FilaResumen(titulo: 'Atención médica', valor: 'Vacía: se completa después en Ajustes de la liga, en Salud y seguros.'),
@@ -1655,7 +1875,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       const BannerAyuda(
         clave: 'ayuda_crear_liga_resumen',
         titulo: 'Al crear tu cuenta serás Pivot de tu liga',
-        texto: 'Pivot es quien organiza la liga en la app, con todos los permisos.',
+        texto: 'Es un administrador de la liga: la organiza en la app, con todos los permisos.',
         pasos: [
           (Symbols.tune_rounded, 'Configura pagos, reglas, equipos y entrenamientos.'),
           (Symbols.fact_check_rounded, 'Aprueba pagos, inscripciones y cambios de equipo.'),
@@ -1945,14 +2165,18 @@ class _BienvenidaPivotState extends State<BienvenidaPivot> {
       (
         Symbols.celebration_rounded,
         '¡${widget.liga} ya está en Pivot!',
-        'Ahora eres Pivot: quien organiza la liga en la app. Los Pivots crean los eventos, aprueban pagos y tareas, y ajustan las reglas.',
+        'Ahora eres Pivot. Es un administrador de la liga: crea los eventos, aprueba pagos y tareas, y ajusta las reglas.',
       ),
       (
         Symbols.settings_rounded,
         'Todo se cambia en Ajustes de la liga',
         'En Liga, con "Más sobre la liga", están los ajustes, los pagos, las reglas y los datos de la liga.',
       ),
-      (Symbols.trending_up_rounded, 'Progreso: cómo avanza tu equipo', 'En Progreso están los entrenamientos, las evaluaciones, las habilidades y los cursos.'),
+      (
+        Symbols.rule_rounded,
+        'Las reglas, cuando quieras',
+        'En Liga, en Reglas, ves lo que ya está configurado y lo que falta. Lo que no configures queda apagado y no le aparece a nadie.',
+      ),
       (Symbols.qr_code_2_rounded, 'Invita a quien quieras', 'Comparte el enlace de cada equipo: quien entra por ahí queda en ese equipo.'),
       (
         Symbols.group_add_rounded,

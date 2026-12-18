@@ -11,6 +11,17 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Crear liga v2 (17-12-2026, Claude; diseño aprobado por Victor)
+
+- Principio: nada se asume. Lo que no se pregunta queda apagado o vacío. Cada paso dice para qué sirve.
+- Modo rápido: Cuenta, Tu liga, Equipos (solo nombres), «¿Cobran?», Resumen y Tu perfil. Envía `cobra` y `puntos {usa:false}`; el servidor pone cada equipo en `mes` o `sin_cobro`, sin montos.
+- Paso a paso: Equipos, Cobros (por equipo o «lo mismo para todos»: No pagan / Por mes / Por clase / Pueden elegir, con precios solo de lo elegido; vencimiento y recargo solo si hay pago mensual), Formas de pago (solo si alguien paga), Equipamiento, Puntos (y «Llegar tarde, ¿cuenta como clase?»), Cambios de equipo (solo con más de un equipo; mínimo de clases al mes por equipo), Tu liga en Pivot (equipo técnico: sin cobros solo monto fijo; regla de llegar tarde a dar el entrenamiento), Recompensas (solo si hay cobros o puntos) y Roles.
+- Ya no se pregunta a qué equipo entran las personas nuevas: el primero recibe el enlace general y cada equipo tiene el suyo.
+- Servidor `crearLiga`: acepta `cobros {equipo:{modo, precioMensual, precioClase}}`, `equipamiento {presta, listas}` (crea listas Patines y Protecciones vacías, para entrenar, en derby), `requisitos {equipo:{minClases}}` (va a `config_tiers.min_clases`, `ventana_meses: 1`; los equipos con mínimo van primero en el orden), `puntos.tardeCuenta`, `perfilLiga.pagoTecnico.tarde`. En v2 y rápido: `finanzasActiva` según haya cobro, `cuponBienvenida` solo con pago por clase, racha apagada, `cambiosEquipoActivo`, `prestaEquipamiento`. Lo viejo (`cuota`, `claseSuelta`) sigue aceptándose.
+- `recalcular-categorias`: con `reglas_liga.cambiosEquipoActivo === false` no propone ni aplica cambios en esa liga.
+- Bienvenida: sin la tarjeta de Progreso (apagado en ligas nuevas); en su lugar, «Las reglas, cuando quieras».
+- Pendiente: pantalla «¡Listo!» antes del perfil y perfil en 3 pasos (hoy el perfil sigue antes de crear la liga, porque el servidor crea la cuenta con él).
+
 ## Mostrar solo lo que la liga usa y liga con un solo Pivot (17-12-2026, Claude)
 
 - Ya estaba hecho (no repetir): sin cobro (`modo: 'sin_cobro'`) no hay reservas ni excepción de cuota (`ReservasRepo.opciones`); Equipamiento en Mi perfil solo si la liga presta (`ajustes_screen._muestraEquipamiento`).

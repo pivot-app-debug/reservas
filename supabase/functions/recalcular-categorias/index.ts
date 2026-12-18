@@ -411,6 +411,9 @@ async function _manejar(req: Request): Promise<Response> {
     const { data: reglasFila } = await supabase.from('config_app').select('value').eq('key', 'reglas_liga').maybeSingle();
     let reglasLiga: Record<string, any> = {};
     try { reglasLiga = JSON.parse(String(reglasFila?.value ?? '{}')) ?? {}; } catch { reglasLiga = {}; }
+    // Liga sin cambios de equipo por asistencia (crear liga, 17-12-2026): no
+    // se propone ni se aplica ningún cambio; los cambia un Pivot a mano.
+    if (reglasLiga.cambiosEquipoActivo === false) return json({ ok: true, omitido: 'La liga no cambia de equipo según la asistencia.' });
         // Por equipo (Victor, 2026-11-16): cada equipo puede tener su regla; sin
     // la suya, usa la general.
     function reglaClase(equipo: string) {
