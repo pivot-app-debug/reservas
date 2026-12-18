@@ -5,7 +5,7 @@
 
 import type { DepsSocial } from './social.ts';
 
-export const ACCIONES_COACH_ESTADISTICAS = new Set(['estadisticasCoach']);
+export const ACCIONES_COACH_ESTADISTICAS = new Set(['estadisticasCoach', 'estadisticasCoachDetalle']);
 
 function mesDe(f: string): string {
   return String(f ?? '').substring(0, 7);
@@ -48,8 +48,21 @@ export async function estadisticasCoach(params: Record<string, any>, deps: DepsS
       if (m in destino) destino[m]++;
     }
   };
+  // Evaluaciones: una por persona y día, no una por habilidad (Victor,
+  // 18-12-2026: decía 386 cuando eran 28).
+  {
+    const { data } = await db.from('coach_evaluaciones').select('username, creado_en').eq('coach', objetivo).gte('creado_en', desde);
+    const vistos = new Set<string>();
+    for (const x of data ?? []) {
+      const dia = String((x as any).creado_en).substring(0, 10);
+      const clave = `${(x as any).username}|${dia}`;
+      if (vistos.has(clave)) continue;
+      vistos.add(clave);
+      const m = mesDe(dia);
+      if (m in ev) ev[m]++;
+    }
+  }
   await Promise.all([
-    contar('coach_evaluaciones', 'creado_en', ev),
     contar('coach_feedback', 'creado_en', fb),
     contar('coach_notas', 'creado_en', no),
     contar('coach_planes', 'actualizado_en', pl),
@@ -97,4 +110,77 @@ export async function estadisticasCoach(params: Record<string, any>, deps: DepsS
       cancelados: suma('cancelados'),
     },
   };
+}
+
+/// El detalle detrás de cada número (Victor, 18-12-2026): evaluaciones (por
+/// persona y día, con las habilidades y el nivel), feedback, notas o planes,
+/// del año elegido y, si vienen, de los meses elegidos. Mismos permisos que
+/// estadisticasCoach.
+async function _autorizado(params: Record<string, any>, deps: DepsSocial): Promise<string | null> {
+  const db = deps.db;
+  const yo = params.token ? await deps.validarToken(String(params.token)) : null;
+  const admin = params.adminToken ? await deps.validarAdminToken(String(params.adminToken)) : null;
+  const objetivo = String(params.username ?? yo ?? '');
+  if (!objetivo || (!yo && !admin)) return null;
+  if (objetivo !== yo && !admin) {
+    const { data: c } = await db.from('coaches').select('estado').eq('username', yo).maybeSingle();
+    if (c?.estado !== 'aprobado') return null;
+  }
+  return objetivo;
+}
+
+export async function estadisticasCoachDetalle(params: Record<string, any>, deps: DepsSocial): Promise<Record<string, any>> {
+  const db = deps.db;
+  const objetivo = await _autorizado(params, deps);
+  if (!objetivo) return { exito: false, error: 'No autorizado.' };
+  const anio = Number(params.anio) || new Date().getUTCFullYear();
+  let meses: number[] = [];
+  try { meses = (typeof params.meses === 'string' ? JSON.parse(params.meses) : params.meses ?? []).map(Number).filter((m: number) => m >= 1 && m <= 12); } catch { meses = []; }
+  const desde = `${anio}-01-01`, hasta = `${anio + 1}-01-01`;
+  const enMes = (f: string) => !meses.length || meses.includes(Number(String(f).substring(5, 7)));
+  const tipo = String(params.tipo ?? 'evaluaciones');
+  const nombres = async (us: string[]) => {
+    const out = new Map<string, { nombre: string; foto: string }>();
+    const unicos = [...new Set(us.filter(Boolean))];
+    if (!unicos.length) return out;
+    const { data } = await db.from('equipo').select('username, nombre_derby, foto_perfil').in('username', unicos);
+    for (const r of data ?? []) out.set(r.username, { nombre: (r.nombre_derby ?? '').trim() || r.username, foto: r.foto_perfil ?? '' });
+    for (const u of unicos) if (!out.has(u)) out.set(u, { nombre: u, foto: '' });
+    return out;
+  };
+  let items: any[] = [];
+  if (tipo === 'evaluaciones') {
+    const { data } = await db.from('coach_evaluaciones').select('username, habilidad_id, nivel, creado_en').eq('coach', objetivo).gte('creado_en', desde).lt('creado_en', hasta);
+    const ids = [...new Set((data ?? []).map((x: any) => x.habilidad_id).filter(Boolean))];
+    const { data: hs } = ids.length ? await db.from('coach_habilidades').select('id, nombre, categoria').in('id', ids) : { data: [] };
+    const hab = new Map((hs ?? []).map((h: any) => [h.id, h]));
+    const grupos = new Map<string, any>();
+    for (const x of data ?? []) {
+      const dia = String((x as any).creado_en).substring(0, 10);
+      if (!enMes(dia)) continue;
+      const k = `${(x as any).username}|${dia}`;
+      if (!grupos.has(k)) grupos.set(k, { usuario: (x as any).username, fecha: dia, habilidades: [] });
+      const h = hab.get((x as any).habilidad_id) as any;
+      grupos.get(k).habilidades.push({ nombre: h?.nombre ?? 'Habilidad', grupo: h?.categoria ?? '', nivel: (x as any).nivel ?? '' });
+    }
+    items = [...grupos.values()];
+  } else if (tipo === 'feedback') {
+    const { data } = await db.from('coach_feedback').select('username, fecha, creado_en, tema, nota, comentario').eq('coach', objetivo).gte('creado_en', desde).lt('creado_en', hasta);
+    items = (data ?? []).map((x: any) => ({ usuario: x.username, fecha: String(x.fecha ?? x.creado_en).substring(0, 10), tema: x.tema ?? '', nota: x.nota, texto: x.comentario ?? '' })).filter((x: any) => enMes(x.fecha));
+  } else if (tipo === 'notas') {
+    const { data } = await db.from('coach_notas').select('username, texto, creado_en').eq('coach', objetivo).gte('creado_en', desde).lt('creado_en', hasta);
+    items = (data ?? []).map((x: any) => ({ usuario: x.username, fecha: String(x.creado_en).substring(0, 10), texto: x.texto ?? '' })).filter((x: any) => enMes(x.fecha));
+  } else if (tipo === 'planes') {
+    const { data } = await db.from('coach_planes').select('fecha, actualizado_en, equipo, bloques, compartido').eq('coach', objetivo).gte('actualizado_en', desde).lt('actualizado_en', hasta);
+    items = (data ?? []).map((x: any) => ({
+      fecha: String(x.fecha ?? x.actualizado_en).substring(0, 10),
+      equipo: x.equipo ?? '',
+      bloques: Array.isArray(x.bloques) ? x.bloques.length : 0,
+      compartido: x.compartido === true,
+    })).filter((x: any) => enMes(x.fecha));
+  }
+  const ps = await nombres(items.map((x) => x.usuario));
+  for (const x of items) if (x.usuario) Object.assign(x, { nombre: ps.get(x.usuario)?.nombre ?? x.usuario, foto: ps.get(x.usuario)?.foto ?? '' });
+  items.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  return { exito: true, tipo, items };
 }

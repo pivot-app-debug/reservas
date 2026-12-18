@@ -29,7 +29,7 @@
 import { avisosDiariosProgreso } from './avisos_progreso.ts';
 import { ACCIONES_PLAN, accionPlan } from './pedidos_plan.ts';
 import { ACCIONES_CURSOS_PERSONA, cursosDePersona } from './cursos_persona.ts';
-import { ACCIONES_COACH_ESTADISTICAS, estadisticasCoach } from './coach_estadisticas.ts';
+import { ACCIONES_COACH_ESTADISTICAS, estadisticasCoach, estadisticasCoachDetalle } from './coach_estadisticas.ts';
 import { type ParticipanteSorteo, sortearAmigoSecreto } from './social_sorteo.ts';
 import { aplicar, type EstadoJuego, nuevoJuego, plantillaReglasRobado, reglasJuego, vistaJuego } from './social_juego.ts';
 import {
@@ -216,6 +216,7 @@ export async function accionSocial(action: string, params: Record<string, any>, 
       case 'pedirPlanPago': case 'pedidosPlanPago': case 'cerrarPedidoPlan': return await accionPlan(action, params, deps);
       case 'cursosDePersona': return await cursosDePersona(params, deps);
       case 'estadisticasCoach': return await estadisticasCoach(params, deps);
+      case 'estadisticasCoachDetalle': return await estadisticasCoachDetalle(params, deps);
     }
     return { exito: false, error: 'Acción desconocida: ' + action };
   } catch (e) {
