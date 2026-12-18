@@ -105,7 +105,7 @@ class BuscadorLiga {
     AccesoLiga.ajustes: ('Ajustes', 'Tu perfil, notificaciones y privacidad'),
     AccesoLiga.ajustesLiga: ('Ajustes de la liga', 'Reglas, cuotas, equipos y funciones'),
     AccesoLiga.pivots: ('Pivots', 'Quién gestiona cada área de la liga'),
-    AccesoLiga.archivadas: ('Personas archivadas', 'Quienes ya no están en la liga'),
+    AccesoLiga.archivadas: ('Personas inactivas', 'Quienes ya no están en la liga'),
   };
 
   /// Palabras que llevan a cada sección (sin tildes).
@@ -135,7 +135,7 @@ class BuscadorLiga {
     AccesoLiga.ajustes: ['ajustes', 'configuracion', 'perfil', 'mi perfil', 'notificaciones', 'privacidad'],
     AccesoLiga.ajustesLiga: ['ajustes de la liga', 'ajustes', 'configuracion de la liga', 'reglas de la liga', 'equipos', 'cuotas', 'precios', 'funciones'],
     AccesoLiga.pivots: ['pivots', 'permisos', 'admins', 'administracion'],
-    AccesoLiga.archivadas: ['archivadas', 'archivados', 'personas archivadas', 'archivo'],
+    AccesoLiga.archivadas: ['inactivas', 'inactivos', 'personas inactivas', 'archivadas', 'archivo'],
   };
 
   /// Palabras de cada red de Comunicación.

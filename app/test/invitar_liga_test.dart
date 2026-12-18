@@ -157,13 +157,19 @@ void main() {
     await _cerrar(t);
   });
 
-  testWidgets('Invitar a Quindes comparte su enlace', (t) async {
+  testWidgets('Invitar a Quindes ofrece registro rápido o completo y comparte el elegido', (t) async {
     final enviados = _capturarCompartir();
     await _abrir(t, pivot: true, token: 'tok-equipo-1');
     await _abrirFab(t);
     await t.tap(find.text('Invitar a Quindes'));
     await t.pumpAndSettle();
+    expect(find.text('Registro rápido'), findsOneWidget);
+    expect(find.text('Registro completo'), findsOneWidget);
+    await t.tap(find.byTooltip('Compartir').last);
+    await t.pumpAndSettle();
     expect(enviados, ['Únete a Quindes en Pivot: https://pivot-d65f4.web.app/inscripcion/?equipo=codq']);
+    await t.tapAt(const Offset(10, 10));
+    await t.pumpAndSettle();
     await _cerrar(t);
   });
 

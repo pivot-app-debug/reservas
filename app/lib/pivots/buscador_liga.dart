@@ -51,7 +51,7 @@ const entradasLiga = [
   EntradaAjuste('avisos', 'Avisos al equipo', 'Liga · Comunidad', 'notificaciones mensaje enviar programar push anuncio quién recibe', dentro: 'avisos'),
   EntradaAjuste(
     'archivadas',
-    'Personas archivadas',
+    'Personas inactivas',
     'Liga · Equipos · Sin actividad',
     'usuarios eliminadas restaurar volver archivo bajas inactivos',
     dentro: 'archivadas',

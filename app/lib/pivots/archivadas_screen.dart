@@ -154,7 +154,7 @@ class _ArchivadasScreenState extends State<ArchivadasScreen> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
-        title: const Text('Personas archivadas', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: const Text('Personas inactivas', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: AnimatedSwitcher(
         duration: Movimiento.medio,
@@ -169,7 +169,7 @@ class _ArchivadasScreenState extends State<ArchivadasScreen> {
                   // Desplegable informativo, como en los equipos (QA 2026-11-27).
                   const BannerAyuda(
                     clave: 'archivadas',
-                    titulo: '¿Qué son las personas archivadas?',
+                    titulo: '¿Qué son las personas inactivas?',
                     texto: 'Personas que ya no están en la liga: por pasar un tiempo sin venir, porque un Pivot las archivó o porque borraron su cuenta.',
                     pasos: [
                       (Symbols.history_rounded, 'Su historial se conserva y se pueden restaurar.'),
@@ -203,7 +203,7 @@ class _ArchivadasScreenState extends State<ArchivadasScreen> {
                             ),
                           Padding(
                             padding: const EdgeInsets.fromLTRB(0, 16, 0, 4),
-                            child: Text('ARCHIVADAS', style: PivotEstilos.tituloSeccion(p)),
+                            child: Text('INACTIVAS', style: PivotEstilos.tituloSeccion(p)),
                           ),
                         ],
                       );
@@ -212,7 +212,7 @@ class _ArchivadasScreenState extends State<ArchivadasScreen> {
                   if (l.isEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 24),
-                      child: Text('No hay personas archivadas.', style: TextStyle(color: p.textoSecundario)),
+                      child: Text('No hay personas inactivas.', style: TextStyle(color: p.textoSecundario)),
                     ),
                   for (final x in l)
                     ListTile(

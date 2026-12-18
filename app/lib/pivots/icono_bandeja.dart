@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/tema.dart';
 import '../core/movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Ícono de Notificaciones (antes Bandeja; Victor, 2026-11-16: siempre

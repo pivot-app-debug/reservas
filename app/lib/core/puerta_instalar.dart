@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'instalar_web.dart';
 import 'tema.dart';
 import 'movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Versión web en teléfonos (Victor, 2026-11-16, igual que la web vieja):

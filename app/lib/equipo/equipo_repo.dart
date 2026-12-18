@@ -235,6 +235,12 @@ class EquipoRepo extends ChangeNotifier {
   /// Enlace para invitar a un equipo (Victor, 2026-12-17). Solo los Pivots lo
   /// tienen, con el código que trae `getTiers`. Null si falta el código o si
   /// quien mira no es Pivot.
+  String? codigoInvitacionEquipo(String nombre) {
+    if (!esAdmin) return null;
+    final codigo = (_codigosInvitacion[nombre] ?? '').trim();
+    return codigo.isEmpty ? null : codigo;
+  }
+
   String? enlaceInvitacionEquipo(String nombre) {
     if (!esAdmin) return null;
     final codigo = (_codigosInvitacion[nombre] ?? '').trim();

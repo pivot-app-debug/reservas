@@ -25,8 +25,12 @@ import '../core/toast.dart';
 /// equipos con los tres puntos; aprobar pedidos y quitar, solo Pivots. Quien
 /// entrena ve también lo que lleva este mes.
 class EquipoTecnicoSeccion extends StatefulWidget {
-  const EquipoTecnicoSeccion({super.key, required this.sesion, this.abrirUsuario});
+  const EquipoTecnicoSeccion({super.key, required this.sesion, this.abrirUsuario, this.lista = false});
   final Sesion sesion;
+
+  /// En Gestionar equipo técnico (Victor, 18-12-2026): una persona debajo de
+  /// otra, sin la tarjeta Agregar (lo hace el botón flotante), como en Pivots.
+  final bool lista;
 
   /// Al cargar, abre la ficha técnica de esta persona (desde Liga).
   final String? abrirUsuario;
@@ -148,6 +152,7 @@ class _EquipoTecnicoSeccionState extends State<EquipoTecnicoSeccion> {
         child: InkWell(onTap: alTocar, child: hijo),
       ),
     );
+    if (widget.lista) return _comoLista(p, l);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -240,6 +245,68 @@ class _EquipoTecnicoSeccionState extends State<EquipoTecnicoSeccion> {
         ),
         const SizedBox(height: 6),
       ],
+    );
+  }
+}
+
+extension on _EquipoTecnicoSeccionState {
+  /// Una persona debajo de otra (Victor, 18-12-2026).
+  Widget _comoLista(PivotPaleta p, List<Map<String, dynamic>>? l) => AnimatedSwitcher(
+    duration: Movimiento.medio,
+    child: l == null
+        ? const SizedBox(key: ValueKey('c'), height: 120)
+        : l.isEmpty
+        ? Padding(
+            key: const ValueKey('v'),
+            padding: const EdgeInsets.only(top: 24),
+            child: Text(
+              _pivot ? 'Todavía no hay nadie en el equipo técnico. Agrega a alguien con el botón de abajo.' : 'Todavía no hay nadie en el equipo técnico.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: p.textoSecundario),
+            ),
+          )
+        : Column(key: const ValueKey('l'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final c in l) _fila(p, c)]),
+  );
+
+  Widget _fila(PivotPaleta p, Map<String, dynamic> c) {
+    final equipos = [for (final e in (c['equipos'] as List? ?? const [])) '$e'];
+    final pendiente = c['estado'] == 'pendiente';
+    final conMenu = _pivot || !pendiente || '${c['username']}' == s.nombre;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: p.tarjeta,
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          contentPadding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+          leading: AvatarPersona(nombre: '${c['nombre']}', foto: '${c['foto'] ?? ''}', tamano: 44),
+          title: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  '${c['nombre']}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                ),
+              ),
+              if (!pendiente) ...[
+                const SizedBox(width: 6),
+                PillsFunciones(funciones: [for (final f in (c['funciones'] as List? ?? const [])) '$f'], siempre: true),
+              ],
+            ],
+          ),
+          subtitle: Text(
+            pendiente ? 'Pidió sumarse' : (equipos.isEmpty ? 'Todos los equipos' : equipos.join(' · ')),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: pendiente ? p.marcaTexto : p.textoSecundario),
+          ),
+          trailing: conMenu ? Icon(Symbols.chevron_right_rounded, color: p.textoSecundario) : null,
+          onTap: conMenu ? () => _abrir(c) : null,
+        ),
+      ),
     );
   }
 }
@@ -349,19 +416,38 @@ class _PersonaTecnicaScreenState extends State<_PersonaTecnicaScreen> {
 /// Equipo técnico como subsección (Victor, 2026-12-06): se abre desde Liga
 /// para sumar personas y, al tocar a alguien, ver su ficha técnica con
 /// Cambiar equipos y Quitar del equipo técnico.
-class EquipoTecnicoScreen extends StatelessWidget {
+class EquipoTecnicoScreen extends StatefulWidget {
   const EquipoTecnicoScreen({super.key, required this.sesion, this.abrirUsuario});
   final Sesion sesion;
   final String? abrirUsuario;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
-    extendBodyBehindAppBar: true,
-    appBar: BarraPivot(title: const Text('Equipo técnico')),
-    body: ListView(
-      padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32 + MediaQuery.paddingOf(context).bottom),
-      children: [EquipoTecnicoSeccion(sesion: sesion, abrirUsuario: abrirUsuario)],
-    ),
-  );
+  State<EquipoTecnicoScreen> createState() => _EquipoTecnicoScreenState();
+}
+
+/// En lista, con el botón flotante Agregar al equipo técnico, como Pivots y
+/// permisos (Victor, 18-12-2026).
+class _EquipoTecnicoScreenState extends State<EquipoTecnicoScreen> {
+  final _seccion = GlobalKey<_EquipoTecnicoSeccionState>();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.sesion;
+    return Scaffold(
+      // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
+      extendBodyBehindAppBar: true,
+      appBar: BarraPivot(title: const Text('Equipo técnico')),
+      floatingActionButton: s.esAdmin && s.adminToken != null
+          ? FloatingActionButton.extended(
+              onPressed: () => _seccion.currentState?._sumar(),
+              icon: const Icon(Symbols.person_add_rounded),
+              label: const Text('Agregar al equipo técnico'),
+            )
+          : null,
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 96 + MediaQuery.paddingOf(context).bottom),
+        children: [EquipoTecnicoSeccion(key: _seccion, sesion: s, abrirUsuario: widget.abrirUsuario, lista: true)],
+      ),
+    );
+  }
 }

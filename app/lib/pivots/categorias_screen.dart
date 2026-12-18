@@ -29,6 +29,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../ajustes/recorte_foto.dart';
 import '../core/api.dart';
+import 'invitar_equipo.dart';
 import '../core/nombre_equipo.dart';
 import 'buscador_liga.dart';
 import '../core/asistente.dart';
@@ -2809,89 +2810,8 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     }
   }
 
-  String get _enlace => '${ApiConfig.webAppUrl}/inscripcion/?equipo=${t['codigo_invitacion'] ?? ''}';
-
-  /// Invitar (Victor, 18-12-2026): registro rápido para una clase de prueba o
-  /// registro completo para usar Pivot. Cada uno se comparte o se copia.
-  Future<void> _invitar() async {
-    final rapido = '${ApiConfig.webAppUrl}/registro-express/?equipo=${t['codigo_invitacion'] ?? ''}';
-    final opciones = [
-      (
-        Symbols.bolt_rounded,
-        'Registro rápido',
-        'Para una clase de prueba o la primera clase, sin pedir muchos datos.',
-        rapido,
-        'Prueba una clase de $_nombre. Regístrate aquí: $rapido',
-      ),
-      (
-        Symbols.badge_rounded,
-        'Registro completo',
-        'Completa sus datos y su perfil para usar Pivot, sumarse a los eventos del calendario y todas las funciones.',
-        _enlace,
-        'Únete a $_nombre en Pivot: $_enlace',
-      ),
-    ];
-    await abrirHoja<void>(
-      context,
-      builder: (h) {
-        final p = h.pivot;
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Invitar a $_nombre',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.texto),
-                ),
-                const SizedBox(height: 12),
-                for (final (icono, titulo, texto, enlace, mensaje) in opciones)
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
-                    decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-                    child: Row(
-                      children: [
-                        Icon(icono, color: p.marcaTexto),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                titulo,
-                                style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(texto, style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario)),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Copiar',
-                          icon: const Icon(Symbols.content_copy_rounded),
-                          onPressed: () async {
-                            await Clipboard.setData(ClipboardData(text: enlace));
-                            _aviso('Enlace copiado');
-                          },
-                        ),
-                        IconButton(
-                          tooltip: 'Compartir',
-                          icon: const Icon(Symbols.share_rounded),
-                          onPressed: () => SharePlus.instance.share(ShareParams(text: mensaje)),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
+  /// Invitar (Victor, 18-12-2026): la misma hoja que el botón flotante de Liga.
+  Future<void> _invitar() => abrirInvitarEquipo(context, nombre: _nombre, codigo: '${t['codigo_invitacion'] ?? ''}');
 
   Future<void> _mover(int d) async {
     final otros = widget.tiers.where((x) => x['es_default'] != true).toList();

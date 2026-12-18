@@ -1373,7 +1373,6 @@ class ComidaTarjeta extends StatelessWidget {
     }
   }
 
-
   Future<void> _editar(BuildContext context, [CategoriaComida? c]) async {
     final nombre = TextEditingController(text: c?.nombre ?? '');
     final ideas = TextEditingController(text: (c?.sugerencias ?? const []).join(', '));
@@ -2052,38 +2051,45 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
     Scrollable.ensureVisible(ctx, duration: Movimiento.pantalla, curve: Movimiento.curva, alignment: 0.08);
   }
 
+  /// 0 falta, 1 sobra, 2 cubierto: primero lo que falta, al final lo listo.
+  static int _semaforo(CategoriaComida c) {
+    final r = _cubierto(c);
+    if (r < 1) return 0;
+    return r > 1.5 ? 1 : 2;
+  }
+
   Widget _anillos(BuildContext context, PivotPaleta p) {
-    final l = _medibles..sort((a, b) => _cubierto(a).compareTo(_cubierto(b)));
+    final l = _medibles
+      ..sort((a, b) {
+        final g = _semaforo(a).compareTo(_semaforo(b));
+        return g != 0 ? g : _cubierto(a).compareTo(_cubierto(b));
+      });
     if (l.isEmpty) return const SizedBox.shrink();
     final falta = l.where((c) => _cubierto(c) < 1).firstOrNull;
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
       decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Así va la comida',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
-          ),
-          const SizedBox(height: 2),
-          Text.rich(
-            TextSpan(
-              children: falta == null
-                  ? [const TextSpan(text: 'Ya está todo cubierto. Igual puedes llevar más.')]
-                  : [
-                      const TextSpan(text: 'Lo que más falta: '),
-                      TextSpan(
-                        text: falta.nombre,
-                        style: TextStyle(fontWeight: FontWeight.w700, color: p.marcaTexto),
-                      ),
-                      const TextSpan(text: '. Toca un anillo para ir a esa sección.'),
-                    ],
+          // Sin título (Victor, 18-12-2026): los anillos se entienden solos.
+          if (falta != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    const TextSpan(text: 'Lo que más falta: '),
+                    TextSpan(
+                      text: falta.nombre,
+                      style: TextStyle(fontWeight: FontWeight.w700, color: PivotExpresivo.semaforoFalta(p)),
+                    ),
+                  ],
+                ),
+                style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario),
+              ),
             ),
-            style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario),
-          ),
-          const SizedBox(height: 12),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final c in l) _anillo(p, c)]),
@@ -2095,23 +2101,24 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
 
   Widget _anillo(PivotPaleta p, CategoriaComida c) {
     final r = _cubierto(c);
-    final (texto, color) = c.aportes.isEmpty
-        ? ('Nadie todavía', p.marcaTexto)
-        : r < 0.8
-        ? ('Puede que falte', p.marcaTexto)
-        : r < 1
-        ? ('Casi listo', p.marcaTexto)
-        : r > 1.5
-        ? ('Puede que sobre', p.apagado)
-        : ('Cubierto', p.texto);
-    final completo = r >= 1;
+    final grupo = _semaforo(c);
+    final color = switch (grupo) {
+      0 => PivotExpresivo.semaforoFalta(p),
+      1 => PivotExpresivo.semaforoSobra(p),
+      _ => PivotExpresivo.semaforoListo(p),
+    };
+    final texto = switch (grupo) {
+      0 => r >= 0.8 ? 'Casi listo' : 'Falta',
+      1 => 'Puede que sobre',
+      _ => 'Cubierto',
+    };
     return InkWell(
       borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
       onTap: () => _irASeccion(c),
       child: SizedBox(
-        width: 84,
+        width: 96,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
           child: Column(
             children: [
               SizedBox(
@@ -2130,27 +2137,28 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                           strokeWidth: 6,
                           strokeCap: StrokeCap.round,
                           color: color,
-                          backgroundColor: completo ? color : p.suave,
+                          backgroundColor: grupo == 0 ? color.withValues(alpha: 0.18) : color,
                         ),
                       ),
-                      Icon(completo && r <= 1.5 ? Symbols.check_rounded : ComidaTarjeta.iconoPara(c), size: 24, color: color),
+                      Icon(grupo == 2 ? Symbols.check_rounded : ComidaTarjeta.iconoPara(c), size: 24, color: color),
                     ],
                   ),
                 ),
               ),
               const SizedBox(height: 6),
+              // Nombre y estado completos, en dos líneas si hace falta.
               Text(
                 c.nombre,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                maxLines: 2,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.texto),
+                style: TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w700, color: p.texto),
               ),
+              const SizedBox(height: 2),
               Text(
                 texto,
-                maxLines: 1,
+                maxLines: 2,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 11.5, color: color == p.texto ? p.textoSecundario : color),
+                style: TextStyle(fontSize: 11.5, height: 1.2, fontWeight: FontWeight.w600, color: color),
               ),
             ],
           ),

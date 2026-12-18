@@ -12,6 +12,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../pivots/invitar_equipo.dart';
+
 import '../core/sincroniza.dart';
 
 import '../core/fechas.dart';
@@ -1076,7 +1078,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     } else if (titulo == 'Inactivxs') {
       // Solo Pivots pueden ver personas archivadas
       if (!s.esAdmin) {
-        Avisos(context).mostrar('Solo Pivots pueden ver personas archivadas.');
+        Avisos(context).mostrar('Solo Pivots pueden ver personas inactivas.');
         return;
       }
       Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => ArchivadasScreen(repo: repo)));
@@ -1315,7 +1317,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
   }
 
   String _tooltipAccion(String vista) => switch (vista) {
-    _vInactivxs => 'Personas archivadas',
+    _vInactivxs => 'Personas inactivas',
     _vCoaches => 'Gestionar equipo técnico',
     _vPivots => 'Gestionar Pivots',
     _ => 'Abrir ${_tituloVista(vista)}',
@@ -1342,10 +1344,10 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       final a = acciones.first;
       return FloatingActionButton.extended(onPressed: a.alTocar, icon: Icon(a.icono), label: Text(a.texto));
     }
-    return FloatingActionButton(
-      tooltip: 'Invitar o crear',
-      onPressed: () => MenuAcciones.abrir(context, acciones, abajo: 80),
-      child: const Icon(Symbols.add_rounded),
+    // El contexto del propio botón, para que el menú se arme en su lugar.
+    return Builder(
+      builder: (b) =>
+          FloatingActionButton(tooltip: 'Invitar o crear', onPressed: () => MenuAcciones.abrir(b, acciones, abajo: 80), child: const Icon(Symbols.add_rounded)),
     );
   }
 
@@ -1369,17 +1371,18 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       await _compartir('Únete a la liga en Pivot como Personal de liga: $enlace');
       return;
     }
-    var enlace = repo.enlaceInvitacionEquipo(vista);
-    if (enlace == null) {
+    // Registro rápido o completo, con qué es cada uno (Victor, 18-12-2026).
+    var codigo = repo.codigoInvitacionEquipo(vista);
+    if (codigo == null) {
       await repo.cargarCodigosInvitacion(forzar: true);
       if (!mounted) return;
-      enlace = repo.enlaceInvitacionEquipo(vista);
+      codigo = repo.codigoInvitacionEquipo(vista);
     }
-    if (enlace == null) {
+    if (codigo == null) {
       Avisos(context).mostrar('No se pudo obtener el enlace de invitación de $vista. Revisa tu conexión.', error: true);
       return;
     }
-    await _compartir('Únete a $vista en Pivot: $enlace');
+    await abrirInvitarEquipo(context, nombre: vista, codigo: codigo);
   }
 
   /// Abre el menú para compartir y, si falla, lo avisa sin cortar la pantalla.

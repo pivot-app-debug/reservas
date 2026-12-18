@@ -17,8 +17,12 @@ class AccionMenu {
 /// Menú del "+" (el de Calendario, para toda la app): opciones con ícono y
 /// texto que suben escalonadas desde el botón, que gira a ×.
 class MenuAcciones extends StatefulWidget {
-  const MenuAcciones({super.key, required this.acciones, this.abajo = 0});
+  const MenuAcciones({super.key, required this.acciones, this.abajo = 0, this.ancla});
   final List<AccionMenu> acciones;
+
+  /// Dónde está el botón que abrió el menú, en pantalla (Victor, 18-12-2026:
+  /// el + del menú quedaba más abajo que el FAB). Si se pasa, manda sobre [abajo].
+  final Rect? ancla;
 
   /// Alto de la barra inferior debajo del FAB (0 en pantallas sin barra).
   final double abajo;
@@ -28,6 +32,10 @@ class MenuAcciones extends StatefulWidget {
       acciones.first.alTocar();
       return;
     }
+    // El botón que se tocó: el menú se arma justo encima, en el mismo lugar.
+    Rect? ancla;
+    final caja = context.findRenderObject();
+    if (caja is RenderBox && caja.hasSize) ancla = caja.localToGlobal(Offset.zero) & caja.size;
     final elegida = await showGeneralDialog<AccionMenu>(
       context: context,
       barrierDismissible: true,
@@ -36,7 +44,7 @@ class MenuAcciones extends StatefulWidget {
       barrierColor: Colors.transparent,
       transitionDuration: Movimiento.largo,
       pageBuilder: (c, _, _) => DialogoVidrio(
-        child: MenuAcciones(acciones: acciones, abajo: abajo),
+        child: MenuAcciones(acciones: acciones, abajo: abajo, ancla: ancla),
       ),
       transitionBuilder: (c, a, _, hijo) => FadeTransition(
         opacity: CurvedAnimation(parent: a, curve: Curves.easeOut),
@@ -58,10 +66,19 @@ class _MenuAccionesState extends State<MenuAcciones> {
     final Animation<double> ruta = ModalRoute.of(context)?.animation ?? kAlwaysCompleteAnimation;
     final p = context.pivot;
     final n = widget.acciones.length;
+    // DialogoVidrio ya pone SafeArea: con el ancla se resta lo que corre.
+    final mq = MediaQuery.of(context);
+    final ancla = widget.ancla;
+    final relleno = ancla == null
+        ? EdgeInsets.only(right: 16, bottom: 16 + widget.abajo)
+        : EdgeInsets.only(
+            right: (mq.size.width - ancla.right - mq.padding.right).clamp(0, double.infinity),
+            bottom: (mq.size.height - ancla.bottom - mq.padding.bottom).clamp(0, double.infinity),
+          );
     return SafeArea(
       child: Padding(
-        // Mismo lugar que el FAB del Scaffold (16 px del borde; `abajo` = barra inferior).
-        padding: EdgeInsets.only(right: 16, bottom: 16 + widget.abajo),
+        // Mismo lugar que el FAB que se tocó.
+        padding: relleno,
         child: Align(
           alignment: Alignment.bottomRight,
           child: Column(

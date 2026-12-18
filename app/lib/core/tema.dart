@@ -365,6 +365,12 @@ class PivotExpresivo {
   /// Nivel 2. Tarjetas informativas (BannerAyuda, avisos): un solo tono.
   static Color informativa(PivotPaleta p) => p.suave;
 
+  /// Semáforo de Qué llevar (Victor, 18-12-2026): falta en rojo, sobra en
+  /// amarillo y cubierto en verde.
+  static Color semaforoFalta(PivotPaleta p) => p.marcaTexto;
+  static Color semaforoSobra(PivotPaleta p) => _osc(p) ? const Color(0xFFFACC15) : const Color(0xFFB7791F);
+  static Color semaforoListo(PivotPaleta p) => _osc(p) ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
+
   /// Superficie secundaria translúcida (botones no elegidos, filas), en vez de gris.
   static Color secundaria(PivotPaleta p) => _osc(p) ? const Color(0x8C55302C) : const Color(0xFFFBE4E0);
 

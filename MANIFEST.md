@@ -4,6 +4,11 @@
 
 Referencia del estado actual de la arquitectura. El historial de cambios vive en `CHANGELOG.md` — este archivo describe solo cómo es el proyecto hoy.
 
+## Liga e invitar (2026-12-18, tarde)
+- `pivots/invitar_equipo.dart` `abrirInvitarEquipo(context, nombre:, codigo:)`: hoja Registro rápido / completo; la usan la tarjeta del equipo y `_invitarVista` del FAB de Liga (`EquipoRepo.codigoInvitacionEquipo`).
+- `MenuAcciones.abrir` mide el botón que lo abre (`ancla`) para armar el menú en su lugar. `DialogoVidrio`: 420 ms, `easeInOutCubic`, y al cerrar sigue a la ruta.
+- `EquipoTecnicoSeccion(lista: true)` en `EquipoTecnicoScreen` (FAB Agregar al equipo técnico). Semáforo de Qué llevar: `PivotExpresivo.semaforoFalta/Sobra/Listo`.
+
 ## Fiestas: ¿come y bebe? (2026-12-18)
 - Tabla `social_consumo` (`id_evento`, `clave` usuario o `inv:<id>`, `come`, `bebe`; sin fila = come y bebe). Migración `20261218120000_social_consumo.sql`.
 - `socialComeBebe {come, bebe, para}`: solo quien organiza (`_organiza`).

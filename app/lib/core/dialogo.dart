@@ -46,7 +46,9 @@ class DialogoVidrio extends StatefulWidget {
 /// (Victor, 2026-12-12): el fondo de la ventana ya no «aparece». Los dos se
 /// animan juntos (Victor, 2026-12-17).
 class _DialogoVidrioState extends State<DialogoVidrio> with SingleTickerProviderStateMixin {
-  late final _ctrl = AnimationController(vsync: this, duration: Movimiento.medio)..forward();
+  // Más largo y con curva suave en las dos puntas (Victor, 18-12-2026: se
+  // sentía de golpe). Al cerrar sigue a la ruta, así se va igual de suave.
+  late final _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 420))..forward();
 
   @override
   void dispose() {
@@ -57,10 +59,11 @@ class _DialogoVidrioState extends State<DialogoVidrio> with SingleTickerProvider
   @override
   Widget build(BuildContext context) {
     final velo = PivotExpresivo.veloDialogo(context.pivot);
+    final ruta = ModalRoute.of(context)?.animation ?? kAlwaysCompleteAnimation;
     return AnimatedBuilder(
-      animation: _ctrl,
+      animation: Listenable.merge([_ctrl, ruta]),
       builder: (context, _) {
-        final v = Movimiento.curva.transform(_ctrl.value);
+        final v = Curves.easeInOutCubic.transform(_ctrl.value < ruta.value ? _ctrl.value : ruta.value);
         return Stack(
           // A toda la pantalla, también detrás de las barras del sistema; el
           // contenido va en SafeArea (Victor, 2026-12-17).

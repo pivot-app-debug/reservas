@@ -75,17 +75,7 @@ bool _cubre(String capitulo, String seccion) {
 /// rol no está acá (el catálogo de la liga se puede editar), usa los capítulos
 /// generales (Victor, 2026-12-09).
 const _capitulosPorRol = <String, List<String>>{
-  'jammer': [
-    '2.2.1',
-    '2.2.2',
-    '2.2.4',
-    '3.1',
-    '3.2',
-    '3.3',
-    '3.4',
-    '4.4.2',
-    '4.4.3',
-  ],
+  'jammer': ['2.2.1', '2.2.2', '2.2.4', '3.1', '3.2', '3.3', '3.4', '4.4.2', '4.4.3'],
   'pivot': ['2.2.3', '2.2.6', '2.3', '2.4.1', '2.4.2', '4.2.1', '4.2.2'],
   'blocker': ['2.4.1', '2.4.2', '4.1.1', '4.1.2', '4.2.1', '4.2.2'],
   'bench': ['1.3', '1.3.1', '2.2.6', '4.4.1', '4.4.4', '4.5'],
@@ -123,12 +113,7 @@ int _escenariosDe(Reglamento r, List<String> capitulos) {
   return total;
 }
 
-PlanRol? _armarPlan(
-  String clave,
-  String nombre,
-  List<String> capitulos,
-  Reglamento r,
-) {
+PlanRol? _armarPlan(String clave, String nombre, List<String> capitulos, Reglamento r) {
   final existen = [
     for (final c in capitulos)
       if (r.secciones['reglas:$c'] != null) c,
@@ -151,12 +136,7 @@ List<PlanRol> planesPara(Reglamento r, List<String> roles) {
     limpios.add(n);
   }
   if (limpios.isEmpty) {
-    final general = _armarPlan(
-      'general',
-      'Reglamento',
-      _capitulosGenerales(r),
-      r,
-    );
+    final general = _armarPlan('general', 'Reglamento', _capitulosGenerales(r), r);
     return [?general];
   }
   final planes = <PlanRol>[];
@@ -182,33 +162,21 @@ class RespuestaPrueba {
   final bool acierto;
   final DateTime fecha;
 
-  Map<String, dynamic> aJson() => {
-    'seccion': seccion,
-    'acierto': acierto,
-    'fecha': Fechas.iso(fecha),
-  };
+  Map<String, dynamic> aJson() => {'seccion': seccion, 'acierto': acierto, 'fecha': Fechas.iso(fecha)};
 
   static RespuestaPrueba? desdeJson(Object? m) {
     if (m is! Map) return null;
     final fecha = Fechas.desdeIso(m['fecha']);
     if (fecha == null) return null;
-    return RespuestaPrueba(
-      '${m['seccion'] ?? ''}',
-      m['acierto'] == true,
-      fecha,
-    );
+    return RespuestaPrueba('${m['seccion'] ?? ''}', m['acierto'] == true, fecha);
   }
 }
 
 /// Lo guardado de un rol (Victor, 2026-12-09).
 class AvanceRol {
-  AvanceRol({
-    Set<String>? leidos,
-    List<RespuestaPrueba>? pruebas,
-    this.completadoEn,
-    this.ultimoRepaso,
-  }) : leidos = leidos ?? <String>{},
-       pruebas = pruebas ?? <RespuestaPrueba>[];
+  AvanceRol({Set<String>? leidos, List<RespuestaPrueba>? pruebas, this.completadoEn, this.ultimoRepaso})
+    : leidos = leidos ?? <String>{},
+      pruebas = pruebas ?? <RespuestaPrueba>[];
 
   /// Números de sección que la persona marcó como leídos (Victor, 2026-12-09).
   final Set<String> leidos;
@@ -232,8 +200,7 @@ class AvanceRol {
 
 /// Todo el avance de una persona (lo que se guarda en un solo texto JSON) (Victor, 2026-12-09).
 class AvanceReglamento {
-  AvanceReglamento({this.modo = false, Map<String, AvanceRol>? roles})
-    : roles = roles ?? <String, AvanceRol>{};
+  AvanceReglamento({this.modo = false, Map<String, AvanceRol>? roles}) : roles = roles ?? <String, AvanceRol>{};
 
   /// Modo de recordatorios: lo activa la propia persona (opt-in) (Victor, 2026-12-09).
   bool modo;
@@ -254,9 +221,7 @@ class AvanceReglamento {
           if (m is! Map) continue;
           roles['${e.key}'] = AvanceRol(
             leidos: {for (final l in (m['leidos'] as List? ?? const [])) '$l'},
-            pruebas: [
-              for (final x in (m['pruebas'] as List? ?? const [])) ?RespuestaPrueba.desdeJson(x),
-            ],
+            pruebas: [for (final x in (m['pruebas'] as List? ?? const [])) ?RespuestaPrueba.desdeJson(x)],
             completadoEn: Fechas.desdeIso(m['completadoEn']),
             ultimoRepaso: Fechas.desdeIso(m['ultimoRepaso']),
           );
@@ -278,14 +243,7 @@ class AvanceReglamento {
 /// Cómo va una barra. Mitad por lecturas y mitad por pruebas: se llega al
 /// 100 % solo cuando están completas las dos (Victor, 2026-12-09).
 class ProgresoRol {
-  ProgresoRol({
-    required this.plan,
-    required this.seccionesLeidas,
-    required this.aciertos,
-    required this.intentos,
-    this.completadoEn,
-    this.ultimoRepaso,
-  });
+  ProgresoRol({required this.plan, required this.seccionesLeidas, required this.aciertos, required this.intentos, this.completadoEn, this.ultimoRepaso});
 
   final PlanRol plan;
   final Set<String> seccionesLeidas;
@@ -313,19 +271,16 @@ class ProgresoRol {
   int get faltanAciertos => max(0, plan.metaAciertos - aciertos);
 
   double get parteLecturas => totalCapitulos == 0 ? 0 : leidos / totalCapitulos;
-  double get partePruebas =>
-      plan.metaAciertos == 0 ? 1 : min(1, aciertos / plan.metaAciertos);
+  double get partePruebas => plan.metaAciertos == 0 ? 1 : min(1, aciertos / plan.metaAciertos);
 
   int get porcentaje => ((parteLecturas + partePruebas) * 50).round();
   bool get completo => porcentaje >= 100;
 
   /// Días desde el último repaso (o desde que completó, si nunca repasó) (Victor, 2026-12-09).
-  int diasSinRepaso(DateTime hoy) =>
-      Fechas.diasEntre(ultimoRepaso ?? completadoEn ?? hoy, hoy);
+  int diasSinRepaso(DateTime hoy) => Fechas.diasEntre(ultimoRepaso ?? completadoEn ?? hoy, hoy);
 
   /// «2 de 9 capítulos · 3 de 12 aciertos», el detalle bajo la barra (Victor, 2026-12-09).
-  String get detalle =>
-      '$leidos de $totalCapitulos capítulos · $aciertos de ${plan.metaAciertos} aciertos';
+  String get detalle => '$leidos de $totalCapitulos capítulos · $aciertos de ${plan.metaAciertos} aciertos';
 }
 
 /// Porcentaje total: el promedio de las barras que ve la persona (Victor, 2026-12-09).
@@ -363,12 +318,7 @@ abstract final class CalculoReglamento {
 enum PasoSiguienteTipo { leer, prueba, repasar }
 
 class PasoSiguiente {
-  const PasoSiguiente(
-    this.tipo,
-    this.progreso, {
-    this.capitulo,
-    this.repasoPendiente = false,
-  });
+  const PasoSiguiente(this.tipo, this.progreso, {this.capitulo, this.repasoPendiente = false});
   final PasoSiguienteTipo tipo;
   final ProgresoRol progreso;
 
@@ -389,11 +339,7 @@ PasoSiguiente? siguientePaso(List<ProgresoRol> progresos, {DateTime? hoy}) {
   ]..sort((a, b) => a.porcentaje.compareTo(b.porcentaje));
   if (pendientes.isNotEmpty) {
     final x = pendientes.first;
-    return PasoSiguiente(
-      PasoSiguienteTipo.leer,
-      x,
-      capitulo: x.capitulosPendientes.first,
-    );
+    return PasoSiguiente(PasoSiguienteTipo.leer, x, capitulo: x.capitulosPendientes.first);
   }
   final porProbar = [
     for (final x in progresos)
@@ -404,14 +350,9 @@ PasoSiguiente? siguientePaso(List<ProgresoRol> progresos, {DateTime? hoy}) {
   }
 
   final h = hoy ?? Fechas.hoy();
-  final completos = [...progresos]
-    ..sort((a, b) => b.diasSinRepaso(h).compareTo(a.diasSinRepaso(h)));
+  final completos = [...progresos]..sort((a, b) => b.diasSinRepaso(h).compareTo(a.diasSinRepaso(h)));
   final x = completos.first;
-  return PasoSiguiente(
-    PasoSiguienteTipo.repasar,
-    x,
-    repasoPendiente: x.diasSinRepaso(h) >= 14,
-  );
+  return PasoSiguiente(PasoSiguienteTipo.repasar, x, repasoPendiente: x.diasSinRepaso(h) >= 14);
 }
 
 /// Guarda y lee el avance del teléfono. Se usa uno solo para toda la app (Victor, 2026-12-09).
@@ -436,9 +377,7 @@ class ReglamentoProgresoServicio extends ChangeNotifier {
     if (avance != null && _usuario == u) return avance!;
     final prefs = await SharedPreferences.getInstance();
     final guardado = prefs.getString(_clave(u));
-    avance = guardado == null
-        ? AvanceReglamento()
-        : AvanceReglamento.desdeJson(guardado);
+    avance = guardado == null ? AvanceReglamento() : AvanceReglamento.desdeJson(guardado);
     _usuario = u;
     notifyListeners();
     return avance!;
@@ -463,12 +402,7 @@ class ReglamentoProgresoServicio extends ChangeNotifier {
 
   /// Marca o desmarca un capítulo en las barras de [planes]. Devuelve los
   /// nombres de los roles que quedaron completos con este cambio (Victor, 2026-12-09).
-  Future<List<String>> marcarLeido({
-    required String usuario,
-    required List<PlanRol> planes,
-    required String seccion,
-    required bool leido,
-  }) async {
+  Future<List<String>> marcarLeido({required String usuario, required List<PlanRol> planes, required String seccion, required bool leido}) async {
     final a = await cargar(usuario);
     final completados = <String>[];
     for (final plan in planes) {
@@ -483,12 +417,7 @@ class ReglamentoProgresoServicio extends ChangeNotifier {
 
   /// Suma una respuesta de «Ponte a prueba» a las barras de [planes] que
   /// cubren su capítulo. Devuelve los roles completados con esta respuesta (Victor, 2026-12-09).
-  Future<List<String>> registrarRespuesta({
-    required String usuario,
-    required List<PlanRol> planes,
-    required String seccion,
-    required bool acierto,
-  }) async {
+  Future<List<String>> registrarRespuesta({required String usuario, required List<PlanRol> planes, required String seccion, required bool acierto}) async {
     final a = await cargar(usuario);
     final completados = <String>[];
     for (final plan in planes) {

@@ -9,7 +9,9 @@ import 'hoja_vidrio.dart';
 /// reloj de Material. Devuelve null si se cierra sin elegir.
 Future<TimeOfDay?> elegirHora(BuildContext context, {TimeOfDay? inicial, String titulo = 'Elige la hora', int pasoMinutos = 5}) {
   final base = inicial ?? const TimeOfDay(hour: 19, minute: 0);
-  return abrirHoja<TimeOfDay>(context, builder: (h) => _SelectorHora(inicial: base, titulo: titulo, paso: pasoMinutos),
+  return abrirHoja<TimeOfDay>(
+    context,
+    builder: (h) => _SelectorHora(inicial: base, titulo: titulo, paso: pasoMinutos),
   );
 }
 

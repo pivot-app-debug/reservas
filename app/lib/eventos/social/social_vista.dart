@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/banner_ayuda.dart';
 import '../../core/config_liga.dart';
 import '../../core/dialogo.dart';
 import '../../core/fechas.dart';
@@ -695,19 +694,7 @@ class _QueLlevarVistaState extends State<QueLlevarVista> {
       key: const PageStorageKey('que-llevar'),
       padding: EdgeInsets.fromLTRB(16, marco?.cabecera != null ? aireArriba(context) : 0, 16, aireAbajo(context)),
       children: [
-        const BannerAyuda(
-          clave: 'ayuda.social.que_llevar_v2',
-          titulo: '¿Cómo se arma la comida?',
-          texto:
-              'Pivot sugiere qué llevar para que la mesa quede equilibrada: si ya hay muchos postres, te sugiere algo salado. '
-              'Son sugerencias: lleva lo que puedas.',
-          margenAbajo: 12,
-          pasos: [
-            (Symbols.add_rounded, 'Toca Me anoto con algo cuando quieras: te muestra primero lo que más se necesita.'),
-            (Symbols.groups_rounded, 'Si se suma o se baja alguien, las sugerencias se ajustan solas.'),
-            (Symbols.restaurant_rounded, 'Las dietas y alergias de quienes van (sin nombres) también cuentan.'),
-          ],
-        ),
+        // Sin tarjeta de ayuda arriba (Victor, 18-12-2026): los anillos se entienden solos.
         ComidaTarjeta(repo: widget.repo, estado: widget.estado, alCambiar: widget.alCambiar, vista: 'unica', asisten: widget.asisten),
       ],
     );

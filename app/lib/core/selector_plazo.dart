@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'tema.dart';
 import 'movimiento.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Unidades de plazo que guarda el servidor (Victor, 2026-11-13: "que lo

@@ -4,6 +4,9 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-18
+- **Qué llevar:** anillos como semáforo (falta en rojo, sobra en amarillo, cubierto en verde y al final), nombres y estados en dos líneas, Falta en vez de Nadie todavía, sin título ni tarjeta de ayuda arriba.
+- **Liga:** el FAB Invitar a un equipo abre la hoja Registro rápido / Registro completo con qué es cada uno (la misma de la tarjeta del equipo). El menú del FAB se arma justo sobre el botón (antes el + quedaba más abajo). El desenfoque de fondo entra y sale más suave.
+- **Liga:** Personas archivadas pasa a llamarse Personas inactivas. Gestionar equipo técnico muestra a las personas una debajo de otra, con el FAB Agregar al equipo técnico.
 - **Fiestas:** sin ajuste de porciones: se quitó Por persona del asistente de creación y el botón Porciones de Qué llevar. Pivot calcula y sugiere solo.
 - **Fiestas, Qué llevar:** arriba de todo, Así va la comida: un anillo por sección ordenado de lo que más falta a lo que sobra; al tocarlo baja a esa sección. Come y bebe ahora solo lo cambia quien organiza, desde Asistencia, con una pill en cada persona (el resto ve solo las excepciones, apagadas). Sin pregunta después de Asistiré ni tarjeta en Qué llevar.
 - **Fiestas:** ¿Comes y bebes? (Como y bebo, Solo bebo, Solo como, Solo voy a estar). Se pregunta una vez después de marcar Asistiré y se cambia en Qué llevar. La comida se calcula con quienes comen y la bebida con quienes beben. Quien no come o no bebe aporta menos, y quien solo va a estar, algo chico para compartir. Quien organiza (y quien invitó, por su invitadx) lo cambia desde Asistencia, con un ícono.
