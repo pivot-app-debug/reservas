@@ -2065,7 +2065,6 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
         return g != 0 ? g : _cubierto(a).compareTo(_cubierto(b));
       });
     if (l.isEmpty) return const SizedBox.shrink();
-    final falta = l.where((c) => _cubierto(c) < 1).firstOrNull;
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
@@ -2073,23 +2072,15 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Sin título (Victor, 18-12-2026): los anillos se entienden solos.
-          if (falta != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    const TextSpan(text: 'Lo que más falta: '),
-                    TextSpan(
-                      text: falta.nombre,
-                      style: TextStyle(fontWeight: FontWeight.w700, color: PivotExpresivo.semaforoFalta(p)),
-                    ),
-                  ],
-                ),
-                style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario),
-              ),
-            ),
+          // Resumen corto de cómo viene la comida (Victor, 18-12-2026), en
+          // su propia tarjeta dentro de la de los anillos.
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 6)),
+            child: Text.rich(_resumenComida(p, l), style: TextStyle(fontSize: 13, height: 1.35, color: p.texto)),
+          ),
           // Fundido a los costados: los anillos no se cortan de golpe
           // (Victor, 18-12-2026).
           BordesDifuminados(
@@ -2101,6 +2092,56 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
           ),
         ],
       ),
+    );
+  }
+
+  /// Dos líneas como máximo: qué falta, qué sobra y qué conviene hacer.
+  TextSpan _resumenComida(PivotPaleta p, List<CategoriaComida> l) {
+    TextSpan n(CategoriaComida c, Color color) => TextSpan(
+      text: c.nombre.toLowerCase(),
+      style: TextStyle(fontWeight: FontWeight.w700, color: color),
+    );
+    final faltan = [
+      for (final c in l)
+        if (_cubierto(c) < 1) c,
+    ];
+    final sobran = [
+      for (final c in l)
+        if (_cubierto(c) > 1.5) c,
+    ]..sort((a, b) => _cubierto(b).compareTo(_cubierto(a)));
+    final rojo = PivotExpresivo.semaforoFalta(p), amarillo = PivotExpresivo.semaforoSobra(p);
+    if (faltan.isEmpty && sobran.isEmpty) return const TextSpan(text: 'La comida está bien repartida. Igual se puede llevar más.');
+    if (faltan.isEmpty) {
+      return TextSpan(
+        children: [
+          const TextSpan(text: 'Va a sobrar comida, sobre todo en '),
+          n(sobran.first, amarillo),
+          const TextSpan(text: '. Quien todavía no prepara lo suyo podría llevar menos de eso.'),
+        ],
+      );
+    }
+    if (sobran.isEmpty) {
+      return TextSpan(
+        children: [
+          const TextSpan(text: 'Falta sobre todo '),
+          n(faltan.first, rojo),
+          if (faltan.length > 1) ...[const TextSpan(text: ' y '), n(faltan[1], rojo)],
+          const TextSpan(text: '. Toca un anillo para anotarte.'),
+        ],
+      );
+    }
+    return TextSpan(
+      children: [
+        const TextSpan(text: 'Falta '),
+        n(faltan.first, rojo),
+        const TextSpan(text: ' y sobra '),
+        n(sobran.first, amarillo),
+        const TextSpan(text: '. Quien lleva '),
+        n(sobran.first, amarillo),
+        const TextSpan(text: ' podría cambiarlo por '),
+        n(faltan.first, rojo),
+        const TextSpan(text: '.'),
+      ],
     );
   }
 

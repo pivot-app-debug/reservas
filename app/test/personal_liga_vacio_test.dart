@@ -43,20 +43,13 @@ Future<void> _abrir(WidgetTester t, {required bool conMiembros, required String 
 }
 
 void main() {
-  testWidgets('vacío: sin Copiar enlace y con Crear un enlace nuevo debajo de Invitar a tu liga', (t) async {
+  testWidgets('vacío: un solo botón Invitar a Personal de liga, sin Copiar ni Crear un enlace nuevo', (t) async {
     await _abrir(t, conMiembros: false, token: 'personal-vacio-1');
+    // Un solo botón (Victor, 18-12-2026).
+    expect(find.text('Invitar a Personal de liga'), findsOneWidget);
     expect(find.text('Copiar enlace'), findsNothing);
-    expect(find.text('Invitar a tu liga'), findsOneWidget);
-    expect(find.text('Crear un enlace nuevo'), findsOneWidget);
-    expect(find.text('Invitar a alguien de la liga'), findsOneWidget);
-
-    final yInvitar = t.getTopLeft(find.text('Invitar a tu liga')).dy;
-    final yCrear = t.getTopLeft(find.text('Crear un enlace nuevo')).dy;
-    final yO = t.getTopLeft(find.text('o')).dy;
-    final yAlguien = t.getTopLeft(find.text('Invitar a alguien de la liga')).dy;
-    expect(yCrear, greaterThan(yInvitar));
-    expect(yCrear, lessThan(yO));
-    expect(yO, lessThan(yAlguien));
+    expect(find.text('Crear un enlace nuevo'), findsNothing);
+    expect(find.text('Invitar a alguien de la liga'), findsNothing);
   });
 
   testWidgets('vacío: Ver más aparece si el texto es largo y expande con animación', (t) async {
@@ -78,17 +71,13 @@ void main() {
     expect(t.getSize(intro).height, closeTo(altoAntes, 0.5));
   });
 
-  testWidgets('con miembros queda como estaba: Copiar y Crear al final', (t) async {
+  testWidgets('con miembros: un solo botón Invitar a Personal de liga', (t) async {
     await _abrir(t, conMiembros: true, token: 'personal-miembros-1');
-    expect(find.text('Copiar enlace'), findsOneWidget);
-    expect(find.text('Crear un enlace nuevo'), findsOneWidget);
+    expect(find.text('Invitar a Personal de liga'), findsOneWidget);
+    expect(find.text('Copiar enlace'), findsNothing);
+    expect(find.text('Crear un enlace nuevo'), findsNothing);
     expect(find.text('Ver más'), findsNothing);
     expect(find.text('Enlace de invitación'), findsOneWidget);
     expect(find.text('Todavía no hay personal de liga'), findsNothing);
-    final yAlguien = t.getTopLeft(find.text('Invitar a alguien de la liga')).dy;
-    final yCrear = t.getTopLeft(find.text('Crear un enlace nuevo')).dy;
-    final yCopiar = t.getTopLeft(find.text('Copiar enlace')).dy;
-    expect(yCrear, greaterThan(yAlguien));
-    expect(yCopiar, greaterThan(t.getTopLeft(find.text('Invitar a tu liga')).dy));
   });
 }

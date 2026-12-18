@@ -119,13 +119,16 @@ class _SeleccionPersonasScreenState extends State<SeleccionPersonasScreen> {
                         : Padding(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                             child: Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
+                              spacing: 8,
+                              runSpacing: 8,
                               children: [
                                 for (final x in elegidas)
+                                  // Más grandes (Victor, 18-12-2026).
                                   InputChip(
-                                    avatar: AvatarPersona(nombre: x.nombre, foto: x.foto, tamano: 24),
-                                    label: Text(x.nombre),
+                                    padding: const EdgeInsets.fromLTRB(4, 6, 6, 6),
+                                    avatar: AvatarPersona(nombre: x.nombre, foto: x.foto, tamano: 32),
+                                    label: Text(x.nombre, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                                    deleteIcon: const Icon(Symbols.close_rounded, size: 20),
                                     onDeleted: () => setState(() => _sel.remove(x.usuario)),
                                   ),
                               ],

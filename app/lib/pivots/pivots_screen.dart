@@ -403,11 +403,18 @@ class _NombrarPivotAsistenteState extends State<NombrarPivotAsistente> {
   final _areas = <String>{};
   final _buscar = TextEditingController();
 
+  /// Quienes ya son Pivots no aparecen (Victor, 18-12-2026: al abrir al
+  /// instante salían Pechugas o Tormento): se completa cuando llega la lista.
+  late final Set<String> _excluir = {...widget.excluir};
+
   @override
   void initState() {
     super.initState();
     equipo.addListener(_refrescar);
     equipo.cargar();
+    PivotsRepo.consultas(widget.sesion).then((r) {
+      if (mounted) setState(() => _excluir.addAll(r.$1.map((x) => x.username)));
+    }, onError: (_) {});
   }
 
   void _refrescar() {
@@ -491,7 +498,7 @@ class _NombrarPivotAsistenteState extends State<NombrarPivotAsistente> {
     final q = _buscar.text.trim().toLowerCase();
     final gente = [
       for (final x in equipo.personas ?? const <Integrante>[])
-        if (!widget.excluir.contains(x.username) && x.email.isNotEmpty && (q.isEmpty || x.nombreMostrar.toLowerCase().contains(q))) x,
+        if (!_excluir.contains(x.username) && x.email.isNotEmpty && (q.isEmpty || x.nombreMostrar.toLowerCase().contains(q))) x,
     ]..sort((a, b) => a.nombreMostrar.toLowerCase().compareTo(b.nombreMostrar.toLowerCase()));
     return Column(
       children: [

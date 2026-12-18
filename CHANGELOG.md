@@ -4,6 +4,9 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-18
+- **Qué llevar:** resumen corto arriba de los anillos (qué falta, qué sobra y qué conviene cambiar), en su tarjeta.
+- **Casillas:** pills de lo elegido más grandes. **Personal de liga:** un solo botón Invitar a Personal de liga (sin Copiar ni Crear un enlace nuevo).
+- **Ajustes de un equipo:** abajo, quiénes están en el equipo. **Nombrar Pivot:** quienes ya son Pivots no aparecen aunque la lista llegue después.
 - **Qué llevar:** anillos más legibles: estados cortos (Falta, Casi listo, Sobra, Listo) sin deslizarse, pista sólida, fundido más angosto.
 - **Equipo técnico y Personal de liga:** sumar o quitar con casillas y Guardar (`SeleccionPersonasScreen`), con lo elegido fijo arriba y el buscador en la barra; se abre al instante. Personal de liga, Alguien de afuera: Copiar y Compartir en la hoja. Sin los párrafos debajo de los botones en su tarjeta.
 - **Ajustes de un equipo:** del esqueleto al contenido con fundido. **Nombrar Pivot:** abre al instante desde el FAB; en el paso Persona el fundido queda debajo del buscador.
