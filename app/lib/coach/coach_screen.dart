@@ -2468,7 +2468,8 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                   // Por niveles de la liga (Victor, 2026-11-27): un nivel completo es
                   // un logro y sus habilidades se pliegan; también cada grupo completo.
                   // Sin el título «Logros» (Victor, notas del doc).
-                  for (final n in NivelesCoach.lista)
+                  // Solo los grupos de su equipo (Victor, 18-12-2026).
+                  for (final n in NivelesCoach.paraPersona(s, widget.username, habs))
                     if (habs.any((h) => '${h['tipo'] ?? NivelesCoach.primero}' == n.clave))
                       // Un nivel pasa de "en curso" a "completo" (o al revés)
                       // sin cortar (Victor, 2026-12-17).

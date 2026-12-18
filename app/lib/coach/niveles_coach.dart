@@ -1,3 +1,4 @@
+import '../equipo/equipo_repo.dart';
 import '../sesion/sesion.dart';
 
 /// Niveles de habilidades de la liga (Victor, 2026-11-27): una lista en orden
@@ -5,10 +6,16 @@ import '../sesion/sesion.dart';
 /// manda con getCoach, getHabilidades y getFichaDeportiva; aquí queda la
 /// última lista vista para nombrarlos en toda la app.
 class NivelCoach {
-  const NivelCoach(this.clave, this.nombre);
+  const NivelCoach(this.clave, this.nombre, [this.equipos = const []]);
   final String clave, nombre;
 
-  factory NivelCoach.de(Map m) => NivelCoach('${m['clave']}', '${m['nombre']}');
+  /// Para qué equipos es el grupo (Victor, 18-12-2026). Vacío = todos.
+  final List<String> equipos;
+
+  factory NivelCoach.de(Map m) => NivelCoach('${m['clave']}', '${m['nombre']}', [for (final e in (m['equipos'] as List? ?? const [])) '$e']);
+
+  /// ¿Le toca a alguien de [equipo]? Sin equipo conocido, se muestra.
+  bool esPara(String? equipo) => equipos.isEmpty || equipo == null || equipo.isEmpty || equipos.contains(equipo);
 
   /// Cómo se completa (logros por grupo, Victor 2026-11-27): un nivel y cada
   /// uno de sus grupos se completan al lograr todas sus habilidades.
@@ -51,6 +58,24 @@ class NivelesCoach {
   }
 
   static List<NivelCoach> get lista => _lista;
+
+  /// Los grupos de un equipo (Victor, 18-12-2026).
+  static List<NivelCoach> paraEquipo(String? equipo) => [
+    for (final n in _lista)
+      if (n.esPara(equipo)) n,
+  ];
+
+  /// Los grupos que ve una persona (Victor, 18-12-2026): los de su equipo y,
+  /// para que lo logrado se conserve al cambiar de equipo, los que ya tienen
+  /// algo logrado en [habs].
+  static List<NivelCoach> paraPersona(Sesion s, String? username, [List<Map<String, dynamic>> habs = const []]) {
+    final u = username ?? s.nombre;
+    final equipo = u == null ? null : EquipoRepo.de(s).persona(u)?.categoria;
+    return [
+      for (final n in _lista)
+        if (n.esPara(equipo) || habs.any((h) => '${h['tipo'] ?? primero}' == n.clave && h['nivel'] == 'logrado')) n,
+    ];
+  }
 
   static set lista(List<NivelCoach> l) {
     _lista = l;

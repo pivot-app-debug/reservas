@@ -4,6 +4,11 @@
 
 Referencia del estado actual de la arquitectura. El historial de cambios vive en `CHANGELOG.md` — este archivo describe solo cómo es el proyecto hoy.
 
+## Habilidades por equipo (2026-12-18)
+- `coach_niveles.equipos text[]` (vacío = todos). Migración `20261218190000_coach_niveles_equipos.sql` (basica: Mirlxs, avanzada/Elementos: Quindes).
+- `_nivelesLiga` devuelve `equipos`; `guardarNivel` acepta `equipos`. `getFichaDeportiva` manda solo las habilidades de los grupos del equipo de la persona y de los que ya tienen algo logrado.
+- App: `NivelCoach.equipos`, `esPara`, `NivelesCoach.paraEquipo/paraPersona`; `_elegirEquipos` en `habilidades_screen.dart`. Selector de fecha propio `_VentanaFecha` en `core/dialogo.dart`.
+
 ## Tus ingresos (2026-12-18)
 - Tabla `pagos_coach_solicitudes` (estado pendiente, pagado, confirmado, no_llego, rechazado; `notas` jsonb; `cuenta_id`). Migración `20261218160000_pagos_coach_solicitudes.sql`.
 - Servidor: `getMisIngresos` (meses con `clases` por entrenamiento desde `_pagoCoachesMes`), `solicitarPagoCoach`, `adminSolicitudPagoCoach` (pagar/rechazar/nota, área finanzas), `confirmarPagoCoach` (llego, soloNota). `_cerrarPagoCoach` registra el egreso con `adminTesoreria registrarSaldo devolucion pagoCoach` al confirmar. `_avisosPagoCoach` en `cronDiario`: aviso diario y confirmación sola a los 7 días. Novedades: `pago_coach_confirmar` (persona) y `pago_coach_pivot` (Finanzas). `adminPagoCoaches` devuelve `solicitudes`.

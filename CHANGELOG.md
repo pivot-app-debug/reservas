@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-18
+- **Habilidades por equipo:** cada grupo dice para qué equipos es (Habilidades básicas: Mirlxs; Elementos: Quindes). Se elige al crear el grupo y desde su menú (Para qué equipos es). Cada persona ve en su progreso los grupos de su equipo y los que ya tienen algo logrado (lo logrado se conserva al cambiar de equipo).
 - **Selector de fecha propio:** arriba, grande, la fecha elegida (Todavía no elegiste si no hay); botones de mes y año con lo que se está viendo; de año pasa a mes y de mes a días; Aceptar solo con un día elegido.
 - **Qué llevar:** si la comida alcanza en total, lo que falta en una sección se ve como Sugerido (por variedad, tono suave) y el resumen lo dice. La bebida va aparte.
 - **Tus ingresos (equipo técnico):** tarjeta en Progreso, Resumen (este mes, en el año, se te debe) y pantalla con cada mes y cada clase (a tiempo o tarde y lo que dejó), pagos recibidos y Solicitar pago con nota. El Pivot de Finanzas paga eligiendo la cuenta o rechaza (Pago al equipo técnico, arriba). La persona confirma Me llegó / No me llegó; recién al confirmar (o a los 7 días, con aviso diario) sale de la cuenta. Push y Novedades para los dos lados.

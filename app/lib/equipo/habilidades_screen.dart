@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import 'equipo_modelos.dart';
+import 'equipo_repo.dart';
+
 import '../core/encabezado_seccion.dart' show BotonCrear;
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -485,7 +488,10 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     if (t.isEmpty) return _escribir(null);
     if (k == 'nivel') {
       _escribir(null);
-      await _hacer({'accion': 'guardarNivel', 'clave': '', 'nombre': t});
+      // Para qué equipos es el grupo nuevo (Victor, 18-12-2026).
+      final eq = await _elegirEquipos(t, const []);
+      if (eq == null) return;
+      await _hacer({'accion': 'guardarNivel', 'clave': '', 'nombre': t, 'equipos': jsonEncode(eq)});
     } else if (k.startsWith('sub:')) {
       final nivel = k.substring(4);
       setState(() {
@@ -641,13 +647,17 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(leading: const Icon(Symbols.edit_rounded), title: const Text('Cambiar el nombre'), onTap: () => Navigator.pop(h, 'renombrar')),
+            ListTile(leading: const Icon(Symbols.groups_rounded), title: const Text('Para qué equipos es'), onTap: () => Navigator.pop(h, 'equipos')),
             if (NivelesCoach.lista.length > 1)
               ListTile(leading: const Icon(Symbols.delete_outline_rounded), title: const Text('Borrar este grupo'), onTap: () => Navigator.pop(h, 'borrar')),
           ],
         ),
       ),
     );
-    if (op == 'renombrar') {
+    if (op == 'equipos') {
+      final eq = await _elegirEquipos(nv.nombre, nv.equipos);
+      if (eq != null) await _hacer({'accion': 'guardarNivel', 'clave': nv.clave, 'nombre': nv.nombre, 'equipos': jsonEncode(eq)});
+    } else if (op == 'renombrar') {
       final t = await _pedirNombre('Nombre del grupo', nv.nombre);
       if (t != null) await _hacer({'accion': 'guardarNivel', 'clave': nv.clave, 'nombre': t});
     } else if (op == 'borrar') {
@@ -660,6 +670,47 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
       );
       if (ok) await _hacer({'accion': 'quitarNivel', 'clave': nv.clave, 'forzar': true}, ok: 'Grupo borrado');
     }
+  }
+
+  /// Equipos de un grupo (Victor, 18-12-2026): ninguno marcado = todos.
+  Future<List<String>?> _elegirEquipos(String grupo, List<String> actuales) {
+    final repo = EquipoRepo.de(s);
+    final nombres = <String>{
+      for (final x in repo.personas ?? const <Integrante>[])
+        if (!x.personalLiga && !x.inactivx && x.categoria.isNotEmpty) x.categoria,
+      for (final n in NivelesCoach.lista) ...n.equipos,
+    }.toList()..sort();
+    final sel = {...actuales};
+    return abrirHoja<List<String>>(
+      context,
+      builder: (h) => StatefulBuilder(
+        builder: (h, set) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '¿Para qué equipos es $grupo?',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: h.pivot.texto),
+                ),
+                const SizedBox(height: 4),
+                Text('Cada persona ve los grupos de su equipo. Sin marcar ninguno, es para todos.', style: TextStyle(color: h.pivot.textoSecundario)),
+                const SizedBox(height: 8),
+                for (final e in nombres)
+                  CheckboxListTile(value: sel.contains(e), title: Text(e), onChanged: (v) => set(() => v == true ? sel.add(e) : sel.remove(e))),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(onPressed: () => Navigator.pop(h, sel.toList()..sort()), child: const Text('Guardar')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   /// Menú de una habilidad (Victor, 2026-12-09): renombrar o elegir sus roles
@@ -937,7 +988,14 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
                   ),
-                  Text('$n ${n == 1 ? 'habilidad' : 'habilidades'}', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+                  // Con sus equipos en la misma línea: el encabezado tiene alto
+                  // fijo (Victor, 18-12-2026).
+                  Text(
+                    '$n ${n == 1 ? 'habilidad' : 'habilidades'} · ${nv.equipos.isEmpty ? 'Todos los equipos' : nv.equipos.join(', ')}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+                  ),
                 ],
               ),
             ),

@@ -8103,8 +8103,9 @@ const _NIVELES_BASE = [
 /// lograr TODAS sus habilidades; ya no hay regla de porcentaje ni «una». Se
 /// manda `regla: 'todas'` para que las versiones viejas de la app calculen igual.
 async function _nivelesLiga(): Promise<any[]> {
-  const { data } = await supabase.from('coach_niveles').select('clave, nombre, orden').order('orden');
-  if (data?.length) return data.map((n: any) => ({ ...n, regla: 'todas', porcentaje: 100 }));
+  // Con los equipos de cada grupo (Victor, 18-12-2026; vacío = todos).
+  const { data } = await supabase.from('coach_niveles').select('clave, nombre, orden, equipos').order('orden');
+  if (data?.length) return data.map((n: any) => ({ ...n, equipos: n.equipos ?? [], regla: 'todas', porcentaje: 100 }));
   await supabase.from('coach_niveles').insert(_NIVELES_BASE);
   return _NIVELES_BASE;
 }
@@ -8922,7 +8923,18 @@ async function getFichaDeportiva(params: Record<string, any>): Promise<Record<st
     asistencias30: asis[username] ?? 0,
     // tipo: básica o avanzada (nivel queda para la evaluación). Nivel de la persona (Victor, 2026-11-26).
     // tipo = clave del nivel de la habilidad; nivel = la evaluación.
-    habilidades: habs.filter((h: any) => h.activa).map((h: any) => ({ ...h, tipo: h.nivel || (nivelesL[0]?.clave ?? 'basica'), ...(niveles[h.id] ?? { nivel: null }) })),
+    // Solo los grupos de su equipo, más los que ya tienen algo logrado, así
+    // lo logrado se conserva al cambiar de equipo (Victor, 18-12-2026).
+    habilidades: await (async () => {
+      const { data: f } = await supabase.from('equipo').select('categoria').eq('username', username).maybeSingle();
+      const eq = String(f?.categoria ?? '');
+      const primera = nivelesL[0]?.clave ?? 'basica';
+      const conLogro = new Set(habs.filter((h: any) => niveles[h.id]?.nivel === 'logrado').map((h: any) => h.nivel || primera));
+      const visibles = new Set(nivelesL.filter((n: any) => !(n.equipos ?? []).length || !eq || (n.equipos ?? []).includes(eq) || conLogro.has(n.clave)).map((n: any) => n.clave));
+      return habs
+        .filter((h: any) => h.activa && visibles.has(h.nivel || primera))
+        .map((h: any) => ({ ...h, tipo: h.nivel || primera, ...(niveles[h.id] ?? { nivel: null }) }));
+    })(),
     nivel: await _nivelPersona(username),
     niveles: nivelesL,
     // Logros: niveles y grupos completos, con la fecha del último logrado
@@ -9053,14 +9065,19 @@ async function coachGuardar(params: Record<string, any>): Promise<Record<string,
     if (!nombre) return { exito: false, error: 'Ponle un nombre al nivel.' };
     const nv = await _nivelesLiga();
     const clave = String(params.clave ?? '');
+    // Equipos del grupo (Victor, 18-12-2026): si no vienen, no se tocan.
+    let equipos: string[] | undefined;
+    if (params.equipos !== undefined) {
+      try { equipos = (typeof params.equipos === 'string' ? JSON.parse(params.equipos) : params.equipos).map((x: any) => String(x)).filter(Boolean); } catch { equipos = undefined; }
+    }
     if (clave) {
       if (!nv.some((n: any) => n.clave === clave)) return { exito: false, error: 'Ese nivel ya no existe.' };
-      await supabase.from('coach_niveles').update({ nombre, regla, porcentaje }).eq('clave', clave);
+      await supabase.from('coach_niveles').update({ nombre, regla, porcentaje, ...(equipos ? { equipos } : {}) }).eq('clave', clave);
     } else {
       const base = nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'nivel';
       let nueva = base, i = 2;
       while (nv.some((n: any) => n.clave === nueva) || nueva === 'sin') nueva = `${base}-${i++}`;
-      await supabase.from('coach_niveles').insert({ clave: nueva, nombre, regla, porcentaje, orden: (nv[nv.length - 1]?.orden ?? 0) + 1 });
+      await supabase.from('coach_niveles').insert({ clave: nueva, nombre, regla, porcentaje, equipos: equipos ?? [], orden: (nv[nv.length - 1]?.orden ?? 0) + 1 });
     }
   } else if (accion === 'quitarNivel') {
     const clave = String(params.clave ?? '');
