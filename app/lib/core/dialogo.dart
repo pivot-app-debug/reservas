@@ -48,7 +48,7 @@ class DialogoVidrio extends StatefulWidget {
 class _DialogoVidrioState extends State<DialogoVidrio> with SingleTickerProviderStateMixin {
   // Más largo y con curva suave en las dos puntas (Victor, 18-12-2026: se
   // sentía de golpe). Al cerrar sigue a la ruta, así se va igual de suave.
-  late final _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 420))..forward();
+  late final _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 520))..forward();
 
   @override
   void dispose() {
@@ -63,7 +63,11 @@ class _DialogoVidrioState extends State<DialogoVidrio> with SingleTickerProvider
     return AnimatedBuilder(
       animation: Listenable.merge([_ctrl, ruta]),
       builder: (context, _) {
-        final v = Curves.easeInOutCubic.transform(_ctrl.value < ruta.value ? _ctrl.value : ruta.value);
+        final t = _ctrl.value < ruta.value ? _ctrl.value : ruta.value;
+        // Velo y desenfoque juntos, con una curva suave en las dos puntas
+        // (Victor, 18-12-2026: aún se sentía de golpe).
+        final v = Curves.easeInOutSine.transform(t);
+        final b = v;
         return Stack(
           // A toda la pantalla, también detrás de las barras del sistema; el
           // contenido va en SafeArea (Victor, 2026-12-17).
@@ -71,7 +75,7 @@ class _DialogoVidrioState extends State<DialogoVidrio> with SingleTickerProvider
           children: [
             IgnorePointer(
               child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 10 * v, sigmaY: 10 * v),
+                filter: ImageFilter.blur(sigmaX: 10 * b, sigmaY: 10 * b, tileMode: TileMode.mirror),
                 // El velo sigue al desenfoque: los dos entran a la vez (Victor, 2026-12-17).
                 child: ColoredBox(color: velo.withValues(alpha: velo.a * v)),
               ),

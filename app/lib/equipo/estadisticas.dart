@@ -623,7 +623,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
                 showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(value: false, label: Text('Como jugador')),
-                  ButtonSegment(value: true, label: Text('Equipo técnico')),
+                  ButtonSegment(value: true, label: Text('Como equipo técnico')),
                 ],
                 selected: {_verTecnico},
                 onSelectionChanged: (v) => setState(() => _verTecnico = v.first),

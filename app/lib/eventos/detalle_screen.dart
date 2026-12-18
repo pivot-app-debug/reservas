@@ -1788,7 +1788,9 @@ class _DetalleScreenState extends State<DetalleScreen> {
                                                   onPressed: () => _cambiarRespuesta(ev, per),
                                                 )
                                               else
-                                                Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
+                                                // Mismo ancho que el botón de editar, así los íconos de
+                                                // come y bebe quedan alineados (Victor, 18-12-2026).
+                                                SizedBox(width: 48, child: Icon(Symbols.chevron_right_rounded, color: p.textoSecundario)),
                                             ],
                                           ),
                                         ),

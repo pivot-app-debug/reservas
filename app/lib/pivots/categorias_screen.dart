@@ -5069,7 +5069,9 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
           ],
         ),
       ),
-      if (!vacio) ...[
+      // Sin nadie en Personal de liga, la tarjeta de vacío ya explica la
+      // sección: no se repite con esta (Victor, 18-12-2026).
+      if (!vacio && (EquipoRepo.de(widget.sesion).personas ?? const <Integrante>[]).any((x) => x.personalLiga)) ...[
         const SizedBox(height: 10),
         const BannerAyuda(
           clave: 'ayuda_equipo_de_la_liga',
@@ -5091,6 +5093,73 @@ class _PersonalLigaScreenState extends State<PersonalLigaScreen> {
 /// Invitar a Personal de liga a alguien que ya está en la liga (Victor,
 /// 2026-12-09): buscador con las personas de la liga y un toque para sumar o
 /// quitar. Usa `EquipoRepo.cambiarPersonalLiga` (`adminPersonalLiga`).
+/// Invitar a Personal de liga (Victor, 18-12-2026): como en los equipos, una
+/// hoja para elegir entre alguien que ya está en la liga (buscar y sumar) o
+/// alguien de afuera (enlace de invitación).
+Future<void> abrirInvitarPersonal(BuildContext context, Sesion s) async {
+  final que = await abrirHoja<String>(
+    context,
+    builder: (h) {
+      final p = h.pivot;
+      Widget opcion(IconData icono, String titulo, String texto, String valor) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Material(
+          color: PivotExpresivo.secundaria(p),
+          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            contentPadding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
+            leading: Icon(icono, color: p.marcaTexto),
+            title: Text(
+              titulo,
+              style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
+            ),
+            subtitle: Text(texto, style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario)),
+            trailing: Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
+            onTap: () => Navigator.pop(h, valor),
+          ),
+        ),
+      );
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Invitar a Personal de liga',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.texto),
+              ),
+              const SizedBox(height: 4),
+              Text('Acompaña a la liga sin jugar ni pagar cuota.', style: TextStyle(color: p.textoSecundario)),
+              const SizedBox(height: 12),
+              opcion(Symbols.person_search_rounded, 'Alguien de la liga', 'Ya tiene cuenta en la liga: lo buscas y lo sumas.', 'liga'),
+              opcion(Symbols.link_rounded, 'Alguien de afuera', 'Le mandas un enlace: se registra y entra como Personal de liga.', 'afuera'),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  if (que == null || !context.mounted) return;
+  if (que == 'liga') {
+    await SubAjustes.abrir<void>(context, _InvitarPersonalScreen(sesion: s));
+    return;
+  }
+  final enlace = await PersonalLigaScreen.enlaceDeInvitacion(s);
+  if (!context.mounted) return;
+  if (enlace == null) {
+    Avisos(context).mostrar('No se pudo obtener el enlace de Personal de liga. Revisa tu conexión.', error: true);
+    return;
+  }
+  try {
+    await SharePlus.instance.share(ShareParams(text: 'Únete a la liga en Pivot como Personal de liga: $enlace'));
+  } catch (_) {
+    if (context.mounted) Avisos(context).mostrar('No se pudo abrir el menú para compartir. Inténtalo de nuevo.', error: true);
+  }
+}
+
 class _InvitarPersonalScreen extends StatefulWidget {
   const _InvitarPersonalScreen({required this.sesion});
   final Sesion sesion;
@@ -5139,7 +5208,17 @@ class _InvitarPersonalScreenState extends State<_InvitarPersonalScreen> {
     final p = context.pivot;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: BarraPivot(title: const Text('Invitar a alguien de la liga')),
+      // Buscador en la barra, como Sumar al equipo técnico (Victor, 18-12-2026).
+      appBar: BarraPivot(
+        title: CampoBusqueda(
+          controller: _busqueda,
+          focusNode: _foco,
+          hint: 'Buscar a quién sumar a Personal de liga',
+          autofocus: true,
+          onChanged: (v) => setState(() => _q = v),
+          onLimpiar: () => setState(() => _q = ''),
+        ),
+      ),
       body: ListenableBuilder(
         listenable: _repo,
         builder: (context, _) {
@@ -5164,18 +5243,7 @@ class _InvitarPersonalScreenState extends State<_InvitarPersonalScreen> {
                   style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                // Buscador compartido (Victor, 2026-12-09).
-                child: CampoBusqueda(
-                  controller: _busqueda,
-                  focusNode: _foco,
-                  hint: 'Buscar en personas',
-                  autofocus: true,
-                  onChanged: (v) => setState(() => _q = v),
-                  onLimpiar: () => setState(() => _q = ''),
-                ),
-              ),
+              const SizedBox(height: 8),
               Expanded(
                 child: ListView(
                   children: [

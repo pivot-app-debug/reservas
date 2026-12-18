@@ -4,6 +4,9 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-18
+- **TextoDeslizante** mide con la fuente del tema (antes quedaba con puntos suspensivos sin deslizarse). **Asistencia:** el ícono de come y bebe queda alineado en la fila propia.
+- **Personal de liga:** el FAB abre una hoja: Alguien de la liga (buscador en la barra) o Alguien de afuera (enlace). Sin la tarjeta de ayuda repetida cuando no hay nadie.
+- **Estadísticas:** Como equipo técnico; sin el botón Lo que cobra. **Ventanas:** velo y desenfoque más largos y con curva suave.
 - **Qué llevar:** fundido a los costados de los anillos y nombres largos que se deslizan. **Asistencia:** come y bebe como ícono.
 - **Equipo técnico:** Invitar a Equipo técnico (FAB de Liga) abre directo a quién sumar; la pantalla de sumar ya no se ve gris al abrir, con el buscador en la barra y sin título. Sus estadísticas pasan a Progreso (Estadísticas: Como jugador / Equipo técnico, con los filtros de mes y año); se quitaron de Liga.
 - **Estadísticas:** Mes / Año sin la pill de fondo. **Liga, Pivots:** el FAB ofrece Nombrar Pivot (mismo asistente) y Crear un equipo.

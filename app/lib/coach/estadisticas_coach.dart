@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../ajustes/componentes.dart' show SubAjustes;
 import '../core/movimiento.dart';
 import '../core/tema.dart';
-import '../finanzas/pago_coaches_screen.dart' show PagoCoachesScreen;
 import '../sesion/sesion.dart';
 
-import 'package:material_symbols_icons/symbols.dart';
 
 /// Rendimiento de una persona del equipo técnico (Victor, 2026-12-06): en el
 /// último año, cuánto evaluó, dio feedback, escribió notas y armó planes, mes
@@ -185,15 +182,7 @@ class _EstadisticasCoachState extends State<EstadisticasCoach> {
             ],
           ),
         ),
-        if (widget.sesion.tieneArea('finanzas'))
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: OutlinedButton.icon(
-              onPressed: () => SubAjustes.abrir<void>(context, PagoCoachesScreen(sesion: widget.sesion)),
-              icon: const Icon(Symbols.payments_rounded),
-              label: const Text('Lo que cobra y se le debe'),
-            ),
-          ),
+        // Lo que cobra va en Finanzas, no aquí (Victor, 18-12-2026).
       ],
     );
   }

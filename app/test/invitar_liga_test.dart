@@ -193,13 +193,17 @@ void main() {
     await _cerrar(t);
   });
 
-  testWidgets('Invitar a Personal de liga abre su enlace y la opción de sumar a alguien', (t) async {
+  testWidgets('Invitar a Personal de liga ofrece alguien de la liga o de afuera', (t) async {
     await _abrir(t, pivot: true, token: 'tok-personal-1');
     await _elegirVista(t, 'Quindes', 'Personal de liga');
     expect(find.text('Invitar a Personal de liga'), findsOneWidget);
     await t.tap(find.text('Invitar a Personal de liga'));
     await t.pumpAndSettle();
-    expect(find.byType(PersonalLigaScreen), findsOneWidget);
+    // Una hoja: alguien de la liga o de afuera (Victor, 18-12-2026).
+    expect(find.text('Alguien de la liga'), findsOneWidget);
+    expect(find.text('Alguien de afuera'), findsOneWidget);
+    await t.tapAt(const Offset(10, 10));
+    await t.pumpAndSettle();
     await _cerrar(t);
   });
 

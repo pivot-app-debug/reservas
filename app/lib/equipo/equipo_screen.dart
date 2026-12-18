@@ -32,7 +32,7 @@ import '../core/paises.dart';
 import '../core/zonas_horarias.dart';
 import '../eventos/eventos_repo.dart';
 import '../finanzas/tesoreria_screen.dart';
-import '../pivots/categorias_screen.dart' show LogoEquipo, NuevoEquipoScreen, PersonalLigaScreen, ReglasDeEquipo, VerEquipoScreen;
+import '../pivots/categorias_screen.dart' show LogoEquipo, abrirInvitarPersonal, NuevoEquipoScreen, PersonalLigaScreen, ReglasDeEquipo, VerEquipoScreen;
 import '../core/encabezado_seccion.dart' show TarjetaCrear;
 import '../pivots/ajustes_liga_screen.dart' show AjustesLigaScreen, elegirLogoDeLaLiga, elegirNombreDeLaLiga;
 import '../pivots/archivadas_screen.dart' show ArchivadasScreen;
@@ -1387,8 +1387,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       return;
     }
     if (vista == _vPersonal) {
-      // Con el enlace o sumando a alguien de la liga, con qué es cada uno.
-      await SubAjustes.abrir(context, PersonalLigaScreen(sesion: repo.sesion));
+      // Alguien de la liga o de afuera, en una hoja (Victor, 18-12-2026).
+      await abrirInvitarPersonal(context, repo.sesion);
       if (mounted) repo.cargar(forzar: true);
       return;
     }

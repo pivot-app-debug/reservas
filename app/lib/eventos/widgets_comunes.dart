@@ -235,8 +235,11 @@ class _TextoDeslizanteState extends State<TextoDeslizante> with SingleTickerProv
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, cons) {
+        // Se mide con la misma fuente con la que se dibuja (Victor, 18-12-2026:
+        // sin la fuente del tema medía de menos y quedaba con «…»).
+        final estilo = DefaultTextStyle.of(context).style.merge(widget.estilo);
         final tp = TextPainter(
-          text: TextSpan(text: widget.texto, style: widget.estilo),
+          text: TextSpan(text: widget.texto, style: estilo),
           maxLines: 1,
           textDirection: TextDirection.ltr,
           textScaler: MediaQuery.textScalerOf(context),
@@ -245,7 +248,7 @@ class _TextoDeslizanteState extends State<TextoDeslizante> with SingleTickerProv
         final cabe = ancho <= cons.maxWidth;
         if (cabe || MediaQuery.of(context).disableAnimations) {
           _c.stop();
-          return Text(widget.texto, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: widget.alineacion, style: widget.estilo);
+          return Text(widget.texto, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: widget.alineacion, style: estilo);
         }
         final recorrido = ancho + _hueco;
         // ~30 px/s, con una pausa al inicio de cada vuelta.
@@ -277,9 +280,9 @@ class _TextoDeslizanteState extends State<TextoDeslizante> with SingleTickerProv
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(widget.texto, maxLines: 1, softWrap: false, style: widget.estilo),
+                          Text(widget.texto, maxLines: 1, softWrap: false, style: estilo),
                           const SizedBox(width: _hueco),
-                          Text(widget.texto, maxLines: 1, softWrap: false, style: widget.estilo),
+                          Text(widget.texto, maxLines: 1, softWrap: false, style: estilo),
                         ],
                       ),
                     ),
