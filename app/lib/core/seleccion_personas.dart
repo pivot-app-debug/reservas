@@ -123,13 +123,30 @@ class _SeleccionPersonasScreenState extends State<SeleccionPersonasScreen> {
                               runSpacing: 8,
                               children: [
                                 for (final x in elegidas)
-                                  // Más grandes (Victor, 18-12-2026).
-                                  InputChip(
-                                    padding: const EdgeInsets.fromLTRB(4, 6, 6, 6),
-                                    avatar: AvatarPersona(nombre: x.nombre, foto: x.foto, tamano: 32),
-                                    label: Text(x.nombre, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-                                    deleteIcon: const Icon(Symbols.close_rounded, size: 20),
-                                    onDeleted: () => setState(() => _sel.remove(x.usuario)),
+                                  // Grandes y en el color de lo elegido (Victor, 18-12-2026).
+                                  Material(
+                                    color: PivotExpresivo.activo(p),
+                                    shape: const StadiumBorder(),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: InkWell(
+                                      onTap: () => setState(() => _sel.remove(x.usuario)),
+                                      child: Padding(
+                                        padding: const EdgeInsets.fromLTRB(5, 5, 12, 5),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            AvatarPersona(nombre: x.nombre, foto: x.foto, tamano: 38),
+                                            const SizedBox(width: 10),
+                                            Text(
+                                              x.nombre,
+                                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: PivotExpresivo.sobreActivo(p)),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Icon(Symbols.close_rounded, size: 20, color: PivotExpresivo.sobreActivo(p)),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
                                   ),
                               ],
                             ),

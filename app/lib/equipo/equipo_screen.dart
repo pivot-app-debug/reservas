@@ -2090,6 +2090,9 @@ class _FilaIntegrante extends StatelessWidget {
                 onPressed: archivar,
                 icon: Icon(Symbols.archive_rounded, color: pal.textoSecundario),
               ),
+            // Flecha en todas las filas, como en Equipo técnico: se toca para
+            // ver la ficha (Victor, 18-12-2026).
+            Icon(Symbols.chevron_right_rounded, color: pal.textoSecundario),
           ],
         ),
       ),

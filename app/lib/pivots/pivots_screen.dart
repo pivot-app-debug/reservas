@@ -406,15 +406,26 @@ class _NombrarPivotAsistenteState extends State<NombrarPivotAsistente> {
   /// Quienes ya son Pivots no aparecen (Victor, 18-12-2026: al abrir al
   /// instante salían Pechugas o Tormento): se completa cuando llega la lista.
   late final Set<String> _excluir = {...widget.excluir};
+  late bool _excluirListo = widget.excluir.isNotEmpty;
 
   @override
   void initState() {
     super.initState();
     equipo.addListener(_refrescar);
     equipo.cargar();
-    PivotsRepo.consultas(widget.sesion).then((r) {
-      if (mounted) setState(() => _excluir.addAll(r.$1.map((x) => x.username)));
-    }, onError: (_) {});
+    PivotsRepo.consultas(widget.sesion).then(
+      (r) {
+        if (mounted) {
+          setState(() {
+            _excluir.addAll(r.$1.map((x) => x.username));
+            _excluirListo = true;
+          });
+        }
+      },
+      onError: (_) {
+        if (mounted) setState(() => _excluirListo = true);
+      },
+    );
   }
 
   void _refrescar() {
@@ -508,7 +519,9 @@ class _NombrarPivotAsistenteState extends State<NombrarPivotAsistente> {
           child: CampoBusqueda(controller: _buscar, hint: 'Buscar en personas', onChanged: (_) => setState(() {})),
         ),
         Expanded(
-          child: equipo.personas == null
+          // Esqueleto hasta saber quiénes ya son Pivots: así nadie aparece y
+          // después desaparece (Victor, 18-12-2026).
+          child: equipo.personas == null || !_excluirListo
               ? const Esqueleto(forma: FormaEsqueleto.lista, arriba: 8)
               : FundidoArriba(
                   child: ListView.builder(

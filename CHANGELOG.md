@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-18
+- **Liga:** flecha en todas las filas de personas (junto a archivar en Sin actividad). **Casillas:** lo elegido como pills grandes en rojo sutil. **Nombrar Pivot:** esqueleto hasta saber quiénes ya son Pivots.
 - **Estadísticas del equipo técnico:** las evaluaciones se cuentan por persona y día (antes por habilidad). Cada número (evaluaciones, feedback, notas, planes) abre su lista del período con buscador y filtros por persona y por grupo, habilidad, tema o equipo (`estadisticasCoachDetalle`).
 - **Qué llevar:** resumen corto arriba de los anillos (qué falta, qué sobra y qué conviene cambiar), en su tarjeta.
 - **Casillas:** pills de lo elegido más grandes. **Personal de liga:** un solo botón Invitar a Personal de liga (sin Copiar ni Crear un enlace nuevo).
