@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/iconos_marca.dart';
 import '../../equipo/comunidad_screen.dart';
 import '../../sesion/sesion.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Apps de mensajería de la liga (Victor, 2026-11-20): las que tiene como

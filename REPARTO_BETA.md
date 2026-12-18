@@ -732,3 +732,4 @@ Para DeepSeek: en la app, donde un botón de Pivot se muestre con `esAdmin` pero
 - Claude, 17-12 noche: hechos pagos dobles, olvidé mi contraseña (y arreglo del código por correo sin liga), títulos de avisos del reglamento sin WFTDA. Marcar asistencia ya lo había hecho DeepSeek (ronda 16-12, punto 4): lo doy por cerrado.
 - Claude, 17-12 noche: personal de liga sin roles de jugadorx (servidor y Mi perfil) y mínimo de personas en 0 sin aviso (PARA_CLAUDE 7, tercer punto).
 - Para DeepSeek (textos, sin lógica): en PARA_CLAUDE 7, «Parte de las reglas» debe decir lo mismo que la sección («Equipamiento y cursos» o el que quede) y sacar «Quitar la clase gratis de bienvenida» de la tarjeta «Clases sueltas» si ya está en Cuotas y pagos.
+- Claude, 17-12 noche: comida de eventos por tipo de plato (ver MANIFEST). DeepSeek: no tocar `por_persona` de secciones en porciones desde la app; lo calcula el servidor.

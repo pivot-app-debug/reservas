@@ -1307,8 +1307,10 @@ class ComidaTarjeta extends StatelessWidget {
           TextField(
             controller: porciones,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Porciones de comida por persona', suffixText: 'porciones'),
+            decoration: const InputDecoration(labelText: 'Porciones del plato principal por persona', suffixText: 'porciones'),
           ),
+          const SizedBox(height: 6),
+          Text('Los acompañamientos se piden igual. Las entradas, snacks y postres, la mitad.', style: TextStyle(fontSize: 13, color: d.pivot.textoSecundario)),
           const SizedBox(height: 16),
           TextField(
             controller: litros,
@@ -1337,6 +1339,8 @@ class ComidaTarjeta extends StatelessWidget {
     final ideas = TextEditingController(text: (c?.sugerencias ?? const []).join(', '));
     // Tipo de la sección (comida, bebida o cosas).
     var tipo = c == null ? 'comida' : (c.enPorciones ? 'comida' : (c.liquida ? 'bebida' : 'cosas'));
+    // Tipo de plato: null = lo deduce el servidor del nombre.
+    var plato = c?.tipoPlato;
     // Cosas: 'libre' | 'hasta' | 'cada'.
     var limite = c == null || c.modo == 'libre' || c.modo == 'cada' ? 'libre' : (c.modo == 'total' ? 'hasta' : 'cada');
     final hasta = TextEditingController(text: c?.modo == 'total' && c?.total != null ? cantidadSocial(c!.total!) : '');
@@ -1377,11 +1381,27 @@ class ComidaTarjeta extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            if (tipo == 'comida')
-              Text(
-                'Se pide según cuántas personas asisten: ${cantidadSocial(estado.consumoPorciones)} ${unidadSocial('porciones', estado.consumoPorciones)} por persona (lo cambias con el lápiz de la tarjeta).',
-                style: secundario,
+            if (tipo == 'comida') ...[
+              espacio,
+              const Text('¿Qué tipo de plato es?', style: TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (v, t, _) in tiposPlato) ChoiceChip(label: Text(t), selected: plato == v, onSelected: (on) => set(() => plato = on ? v : null)),
+                ],
               ),
+              const SizedBox(height: 8),
+              Text(() {
+                final f = tiposPlato.where((x) => x.$1 == plato).firstOrNull?.$3;
+                final base = estado.consumoPorciones;
+                if (f == null)
+                  return 'Si no eliges, Pivot lo deduce del nombre. El plato principal va en ${cantidadSocial(base)} ${unidadSocial('porciones', base)} por persona; los acompañamientos igual y las entradas, snacks y postres, la mitad.';
+                final n = base * f;
+                return 'Se pide según cuántas personas asisten: ${cantidadSocial(n)} ${unidadSocial('porciones', n)} por persona${f < 1 ? ', la mitad que el plato principal' : ''}. Lo cambias con el lápiz de la tarjeta.';
+              }(), style: secundario),
+            ],
             if (tipo == 'bebida')
               Text(
                 'Se pide según cuántas personas asisten: ${cantidadSocial(estado.consumoLitros)} ${unidadSocial('litros', estado.consumoLitros)} por persona (lo cambias con el lápiz de la tarjeta).',
@@ -1471,6 +1491,7 @@ class ComidaTarjeta extends StatelessWidget {
           'bebida' => estado.consumoLitros,
           _ => limite == 'cada' ? 1 / x! : 1,
         },
+        tipoPlato: tipo == 'comida' ? plato : null,
         modo: tipo != 'cosas' ? 'meta' : (limite == 'libre' ? 'libre' : (limite == 'hasta' ? 'total' : 'meta')),
         total: tipo == 'cosas' && limite == 'hasta' ? h : null,
         sugerencias: sug,

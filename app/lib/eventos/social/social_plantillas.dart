@@ -57,10 +57,10 @@ class Sugerencias {
 
 const _comidaBase = [
   CategoriaSugerida('Bebidas', 'litros', 1),
-  CategoriaSugerida('Salado', 'porciones', 2),
-  CategoriaSugerida('Acompañantes', 'porciones', 2),
-  CategoriaSugerida('Snacks', 'porciones', 2),
-  CategoriaSugerida('Postres', 'porciones', 2),
+  CategoriaSugerida('Salado', 'porciones', 1),
+  CategoriaSugerida('Acompañantes', 'porciones', 1),
+  CategoriaSugerida('Snacks', 'porciones', 1),
+  CategoriaSugerida('Postres', 'porciones', 1),
 ];
 
 class Plantilla {
@@ -92,7 +92,7 @@ const kPlantillas = [
     Sugerencias(
       piezas: {Pieza.comida, Pieza.playlist, Pieza.homenaje},
       nombre: 'Cumpleaños',
-      comida: [CategoriaSugerida('Pastel', 'porciones', 2), CategoriaSugerida('Bebidas', 'litros', 1), CategoriaSugerida('Snacks', 'porciones', 2)],
+      comida: [CategoriaSugerida('Pastel', 'porciones', 1), CategoriaSugerida('Bebidas', 'litros', 1), CategoriaSugerida('Snacks', 'porciones', 1)],
       traer: ['Velas', 'Globos', 'Tarjeta para firmar'],
       sorpresa: true,
     ),
@@ -136,10 +136,10 @@ const kFestividades = [
       nombre: 'Fiesta de Navidad',
       comida: [
         CategoriaSugerida('Bebidas', 'litros', 1),
-        CategoriaSugerida('Platos salados', 'porciones', 2),
-        CategoriaSugerida('Acompañantes', 'porciones', 2),
-        CategoriaSugerida('Postres navideños', 'porciones', 2),
-        CategoriaSugerida('Snacks', 'porciones', 2),
+        CategoriaSugerida('Platos salados', 'porciones', 1),
+        CategoriaSugerida('Acompañantes', 'porciones', 1),
+        CategoriaSugerida('Postres navideños', 'porciones', 1),
+        CategoriaSugerida('Snacks', 'porciones', 1),
       ],
       dress: ['Suéter navideño', 'Rojo y verde', 'Gorro de Navidad'],
       traer: ['Adornos', 'Vasos y platos', 'Hielo'],
@@ -155,7 +155,7 @@ const kFestividades = [
       comida: [
         CategoriaSugerida('Bebidas', 'litros', 1),
         CategoriaSugerida('Brindis', 'botellas', 0.2),
-        CategoriaSugerida('Bocaditos', 'porciones', 2),
+        CategoriaSugerida('Bocaditos', 'porciones', 1),
         CategoriaSugerida('Uvas para las 12', 'racimos', 0.1),
       ],
       dress: ['Algo dorado', 'De blanco', 'Algo amarillo'],
@@ -169,7 +169,7 @@ const kFestividades = [
     Sugerencias(
       piezas: {Pieza.dress, Pieza.comida, Pieza.playlist, Pieza.premios, Pieza.invitados},
       nombre: 'Fiesta de Halloween',
-      comida: [CategoriaSugerida('Bebidas', 'litros', 1), CategoriaSugerida('Snacks de miedo', 'porciones', 2), CategoriaSugerida('Dulces', 'bolsas', 0.3)],
+      comida: [CategoriaSugerida('Bebidas', 'litros', 1), CategoriaSugerida('Snacks de miedo', 'porciones', 1), CategoriaSugerida('Dulces', 'bolsas', 0.3)],
       dress: ['Disfraz libre', 'Disfraz en grupo', 'Personajes de terror'],
       traer: ['Calabazas', 'Decoración de miedo'],
       premios: ['Mejor disfraz', 'Disfraz más original', 'Disfraz más terrorífico'],
@@ -183,7 +183,7 @@ const kFestividades = [
       piezas: {Pieza.comida, Pieza.traer},
       nombre: 'Pascua',
       comida: [
-        CategoriaSugerida('Fanesca', 'porciones', 2),
+        CategoriaSugerida('Fanesca', 'porciones', 1),
         CategoriaSugerida('Huevos de chocolate', 'unidades', 2),
         CategoriaSugerida('Bebidas', 'litros', 1),
       ],

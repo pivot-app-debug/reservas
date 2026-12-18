@@ -517,11 +517,47 @@ async function _dietasYAlergias(db: any, liga: string, idEvento: string, cfg: an
   return _restriccionesComida(filas ?? [], invitados ?? [], asisten);
 }
 
-/// Lo que come y toma cada persona en promedio (por defecto 2 porciones y 1 litro).
+/// Lo que come y toma cada persona en promedio: porciones del plato principal
+/// (por defecto 1, Victor 17-12-2026) y litros (por defecto 1).
 function _consumo(cfg: any): { porciones: number; litros: number } {
   const c = _piezas(cfg).consumo ?? {};
   const n = (v: unknown, d: number) => (Number(v) > 0 ? Number(v) : d);
-  return { porciones: n(c.porciones, 2), litros: n(c.litros, 1) };
+  return { porciones: n(c.porciones, 1), litros: n(c.litros, 1) };
+}
+
+// Tipos de plato (Victor, 17-12-2026): no todo se come igual. Se elige cuántas
+// porciones del plato principal come cada persona y el resto se calcula:
+// acompañamientos igual que el principal; entradas, snacks y postres, la mitad.
+const TIPOS_PLATO: Record<string, number> = { entrada: 0.5, principal: 1, acompanamiento: 1, postre: 0.5 };
+
+/// El tipo elegido o, si no hay, el que se deduce del nombre de la sección.
+export function tipoPlato(nombre: unknown, tipo?: unknown): string {
+  const t = String(tipo ?? '');
+  if (t in TIPOS_PLATO) return t;
+  const n = String(nombre ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (/postre|pastel|torta|dulce|helado|galleta|brownie|cupcake|chocolate|tarta|flan|gelatina|cake/.test(n)) return 'postre';
+  if (/snack|bocad|entrada|picar|picoteo|piqueo|aperitiv|canape|papas|nacho|dip|tabla|empanad|fruta/.test(n)) return 'entrada';
+  if (/acompa|guarnic|ensalad|arroz|pure|pan\b|panes|vegetal|verdura/.test(n)) return 'acompanamiento';
+  return 'principal';
+}
+
+function _esPorcionMeta(unidad: unknown, modo: unknown): boolean {
+  return String(unidad ?? '').toLowerCase().includes('porci') && (modo == null || modo === 'meta');
+}
+
+/// Porciones por persona de una sección según el plato principal (en cuartos, mínimo 0,25).
+function _porcionPlato(base: number, tipo: string): number {
+  return Math.max(0.25, Math.round(base * (TIPOS_PLATO[tipo] ?? 1) * 4) / 4);
+}
+
+/// Recalcula todas las secciones de comida en porciones con el plato principal.
+async function _recalcularPlatos(db: any, idEvento: string, base: number): Promise<void> {
+  const { data: cats } = await db.from('social_comida_categorias').select('id, nombre, unidad, modo, tipo_plato').eq('id_evento', idEvento);
+  for (const c of cats ?? []) {
+    if (!_esPorcionMeta(c.unidad, c.modo)) continue;
+    const tipo = tipoPlato(c.nombre, c.tipo_plato);
+    await db.from('social_comida_categorias').update({ por_persona: _porcionPlato(base, tipo), tipo_plato: tipo }).eq('id', c.id);
+  }
 }
 
 /// Quiénes dijeron que NO participan del amigo secreto o del regalo robado
@@ -809,6 +845,7 @@ async function socialGet(params: Record<string, any>, deps: DepsSocial): Promise
       const mias = ap.filter((a: any) => a.clave === q.clave);
       return {
         id: c.id, nombre: c.nombre, unidad: c.unidad, porPersona: Number(c.por_persona ?? 0), meta, aportado,
+        tipoPlato: _esPorcionMeta(c.unidad, c.modo) ? tipoPlato(c.nombre, c.tipo_plato) : null,
                 modo: c.modo ?? 'meta', total: c.total == null ? null : Number(c.total), dieta: String(c.origen_item ?? '').startsWith('dieta:'),
         mias: c.modo === 'cada' || c.modo === 'libre' ? mias.length : mias.reduce((s: number, a: any) => s + Number(a.cantidad ?? 0), 0),
         falta: c.falta === true, sugerencias: Array.isArray(c.sugerencias) ? c.sugerencias : [],
@@ -1169,11 +1206,23 @@ async function _guardarCategorias(db: any, liga: string, idEvento: string, cats:
   const { data: actuales } = await db.from('social_comida_categorias').select('id, nombre').eq('id_evento', idEvento);
   const vistos = new Set<string>();
   let orden = 0;
+  // Las porciones del plato principal mandan; el resto se calcula de ahí.
+  const { data: ev } = await db.from('social_eventos').select('piezas').eq('id_evento', idEvento).maybeSingle();
+  const principal = cats.find((x: any) => _esPorcionMeta(x?.unidad || 'porciones', x?.modo ?? 'meta') && tipoPlato(x?.nombre, x?.tipoPlato) === 'principal' && Number(x?.porPersona) > 0);
+  const base = principal ? Number(principal.porPersona) : _consumo(ev ?? {}).porciones;
+  if (ev && principal) {
+    const p = _piezas(ev);
+    await db.from('social_eventos').update({ piezas: { ...p, consumo: { ..._consumo(ev), porciones: base } } }).eq('id_evento', idEvento);
+  }
   for (const x of cats.slice(0, 20)) {
     const nombre = _texto(x?.nombre, 60);
     if (!nombre) continue;
             const datos: Record<string, any> = { nombre, unidad: _texto(x?.unidad, 30) || 'porciones', por_persona: _num(x?.porPersona) ?? 1, orden: orden++ };
     if (x?.modo !== undefined) datos.modo = MODOS_SECCION.includes(String(x.modo)) ? String(x.modo) : 'meta';
+    if (_esPorcionMeta(datos.unidad, datos.modo ?? 'meta')) {
+      datos.tipo_plato = tipoPlato(nombre, x?.tipoPlato);
+      datos.por_persona = _porcionPlato(base, datos.tipo_plato);
+    }
     if (x?.total !== undefined) datos.total = _num(x.total);
     if (x?.falta !== undefined) datos.falta = x.falta === true;
         if (x?.sugerencias !== undefined) datos.sugerencias = _sugerenciasComida(x.sugerencias);
@@ -1903,12 +1952,12 @@ async function socialComidaEditar(params: Record<string, any>, deps: DepsSocial)
     const p = _piezas(cfg);
     const consumo = { porciones: porciones && porciones > 0 ? porciones : _consumo(cfg).porciones, litros: litros && litros > 0 ? litros : _consumo(cfg).litros };
     await db.from('social_eventos').update({ piezas: { ...p, consumo } }).eq('id_evento', q.idEvento);
+    await _recalcularPlatos(db, q.idEvento, consumo.porciones);
     const { data: cats } = await db.from('social_comida_categorias').select('id, unidad, modo').eq('id_evento', q.idEvento);
     for (const c of cats ?? []) {
       if (c.modo !== 'meta' && c.modo != null) continue;
       const u = String(c.unidad ?? '').trim().toLowerCase();
-      if (u.includes('porci')) await db.from('social_comida_categorias').update({ por_persona: consumo.porciones }).eq('id', c.id);
-      else if (/^(litros?|l|lts?)$/.test(u)) await db.from('social_comida_categorias').update({ por_persona: consumo.litros }).eq('id', c.id);
+      if (/^(litros?|l|lts?)$/.test(u)) await db.from('social_comida_categorias').update({ por_persona: consumo.litros }).eq('id', c.id);
     }
     return { exito: true, consumo };
   }
@@ -1932,6 +1981,15 @@ async function socialComidaEditar(params: Record<string, any>, deps: DepsSocial)
     nombre, unidad: _texto(params.unidad ?? actual?.unidad, 30) || 'porciones',
     por_persona: _num(params.porPersona) ?? Number(actual?.por_persona ?? 1),
   };
+  // Tipo de plato: un principal con porciones nuevas cambia la base de todo;
+  // cualquier otra sección en porciones se calcula desde el principal.
+  let nuevaBase: number | null = null;
+  if (_esPorcionMeta(datos.unidad, params.modo ?? actual?.modo ?? 'meta')) {
+    datos.tipo_plato = tipoPlato(nombre, params.tipoPlato ?? actual?.tipo_plato);
+    const pedido = _num(params.porPersona);
+    if (datos.tipo_plato === 'principal' && params.tipoPlato !== undefined && pedido && pedido > 0 && pedido !== _consumo(cfg).porciones) nuevaBase = pedido;
+    datos.por_persona = _porcionPlato(nuevaBase ?? _consumo(cfg).porciones, datos.tipo_plato);
+  }
     if (params.falta !== undefined) datos.falta = params.falta === true || params.falta === 'true';
   if (params.modo !== undefined) datos.modo = MODOS_SECCION.includes(String(params.modo)) ? String(params.modo) : 'meta';
     if (params.total !== undefined) datos.total = _num(params.total);
@@ -1957,6 +2015,11 @@ async function socialComidaEditar(params: Record<string, any>, deps: DepsSocial)
     const { data: ult } = await db.from('social_comida_categorias').select('orden').eq('id_evento', q.idEvento).order('orden', { ascending: false }).limit(1);
     await db.from('social_comida_categorias').insert({ ...datos, id_evento: q.idEvento, liga_id: liga, orden: Number(ult?.[0]?.orden ?? -1) + 1 });
     if (!cfg.comida) await db.from('social_eventos').update({ comida: true }).eq('id_evento', q.idEvento);
+  }
+  if (nuevaBase) {
+    const p = _piezas(cfg);
+    await db.from('social_eventos').update({ piezas: { ...p, consumo: { ..._consumo(cfg), porciones: nuevaBase } } }).eq('id_evento', q.idEvento);
+    await _recalcularPlatos(db, q.idEvento, nuevaBase);
   }
   return { exito: true };
 }

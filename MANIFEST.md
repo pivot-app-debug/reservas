@@ -11,6 +11,14 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Comida de eventos por tipo de plato (17-12-2026, Claude; pedido de Victor)
+
+- Columna nueva `social_comida_categorias.tipo_plato` ('entrada', 'principal', 'acompanamiento', 'postre'; migración `20261217230000_social_tipo_plato.sql`, ya aplicada).
+- `social.ts`: `tipoPlato(nombre, tipo)` usa el elegido o lo deduce del nombre (postre, pastel, dulce… = postre; snack, bocadito, entrada… = entrada; acompañante, guarnición, ensalada, arroz… = acompañamiento; el resto, principal). Factores: principal y acompañamiento 1, entrada y postre 0,5 (`TIPOS_PLATO`).
+- Las secciones en porciones (modo meta) ya no guardan un número suelto: `por_persona` = porciones del plato principal (`consumo.porciones`, por defecto 1) por el factor, en cuartos. Lo recalculan el lápiz de «Porciones», guardar el evento (si llega un principal con porciones, esa es la base) y editar un principal con otro número (`_recalcularPlatos`). La salida suma `tipoPlato`.
+- App: elegir «¿Qué tipo de plato es?» al agregar o editar una sección de comida; el lápiz dice «Porciones del plato principal por persona»; plantillas en 1 porción; texto de ayuda en el creador.
+- Los eventos que ya existían no se recalcularon solos.
+
 ## Personal de liga nunca es jugadorx y mínimo de personas en 0 (17-12-2026, Claude)
 
 - `_rolDePersonal`: Coach, Bench, NSO, SO y Pivot. Al guardar roles de alguien con `personal_liga`, el servidor deja solo esos; al pasar a alguien a personal de liga (`adminPersonalLiga` cambiar) se le quitan los roles de jugadorx. En Mi perfil, el selector de roles del personal muestra solo esos.

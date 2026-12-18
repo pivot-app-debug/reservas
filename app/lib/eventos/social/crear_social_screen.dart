@@ -1109,22 +1109,35 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
                 AnimatedSize(
                   duration: Movimiento.corto,
                   child: switch (c.modo) {
-                    'meta' => Row(
+                    'meta' => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: TextField(
-                            controller: c.porPersona,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: const InputDecoration(labelText: 'Por persona'),
-                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: c.porPersona,
+                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                decoration: const InputDecoration(labelText: 'Por persona'),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextField(
+                                controller: c.unidad,
+                                decoration: const InputDecoration(labelText: 'Unidad', hintText: 'litros, porciones'),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: TextField(
-                            controller: c.unidad,
-                            decoration: const InputDecoration(labelText: 'Unidad', hintText: 'litros, porciones'),
+                        if (c.unidad.text.toLowerCase().contains('porci'))
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(
+                              'En porciones manda el plato principal: los acompañamientos se piden igual y las entradas, snacks y postres, la mitad.',
+                              style: TextStyle(fontSize: 13, color: context.pivot.textoSecundario),
+                            ),
                           ),
-                        ),
                       ],
                     ),
                     'cada' => TextField(

@@ -109,8 +109,10 @@ class SocialRepo {
     num? total,
     String? cupoTipo,
     num? cupo,
+    String? tipoPlato,
     bool borrar = false,
   }) => _post('socialComidaEditar', {
+    'tipoPlato': ?tipoPlato,
     'modo': ?modo,
     'cupoTipo': ?cupoTipo,
     'cupo': ?cupo,
@@ -232,7 +234,7 @@ class EstadoSocial {
   }
 
   /// Lo que come y toma cada persona en promedio.
-  num get consumoPorciones => ((social?['consumo'] as Map?)?['porciones'] as num?) ?? 2;
+  num get consumoPorciones => ((social?['consumo'] as Map?)?['porciones'] as num?) ?? 1;
   num get consumoLitros => ((social?['consumo'] as Map?)?['litros'] as num?) ?? 1;
 
   /// Cuántxs +1 puede sumar cada persona (lo elige quien organiza).
@@ -386,6 +388,11 @@ class CategoriaComida {
   num get limite => (raw['limite'] as num?) ?? 0;
   bool get llena => limite > 0 && aportado >= limite;
 
+  /// Tipo de plato de la comida en porciones (17-12-2026): 'entrada',
+  /// 'principal', 'acompanamiento' o 'postre'. El servidor lo deduce del
+  /// nombre si nadie lo eligió.
+  String? get tipoPlato => raw['tipoPlato'] as String?;
+
   /// Comida que se mide en porciones: se pregunta para cuántas personas alcanza.
   bool get enPorciones => !porCosa && unidad.toLowerCase().contains('porci');
 
@@ -463,3 +470,12 @@ class FichaAmigo {
   String? get invitadxDe => raw['invitadxDe'] as String?;
   PerfilSocial get perfil => PerfilSocial.desde(raw);
 }
+
+/// Tipos de plato y cuánto se pide de cada uno respecto del plato principal
+/// (Victor, 17-12-2026): no todo se come en la misma cantidad.
+const tiposPlato = [
+  ('entrada', 'Entrada o snack', 0.5),
+  ('principal', 'Plato principal', 1.0),
+  ('acompanamiento', 'Acompañamiento', 1.0),
+  ('postre', 'Postre', 0.5),
+];
