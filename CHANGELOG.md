@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-18
+- **Tareas:** al archivar, el Pivot elige por cada persona si la terminó o no, la haya enviado a revisar o no. La terminó: aprobada con sus puntos. No la terminó: 0 puntos y estado No la terminó. En una archivada se cambia tocando a la persona (los puntos se ajustan). Los puntos van en una pill al lado del nombre; en curso se ve más suave.
 - **Equipo técnico:** los avisos de armar plan y de evaluar ya no llegan por fiestas, partidos, cursos ni entrenamientos eliminados o cancelados.
 - **Tareas:** abrir Archivadas o Recurrentes ya no salta. Una archivada se puede editar desde el desplegable. Las personas de una tarea están en una sola sección, con los puntos que recibió o recibiría cada una y Cambiar personas ahí mismo.
 - **Reglas:** antes de guardar un cambio en el cobro de un equipo o en Puntos, Cambios de equipo y Equipo técnico, se muestra qué cambia con un ejemplo. **Cambio de equipo:** aviso y Novedades cuando podrías pasar a otro equipo, con qué hacer para quedarte.

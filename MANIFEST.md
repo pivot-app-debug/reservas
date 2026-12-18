@@ -4,6 +4,11 @@
 
 Referencia del estado actual de la arquitectura. El historial de cambios vive en `CHANGELOG.md` — este archivo describe solo cómo es el proyecto hoy.
 
+## Tareas: quién la terminó al archivar (2026-12-18)
+- `adminArchivarTarea` acepta `decisiones` (JSON `{usuario: 'terminada'|'no'}`): terminada pasa por `_aprobarAsignacionTarea`; no queda `estado='no_terminada'` con 0 puntos. Sin decisiones sigue como antes.
+- `adminDecidirArchivada {idAsignacion, terminada}` (área tareas): en archivadas aprueba o resta lo acreditado (`_restarPuntosTarea`) y marca `no_terminada`.
+- App: `tarea_screen.dart` `_quienLaTermino` antes de archivar; `AccionesArchivada._decidir` al tocar a una persona; `PillPuntos` al lado del nombre. `textoEstadoPersona('no_terminada')` = No la terminó.
+
 
 
 

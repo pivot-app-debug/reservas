@@ -235,7 +235,14 @@ class TareasRepo extends ChangeNotifier {
   Future<void> asignar(Tarea t, List<String> usernames) =>
       _accion('adminEditarAsignacionesTarea', {..._admin, 'idTarea': t.id, 'nombresJson': jsonEncode(usernames)});
 
-  Future<void> archivar(Tarea t) => _accion('adminArchivarTarea', {..._admin, 'idTarea': t.id});
+  /// Archivar (Victor, 18-12-2026): con [decisiones] el Pivot dice quién la
+  /// terminó ('terminada') y quién no ('no'); se aprueba o queda con 0 puntos.
+  Future<void> archivar(Tarea t, {Map<String, String>? decisiones}) =>
+      _accion('adminArchivarTarea', {..._admin, 'idTarea': t.id, if (decisiones != null) 'decisiones': jsonEncode(decisiones)});
+
+  /// En una archivada: cambia si la persona la terminó o no (Victor, 18-12-2026).
+  Future<void> decidirArchivada(String idAsignacion, bool terminada) =>
+      _accion('adminDecidirArchivada', {..._admin, 'idAsignacion': idAsignacion, 'terminada': terminada}, error: 'No se pudo guardar.');
   Future<void> eliminar(Tarea t) => _accion('adminEliminarTarea', {..._admin, 'idTarea': t.id});
 
   Future<void> validar(PersonaTarea p, {required bool aprobar, String nota = ''}) => _accion('adminValidarTarea', {

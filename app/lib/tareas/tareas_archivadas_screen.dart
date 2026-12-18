@@ -651,31 +651,42 @@ class AccionesArchivada {
               if (personas.isEmpty)
                 Text('Sin personas', style: TextStyle(fontSize: 14, color: p.textoSecundario))
               else
+                // Pill de puntos al lado del nombre y el estado debajo; al
+                // tocar, el Pivot dice si la terminó o no (Victor, 18-12-2026).
                 for (final x in personas)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 5),
-                    child: Row(
-                      children: [
-                        AvatarPersona(nombre: x.nombreMostrar, foto: x.foto, tamano: 32),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            x.nombreMostrar,
-                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.texto),
-                          ),
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              x.estado == 'aprobada' ? 'Recibió ${_textoPuntosNum(_creditado(t, x))}' : 'Recibiría ${_textoPuntosNum(_creditado(t, x))}',
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.marcaTexto),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                    onTap: () => Navigator.pop(c, 'decidir:${x.idAsignacion}'),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        children: [
+                          AvatarPersona(nombre: x.nombreMostrar, foto: x.foto, tamano: 34),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        x.nombreMostrar,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.texto),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    PillPuntos(puntos: x.estado == 'aprobada' ? _creditado(t, x).round() : 0, completo: true),
+                                  ],
+                                ),
+                                Text(x.estado == 'aprobada' ? 'Aprobada' : 'No la terminó', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+                              ],
                             ),
-                            if (textoEstadoPersona(x.estado).isNotEmpty)
-                              Text(textoEstadoPersona(x.estado), style: TextStyle(fontSize: 12, color: p.textoSecundario)),
-                          ],
-                        ),
-                      ],
+                          ),
+                          Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
+                        ],
+                      ),
                     ),
                   ),
               const SizedBox(height: 10),
@@ -700,6 +711,55 @@ class AccionesArchivada {
     if (accion == 'editar') await _editar(t);
     if (accion == 'personas') await _cambiarPersonas(t);
     if (accion == 'borrar') await eliminar(t);
+    if (accion.startsWith('decidir:')) await _decidir(t, accion.substring(8));
+  }
+
+  /// ¿La terminó o no? (Victor, 18-12-2026). Ajusta los puntos.
+  Future<void> _decidir(Map<String, dynamic> t, String idAsignacion) async {
+    final x = _personas(t).where((y) => y.idAsignacion == idAsignacion).firstOrNull;
+    if (x == null) return;
+    final puntos = (t['puntos'] as num?)?.round() ?? 0;
+    final terminada = await abrirHoja<bool>(
+      context,
+      builder: (h) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                x.nombreMostrar,
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: h.pivot.texto),
+              ),
+              const SizedBox(height: 10),
+              ListTile(
+                leading: const Icon(Symbols.task_alt_rounded),
+                title: const Text('La terminó'),
+                subtitle: Text('Recibe ${textoPuntos(puntos)}.'),
+                selected: x.estado == 'aprobada',
+                onTap: () => Navigator.pop(h, true),
+              ),
+              ListTile(
+                leading: const Icon(Symbols.do_not_disturb_on_rounded),
+                title: const Text('No la terminó'),
+                subtitle: const Text('Queda con 0 puntos.'),
+                selected: x.estado != 'aprobada',
+                onTap: () => Navigator.pop(h, false),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (terminada == null || !context.mounted) return;
+    if (terminada == (x.estado == 'aprobada')) return;
+    try {
+      await repo.decidirArchivada(idAsignacion, terminada);
+      await recargar();
+    } catch (e) {
+      if (context.mounted) Avisos(context).mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
+    }
   }
 
   Future<void> eliminar(Map<String, dynamic> t) async {

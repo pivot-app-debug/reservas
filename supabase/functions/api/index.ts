@@ -427,7 +427,7 @@ for (const [area, acciones] of Object.entries({
   inventario: ['adminInventarioLista', 'adminPrestamo', 'adminReglaPrestamo', 'adminGuardarEquipamiento', 'registrarUsoInventario'],
   // Fiestas con autoridad completa (Victor, 17-12-2026).
   sociales: ['socialGuardarConfig', 'socialAprobar', 'socialRechazar'],
-  tareas: ['adminCrearTarea', 'adminEditarTarea', 'adminEliminarTarea', 'adminArchivarTarea', 'adminEliminarTareaArchivada', 'adminPersonasArchivada', 'adminValidarTarea', 'adminDesvalidarTarea',
+  tareas: ['adminCrearTarea', 'adminEditarTarea', 'adminEliminarTarea', 'adminArchivarTarea', 'adminEliminarTareaArchivada', 'adminPersonasArchivada', 'adminDecidirArchivada', 'adminValidarTarea', 'adminDesvalidarTarea',
     'adminEditarAsignacionesTarea', 'adminCrearTareaRecurrente', 'adminEditarTareaRecurrente', 'adminEstadoTareaRecurrente', 'adminAplicarTareaRecurrenteHistorico',
     'getTareasArchivadas', 'getTareasPendientesValidacion', 'adminGetTareasRecurrentes'],
         liga: ['adminSubirLogo', 'adminGuardarConfigLiga', 'adminGuardarComunidad', 'adminAgregarAdmin', 'adminQuitarAdmin', 'adminEnviarAviso', 'adminAvisosProgramados', 'adminGetEstadoPush'],
@@ -3778,6 +3778,34 @@ async function getTareasArchivadas(): Promise<any[]> {
 // que sale devuelve exactamente lo acreditado en el mes de su fecha_revision,
 // cada persona que entra se inserta ya aprobada con el mismo crédito y se
 // acredita en ese mes. El estado de la tarea no cambia (sigue archivada).
+/// En una archivada, el Pivot cambia si alguien la terminó o no (Victor,
+/// 18-12-2026): terminada se aprueba con sus puntos; no terminada resta lo
+/// que se le había dado y queda con 0.
+async function adminDecidirArchivada(params: Record<string, any>): Promise<Record<string, any>> {
+  const adminEmail = await _validarAdminToken(params.adminToken);
+  if (!adminEmail) return { exito: false, error: 'Sesión admin inválida.' };
+  const { data: a } = await supabase.from('asignaciones_tareas').select('*').eq('id', params.idAsignacion).maybeSingle();
+  if (!a) return { exito: false, error: 'No encontramos a esa persona en la tarea.' };
+  const { data: t } = await supabase.from('tareas').select('puntos, estado').eq('id', a.tarea_id).maybeSingle();
+  if (t?.estado !== 'archivada') return { exito: false, error: 'Solo en tareas archivadas.' };
+  const terminada = params.terminada === true || params.terminada === 'true';
+  if (terminada && a.estado !== 'aprobada') {
+    if (a.estado !== 'pendiente_revision') await supabase.from('asignaciones_tareas').update({ estado: 'pendiente_revision' }).eq('id', a.id);
+    const rr = await _aprobarAsignacionTarea(a.id);
+    // Sigue archivada aunque la aprobación la haya movido.
+    await supabase.from('tareas').update({ estado: 'archivada' }).eq('id', a.tarea_id);
+    return rr;
+  }
+  if (!terminada && a.estado !== 'no_terminada') {
+    if (a.estado === 'aprobada' && a.fecha_revision) {
+      const f = new Date(a.fecha_revision);
+      await _restarPuntosTarea(a.nombre_usuario, f.getFullYear(), f.getMonth() + 1, _puntosTareaCreditados(Number(t?.puntos) || 0, a.fecha_vencimiento_personal, a.fecha_envio));
+    }
+    await supabase.from('asignaciones_tareas').update({ estado: 'no_terminada', fecha_revision: new Date().toISOString() }).eq('id', a.id);
+  }
+  return { exito: true };
+}
+
 async function adminPersonasArchivada(params: Record<string, any>): Promise<Record<string, any>> {
   const adminEmail = await _validarAdminToken(params.adminToken);
   if (!adminEmail) return { exito: false, error: 'Sesión admin inválida.' };
@@ -3876,6 +3904,26 @@ async function adminArchivarTarea(params: Record<string, any>): Promise<Record<s
   const adminEmail = await _validarAdminToken(params.adminToken);
   if (!adminEmail) return { exito: false, error: 'Sesión admin inválida.' };
   const { idTarea } = params;
+  // Al archivar, el Pivot decide quién la terminó (Victor, 18-12-2026), la
+  // haya enviado a revisar o no: «terminada» se aprueba con sus puntos y
+  // «no» queda como no_terminada, con 0 puntos y a la vista en Archivadas.
+  let decisiones: Record<string, string> | null = null;
+  if (params.decisiones) {
+    try { decisiones = typeof params.decisiones === 'string' ? JSON.parse(params.decisiones) : params.decisiones; } catch { decisiones = null; }
+  }
+  if (decisiones && typeof decisiones === 'object') {
+    const { data: abiertas } = await supabase.from('asignaciones_tareas').select('id, nombre_usuario, estado').eq('tarea_id', idTarea).in('estado', ['iniciada', 'pendiente_revision']);
+    for (const a of abiertas ?? []) {
+      if (decisiones[a.nombre_usuario] === 'terminada') {
+        const rr = await _aprobarAsignacionTarea(a.id);
+        if (rr.exito) await _avisarRevisionTarea(a.id, true).catch(() => {});
+      } else {
+        await supabase.from('asignaciones_tareas').update({ estado: 'no_terminada', fecha_revision: new Date().toISOString() }).eq('id', a.id);
+      }
+    }
+    await supabase.from('tareas').update({ estado: 'archivada', fecha_archivado: new Date().toISOString() }).eq('id', idTarea);
+    return { exito: true };
+  }
   const { data: pendientes } = await supabase.from('asignaciones_tareas').select('id').eq('tarea_id', idTarea).eq('estado', 'pendiente_revision');
   if (pendientes?.length) return { exito: false, error: 'Hay revisiones pendientes. Valídalas antes de archivar.' };
   await supabase.from('asignaciones_tareas').delete().eq('tarea_id', idTarea).eq('estado', 'iniciada');
@@ -18325,6 +18373,7 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
       case 'getTareasArchivadas':             return json(await getTareasArchivadas());
       case 'adminEliminarTareaArchivada':     return json(await adminEliminarTareaArchivada(params));
       case 'adminPersonasArchivada':          return json(await adminPersonasArchivada(params));
+      case 'adminDecidirArchivada':           return json(await adminDecidirArchivada(params));
       case 'adminArchivarTarea':              return json(await adminArchivarTarea(params));
       case 'adminCrearTarea':                 return json(await adminCrearTarea(params));
       case 'adminEditarTarea':                return json(await adminEditarTarea(params));

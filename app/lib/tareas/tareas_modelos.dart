@@ -167,6 +167,7 @@ String textoEstadoPersona(String estado) => switch (estado) {
   'pendiente_revision' => 'En revisión',
   'iniciada' => 'En curso',
   'rechazada' => 'Rechazada',
+  'no_terminada' => 'No la terminó',
   '' => '',
   _ => '${estado[0].toUpperCase()}${estado.substring(1).replaceAll('_', ' ')}',
 };

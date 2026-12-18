@@ -110,6 +110,73 @@ class _TareaScreenState extends State<TareaScreen> {
     if (mounted) setState(() {});
   }
 
+  /// Antes de archivar: por cada persona, ¿la terminó? (Victor, 18-12-2026).
+  Future<Map<String, String>?> _quienLaTermino(Tarea t, List<PersonaTarea> personas) {
+    final elegido = {for (final x in personas) x.username: x.enRevision};
+    return abrirHoja<Map<String, String>>(
+      context,
+      builder: (h) => StatefulBuilder(
+        builder: (h, set) {
+          final p = h.pivot;
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Archivar tarea',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.texto),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Elige quién la terminó, aunque no la haya enviado a revisar. Recibe ${textoPuntos(t.puntos)}; quien no la terminó queda con 0.',
+                    style: TextStyle(height: 1.35, color: p.textoSecundario),
+                  ),
+                  const SizedBox(height: 12),
+                  for (final x in personas)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Row(
+                        children: [
+                          AvatarPersona(nombre: x.nombreMostrar, foto: x.foto, tamano: 34),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              x.nombreMostrar,
+                              style: TextStyle(fontWeight: FontWeight.w600, color: p.texto),
+                            ),
+                          ),
+                          SegmentedButton<bool>(
+                            showSelectedIcon: false,
+                            segments: const [
+                              ButtonSegment(value: true, label: Text('La terminó')),
+                              ButtonSegment(value: false, label: Text('No')),
+                            ],
+                            selected: {elegido[x.username] ?? false},
+                            onSelectionChanged: (v) => set(() => elegido[x.username] = v.first),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () => Navigator.pop(h, {for (final e in elegido.entries) e.key: e.value ? 'terminada' : 'no'}),
+                      child: const Text('Archivar'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Future<void> _asignar(Tarea t) async {
     final elegidas = await elegirPersonas(context, repo: repo, iniciales: {for (final x in t.personas) x.username}, maximo: t.cupos);
     if (elegidas == null) return;
@@ -205,20 +272,30 @@ class _TareaScreenState extends State<TareaScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  x.nombreMostrar,
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.texto),
+                // Puntos en una pill al lado del nombre (Victor, 18-12-2026);
+                // más suave mientras no está aprobada (son los que recibiría).
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        x.nombreMostrar,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.texto),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Opacity(
+                      opacity: x.estado == 'aprobada' ? 1 : 0.55,
+                      child: PillPuntos(
+                        puntos: x.estado == 'aprobada' ? (x.puntosCreditados > 0 ? x.puntosCreditados : t.puntos).round() : t.puntos,
+                        completo: true,
+                      ),
+                    ),
+                  ],
                 ),
                 Text(
                   x.estado == 'aprobada' ? 'Aprobada' : (x.enRevision ? 'Enviada a revisión' : 'En curso'),
                   style: TextStyle(fontSize: 13, color: p.textoSecundario),
-                ),
-                // Puntos de cada persona (Victor, 18-12-2026).
-                Text(
-                  x.estado == 'aprobada'
-                      ? 'Recibió ${textoPuntos((x.puntosCreditados > 0 ? x.puntosCreditados : t.puntos).round())}'
-                      : 'Recibiría ${textoPuntos(t.puntos)}',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.marcaTexto),
                 ),
               ],
             ),
@@ -396,8 +473,19 @@ class _TareaScreenState extends State<TareaScreen> {
               await _hacer(() => repo.estadoPlantilla(t.idPlantilla!, 'pausada'), 'Recurrente pausada');
             }
           case 'archivar':
-            if (await _confirmar('¿Archivar tarea?', 'Sale del tablero. Quienes la tienen en curso la pierden; lo ya aprobado se mantiene.', 'Archivar')) {
-              await _hacer(() => repo.archivar(t), 'Tarea archivada', cerrar: true);
+            // Quién la terminó (Victor, 18-12-2026): el Pivot decide por cada
+            // persona que la tiene sin aprobar, la haya enviado o no.
+            final abiertas = [
+              for (final x in t.personas)
+                if (x.estado != 'aprobada') x,
+            ];
+            if (abiertas.isEmpty) {
+              if (await _confirmar('¿Archivar tarea?', 'Sale del tablero. Lo ya aprobado se mantiene.', 'Archivar')) {
+                await _hacer(() => repo.archivar(t), 'Tarea archivada', cerrar: true);
+              }
+            } else {
+              final decisiones = await _quienLaTermino(t, abiertas);
+              if (decisiones != null) await _hacer(() => repo.archivar(t, decisiones: decisiones), 'Tarea archivada', cerrar: true);
             }
           case 'eliminar':
             if (await _confirmar(
