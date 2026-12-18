@@ -111,40 +111,309 @@ Future<DateTime?> elegirFecha({
   Locale? locale,
   bool useRootNavigator = true,
 }) {
-  final vacio = initialDate == null;
-  // El año que se muestra primero sigue siendo uno permitido: si hoy queda
-  // fuera del rango (por ejemplo, una fecha de nacimiento), arranca en el
-  // extremo más cercano (Victor, 2026-12-15).
-  final hoy = Fechas.hoy();
-  final inicial = initialDate ?? (hoy.isBefore(firstDate) ? firstDate : (hoy.isAfter(lastDate) ? lastDate : null));
-  // Se abre con nuestro `showDialog` (sin SafeArea) y no con `showDatePicker`,
-  // para que el desenfoque cubra las barras del sistema; el SafeArea lo pone
-  // DialogoVidrio (Victor, 2026-12-17).
-  Widget dialogo = DatePickerDialog(
-    initialDate: inicial,
-    firstDate: firstDate,
-    lastDate: lastDate,
-    initialEntryMode: initialEntryMode,
-    initialCalendarMode: vacio ? DatePickerMode.year : DatePickerMode.day,
-    selectableDayPredicate: selectableDayPredicate,
-    helpText: helpText,
-    cancelText: cancelText,
-    confirmText: confirmText,
-    errorFormatText: errorFormatText,
-    errorInvalidText: errorInvalidText,
-    fieldHintText: fieldHintText,
-    fieldLabelText: fieldLabelText,
-  );
-  final idioma = locale ?? DatePickerTheme.of(context).locale;
-  if (idioma != null) dialogo = Localizations.override(context: context, locale: idioma, child: dialogo);
-  return showDialog<DateTime>(
+  // Calendario propio (Victor, 18-12-2026): arriba, grande, la fecha elegida;
+  // debajo, el mes y el año en que estás, cada uno con su botón. Sin elegir
+  // un día no se puede aceptar. Si el campo está vacío, abre eligiendo el año.
+  return mostrarDialogo<DateTime>(
     context: context,
-    barrierColor: Colors.transparent,
-    useSafeArea: false,
-    useRootNavigator: useRootNavigator,
-    animationStyle: _transicionDialogo,
-    builder: (c) => DialogoVidrio(child: dialogo),
+    builder: (_) => _VentanaFecha(
+      inicial: initialDate,
+      desde: firstDate,
+      hasta: lastDate,
+      permitido: selectableDayPredicate,
+      titulo: helpText,
+      cancelar: cancelText ?? 'Cancelar',
+      aceptar: confirmText ?? 'Aceptar',
+    ),
   );
+}
+
+const _mesesLargos = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const _diasLargos = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+
+String _may(String s) => s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
+
+enum _ModoFecha { dia, mes, anio }
+
+class _VentanaFecha extends StatefulWidget {
+  const _VentanaFecha({
+    required this.inicial,
+    required this.desde,
+    required this.hasta,
+    required this.permitido,
+    required this.titulo,
+    required this.cancelar,
+    required this.aceptar,
+  });
+  final DateTime? inicial;
+  final DateTime desde;
+  final DateTime hasta;
+  final SelectableDayPredicate? permitido;
+  final String? titulo;
+  final String cancelar;
+  final String aceptar;
+
+  @override
+  State<_VentanaFecha> createState() => _VentanaFechaState();
+}
+
+class _VentanaFechaState extends State<_VentanaFecha> {
+  DateTime? _sel;
+  late DateTime _mes;
+  late _ModoFecha _modo;
+
+  static DateTime _solo(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  @override
+  void initState() {
+    super.initState();
+    _sel = widget.inicial == null ? null : _solo(widget.inicial!);
+    final hoy = Fechas.hoy();
+    final base = _sel ?? (hoy.isBefore(widget.desde) ? widget.desde : (hoy.isAfter(widget.hasta) ? widget.hasta : hoy));
+    _mes = DateTime(base.year, base.month);
+    _modo = _sel == null ? _ModoFecha.anio : _ModoFecha.dia;
+  }
+
+  bool _puede(DateTime d) => !d.isBefore(_solo(widget.desde)) && !d.isAfter(_solo(widget.hasta)) && (widget.permitido == null || widget.permitido!(d));
+
+  bool get _hayAntes => DateTime(_mes.year, _mes.month).isAfter(DateTime(widget.desde.year, widget.desde.month));
+  bool get _hayDespues => DateTime(_mes.year, _mes.month).isBefore(DateTime(widget.hasta.year, widget.hasta.month));
+
+  void _mover(int n) => setState(() => _mes = DateTime(_mes.year, _mes.month + n));
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    final sel = _sel;
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(widget.titulo ?? 'Elige una fecha', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+            const SizedBox(height: 4),
+            // La fecha elegida, grande y completa.
+            AnimatedSwitcher(
+              duration: Movimiento.medio,
+              transitionBuilder: Movimiento.fundido,
+              child: Text(
+                sel == null ? 'Todavía no elegiste' : '${_may(_diasLargos[sel.weekday - 1])} ${sel.day} de ${_mesesLargos[sel.month - 1]} de ${sel.year}',
+                key: ValueKey(sel),
+                style: TextStyle(fontSize: 22, height: 1.2, fontWeight: FontWeight.w800, color: sel == null ? p.textoSecundario : p.texto),
+              ),
+            ),
+            const SizedBox(height: 14),
+            // Mes y año en que estás, cada uno con su botón.
+            Row(
+              children: [
+                IconButton(
+                  tooltip: 'Mes anterior',
+                  onPressed: _modo == _ModoFecha.dia && _hayAntes ? () => _mover(-1) : null,
+                  icon: const Icon(Icons.chevron_left_rounded),
+                ),
+                Expanded(child: _boton(p, _may(_mesesLargos[_mes.month - 1]), _ModoFecha.mes)),
+                const SizedBox(width: 8),
+                Expanded(child: _boton(p, '${_mes.year}', _ModoFecha.anio)),
+                IconButton(
+                  tooltip: 'Mes siguiente',
+                  onPressed: _modo == _ModoFecha.dia && _hayDespues ? () => _mover(1) : null,
+                  icon: const Icon(Icons.chevron_right_rounded),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 300,
+              child: AnimatedSwitcher(
+                duration: Movimiento.medio,
+                transitionBuilder: Movimiento.fundido,
+                child: switch (_modo) {
+                  _ModoFecha.dia => _dias(p),
+                  _ModoFecha.mes => _meses(p),
+                  _ModoFecha.anio => _anios(p),
+                },
+              ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(widget.cancelar)),
+                const SizedBox(width: 4),
+                FilledButton(onPressed: sel == null ? null : () => Navigator.of(context).pop(sel), child: Text(widget.aceptar)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _boton(PivotPaleta p, String texto, _ModoFecha modo) {
+    final activo = _modo == modo;
+    return Material(
+      color: activo ? p.marca : PivotExpresivo.secundaria(p),
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => setState(() => _modo = activo ? _ModoFecha.dia : modo),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Flexible(
+                child: Text(
+                  texto,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontWeight: FontWeight.w800, color: activo ? p.sobreMarca : p.texto),
+                ),
+              ),
+              Icon(activo ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 20, color: activo ? p.sobreMarca : p.textoSecundario),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _dias(PivotPaleta p) {
+    final primero = DateTime(_mes.year, _mes.month);
+    final huecos = primero.weekday - 1;
+    final cuantos = DateTime(_mes.year, _mes.month + 1, 0).day;
+    final hoy = Fechas.hoy();
+    return Column(
+      key: ValueKey('d-${_mes.year}-${_mes.month}'),
+      children: [
+        Row(
+          children: [
+            for (final d in const ['L', 'M', 'M', 'J', 'V', 'S', 'D'])
+              Expanded(
+                child: Center(
+                  child: Text(
+                    d,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.textoSecundario),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Expanded(
+          child: GridView.count(
+            crossAxisCount: 7,
+            physics: const NeverScrollableScrollPhysics(),
+            children: [
+              for (var i = 0; i < huecos; i++) const SizedBox.shrink(),
+              for (var n = 1; n <= cuantos; n++)
+                Builder(
+                  builder: (_) {
+                    final d = DateTime(_mes.year, _mes.month, n);
+                    final elegido = _sel != null && _sel == d;
+                    final esHoy = d == hoy;
+                    final ok = _puede(d);
+                    return Padding(
+                      padding: const EdgeInsets.all(2),
+                      child: Material(
+                        color: elegido ? p.marca : Colors.transparent,
+                        shape: CircleBorder(side: esHoy && !elegido ? BorderSide(color: p.marcaTexto) : BorderSide.none),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: ok ? () => setState(() => _sel = d) : null,
+                          child: Center(
+                            child: Text(
+                              '$n',
+                              style: TextStyle(
+                                fontWeight: elegido || esHoy ? FontWeight.w800 : FontWeight.w500,
+                                color: elegido ? p.sobreMarca : (ok ? p.texto : p.textoSecundario.withValues(alpha: 0.4)),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _meses(PivotPaleta p) => GridView.count(
+    key: const ValueKey('m'),
+    crossAxisCount: 3,
+    childAspectRatio: 2.2,
+    mainAxisSpacing: 6,
+    crossAxisSpacing: 6,
+    children: [
+      for (var m = 1; m <= 12; m++)
+        Builder(
+          builder: (_) {
+            final ok = !DateTime(_mes.year, m + 1, 0).isBefore(_solo(widget.desde)) && !DateTime(_mes.year, m).isAfter(widget.hasta);
+            final actual = _mes.month == m;
+            return Material(
+              color: actual ? p.marca : PivotExpresivo.secundaria(p),
+              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+                onTap: ok
+                    ? () => setState(() {
+                        _mes = DateTime(_mes.year, m);
+                        _modo = _ModoFecha.dia;
+                      })
+                    : null,
+                child: Center(
+                  child: Text(
+                    _may(_mesesLargos[m - 1].substring(0, 3)),
+                    style: TextStyle(fontWeight: FontWeight.w700, color: actual ? p.sobreMarca : (ok ? p.texto : p.textoSecundario.withValues(alpha: 0.4))),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+    ],
+  );
+
+  Widget _anios(PivotPaleta p) {
+    final anios = [for (var y = widget.hasta.year; y >= widget.desde.year; y--) y];
+    final i = anios.indexOf(_mes.year);
+    return GridView.count(
+      key: const ValueKey('a'),
+      controller: ScrollController(initialScrollOffset: i < 0 ? 0 : ((i ~/ 3) * 52.0 - 100).clamp(0, double.infinity)),
+      crossAxisCount: 3,
+      childAspectRatio: 2.2,
+      mainAxisSpacing: 6,
+      crossAxisSpacing: 6,
+      children: [
+        for (final y in anios)
+          Material(
+            color: y == _mes.year ? p.marca : PivotExpresivo.secundaria(p),
+            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+              // Después del año, el mes: así se ve en qué mes y año estás.
+              onTap: () => setState(() {
+                _mes = DateTime(y, _mes.month);
+                if (_mes.isBefore(DateTime(widget.desde.year, widget.desde.month))) _mes = DateTime(widget.desde.year, widget.desde.month);
+                if (_mes.isAfter(DateTime(widget.hasta.year, widget.hasta.month))) _mes = DateTime(widget.hasta.year, widget.hasta.month);
+                _modo = _ModoFecha.mes;
+              }),
+              child: Center(
+                child: Text(
+                  '$y',
+                  style: TextStyle(fontWeight: FontWeight.w700, color: y == _mes.year ? p.sobreMarca : p.texto),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 /// Rango de fechas (Victor, 2026-12-11 noche): un calendario propio que pinta

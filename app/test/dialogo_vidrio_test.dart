@@ -121,7 +121,7 @@ void main() {
     await t.pumpAndSettle();
 
     expect(t.getRect(find.byType(BackdropFilter)), Offset.zero & pantalla, reason: 'El desenfoque del calendario debe cubrir también las barras del sistema');
-    final calendario = t.getRect(find.byType(DatePickerDialog));
+    final calendario = t.getRect(find.byType(Dialog));
     expect(calendario.top, greaterThanOrEqualTo(arriba));
     expect(calendario.bottom, lessThanOrEqualTo(pantalla.height - abajo));
     expect(calendario.center.dy, closeTo((arriba + pantalla.height - abajo) / 2, 0.01), reason: 'El calendario debe quedar centrado en el área segura');

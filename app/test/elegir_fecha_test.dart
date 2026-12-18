@@ -20,37 +20,41 @@ void main() {
     ),
   );
 
-  testWidgets('Campo vacío: el selector abre en el año', (t) async {
+  // Selector propio (Victor, 18-12-2026): la fecha elegida grande arriba y el
+  // mes y el año visibles, cada uno con su botón.
+  testWidgets('Campo vacío: abre eligiendo el año y no deja aceptar sin un día', (t) async {
     await t.pumpWidget(app(null));
     await t.tap(find.text('Abrir'));
     await t.pumpAndSettle();
-    final dialogo = t.widget<DatePickerDialog>(find.byType(DatePickerDialog));
-    expect(dialogo.initialCalendarMode, DatePickerMode.year);
-    expect(dialogo.initialDate, isNull);
-    Navigator.of(t.element(find.byType(DatePickerDialog))).pop();
+    expect(find.text('Todavía no elegiste'), findsOneWidget);
+    expect(find.byIcon(Icons.expand_less_rounded), findsOneWidget, reason: 'El botón del año está abierto');
+    final aceptar = t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Aceptar'));
+    expect(aceptar.onPressed, isNull);
+    await t.tap(find.text('Cancelar'));
     await t.pumpAndSettle();
   });
 
   testWidgets('Campo vacío con un rango que termina antes de hoy: arranca en el año permitido', (t) async {
-    final limite = DateTime(2008, 12, 31);
-    await t.pumpWidget(app(null, firstDate: DateTime(1940), lastDate: limite));
+    await t.pumpWidget(app(null, firstDate: DateTime(1940), lastDate: DateTime(2008, 12, 31)));
     await t.tap(find.text('Abrir'));
     await t.pumpAndSettle();
-    final dialogo = t.widget<DatePickerDialog>(find.byType(DatePickerDialog));
-    expect(dialogo.initialCalendarMode, DatePickerMode.year);
-    expect(dialogo.initialDate, limite);
-    Navigator.of(t.element(find.byType(DatePickerDialog))).pop();
+    expect(find.text('2008'), findsWidgets);
+    expect(find.text('Diciembre'), findsOneWidget);
+    await t.tap(find.text('Cancelar'));
     await t.pumpAndSettle();
   });
 
-  testWidgets('Campo con fecha: el selector abre en el día', (t) async {
+  testWidgets('Campo con fecha: muestra la fecha completa y el mes y año en que está', (t) async {
     await t.pumpWidget(app(DateTime(2026, 5, 10)));
     await t.tap(find.text('Abrir'));
     await t.pumpAndSettle();
-    final dialogo = t.widget<DatePickerDialog>(find.byType(DatePickerDialog));
-    expect(dialogo.initialCalendarMode, DatePickerMode.day);
-    expect(dialogo.initialDate, DateTime(2026, 5, 10));
-    Navigator.of(t.element(find.byType(DatePickerDialog))).pop();
+    expect(find.text('Domingo 10 de mayo de 2026'), findsOneWidget);
+    expect(find.text('Mayo'), findsOneWidget);
+    expect(find.text('2026'), findsOneWidget);
+    await t.tap(find.text('12'));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('Martes 12 de mayo de 2026'), findsOneWidget);
+    await t.tap(find.text('Cancelar'));
     await t.pumpAndSettle();
   });
 }
