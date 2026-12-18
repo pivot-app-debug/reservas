@@ -7,7 +7,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 // Evento social (Naviquinde, 2026-11-19): acciones social* en su propio módulo.
 import { procesarReglamento } from './reglamento.ts';
 import { compararWftda, copiaWftda, WFTDA_BASE, WFTDA_PAGINAS } from './wftda.ts';
-import { ACCIONES_SOCIAL, accionSocial, alcanceSocial, cronSocialPendientes, cronSocialPreguntasAmigo, cronSocialRecordatorios, type DepsSocial, filtrarEventosSociales, socialPorAprobar } from './social.ts';
+import { ACCIONES_SOCIAL, accionSocial, alcanceSocial, cronSocialFaltaLlevar, cronSocialPendientes, pendientesLlevar, cronSocialPreguntasAmigo, cronSocialRecordatorios, type DepsSocial, filtrarEventosSociales, socialPorAprobar } from './social.ts';
 function _depsSocial(): DepsSocial {
     return { db: supabase, validarToken: _validarToken, validarAdminToken: _validarAdminToken, ligaEnCurso: _ligaEnCurso, push: sendPush, pivots: _administradorxs, appUrl: APP_URL, areasDe: _areasDe };
 }
@@ -15080,6 +15080,11 @@ async function getMiBandeja(params: Record<string, any>): Promise<Record<string,
     ...(!fila?.fecha_nacimiento ? [{ clave: 'identidad', titulo: 'Agrega tu fecha de nacimiento', texto: 'Para tu ficha y, si quieres, para saludarte en tu cumpleaños.' }] : []),
     ...(fila && fila.necesita_patines == null && fila.necesita_protecciones == null ? [{ clave: 'equipamiento', titulo: 'Cuéntanos tu equipamiento', texto: 'Si tienes el tuyo o necesitas el del equipo.' }] : []),
     ...(fila && fila.push_notificaciones_activas === false ? [{ clave: 'notificaciones', titulo: 'Activa las notificaciones', texto: 'Para enterarte de entrenamientos, cambios y respuestas a tus pedidos.' }] : []),
+    // Qué llevar a una fiesta (Victor, 17-12-2026): tú o tu +1 todavía no
+    // lleva comida. Abre el evento.
+    ...(await pendientesLlevar(_depsSocial(), yo).catch(() => [])).map((x: any) => ({
+      clave: 'social_llevar', titulo: x.titulo, texto: x.detalle, pantalla: `evento:${x.idEvento}`,
+    })),
     // Suscripción a medias (Victor, 2026-11-27): se ve al volver a la app.
     ...(await (async () => {
       const { data: f } = await supabase.from('reservas_en_curso').select('detalle, pantalla, pago_en, creado_en').eq('nombre', yo).maybeSingle();
@@ -17048,6 +17053,8 @@ async function _recordarCierreAnual(): Promise<void> {
 async function cronDiario(): Promise<Record<string, any>> {
   // Evento social: aviso del día antes (amigo secreto / regalo robado).
     try { await cronSocialRecordatorios(_depsSocial()); } catch (e) { console.error('[social] recordatorio:', e); }
+    // Quien todavía no lleva comida (o su +1): 2 días y 1 día antes (Victor, 17-12-2026).
+    try { await cronSocialFaltaLlevar(_depsSocial()); } catch (e) { console.error('[social] falta llevar:', e); }
   try { await cronSocialPendientes(_depsSocial()); } catch (e) { console.error('[social] pendientes:', e); }
     try { await _extenderExcepcionesIndefinidas(); } catch (e) { console.error('[excepciones] extender:', e); }
   try { await _avisarNovedadesFicha(); } catch (e) { console.error('[coach] novedades:', e); }

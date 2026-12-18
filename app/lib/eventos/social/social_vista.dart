@@ -5,7 +5,6 @@ import '../../core/banner_ayuda.dart';
 import '../../core/config_liga.dart';
 import '../../core/dialogo.dart';
 import '../../core/fechas.dart';
-import '../../core/tabs_flotantes.dart';
 import '../../core/tema.dart';
 import '../../core/toast.dart';
 import '../../sesion/sesion.dart';
@@ -65,8 +64,6 @@ class _ArrastrePestanas {
 class _ArrastrePestanasScope extends InheritedWidget {
   const _ArrastrePestanasScope({required this.control, required super.child});
   final _ArrastrePestanas control;
-
-  static _ArrastrePestanas? de(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_ArrastrePestanasScope>()?.control;
 
   @override
   bool updateShouldNotify(_ArrastrePestanasScope oldWidget) => control != oldWidget.control;
@@ -562,7 +559,7 @@ class QueLlevaResumen extends StatelessWidget {
                             children: [
                               if (parte >= 1) ...[const Icon(Symbols.check_rounded, size: 15, color: PivotPaleta.sobreSeccion), const SizedBox(width: 4)],
                               Text(
-                                'Tu parte: ${(parte * 100).round()} %',
+                                parte >= 1 ? 'Ya te anotaste' : (parte > 0 ? 'Te anotaste con algo' : 'Todavía no te anotaste'),
                                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: PivotPaleta.sobreSeccion),
                               ),
                             ],
@@ -673,9 +670,7 @@ class QueLlevaResumen extends StatelessWidget {
   }
 }
 
-/// Subsección de Qué llevar con tres pestañas: Yo llevo, El resto lleva y Falta.
-/// Misma estructura que Progreso (Victor, 2026-12-17): las pills leen el
-/// controlador y el cuerpo es un TabBarView con una página por pestaña.
+/// Subsección de Qué llevar en una sola pantalla (Victor, 17-12-2026).
 class QueLlevarVista extends StatefulWidget {
   const QueLlevarVista({super.key, required this.repo, required this.estado, required this.alCambiar, this.asisten = const []});
   final SocialRepo repo;
@@ -687,114 +682,33 @@ class QueLlevarVista extends StatefulWidget {
   State<QueLlevarVista> createState() => _QueLlevarVistaState();
 }
 
-class _QueLlevarVistaState extends State<QueLlevarVista> with SingleTickerProviderStateMixin {
-  static const _vistas = ['mio', 'resto', 'falta'];
-  late final TabController _tabs;
-  _ArrastrePestanas? _arrastre;
-
-  @override
-  void initState() {
-    super.initState();
-    // Abre en Yo llevo si ya hay algo anotado; si no, en Falta (como antes).
-    final conMio = widget.estado.asiste && widget.estado.comida.any((c) => c.aportes.any((a) => a['mio'] == true));
-    _tabs = TabController(length: _vistas.length, vsync: this, initialIndex: conMio ? 0 : 2);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final nuevo = _ArrastrePestanasScope.de(context);
-    if (nuevo == _arrastre) return;
-    _arrastre?.olvidar();
-    _arrastre = nuevo;
-    // El gesto de toda la subsección mueve el TabController real, como las
-    // pills (Victor, 2026-12-15; 2026-12-17).
-    nuevo?.registrar((direccion) {
-      final destino = (_tabs.index + direccion).clamp(0, _vistas.length - 1);
-      if (destino == _tabs.index) return;
-      _tabs.animateTo(destino, duration: Movimiento.medio, curve: Movimiento.curva);
-    });
-  }
-
-  @override
-  void dispose() {
-    _arrastre?.olvidar();
-    _tabs.dispose();
-    super.dispose();
-  }
-
-  /// Cada pestaña es una página con su propio scroll, como en Progreso
-  /// (Victor, 2026-12-17).
-  Widget _pagina(BuildContext context, String vista) => ListView(
-    key: PageStorageKey('que-llevar-$vista'),
-    padding: EdgeInsets.fromLTRB(16, 0, 16, aireAbajo(context)),
-    children: [
-      ComidaTarjeta(
-        repo: widget.repo,
-        estado: widget.estado,
-        alCambiar: widget.alCambiar,
-        vista: vista,
-        asisten: widget.asisten,
-        alAgregar: () => _tabs.animateTo(2, duration: Movimiento.medio, curve: Movimiento.curva),
-      ),
-    ],
-  );
-
+class _QueLlevarVistaState extends State<QueLlevarVista> {
   @override
   Widget build(BuildContext context) {
-    // Pestañas igual que en Progreso (Victor, 2026-12-17): leen el controlador
-    // real del TabBarView, así la píldora acompaña el deslizamiento.
-    final pestanas = AnimatedBuilder(
-      animation: _tabs.animation!,
-      builder: (context, _) => TabsFlotantes(
-        ancho: true,
-        // Al tocar, la pill se mueve enseguida (lee el índice elegido, no la
-        // animación a medias); al deslizar con el dedo, sigue a la mitad como
-        // antes (Victor, 2026-12-17).
-        indice: _tabs.indexIsChanging ? _tabs.index : _tabs.animation!.value.round().clamp(0, _vistas.length - 1),
-        alElegir: (i) => _tabs.animateTo(i, duration: Movimiento.medio, curve: Movimiento.curva),
-        tabs: const [
-          TabFlotante(icono: Symbols.shopping_bag_rounded, texto: 'Yo llevo'),
-          TabFlotante(icono: Symbols.groups_rounded, texto: 'El resto lleva'),
-          TabFlotante(icono: Symbols.playlist_add_rounded, texto: 'Falta'),
-        ],
-      ),
-    );
+    // Sin pestañas (Victor, 17-12-2026): una sola pantalla con la sugerencia,
+    // lo que llevo, quiénes pueden sumar y lo que ya se lleva.
     final marco = SinMarcoSocial.marco(context);
-    final fijas = marco?.cabecera != null;
-    if (fijas) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => marco!.cabecera!.value = (_) => pestanas);
+    if (marco?.cabecera != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => marco!.cabecera!.value = null);
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return ListView(
+      key: const PageStorageKey('que-llevar'),
+      padding: EdgeInsets.fromLTRB(16, marco?.cabecera != null ? aireArriba(context) : 0, 16, aireAbajo(context)),
       children: [
-        if (!fijas) ...[pestanas, const SizedBox(height: 12)],
-        // Debajo de las pestañas (Victor, 2026-12-05).
-        // Mucha gente creía que llegar al 100 % era obligatorio (QA Victor, 2026-12-03).
-        // 12 px hasta lo que sigue y sin aire de más al final (Victor, 2026-12-11).
-        Padding(
-          // Con las pestañas en la barra, el banner empieza debajo de ella
-          // (Victor, 2026-12-17).
-          padding: EdgeInsets.fromLTRB(16, fijas ? aireArriba(context) : 0, 16, 0),
-          child: const BannerAyuda(
-            clave: 'ayuda.social.que_llevar',
-            titulo: '¿Hay que llegar al 100 %?',
-            texto:
-                'No. Tu parte y lo que falta son sugerencias: Pivot las calcula según cuántas personas asisten y sus dietas, '
-                'para que alcance. Puedes llevar menos o más: completar el 100 % no es obligatorio.',
-            margenAbajo: 12,
-            pasos: [
-              (Symbols.groups_rounded, 'Si se suma o se baja alguien, las cantidades sugeridas se ajustan solas.'),
-              (Symbols.restaurant_rounded, 'Las dietas y alergias de quienes van (sin nombres) cambian lo que se sugiere llevar.'),
-              (Symbols.volunteer_activism_rounded, 'Lo importante es coordinar para que no falte nada ni sobre demasiado.'),
-            ],
-          ),
+        const BannerAyuda(
+          clave: 'ayuda.social.que_llevar_v2',
+          titulo: '¿Cómo se arma la comida?',
+          texto:
+              'Pivot sugiere qué llevar para que la mesa quede equilibrada: si ya hay muchos postres, te sugiere algo salado. '
+              'Son sugerencias: lleva lo que puedas.',
+          margenAbajo: 12,
+          pasos: [
+            (Symbols.add_rounded, 'Toca «Me anoto con algo» cuando quieras: te muestra primero lo que más se necesita.'),
+            (Symbols.groups_rounded, 'Si se suma o se baja alguien, las sugerencias se ajustan solas.'),
+            (Symbols.restaurant_rounded, 'Las dietas y alergias de quienes van (sin nombres) también cuentan.'),
+          ],
         ),
-        // Cuerpo real como en Progreso (Victor, 2026-12-17): una página por
-        // pestaña, que se desliza y recorta; cada una maneja su scroll.
-        Expanded(
-          child: TabBarView(controller: _tabs, children: [for (final vista in _vistas) _pagina(context, vista)]),
-        ),
+        ComidaTarjeta(repo: widget.repo, estado: widget.estado, alCambiar: widget.alCambiar, vista: 'unica', asisten: widget.asisten),
       ],
     );
   }

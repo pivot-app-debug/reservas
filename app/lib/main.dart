@@ -280,6 +280,13 @@ class _RaizState extends State<_Raiz> {
 
   void _abrirPantalla(String pantalla) {
     final partes = pantalla.split(':');
+    // Abrir un evento desde Novedades (`evento:ID`), igual que un aviso
+    // (Victor, 17-12-2026: qué llevar a una fiesta).
+    if (partes.first == 'evento' && partes.length > 1) {
+      _pendiente = AperturaPush(eventoId: partes.sublist(1).join(':'));
+      _abrirPendiente();
+      return;
+    }
     switch (partes.first) {
       case 'suscribirse':
         final mes = partes.length > 2 && partes[1] == 'mes' ? DateTime.tryParse('${partes[2]}-01') : null;

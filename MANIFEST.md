@@ -11,6 +11,15 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Qué llevar en una sola pantalla y avisos de qué llevar (17-12-2026, Claude; pedido de Victor)
+
+- `QueLlevarVista` ya no tiene pestañas (Yo llevo, El resto lleva, Falta): una lista con el banner nuevo (`ayuda.social.que_llevar_v2`, sin «¿Hay que llegar al 100 %?») y `ComidaTarjeta(vista: 'unica')`.
+- Vista `unica` en `_ListaQueLleva`: «Te sugerimos llevar» (la comida o bebida medible con menos cubierto; si otra ya alcanza, lo dice), «Lo que llevo», «Quiénes pueden sumar algo» (quien organiza: personas y +1 sin comida, con en qué se anotaron), «Lo que ya se lleva» con estado en palabras (Nadie todavía, Poco, Casi, Bien, De sobra) y botones de quien organiza. FAB «Me anoto con algo» siempre visible: hoja con lo sugerido primero y después lo demás.
+- Porcentajes cambiados por palabras: resumen de la fiesta («Ya te anotaste», «Te anotaste con algo», «Todavía no te anotaste») y tarjetas viejas («Listo», «Algo anotado», «Sin anotar»).
+- Servidor (`social.ts`): `_faltaLlevar` (quien va y no lleva comida mientras alguna comida no alcanza; los +1 se asignan a quien invitó), `pendientesLlevar` (Novedades: recomendación `social_llevar` que abre el evento con `evento:ID`) y `cronSocialFaltaLlevar` (push tipo `social` 2 días y 1 día antes, una vez cada uno, guardado en `config_app.llevar_avisos`; respeta sorpresas). Los aportes traen `invitadoId`.
+- App: `_abrirPantalla` acepta `evento:ID`; Novedades abre el evento.
+- Se quitaron los tests de pestañas de Qué llevar (que_lleva_barra, que_llevar_animacion, que_llevar_arrastre).
+
 ## Comida de eventos por tipo de plato (17-12-2026, Claude; pedido de Victor)
 
 - Columna nueva `social_comida_categorias.tipo_plato` ('entrada', 'principal', 'acompanamiento', 'postre'; migración `20261217230000_social_tipo_plato.sql`, ya aplicada).

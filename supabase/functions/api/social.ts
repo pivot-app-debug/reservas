@@ -856,6 +856,8 @@ async function socialGet(params: Record<string, any>, deps: DepsSocial): Promise
                                         id: a.id, nombre: a.nombre, cantidad: Number(a.cantidad), detalle: a.detalle ?? '', mio: a.clave === q.clave, paraTodxs: a.para_todxs ?? null,
                     // Para mostrar en Asistencia qué lleva cada quien (Victor, 2026-11-21).
                     usuario: esInv || String(a.clave ?? '').startsWith('inv:') ? null : a.clave,
+          // +1 que se anotó (Victor, 17-12-2026): quien organiza ve en qué se anotó cada +1.
+          invitadoId: !esInv && String(a.clave ?? '').startsWith('inv:') ? String(a.clave).slice(4) : null,
           foto: fotos.get(a.clave)?.foto ?? '',
         })),
       };
@@ -2629,6 +2631,128 @@ export async function cronSocialRecordatorios(deps: DepsSocial): Promise<number>
       } catch { /* best-effort */ }
     }
   }
+  return enviados;
+}
+
+// ─── Quién todavía no lleva comida (Victor, 17-12-2026) ─────────────────
+// Sin porcentajes: alguien «falta» si no se anotó con nada o solo con bebida o
+// cosas, mientras alguna comida todavía no alcanza. Lo de un +1 se le avisa a
+// quien lx invitó. La sugerencia es la comida que más se necesita.
+
+type FaltaLlevar = { usuario: string; nombre: string; invitado: string | null; detalle: string };
+
+async function _faltaLlevar(db: any, idEvento: string): Promise<{ faltan: FaltaLlevar[]; sugerencia: string }> {
+  const vacio = { faltan: [] as FaltaLlevar[], sugerencia: '' };
+  const { data: cats } = await db.from('social_comida_categorias').select('id, nombre, unidad, modo, por_persona, total').eq('id_evento', idEvento);
+  if (!(cats ?? []).length) return vacio;
+  const [asisten, invitados] = await Promise.all([_asistentes(db, idEvento), _invitados(db, idEvento)]);
+  const vanInv = invitados.filter((i: any) => _asisteInvitado(i, asisten) && String(i.nombre ?? '').trim());
+  const total = asisten.size + vanInv.length;
+  const ids = (cats ?? []).map((c: any) => c.id);
+  const { data: aps } = await db.from('social_comida_aportes').select('categoria_id, clave, cantidad').in('categoria_id', ids);
+  const comida = (cats ?? []).filter((c: any) => _esPorcionMeta(c.unidad, c.modo));
+  const cubierto = (c: any) => {
+    const meta = _metaSeccion(c, total);
+    const ap = (aps ?? []).filter((a: any) => a.categoria_id === c.id).reduce((t: number, a: any) => t + Number(a.cantidad ?? 0), 0);
+    return meta > 0 ? ap / meta : 1;
+  };
+  const abiertas = comida.filter((c: any) => cubierto(c) < 1).sort((a: any, b: any) => cubierto(a) - cubierto(b));
+  if (!abiertas.length) return vacio;
+  const sugerencia = String(abiertas[0].nombre).toLowerCase();
+  const idsComida = new Set(comida.map((c: any) => c.id));
+  const llevaComida = new Set((aps ?? []).filter((a: any) => idsComida.has(a.categoria_id)).map((a: any) => String(a.clave)));
+  const anotado = new Map<string, string[]>();
+  for (const a of aps ?? []) {
+    const c = (cats ?? []).find((x: any) => x.id === a.categoria_id);
+    if (c) anotado.set(String(a.clave), [...(anotado.get(String(a.clave)) ?? []), String(c.nombre).toLowerCase()]);
+  }
+  const texto = (clave: string) => {
+    const en = [...new Set(anotado.get(clave) ?? [])];
+    return en.length ? `Se anotó en ${listaEs(en)}, pero falta comida.` : 'No se anotó con nada.';
+  };
+  const personas = await _personas(db, [...asisten]);
+  const faltan: FaltaLlevar[] = [];
+  for (const u of asisten) if (!llevaComida.has(u)) faltan.push({ usuario: u, nombre: personas.get(u)?.nombre ?? u, invitado: null, detalle: texto(u) });
+  for (const i of vanInv) {
+    const k = 'inv:' + i.id;
+    if (!llevaComida.has(k)) faltan.push({ usuario: String(i.anfitrion), nombre: String(i.nombre).trim(), invitado: String(i.id), detalle: texto(k) });
+  }
+  return { faltan, sugerencia };
+}
+
+/// Para Novedades: eventos de los próximos 14 días donde a esta persona (o a
+/// su +1) le falta anotarse con comida.
+export async function pendientesLlevar(deps: DepsSocial, username: string): Promise<any[]> {
+  const db = deps.db;
+  const hoy = _hoyEc();
+  const { data: evs } = await db.from('asistencias').select('id_evento, fecha, estado').eq('tipo_evento', 'Social').gte('fecha', hoy).lte('fecha', _restarDias(hoy, -14));
+  const items: any[] = [];
+  for (const ev of evs ?? []) {
+    if (/cancel|eliminado/i.test(String(ev.estado ?? ''))) continue;
+    const cfg = await _config(db, ev.id_evento);
+    if (!cfg || !cfg.comida || !publicado(cfg)) continue;
+    const { faltan, sugerencia } = await _faltaLlevar(db, ev.id_evento);
+    const mios = faltan.filter((f) => f.usuario === username);
+    if (!mios.length) continue;
+    // Sin romper una sorpresa: quien no debe enterarse ve el nombre neutro.
+    const vista: Vista = esSecretoPara(cfg, username) ? 'neutral' : 'completa';
+    if (vista === 'neutral' && !piezaVisible(cfg, 'comida', vista)) continue;
+    const homen = await _personas(db, homenajeadxs(cfg));
+    const titulo = tituloPara(cfg, vista, (u: string) => homen.get(u)?.nombre ?? u);
+    for (const f of mios) {
+      items.push({
+        tipo: 'social_llevar', id: `${ev.id_evento}:${f.invitado ?? 'yo'}`, idEvento: ev.id_evento,
+        titulo: f.invitado ? `${f.nombre}, tu +1, todavía no lleva comida a ${titulo}` : `¿Qué llevas a ${titulo}?`,
+        detalle: `${f.invitado ? f.detalle : f.detalle.replace('Se anotó', 'Te anotaste').replace('No se anotó', 'No te anotaste')} Lo que más se necesita: ${sugerencia}.`,
+        estado: 'pendiente', fecha: `${ev.fecha}T00:00:00`,
+      });
+    }
+  }
+  return items;
+}
+
+/// Push dos días antes y el día antes, una vez cada uno, a quien todavía no
+/// lleva comida (o a quien invitó a un +1 que no lleva). Se guarda el envío en
+/// config_app (`llevar_avisos`).
+export async function cronSocialFaltaLlevar(deps: DepsSocial): Promise<number> {
+  if (!deps.push) return 0;
+  const db = deps.db;
+  const hoy = _hoyEc();
+  const { data: evs } = await db.from('asistencias').select('id_evento, fecha, estado').eq('tipo_evento', 'Social').in('fecha', [_restarDias(hoy, -1), _restarDias(hoy, -2)]);
+  if (!(evs ?? []).length) return 0;
+  const { data: fila } = await db.from('config_app').select('value').eq('key', 'llevar_avisos').maybeSingle();
+  let mapa: Record<string, string> = {};
+  try { mapa = JSON.parse(String(fila?.value ?? '{}')) ?? {}; } catch { mapa = {}; }
+  let enviados = 0;
+  for (const ev of evs ?? []) {
+    if (/cancel|eliminado/i.test(String(ev.estado ?? ''))) continue;
+    const marca = `${ev.id_evento}:${ev.fecha === _restarDias(hoy, -1) ? '1' : '2'}`;
+    if (mapa[marca]) continue;
+    const cfg = await _config(db, ev.id_evento);
+    if (!cfg || !cfg.comida || !publicado(cfg)) continue;
+    mapa[marca] = new Date().toISOString();
+    const { faltan, sugerencia } = await _faltaLlevar(db, ev.id_evento);
+    const homen = await _personas(db, homenajeadxs(cfg));
+    const cuando = ev.fecha === _restarDias(hoy, -1) ? 'mañana' : 'pasado mañana';
+    for (const f of faltan) {
+      const vista: Vista = esSecretoPara(cfg, f.usuario) ? 'neutral' : 'completa';
+      if (vista === 'neutral' && !piezaVisible(cfg, 'comida', vista)) continue;
+      const titulo = tituloPara(cfg, vista, (u: string) => homen.get(u)?.nombre ?? u);
+      try {
+        await deps.push({
+          tipo: 'social', include_external_user_ids: [f.usuario], evento: { idEvento: ev.id_evento }, url: _url(deps, ev.id_evento),
+          headings: { es: f.invitado ? `Tu +1 todavía no lleva comida` : `¿Qué llevas a ${titulo}?` },
+          contents: {
+            es: f.invitado
+              ? `${f.nombre} va a ${titulo} ${cuando} y todavía no se anotó con comida. Lo que más se necesita: ${sugerencia}.`
+              : `${titulo} es ${cuando}. Todavía no te anotaste con comida. Lo que más se necesita: ${sugerencia}.`,
+          },
+        });
+        enviados++;
+      } catch { /* best-effort */ }
+    }
+  }
+  await db.from('config_app').upsert({ key: 'llevar_avisos', value: JSON.stringify(mapa) }, { onConflict: 'liga_id,key' }).then(() => {}, () => {});
   return enviados;
 }
 

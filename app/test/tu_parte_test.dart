@@ -170,7 +170,7 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(find.text('Tu parte'), findsOneWidget);
-    expect(find.text('50 %'), findsOneWidget);
+    expect(find.text('Algo anotado'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -202,7 +202,7 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(find.text('Tu parte'), findsOneWidget);
-    expect(find.text('0 %'), findsOneWidget);
+    expect(find.text('Sin anotar'), findsOneWidget);
     // La sección completa igual deja llevar más.
     await t.tap(find.text('Completadas (1)'));
     await t.pumpAndSettle();

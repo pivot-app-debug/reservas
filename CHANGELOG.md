@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-17
+- **Qué llevar:** una sola pantalla sin pestañas. Pivot sugiere qué llevar para equilibrar la mesa, «Me anoto con algo» está siempre a mano y no hay porcentajes: se dice en qué se anotó cada persona y en qué puede sumar. Quien no lleva comida (o su +1) recibe un aviso dos días y un día antes, y lo ve en Novedades.
 - **Comida de eventos:** no todo se come igual. Pones las porciones del plato principal y el evento calcula el resto: acompañamientos igual, entradas, snacks y postres la mitad. Cada sección de comida puede marcar su tipo de plato.
 - **Roles:** el personal de liga solo puede tener roles del personal, equipo técnico o Pivot. Con el mínimo de personas en 0 ya no llega el aviso de pocas personas anotadas.
 - **Entrar y pagos:** vuelve el botón de entrar con código por correo en el inicio, hay «Olvidé mi contraseña» y, tras entrar con código, se crea una contraseña nueva sin la anterior. Al registrar un pago a mano, si la persona ya mandó uno pendiente del mismo mes o clase, se pregunta si aprobarlo o anularlo. Los avisos del reglamento ya no dicen WFTDA.
