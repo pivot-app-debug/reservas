@@ -735,3 +735,4 @@ Para DeepSeek: en la app, donde un botón de Pivot se muestre con `esAdmin` pero
 - Claude, 17-12 noche: comida de eventos por tipo de plato (ver MANIFEST). DeepSeek: no tocar `por_persona` de secciones en porciones desde la app; lo calcula el servidor.
 - Claude, 17-12 noche: Qué llevar sin pestañas, sugerencias, sin porcentajes y avisos de qué llevar (ver MANIFEST). DeepSeek: revisar textos de la vista nueva; no volver a poner pestañas ni porcentajes.
 - Claude, 18-12: fiesta de Navidad de Quindes (19-12) con pedido de Victor: puré y ensalada de col pasados a Acompañantes, cake salado a Snacks; secciones con tipo de plato (postres y snacks en 0,5).
+- Claude, 18-12: hechos eliminar la liga (migración aplicada) y registro rápido para cualquier liga (?liga=<slug>). Pendiente de revisar: que la página de registro rápido cumpla la definición del 15-12 (una vez por persona, solo por clase, nombre y teléfono obligatorios).

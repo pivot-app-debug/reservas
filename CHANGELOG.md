@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-18
+- **Clase de prueba:** el enlace de registro rápido funciona para cualquier liga y se comparte desde la ficha de cada equipo.
 - **Eliminar la liga:** un Pivot a cargo de la liga puede eliminarla escribiendo su nombre. Quien entre después ve quién la eliminó y se cierra su sesión; a los 30 días se borran los datos.
 - **Nueva fiesta:** fecha y horario en un solo paso, Cuándo.
 - **Qué llevar, regla final:** algo de comer y algo de tomar completa tu parte si la comida rinde para un cuarto de quienes van; solo comida, si rinde para la mitad. Las sugerencias dicen «Sugerido: aportar con…» y la card se llama Sugerencias para aportar.

@@ -3098,6 +3098,25 @@ class _EquipoScreenState extends State<_EquipoScreen> {
                   ),
                 ),
               ),
+              // Registro rápido para una clase de prueba, de cualquier liga
+              // (Victor, 18-12-2026): fácil de mandar.
+              if (ConfigLiga.de(widget.sesion).ligaSlug.isNotEmpty)
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  leading: Icon(Symbols.bolt_rounded, color: p.marcaTexto),
+                  title: const Text('Clase de prueba'),
+                  subtitle: const Text('Para quien quiere probar: se registra en un minuto y reserva su clase.'),
+                  trailing: IconButton(
+                    tooltip: 'Compartir',
+                    icon: const Icon(Symbols.share_rounded),
+                    onPressed: () => SharePlus.instance.share(
+                      ShareParams(
+                        text:
+                            'Prueba una clase con nosotrxs. Regístrate aquí: ${ApiConfig.webAppUrl}/registro-express/?liga=${ConfigLiga.de(widget.sesion).ligaSlug}',
+                      ),
+                    ),
+                  ),
+                ),
               _SoloLectura(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,

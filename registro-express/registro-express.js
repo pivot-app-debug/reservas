@@ -1,3 +1,5 @@
+// Liga del enlace (?liga=<slug>); sin ella, la liga de siempre.
+var LIGA_EXPRESS = new URLSearchParams(window.location.search).get('liga') || '';
 var _reTelefono = '';
 /* ══ REGISTRO EXPRESS — Flujo por pasos ═══════════════════════════════
    Mini-SPA hermana de ../inscripcion/ (mismo patrón de pasos/CSS), pero sin
@@ -285,6 +287,8 @@ function errMsg(id, msg) {
 }
 
 function apiGet(params, ok, fail) {
+  // Registro rápido de cualquier liga (Victor, 18-12-2026): ?liga=<slug>.
+  if (LIGA_EXPRESS && !params.liga) params.liga = LIGA_EXPRESS;
   var qs = Object.keys(params).map(function(k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k] || ''); }).join('&');
   fetch(BACKEND + '?' + qs, { headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY } })
     .then(function(r) { return r.json(); })
@@ -293,6 +297,8 @@ function apiGet(params, ok, fail) {
 }
 
 function apiPost(params, ok, fail) {
+  // Registro rápido de cualquier liga (Victor, 18-12-2026): ?liga=<slug>.
+  if (LIGA_EXPRESS && !params.liga) params.liga = LIGA_EXPRESS;
   var body = Object.keys(params).map(function(k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k] || ''); }).join('&');
   fetch(BACKEND, {
     method: 'POST', mode: 'cors',

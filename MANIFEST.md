@@ -11,6 +11,12 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Registro rápido para cualquier liga (18-12-2026, Claude; pedido de Victor)
+
+- `registro-express/registro-express.js`: lee `?liga=<slug>` y lo manda en cada pedido (`_ligaDelPedido` ya resuelve la liga por slug). Sin `liga`, sigue siendo Quindes.
+- Servidor: `getConfigLiga` devuelve `ligaSlug`; app: `ConfigLiga.ligaSlug`.
+- App: en la ficha de cada equipo, debajo de Invita al equipo, la fila «Clase de prueba» comparte `/registro-express/?liga=<slug>`.
+
 ## Eliminar la liga (18-12-2026, Claude; pedido de Victor)
 
 - Migración `20261218010000_ligas_eliminadas.sql` (aplicada): `ligas.eliminada_en`, `ligas.eliminada_por` y la función `purgar_liga(uuid)` (borra todo lo que tenga ese liga_id en varias pasadas y después la liga; nunca Quindes; solo service role).

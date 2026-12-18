@@ -39,6 +39,9 @@ class ConfigLiga extends ChangeNotifier {
 
   /// Ciudad de la liga elegida de la lista de su país (Victor, 2026-12-15).
   String ciudad = '';
+
+  /// Identificador de la liga en los enlaces (registro rápido, 18-12-2026).
+  String ligaSlug = '';
   String zonaHoraria = 'America/Guayaquil';
   String moneda = r'$';
 
@@ -182,6 +185,7 @@ class ConfigLiga extends ChangeNotifier {
     pais = '${r['pais'] ?? pais}';
     nombreLiga = '${r['nombreLiga'] ?? nombreLiga}'.trim();
     ciudad = '${r['ciudad'] ?? ciudad}'.trim();
+    ligaSlug = '${r['ligaSlug'] ?? ligaSlug}'.trim();
     zonaHoraria = '${r['zonaHoraria'] ?? zonaHoraria}';
     moneda = Moneda.s = '${r['moneda'] ?? moneda}';
     monedaCodigo = '${r['monedaCodigo'] ?? monedaCodigo}';

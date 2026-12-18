@@ -2158,14 +2158,14 @@ async function getConfigLiga(params: Record<string, any>): Promise<Record<string
   const formasPago = await _formasPago();
     // Deporte de la liga: la app usa palabras de ese deporte (Victor, 2026-11-17).
   const liga = _ligaEnCurso();
-  const { data: filaLiga } = await supabaseServicio.from('ligas').select('nombre, deporte, logo, ciudad').eq('id', liga).maybeSingle();
+  const { data: filaLiga } = await supabaseServicio.from('ligas').select('nombre, deporte, logo, ciudad, slug').eq('id', liga).maybeSingle();
   const deporte = filaLiga?.deporte ?? 'roller_derby';
   // Logo con el que se ve la liga: el propio y, si no hay, el de un equipo
   // (Victor, 2026-12-12).
   const logos = await _logosDeLigas([liga], { [liga]: filaLiga?.logo ?? null });
   // El propio: el que guarda la app o, si nunca se guardó, el de la creación.
   const propia = (extra ?? []).find((r: any) => r.key === 'logo_liga');
-  return { exito: true, ...(await _configLiga()), ...(await getPreciosClases()), reglas: await _reglasLiga(), logo: propia ? String(propia.value ?? '') : String(filaLiga?.logo ?? ''), logoEquipo: v('logo_liga_equipo'), logoLiga: logos[liga] ?? '', nombreLiga: String(v('nombre_liga')).trim() || String(filaLiga?.nombre ?? ''), formasPago, deporte, ciudad: filaLiga?.ciudad ?? '' };
+  return { exito: true, ...(await _configLiga()), ...(await getPreciosClases()), reglas: await _reglasLiga(), logo: propia ? String(propia.value ?? '') : String(filaLiga?.logo ?? ''), logoEquipo: v('logo_liga_equipo'), logoLiga: logos[liga] ?? '', nombreLiga: String(v('nombre_liga')).trim() || String(filaLiga?.nombre ?? ''), formasPago, deporte, ciudad: filaLiga?.ciudad ?? '', ligaSlug: filaLiga?.slug ?? '' };
 }
 
 async function adminGuardarConfigLiga(params: Record<string, any>): Promise<Record<string, any>> {
