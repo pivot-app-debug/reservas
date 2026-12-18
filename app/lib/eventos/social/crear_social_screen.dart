@@ -386,7 +386,12 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
 
   // ─── Navegación ─────────────────────────────────────────────────────────
 
-  static const _orden = _P.values;
+  // Fecha y Horario juntos en «Cuándo» (Victor, respuesta #31): el paso de la
+  // hora ya no va solo.
+  static final _orden = [
+    for (final p in _P.values)
+      if (p != _P.hora) p,
+  ];
 
   void _ir(_P p) {
     FocusScope.of(context).unfocus();
@@ -433,7 +438,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
           : null,
     _P.nombre => _nombre.text.trim().isEmpty ? 'Ponle un nombre.' : null,
     _P.lugar => _lugar.text.trim().isEmpty ? 'Elige dónde será.' : null,
-    _P.fecha => _fecha == null ? 'Elige el día.' : null,
+    _P.fecha => _fecha == null ? 'Elige el día.' : (_inicia == null ? 'Elige a qué hora empieza.' : null),
     _P.hora => _inicia == null ? 'Elige a qué hora empieza.' : null,
     _P.invitados =>
       _para == 'equipo' && (_equipo?.miEquipo ?? '').isEmpty
@@ -460,7 +465,7 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
     _P.plantilla: 'Plantilla',
     _P.nombre: 'Nombre',
     _P.lugar: 'Lugar',
-    _P.fecha: 'Fecha',
+    _P.fecha: 'Cuándo',
     _P.hora: 'Horario',
     _P.invitados: 'Invitados',
     _P.piezas: 'Lo que tendrá',
@@ -771,11 +776,18 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
             style: TextStyle(fontWeight: FontWeight.w600, color: p.marcaTexto),
           ),
         ),
+        const SizedBox(height: 16),
+        ..._horas(context),
       ],
     );
   }
 
   Widget _pasoHora(BuildContext context) {
+    return ListView(padding: const EdgeInsets.all(16), children: _horas(context));
+  }
+
+  /// Hora de inicio y de fin (van dentro de «Cuándo»).
+  List<Widget> _horas(BuildContext context) {
     final p = context.pivot;
     Widget fila(String etiqueta, String valor, VoidCallback alTocar, {VoidCallback? alQuitar}) => Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -797,24 +809,15 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
         onTap: alTocar,
       ),
     );
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        fila('Hora de inicio', _inicia == null ? 'Elegir' : _hhmm(_inicia!), () => _elegirHora(true)),
-        fila(
-          'Hora de finalización',
-          _termina == null ? 'Opcional' : _hhmm(_termina!),
-          () => _elegirHora(false),
-          alQuitar: _termina == null ? null : () => setState(() => _termina = null),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          [_nombre.text.trim(), _lugar.text.trim(), if (_fecha != null) Fechas.encabezado(_fecha!)].where((x) => x.isNotEmpty).join('\n'),
-          textAlign: TextAlign.center,
-          style: TextStyle(color: p.textoSecundario, height: 1.5),
-        ),
-      ],
-    );
+    return [
+      fila('Hora de inicio', _inicia == null ? 'Elegir' : _hhmm(_inicia!), () => _elegirHora(true)),
+      fila(
+        'Hora de finalización',
+        _termina == null ? 'Opcional' : _hhmm(_termina!),
+        () => _elegirHora(false),
+        alQuitar: _termina == null ? null : () => setState(() => _termina = null),
+      ),
+    ];
   }
 
   // ─── Paso 3: invitadxs ──────────────────────────────────────────────────

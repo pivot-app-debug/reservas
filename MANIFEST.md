@@ -11,6 +11,10 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Crear fiesta: paso Cuándo (18-12-2026, Claude; respuesta #31 de Victor)
+
+- `crear_social_screen.dart`: Fecha y Horario en un solo paso «Cuándo» (`_orden` sin `_P.hora`; `_pasoFecha` suma `_horas`; la validación pide día y hora de inicio). `_pasoHora` queda solo para editar el horario desde el resumen. #30 ya estaba: se puede crear sin piezas.
+
 ## Qué llevar en una sola pantalla y avisos de qué llevar (17-12-2026, Claude; pedido de Victor)
 
 - Ajuste final (18-12): sin pesos. Cumple su parte quien lleva algo de comer y algo de tomar con comida que rinda para un cuarto de quienes van, o solo comida que rinda para la mitad (`parteCompleta` en social.ts, `_cumple` en la app); solo bebida o cosas no. Tono de sugerencia: «Sugerido: aportar con algo de X» o «Podrías llevar algo de tomar». La card se llama «Sugerencias para aportar». Quien organiza solo pasa aportes de sección (ícono de mover, no lápiz); nombre y porciones los edita quien los anotó.
