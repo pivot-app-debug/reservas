@@ -1373,67 +1373,6 @@ class ComidaTarjeta extends StatelessWidget {
     }
   }
 
-  /// Lápiz: cuánto come y toma cada persona en promedio.
-  Future<void> _consumo(BuildContext context) async {
-    final porciones = TextEditingController(text: cantidadSocial(estado.consumoPorciones));
-    final litros = TextEditingController(text: cantidadSocial(estado.consumoLitros));
-    // Dos campos: hoja de abajo (regla de edición, Victor 18-12-2026).
-    final ok = await hojaFormulario(
-      context,
-      // Título corto: el largo se cortaba en la barra (Victor, 2026-12-15).
-      titulo: 'Porciones',
-      accion: 'Guardar',
-      contenido: (d, set) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Explicación en tarjeta, con el mismo formato que las ayudas (Victor, 2026-12-15).
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: PivotExpresivo.informativa(d.pivot), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Symbols.info_rounded, size: 20, color: d.pivot.sobreSuave),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Con esto se calcula cuánto pedir según cuántas personas asisten. Si se suma alguien, se ajusta solo para que no falte nada.',
-                    style: TextStyle(fontSize: 13.5, height: 1.35, color: d.pivot.sobreSuave),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: porciones,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Porciones del plato principal por persona', suffixText: 'porciones'),
-          ),
-          const SizedBox(height: 6),
-          Text('Los acompañamientos se piden igual. Las entradas, snacks y postres, la mitad.', style: TextStyle(fontSize: 13, color: d.pivot.textoSecundario)),
-          const SizedBox(height: 16),
-          TextField(
-            controller: litros,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Bebida por persona', suffixText: 'litros'),
-          ),
-        ],
-      ),
-    );
-    final po = num.tryParse(porciones.text.replaceAll(',', '.')), li = num.tryParse(litros.text.replaceAll(',', '.'));
-    Future.delayed(const Duration(milliseconds: 400), () {
-      porciones.dispose();
-      litros.dispose();
-    });
-    if (ok != true || !context.mounted) return;
-    try {
-      await repo.editarConsumo(porciones: po, litros: li);
-      alCambiar();
-    } catch (e) {
-      if (context.mounted) avisarSocial(context, e.toString());
-    }
-  }
 
   Future<void> _editar(BuildContext context, [CategoriaComida? c]) async {
     final nombre = TextEditingController(text: c?.nombre ?? '');
@@ -1707,10 +1646,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
       accion: admin && !SinMarcoSocial.de(context)
           ? Row(
               mainAxisSize: MainAxisSize.min,
-              children: [
-                botonRedondoSocial(icono: Symbols.edit_rounded, alTocar: () => t._consumo(context), tooltip: 'Cuánto come y toma cada persona'),
-                botonRedondoSocial(icono: Symbols.add_rounded, alTocar: () => t._agregar(context), tooltip: 'Agregar sección'),
-              ],
+              children: [botonRedondoSocial(icono: Symbols.add_rounded, alTocar: () => t._agregar(context), tooltip: 'Agregar sección')],
             )
           : null,
       fab: admin
@@ -1722,19 +1658,12 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        ListTile(
-                          leading: const Icon(Symbols.tune_rounded),
-                          title: const Text('Porciones'),
-                          subtitle: const Text('Cuánto come y toma cada persona'),
-                          onTap: () => Navigator.pop(h, 'porciones'),
-                        ),
                         ListTile(leading: const Icon(Symbols.add_rounded), title: const Text('Agregar una sección'), onTap: () => Navigator.pop(h, 'seccion')),
                       ],
                     ),
                   ),
                 );
                 if (!context.mounted) return;
-                if (op == 'porciones') t._consumo(context);
                 if (op == 'seccion') t._agregar(context);
               },
               icon: const Icon(Symbols.edit_rounded),
@@ -2316,7 +2245,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
       titulo: 'Qué llevar',
       icono: Symbols.restaurant_rounded,
       // Porciones arriba, en la barra (Victor, 18-12-2026).
-      accion: admin ? IconButton(tooltip: 'Porciones', icon: const Icon(Symbols.tune_rounded), onPressed: () => t._consumo(context)) : null,
+      // Sin ajuste de porciones (Victor, 18-12-2026): Pivot calcula y sugiere solo.
       fab: e.asiste
           ? FloatingActionButton.extended(onPressed: () => _meAnoto(context), icon: const Icon(Symbols.add_rounded), label: const Text('Me anoto con algo'))
           : null,

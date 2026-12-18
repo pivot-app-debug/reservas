@@ -1115,32 +1115,19 @@ class _CrearSocialScreenState extends State<CrearSocialScreen> {
                     'meta' => Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: c.porPersona,
-                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                decoration: const InputDecoration(labelText: 'Por persona'),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: TextField(
-                                controller: c.unidad,
-                                decoration: const InputDecoration(labelText: 'Unidad', hintText: 'litros, porciones'),
-                              ),
-                            ),
-                          ],
+                        // Sin cuánto por persona (Victor, 18-12-2026): Pivot
+                        // calcula las porciones y los litros solo.
+                        TextField(
+                          controller: c.unidad,
+                          decoration: const InputDecoration(labelText: 'Unidad', hintText: 'litros, porciones'),
                         ),
-                        if (c.unidad.text.toLowerCase().contains('porci'))
-                          Padding(
-                            padding: const EdgeInsets.only(top: 6),
-                            child: Text(
-                              'En porciones manda el plato principal: los acompañamientos se piden igual y las entradas, snacks y postres, la mitad.',
-                              style: TextStyle(fontSize: 13, color: context.pivot.textoSecundario),
-                            ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            'Pivot calcula cuánto hace falta según quienes van.',
+                            style: TextStyle(fontSize: 13, color: context.pivot.textoSecundario),
                           ),
+                        ),
                       ],
                     ),
                     'cada' => TextField(
