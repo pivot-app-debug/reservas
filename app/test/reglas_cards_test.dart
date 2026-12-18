@@ -135,7 +135,8 @@ void main() {
     // Estado inicial: todas, con la marca en las que tienen on/off.
     expect(find.text('Racha de asistencia'), findsOneWidget);
     expect(find.text('Clase gratis de bienvenida'), findsOneWidget);
-    expect(find.text('Activa'), findsNWidgets(2));
+    // Sin pill Activa (Victor, 18-12-2026); solo se marcan las desactivadas.
+    expect(find.text('Activa'), findsNothing);
     expect(find.text('Desactivada'), findsNWidgets(3));
 
     Future<void> elegir(String opcion) async {

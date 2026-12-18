@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-18
+- **Reglas:** sin la pill Activa (solo se marca Desactivada) y sin el título suelto Reglas de X al entrar a un equipo.
 - **Liga:** Personal de liga con su engranaje (Gestionar Personal de liga), como Pivots. Las vistas vacías ya no tienen botones de invitar en la tarjeta: el FAB se expande en rojo y dice Invitar a la vista (en Personal de liga abre su pantalla con el enlace y Sumar a alguien de la liga). El texto de Personal de liga vacío se ve entero.
 - **Qué llevar:** anillos como semáforo (falta en rojo, sobra en amarillo, cubierto en verde y al final), nombres y estados en dos líneas, Falta en vez de Nadie todavía, sin título ni tarjeta de ayuda arriba.
 - **Liga:** el FAB Invitar a un equipo abre la hoja Registro rápido / Registro completo con qué es cada uno (la misma de la tarjeta del equipo). El menú del FAB se arma justo sobre el botón (antes el + quedaba más abajo). El desenfoque de fondo entra y sale más suave.

@@ -1259,7 +1259,9 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                               titulo,
                               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
                             ),
-                            if (estado != null) Padding(padding: const EdgeInsets.only(top: 4), child: _pildoraEstado(context, estado)),
+                            // Sin pill Activa (Victor, 18-12-2026): confundía, otras reglas
+                            // también están activas. Solo se marca la desactivada.
+                            if (estado == false) Padding(padding: const EdgeInsets.only(top: 4), child: _pildoraEstado(context, estado!)),
                           ],
                         ),
                       ),
@@ -1810,7 +1812,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _tituloLista(context, 'REGLAS DE ${elegido.toUpperCase()}', arriba: 4),
+              // Sin título suelto arriba (Victor, 18-12-2026): ya se ve qué equipo es.
+              const SizedBox(height: 4),
               AnimatedSwitcher(
                 duration: Movimiento.medio,
                 transitionBuilder: Movimiento.fundido,

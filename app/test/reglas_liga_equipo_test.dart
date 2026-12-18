@@ -124,10 +124,10 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  testWidgets('entrar a las reglas de un equipo muestra su título y solo sus reglas', (t) async {
+  testWidgets('entrar a las reglas de un equipo muestra solo sus reglas, sin título suelto', (t) async {
     await abrir(t, equipo: 'Quindes');
 
-    expect(find.text('REGLAS DE QUINDES'), findsOneWidget);
+    expect(find.byType(ReglasDeEquipo), findsOneWidget);
     expect(find.text('EQUIPOS'), findsNothing);
     expect(find.text('CUOTAS Y PAGOS'), findsNothing);
     expect(find.text('Cuota y pagos'), findsNothing);
@@ -187,7 +187,7 @@ void main() {
     expect(find.text('PARTE DE LAS REGLAS DE QUINDES'), findsOneWidget);
     expect(find.text('ESTADO'), findsNothing);
     await listo(t);
-    expect(find.text('REGLAS DE QUINDES'), findsOneWidget);
+    expect(find.byType(ReglasDeEquipo), findsOneWidget);
     expect(find.text('CUOTAS Y PAGOS'), findsNothing);
     expect(find.text('Cuota y pagos'), findsNothing);
     expect(find.byType(ReglasDeEquipo), findsOneWidget);
@@ -206,13 +206,13 @@ void main() {
 
     expect(find.text('CAMBIOS DE EQUIPO'), findsOneWidget);
     expect(find.byType(ReglasDeEquipo), findsNothing);
-    expect(find.text('REGLAS DE QUINDES'), findsNothing);
+    expect(find.byType(ReglasDeEquipo), findsNothing);
     expect(t.takeException(), isNull);
   });
 
   testWidgets('una regla de la liga encontrada buscando desde un equipo se abre en Toda la liga', (t) async {
     await abrir(t, equipo: 'Quindes');
-    expect(find.text('REGLAS DE QUINDES'), findsOneWidget);
+    expect(find.byType(ReglasDeEquipo), findsOneWidget);
 
     await t.enterText(find.byType(CampoBusqueda), 'cuota');
     await t.pumpAndSettle();
@@ -224,7 +224,7 @@ void main() {
 
     // Vuelve a Toda la liga, con el tema de la tarjeta visible y la tarjeta
     // abierta.
-    expect(find.text('REGLAS DE QUINDES'), findsNothing);
+    expect(find.byType(ReglasDeEquipo), findsNothing);
     expect(find.byType(ReglasDeEquipo), findsNothing);
     expect(find.text('CUOTAS Y PAGOS'), findsOneWidget);
     expect(find.text('Cuota y pagos'), findsOneWidget);
