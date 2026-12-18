@@ -27,7 +27,8 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 - Servidor `crearLiga`: acepta `cobros {equipo:{modo, precioMensual, precioClase}}`, `equipamiento {presta, listas}` (crea listas Patines y Protecciones vacías, para entrenar, en derby), `requisitos {equipo:{minClases}}` (va a `config_tiers.min_clases`, `ventana_meses: 1`; los equipos con mínimo van primero en el orden), `puntos.tardeCuenta`, `perfilLiga.pagoTecnico.tarde`. En v2 y rápido: `finanzasActiva` según haya cobro, `cuponBienvenida` solo con pago por clase, racha apagada, `cambiosEquipoActivo`, `prestaEquipamiento`. Lo viejo (`cuota`, `claseSuelta`) sigue aceptándose.
 - `recalcular-categorias`: con `reglas_liga.cambiosEquipoActivo === false` no propone ni aplica cambios en esa liga.
 - Bienvenida: sin la tarjeta de Progreso (apagado en ligas nuevas); en su lugar, «Las reglas, cuando quieras».
-- Pendiente: pantalla «¡Listo!» antes del perfil y perfil en 3 pasos (hoy el perfil sigue antes de crear la liga, porque el servidor crea la cuenta con él).
+- Tu perfil en 3 pasos (`perfilNombre`: usuario, nombre derby o apodo y número; `perfilDatos`: nacimiento y pronombres; `perfil`: roles y perfil básico o completo). El botón del resumen dice «Seguir con tu perfil». La liga se crea al terminar el paso 3, porque el servidor crea la cuenta con esos datos.
+- Al crearla: pantalla `ListoLiga` («¡Listo! Tu liga ya está creada», ícono animado, «Entrar a mi liga») y después `BienvenidaPivot`.
 
 ## Mostrar solo lo que la liga usa y liga con un solo Pivot (17-12-2026, Claude)
 

@@ -90,6 +90,8 @@ enum _Paso {
   herramientas,
   premios,
   resumen,
+  perfilNombre,
+  perfilDatos,
   perfil,
 }
 
@@ -358,6 +360,9 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       for (final p in _pasosAvanzados)
         if ((p != _Paso.medios || _algunoPaga) && (p != _Paso.cambios || _equiposConNombre.length > 1) && (p != _Paso.premios || _hayRecompensas)) p,
     _Paso.resumen,
+    // Tu perfil en 3 pasos cortos (Victor, 17-12-2026).
+    _Paso.perfilNombre,
+    _Paso.perfilDatos,
     _Paso.perfil,
   ];
 
@@ -391,6 +396,8 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     _Paso.herramientas => 'Tu liga en Pivot',
     _Paso.premios => 'Recompensas',
     _Paso.resumen => 'Resumen',
+    _Paso.perfilNombre => 'Tu perfil',
+    _Paso.perfilDatos => 'Tu perfil',
     _Paso.perfil => 'Tu perfil',
   };
 
@@ -491,6 +498,13 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         if (_cambiosEquipo! && !_equiposConNombre.any((e) => e.minClases > 0)) return 'Pon un mínimo de clases en al menos un equipo.';
       case _Paso.herramientas:
         return _perfilLiga.falta();
+      case _Paso.perfilNombre:
+        if (!RegExp(r"^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s'\-]{2,40}$").hasMatch(_usuario.text.trim())) return 'Tu nombre de usuario solo puede tener letras y espacios.';
+      case _Paso.perfilDatos:
+        if (_nacimiento == null) {
+          _faltaNacimiento = true;
+          return 'Elige tu fecha de nacimiento.';
+        }
       case _Paso.premios:
         for (final (activo, premio) in [
           (_premioPagoActivo && _cobra == true, _premioPago),
@@ -863,7 +877,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
       if (!mounted) return;
       await Navigator.of(context).pushReplacement(
         RutaPivot(
-          builder: (_) => BienvenidaPivot(liga: _nombre.text.trim(), rapido: !_avanzado, sesion: s),
+          builder: (_) => ListoLiga(liga: _nombre.text.trim(), rapido: !_avanzado, sesion: s),
         ),
       );
     } on LoginFallido catch (x) {
@@ -953,7 +967,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
                             child: _ocupado
                                 ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: p.sobreMarca))
                                 : Text(switch (_paso) {
-                                    _Paso.resumen => 'Crear liga',
+                                    _Paso.resumen => 'Seguir con tu perfil',
                                     _Paso.perfil => 'Crear mi liga',
                                     _ => 'Siguiente',
                                   }),
@@ -1060,6 +1074,8 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     ],
     _Paso.premios => _pasoPremios(),
     _Paso.resumen => _pasoResumen(),
+    _Paso.perfilNombre => _pasoPerfilNombre(),
+    _Paso.perfilDatos => _pasoPerfilDatos(),
     _Paso.perfil => _pasoPerfil(),
   };
 
@@ -1868,10 +1884,9 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     ];
   }
 
-  List<Widget> _pasoPerfil() {
-    final p = context.pivot;
+  List<Widget> _pasoPerfilNombre() {
     return [
-      _titulo('Tu perfil'),
+      _titulo('Tu perfil, 1 de 3', 'Así te verán en la liga.'),
       const BannerAyuda(
         clave: 'ayuda_crear_liga_resumen',
         titulo: 'Al crear tu cuenta serás Pivot de tu liga',
@@ -1905,7 +1920,13 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         controller: _numeroDerby,
         decoration: const InputDecoration(labelText: 'Número (opcional)'),
       ),
-      const SizedBox(height: 14),
+    ];
+  }
+
+  List<Widget> _pasoPerfilDatos() {
+    final p = context.pivot;
+    return [
+      _titulo('Tu perfil, 2 de 3', 'La fecha de nacimiento confirma que tienes 18 años o más. Los pronombres se usan cuando la app habla de ti.'),
       Material(
         color: p.tarjeta,
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
@@ -1939,21 +1960,6 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
         ),
       ),
       const SizedBox(height: 14),
-      const PreguntaPaso('¿Cómo quieres tu perfil?', detalle: 'Lo que no completes ahora lo puedes agregar después en Mi perfil.'),
-      OpcionGrande(
-        icono: Symbols.bolt_rounded,
-        titulo: 'Solo lo básico',
-        detalle: 'Nombre, fecha de nacimiento, pronombres y roles. Lo justo para empezar.',
-        elegida: !_perfilCompleto,
-        alTocar: () => setState(() => _perfilCompleto = false),
-      ),
-      OpcionGrande(
-        icono: Symbols.assignment_ind_rounded,
-        titulo: 'Perfil completo',
-        detalle: 'Salud, emergencia y equipamiento.',
-        elegida: _perfilCompleto,
-        alTocar: () => setState(() => _perfilCompleto = true),
-      ),
       const PreguntaPaso('Pronombres'),
       Wrap(
         spacing: 8,
@@ -1962,18 +1968,37 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
             FilterChip(label: Text(x), selected: _pronombres.contains(x), onSelected: (v) => setState(() => v ? _pronombres.add(x) : _pronombres.remove(x))),
         ],
       ),
-      const SizedBox(height: 14),
-      const PreguntaPaso('Tus roles'),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final r in _roles)
-            FilterChip(label: Text(r), selected: _misRoles.contains(r), onSelected: (v) => setState(() => v ? _misRoles.add(r) : _misRoles.remove(r))),
-        ],
-      ),
     ];
   }
+
+  List<Widget> _pasoPerfil() => [
+    _titulo('Tu perfil, 3 de 3', 'Tus roles en la liga. Lo que no completes ahora lo agregas después en Mi perfil.'),
+    const PreguntaPaso('Tus roles'),
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final r in _roles)
+          FilterChip(label: Text(r), selected: _misRoles.contains(r), onSelected: (v) => setState(() => v ? _misRoles.add(r) : _misRoles.remove(r))),
+      ],
+    ),
+    const SizedBox(height: 14),
+    const PreguntaPaso('¿Cómo quieres tu perfil?', detalle: 'Lo que no completes ahora lo puedes agregar después en Mi perfil.'),
+    OpcionGrande(
+      icono: Symbols.bolt_rounded,
+      titulo: 'Solo lo básico',
+      detalle: 'Nombre, fecha de nacimiento, pronombres y roles. Lo justo para empezar.',
+      elegida: !_perfilCompleto,
+      alTocar: () => setState(() => _perfilCompleto = false),
+    ),
+    OpcionGrande(
+      icono: Symbols.assignment_ind_rounded,
+      titulo: 'Perfil completo',
+      detalle: 'Salud, emergencia y equipamiento.',
+      elegida: _perfilCompleto,
+      alTocar: () => setState(() => _perfilCompleto = true),
+    ),
+  ];
 
   // ─── Formularios ───────────────────────────────────────────────────────
 
@@ -2060,6 +2085,74 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
 }
 
 /// Bienvenida como Pivot, después de crear la liga.
+/// «¡Listo!» al terminar de crear la liga (Victor, 17-12-2026): un momento
+/// para celebrar antes de la bienvenida, con el ícono que entra animado.
+class ListoLiga extends StatelessWidget {
+  const ListoLiga({super.key, required this.liga, required this.rapido, this.sesion});
+  final String liga;
+  final bool rapido;
+  final Sesion? sesion;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              Expanded(
+                child: Center(
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: Movimiento.cambioFondo,
+                    curve: Curves.easeOutBack,
+                    builder: (context, v, child) => Opacity(
+                      opacity: v.clamp(0.0, 1.0),
+                      child: Transform.scale(scale: 0.6 + 0.4 * v, child: child),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        DecoratedBox(
+                          decoration: BoxDecoration(color: PivotExpresivo.activo(p), borderRadius: PivotRadios.forma),
+                          child: SizedBox(width: 120, height: 120, child: Icon(Symbols.check_rounded, size: 72, fill: 1, color: PivotExpresivo.sobreActivo(p))),
+                        ),
+                        const SizedBox(height: 28),
+                        Text(
+                          '¡Listo! Tu liga ya está creada',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 28, height: 1.15, fontWeight: FontWeight.w800, color: p.texto),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          '$liga ya está en Pivot y tu perfil también. Ahora te mostramos lo básico para empezar.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 16, height: 1.45, color: p.textoSecundario),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              FilledButton(
+                style: EstiloBoton.principal,
+                onPressed: () => Navigator.of(context).pushReplacement(
+                  RutaPivot(
+                    builder: (_) => BienvenidaPivot(liga: liga, rapido: rapido, sesion: sesion),
+                  ),
+                ),
+                child: const Text('Entrar a mi liga'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class BienvenidaPivot extends StatefulWidget {
   const BienvenidaPivot({super.key, required this.liga, required this.rapido, this.sesion});
   final String liga;
