@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-18
+- **Liga:** todas las filas de personas con flecha (en Sin actividad, al lado de Archivar). **Casillas:** lo elegido en pills grandes y en color. **Nombrar Pivot:** esqueleto hasta saber quiénes ya son Pivots. **Estadísticas:** sin el título Rendimiento en el período.
 - **Liga:** flecha en todas las filas de personas (junto a archivar en Sin actividad). **Casillas:** lo elegido como pills grandes en rojo sutil. **Nombrar Pivot:** esqueleto hasta saber quiénes ya son Pivots.
 - **Estadísticas del equipo técnico:** las evaluaciones se cuentan por persona y día (antes por habilidad). Cada número (evaluaciones, feedback, notas, planes) abre su lista del período con buscador y filtros por persona y por grupo, habilidad, tema o equipo (`estadisticasCoachDetalle`).
 - **Qué llevar:** resumen corto arriba de los anillos (qué falta, qué sobra y qué conviene cambiar), en su tarjeta.

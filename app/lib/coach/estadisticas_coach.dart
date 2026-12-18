@@ -120,8 +120,7 @@ class _EstadisticasCoachState extends State<EstadisticasCoach> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 8),
-        Text('RENDIMIENTO ${periodo.toUpperCase()}', style: PivotEstilos.tituloSeccion(p)),
-        const SizedBox(height: 8),
+        // Sin título (Victor, 18-12-2026).
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
