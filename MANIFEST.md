@@ -4,6 +4,11 @@
 
 Referencia del estado actual de la arquitectura. El historial de cambios vive en `CHANGELOG.md` — este archivo describe solo cómo es el proyecto hoy.
 
+## Tus ingresos (2026-12-18)
+- Tabla `pagos_coach_solicitudes` (estado pendiente, pagado, confirmado, no_llego, rechazado; `notas` jsonb; `cuenta_id`). Migración `20261218160000_pagos_coach_solicitudes.sql`.
+- Servidor: `getMisIngresos` (meses con `clases` por entrenamiento desde `_pagoCoachesMes`), `solicitarPagoCoach`, `adminSolicitudPagoCoach` (pagar/rechazar/nota, área finanzas), `confirmarPagoCoach` (llego, soloNota). `_cerrarPagoCoach` registra el egreso con `adminTesoreria registrarSaldo devolucion pagoCoach` al confirmar. `_avisosPagoCoach` en `cronDiario`: aviso diario y confirmación sola a los 7 días. Novedades: `pago_coach_confirmar` (persona) y `pago_coach_pivot` (Finanzas). `adminPagoCoaches` devuelve `solicitudes`.
+- App: `coach/tus_ingresos.dart` (`TusIngresosTarjeta` en `EstadisticasBloque` si `esCoach`, `TusIngresosScreen`); pantallas `ingresos` y `pagoCoaches` en `main.dart`; pedidos arriba en `PagoCoachesScreen`.
+
 ## Equipo técnico y estadísticas (2026-12-18, noche)
 - `sumarAlEquipoTecnico(context, sesion)` (coach/equipo_tecnico.dart): elegir persona y equipos y llamar `adminCoaches` nombrar; lo usan Gestionar equipo técnico y `_invitarVista` de Liga.
 - `estadisticasCoach` acepta `anio`. `EstadisticasCoach(anio:, meses:)` se muestra en `EstadisticasScreen` con el toggle Como jugador / Equipo técnico (`_esTecnico`); ya no está en la ficha técnica de Liga.

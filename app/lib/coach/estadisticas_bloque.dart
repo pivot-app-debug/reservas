@@ -10,6 +10,7 @@ import '../equipo/equipo_repo.dart';
 import '../equipo/estadisticas.dart';
 import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import '../sesion/sesion.dart';
+import 'tus_ingresos.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -270,6 +271,8 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
             ),
           ),
         ),
+        // Tus ingresos (Victor, 18-12-2026): solo si cobras como equipo técnico.
+        if (_s.esCoach) TusIngresosTarjeta(sesion: _s),
       ],
     );
   }

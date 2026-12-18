@@ -9,6 +9,9 @@ import 'equipo/inventario_screen.dart';
 
 import 'package:flutter/material.dart';
 
+import 'coach/tus_ingresos.dart';
+import 'finanzas/pago_coaches_screen.dart' show PagoCoachesScreen;
+
 import 'finanzas/planes_screen.dart';
 
 import 'eventos/anticipada_screen.dart';
@@ -337,6 +340,13 @@ class _RaizState extends State<_Raiz> {
         _navegador.currentState?.push(MaterialPageRoute(builder: (_) => PlanesScreen(sesion: widget.sesion)));
       case 'reglamento':
         _navegador.currentState?.push(MaterialPageRoute(builder: (_) => ReglamentoScreen(sesion: widget.sesion)));
+      // Tus ingresos y los pedidos de pago del equipo técnico (Victor, 18-12-2026).
+      case 'ingresos':
+        _navegador.currentState?.push(MaterialPageRoute(builder: (_) => TusIngresosScreen(sesion: widget.sesion)));
+      case 'pagoCoaches':
+        if (widget.sesion.adminToken != null) {
+          _navegador.currentState?.push(MaterialPageRoute(builder: (_) => PagoCoachesScreen(sesion: widget.sesion)));
+        }
       case 'equipo':
         Navegacion.ir.value = Pestana.equipo;
       // Entrenamiento en la barra (Victor, 2026-11-26): cursos, progreso y lo de entrenadorxs.

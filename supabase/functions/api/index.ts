@@ -412,7 +412,7 @@ const AREA_DE_ACCION: Record<string, string> = {};
 for (const [area, acciones] of Object.entries({
   finanzas: ['adminGetEstadoPagosMes', 'adminGetPagosAnual', 'adminGetBalanceFinanciero', 'adminRegistrarEgreso', 'adminRegistrarIngreso', 'adminRegistrarPago',
     'adminResolverSolicitudPago', 'adminGetSolicitudesPago', 'adminClasesParaPago', 'adminMesesCuota', 'adminSetExentaCuota', 'adminCuponDescuento', 'adminPlanes', 'adminSetPreciosClases', 'adminSetFondosViajeConfig', 'adminToggleCupon',
-    'adminGetExcepciones', 'adminGetExcepcionesVigentes', 'adminSetEstadoExcepcion', 'adminCancelarExcepcion', 'adminSetEstadoReserva', 'adminTesoreria', 'adminPagoCoaches',
+    'adminGetExcepciones', 'adminGetExcepcionesVigentes', 'adminSetEstadoExcepcion', 'adminCancelarExcepcion', 'adminSetEstadoReserva', 'adminTesoreria', 'adminPagoCoaches', 'adminSolicitudPagoCoach',
     // Permisos por rol (Victor, 17-12-2026, R4): todo lo que toca dinero pide Finanzas.
     'adminFondosViajePersona', 'adminDeudaReserva', 'adminPedirComprobante', 'adminGetReservas'],
   asistencia: ['adminMarcarAsistencia', 'adminCambiarRespuesta', 'adminGetRectificaciones', 'adminSetEstadoRectificacion', 'adminSugeridosAsistencia',
@@ -8397,8 +8397,13 @@ async function _pagoCoachesMes(mes: string, regla?: Awaited<ReturnType<typeof _r
   for (const c of coachesT ?? []) if (c.estado === 'aprobado' && esCoach.has(c.username)) { vistos.add(c.username); coaches.push({ u: c.username, desde: r.coaches[c.username]?.desde ?? String(c.resuelto_en ?? desde).slice(0, 10), equipos: c.equipos ?? [] }); }
   for (const [u, v] of Object.entries(r.coaches)) if (!vistos.has(u)) coaches.push({ u, desde: (v as any).desde, equipos: [] });
   const reglaDe = (e: string) => r.porEquipo[e] ?? r.liga;
-  const por: Record<string, { monto: number; horario: number; tarde: number; sinLista: number }> = {};
-  const sumar = (u: string, v: number, k: 'horario' | 'tarde' | 'sinLista') => { const x = por[u] ??= { monto: 0, horario: 0, tarde: 0, sinLista: 0 }; x.monto += v; x[k]++; };
+  // Con cada clase y lo que dejó, para Tus ingresos (Victor, 18-12-2026).
+  const por: Record<string, { monto: number; horario: number; tarde: number; sinLista: number; clases: any[] }> = {};
+  const sumar = (u: string, v: number, k: 'horario' | 'tarde' | 'sinLista', e?: { fecha: string; equipos: string[] }) => {
+    const x = por[u] ??= { monto: 0, horario: 0, tarde: 0, sinLista: 0, clases: [] };
+    x.monto += v; x[k]++;
+    if (e) x.clases.push({ fecha: e.fecha, monto: _num2(v), tarde: k === 'tarde', equipos: e.equipos });
+  };
   // Regla de cada entrenamiento: la de su equipo si tiene una propia; si es de toda la liga, la de la liga.
   const reglaEnt = (e: { equipos: string[] }) => { const x = e.equipos.find((q) => r.porEquipo[q]); return x ? r.porEquipo[x] : r.liga; };
   const en = (l: string[], u: string) => l.some((n) => n.toUpperCase() === u.toUpperCase());
@@ -8416,8 +8421,8 @@ async function _pagoCoachesMes(mes: string, regla?: Awaited<ReturnType<typeof _r
     let rep = 0;
     for (const e of fijos) {
       const { h, t, k } = quienes(e), monto = Number(reglaEnt(e).monto) || 0;
-      for (const c of h) { sumar(c.u, monto, k); rep += monto; }
-      for (const c of t) { sumar(c.u, monto * r.tarde, 'tarde'); rep += monto * r.tarde; }
+      for (const c of h) { sumar(c.u, monto, k, e); rep += monto; }
+      for (const c of t) { sumar(c.u, monto * r.tarde, 'tarde', e); rep += monto * r.tarde; }
     }
     paraCoaches += rep;
     detalle.push({ equipo: 'Monto fijo', modo: 'fijo', entrenamientos: fijos.length, repartido: _num2(rep) });
@@ -8438,8 +8443,8 @@ async function _pagoCoachesMes(mes: string, regla?: Awaited<ReturnType<typeof _r
       for (const e of dados) {
         const { h, t, k } = quienes(e), n = h.length + t.length;
         if (!n) continue;
-        for (const c of h) { sumar(c.u, porEnt / n, k); rep += porEnt / n; }
-        for (const c of t) { sumar(c.u, (porEnt / n) * r.tarde, 'tarde'); rep += (porEnt / n) * r.tarde; }
+        for (const c of h) { sumar(c.u, porEnt / n, k, e); rep += porEnt / n; }
+        for (const c of t) { sumar(c.u, (porEnt / n) * r.tarde, 'tarde', e); rep += (porEnt / n) * r.tarde; }
       }
     } else if (bolsa > 0 && !valen.length) {
       // Mes con lo cobrado pero sin ningún entrenamiento registrado: en partes iguales (Victor, 2026-11-26).
@@ -8454,7 +8459,7 @@ async function _pagoCoachesMes(mes: string, regla?: Awaited<ReturnType<typeof _r
   return {
     mes, cerrado: mes < _hoyEcuadorISO().slice(0, 7), detalle, paraCoaches: _num2(paraCoaches), quedaEquipo: _num2(quedaEquipo),
     entrenamientos: ents.filter((e) => e.dado).length, cancelados: ents.filter((e) => !e.dado).length,
-    coaches: Object.entries(por).map(([u, x]) => ({ username: u, nombre: quien[u.toUpperCase()]?.nombreDerby || u, monto: _num2(x.monto), horario: x.horario, tarde: x.tarde, sinLista: x.sinLista })),
+    coaches: Object.entries(por).map(([u, x]) => ({ username: u, nombre: quien[u.toUpperCase()]?.nombreDerby || u, monto: _num2(x.monto), horario: x.horario, tarde: x.tarde, sinLista: x.sinLista, clases: x.clases })),
   };
 }
 
@@ -8538,7 +8543,11 @@ async function adminPagoCoaches(params: Record<string, any>): Promise<Record<str
     deuda.push({ username: u, nombre: total[u]?.nombre ?? (await _nombrePersona(u)) ?? u, seLeDebe: _num2(Math.max(0, saldo)) });
   }
   const cuentas = (await _saldosCuentas()).filter((c) => c.activa).map((c) => ({ id: c.id, nombre: c.nombre, saldo: c.saldo }));
-  return { exito: true, anio, regla, equipos: (tiers ?? []).map((t: any) => t.nombre), meses, totales: Object.entries(total).map(([u, t]) => ({ username: u, ...t })), deuda, cuentas };
+  // Pedidos de pago abiertos (Tus ingresos, Victor, 18-12-2026).
+  const { data: sols } = await supabase.from('pagos_coach_solicitudes').select('*').in('estado', ['pendiente', 'pagado', 'no_llego']).order('creado_en');
+  const solicitudes = [];
+  for (const x of sols ?? []) solicitudes.push({ ...x, nombre: (await _nombrePersona(x.username)) ?? x.username });
+  return { exito: true, anio, regla, equipos: (tiers ?? []).map((t: any) => t.nombre), meses, totales: Object.entries(total).map(([u, t]) => ({ username: u, ...t })), deuda, cuentas, solicitudes };
 }
 
 /** Coach: lo que le corresponde (solo lo suyo). */
@@ -8551,6 +8560,169 @@ async function getMiPagoCoach(params: Record<string, any>): Promise<Record<strin
   const x = await _pagoCoachesMes(mes, regla);
   const mio = x.coaches.find((c: any) => c.username === yo) ?? null;
   return { exito: true, activa: true, mes, estimado: mio };
+}
+
+// ─── Tus ingresos (Victor, 18-12-2026) ────────────────────────────────────
+// La persona del equipo técnico ve lo que ganó por mes y por clase, lo que se
+// le debe y pide que se le pague. Un Pivot de Finanzas paga (elige la cuenta)
+// o rechaza. La persona confirma si le llegó: recién al confirmar (o a los 7
+// días sin respuesta) se registra el egreso en la cuenta. Si dice que no le
+// llegó, se le avisa al Pivot.
+
+const PAGO_COACH_DIAS = 7;
+
+async function _pivotsFinanzas(): Promise<string[]> {
+  return await _adminDestinatariosPush(undefined, 'finanzas', 'reservas');
+}
+
+async function getMisIngresos(params: Record<string, any>): Promise<Record<string, any>> {
+  const yo = await _validarToken(String(params.token ?? ''));
+  if (!yo) return { exito: false, error: 'Sesión inválida.' };
+  const regla = await _reglaPagoCoaches();
+  if (!regla.activa) return { exito: true, activa: false };
+  const hoyMes = _hoyEcuadorISO().slice(0, 7);
+  const anio = Number(params.anio) || Number(hoyMes.slice(0, 4));
+  const meses: any[] = [];
+  for (let m = 1; m <= 12; m++) {
+    const mes = `${anio}-${String(m).padStart(2, '0')}`;
+    if (mes > hoyMes || mes < regla.desde) continue;
+    const x = await _pagoCoachesMes(mes, regla);
+    const mio = (x.coaches ?? []).find((c: any) => c.username === yo);
+    meses.push({ mes, cerrado: x.cerrado, monto: mio?.monto ?? 0, horario: mio?.horario ?? 0, tarde: mio?.tarde ?? 0, sinLista: mio?.sinLista ?? 0, clases: mio?.clases ?? [] });
+  }
+  const { data: pagos } = await supabase.from('saldos_movimientos').select('fecha, monto, concepto').eq('username', yo).eq('tipo', 'devolucion').neq('anulado', true).gte('fecha', `${anio}-01-01`).lte('fecha', `${anio}-12-31`).order('fecha', { ascending: false });
+  const { data: sol } = await supabase.from('pagos_coach_solicitudes').select('*').eq('username', yo).order('creado_en', { ascending: false }).limit(10);
+  return {
+    exito: true, activa: true, anio, meses,
+    total: _num2(meses.reduce((t, x) => t + Number(x.monto || 0), 0)),
+    seLeDebe: _num2(Math.max(0, await _saldoDisponible(yo))),
+    pagos: (pagos ?? []).map((x: any) => ({ fecha: String(x.fecha).slice(0, 10), monto: _num2(Math.abs(Number(x.monto))), concepto: x.concepto ?? '' })),
+    solicitudes: sol ?? [],
+    tarde: regla.tarde,
+  };
+}
+
+async function solicitarPagoCoach(params: Record<string, any>): Promise<Record<string, any>> {
+  const yo = await _validarToken(String(params.token ?? ''));
+  if (!yo) return { exito: false, error: 'Sesión inválida.' };
+  const debe = _num2(Math.max(0, await _saldoDisponible(yo)));
+  if (!(debe > 0)) return { exito: false, error: 'Por ahora no tienes nada pendiente de cobro.' };
+  const { data: abiertas } = await supabase.from('pagos_coach_solicitudes').select('id').eq('username', yo).in('estado', ['pendiente', 'pagado', 'no_llego']).limit(1);
+  if (abiertas?.length) return { exito: false, error: 'Ya tienes un pedido de pago en curso.' };
+  const nota = String(params.nota ?? '').trim().slice(0, 500);
+  const { error } = await supabase.from('pagos_coach_solicitudes').insert({
+    username: yo, monto: debe, notas: nota ? [{ de: yo, texto: nota, en: new Date().toISOString() }] : [],
+  });
+  if (error) return { exito: false, error: 'No se pudo enviar el pedido.' };
+  const nombre = (await _nombrePersona(yo)) ?? yo;
+  await sendPush({
+    tipo: 'avisos_admin', include_external_user_ids: await _pivotsFinanzas(),
+    headings: { es: 'Pedido de pago del equipo técnico' },
+    contents: { es: `${nombre} pide que se le pague ${_monedaLiga}${debe}. Revísalo en Novedades.` },
+    url: APP_URL + '/', pantalla: 'pagoCoaches',
+  }).catch(() => {});
+  return { exito: true };
+}
+
+/** Registra el egreso en la cuenta elegida: el pago queda hecho. */
+async function _cerrarPagoCoach(s: any, motivo: string): Promise<void> {
+  const disp = _num2(Math.max(0, await _saldoDisponible(s.username)));
+  const monto = Math.min(Number(s.monto) || 0, disp);
+  if (monto > 0 && s.cuenta_id) {
+    await adminTesoreria({
+      adminToken: _TOKEN_INTERNO, accion: 'registrarSaldo',
+      datos: JSON.stringify({ username: s.username, tipo: 'devolucion', monto, cuentaId: s.cuenta_id, concepto: `Pago al equipo técnico (${motivo})`, pagoCoach: true }),
+    });
+  }
+  await supabase.from('pagos_coach_solicitudes').update({ estado: 'confirmado', resuelto_en: new Date().toISOString() }).eq('id', s.id);
+}
+
+async function adminSolicitudPagoCoach(params: Record<string, any>): Promise<Record<string, any>> {
+  const email = await _pivotConArea(String(params.adminToken ?? ''), 'finanzas');
+  if (!email) return { exito: false, error: 'Solo Pivots de Finanzas.' };
+  const { data: s } = await supabase.from('pagos_coach_solicitudes').select('*').eq('id', String(params.id ?? '')).maybeSingle();
+  if (!s) return { exito: false, error: 'No encontramos el pedido.' };
+  const accion = String(params.accion ?? '');
+  const nota = String(params.nota ?? '').trim().slice(0, 500);
+  const notas = [...(Array.isArray(s.notas) ? s.notas : []), ...(nota ? [{ de: email, pivot: true, texto: nota, en: new Date().toISOString() }] : [])];
+  if (accion === 'pagar') {
+    if (!['pendiente', 'no_llego'].includes(s.estado)) return { exito: false, error: 'Este pedido ya se resolvió.' };
+    if (!params.cuentaId) return { exito: false, error: 'Elige de qué cuenta sale el pago.' };
+    const ahora = new Date().toISOString();
+    await supabase.from('pagos_coach_solicitudes').update({ estado: 'pagado', cuenta_id: String(params.cuentaId), pagado_por: email, pagado_en: ahora, ultimo_aviso: ahora, notas }).eq('id', s.id);
+    await sendPush({
+      tipo: 'avisos_admin', include_external_user_ids: [s.username],
+      headings: { es: 'Se registró tu pago' },
+      contents: { es: `Te pagaron ${_monedaLiga}${_num2(Number(s.monto))}. ¿Te llegó? Confírmalo en Novedades.` },
+      url: APP_URL + '/', pantalla: 'ingresos',
+    }).catch(() => {});
+    return { exito: true };
+  }
+  if (accion === 'rechazar') {
+    if (s.estado !== 'pendiente') return { exito: false, error: 'Este pedido ya se resolvió.' };
+    await supabase.from('pagos_coach_solicitudes').update({ estado: 'rechazado', resuelto_en: new Date().toISOString(), notas }).eq('id', s.id);
+    await sendPush({
+      tipo: 'avisos_admin', include_external_user_ids: [s.username],
+      headings: { es: 'Tu pedido de pago no se aprobó' },
+      contents: { es: nota || 'Un Pivot de Finanzas no aprobó tu pedido de pago. Puedes revisarlo en Tus ingresos.' },
+      url: APP_URL + '/', pantalla: 'ingresos',
+    }).catch(() => {});
+    return { exito: true };
+  }
+  if (accion === 'nota' && nota) {
+    await supabase.from('pagos_coach_solicitudes').update({ notas }).eq('id', s.id);
+    return { exito: true };
+  }
+  return { exito: false, error: 'Acción inválida.' };
+}
+
+async function confirmarPagoCoach(params: Record<string, any>): Promise<Record<string, any>> {
+  const yo = await _validarToken(String(params.token ?? ''));
+  if (!yo) return { exito: false, error: 'Sesión inválida.' };
+  const { data: s } = await supabase.from('pagos_coach_solicitudes').select('*').eq('id', String(params.id ?? '')).maybeSingle();
+  if (!s || s.username !== yo) return { exito: false, error: 'No encontramos el pedido.' };
+  const nota = String(params.nota ?? '').trim().slice(0, 500);
+  const notas = [...(Array.isArray(s.notas) ? s.notas : []), ...(nota ? [{ de: yo, texto: nota, en: new Date().toISOString() }] : [])];
+  if (params.soloNota && nota) {
+    await supabase.from('pagos_coach_solicitudes').update({ notas }).eq('id', s.id);
+    await sendPush({ tipo: 'avisos_admin', include_external_user_ids: await _pivotsFinanzas(), headings: { es: 'Nota sobre un pago del equipo técnico' }, contents: { es: nota }, url: APP_URL + '/', pantalla: 'pagoCoaches' }).catch(() => {});
+    return { exito: true };
+  }
+  if (s.estado !== 'pagado') return { exito: false, error: 'Este pago no está esperando tu confirmación.' };
+  const llego = params.llego === true || params.llego === 'true';
+  if (llego) {
+    if (nota) await supabase.from('pagos_coach_solicitudes').update({ notas }).eq('id', s.id);
+    await _cerrarPagoCoach({ ...s, notas }, 'confirmado');
+    return { exito: true };
+  }
+  await supabase.from('pagos_coach_solicitudes').update({ estado: 'no_llego', notas }).eq('id', s.id);
+  const nombre = (await _nombrePersona(yo)) ?? yo;
+  await sendPush({
+    tipo: 'avisos_admin', include_external_user_ids: await _pivotsFinanzas(),
+    headings: { es: 'Un pago no llegó' },
+    contents: { es: `${nombre} dice que no le llegó el pago de ${_monedaLiga}${_num2(Number(s.monto))}.${nota ? ` Nota: ${nota}` : ''}` },
+    url: APP_URL + '/', pantalla: 'pagoCoaches',
+  }).catch(() => {});
+  return { exito: true };
+}
+
+/** Diario: recuerda confirmar el pago; a los 7 días, queda confirmado. */
+async function _avisosPagoCoach(): Promise<void> {
+  const { data } = await supabase.from('pagos_coach_solicitudes').select('*').eq('estado', 'pagado');
+  const hoy = _hoyEcuadorISO();
+  for (const s of data ?? []) {
+    const dias = (Date.now() - Date.parse(s.pagado_en ?? s.creado_en)) / 86400000;
+    if (dias >= PAGO_COACH_DIAS) { await _cerrarPagoCoach(s, 'confirmado solo a los 7 días'); continue; }
+    if (String(s.ultimo_aviso ?? '').slice(0, 10) === hoy) continue;
+    const quedan = Math.max(1, Math.ceil(PAGO_COACH_DIAS - dias));
+    await sendPush({
+      tipo: 'avisos_admin', include_external_user_ids: [s.username],
+      headings: { es: '¿Te llegó el pago?' },
+      contents: { es: `Te pagaron ${_monedaLiga}${_num2(Number(s.monto))}. Confírmalo en Novedades. Si no respondes en ${quedan} ${quedan === 1 ? 'día' : 'días'}, queda confirmado.` },
+      url: APP_URL + '/', pantalla: 'ingresos',
+    }).catch(() => {});
+    await supabase.from('pagos_coach_solicitudes').update({ ultimo_aviso: new Date().toISOString() }).eq('id', s.id);
+  }
 }
 
 /** Un coach deja de serlo por su cuenta (Victor, QA 2026-11-26: "Dejar de ser entrenadorx"). */
@@ -15228,6 +15400,30 @@ async function getMiBandeja(params: Record<string, any>): Promise<Record<string,
       const n = String(b.datos?.curso?.nombre ?? '').trim();
       return [{ clave: 'curso_borrador', titulo: 'Curso a medio armar', texto: n ? `${n}: toca para seguir armándolo.` : 'Toca para seguir armándolo donde lo dejaste.' }];
     })().catch(() => [])),
+    // Tus ingresos (Victor, 18-12-2026): confirmar si llegó el pago.
+    ...(await (async () => {
+      const { data: ps } = await supabase.from('pagos_coach_solicitudes').select('monto, pagado_en').eq('username', yo).eq('estado', 'pagado');
+      return (ps ?? []).map((x: any) => ({
+        clave: 'pago_coach_confirmar', pantalla: 'ingresos',
+        titulo: '¿Te llegó el pago?',
+        texto: `Te pagaron ${_monedaLiga}${_num2(Number(x.monto))}. Toca para confirmar o avisar que no llegó.`,
+      }));
+    })().catch(() => [])),
+    // Pedidos de pago del equipo técnico: para Pivots de Finanzas.
+    ...(await (async () => {
+      if (!fila?.email || !(await _areasDe(String(fila.email))).includes('finanzas')) return [];
+      const { data: ps } = await supabase.from('pagos_coach_solicitudes').select('username, monto, estado').in('estado', ['pendiente', 'no_llego']);
+      const out = [];
+      for (const x of ps ?? []) {
+        const n = (await _nombrePersona(x.username)) ?? x.username;
+        out.push({
+          clave: 'pago_coach_pivot', pantalla: 'pagoCoaches',
+          titulo: x.estado === 'no_llego' ? `A ${n} no le llegó el pago` : `${n} pide que se le pague`,
+          texto: `${_monedaLiga}${_num2(Number(x.monto))}. Toca para revisarlo en Pago al equipo técnico.`,
+        });
+      }
+      return out;
+    })().catch(() => [])),
     // Año pasado sin cerrar (Victor, 2026-12-16): solo para Pivots de Finanzas.
     ...(await (async () => {
       if (!fila?.email || !(await _areasDe(String(fila.email))).includes('finanzas')) return [];
@@ -17211,6 +17407,7 @@ async function cronDiario(): Promise<Record<string, any>> {
   try { await cronSocialPendientes(_depsSocial()); } catch (e) { console.error('[social] pendientes:', e); }
     try { await _extenderExcepcionesIndefinidas(); } catch (e) { console.error('[excepciones] extender:', e); }
   try { await _avisarNovedadesFicha(); } catch (e) { console.error('[coach] novedades:', e); }
+  try { await _avisosPagoCoach(); } catch (e) { console.error('[coach] pagos:', e); }
   try { await _avisosEntrenadorxs(); } catch (e) { console.error('[coach] recordatorios:', e); }
   try { await _cronPartidos(); } catch (e) { console.error('[partidos] cron:', e); }
   try { await _avisarRetiroPin(); } catch (e) { console.error('[pin] retiro:', e); }
@@ -18285,6 +18482,10 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
       case 'adminTesoreria':                  return json(await adminTesoreria(params));
       case 'adminPagoCoaches':                return json(await adminPagoCoaches(params));
       case 'getMiPagoCoach':                  return json(await getMiPagoCoach(params));
+      case 'getMisIngresos':                  return json(await getMisIngresos(params));
+      case 'solicitarPagoCoach':              return json(await solicitarPagoCoach(params));
+      case 'confirmarPagoCoach':              return json(await confirmarPagoCoach(params));
+      case 'adminSolicitudPagoCoach':         return json(await adminSolicitudPagoCoach(params));
       case 'getMiDeuda':                      return json(await getMiDeuda(params));
             case 'getOpcionesLogin':                return json(await getOpcionesLogin());
                                                                         case 'getMiSaldo':                      return json(await getMiSaldo(params));

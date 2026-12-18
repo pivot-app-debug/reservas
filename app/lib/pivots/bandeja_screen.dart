@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../coach/tus_ingresos.dart';
+import '../finanzas/pago_coaches_screen.dart' show PagoCoachesScreen;
+
 import '../eventos/encuentro.dart' show TarjetaInvitacionesTorneo;
 
 import '../core/deporte.dart';
@@ -154,6 +157,10 @@ class _BandejaPivotsScreenState extends State<BandejaPivotsScreen> {
       case 'curso_borrador':
         // Curso a medio armar (Victor, 2026-11-27): abre Cursos y el asistente.
         if (s.adminToken != null) SubAjustes.abrir(context, CursosScreen(sesion: s, reanudar: true)).then((_) => repo.cargarMia());
+      case 'pago_coach_confirmar':
+        SubAjustes.abrir<void>(context, TusIngresosScreen(sesion: s)).then((_) => repo.cargarMia());
+      case 'pago_coach_pivot':
+        SubAjustes.abrir<void>(context, PagoCoachesScreen(sesion: s)).then((_) => repo.cargarMia());
       case 'cierre_anual':
         // Cierre anual (Victor, 2026-12-16): la pantalla trae el año con la
         // forma `cierre:2025`.

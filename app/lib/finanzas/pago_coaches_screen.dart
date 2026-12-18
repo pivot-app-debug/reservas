@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../core/hoja_vidrio.dart';
+
 import '../ajustes/componentes.dart';
 import '../core/api.dart';
 import '../core/banner_ayuda.dart';
@@ -92,6 +94,126 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
     }
     regla['porEquipo'] = porEquipo;
     await _llamar('guardarRegla', regla);
+  }
+
+  /// Pedidos de Tus ingresos (Victor, 18-12-2026): pagar (eligiendo la
+  /// cuenta) o rechazar. Lo pagado espera que la persona confirme; recién ahí
+  /// (o a los 7 días) sale de la cuenta.
+  List<Widget> _pedidos(PivotPaleta p, List<Map<String, dynamic>> l) {
+    if (l.isEmpty) return const [];
+    final secundario = TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario);
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+        child: Text('PEDIDOS DE PAGO', style: PivotEstilos.tituloSeccion(p)),
+      ),
+      for (final x in l)
+        Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${x['nombre']} · ${plata((x['monto'] as num?) ?? 0)}',
+                style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
+              ),
+              Text(switch ('${x['estado']}') {
+                'pendiente' => 'Pide que se le pague.',
+                'pagado' => 'Pagado: esperando que confirme que le llegó.',
+                _ => 'Avisó que no le llegó el pago.',
+              }, style: secundario),
+              for (final n in (x['notas'] as List? ?? const [])) Text('${(n as Map)['pivot'] == true ? 'Pivot' : 'Nota'}: ${n['texto']}', style: secundario),
+              if ('${x['estado']}' != 'pagado') ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton(onPressed: _ocupado ? null : () => _resolverPedido(x, true), child: const Text('Pagar')),
+                    ),
+                    if ('${x['estado']}' == 'pendiente') ...[
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton(onPressed: _ocupado ? null : () => _resolverPedido(x, false), child: const Text('Rechazar')),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      const SizedBox(height: 8),
+    ];
+  }
+
+  Future<void> _resolverPedido(Map<String, dynamic> x, bool pagar) async {
+    final cuentas = [for (final c in (_r?['cuentas'] as List? ?? const [])) Map<String, dynamic>.from(c as Map)];
+    String? cuenta;
+    if (pagar) {
+      cuenta = await abrirHoja<String>(
+        context,
+        builder: (h) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '¿De qué cuenta sale?',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: h.pivot.texto),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Haz la transferencia de ${plata((x['monto'] as num?) ?? 0)}. Se descuenta de la cuenta cuando ${x['nombre']} confirme que le llegó (o a los 7 días).',
+                  style: TextStyle(height: 1.35, color: h.pivot.textoSecundario),
+                ),
+                const SizedBox(height: 8),
+                for (final c in cuentas)
+                  ListTile(
+                    leading: const Icon(Symbols.account_balance_rounded),
+                    title: Text('${c['nombre']}'),
+                    subtitle: Text('Saldo ${plata((c['saldo'] as num?) ?? 0)}'),
+                    onTap: () => Navigator.pop(h, '${c['id']}'),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      if (cuenta == null) return;
+    } else {
+      final ok = await mostrarDialogo<bool>(
+        context: context,
+        builder: (d) => AlertDialog(
+          title: const Text('¿Rechazar el pedido?'),
+          content: Text('Se le avisa a ${x['nombre']}.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
+            FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Rechazar')),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
+    setState(() => _ocupado = true);
+    try {
+      final r = await s.api.post('adminSolicitudPagoCoach', {
+        'adminToken': s.adminToken,
+        'id': x['id'],
+        'accion': pagar ? 'pagar' : 'rechazar',
+        'cuentaId': ?cuenta,
+      });
+      if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo completar.'}');
+      if (mounted) _aviso(pagar ? 'Listo. Se le pidió que confirme.' : 'Pedido rechazado');
+    } catch (e) {
+      if (mounted) _aviso(e is ApiException ? e.message : 'No se pudo completar. Revisa tu conexión.', error: true);
+    } finally {
+      if (mounted) setState(() => _ocupado = false);
+    }
+    await _llamar('ver');
   }
 
   /// Pagarle a un coach lo que se le debe, todo o una parte (Victor, 2026-11-26):
@@ -195,6 +317,8 @@ class _PagoCoachesScreenState extends State<PagoCoachesScreen> {
               child: ListView(
                 padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
                 children: [
+                  // Pedidos de pago del equipo técnico, arriba de todo (Victor, 18-12-2026).
+                  ..._pedidos(p, [for (final x in (r['solicitudes'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)]),
                   // Una sola tarjeta informativa arriba, con título en
                   // pregunta (Victor, 2026-12-11).
                   const BannerAyuda(
