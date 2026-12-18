@@ -8656,7 +8656,10 @@ async function _porEvaluar(c: { user: string; equipos: string[] }): Promise<any[
   const ahora = Date.now();
   const out: any[] = [];
   for (const ev of evs ?? []) {
-    if (['Cancelado', 'Sin entrenamiento'].includes(String(ev.estado))) continue;
+    // Solo entrenamientos en pie (Victor, 18-12-2026): una fiesta, un partido
+    // o un curso no se evalúan ni piden plan. Sin tipo = entrenamiento viejo.
+    if (/cancel|elimin|sin entrenamiento/i.test(String(ev.estado ?? ''))) continue;
+    if (ev.tipo_evento && ev.tipo_evento !== 'Entrenamiento') continue;
     const hora = String(ev.termina || ev.inicia || '23:00').slice(0, 5);
     if (Date.parse(`${String(ev.fecha).slice(0, 10)}T${hora}:00-05:00`) > ahora) continue;
     // Quien evalúa no entra en su propia lista (Victor, 2026-12-09): si no se
@@ -9165,7 +9168,12 @@ async function _avisosEntrenadorxs(): Promise<void> {
   const { data: coaches } = await supabase.from('coaches').select('username, equipos').eq('estado', 'aprobado');
   if (!coaches?.length) return;
   const { data: evManana } = await supabase.from('asistencias').select('id_evento, tipo_evento, estado, inicia').eq('fecha', manana);
-  const entrenos = (evManana ?? []).filter((e: any) => String(e.tipo_evento ?? '') === 'Entrenamiento' && !['Cancelado', 'Sin entrenamiento'].includes(String(e.estado)));
+  // Solo entrenamientos que siguen en pie (Victor, 18-12-2026: llegaba el aviso
+  // por un entrenamiento eliminado el día de la fiesta). Los estados reales son
+  // «Evento Cancelado», «Eliminado», «Sin entrenamiento», etc.
+  const entrenos = (evManana ?? []).filter(
+    (e: any) => String(e.tipo_evento ?? '') === 'Entrenamiento' && !/cancel|elimin|sin entrenamiento|finaliz/i.test(String(e.estado ?? '')),
+  );
   const { data: planes } = entrenos.length ? await supabase.from('coach_planes').select('id_evento').in('id_evento', entrenos.map((e: any) => e.id_evento)) : { data: [] as any[] };
   const conPlan = new Set((planes ?? []).map((x: any) => String(x.id_evento)));
   const sinPlan = entrenos.filter((e: any) => !conPlan.has(String(e.id_evento)));
@@ -15201,7 +15209,7 @@ async function _novedadesEquipo(yo: string): Promise<any[]> {
   const { data: evs } = await supabase.from('asistencias').select('id_evento, fecha, inicia, termina, tipo_evento, estado').gte('fecha', hoy).lte('fecha', manana);
   const ahora = Date.now();
   const enHorario = (evs ?? []).filter((e: any) => {
-    if (['Cancelado', 'Sin entrenamiento'].includes(String(e.estado))) return false;
+    if (/cancel|elimin|sin entrenamiento/i.test(String(e.estado ?? ''))) return false;
     const fin = new Date(`${String(e.fecha).slice(0, 10)}T${String(e.termina || e.inicia || '23:59').slice(0, 5)}:00-05:00`).getTime();
     return isFinite(fin) && fin > ahora;
   });

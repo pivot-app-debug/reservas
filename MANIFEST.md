@@ -11,6 +11,10 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 
 
+## Avisos del equipo técnico solo por entrenamientos (18-12-2026, Claude)
+
+- `_avisosEntrenadorxs` y `_porEvaluar`: solo eventos de tipo Entrenamiento (o sin tipo, los viejos) y que no estén cancelados, eliminados ni sin entrenamiento (antes comparaba con «Cancelado», que no existe: el estado real es «Evento Cancelado» o «Eliminado»). Mismo arreglo de estados en `_novedadesEquipo`.
+
 ## Tareas: desplegables sin salto, archivadas editables y personas en una sección (18-12-2026, Claude; pedido de Victor)
 
 - `core/secciones_fijas.dart` `_acomodar`: el máximo final se calcula con el largo real de la lista (suma de los slivers del `RenderViewport`) y no con `maxScrollExtent`, que queda en 0 con poco contenido. Antes, con todo cerrado, abrir Recurrentes animaba hacia arriba y volvía de golpe. Test `secciones_sin_salto_test.dart` (cuadro por cuadro, sin saltos de más de 40 px).

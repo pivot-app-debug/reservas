@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-18
+- **Equipo técnico:** los avisos de armar plan y de evaluar ya no llegan por fiestas, partidos, cursos ni entrenamientos eliminados o cancelados.
 - **Tareas:** abrir Archivadas o Recurrentes ya no salta. Una archivada se puede editar desde el desplegable. Las personas de una tarea están en una sola sección, con los puntos que recibió o recibiría cada una y Cambiar personas ahí mismo.
 - **Reglas:** antes de guardar un cambio en el cobro de un equipo o en Puntos, Cambios de equipo y Equipo técnico, se muestra qué cambia con un ejemplo. **Cambio de equipo:** aviso y Novedades cuando podrías pasar a otro equipo, con qué hacer para quedarte.
 - **Invitar a un equipo:** elige entre registro rápido (clase de prueba) y registro completo. Eliminar la liga solo se puede si no queda nadie más.
