@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-18
+- **Invitar a un equipo:** elige entre registro rápido (clase de prueba) y registro completo. Eliminar la liga solo se puede si no queda nadie más.
 - **Clase de prueba:** el enlace de registro rápido funciona para cualquier liga y se comparte desde la ficha de cada equipo.
 - **Eliminar la liga:** un Pivot a cargo de la liga puede eliminarla escribiendo su nombre. Quien entre después ve quién la eliminó y se cierra su sesión; a los 30 días se borran los datos.
 - **Nueva fiesta:** fecha y horario en un solo paso, Cuándo.

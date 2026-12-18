@@ -184,6 +184,17 @@ async function eliminarLiga(params: Record<string, any>): Promise<Record<string,
   if (ligaId === LIGA_QUINDES) return { exito: false, error: 'Esta liga no se puede eliminar desde la app.' };
   const { data: liga } = await supabaseServicio.from('ligas').select('nombre').eq('id', ligaId).maybeSingle();
   if (!liga) return { exito: false, error: 'No encontramos la liga.' };
+  // Solo si nadie más la usa (Victor, 18-12-2026): con más personas, se nombra
+  // otro Pivot y se elimina la cuenta; las ligas sin uso se archivan solas.
+  const { data: yoFila } = await supabase.from('equipo').select('username').ilike('email', email.replace(/[\\%_]/g, (c) => '\\' + c)).maybeSingle();
+  const { count: otras } = await supabase.from('equipo').select('username', { count: 'exact', head: true }).is('eliminado_en', null).neq('username', String(yoFila?.username ?? ''));
+  if ((otras ?? 0) > 0) {
+    return {
+      exito: false, conPersonas: otras,
+      error: `La liga tiene ${otras} ${otras === 1 ? 'persona más' : 'personas más'}: solo se puede eliminar si no queda nadie. Si quieres irte, nombra a otra persona como Pivot y elimina tu cuenta.`,
+    };
+  }
+  if (params.verificar === true || params.verificar === 'true') return { exito: true, puede: true };
   const escrito = String(params.confirmacion ?? '').trim().toLowerCase();
   const { data: cfgNombre } = await supabase.from('config_app').select('value').eq('key', 'nombre_liga').maybeSingle();
   const validos = [String(liga.nombre), String(cfgNombre?.value ?? '')].map((x) => x.trim().toLowerCase()).filter(Boolean);
@@ -2585,6 +2596,13 @@ async function inscribirPersonaExpress(params: Record<string, any>): Promise<Rec
     cupon_disponible: (await _reglasLiga()).cuponBienvenida !== false && !telefonoYaUso, permisos_configurados: true,
     fecha_registro: new Date().toISOString(), pin_hash: pinHash,
   };
+  // Registro rápido desde el Invitar de un equipo (Victor, 18-12-2026): entra a
+  // ese equipo si no pide equipamiento propio; si no, al equipo inicial.
+  const codigoExpress = String(params.codigoEquipo ?? '').trim();
+  if (codigoExpress) {
+    const { data: t } = await supabase.from('config_tiers').select('nombre, requisitos').eq('codigo_invitacion', codigoExpress).maybeSingle();
+    if (t && !(Array.isArray(t.requisitos?.propio) && t.requisitos.propio.length) && !t.requisitos?.patinesPropios && !t.requisitos?.proteccionesPropias) row.categoria = t.nombre;
+  }
 
   const { error } = await supabase.from('equipo').insert(row);
   if (error) return { exito: false, error: error.message };

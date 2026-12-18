@@ -13,6 +13,9 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 
 ## Registro rápido para cualquier liga (18-12-2026, Claude; pedido de Victor)
 
+- Ajuste (18-12): en la ficha de un equipo, «Invitar» abre una hoja con Registro rápido (clase de prueba o primera clase; `/registro-express/?equipo=<código>`, la página lo manda como `codigoEquipo` y entra a ese equipo si no pide equipamiento propio) y Registro completo (`/inscripcion/?equipo=`), cada uno con copiar y compartir. El registro rápido es siempre por clase.
+- Eliminar la liga: solo si no queda nadie más (`eliminarLiga` con `verificar` antes de pedir el nombre); si hay personas, explica que se nombra otro Pivot y se elimina la cuenta. Las ligas sin uso se archivan solas.
+
 - `registro-express/registro-express.js`: lee `?liga=<slug>` y lo manda en cada pedido (`_ligaDelPedido` ya resuelve la liga por slug). Sin `liga`, sigue siendo Quindes.
 - Servidor: `getConfigLiga` devuelve `ligaSlug`; app: `ConfigLiga.ligaSlug`.
 - App: en la ficha de cada equipo, debajo de Invita al equipo, la fila «Clase de prueba» comparte `/registro-express/?liga=<slug>`.

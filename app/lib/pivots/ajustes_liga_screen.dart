@@ -444,6 +444,26 @@ Future<void> elegirNombreDeLaLiga(BuildContext context, Sesion sesion, ConfigLig
 /// Eliminar la liga (Victor, 18-12-2026): se confirma escribiendo el nombre.
 /// Nadie puede volver a entrar; a los 30 días se borra todo.
 Future<void> eliminarLaLiga(BuildContext context, Sesion sesion, String nombre) async {
+  // Solo si no queda nadie más (Victor, 18-12-2026): se pregunta antes de
+  // pedir el nombre.
+  try {
+    await sesion.api.post('eliminarLiga', {'adminToken': sesion.adminToken, 'verificar': true});
+  } on ApiException catch (e) {
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('No se puede eliminar todavía'),
+        content: Text('${e.message}\n\nLas ligas que dejan de usarse se archivan solas.'),
+        actions: [FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Entendido'))],
+      ),
+    );
+    return;
+  } catch (_) {
+    if (context.mounted) Avisos(context).mostrar('No se pudo revisar la liga. Revisa tu conexión.');
+    return;
+  }
+  if (!context.mounted) return;
   final si = await abrirFormulario<bool>(context, pieFijo: true, builder: (_) => _HojaEliminarLiga(nombre: nombre));
   if (si != true || !context.mounted) return;
   try {
@@ -474,7 +494,6 @@ class _HojaEliminarLigaState extends State<_HojaEliminarLiga> {
     return HojaBase(
       titulo: 'Eliminar la liga',
       ayuda:
-          'Nadie de la liga va a poder volver a entrar: al abrir la app verán quién la eliminó y se cerrará su sesión. '
           'A los 30 días se borran todos los datos (personas, pagos, asistencias, eventos). Hasta entonces se puede recuperar escribiendo a Pivot.\n\n'
           'Para confirmar, escribe el nombre de la liga: ${widget.nombre}',
       hayCambios: _texto.isNotEmpty,

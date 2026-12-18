@@ -2811,6 +2811,88 @@ class _EquipoScreenState extends State<_EquipoScreen> {
 
   String get _enlace => '${ApiConfig.webAppUrl}/inscripcion/?equipo=${t['codigo_invitacion'] ?? ''}';
 
+  /// Invitar (Victor, 18-12-2026): registro rápido para una clase de prueba o
+  /// registro completo para usar Pivot. Cada uno se comparte o se copia.
+  Future<void> _invitar() async {
+    final rapido = '${ApiConfig.webAppUrl}/registro-express/?equipo=${t['codigo_invitacion'] ?? ''}';
+    final opciones = [
+      (
+        Symbols.bolt_rounded,
+        'Registro rápido',
+        'Para una clase de prueba o la primera clase, sin pedir muchos datos.',
+        rapido,
+        'Prueba una clase de $_nombre. Regístrate aquí: $rapido',
+      ),
+      (
+        Symbols.badge_rounded,
+        'Registro completo',
+        'Completa sus datos y su perfil para usar Pivot, sumarse a los eventos del calendario y todas las funciones.',
+        _enlace,
+        'Únete a $_nombre en Pivot: $_enlace',
+      ),
+    ];
+    await abrirHoja<void>(
+      context,
+      builder: (h) {
+        final p = h.pivot;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Invitar a $_nombre',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.texto),
+                ),
+                const SizedBox(height: 12),
+                for (final (icono, titulo, texto, enlace, mensaje) in opciones)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+                    decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                    child: Row(
+                      children: [
+                        Icon(icono, color: p.marcaTexto),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                titulo,
+                                style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(texto, style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario)),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Copiar',
+                          icon: const Icon(Symbols.content_copy_rounded),
+                          onPressed: () async {
+                            await Clipboard.setData(ClipboardData(text: enlace));
+                            _aviso('Enlace copiado');
+                          },
+                        ),
+                        IconButton(
+                          tooltip: 'Compartir',
+                          icon: const Icon(Symbols.share_rounded),
+                          onPressed: () => SharePlus.instance.share(ShareParams(text: mensaje)),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _mover(int d) async {
     final otros = widget.tiers.where((x) => x['es_default'] != true).toList();
     final i = otros.indexWhere((x) => x['id'] == t['id']);
@@ -3067,56 +3149,19 @@ class _EquipoScreenState extends State<_EquipoScreen> {
                       const SizedBox(height: 6),
                       Text(_textoInvitar, style: TextStyle(color: PivotPaleta.sobreSeccion.withValues(alpha: 0.92))),
                       const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: FilledButton.icon(
-                              style: FilledButton.styleFrom(backgroundColor: PivotPaleta.sobreSeccion, foregroundColor: p.marcaTexto),
-                              onPressed: () => SharePlus.instance.share(ShareParams(text: 'Únete a $_nombre en Pivot: $_enlace')),
-                              icon: const Icon(Symbols.share_rounded),
-                              label: const Text('Compartir'),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: PivotPaleta.sobreSeccion,
-                                side: BorderSide(color: PivotPaleta.sobreSeccion.withValues(alpha: 0.7)),
-                              ),
-                              onPressed: () async {
-                                await Clipboard.setData(ClipboardData(text: _enlace));
-                                _aviso('Enlace copiado');
-                              },
-                              icon: const Icon(Symbols.content_copy_rounded),
-                              label: const Text('Copiar'),
-                            ),
-                          ),
-                        ],
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(backgroundColor: PivotPaleta.sobreSeccion, foregroundColor: p.marcaTexto),
+                          onPressed: _invitar,
+                          icon: const Icon(Symbols.person_add_rounded),
+                          label: const Text('Invitar'),
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
-              // Registro rápido para una clase de prueba, de cualquier liga
-              // (Victor, 18-12-2026): fácil de mandar.
-              if (ConfigLiga.de(widget.sesion).ligaSlug.isNotEmpty)
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                  leading: Icon(Symbols.bolt_rounded, color: p.marcaTexto),
-                  title: const Text('Clase de prueba'),
-                  subtitle: const Text('Para quien quiere probar: se registra en un minuto y reserva su clase.'),
-                  trailing: IconButton(
-                    tooltip: 'Compartir',
-                    icon: const Icon(Symbols.share_rounded),
-                    onPressed: () => SharePlus.instance.share(
-                      ShareParams(
-                        text:
-                            'Prueba una clase con nosotrxs. Regístrate aquí: ${ApiConfig.webAppUrl}/registro-express/?liga=${ConfigLiga.de(widget.sesion).ligaSlug}',
-                      ),
-                    ),
-                  ),
-                ),
               _SoloLectura(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
