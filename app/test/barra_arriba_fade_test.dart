@@ -8,7 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// La barra de arriba nunca termina en un borde sólido (Victor, 2026-12-17):
 /// el espacio de la barra que se pinta dentro de la lista se desvanece.
 void main() {
-  testWidgets('EspacioFijo con encabezados fijos se desvanece abajo', (t) async {
+  // Con encabezados fijos, sólido hasta el primero: con el desvanecido se
+  // leía lo de atrás entre la barra y el encabezado (Victor, 18-12-2026).
+  testWidgets('EspacioFijo con encabezados fijos es sólido hasta el fijo', (t) async {
     await t.pumpWidget(
       MaterialApp(
         theme: construirTema(Brightness.light),
@@ -16,9 +18,8 @@ void main() {
       ),
     );
     final copia = t.widget<FondoCopia>(find.byType(FondoCopia));
-    expect(copia.fundido, EspacioFijo.fundido);
-    expect(copia.solido, lessThan(97));
-    expect(copia.solido + copia.fundido, greaterThanOrEqualTo(97));
+    expect(copia.fundido, 0);
+    expect(copia.solido, greaterThanOrEqualTo(97));
   });
 
   testWidgets('FilaAjuste usa el leading en lugar del ícono a la izquierda', (t) async {

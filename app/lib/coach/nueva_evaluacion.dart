@@ -45,18 +45,20 @@ class _NuevaEvaluacionScreenState extends State<NuevaEvaluacionScreen> {
   Sesion get s => widget.sesion;
   int _paso = 0;
   bool _adelante = true, _guardando = false;
-  String _buscar = '';
+  String _buscar = '', _buscarHab = '';
   Map<String, dynamic>? _persona;
   Map<String, String> _cambios = {};
   int? _nota;
   String _visible = 'jugadorx,';
   final _comentario = TextEditingController();
   final _busqueda = TextEditingController();
+  final _busquedaHab = TextEditingController();
 
   @override
   void dispose() {
     _comentario.dispose();
     _busqueda.dispose();
+    _busquedaHab.dispose();
     super.dispose();
   }
 
@@ -71,6 +73,8 @@ class _NuevaEvaluacionScreenState extends State<NuevaEvaluacionScreen> {
     if (x['username'] != _persona?['username']) {
       _cambios = {};
       _nota = null;
+      _busquedaHab.clear();
+      _buscarHab = '';
       _comentario.clear();
     }
     _persona = x;
@@ -133,17 +137,39 @@ class _NuevaEvaluacionScreenState extends State<NuevaEvaluacionScreen> {
         alAtras: () => _ir(0),
         textoBoton: 'Continuar',
         alContinuar: () => _ir(2),
-        cuerpo: ListView(
-          padding: EdgeInsets.fromLTRB(16, 8, 16, aireAbajo(context)),
+        // El buscador queda fijo y el difuminado va debajo de él, como en el
+        // paso 1 (Victor, 18-12-2026).
+        fundido: false,
+        cuerpo: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            HabilidadesEvaluarScreen(
-              key: ValueKey('habs:$_u'),
-              sesion: s,
-              username: _u,
-              nombre: nombre,
-              cambiosIniciales: _cambios,
-              embebida: true,
-              alCambiar: () => setState(() {}),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: CampoBusqueda(
+                controller: _busquedaHab,
+                hint: 'Buscar en habilidades',
+                onChanged: (v) => setState(() => _buscarHab = v),
+                onLimpiar: () => setState(() => _buscarHab = ''),
+              ),
+            ),
+            Expanded(
+              child: FundidoArriba(
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(16, 8, 16, aireAbajo(context)),
+                  children: [
+                    HabilidadesEvaluarScreen(
+                      key: ValueKey('habs:$_u'),
+                      sesion: s,
+                      username: _u,
+                      nombre: nombre,
+                      cambiosIniciales: _cambios,
+                      embebida: true,
+                      consulta: _buscarHab,
+                      alCambiar: () => setState(() {}),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),

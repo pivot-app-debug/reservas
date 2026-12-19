@@ -28,6 +28,7 @@ import '../eventos/widgets_comunes.dart';
 import '../eventos/detalle_screen.dart' show DetalleScreen;
 import 'por_evaluar.dart';
 import 'nueva_evaluacion.dart';
+import 'tus_ingresos.dart' show TusIngresosTarjeta;
 import 'mi_progreso_piezas.dart';
 import 'armar_plan_screen.dart';
 import '../core/atajos_color.dart';
@@ -849,9 +850,12 @@ class _CoachScreenState extends State<CoachScreen> with TickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
+    // Con Mi progreso propio, las pestañas se arman enseguida: Resumen muestra
+    // un solo esqueleto, el suyo, y no uno general antes (Victor, 18-12-2026).
+    final yaPestanas = widget.pestanas && widget.miProgreso != null && _error_ == null;
     final cuerpo = AnimatedSwitcher(
       duration: Movimiento.medio,
-      child: _d == null
+      child: _d == null && !yaPestanas
           ? (_error_ == null
                 ? Esqueleto(
                     key: const ValueKey('c'),
@@ -882,43 +886,49 @@ class _CoachScreenState extends State<CoachScreen> with TickerProviderStateMixin
                             ..._sinFecha(context),
                           ]),
                       // Botón flotante «Nueva evaluación» (Victor, 18-12-2026).
-                      Stack(
-                        children: [
-                          Positioned.fill(
-                            child: _lista(context, key: const PageStorageKey('evaluar'), [
-                              // Cómo se evalúa (Victor, 2026-12-05).
-                              BannerAyuda(
-                                clave: 'ayuda.evaluar',
-                                titulo: '¿Cómo se evalúa?',
-                                texto: 'Se evalúa persona por persona. Pivot te sugiere a quién evaluar primero: quienes vienen seguido y hace tiempo no tienen evaluación.',
-                                pasos: [
-                                  (Symbols.person_search_rounded, 'Toca a una persona (o búscala con los filtros de nivel y equipo).'),
-                                  (Symbols.fact_check_rounded, 'Marca cada habilidad de su nivel como lograda, en proceso o todavía no.'),
-                                  (Symbols.notifications_active_rounded, 'La persona ve el cambio en Mi progreso y recibe un aviso cuando completa un grupo.'),
-                                ],
-                              ),
-                              TarjetasPorEvaluar(sesion: s, pegado: true),
-                              ..._evaluar(context),
-                              // Aire para que el botón flotante no tape lo último.
-                              const SizedBox(height: 72),
-                            ]),
-                          ),
-                          Positioned(
-                            right: 16,
-                            bottom: MediaQuery.paddingOf(context).bottom + 8,
-                            child: FloatingActionButton.extended(
-                              heroTag: 'nueva-evaluacion',
-                              onPressed: _nuevaEvaluacion,
-                              icon: const Icon(Symbols.add_rounded),
-                              label: const Text('Nueva evaluación'),
+                      if (_d == null)
+                        Esqueleto(arriba: arribaContenidoProgreso(context))
+                      else
+                        Stack(
+                          children: [
+                            Positioned.fill(
+                              child: _lista(context, key: const PageStorageKey('evaluar'), [
+                                // Cómo se evalúa (Victor, 2026-12-05).
+                                BannerAyuda(
+                                  clave: 'ayuda.evaluar',
+                                  titulo: '¿Cómo se evalúa?',
+                                  texto: 'Se evalúa persona por persona. Pivot te sugiere a quién evaluar primero: quienes vienen seguido y hace tiempo no tienen evaluación.',
+                                  pasos: [
+                                    (Symbols.person_search_rounded, 'Toca a una persona (o búscala con los filtros de nivel y equipo).'),
+                                    (Symbols.fact_check_rounded, 'Marca cada habilidad de su nivel como lograda, en proceso o todavía no.'),
+                                    (
+                                      Symbols.notifications_active_rounded,
+                                      'La persona ve el cambio en Mi progreso y recibe un aviso cuando completa un grupo.',
+                                    ),
+                                  ],
+                                ),
+                                TarjetasPorEvaluar(sesion: s, pegado: true),
+                                ..._evaluar(context),
+                                // Aire para que el botón flotante no tape lo último.
+                                const SizedBox(height: 72),
+                              ]),
                             ),
-                          ),
-                        ],
-                      ),
+                            Positioned(
+                              right: 16,
+                              bottom: MediaQuery.paddingOf(context).bottom + 8,
+                              child: FloatingActionButton.extended(
+                                heroTag: 'nueva-evaluacion',
+                                onPressed: _nuevaEvaluacion,
+                                icon: const Icon(Symbols.add_rounded),
+                                label: const Text('Nueva evaluación'),
+                              ),
+                            ),
+                          ],
+                        ),
                       // Reglamento arriba de todo, y las secciones con su
                       // encabezado fijo (QA Victor, 2026-12-04; encabezados
                       // fijos, Victor, 2026-12-10).
-                      _contenidos(context),
+                      if (_d == null) Esqueleto(arriba: arribaContenidoProgreso(context)) else _contenidos(context),
                     ],
                   );
                 }
@@ -2192,7 +2202,13 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
 
   Future<void> _cargar() async {
     try {
-      final r = await s.api.get('getFichaDeportiva', {'username': ?widget.username, if (s.adminToken != null) 'adminToken': s.adminToken});
+      // Tus ingresos se pide a la vez y el Resumen aparece todo junto
+      // (Victor, 18-12-2026: la tarjeta llegaba después).
+      final res = await Future.wait<Object?>([
+        s.api.get('getFichaDeportiva', {'username': ?widget.username, if (s.adminToken != null) 'adminToken': s.adminToken}),
+        if (widget.embebida && widget.username == null && s.esCoach) TusIngresosTarjeta.precargar(s),
+      ]);
+      final r = res.first as Map<String, dynamic>;
       NivelesCoach.actualizar(r['niveles'], s);
       if (r['exito'] == false) throw ApiException('${r['error']}');
       if (mounted) setState(() => _d = r);
@@ -2950,10 +2966,15 @@ class HabilidadesEvaluarScreen extends StatefulWidget {
     required this.cambiosIniciales,
     this.embebida = false,
     this.alCambiar,
+    this.consulta,
   });
   final Sesion sesion;
   final String username, nombre;
   final Map<String, String> cambiosIniciales;
+
+  /// Búsqueda que viene de afuera (Nueva evaluación pone el buscador fijo
+  /// arriba, Victor 18-12-2026). Con ella, no se muestra el buscador propio.
+  final String? consulta;
 
   /// Dentro de la tarjeta de Evaluar (Victor, 2026-12-08: los grupos ahí
   /// mismo, sin botón ni otra pantalla). Los cambios se escriben directo en
@@ -2989,12 +3010,20 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
   /// «Ver todas»: las habilidades de otros roles, al final y a pedido.
   bool _verTodas = false;
 
+  /// Grupos que la persona ya domina: abajo y a pedido (Victor, 18-12-2026).
+  bool _verDominadas = false;
+
+  String get _consulta => widget.consulta ?? _q;
+
+  /// Todas sus habilidades del grupo ya estaban en Sí antes de esta evaluación.
+  bool _dominado(List<Map<String, dynamic>> l) => l.isNotEmpty && l.every((h) => h['nivel'] == 'logrado');
+
   @override
   void initState() {
     super.initState();
     NivelesCoach.activar(widget.sesion);
     widget.sesion.api
-        .get('getFichaDeportiva', {'username': widget.username})
+        .get('getFichaDeportiva', {'username': widget.username, 'todas': 'true'})
         .then(
           (r) {
             if (mounted) setState(() => _habs = [for (final h in (r['habilidades'] as List? ?? const [])) Map<String, dynamic>.from(h as Map)]);
@@ -3041,7 +3070,7 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
   }
 
   bool _coincide(Map<String, dynamic> h) {
-    final q = _q.trim().toLowerCase();
+    final q = _consulta.trim().toLowerCase();
     return q.isEmpty || '${h['nombre']} ${h['categoria']}'.toLowerCase().contains(q);
   }
 
@@ -3072,7 +3101,10 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
                 titulo: 'No hay habilidades aún registradas',
                 texto: 'Las habilidades de la liga aparecen aquí.',
               )
-            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [if (_habs!.length > 12) _buscador(), ..._hijosLista(context)]),
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [if (_habs!.length > 12 && widget.consulta == null) _buscador(), ..._hijosLista(context)],
+              ),
       );
     }
     return Scaffold(
@@ -3120,6 +3152,52 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
     final otras = mostrarTodas ? const <Map<String, dynamic>>[] : l.where((h) => !_aplica(h)).toList();
     final nOtras = otras.where(_coincide).length;
     final grupos = _agrupar(propias);
+    // Primero lo que le falta; lo que ya domina, abajo (Victor, 18-12-2026).
+    // Con búsqueda se muestra todo junto.
+    final buscando = _consulta.trim().isNotEmpty;
+    final pendientes = [
+      for (final e in grupos.entries)
+        if (buscando || !_dominado(e.value)) e,
+    ];
+    final dominados = [
+      for (final e in grupos.entries)
+        if (!buscando && _dominado(e.value)) e,
+    ];
+    Widget grupo(MapEntry<String, List<Map<String, dynamic>>> e) => ExpansionTile(
+      key: ValueKey('grupo:${e.key}'),
+      initiallyExpanded: _abiertos.contains(e.key),
+      onExpansionChanged: (ab) => setState(() => ab ? _abiertos.add(e.key) : _abiertos.remove(e.key)),
+      title: Text(
+        e.key,
+        style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
+      ),
+      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      children: [
+        for (final h in e.value)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text('${h['nombre']}'),
+            subtitle: Text('${h['categoria']}'),
+            trailing: GrupoConectado<String>(
+              showSelectedIcon: false,
+              emptySelectionAllowed: true,
+              style: const ButtonStyle(visualDensity: VisualDensity.compact),
+              segments: const [
+                ButtonSegment(value: 'no', label: Text('No')),
+                ButtonSegment(value: 'proceso', label: Text('Proceso')),
+                ButtonSegment(value: 'logrado', label: Text('Sí')),
+              ],
+              selected: {?_nivel(h)},
+              onSelectionChanged: (v) {
+                setState(() {
+                  if (v.isNotEmpty) _cambios['${h['id']}'] = v.first;
+                });
+                widget.alCambiar?.call();
+              },
+            ),
+          ),
+      ],
+    );
     return [
       // Sin roles en su ficha se muestran primero las que no tienen rol;
       // las demás quedan detrás de «Ver todas» (Victor, 2026-12-09).
@@ -3139,7 +3217,7 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
             style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario),
           ),
         ),
-      if (_q.trim().isNotEmpty && grupos.isEmpty && nOtras == 0)
+      if (buscando && grupos.isEmpty && nOtras == 0)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 24),
           child: Column(
@@ -3149,53 +3227,38 @@ class _HabilidadesEvaluarScreenState extends State<HabilidadesEvaluarScreen> {
                 textAlign: TextAlign.center,
                 style: TextStyle(color: p.textoSecundario),
               ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: () {
-                  _ctlQ.clear();
-                  setState(() => _q = '');
-                },
-                child: const Text('Quitar búsqueda'),
-              ),
+              if (widget.consulta == null) ...[
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  onPressed: () {
+                    _ctlQ.clear();
+                    setState(() => _q = '');
+                  },
+                  child: const Text('Quitar búsqueda'),
+                ),
+              ],
             ],
           ),
         ),
-      for (final e in grupos.entries)
-        ExpansionTile(
-          key: ValueKey('grupo:${e.key}'),
-          initiallyExpanded: _abiertos.contains(e.key),
-          onExpansionChanged: (ab) => setState(() => ab ? _abiertos.add(e.key) : _abiertos.remove(e.key)),
-          title: Text(
-            e.key,
-            style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
+      for (final e in pendientes) grupo(e),
+      if (dominados.isNotEmpty) ...[
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => setState(() => _verDominadas = !_verDominadas),
+            icon: Icon(_verDominadas ? Symbols.expand_less_rounded : Symbols.expand_more_rounded),
+            label: Text(_verDominadas ? 'Ocultar habilidades dominadas' : 'Ver habilidades dominadas (${dominados.length})'),
           ),
-          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          children: [
-            for (final h in e.value)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('${h['nombre']}'),
-                subtitle: Text('${h['categoria']}'),
-                trailing: GrupoConectado<String>(
-                  showSelectedIcon: false,
-                  emptySelectionAllowed: true,
-                  style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                  segments: const [
-                    ButtonSegment(value: 'no', label: Text('No')),
-                    ButtonSegment(value: 'proceso', label: Text('Proceso')),
-                    ButtonSegment(value: 'logrado', label: Text('Sí')),
-                  ],
-                  selected: {?_nivel(h)},
-                  onSelectionChanged: (v) {
-                    setState(() {
-                      if (v.isNotEmpty) _cambios['${h['id']}'] = v.first;
-                    });
-                    widget.alCambiar?.call();
-                  },
-                ),
-              ),
-          ],
         ),
+        AnimatedSize(
+          duration: Movimiento.medio,
+          curve: Movimiento.curva,
+          alignment: Alignment.topCenter,
+          child: _verDominadas
+              ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final e in dominados) grupo(e)])
+              : const SizedBox(width: double.infinity),
+        ),
+      ],
       // Las de otros roles, al final y solo si se piden (Victor, 2026-12-09).
       if (_rolesOk && (!_verTodas ? nOtras > 0 : l.any((h) => !_aplica(h))))
         Align(

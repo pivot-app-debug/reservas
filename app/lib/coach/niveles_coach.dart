@@ -65,15 +65,16 @@ class NivelesCoach {
       if (n.esPara(equipo)) n,
   ];
 
-  /// Los grupos que ve una persona (Victor, 18-12-2026): los de su equipo y,
-  /// para que lo logrado se conserve al cambiar de equipo, los que ya tienen
-  /// algo logrado en [habs].
+  /// Los grupos que ve una persona (Victor, 18-12-2026): los de su equipo y
+  /// los que ya tienen alguna habilidad evaluada en [habs]. Un grupo nuevo se
+  /// abre cuando le evalúan algo de él, y lo logrado se conserva al cambiar de
+  /// equipo.
   static List<NivelCoach> paraPersona(Sesion s, String? username, [List<Map<String, dynamic>> habs = const []]) {
     final u = username ?? s.nombre;
     final equipo = u == null ? null : EquipoRepo.de(s).persona(u)?.categoria;
     return [
       for (final n in _lista)
-        if (n.esPara(equipo) || habs.any((h) => '${h['tipo'] ?? primero}' == n.clave && h['nivel'] == 'logrado')) n,
+        if (n.esPara(equipo) || habs.any((h) => '${h['tipo'] ?? primero}' == n.clave && h['nivel'] != null)) n,
     ];
   }
 

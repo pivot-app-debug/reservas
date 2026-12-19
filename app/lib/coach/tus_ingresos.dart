@@ -6,7 +6,9 @@ import '../core/api.dart';
 import '../core/dialogo.dart';
 import '../core/esqueleto.dart';
 import '../core/espacio_barra.dart';
+import '../core/fechas.dart';
 import '../core/flotante.dart';
+import '../core/hoja_vidrio.dart';
 import '../core/movimiento.dart';
 import '../core/tema.dart';
 import '../core/toast.dart';
@@ -29,12 +31,44 @@ class TusIngresosTarjeta extends StatefulWidget {
   const TusIngresosTarjeta({super.key, required this.sesion});
   final Sesion sesion;
 
+  static Map<String, dynamic>? _ultimo;
+  static String? _de;
+  static Future<Map<String, dynamic>?>? _enCurso;
+
+  /// Pide Tus ingresos (Victor, 18-12-2026): el Resumen lo pide junto con la
+  /// ficha y espera a ambos, para que la tarjeta no aparezca después.
+  static Future<Map<String, dynamic>?> precargar(Sesion s, {bool nueva = false}) {
+    if (_de != s.nombre) {
+      _ultimo = null;
+      _enCurso = null;
+      _de = s.nombre;
+    }
+    final actual = _enCurso;
+    if (actual != null && !nueva) return actual;
+    if (actual != null && _ultimo == null) return actual;
+    final f = () async {
+      try {
+        final r = await s.api.get('getMisIngresos', {});
+        if (r['exito'] == false) return null;
+        return _ultimo = Map<String, dynamic>.from(r);
+      } catch (_) {
+        return null;
+      }
+    }();
+    _enCurso = f;
+    f.whenComplete(() {
+      if (identical(_enCurso, f)) _enCurso = null;
+    });
+    return f;
+  }
+
   @override
   State<TusIngresosTarjeta> createState() => _TusIngresosTarjetaState();
 }
 
 class _TusIngresosTarjetaState extends State<TusIngresosTarjeta> {
-  Map<String, dynamic>? _d;
+  // Lo precargado junto con el Resumen: así aparece con el resto.
+  late Map<String, dynamic>? _d = TusIngresosTarjeta._de == widget.sesion.nombre ? TusIngresosTarjeta._ultimo : null;
 
   @override
   void initState() {
@@ -43,10 +77,8 @@ class _TusIngresosTarjetaState extends State<TusIngresosTarjeta> {
   }
 
   Future<void> _cargar() async {
-    try {
-      final r = await widget.sesion.api.get('getMisIngresos', {});
-      if (mounted && r['exito'] != false) setState(() => _d = Map<String, dynamic>.from(r));
-    } catch (_) {}
+    final r = await TusIngresosTarjeta.precargar(widget.sesion, nueva: true);
+    if (mounted && r != null) setState(() => _d = r);
   }
 
   @override
@@ -136,7 +168,20 @@ class TusIngresosScreen extends StatefulWidget {
 class _TusIngresosScreenState extends State<TusIngresosScreen> {
   Map<String, dynamic>? _d;
   String? _error;
-  int _anio = DateTime.now().year;
+  // Periodo en meses, elegido con el calendario de la barra (Victor,
+  // 18-12-2026). Arranca en el año en curso.
+  late DateTime _desde = DateTime(DateTime.now().year, 1);
+  late DateTime _hasta = DateTime(DateTime.now().year, 12);
+
+  String _mesIso(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}';
+
+  /// «2026», «Diciembre 2026» o «Enero 2026 a Marzo 2026».
+  String get _periodo {
+    if (_desde.month == 1 && _hasta.month == 12 && _desde.year == _hasta.year) return '${_desde.year}';
+    if (_desde == _hasta) return Fechas.mesAnio(_desde);
+    return '${Fechas.mesAnio(_desde)} a ${Fechas.mesAnio(_hasta)}';
+  }
+
   bool _ocupado = false;
   final _abiertos = <String>{};
 
@@ -148,7 +193,7 @@ class _TusIngresosScreenState extends State<TusIngresosScreen> {
 
   Future<void> _cargar() async {
     try {
-      final r = await widget.sesion.api.get('getMisIngresos', {'anio': _anio});
+      final r = await widget.sesion.api.get('getMisIngresos', {'desde': _mesIso(_desde), 'hasta': _mesIso(_hasta)});
       if (r['exito'] == false) throw ApiException('${r['error'] ?? 'No se pudo cargar.'}');
       if (mounted) setState(() => _d = Map<String, dynamic>.from(r));
     } catch (e) {
@@ -208,7 +253,10 @@ class _TusIngresosScreenState extends State<TusIngresosScreen> {
     final d = _d;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: BarraPivot(title: const Text('Tus ingresos')),
+      appBar: BarraPivot(
+        title: const Text('Tus ingresos'),
+        actions: [IconButton(tooltip: 'Elegir periodo', onPressed: _ocupado ? null : _elegirPeriodo, icon: const Icon(Symbols.calendar_month_rounded))],
+      ),
       body: AnimatedSwitcher(
         duration: Movimiento.medio,
         transitionBuilder: Movimiento.fundido,
@@ -216,7 +264,7 @@ class _TusIngresosScreenState extends State<TusIngresosScreen> {
             ? (_error != null
                   ? Center(key: const ValueKey('e'), child: Text(_error!))
                   : Esqueleto(key: const ValueKey('c'), forma: FormaEsqueleto.tarjetas, arriba: aireArriba(context)))
-            : ListView(key: ValueKey('l-$_anio'), padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)), children: _contenido(p, d)),
+            : ListView(key: ValueKey('l-$_periodo'), padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)), children: _contenido(p, d)),
       ),
     );
   }
@@ -242,21 +290,6 @@ class _TusIngresosScreenState extends State<TusIngresosScreen> {
     final tarde = ((d['tarde'] as num? ?? 0.5) * 100).round();
     final secundario = TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario);
     return [
-      // Año
-      Row(
-        children: [
-          IconButton(onPressed: _ocupado ? null : () => _cambiarAnio(-1), icon: const Icon(Symbols.chevron_left_rounded)),
-          Expanded(
-            child: Text(
-              '$_anio',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.texto),
-            ),
-          ),
-          IconButton(onPressed: _anio >= DateTime.now().year || _ocupado ? null : () => _cambiarAnio(1), icon: const Icon(Symbols.chevron_right_rounded)),
-        ],
-      ),
-      const SizedBox(height: 8),
       // Se te debe y el pedido de pago
       Container(
         padding: const EdgeInsets.all(16),
@@ -269,7 +302,7 @@ class _TusIngresosScreenState extends State<TusIngresosScreen> {
               _plata(debe),
               style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: debe > 0 ? p.marcaTexto : p.texto),
             ),
-            Text('En $_anio ganaste ${_plata(d['total'] as num? ?? 0)}.', style: secundario),
+            Text('En $_periodo ganaste ${_plata(d['total'] as num? ?? 0)}.', style: secundario),
             const SizedBox(height: 12),
             if (abierta == null)
               SizedBox(
@@ -324,13 +357,64 @@ class _TusIngresosScreenState extends State<TusIngresosScreen> {
     ];
   }
 
-  void _cambiarAnio(int d) {
+  void _usar(DateTime desde, DateTime hasta) {
+    if (hasta.isBefore(desde)) (desde, hasta) = (hasta, desde);
     setState(() {
-      _anio += d;
+      _desde = DateTime(desde.year, desde.month);
+      _hasta = DateTime(hasta.year, hasta.month);
       _d = null;
       _error = null;
     });
     _cargar();
+  }
+
+  Future<DateTime?> _unMes(String titulo, DateTime inicial) =>
+      elegirFecha(context: context, initialDate: inicial, firstDate: DateTime(2024), lastDate: DateTime.now(), helpText: titulo);
+
+  /// Calendario de la barra: año, mes o desde y hasta (Victor, 18-12-2026).
+  Future<void> _elegirPeriodo() async {
+    final hoy = DateTime.now();
+    final op = await abrirHoja<String>(
+      context,
+      builder: (h) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text('¿Qué periodo quieres ver?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            ),
+            for (final (clave, icono, texto) in [
+              ('esteMes', Symbols.today_rounded, 'Este mes'),
+              ('esteAnio', Symbols.calendar_month_rounded, 'Este año (${hoy.year})'),
+              ('anioPasado', Symbols.history_rounded, 'Año pasado (${hoy.year - 1})'),
+              ('mes', Symbols.event_rounded, 'Un mes'),
+              ('rango', Symbols.date_range_rounded, 'Desde y hasta'),
+            ])
+              ListTile(leading: Icon(icono), title: Text(texto), onTap: () => Navigator.of(h).pop(clave)),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || op == null) return;
+    switch (op) {
+      case 'esteMes':
+        _usar(hoy, hoy);
+      case 'esteAnio':
+        _usar(DateTime(hoy.year, 1), DateTime(hoy.year, 12));
+      case 'anioPasado':
+        _usar(DateTime(hoy.year - 1, 1), DateTime(hoy.year - 1, 12));
+      case 'mes':
+        final m = await _unMes('Elige el mes', _hasta.isAfter(hoy) ? hoy : _hasta);
+        if (m != null) _usar(m, m);
+      case 'rango':
+        final a = await _unMes('Desde', _desde);
+        if (a == null || !mounted) return;
+        final b = await _unMes('Hasta', _hasta.isAfter(hoy) ? hoy : _hasta);
+        if (b != null) _usar(a, b);
+    }
   }
 
   Widget _pedido(PivotPaleta p, Map<String, dynamic> s) {

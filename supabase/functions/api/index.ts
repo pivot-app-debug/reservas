@@ -8583,18 +8583,32 @@ async function getMisIngresos(params: Record<string, any>): Promise<Record<strin
   if (!regla.activa) return { exito: true, activa: false };
   const hoyMes = _hoyEcuadorISO().slice(0, 7);
   const anio = Number(params.anio) || Number(hoyMes.slice(0, 4));
+  // Periodo elegido en el calendario de la barra (Victor, 18-12-2026): desde
+  // y hasta en meses (AAAA-MM). Sin ellos, el año entero.
+  const okMes = (x: any) => /^\d{4}-\d{2}$/.test(String(x ?? ''));
+  let desdeMes = okMes(params.desde) ? String(params.desde) : `${anio}-01`;
+  let hastaMes = okMes(params.hasta) ? String(params.hasta) : `${anio}-12`;
+  if (hastaMes < desdeMes) [desdeMes, hastaMes] = [hastaMes, desdeMes];
+  const listaMeses: string[] = [];
+  for (let y = Number(desdeMes.slice(0, 4)), m = Number(desdeMes.slice(5, 7)); listaMeses.length < 36; m++) {
+    if (m > 12) { m = 1; y++; }
+    const mes = `${y}-${String(m).padStart(2, '0')}`;
+    if (mes > hastaMes) break;
+    listaMeses.push(mes);
+  }
+  const yH = Number(hastaMes.slice(0, 4)), mH = Number(hastaMes.slice(5, 7));
+  const despuesHasta = mH === 12 ? `${yH + 1}-01-01` : `${yH}-${String(mH + 1).padStart(2, '0')}-01`;
   const meses: any[] = [];
-  for (let m = 1; m <= 12; m++) {
-    const mes = `${anio}-${String(m).padStart(2, '0')}`;
+  for (const mes of listaMeses) {
     if (mes > hoyMes || mes < regla.desde) continue;
     const x = await _pagoCoachesMes(mes, regla);
     const mio = (x.coaches ?? []).find((c: any) => c.username === yo);
     meses.push({ mes, cerrado: x.cerrado, monto: mio?.monto ?? 0, horario: mio?.horario ?? 0, tarde: mio?.tarde ?? 0, sinLista: mio?.sinLista ?? 0, clases: mio?.clases ?? [] });
   }
-  const { data: pagos } = await supabase.from('saldos_movimientos').select('fecha, monto, concepto').eq('username', yo).eq('tipo', 'devolucion').neq('anulado', true).gte('fecha', `${anio}-01-01`).lte('fecha', `${anio}-12-31`).order('fecha', { ascending: false });
+  const { data: pagos } = await supabase.from('saldos_movimientos').select('fecha, monto, concepto').eq('username', yo).eq('tipo', 'devolucion').neq('anulado', true).gte('fecha', `${desdeMes}-01`).lt('fecha', despuesHasta).order('fecha', { ascending: false });
   const { data: sol } = await supabase.from('pagos_coach_solicitudes').select('*').eq('username', yo).order('creado_en', { ascending: false }).limit(10);
   return {
-    exito: true, activa: true, anio, meses,
+    exito: true, activa: true, anio, desde: desdeMes, hasta: hastaMes, meses,
     total: _num2(meses.reduce((t, x) => t + Number(x.monto || 0), 0)),
     seLeDebe: _num2(Math.max(0, await _saldoDisponible(yo))),
     pagos: (pagos ?? []).map((x: any) => ({ fecha: String(x.fecha).slice(0, 10), monto: _num2(Math.abs(Number(x.monto))), concepto: x.concepto ?? '' })),
@@ -8923,13 +8937,20 @@ async function getFichaDeportiva(params: Record<string, any>): Promise<Record<st
     asistencias30: asis[username] ?? 0,
     // tipo: básica o avanzada (nivel queda para la evaluación). Nivel de la persona (Victor, 2026-11-26).
     // tipo = clave del nivel de la habilidad; nivel = la evaluación.
-    // Solo los grupos de su equipo, más los que ya tienen algo logrado, así
-    // lo logrado se conserva al cambiar de equipo (Victor, 18-12-2026).
+    // Solo los grupos de su equipo, más los que ya tienen alguna evaluación
+    // (Victor, 18-12-2026): un grupo nuevo se abre cuando alguien del equipo
+    // técnico le evalúa una habilidad de ese grupo, y lo logrado se conserva al
+    // cambiar de equipo. Quien evalúa (todas=true) ve todos los grupos para
+    // poder abrirle uno nuevo.
     habilidades: await (async () => {
+      if (String(params.todas ?? '') === 'true' && (coach || adminEmail)) {
+        const primera0 = nivelesL[0]?.clave ?? 'basica';
+        return habs.filter((h: any) => h.activa).map((h: any) => ({ ...h, tipo: h.nivel || primera0, ...(niveles[h.id] ?? { nivel: null }) }));
+      }
       const { data: f } = await supabase.from('equipo').select('categoria').eq('username', username).maybeSingle();
       const eq = String(f?.categoria ?? '');
       const primera = nivelesL[0]?.clave ?? 'basica';
-      const conLogro = new Set(habs.filter((h: any) => niveles[h.id]?.nivel === 'logrado').map((h: any) => h.nivel || primera));
+      const conLogro = new Set(habs.filter((h: any) => !!niveles[h.id]?.nivel).map((h: any) => h.nivel || primera));
       const visibles = new Set(nivelesL.filter((n: any) => !(n.equipos ?? []).length || !eq || (n.equipos ?? []).includes(eq) || conLogro.has(n.clave)).map((n: any) => n.clave));
       return habs
         .filter((h: any) => h.activa && visibles.has(h.nivel || primera))

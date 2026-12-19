@@ -664,7 +664,11 @@ class EspacioFijo extends SliverPersistentHeaderDelegate {
               right: 0,
               top: 0,
               height: alto + 1,
-              child: FondoCopia(solido: (alto + 1 - fundido).clamp(0.0, alto + 1), fundido: fundido),
+              // Sólido hasta el fijo de abajo (Victor, 18-12-2026): con el
+              // desvanecido, lo que pasaba por detrás se leía entre la barra y
+              // el primer encabezado. La copia del fondo es igual al fondo, así
+              // que no se ve un borde.
+              child: FondoCopia(solido: alto + 1, fundido: 0),
             ),
           ],
         )

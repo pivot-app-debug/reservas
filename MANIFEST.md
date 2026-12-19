@@ -4,6 +4,13 @@
 
 Referencia del estado actual de la arquitectura. El historial de cambios vive en `CHANGELOG.md` — este archivo describe solo cómo es el proyecto hoy.
 
+## Ajustes de la noche (2026-12-18)
+- `getFichaDeportiva`: grupos del equipo + los que tienen alguna evaluación; `todas: 'true'` (coach o Pivot) devuelve todos, lo usa `HabilidadesEvaluarScreen`. `NivelesCoach.paraPersona` igual.
+- `HabilidadesEvaluarScreen`: grupos dominados (todo en Sí) tras «Ver habilidades dominadas (N)»; parámetro `consulta` para un buscador de afuera (Nueva evaluación).
+- `CoachScreen`: con `miProgreso`, las pestañas se arman sin esperar `_d` (un solo esqueleto en Resumen). `TusIngresosTarjeta.precargar` se pide junto con la ficha.
+- `getMisIngresos` acepta `desde`/`hasta` (AAAA-MM). `TusIngresosScreen._elegirPeriodo` en la barra.
+- `EspacioFijo(conFijos: true)`: sólido, sin desvanecido.
+
 ## Nueva evaluación (2026-12-18)
 - `coach/nueva_evaluacion.dart`: `abrirNuevaEvaluacion` / `NuevaEvaluacionScreen` (usa `Asistente`, `HabilidadesEvaluarScreen(embebida)`, `EscalaDiez`, `QuienVe`). FAB en la pestaña Evaluar (`_nuevaEvaluacion` en `coach_screen.dart`), recarga al guardar.
 - Servidor: `coachFeedbackEvento` con `accion: guardar` y `suelta: 'true'` guarda feedback sin evento. Migración `20261218210000_feedback_sin_evento.sql` (`coach_feedback.id_evento` acepta null).
