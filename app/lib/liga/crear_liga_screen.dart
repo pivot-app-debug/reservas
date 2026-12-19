@@ -1,3 +1,5 @@
+import '../core/plan_pro.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -71,7 +73,9 @@ const _rolesTecnicos = ['Coach', 'Bench'];
 const _rolesPersonal = ['SO', 'NSO'];
 
 /// Los roles que tiene una liga creada en modo Rápido (los de siempre).
-const _rolesRapido = ['Jammer', 'Pivot', 'Blocker', 'Bench', 'Coach', 'SO', 'NSO'];
+// Toda liga nueva empieza gratis (Victor, 19-12-2026): solo roles de jugador,
+// sin editar. Equipo técnico y personal de liga son de Pro.
+const _rolesRapido = ['Jammer', 'Pivot', 'Blocker'];
 
 /// Pasos del asistente.
 enum _Paso {
@@ -227,6 +231,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   bool _avanzado = false;
 
   // Paso a paso.
+  // ignore: unused_element, unused_field, prefer_final_fields  (para el asistente de Pro, Victor 19-12-2026)
   int _sigId = 1;
   late final List<_Equipo> _equipos = [_Equipo(0)];
 
@@ -315,6 +320,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   bool get _algunoPaga => _cobra == true || _vendeClase == true;
 
   /// Hay recompensas que ofrecer: por pagar o por sumar puntos y venir.
+  // ignore: unused_element, unused_field, prefer_final_fields  (para el asistente de Pro, Victor 19-12-2026)
   bool get _hayRecompensas => _algunoPaga || _usaPuntos == true;
 
   @override
@@ -350,15 +356,12 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   String get _monedaSimbolo => monedaInfo(_monedaCodigo).$2;
 
   // Sin pago mensual ni clases pagas no se pregunta cómo les pagan (QA-007).
+  // Versión gratis (Victor, 19-12-2026): tu cuenta, tu liga, tu equipo,
+  // resumen y tu perfil. Los pasos de Pro quedan para cuando la liga tenga Pro.
   List<_Paso> get _pasos => [
     _Paso.cuenta,
     _Paso.basico,
-    _Paso.modo,
     _Paso.equipos,
-    if (!_avanzado) _Paso.cobran,
-    if (_avanzado)
-      for (final p in _pasosAvanzados)
-        if ((p != _Paso.medios || _algunoPaga) && (p != _Paso.cambios || _equiposConNombre.length > 1) && (p != _Paso.premios || _hayRecompensas)) p,
     _Paso.resumen,
     // Tu perfil en 3 pasos cortos (Victor, 17-12-2026).
     _Paso.perfilNombre,
@@ -1320,7 +1323,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     final p = context.pivot;
     final conNombre = _equiposConNombre;
     return [
-      _titulo('Tus equipos', 'Cada equipo tiene su calendario, sus reglas y su enlace para sumar personas. Después puedes agregar más.'),
+      _titulo('Tu equipo', 'Ponle nombre a tu equipo. Tiene su calendario y su enlace para sumar personas.'),
       for (var i = 0; i < _equipos.length; i++)
         Padding(
           key: ValueKey('equipo-${_equipos[i].id}'),
@@ -1347,15 +1350,15 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
             ],
           ),
         ),
-      if (_equipos.length < 12)
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => setState(() => _equipos.add(_Equipo(_sigId++))),
-            icon: const Icon(Symbols.add_rounded),
-            label: const Text('Agregar equipo'),
-          ),
+      // Un solo equipo en la versión gratis (Victor, 19-12-2026).
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: () => abrirCandadoPro(context, FuncionPro.equipos),
+          icon: const Icon(Symbols.lock_rounded),
+          label: const Text('Agregar equipo'),
         ),
+      ),
       const SizedBox(height: 8),
       Text(
         conNombre.length > 1
@@ -1778,6 +1781,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     };
   }
 
+  // ignore: unused_element, unused_field, prefer_final_fields  (para el asistente de Pro, Victor 19-12-2026)
   String get _textoCuota {
     if (!_avanzado) {
       return switch (_cobraRapido) {
@@ -1797,6 +1801,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     return '$cuanto\nEl pago mensual vence el día $_vence de cada mes. $recargo';
   }
 
+  // ignore: unused_element, unused_field, prefer_final_fields  (para el asistente de Pro, Victor 19-12-2026)
   String get _textoPuntos {
     if (!_avanzado || _usaPuntos == null) return 'Sin puntos por asistencia. Se activan en Liga, en Reglas.';
     if (_usaPuntos == false) return 'Sin puntos por asistencia.';
@@ -1809,6 +1814,7 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
     return '$_puntosAsistencia ${_puntosAsistencia == 1 ? 'punto' : 'puntos'} por asistencia; $tarde.$clase';
   }
 
+  // ignore: unused_element, unused_field, prefer_final_fields  (para el asistente de Pro, Victor 19-12-2026)
   String get _textoPremios {
     _ajustarPremios();
     if (!_avanzado || _validar(_Paso.premios) != null) return 'Apagadas. Se activan en Ajustes de la liga, en Recompensas.';
@@ -1824,62 +1830,20 @@ class _CrearLigaScreenState extends State<CrearLigaScreen> {
   List<Widget> _pasoResumen() {
     final pais = Paises.porCodigo(_pais);
     final (monedaNombre, simbolo) = monedaInfo(_monedaCodigo);
-    final medios = _avanzado ? _medios : const <Map<String, dynamic>>[];
     return [
       _titulo('Resumen', 'Revisa cada dato antes de crear tu liga.'),
       FilaResumen(titulo: 'Nombre', valor: _nombre.text.trim(), alEditar: () => _ir(_Paso.basico)),
       FilaResumen(titulo: 'Deporte', valor: _nombreDeporte(_deporte), alEditar: () => _ir(_Paso.basico)),
       FilaResumen(titulo: 'País y ciudad', valor: [_ciudad.text.trim(), pais.nombre].where((x) => x.isNotEmpty).join(', '), alEditar: () => _ir(_Paso.basico)),
       FilaResumen(titulo: 'Moneda y hora', valor: '$monedaNombre ($simbolo) · ${etiquetaZona(_zona)}', alEditar: () => _ir(_Paso.basico)),
-      FilaResumen(
-        titulo: 'Cómo se arma',
-        valor: _avanzado ? 'Paso a paso' : 'Rápido: las reglas de cada equipo las armas cuando quieras en Liga, en Reglas',
-        alEditar: () => _ir(_Paso.modo),
-      ),
-      FilaResumen(titulo: 'Equipos', valor: _textoEquipos, alEditar: () => _editar(_Paso.equipos)),
-      FilaResumen(titulo: 'Cobros', valor: _textoCuota, alEditar: () => _editar(_avanzado ? _Paso.cobros : _Paso.cobran)),
-      if (_avanzado)
-        FilaResumen(
-          titulo: 'Equipamiento',
-          valor: switch (_presta) {
-            true => 'La liga presta equipamiento. El inventario se completa en Liga, en Inventario.',
-            false => 'La liga no presta equipamiento.',
-            null => 'Sin configurar.',
-          },
-          alEditar: () => _editar(_Paso.equipamiento),
-        ),
-      if (_avanzado && _algunoPaga)
-        FilaResumen(
-          titulo: 'Formas de pago',
-          valor: medios.isEmpty ? 'Ninguna por ahora. Se agregan en Ajustes de la liga, en Pagos.' : medios.map((m) => '${m['nombre']}').join(', '),
-          alEditar: () => _editar(_Paso.medios),
-        ),
-      // Entrenamientos ya no es un paso: se ofrecen al terminar (QA-003, sin lápiz).
+      FilaResumen(titulo: 'Equipo', valor: _textoEquipos, alEditar: () => _editar(_Paso.equipos)),
       const FilaResumen(titulo: 'Entrenamientos', valor: 'Al terminar te ofrecemos armarlos; también se crean en el calendario.'),
-      FilaResumen(titulo: 'Puntos por asistencia', valor: _textoPuntos, alEditar: () => _editar(_Paso.asistencia)),
-      if (_equiposConNombre.length > 1)
-        FilaResumen(
-          titulo: 'Cambios de equipo',
-          valor: _avanzado && _cambiosEquipo == true
-              ? [
-                  for (final e in _equiposConNombre)
-                    if (e.minClases > 0) 'Para estar en ${e.nombre.text.trim()}: ${e.minClases} ${e.minClases == 1 ? 'clase' : 'clases'} al mes.',
-                  'Pivot propone los cambios cada mes y un Pivot los aprueba.',
-                ].join('\n')
-              : 'Un Pivot cambia a alguien de equipo a mano cuando haga falta.',
-          alEditar: () => _editar(_Paso.cambios),
-        ),
-      FilaResumen(titulo: 'Roles', valor: _roles.map((r) => r == 'Coach' ? 'Coach (equipo técnico)' : r).join(', '), alEditar: () => _editar(_Paso.roles)),
-      FilaResumen(
-        titulo: 'Equipo técnico, cuentas y personal',
-        valor: _avanzado && _validar(_Paso.herramientas) == null
-            ? _perfilLiga.resumen(_monedaSimbolo)
-            : 'Sin configurar. Se completa después en Ajustes de la liga.',
-        alEditar: () => _editar(_Paso.herramientas),
+      FilaResumen(titulo: 'Roles', valor: _roles.join(', ')),
+      const FilaResumen(
+        titulo: 'Versión gratis',
+        valor: 'Un equipo, un Pivot, hasta 15 personas, entrenamientos y asistencia. Lo demás es Pro y lo ves con candado.',
       ),
-      if (!_avanzado || _hayRecompensas) FilaResumen(titulo: 'Recompensas', valor: _textoPremios, alEditar: () => _editar(_Paso.premios)),
       const FilaResumen(titulo: 'Inicio de sesión', valor: 'Con Google o con un código por correo.'),
-      const FilaResumen(titulo: 'Solicitudes para ser Pivot', valor: 'Se aprueban automáticamente. Se cambia en Ajustes de la liga.'),
       FilaResumen(titulo: 'Atención médica', valor: 'Vacía: se completa después en Ajustes de la liga, en Salud y seguros.'),
     ];
   }

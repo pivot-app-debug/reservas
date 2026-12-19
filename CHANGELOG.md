@@ -4,6 +4,10 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-19
+- **Plan gratis y Pro:** toda liga nueva empieza gratis: un equipo, un Pivot, hasta 15 personas, solo entrenamientos y tomar asistencia. Lo demás es Pro y el Pivot lo ve con candado; al tocarlo, una hoja corta explica de qué va (Reglas, Finanzas, Inventario, Progreso, Tareas, más equipos, más Pivots, otros tipos de evento, asistencia anticipada, personal de liga y equipo técnico). Quindes y la liga de prueba quedan en Pro sin vencimiento.
+- **Crear liga:** el asistente quedó en Tu cuenta, Tu liga, Tu equipo (uno solo), Resumen y Tu perfil. Roles: solo los de jugador, sin editar.
+- **Descuentos:** la barra dice solo Descuentos.
+- **Avisos:** ya no llega el aviso de pocas personas para un entrenamiento que quitó la temporada de descanso.
 - **Descuentos o periodos sin cobro:** un mes puede ser Gratis o Con descuento (cuota y clases al porcentaje elegido, con chips); el periodo por fechas también elige Gratis o Con descuento. Sin las tarjetas informativas. La tarjeta vacía dice No hay descuentos ni periodos sin cobro. El servidor cobra la cuota del mes al porcentaje.
 - **Clase de bienvenida:** sin la tarjeta informativa.
 - **Reglas de cada equipo:** el esqueleto de carga ya no se rompe (filas en vez de tarjetas con alto fijo).

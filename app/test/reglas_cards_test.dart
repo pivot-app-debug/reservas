@@ -210,6 +210,6 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Cambiar'));
     await t.pumpAndSettle();
-    expect(find.text('Descuentos o periodos sin cobro'), findsWidgets);
+    expect(find.text('Descuentos'), findsWidgets);
   });
 }

@@ -42,6 +42,11 @@ class ConfigLiga extends ChangeNotifier {
 
   /// Identificador de la liga en los enlaces (registro rápido, 18-12-2026).
   String ligaSlug = '';
+
+  /// Plan de la liga (Victor, 19-12-2026): sin Pro, las funciones Pro se ven
+  /// con candado. Hasta que llega la configuración se asume Pro para no
+  /// mostrar candados de más.
+  bool pro = true;
   String zonaHoraria = 'America/Guayaquil';
   String moneda = r'$';
 
@@ -188,6 +193,7 @@ class ConfigLiga extends ChangeNotifier {
     nombreLiga = '${r['nombreLiga'] ?? nombreLiga}'.trim();
     ciudad = '${r['ciudad'] ?? ciudad}'.trim();
     ligaSlug = '${r['ligaSlug'] ?? ligaSlug}'.trim();
+    if (r['plan'] != null) pro = r['plan'] == 'pro';
     zonaHoraria = '${r['zonaHoraria'] ?? zonaHoraria}';
     moneda = Moneda.s = '${r['moneda'] ?? moneda}';
     monedaCodigo = '${r['monedaCodigo'] ?? monedaCodigo}';

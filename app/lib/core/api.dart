@@ -24,8 +24,15 @@ class ApiConfig {
 }
 
 class ApiException implements Exception {
-  ApiException(this.message, {this.deRed = false});
+  ApiException(String message, {this.deRed = false}) : message = _sinMarcaPro(message);
   final String message;
+
+  /// Límite del plan gratis (Victor, 19-12-2026): la base lo marca con PRO:
+  /// y se muestra solo el texto.
+  static String _sinMarcaPro(String m) {
+    final i = m.indexOf('PRO:');
+    return i < 0 ? m : m.substring(i + 4).trim().split('\n').first;
+  }
 
   /// El servidor no respondió como debía (502/503, HTML en vez de JSON): se
   /// trata como falta de red y lo que esté en cola se reintenta (QA-021).

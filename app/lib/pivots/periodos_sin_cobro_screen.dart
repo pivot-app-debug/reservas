@@ -41,7 +41,7 @@ class PeriodosSinCobroScreen extends StatelessWidget {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
-        title: const Text('Descuentos o periodos sin cobro', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: const Text('Descuentos', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListenableBuilder(
         listenable: config,

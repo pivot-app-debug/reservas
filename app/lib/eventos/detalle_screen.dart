@@ -1,8 +1,10 @@
+import '../core/plan_pro.dart';
+
 import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 
-import '../ajustes/componentes.dart' show SubAjustes;
+import '../ajustes/componentes.dart' show SubAjustes, GrupoAjustes, FilaAjuste;
 import '../ajustes/excepcion_screen.dart' show ExcepcionScreen;
 import '../ajustes/pedir_plan_screen.dart';
 
@@ -626,7 +628,27 @@ class _DetalleScreenState extends State<DetalleScreen> {
                     switchOutCurve: Movimiento.curvaSalida,
                     transitionBuilder: Movimiento.plegable,
                     layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
-                    child: conPostulacion.contains(ev.id) && Deporte.esDerby
+                    // Sin Pro no hay asistencia anticipada: no se responde antes
+                    // (Victor, 19-12-2026). El Pivot ve el candado.
+                    child: !esPro(repo.sesion)
+                        ? (repo.sesion.esAdmin
+                              ? Padding(
+                                  key: const ValueKey('anticipada-pro'),
+                                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                                  child: GrupoAjustes(
+                                    filas: [
+                                      FilaAjuste(
+                                        icono: FuncionPro.anticipada.icono,
+                                        titulo: FuncionPro.anticipada.titulo,
+                                        valor: 'Disponible en Pro',
+                                        derecha: const EtiquetaPro(),
+                                        alTocar: () => abrirCandadoPro(context, FuncionPro.anticipada),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : const SizedBox(key: ValueKey('sin-anticipada'), width: double.infinity))
+                        : conPostulacion.contains(ev.id) && Deporte.esDerby
                         ? const SizedBox(key: ValueKey('sin-postulacion'), width: double.infinity)
                         : KeyedSubtree(key: _kRespuesta, child: _tuAsistencia(context, ev)),
                   ),

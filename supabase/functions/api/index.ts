@@ -408,6 +408,28 @@ const ACCIONES_SOLO_PIVOTS = new Set([
 // 'sociales' (Victor, 2026-11-20): crear fiestas y eventos sociales. Un Pivot
 // con solo esa área no usa ninguna otra herramienta de Pivot (`_soloSociales`).
 const AREAS_PIVOT = ['finanzas', 'asistencia', 'equipo', 'salud', 'inventario', 'tareas', 'liga', 'sociales'];
+/** Acciones que son Pro (Victor, 19-12-2026). Gratis: un equipo, un Pivot,
+ *  15 personas, entrenamientos y tomar asistencia; nada más. */
+const AREAS_PRO = new Set(['finanzas', 'inventario', 'sociales', 'tareas']);
+const ACCIONES_PRO = new Set([
+  'adminReglasLiga', 'adminSetTierModo', 'pedirPrestamo', 'responderPrestamo', 'marcarAsistenciaUsuario', 'coachGuardar', 'coachFeedbackEvento',
+  'coachMarcarAsistencia', 'crearTareaPropia', 'crearSolicitudPago',
+]);
+/** Acciones con varias sub-acciones: solo se bloquea lo que cambia algo. */
+const ACCIONES_PRO_CON_LECTURA = new Set(['adminRolesEquipo', 'adminCoaches', 'adminPersonalLiga', 'adminCambiosEquipo', 'adminRecompensas', 'adminEncuentro', 'adminCursos', 'coachPruebas']);
+const SUBACCIONES_LECTURA = new Set(['listar', 'leer', 'ver', 'misAreas', 'enlace', 'estado']);
+function _esAccionPro(a: string, sub?: unknown): boolean {
+  if (ACCIONES_PRO.has(a)) return true;
+  if (ACCIONES_PRO_CON_LECTURA.has(a)) return sub != null && sub !== '' && !SUBACCIONES_LECTURA.has(String(sub));
+  const area = AREA_DE_ACCION[a];
+  return !!area && AREAS_PRO.has(area) && !/^(adminGet|get)/.test(a);
+}
+/** La liga en curso tiene Pro vigente. */
+async function _ligaEsPro(liga = _ligaEnCurso()): Promise<boolean> {
+  const { data } = await supabaseServicio.from('ligas').select('plan, plan_hasta').eq('id', liga).maybeSingle();
+  return data?.plan === 'pro' && (!data.plan_hasta || new Date(data.plan_hasta).getTime() > Date.now());
+}
+
 const AREA_DE_ACCION: Record<string, string> = {};
 for (const [area, acciones] of Object.entries({
   finanzas: ['adminGetEstadoPagosMes', 'adminGetPagosAnual', 'adminGetBalanceFinanciero', 'adminRegistrarEgreso', 'adminRegistrarIngreso', 'adminRegistrarPago',
@@ -2177,14 +2199,16 @@ async function getConfigLiga(params: Record<string, any>): Promise<Record<string
   const formasPago = await _formasPago();
     // Deporte de la liga: la app usa palabras de ese deporte (Victor, 2026-11-17).
   const liga = _ligaEnCurso();
-  const { data: filaLiga } = await supabaseServicio.from('ligas').select('nombre, deporte, logo, ciudad, slug').eq('id', liga).maybeSingle();
+  const { data: filaLiga } = await supabaseServicio.from('ligas').select('nombre, deporte, logo, ciudad, slug, plan, plan_hasta').eq('id', liga).maybeSingle();
+  // Plan de la liga (Victor, 19-12-2026): la app pone candados con esto.
+  const pro = filaLiga?.plan === 'pro' && (!filaLiga.plan_hasta || new Date(filaLiga.plan_hasta).getTime() > Date.now());
   const deporte = filaLiga?.deporte ?? 'roller_derby';
   // Logo con el que se ve la liga: el propio y, si no hay, el de un equipo
   // (Victor, 2026-12-12).
   const logos = await _logosDeLigas([liga], { [liga]: filaLiga?.logo ?? null });
   // El propio: el que guarda la app o, si nunca se guardó, el de la creación.
   const propia = (extra ?? []).find((r: any) => r.key === 'logo_liga');
-  return { exito: true, ...(await _configLiga()), ...(await getPreciosClases()), reglas: await _reglasLiga(), logo: propia ? String(propia.value ?? '') : String(filaLiga?.logo ?? ''), logoEquipo: v('logo_liga_equipo'), logoLiga: logos[liga] ?? '', nombreLiga: String(v('nombre_liga')).trim() || String(filaLiga?.nombre ?? ''), formasPago, deporte, ciudad: filaLiga?.ciudad ?? '', ligaSlug: filaLiga?.slug ?? '' };
+  return { exito: true, ...(await _configLiga()), ...(await getPreciosClases()), reglas: await _reglasLiga(), logo: propia ? String(propia.value ?? '') : String(filaLiga?.logo ?? ''), logoEquipo: v('logo_liga_equipo'), logoLiga: logos[liga] ?? '', nombreLiga: String(v('nombre_liga')).trim() || String(filaLiga?.nombre ?? ''), formasPago, deporte, ciudad: filaLiga?.ciudad ?? '', ligaSlug: filaLiga?.slug ?? '', plan: pro ? 'pro' : 'gratis' };
 }
 
 async function adminGuardarConfigLiga(params: Record<string, any>): Promise<Record<string, any>> {
@@ -2868,7 +2892,9 @@ async function cronSugerirCancelar(): Promise<Record<string, any>> {
   const sugeridos: string[] = [];
   for (const ev of evs ?? []) {
     if (String(ev.tipo_evento ?? '') !== 'Entrenamiento') continue;
-    if (['Evento Cancelado', 'Sin entrenamiento', 'No se entrena'].includes(String(ev.estado ?? ''))) continue;
+    // También los quitados por una temporada de descanso (Victor, 19-12-2026:
+    // llegaba el aviso de un entrenamiento que ya no existía).
+    if (['Evento Cancelado', 'Sin entrenamiento', 'No se entrena', 'Eliminado'].includes(String(ev.estado ?? ''))) continue;
     if ((ev as any).sugerido_cancelar_en) continue;
     const hora = String(ev.inicia ?? '').slice(0, 5);
     if (!/^\d{2}:\d{2}$/.test(hora)) continue;
@@ -6522,7 +6548,8 @@ async function crearLiga(params: Record<string, any>): Promise<Record<string, an
     return await _alsLiga.run({ cliente, ligaId: liga.id }, async () => {
       // Equipos (el marcado como "entran aquí" recibe a la gente nueva).
       const equipos = (Array.isArray(x.equipos) && x.equipos.length ? x.equipos : [{ nombre: 'Equipo principal', nuevxs: true }])
-        .slice(0, 12).map((e: any, i: number) => ({ nombre: String(e?.nombre ?? '').trim().slice(0, 40) || `Equipo ${i + 1}`, nuevxs: e?.nuevxs === true, cuota: e?.cuota }));
+        // Toda liga nueva empieza gratis, con un solo equipo (Victor, 19-12-2026).
+        .slice(0, 1).map((e: any, i: number) => ({ nombre: String(e?.nombre ?? '').trim().slice(0, 40) || `Equipo ${i + 1}`, nuevxs: e?.nuevxs === true, cuota: e?.cuota }));
       // Crear liga v2 (17-12-2026): ya no se pregunta a qué equipo entran las
       // personas nuevas; cada equipo tiene su enlace y el primero recibe el
       // enlace general.
@@ -18440,6 +18467,13 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
       if (em && _soloSociales(await _areasDe(em)) && !(await comoTecnico())) {
         return json({ exito: false, error: 'Tu rol de Pivot es de fiestas y eventos sociales; esta herramienta es de otras áreas.' });
       }
+    }
+
+    // Plan gratis (Victor, 19-12-2026): lo que es Pro no se puede usar. Las
+    // lecturas siguen (la app las muestra con candado); los límites de equipos,
+    // Pivots, personas y tipos de evento los pone la base (`limite_plan_gratis`).
+    if (_esAccionPro(String(action), params.accion) && !(await _ligaEsPro())) {
+      return json({ exito: false, pro: true, error: 'Disponible en Pro.' });
     }
 
     // Evento social (Naviquinde): ver social.ts.

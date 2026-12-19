@@ -1,5 +1,7 @@
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../core/plan_pro.dart';
+
 import '../finanzas/tesoreria_repo.dart' show TesoreriaRepo, plata;
 import '../liga/perfil_liga.dart' show recordarPerfilLiga;
 import '../liga/directorio_screen.dart' show DirectorioLigasScreen, FilasDirectorio;
@@ -762,7 +764,18 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
               ),
               // El interruptor vive dentro de cada sección (Victor, 19-12-2026);
               // los Pivots entran aunque esté apagado para volver a activarlo.
-              if (_inventarioVisible || _pivot)
+              // Sin Pro, el Pivot las ve con candado (Victor, 19-12-2026).
+              if (!esPro(s) && _pivot) ...[
+                for (final f in const [FuncionPro.inventario, FuncionPro.finanzas, FuncionPro.reglas])
+                  FilaAjuste(
+                    icono: f.icono,
+                    titulo: f.titulo,
+                    valor: 'Disponible en Pro',
+                    derecha: const EtiquetaPro(),
+                    alTocar: () => abrirCandadoPro(context, f),
+                  ),
+              ],
+              if (esPro(s) && (_inventarioVisible || _pivot))
                 FilaAjuste(
                   icono: Symbols.inventory_2_rounded,
                   seccion: 'mantenimiento',
@@ -771,7 +784,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                   pendiente: _avisos.inventario,
                   alTocar: FuncionesLiga.inventario(s) || _pivot ? () => _abrirAtajo(PestanaLiga.inventario) : null,
                 ),
-              if (_conFinanzas || _pivot)
+              if (esPro(s) && (_conFinanzas || _pivot))
                 FilaAjuste(
                   icono: Symbols.account_balance_wallet_rounded,
                   seccion: 'reservas',
@@ -781,16 +794,17 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                       : (_totalCuentas == null ? 'Cuentas, cuotas y movimientos' : '${plata(_totalCuentas!)} en cuentas'),
                   alTocar: (FuncionesLiga.finanzas(s) && _conFinanzas) || _pivot ? () => _abrirAtajo(PestanaLiga.finanzas) : null,
                 ),
-              FilaAjuste(
-                icono: Symbols.rule_rounded,
-                seccion: 'organizacion',
-                titulo: 'Reglas',
-                valor: 'Cuota, puntos, equipos y premios',
-                alTocar: () async {
-                  await SubAjustes.abrir(context, ReglasLigaScreen(sesion: s));
-                  if (mounted) _cargarInventarioVisible(forzar: true);
-                },
-              ),
+              if (esPro(s))
+                FilaAjuste(
+                  icono: Symbols.rule_rounded,
+                  seccion: 'organizacion',
+                  titulo: 'Reglas',
+                  valor: 'Cuota, puntos, equipos y premios',
+                  alTocar: () async {
+                    await SubAjustes.abrir(context, ReglasLigaScreen(sesion: s));
+                    if (mounted) _cargarInventarioVisible(forzar: true);
+                  },
+                ),
             ],
           ),
           if (_pivot) ...[

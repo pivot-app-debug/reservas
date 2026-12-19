@@ -1,3 +1,4 @@
+import 'core/plan_pro.dart';
 import 'pivots/bandeja_repo.dart' show BandejaRepo;
 
 import 'package:flutter/material.dart';
@@ -319,7 +320,8 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
           ),
           label: 'Progreso',
         ),
-        EntrenamientoScreen(sesion: widget.sesion, eventos: widget.repo),
+        // Sin Pro, el Pivot ve Progreso con candado (Victor, 19-12-2026).
+        esPro(widget.sesion) ? EntrenamientoScreen(sesion: widget.sesion, eventos: widget.repo) : const PantallaPro(funcion: FuncionPro.progreso),
       ),
       (
         // Equipo pasó a Liga (Victor, 2026-11-22): Comunidad, Redes, Inventario y Finanzas.
@@ -357,7 +359,7 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
     // la barra muestra solo las pestañas visibles y traduce su posición.
     final reales = [
       for (var i = 0; i < destinos.length; i++)
-        if (i != 1 || FuncionesLiga.progreso(widget.sesion)) i,
+        if (i != 1 || (FuncionesLiga.progreso(widget.sesion) && (esPro(widget.sesion) || widget.sesion.esAdmin))) i,
     ];
     if (!reales.contains(_indice)) _indice = 0;
     final indice = _indice.clamp(0, destinos.length - 1);

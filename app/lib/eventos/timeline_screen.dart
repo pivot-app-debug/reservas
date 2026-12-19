@@ -1,3 +1,4 @@
+import '../core/plan_pro.dart';
 import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
 
 import 'dart:async';
@@ -980,7 +981,13 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                       if (_visitadas.contains(1)) Positioned.fill(child: _capa(1, _novedades())),
                       if (_visitadas.contains(2))
                         Positioned.fill(
-                          child: _capa(2, TareasScreen(key: _kTareasPestana, repo: _tareas, embebida: true)),
+                          // Tareas es Pro (Victor, 19-12-2026).
+                          child: _capa(
+                            2,
+                            esPro(repo.sesion)
+                                ? TareasScreen(key: _kTareasPestana, repo: _tareas, embebida: true)
+                                : const PantallaPro(funcion: FuncionPro.tareas),
+                          ),
                         ),
                     ],
                   ),

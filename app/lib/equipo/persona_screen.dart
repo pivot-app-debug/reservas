@@ -1,3 +1,5 @@
+import '../core/plan_pro.dart';
+
 import 'dart:async';
 
 import '../core/navegacion.dart';
@@ -897,52 +899,66 @@ class _AdministracionState extends State<_Administracion> {
                     title: const Text('Recibe fondos de viaje'),
                     subtitle: const Text('Desde hoy; los fondos ya armados no cambian'),
                   ),
+                // Sin Pro: personal de liga, equipo técnico y más Pivots con
+                // candado (Victor, 19-12-2026).
+                if (!esPro(repo.sesion))
+                  for (final f in const [FuncionPro.roles, FuncionPro.pivots])
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(f.icono, color: pal.marcaTexto),
+                      title: Text(f == FuncionPro.roles ? 'Personal de liga y equipo técnico' : 'Nombrar Pivot'),
+                      trailing: const EtiquetaPro(),
+                      onTap: () => abrirCandadoPro(context, f),
+                    ),
                 // Personal de liga junto a Nombrar Pivot (Victor, 2026-12-09).
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: p.personalLiga,
-                  onChanged: puede ? _cambiarPersonal : null,
-                  secondary: Icon(Symbols.badge_rounded, color: pal.marcaTexto),
-                  title: const Text('Personal de liga'),
-                  subtitle: Text(
-                    periodoActivo(cfg.reglas['personalPuntos'])
-                        ? 'No juega: sin equipo y sin cuota. Suma puntos por asistencia y puede confirmar asistencia.'
-                        : 'No juega: sin equipo, sin cuota y sin puntos. Puede confirmar asistencia.',
+                if (esPro(repo.sesion))
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: p.personalLiga,
+                    onChanged: puede ? _cambiarPersonal : null,
+                    secondary: Icon(Symbols.badge_rounded, color: pal.marcaTexto),
+                    title: const Text('Personal de liga'),
+                    subtitle: Text(
+                      periodoActivo(cfg.reglas['personalPuntos'])
+                          ? 'No juega: sin equipo y sin cuota. Suma puntos por asistencia y puede confirmar asistencia.'
+                          : 'No juega: sin equipo, sin cuota y sin puntos. Puede confirmar asistencia.',
+                    ),
                   ),
-                ),
                 // Personal técnico, junto a Nombrar Pivot (Victor, 2026-12-09).
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(Symbols.sports_rounded, color: pal.marcaTexto),
-                  title: Text(p.funcionesTecnicas.isNotEmpty ? 'Personal técnico' : 'Nombrar personal técnico'),
-                  subtitle: Text(p.funcionesTecnicas.isNotEmpty ? 'Entrena, evalúa y arma planes de su equipo' : 'Podrá evaluar y armar planes'),
-                  trailing: Switch(
-                    value: p.funcionesTecnicas.isNotEmpty,
-                    onChanged: puede ? (v) => _hacer(() => repo.cambiarTecnico(p, v), v ? 'Ahora es personal técnico' : 'Ya no es personal técnico') : null,
+                if (esPro(repo.sesion))
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Symbols.sports_rounded, color: pal.marcaTexto),
+                    title: Text(p.funcionesTecnicas.isNotEmpty ? 'Personal técnico' : 'Nombrar personal técnico'),
+                    subtitle: Text(p.funcionesTecnicas.isNotEmpty ? 'Entrena, evalúa y arma planes de su equipo' : 'Podrá evaluar y armar planes'),
+                    trailing: Switch(
+                      value: p.funcionesTecnicas.isNotEmpty,
+                      onChanged: puede ? (v) => _hacer(() => repo.cambiarTecnico(p, v), v ? 'Ahora es personal técnico' : 'Ya no es personal técnico') : null,
+                    ),
                   ),
-                ),
                 // Acceso de Pivot (Victor, 2026-11-13): se gestiona en Mi Liga →
                 // Pivots y permisos; aquí queda solo un atajo.
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(Symbols.admin_panel_settings_rounded, color: pal.marcaTexto),
-                  title: Text(p.esAdminMiembro ? 'Pivot' : 'Nombrar Pivot'),
-                  subtitle: Text(
-                    p.esAdminMiembro ? 'Ver sus áreas y permisos' : (p.email.isEmpty ? 'Necesita un correo para ser Pivot' : 'Elegir qué áreas gestiona'),
+                if (esPro(repo.sesion))
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Symbols.admin_panel_settings_rounded, color: pal.marcaTexto),
+                    title: Text(p.esAdminMiembro ? 'Pivot' : 'Nombrar Pivot'),
+                    subtitle: Text(
+                      p.esAdminMiembro ? 'Ver sus áreas y permisos' : (p.email.isEmpty ? 'Necesita un correo para ser Pivot' : 'Elegir qué áreas gestiona'),
+                    ),
+                    trailing: const Icon(Symbols.chevron_right_rounded),
+                    enabled: puede && (p.esAdminMiembro || p.email.isNotEmpty),
+                    onTap: puede
+                        ? () async {
+                            await Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => PivotsScreen(sesion: repo.sesion, persona: p),
+                              ),
+                            );
+                            repo.cargar(forzar: true);
+                          }
+                        : null,
                   ),
-                  trailing: const Icon(Symbols.chevron_right_rounded),
-                  enabled: puede && (p.esAdminMiembro || p.email.isNotEmpty),
-                  onTap: puede
-                      ? () async {
-                          await Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => PivotsScreen(sesion: repo.sesion, persona: p),
-                            ),
-                          );
-                          repo.cargar(forzar: true);
-                        }
-                      : null,
-                ),
 
                 // Viaje: se marca desde Estado; acá solo queda cancelarlo si
                 // está de viaje (Victor, 2026-12-09).

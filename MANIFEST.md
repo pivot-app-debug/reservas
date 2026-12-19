@@ -4,6 +4,13 @@
 
 Referencia del estado actual de la arquitectura. El historial de cambios vive en `CHANGELOG.md` — este archivo describe solo cómo es el proyecto hoy.
 
+## Plan gratis y Pro (2026-12-19)
+- Base: `ligas.plan` ('gratis'|'pro') y `ligas.plan_hasta` (null = sin vencimiento). `liga_es_pro(uuid)` y el trigger `limite_plan_gratis` en `config_tiers` (1 equipo), `admins` (1 Pivot), `equipo` (15 personas activas) y `venues` (solo `tipo_icono` Entrenamiento). Mensaje con prefijo `PRO:`; `ApiException` lo quita.
+- Servidor: `_ligaEsPro()`, `_esAccionPro(accion, sub)` antes del switch (áreas finanzas, inventario, sociales y tareas salvo lecturas; `ACCIONES_PRO` y `ACCIONES_PRO_CON_LECTURA` solo con sub-acción que cambia algo). `getConfigLiga` devuelve `plan`. `crearLiga` guarda un solo equipo.
+- Para dar Pro a una liga (beta): `update ligas set plan='pro', plan_hasta=null where slug='...'`.
+- App: `core/plan_pro.dart` (`FuncionPro`, `esPro`, `bloqueadoPro`, `abrirCandadoPro`, `EtiquetaPro`, `PantallaPro`); `ConfigLiga.pro`. Candados en Más sobre la liga, Progreso (solo Pivots), Tareas, tipos de evento, Social, Nuevo equipo, persona (personal, técnico, Pivot) y Tu asistencia del evento (sin Pro no hay anticipada).
+- `crear_liga_screen.dart`: `_pasos` = cuenta, básico, equipos, resumen y perfil; los pasos Pro siguen en el código para un asistente de Pro.
+
 ## Pendientes del 19-12 (2026-12-19)
 - Periodos sin cobro: un periodo `tipo:'mes'` puede llevar `pct` (1-99, % que se cobra). Servidor: `_pctMes`, `_mesSinCobro` solo con pct 0, `_factorCuotaMes` aplica el descuento. App: `PeriodoSinCobro.clasesPct` también para meses; editor con `_gratisODescuento`.
 - `ajustes/herramientas_liga.dart`: `TarjetaFuncionActiva` (interruptor con repaso) dentro de `TesoreriaScreen` (no embebida, Pivots) e `InventarioScreen`; apagado solo se ve la tarjeta.

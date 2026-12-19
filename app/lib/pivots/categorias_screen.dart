@@ -1,3 +1,5 @@
+import '../core/plan_pro.dart';
+
 import 'dart:convert';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -380,6 +382,9 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
   }
 
   Future<void> _nuevo() async {
+    // Un solo equipo sin Pro (Victor, 19-12-2026).
+    if (await bloqueadoPro(context, widget.sesion, FuncionPro.equipos)) return;
+    if (!mounted) return;
     final l = _tiers!;
     final inicial = l.firstWhere((t) => t['es_default'] == true, orElse: () => l.last);
     final ok = await Navigator.of(context).push<bool>(

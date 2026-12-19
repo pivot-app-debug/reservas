@@ -1,3 +1,4 @@
+import '../core/plan_pro.dart';
 import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
 import '../core/selector_hora.dart';
 
@@ -798,6 +799,8 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
                           texto: 'Fiesta, festividad, cumpleaños, aniversario o despedida',
                           activa: false,
                           alTocar: () async {
+                            if (await bloqueadoPro(context, widget.repo.sesion, FuncionPro.eventos)) return;
+                            if (!context.mounted) return;
                             final nav = Navigator.of(context);
                             final r = await nav.push<Object>(MaterialPageRoute(builder: (_) => CrearSocialScreen(sesion: widget.repo.sesion)));
                             if (r is Map && mounted) nav.pop(r);
@@ -848,7 +851,16 @@ class _CrearEventoScreenState extends State<CrearEventoScreen> {
           children: [
             // Social o fiesta tiene su propio asistente (primer paso).
             for (final c in _categorias.where((c) => c != kTipoSocial))
-              ChoiceChip(label: Text(etiquetaOpcionTipo(c)), selected: (_categoria ?? 'Entrenamiento') == c, onSelected: (_) => setState(() => _categoria = c)),
+              // Sin Pro, solo entrenamientos: el resto con candado (Victor, 19-12-2026).
+              ChoiceChip(
+                avatar: c != 'Entrenamiento' && !esPro(widget.repo.sesion) ? const Icon(Symbols.lock_rounded, size: 16) : null,
+                label: Text(etiquetaOpcionTipo(c)),
+                selected: (_categoria ?? 'Entrenamiento') == c,
+                onSelected: (_) async {
+                  if (c != 'Entrenamiento' && await bloqueadoPro(context, widget.repo.sesion, FuncionPro.eventos)) return;
+                  if (mounted) setState(() => _categoria = c);
+                },
+              ),
           ],
         ),
         // Partido o torneo (solo roller derby): cómo sigue después de crearlo.
