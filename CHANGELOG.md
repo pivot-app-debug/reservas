@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-18
+- **Nueva evaluación:** botón flotante en Evaluar con un asistente de 3 pasos: a quién (sugeridas arriba y buscador), sus habilidades con No / En proceso / Sí, y feedback con nota de 1 a 10, comentario y quién lo ve. Al guardar, la persona pasa a Evaluadas hace poco.
 - **Habilidades por equipo:** cada grupo dice para qué equipos es (Habilidades básicas: Mirlxs; Elementos: Quindes). Se elige al crear el grupo y desde su menú (Para qué equipos es). Cada persona ve en su progreso los grupos de su equipo y los que ya tienen algo logrado (lo logrado se conserva al cambiar de equipo).
 - **Selector de fecha propio:** arriba, grande, la fecha elegida (Todavía no elegiste si no hay); botones de mes y año con lo que se está viendo; de año pasa a mes y de mes a días; Aceptar solo con un día elegido.
 - **Qué llevar:** si la comida alcanza en total, lo que falta en una sección se ve como Sugerido (por variedad, tono suave) y el resumen lo dice. La bebida va aparte.

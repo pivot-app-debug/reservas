@@ -4,6 +4,10 @@
 
 Referencia del estado actual de la arquitectura. El historial de cambios vive en `CHANGELOG.md` — este archivo describe solo cómo es el proyecto hoy.
 
+## Nueva evaluación (2026-12-18)
+- `coach/nueva_evaluacion.dart`: `abrirNuevaEvaluacion` / `NuevaEvaluacionScreen` (usa `Asistente`, `HabilidadesEvaluarScreen(embebida)`, `EscalaDiez`, `QuienVe`). FAB en la pestaña Evaluar (`_nuevaEvaluacion` en `coach_screen.dart`), recarga al guardar.
+- Servidor: `coachFeedbackEvento` con `accion: guardar` y `suelta: 'true'` guarda feedback sin evento. Migración `20261218210000_feedback_sin_evento.sql` (`coach_feedback.id_evento` acepta null).
+
 ## Habilidades por equipo (2026-12-18)
 - `coach_niveles.equipos text[]` (vacío = todos). Migración `20261218190000_coach_niveles_equipos.sql` (basica: Mirlxs, avanzada/Elementos: Quindes).
 - `_nivelesLiga` devuelve `equipos`; `guardarNivel` acepta `equipos`. `getFichaDeportiva` manda solo las habilidades de los grupos del equipo de la persona y de los que ya tienen algo logrado.

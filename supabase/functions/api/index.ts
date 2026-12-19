@@ -9360,7 +9360,9 @@ async function coachFeedbackEvento(params: Record<string, any>): Promise<Record<
   const c = await _coachDe(String(params.token ?? ''));
   if (!c) return { exito: false, error: 'No estás en el equipo técnico.' };
   const idEvento = String(params.idEvento ?? '').trim();
-  if (!idEvento) return { exito: false, error: 'Falta el evento.' };
+  // Evaluación suelta, desde «Nueva evaluación» (Victor, 18-12-2026): sin evento.
+  const suelta = !idEvento && String(params.accion ?? '') === 'guardar' && String(params.suelta ?? '') === 'true';
+  if (!idEvento && !suelta) return { exito: false, error: 'Falta el evento.' };
   if (String(params.accion ?? '') === 'guardar') {
     let items: any[] = [];
     try { items = JSON.parse(String(params.items ?? '[]')); } catch { items = []; }
@@ -9374,11 +9376,12 @@ async function coachFeedbackEvento(params: Record<string, any>): Promise<Record<
       const comentario = String(it?.comentario ?? '').trim().slice(0, 2000) || null;
             // "Lo que trabajó" solo, sin nota ni comentario, también se guarda (Victor, 2026-11-20).
       if (nota == null && !comentario && it?.trabajo !== true) continue;
-      filas.push({ id_evento: idEvento, fecha, username, tema: String(it?.tema ?? 'General').trim().slice(0, 80) || 'General', nota, comentario, por_voz: it?.porVoz === true, visible, coach: c.user });
+      filas.push({ id_evento: idEvento || null, fecha, username, tema: String(it?.tema ?? 'General').trim().slice(0, 80) || 'General', nota, comentario, por_voz: it?.porVoz === true, visible, coach: c.user });
     }
     if (!filas.length) return { exito: false, error: 'No hay nada para guardar.' };
     const { error } = await supabase.from('coach_feedback').insert(filas);
     if (error) return { exito: false, error: 'No se pudo guardar. Intenta de nuevo; si sigue fallando, avísale a un Pivot.' };
+    if (suelta) return { exito: true };
   }
   const vinieron = await _vinieron(idEvento, c);
   const quien = await _mapaEquipoPorNombre();

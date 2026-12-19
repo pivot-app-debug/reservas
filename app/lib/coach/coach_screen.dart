@@ -27,6 +27,7 @@ import '../eventos/modelos.dart';
 import '../eventos/widgets_comunes.dart';
 import '../eventos/detalle_screen.dart' show DetalleScreen;
 import 'por_evaluar.dart';
+import 'nueva_evaluacion.dart';
 import 'mi_progreso_piezas.dart';
 import 'armar_plan_screen.dart';
 import '../core/atajos_color.dart';
@@ -880,21 +881,40 @@ class _CoachScreenState extends State<CoachScreen> with TickerProviderStateMixin
                             ..._proximo(context),
                             ..._sinFecha(context),
                           ]),
-                      _lista(context, key: const PageStorageKey('evaluar'), [
-                        // Cómo se evalúa (Victor, 2026-12-05).
-                        BannerAyuda(
-                          clave: 'ayuda.evaluar',
-                          titulo: '¿Cómo se evalúa?',
-                          texto: 'Se evalúa persona por persona. Pivot te sugiere a quién evaluar primero: quienes vienen seguido y hace tiempo no tienen evaluación.',
-                          pasos: [
-                            (Symbols.person_search_rounded, 'Toca a una persona (o búscala con los filtros de nivel y equipo).'),
-                            (Symbols.fact_check_rounded, 'Marca cada habilidad de su nivel como lograda, en proceso o todavía no.'),
-                            (Symbols.notifications_active_rounded, 'La persona ve el cambio en Mi progreso y recibe un aviso cuando completa un grupo.'),
-                          ],
-                        ),
-                        TarjetasPorEvaluar(sesion: s, pegado: true),
-                        ..._evaluar(context),
-                      ]),
+                      // Botón flotante «Nueva evaluación» (Victor, 18-12-2026).
+                      Stack(
+                        children: [
+                          Positioned.fill(
+                            child: _lista(context, key: const PageStorageKey('evaluar'), [
+                              // Cómo se evalúa (Victor, 2026-12-05).
+                              BannerAyuda(
+                                clave: 'ayuda.evaluar',
+                                titulo: '¿Cómo se evalúa?',
+                                texto: 'Se evalúa persona por persona. Pivot te sugiere a quién evaluar primero: quienes vienen seguido y hace tiempo no tienen evaluación.',
+                                pasos: [
+                                  (Symbols.person_search_rounded, 'Toca a una persona (o búscala con los filtros de nivel y equipo).'),
+                                  (Symbols.fact_check_rounded, 'Marca cada habilidad de su nivel como lograda, en proceso o todavía no.'),
+                                  (Symbols.notifications_active_rounded, 'La persona ve el cambio en Mi progreso y recibe un aviso cuando completa un grupo.'),
+                                ],
+                              ),
+                              TarjetasPorEvaluar(sesion: s, pegado: true),
+                              ..._evaluar(context),
+                              // Aire para que el botón flotante no tape lo último.
+                              const SizedBox(height: 72),
+                            ]),
+                          ),
+                          Positioned(
+                            right: 16,
+                            bottom: MediaQuery.paddingOf(context).bottom + 8,
+                            child: FloatingActionButton.extended(
+                              heroTag: 'nueva-evaluacion',
+                              onPressed: _nuevaEvaluacion,
+                              icon: const Icon(Symbols.add_rounded),
+                              label: const Text('Nueva evaluación'),
+                            ),
+                          ),
+                        ],
+                      ),
                       // Reglamento arriba de todo, y las secciones con su
                       // encabezado fijo (QA Victor, 2026-12-04; encabezados
                       // fijos, Victor, 2026-12-10).
@@ -1268,6 +1288,16 @@ class _CoachScreenState extends State<CoachScreen> with TickerProviderStateMixin
   int _diasDesde(Map<String, dynamic> x) {
     final f = DateTime.tryParse('${x['ultimaEvaluacion'] ?? ''}');
     return f == null ? 9999 : Fechas.diasEntre(f, Fechas.hoy());
+  }
+
+  /// Asistente de una evaluación (Victor, 18-12-2026). Al guardar se recarga:
+  /// la persona pasa a «Evaluadas hace poco».
+  Future<void> _nuevaEvaluacion() async {
+    final todas = _jugadorxs.where((x) => x['estado'] == 'Activx' || x['estado'] == null).where((x) => x['username'] != s.nombre).toList();
+    final sugeridas = [...todas.where((x) => _diasDesde(x) > 14 && ((x['asistencias30'] as num?) ?? 0) > 0)]
+      ..sort((a, b) => _diasDesde(b).compareTo(_diasDesde(a)));
+    final ok = await abrirNuevaEvaluacion(context, sesion: s, personas: todas, sugeridas: {for (final x in sugeridas.take(5)) '${x['username']}'});
+    if (ok) await _cargar();
   }
 
   void _abrirFicha(Map<String, dynamic> x) =>
