@@ -2152,9 +2152,8 @@ class _TarjetaEvento extends StatelessWidget {
     final p = context.pivot;
     final ev = evento;
     final apagado = ev.cancelado;
-    // Fecha resumida en la línea del evento, antes de la hora y el lugar
-    // (Victor, 2026-12-15). El día real del evento sigue en `ev.fecha`.
-    final fecha = Fechas.fechaTarjeta(ev.fecha);
+    // Solo hora y lugar: el día ya está en el encabezado del calendario
+    // (Victor, 19-12-2026).
     final hora = ev.enCurso ? 'En curso · ${ev.rangoHorario}' : ev.rangoHorario;
     final pedirRespuesta = !apagado && ev.miEstado == null && repo.motivoSinRespuesta(ev) == null;
     // Después de empezar se muestran quienes asistieron de verdad (si ya se tomó asistencia).
@@ -2244,7 +2243,7 @@ class _TarjetaEvento extends StatelessWidget {
                                       TextSpan(
                                         children: [
                                           TextSpan(
-                                            text: '$fecha · $hora',
+                                            text: hora,
                                             style: TextStyle(fontWeight: FontWeight.w600, color: apagado ? p.apagado : p.marcaTexto),
                                           ),
                                           if (ev.lugar.isNotEmpty)

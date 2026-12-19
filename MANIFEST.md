@@ -4,6 +4,11 @@
 
 Referencia del estado actual de la arquitectura. El historial de cambios vive en `CHANGELOG.md` — este archivo describe solo cómo es el proyecto hoy.
 
+## Pendientes del 19-12 (2026-12-19)
+- Periodos sin cobro: un periodo `tipo:'mes'` puede llevar `pct` (1-99, % que se cobra). Servidor: `_pctMes`, `_mesSinCobro` solo con pct 0, `_factorCuotaMes` aplica el descuento. App: `PeriodoSinCobro.clasesPct` también para meses; editor con `_gratisODescuento`.
+- `ajustes/herramientas_liga.dart`: `TarjetaFuncionActiva` (interruptor con repaso) dentro de `TesoreriaScreen` (no embebida, Pivots) e `InventarioScreen`; apagado solo se ve la tarjeta.
+- `core/secciones_fijas.dart`: `_abajoEnLista` como Contenidos; final de lista con `AnimatedContainer` en ambos.
+
 ## Personas y tarjetas de ajuste (2026-12-18, noche 3)
 - `coach_screen.dart` `_evaluar`: `CampoBusqueda` + `BotonFiltros` (`_filtrosPersonas`, `HojaFiltros`), Sugeridas (3) y por equipo con `_filaPersona`. Sin carrusel de sugeridas ni `_recientesEvaluadas`/`_todaLaLiga`.
 - `editores_liga.dart`: `TarjetaAjuste`; `abrirSubseccion` con Guardar fijo abajo. `ChipsValor` alineado a la izquierda y en singular con 1.

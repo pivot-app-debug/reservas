@@ -247,7 +247,7 @@ void main() {
     expect(Fechas.fechaTarjeta(d), '${dias[d.weekday - 1]} ${d.day}/${d.month}');
   });
 
-  testWidgets('La tarjeta del evento muestra la fecha antes de la hora y el lugar', (t) async {
+  testWidgets('La tarjeta del evento muestra solo la hora y el lugar, sin la fecha', (t) async {
     SharedPreferences.setMockInitialValues({'tour.calendario.v5': true});
     t.view.physicalSize = const Size(390 * 3, 1400 * 3);
     t.view.devicePixelRatio = 3;
@@ -272,8 +272,8 @@ void main() {
     for (var i = 0; i < 6; i++) {
       await t.pump(const Duration(milliseconds: 200));
     }
-    expect(find.text('Hoy · 00:00 – 00:01 · Cancha'), findsOneWidget);
-    expect(find.text('Hoy · 00:00 – 00:01 · Casa'), findsOneWidget);
-    expect(find.text('Hoy · 00:00 – 00:01 · Pista'), findsOneWidget);
+    expect(find.text('00:00 – 00:01 · Cancha'), findsOneWidget);
+    expect(find.text('00:00 – 00:01 · Casa'), findsOneWidget);
+    expect(find.text('00:00 – 00:01 · Pista'), findsOneWidget);
   });
 }

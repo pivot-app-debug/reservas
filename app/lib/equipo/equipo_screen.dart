@@ -760,8 +760,8 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                     : (_enlaces == 0 ? 'Grupos y redes de la liga' : (_enlaces == 1 ? '1 grupo o red' : '$_enlaces grupos y redes')),
                 alTocar: () => _abrirAtajo(PestanaLiga.redes),
               ),
-              // Con interruptor para los Pivots, como en Reglas (Victor,
-              // 18-12-2026): apagados se ocultan con sus reglas.
+              // El interruptor vive dentro de cada sección (Victor, 19-12-2026);
+              // los Pivots entran aunque esté apagado para volver a activarlo.
               if (_inventarioVisible || _pivot)
                 FilaAjuste(
                   icono: Symbols.inventory_2_rounded,
@@ -769,16 +769,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                   titulo: 'Inventario',
                   valor: FuncionesLiga.inventario(s) ? 'Equipamiento y préstamos de la liga' : 'Desactivado',
                   pendiente: _avisos.inventario,
-                  alTocar: FuncionesLiga.inventario(s) ? () => _abrirAtajo(PestanaLiga.inventario) : null,
-                  derecha: !_pivot
-                      ? null
-                      : Switch(
-                          value: FuncionesLiga.inventario(s),
-                          onChanged: (v) async {
-                            await FuncionesLiga.alternarConRepaso(context, s, clave: 'inventarioActivo', nombre: 'Inventario', valor: v);
-                            if (mounted) _cargarInventarioVisible(forzar: true);
-                          },
-                        ),
+                  alTocar: FuncionesLiga.inventario(s) || _pivot ? () => _abrirAtajo(PestanaLiga.inventario) : null,
                 ),
               if (_conFinanzas || _pivot)
                 FilaAjuste(
@@ -788,16 +779,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                   valor: !FuncionesLiga.finanzas(s)
                       ? 'Desactivadas'
                       : (_totalCuentas == null ? 'Cuentas, cuotas y movimientos' : '${plata(_totalCuentas!)} en cuentas'),
-                  alTocar: FuncionesLiga.finanzas(s) && _conFinanzas ? () => _abrirAtajo(PestanaLiga.finanzas) : null,
-                  derecha: !_pivot
-                      ? null
-                      : Switch(
-                          value: FuncionesLiga.finanzas(s),
-                          onChanged: (v) async {
-                            await FuncionesLiga.alternarConRepaso(context, s, clave: 'finanzasActiva', nombre: 'Finanzas', valor: v);
-                            if (mounted) setState(() {});
-                          },
-                        ),
+                  alTocar: (FuncionesLiga.finanzas(s) && _conFinanzas) || _pivot ? () => _abrirAtajo(PestanaLiga.finanzas) : null,
                 ),
               FilaAjuste(
                 icono: Symbols.rule_rounded,

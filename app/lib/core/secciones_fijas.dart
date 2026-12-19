@@ -75,6 +75,12 @@ class _SeccionesFijasState extends State<SeccionesFijas> with TickerProviderStat
   /// 2026-12-17).
   int _ancla = -1;
 
+  /// Con contenido corto, los encabezados de abajo siguen en la lista en vez
+  /// de fijarse sobre la barra, como en Progreso › Contenidos (Victor,
+  /// 19-12-2026: si no, quedaba un hueco grande entre el contenido y ellos).
+  bool _abajoEnLista = false;
+  String? _decididaPara;
+
   /// Alto real del contenido de cada sección, medido aunque todavía se esté
   /// plegando. Sirve para calcular hasta dónde va a poder desplazarse la lista
   /// cuando el contenido nuevo termine de abrirse, y no animar hacia un
@@ -200,8 +206,20 @@ class _SeccionesFijasState extends State<SeccionesFijas> with TickerProviderStat
         // mueva mientras se cierra (Victor, 2026-12-17).
         final ancla = i >= 0 ? i : (_ancla >= 0 && _ancla < secs.length ? _ancla : secs.length - 1);
         final arriba = secs.sublist(0, ancla + 1);
-        final despues = i < 0 ? secs.sublist(ancla + 1) : const <SeccionFija>[];
-        final abajo = i < 0 ? const <SeccionFija>[] : secs.sublist(i + 1);
+        if (_decididaPara != abierta) {
+          _decididaPara = abierta;
+          final medido = i < 0 ? null : _altosContenido[abierta];
+          final libre =
+              MediaQuery.sizeOf(context).height -
+              widget.margenArriba -
+              (i + 1) * SeccionesFijas.altoEncabezado -
+              (secs.length - i - 1) * (SeccionesFijas.altoTarjeta + 8) -
+              MediaQuery.paddingOf(context).bottom -
+              120;
+          _abajoEnLista = medido != null && medido < libre;
+        }
+        final despues = i < 0 || _abajoEnLista ? secs.sublist(ancla + 1) : const <SeccionFija>[];
+        final abajo = i < 0 || _abajoEnLista ? const <SeccionFija>[] : secs.sublist(i + 1);
         final abiertaSec = i < 0 ? null : secs[i];
         // Dónde queda el contenido dentro de la lista. Al cambiar de sección
         // esta posición cambia; el contenido que sale se queda dibujado en su
@@ -266,7 +284,11 @@ class _SeccionesFijasState extends State<SeccionesFijas> with TickerProviderStat
             // El final de la lista termina justo donde empiezan las barras de
             // abajo (Victor, 2026-12-12): antes sobraban 64 px y quedaba un
             // hueco en blanco al llegar al final.
-            SliverToBoxAdapter(child: SizedBox(height: altoTapa)),
+            // Animado: al cerrar, el final no se acorta de golpe y la lista no
+            // da un tirón (Victor, 19-12-2026: igual que Contenidos).
+            SliverToBoxAdapter(
+              child: AnimatedContainer(duration: Movimiento.medio, curve: Movimiento.curva, height: altoTapa),
+            ),
           ],
         );
         return Stack(

@@ -39,7 +39,8 @@ class PeriodoSinCobro {
           if (RegExp(r'^\d{4}-\d{2}$').hasMatch('$m')) DateTime(int.parse('$m'.substring(0, 4)), int.parse('$m'.substring(5, 7))),
       ]..sort();
       if (meses.isEmpty) return null;
-      return PeriodoSinCobro(id: '${x['id'] ?? ''}', porMes: true, meses: meses, equipos: equipos);
+      // `pct`: mes con descuento, % que se cobra (Victor, 19-12-2026); sin él, gratis.
+      return PeriodoSinCobro(id: '${x['id'] ?? ''}', porMes: true, meses: meses, clasesPct: (x['pct'] as num?)?.toInt() ?? 0, equipos: equipos);
     }
     final d = Fechas.desdeIso(x['desde']), h = Fechas.desdeIso(x['hasta']);
     if (x['tipo'] != 'periodo' || d == null || h == null) return null;
@@ -62,6 +63,7 @@ class PeriodoSinCobro {
     if (id.isNotEmpty) 'id': id,
     'tipo': porMes ? 'mes' : 'periodo',
     if (porMes) 'meses': [for (final m in meses) claveMes(m)],
+    if (porMes && clasesPct > 0) 'pct': clasesPct,
     if (!porMes) ...{'desde': Fechas.iso(desde!), 'hasta': Fechas.iso(hasta!), 'clasesPct': clasesPct, 'cuota': cuotaProporcional ? 'proporcional' : 'entera'},
     'equipos': equipos,
   };
@@ -94,13 +96,15 @@ class PeriodoSinCobro {
 
   /// Qué pasa con el dinero, en una línea.
   String get detalle => porMes
-      ? 'No se cobra la cuota ni las clases sueltas; se puede marcar Asistiré sin suscripción'
+      ? (clasesPct > 0
+            ? 'La cuota y las clases sueltas se cobran al $clasesPct %'
+            : 'No se cobra la cuota ni las clases sueltas; se puede marcar Asistiré sin suscripción')
       : '${clasesPct == 0 ? 'Las clases no se cobran' : 'Las clases se cobran al $clasesPct %'}; '
             '${cuotaProporcional ? 'la cuota mensual es proporcional' : 'la cuota mensual no cambia'}';
 
   /// Aviso para quien se suscribe: "Diciembre no se cobra", "Del 19/11 al 15/12 las clases no se cobran".
   String get aviso => porMes
-      ? '$titulo no se ${meses.length == 1 ? 'cobra' : 'cobran'}.'
+      ? (clasesPct > 0 ? '$titulo se cobra al $clasesPct %.' : '$titulo no se ${meses.length == 1 ? 'cobra' : 'cobran'}.')
       : '$titulo las clases ${clasesPct == 0 ? 'no se cobran' : 'se cobran al $clasesPct %'}'
             '${cuotaProporcional ? ' y la cuota mensual baja en proporción' : ''}.';
 
@@ -111,12 +115,13 @@ class PeriodoSinCobro {
     var pct = 100;
     for (final p in l) {
       if ((equipo != null && !p.aplicaA(equipo)) || !p.incluyeDia(fecha)) continue;
-      final v = p.porMes ? 0 : p.clasesPct;
+      final v = p.clasesPct;
       if (v < pct) pct = v;
     }
     return pct;
   }
 
   /// El mes no se cobra (cuota ni clases) con estos periodos.
-  static bool mesSinCobro(List<PeriodoSinCobro> l, DateTime mes, {String? equipo}) => l.any((p) => (equipo == null || p.aplicaA(equipo)) && p.incluyeMes(mes));
+  static bool mesSinCobro(List<PeriodoSinCobro> l, DateTime mes, {String? equipo}) =>
+      l.any((p) => (equipo == null || p.aplicaA(equipo)) && p.incluyeMes(mes) && p.clasesPct == 0);
 }

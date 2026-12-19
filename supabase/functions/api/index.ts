@@ -17611,8 +17611,17 @@ function _periodosSinCobro(reglas: Record<string, any>, equipo?: string | null):
   const l = Array.isArray(reglas.periodosSinCobro) ? reglas.periodosSinCobro : [];
   return l.filter((p: any) => p && (!Array.isArray(p.equipos) || !p.equipos.length || p.equipos.includes(eq)));
 }
+// Un mes puede ser gratis (sin `pct` o 0) o con descuento: `pct` = % que se
+// cobra de la cuota y de las clases sueltas de ese mes (Victor, 19-12-2026).
+const _pctMesDe = (p: any) => Math.max(0, Math.min(99, Number(p?.pct) || 0));
 function _mesSinCobro(reglas: Record<string, any>, equipo: string | null | undefined, mes: string): boolean {
-  return _periodosSinCobro(reglas, equipo).some((p: any) => p.tipo === 'mes' && Array.isArray(p.meses) && p.meses.includes(mes));
+  return _periodosSinCobro(reglas, equipo).some((p: any) => p.tipo === 'mes' && Array.isArray(p.meses) && p.meses.includes(mes) && _pctMesDe(p) === 0);
+}
+/** % que se cobra en `mes` por un mes con descuento (100 = sin descuento). */
+function _pctMes(reglas: Record<string, any>, equipo: string | null | undefined, mes: string): number {
+  let pct = 100;
+  for (const p of _periodosSinCobro(reglas, equipo)) if (p.tipo === 'mes' && Array.isArray(p.meses) && p.meses.includes(mes)) pct = Math.min(pct, _pctMesDe(p));
+  return pct;
 }
 const _pctPeriodo = (p: any) => Math.max(0, Math.min(100, Number(p?.clasesPct) || 0));
 /** % que se cobra de una clase suelta de esa fecha (100 = precio normal). */
@@ -17620,7 +17629,7 @@ function _pctClaseEn(reglas: Record<string, any>, equipo: string | null | undefi
   const f = String(fecha ?? '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return 100;
   if (_mesSinCobro(reglas, equipo, f.slice(0, 7))) return 0;
-  let pct = 100;
+  let pct = _pctMes(reglas, equipo, f.slice(0, 7));
   for (const p of _periodosSinCobro(reglas, equipo)) if (p.tipo === 'periodo' && String(p.desde) <= f && f <= String(p.hasta)) pct = Math.min(pct, _pctPeriodo(p));
   return pct;
 }
@@ -17648,7 +17657,8 @@ function _validarPeriodosSinCobro(v: unknown, antesV: unknown, hoy: string): any
       if (meses.some((m) => m < mesHoy && !antMeses.includes(m))) return 'Solo puedes elegir el mes actual o los que vienen.';
       // Un mes que ya pasó no se quita: cambiaría lo que se debía.
       for (const m of antMeses) if (m < mesHoy && !meses.includes(m)) meses.push(m);
-      p = { id, tipo: 'mes', meses: meses.sort(), equipos };
+      const pctMes = Math.round(Number(x.pct));
+      p = { id, tipo: 'mes', meses: meses.sort(), equipos, ...(Number.isFinite(pctMes) && pctMes > 0 ? { pct: Math.min(99, pctMes) } : {}) };
     } else if (x.tipo === 'periodo') {
       const desde = fecha(x.desde), hasta = fecha(x.hasta);
       if (!desde || !hasta || desde > hasta) return 'Revisa las fechas del periodo: el inicio va antes del final.';
@@ -17668,6 +17678,14 @@ function _validarPeriodosSinCobro(v: unknown, antesV: unknown, hoy: string): any
 async function _factorCuotaMes(mes: string, equipo?: string | null, reglasDadas?: Record<string, any>): Promise<{ factor: number; hay: number; normales: number; sinCobro?: boolean; periodo?: boolean } | null> {
   const reglas = reglasDadas ?? await _reglasLiga();
   if (_mesSinCobro(reglas, equipo, mes)) return { factor: 0, hay: 0, normales: 0, sinCobro: true };
+  // Mes con descuento: la cuota se multiplica por su %.
+  const descuento = _pctMes(reglas, equipo, mes) / 100;
+  const base = await _factorCuotaMesSinDescuento(mes, equipo, reglas);
+  if (descuento >= 1) return base;
+  return base ? { ...base, factor: base.factor * descuento, periodo: true } : { factor: descuento, hay: 0, normales: 0, periodo: true };
+}
+
+async function _factorCuotaMesSinDescuento(mes: string, equipo: string | null | undefined, reglas: Record<string, any>): Promise<{ factor: number; hay: number; normales: number; sinCobro?: boolean; periodo?: boolean } | null> {
   const [y, m] = mes.split('-').map(Number);
   const desde = `${mes}-01`, ultimo = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
   const periodos = _periodosSinCobro(reglas, equipo)
@@ -17768,7 +17786,7 @@ async function _debeCuotaMes(gente: any[], mes: string): Promise<Record<string, 
     const recargo = _recargoCuota(mes, hoy, await _reglasDeEquipo(eq), precio);
     const vinoTxt = n === 0 ? 'No vino a entrenamientos' : `Vino ${plural(n, 'entrenamiento')}`;
     const partes = [vinoTxt, `tiene ${g} de gracia`];
-    if (factor?.periodo) partes.push(`cuota proporcional: ${Math.round(factor.factor * 100)} % del mes por un periodo sin cobro`);
+    if (factor?.periodo) partes.push(`cuota al ${Math.round(factor.factor * 100)} % por un descuento o periodo sin cobro`);
     else if (factor) partes.push(`cuota proporcional: ${factor.hay} de ${factor.normales} entrenamientos por el descanso`);
     const debe = n > g;
     if (debe && recargo > 0) partes.push(`incluye recargo de ${_monedaLiga}${recargo}`);

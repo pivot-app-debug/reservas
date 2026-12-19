@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../pivots/editores_liga.dart' show repasarCambio;
+import '../pivots/editores_liga.dart' show repasarCambio, TarjetaAjuste;
 
 import '../core/api.dart';
 import '../core/config_liga.dart';
@@ -162,4 +162,35 @@ class GrupoHerramientasLiga extends StatelessWidget {
       },
     );
   }
+}
+
+/// Interruptor de una función dentro de su propia sección, en una tarjeta
+/// aparte (Victor, 19-12-2026: antes vivía en Más sobre la liga).
+class TarjetaFuncionActiva extends StatefulWidget {
+  const TarjetaFuncionActiva({super.key, required this.sesion, required this.clave, required this.nombre, required this.texto, this.alCambiar});
+  final Sesion sesion;
+  final String clave, nombre, texto;
+  final VoidCallback? alCambiar;
+
+  @override
+  State<TarjetaFuncionActiva> createState() => _TarjetaFuncionActivaState();
+}
+
+class _TarjetaFuncionActivaState extends State<TarjetaFuncionActiva> {
+  bool get _activa => ConfigLiga.de(widget.sesion).reglas[widget.clave] != false;
+
+  @override
+  Widget build(BuildContext context) => TarjetaAjuste(
+    titulo: _activa ? '${widget.nombre} activado' : '${widget.nombre} desactivado',
+    detalle: _activa ? widget.texto : 'Está oculto para toda la liga. Al activarlo vuelve todo como estaba.',
+    derecha: Switch(
+      value: _activa,
+      onChanged: (v) async {
+        await FuncionesLiga.alternarConRepaso(context, widget.sesion, clave: widget.clave, nombre: widget.nombre, valor: v);
+        if (!mounted) return;
+        setState(() {});
+        widget.alCambiar?.call();
+      },
+    ),
+  );
 }

@@ -3,6 +3,14 @@
 Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.md anterior (que mezclaba estado actual + historial en un solo archivo de ~7000 líneas). Dentro de cada sección, más reciente primero. Las fechas exactas están confirmadas cuando el MANIFEST las traía en formato ISO; el resto del historial (desarrollado a lo largo de 2025 y 2026 sin registrar fecha por entrada) queda con el mes/año aproximado que se pudo inferir del contexto (migraciones con fecha en su nombre, menciones explícitas de mes, o posición relativa en el archivo original).
 
 
+## 2026-12-19
+- **Descuentos o periodos sin cobro:** un mes puede ser Gratis o Con descuento (cuota y clases al porcentaje elegido, con chips); el periodo por fechas también elige Gratis o Con descuento. Sin las tarjetas informativas. La tarjeta vacía dice No hay descuentos ni periodos sin cobro. El servidor cobra la cuota del mes al porcentaje.
+- **Clase de bienvenida:** sin la tarjeta informativa.
+- **Reglas de cada equipo:** el esqueleto de carga ya no se rompe (filas en vez de tarjetas con alto fijo).
+- **Finanzas e Inventario:** el interruptor pasó a una tarjeta dentro de cada sección; en Más sobre la liga quedan solo las filas (los Pivots entran aunque esté apagado).
+- **Desplegables:** Tareas (Archivadas, Recurrentes y el resto) se comporta como Progreso › Contenidos: con contenido corto, las secciones de abajo quedan pegadas después y no fijas abajo. En ambos el final de la lista se acorta animado al cerrar.
+- **Calendario:** las tarjetas de evento muestran solo hora y lugar.
+
 ## 2026-12-18
 - **Personas, rediseño:** arriba un buscador con un solo botón de filtros (equipo, aprendiendo, vienen seguido, sin evaluar hace más de un mes) que vale para toda la pantalla; Sugeridas para evaluar (3) y todas por equipo con la misma fila; quien fue evaluada hace poco lleva su pill.
 - **Ajustes con chips:** cada ajuste en su tarjeta (título, explicación y chips a la izquierda), «1 punto» en singular, y Guardar fijo abajo en las subsecciones de ajustes. Puntos por asistencia rearmado así.

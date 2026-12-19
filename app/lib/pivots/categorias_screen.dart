@@ -3873,7 +3873,9 @@ class _ReglasDeEquipoState extends State<ReglasDeEquipo> {
           // Con alto propio: esto va dentro del ListView de Reglas y el
           // esqueleto es un ListView por dentro; sin alto se quedaba en blanco
           // (Victor, 2026-12-10).
-          ? const SizedBox(height: 420, child: Esqueleto(forma: FormaEsqueleto.tarjetas))
+          // Filas que no dependen de un alto (Victor, 19-12-2026: el de
+          // tarjetas se veía roto dentro de la sección).
+          ? const Padding(padding: EdgeInsets.only(top: 8), child: EsqueletoFilas(filas: 4))
           : _EquipoScreen(
               // La clave por equipo evita que al cambiar de equipo queden
               // datos, tarjetas o filtros del anterior (Victor, 2026-12-17).

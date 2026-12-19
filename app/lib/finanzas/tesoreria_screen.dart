@@ -16,6 +16,7 @@ import '../core/campo_busqueda.dart';
 import '../core/config_liga.dart';
 import '../core/encabezado_seccion.dart' show TarjetaCrear;
 import '../core/fechas.dart';
+import '../ajustes/herramientas_liga.dart' show FuncionesLiga, TarjetaFuncionActiva;
 import '../core/tema.dart';
 import '../pivots/buscador_liga.dart';
 import '../equipo/equipo_modelos.dart';
@@ -560,6 +561,8 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
     child: Text(t, style: PivotEstilos.tituloSeccion(p)),
   );
 
+  bool get _pivotFunciones => !widget.embebida && widget.sesion.esAdmin && widget.sesion.adminToken != null;
+
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
@@ -591,7 +594,18 @@ class _TesoreriaScreenState extends State<TesoreriaScreen> {
                 onRefresh: _cargar,
                 child: ListView(
                   padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
-                  children: _cuentas.isEmpty ? _vacio(context) : _contenido(context, r, p),
+                  children: [
+                    // Interruptor de Finanzas aquí dentro (Victor, 19-12-2026).
+                    if (_pivotFunciones)
+                      TarjetaFuncionActiva(
+                        sesion: widget.sesion,
+                        clave: 'finanzasActiva',
+                        nombre: 'Finanzas',
+                        texto: 'Cuotas, cobros y reglas con dinero visibles para la liga.',
+                        alCambiar: () => setState(() {}),
+                      ),
+                    if (FuncionesLiga.finanzas(widget.sesion)) ...(_cuentas.isEmpty ? _vacio(context) : _contenido(context, r, p)),
+                  ],
                 ),
               ),
       ),

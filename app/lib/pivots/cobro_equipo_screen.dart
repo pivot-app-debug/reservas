@@ -492,16 +492,7 @@ class _ClaseBienvenidaScreenState extends State<ClaseBienvenidaScreen> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
-          // Una sola tarjeta informativa arriba, en vez de párrafos sueltos
-          // (Victor, 2026-12-11).
-          BannerAyuda(
-            clave: 'reglas_clase_bienvenida',
-            titulo: '¿Cómo funciona la clase de bienvenida?',
-            // Corto y al punto (Victor, 18-12-2026).
-            texto: 'Quien recién se inscribe puede probar una clase sin pagar. Es una sola vez, con el cupón de bienvenida.',
-            pasos: [(Symbols.undo_rounded, 'Si cancela a tiempo, la recupera para otra clase.'), (Symbols.history_rounded, 'Los cambios rigen desde hoy.')],
-          ),
-          const SizedBox(height: 4),
+          // Sin tarjeta informativa (Victor, 19-12-2026).
           _SeccionRegla(
             icono: Symbols.local_activity_rounded,
             titulo: 'Dar clase gratis al inscribirse',

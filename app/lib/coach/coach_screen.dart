@@ -752,7 +752,13 @@ class _CoachScreenState extends State<CoachScreen> with TickerProviderStateMixin
                       SliverToBoxAdapter(
                         child: _EscuchaDespues<(String, String, VoidCallback)?>(
                           valor: HabilidadesEnLinea.anadirFlotante,
-                          builder: (context, accion) => SizedBox(height: altoAbajo + 8 + altoFlotante(accion) + finPantalla),
+                          // Animado, como en Tareas: al cerrar, el final no se
+                          // acorta de golpe y la lista no se jala (Victor, 19-12-2026).
+                          builder: (context, accion) => AnimatedContainer(
+                            duration: Movimiento.medio,
+                            curve: Movimiento.curva,
+                            height: altoAbajo + 8 + altoFlotante(accion) + finPantalla,
+                          ),
                         ),
                       ),
                     ],

@@ -1,7 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
-import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
+import '../ajustes/herramientas_liga.dart' show FuncionesLiga, TarjetaFuncionActiva;
 
 import '../core/banner_ayuda.dart';
 
@@ -361,119 +361,130 @@ class _InventarioScreenState extends State<InventarioScreen> {
         child: ListView(
           padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
           children: [
-            // Desplegable informativo (Victor, QA 2026-11-26).
-            _ayuda(),
-            // Atajos en la portada en vez del "+" (Victor, 2026-11-17).
-            _atajos(context),
-            // Cosas para llevar hoy o mañana, también aquí (Victor, 2026-11-22).
-            if (_pivot && EventosRepo.actual != null)
-              AvisoCosasParaLlevar(eventos: EventosRepo.actual!, equipo: EquipoRepo.de(widget.sesion), margen: const EdgeInsets.only(bottom: 12)),
-            // Recordatorio a la persona: "¿Ya lo devolviste?" (se renueva cada 7 días).
-            for (final pr in preguntarme)
-              _Aviso(
-                icono: Symbols.help_outline_rounded,
-                texto: '¿Ya devolviste ${pr.texto}?',
-                no: ('Aún no', () => _hacer(() => repo.responder(pr, devuelto: false), ok: 'Te lo recordamos en 7 días')),
-                si: ('Ya lo devolví', () => _hacer(() => repo.responder(pr, devuelto: true), ok: 'Gracias, se avisó a los Pivots')),
-                ocupado: _guardando,
+            // Interruptor del Inventario aquí dentro (Victor, 19-12-2026).
+            if (_pivot)
+              TarjetaFuncionActiva(
+                sesion: widget.sesion,
+                clave: 'inventarioActivo',
+                nombre: 'Inventario',
+                texto: 'Equipamiento y préstamos visibles para la liga.',
+                alCambiar: () => setState(() {}),
               ),
-            for (final pr in preguntar)
-              _Aviso(
-                icono: Symbols.help_outline_rounded,
-                texto: '¿${pr.nombreMostrar} aún tiene ${pr.texto}?',
-                no: ('No', () => _hacer(() => repo.accion(pr, 'devolver'), ok: 'Marcado como devuelto')),
-                si: ('Aún lo tiene', () => _hacer(() => repo.accion(pr, 'sigue'), ok: 'Anotado: aún lo tiene')),
-                ocupado: _guardando,
-              ),
-            // Tu equipamiento (antes en Mi perfil, Victor 2026-11-13).
-            // Una sola tarjeta según la persona (Victor, 2026-11-14): sin
-            // equipamiento propio, "Tu equipamiento" (talla y protecciones);
-            // con equipamiento propio, la roja de emergencia.
-            // La tarjeta de tu equipamiento ahora está arriba de todo en Liga (Victor, 2026-12-05).
-            for (final e in seccionesInventario.entries)
-              if (repo.listas.any((l) => l.seccion == e.key)) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
-                  child: Row(
-                    children: [
-                      Icon(e.value.$3, size: 18, color: p.marcaTexto),
-                      const SizedBox(width: 8),
-                      seccion(e.value.$1.toUpperCase()),
-                    ],
-                  ),
+            if (FuncionesLiga.inventario(widget.sesion)) ...[
+              // Desplegable informativo (Victor, QA 2026-11-26).
+              _ayuda(),
+              // Atajos en la portada en vez del "+" (Victor, 2026-11-17).
+              _atajos(context),
+              // Cosas para llevar hoy o mañana, también aquí (Victor, 2026-11-22).
+              if (_pivot && EventosRepo.actual != null)
+                AvisoCosasParaLlevar(eventos: EventosRepo.actual!, equipo: EquipoRepo.de(widget.sesion), margen: const EdgeInsets.only(bottom: 12)),
+              // Recordatorio a la persona: "¿Ya lo devolviste?" (se renueva cada 7 días).
+              for (final pr in preguntarme)
+                _Aviso(
+                  icono: Symbols.help_outline_rounded,
+                  texto: '¿Ya devolviste ${pr.texto}?',
+                  no: ('Aún no', () => _hacer(() => repo.responder(pr, devuelto: false), ok: 'Te lo recordamos en 7 días')),
+                  si: ('Ya lo devolví', () => _hacer(() => repo.responder(pr, devuelto: true), ok: 'Gracias, se avisó a los Pivots')),
+                  ocupado: _guardando,
                 ),
-                for (final l in repo.listas.where((l) => l.seccion == e.key))
-                  _TarjetaLista(
-                    lista: l,
-                    conPrestamos: activos.where((x) => x.lista == l.nombre).length,
-                    alTocar: () => _abrir(ListaInventarioScreen(repo: repo, lista: l), 'Guardado'),
-                    alActivar: _pivot ? (v) => _activar(l, v) : null,
+              for (final pr in preguntar)
+                _Aviso(
+                  icono: Symbols.help_outline_rounded,
+                  texto: '¿${pr.nombreMostrar} aún tiene ${pr.texto}?',
+                  no: ('No', () => _hacer(() => repo.accion(pr, 'devolver'), ok: 'Marcado como devuelto')),
+                  si: ('Aún lo tiene', () => _hacer(() => repo.accion(pr, 'sigue'), ok: 'Anotado: aún lo tiene')),
+                  ocupado: _guardando,
+                ),
+              // Tu equipamiento (antes en Mi perfil, Victor 2026-11-13).
+              // Una sola tarjeta según la persona (Victor, 2026-11-14): sin
+              // equipamiento propio, "Tu equipamiento" (talla y protecciones);
+              // con equipamiento propio, la roja de emergencia.
+              // La tarjeta de tu equipamiento ahora está arriba de todo en Liga (Victor, 2026-12-05).
+              for (final e in seccionesInventario.entries)
+                if (repo.listas.any((l) => l.seccion == e.key)) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+                    child: Row(
+                      children: [
+                        Icon(e.value.$3, size: 18, color: p.marcaTexto),
+                        const SizedBox(width: 8),
+                        seccion(e.value.$1.toUpperCase()),
+                      ],
+                    ),
                   ),
+                  for (final l in repo.listas.where((l) => l.seccion == e.key))
+                    _TarjetaLista(
+                      lista: l,
+                      conPrestamos: activos.where((x) => x.lista == l.nombre).length,
+                      alTocar: () => _abrir(ListaInventarioScreen(repo: repo, lista: l), 'Guardado'),
+                      alActivar: _pivot ? (v) => _activar(l, v) : null,
+                    ),
+                ],
+              // Sin listas, la tarjeta de crear, como Cursos cuando no hay
+              // cursos (Victor, 2026-12-13). Quien no es Pivot no puede crear:
+              // la tarjeta va sin botón.
+              if (repo.listas.isEmpty)
+                TarjetaCrear(
+                  icono: Symbols.inventory_2_rounded,
+                  seccion: 'equipamiento',
+                  titulo: _pivot ? 'Todavía no hay listas' : 'Todavía no hay equipamiento registrado',
+                  texto: _pivot
+                      ? 'Crea la primera lista para anotar qué tiene la liga y quién lo tiene.'
+                      : 'Cuando la liga registre su equipamiento, lo verás aquí.',
+                  boton: _pivot ? 'Crear una lista' : null,
+                  alTocar: _pivot && !_guardando ? () => _abrir(NuevaListaAsistente(repo: repo), 'Lista creada') : null,
+                ),
+              if (activos.isNotEmpty || misPendientes.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                seccion('QUIÉN TIENE COSAS DEL EQUIPO'),
+                const SizedBox(height: 8),
+                GrupoAjustes(
+                  filas: [
+                    for (final pr in [...misPendientes, ...activos])
+                      ListTile(
+                        leading: AvatarPersona(nombre: pr.nombreMostrar, foto: pr.foto, tamano: 40),
+                        title: Text(
+                          '${pr.texto[0].toUpperCase()}${pr.texto.substring(1)}',
+                          style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                        ),
+                        subtitle: Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Align(alignment: Alignment.centerLeft, child: _etiqueta(pr)),
+                        ),
+                        trailing: _pivot && pr.activo ? const Icon(Symbols.more_vert_rounded) : null,
+                        onTap: _pivot && pr.activo ? () => _opcionesPrestamo(pr) : null,
+                      ),
+                  ],
+                ),
               ],
-            // Sin listas, la tarjeta de crear, como Cursos cuando no hay
-            // cursos (Victor, 2026-12-13). Quien no es Pivot no puede crear:
-            // la tarjeta va sin botón.
-            if (repo.listas.isEmpty)
-              TarjetaCrear(
-                icono: Symbols.inventory_2_rounded,
-                seccion: 'equipamiento',
-                titulo: _pivot ? 'Todavía no hay listas' : 'Todavía no hay equipamiento registrado',
-                texto: _pivot
-                    ? 'Crea la primera lista para anotar qué tiene la liga y quién lo tiene.'
-                    : 'Cuando la liga registre su equipamiento, lo verás aquí.',
-                boton: _pivot ? 'Crear una lista' : null,
-                alTocar: _pivot && !_guardando ? () => _abrir(NuevaListaAsistente(repo: repo), 'Lista creada') : null,
-              ),
-            if (activos.isNotEmpty || misPendientes.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              seccion('QUIÉN TIENE COSAS DEL EQUIPO'),
-              const SizedBox(height: 8),
-              GrupoAjustes(
-                filas: [
-                  for (final pr in [...misPendientes, ...activos])
-                    ListTile(
-                      leading: AvatarPersona(nombre: pr.nombreMostrar, foto: pr.foto, tamano: 40),
-                      title: Text(
-                        '${pr.texto[0].toUpperCase()}${pr.texto.substring(1)}',
-                        style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+              if (_pivot && _reservas.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                seccion('RESERVADO PARA LOS PRÓXIMOS ENTRENAMIENTOS'),
+                const SizedBox(height: 8),
+                GrupoAjustes(
+                  filas: [
+                    for (final r in _reservas)
+                      ListTile(
+                        title: Text('${r['nombre']}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                        subtitle: Text(
+                          [
+                            '${r['fecha']}',
+                            if ('${r['patines']}'.isNotEmpty && r['patines'] != 'No') 'Patines ${r['patines']}',
+                            if ('${r['protecciones']}'.isNotEmpty && r['protecciones'] != 'No')
+                              r['protecciones'] == 'Sí' ? 'Protecciones' : '${r['protecciones']}',
+                          ].join(' · '),
+                        ),
+                        trailing: '${r['waLink'] ?? ''}'.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Escribir',
+                                icon: Icon(ConfigLiga.de(widget.sesion).icono),
+                                onPressed: () => launchUrl(Uri.parse('${r['waLink']}'), mode: LaunchMode.externalApplication),
+                              ),
                       ),
-                      subtitle: Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Align(alignment: Alignment.centerLeft, child: _etiqueta(pr)),
-                      ),
-                      trailing: _pivot && pr.activo ? const Icon(Symbols.more_vert_rounded) : null,
-                      onTap: _pivot && pr.activo ? () => _opcionesPrestamo(pr) : null,
-                    ),
-                ],
-              ),
-            ],
-            if (_pivot && _reservas.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              seccion('RESERVADO PARA LOS PRÓXIMOS ENTRENAMIENTOS'),
-              const SizedBox(height: 8),
-              GrupoAjustes(
-                filas: [
-                  for (final r in _reservas)
-                    ListTile(
-                      title: Text('${r['nombre']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: Text(
-                        [
-                          '${r['fecha']}',
-                          if ('${r['patines']}'.isNotEmpty && r['patines'] != 'No') 'Patines ${r['patines']}',
-                          if ('${r['protecciones']}'.isNotEmpty && r['protecciones'] != 'No')
-                            r['protecciones'] == 'Sí' ? 'Protecciones' : '${r['protecciones']}',
-                        ].join(' · '),
-                      ),
-                      trailing: '${r['waLink'] ?? ''}'.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Escribir',
-                              icon: Icon(ConfigLiga.de(widget.sesion).icono),
-                              onPressed: () => launchUrl(Uri.parse('${r['waLink']}'), mode: LaunchMode.externalApplication),
-                            ),
-                    ),
-                ],
-              ),
+                  ],
+                ),
+              ],
             ],
           ],
         ),

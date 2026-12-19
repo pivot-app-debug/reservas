@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../ajustes/componentes.dart';
 import '../core/api.dart';
-import '../core/banner_ayuda.dart';
 import '../core/config_liga.dart';
 import '../core/fechas.dart';
 import '../core/periodos_sin_cobro.dart';
@@ -53,25 +52,7 @@ class PeriodosSinCobroScreen extends StatelessWidget {
           return ListView(
             padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
             children: [
-              // Una sola tarjeta informativa arriba, en vez del párrafo suelto
-              // (Victor, 2026-12-11).
-              BannerAyuda(
-                clave: 'reglas_sin_cobro',
-                titulo: '¿Cómo funcionan los meses sin cobro?',
-                texto: 'Elige meses completos o un periodo de fechas en que no se cobra. Lo que ya se pagó no cambia.',
-                pasos: [
-                  (
-                    Symbols.calendar_month_rounded,
-                    'Por mes: ese mes no se cobra la cuota mensual ni las clases sueltas, y se puede marcar Asistiré sin suscripción.',
-                  ),
-                  (
-                    Symbols.date_range_rounded,
-                    'Por fechas: las clases sueltas no se cobran o se cobran con descuento, y la cuota mensual puede bajar según los entrenamientos del periodo o cobrarse entera.',
-                  ),
-                  (Symbols.groups_rounded, 'Puede ser para toda la liga o solo para algunos equipos.'),
-                  (Symbols.history_rounded, 'Rige desde que lo guardas; lo ya pagado no cambia.'),
-                ],
-              ),
+              // Sin tarjeta informativa (Victor, 19-12-2026).
               const SizedBox(height: 4),
               AnimatedSwitcher(
                 duration: Movimiento.medio,
@@ -87,12 +68,12 @@ class PeriodosSinCobroScreen extends StatelessWidget {
                             Icon(Symbols.money_off_rounded, size: 36, color: p.marcaTexto),
                             const SizedBox(height: 8),
                             Text(
-                              'No hay meses ni periodos sin cobro',
+                              'No hay descuentos ni periodos sin cobro',
                               style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Por ejemplo: diciembre no se cobra, o del 19/11 al 15/12 las clases se cobran al 50 %.',
+                              'Por ejemplo: diciembre gratis, enero al 50 %, o del 19/11 al 15/12 las clases al 50 %.',
                               textAlign: TextAlign.center,
                               style: TextStyle(fontSize: 13, color: p.textoSecundario),
                             ),
@@ -177,7 +158,7 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
     meses: _porMes ? (_meses.toList()..sort()) : const [],
     desde: _porMes ? null : _rango!.start,
     hasta: _porMes ? null : _rango!.end,
-    clasesPct: _porMes ? 0 : _pctClases,
+    clasesPct: _pctClases,
     cuotaProporcional: _porMes || _cuotaProporcional,
     equipos: _todaLaLiga ? const [] : (_equipos.toList()..sort()),
   );
@@ -188,8 +169,9 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
     if (_porMes) {
       if (_meses.isEmpty) return 'Elige uno o más meses.';
       final t = _nuevo.titulo;
-      return '$t: $quien paga la cuota mensual ni las clases sueltas, y se puede marcar Asistiré sin suscripción. '
-          'Al suscribirse se ve "$t no se ${_meses.length == 1 ? 'cobra' : 'cobran'}".';
+      if (_pctClases > 0)
+        return '$t: la cuota mensual y las clases sueltas se cobran al $_pctClases % para ${_todaLaLiga ? 'toda la liga' : _equipos.join(', ')}.';
+      return '$t: $quien paga la cuota mensual ni las clases sueltas, y se puede marcar Asistiré sin suscripción.';
     }
     if (_rango == null) return 'Elige desde y hasta qué día.';
     final clases = _pctClases == 0 ? 'no se cobran' : 'se cobran al $_pctClases %';
@@ -265,25 +247,7 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
-          // Una sola tarjeta informativa arriba, en vez de párrafos sueltos
-          // (Victor, 2026-12-11).
-          BannerAyuda(
-            clave: 'reglas_sin_cobro_editar',
-            titulo: '¿Qué pasa en un mes o periodo sin cobro?',
-            texto: 'Elige si es por mes o por fechas, a quién aplica y cuánto se cobra. Rige desde que lo guardas.',
-            pasos: [
-              (
-                Symbols.calendar_month_rounded,
-                'Por mes: ese mes no se cobra la cuota mensual ni las clases sueltas, y se puede marcar Asistiré sin suscripción.',
-              ),
-              (
-                Symbols.date_range_rounded,
-                'Por fechas: las clases sueltas no se cobran o se cobran con descuento; la cuota mensual puede bajar según los entrenamientos del periodo o cobrarse entera.',
-              ),
-              (Symbols.groups_rounded, 'Puede ser para toda la liga o solo para los equipos que elijas.'),
-              (Symbols.history_rounded, 'Rige desde que lo guardas; lo ya pagado no cambia.'),
-            ],
-          ),
+          // Sin tarjeta informativa (Victor, 19-12-2026).
           const SizedBox(height: 4),
           GrupoConectado<bool>(
             showSelectedIcon: false,
@@ -368,7 +332,7 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
   Widget _bloqueMeses(PivotPaleta p) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const _Titulo('MESES QUE NO SE COBRAN'),
+      const _Titulo('MESES'),
       _Tarjeta(
         child: Wrap(
           spacing: 8,
@@ -384,7 +348,45 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
           ],
         ),
       ),
+      const SizedBox(height: 18),
+      // Gratis o con descuento (Victor, 19-12-2026).
+      const _Titulo('CÓMO SE COBRA'),
+      _Tarjeta(child: _gratisODescuento('Cuota y clases al')),
       const SizedBox(height: 6),
+    ],
+  );
+
+  Widget _gratisODescuento(String unidad) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      GrupoConectado<bool>(
+        showSelectedIcon: false,
+        segments: const [
+          ButtonSegment(value: false, label: Text('Gratis')),
+          ButtonSegment(value: true, label: Text('Con descuento')),
+        ],
+        selected: {_conPorcentaje},
+        onSelectionChanged: (x) => setState(() => _conPorcentaje = x.first),
+      ),
+      AnimatedSize(
+        duration: Movimiento.medio,
+        curve: Movimiento.curva,
+        alignment: Alignment.topCenter,
+        child: !_conPorcentaje
+            ? const SizedBox(width: double.infinity)
+            : Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: ChipsValor(
+                  valor: _pct,
+                  min: 5,
+                  max: 95,
+                  paso: 5,
+                  unidad: '% del precio',
+                  opciones: const [25, 50, 75],
+                  alCambiar: (v) => setState(() => _pct = v.toInt()),
+                ),
+              ),
+      ),
     ],
   );
 
@@ -407,40 +409,7 @@ class _EditarPeriodoScreenState extends State<_EditarPeriodoScreen> {
       ),
       const SizedBox(height: 18),
       const _Titulo('CLASES SUELTAS'),
-      _Tarjeta(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            GrupoConectado<bool>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: false, label: Text('No se cobran')),
-                ButtonSegment(value: true, label: Text('Con descuento')),
-              ],
-              selected: {_conPorcentaje},
-              onSelectionChanged: (x) => setState(() => _conPorcentaje = x.first),
-            ),
-            AnimatedSize(
-              duration: Movimiento.medio,
-              curve: Movimiento.curva,
-              alignment: Alignment.topCenter,
-              child: !_conPorcentaje
-                  ? const SizedBox(width: double.infinity)
-                  : Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: SelectorNumero(
-                        valor: _pct,
-                        min: 5,
-                        max: 95,
-                        paso: 5,
-                        etiqueta: '% del precio',
-                        alCambiar: (v) => setState(() => _pct = v.toInt()),
-                      ),
-                    ),
-            ),
-          ],
-        ),
-      ),
+      _Tarjeta(child: _gratisODescuento('Clases al')),
       const SizedBox(height: 18),
       const _Titulo('CUOTA MENSUAL'),
       _Tarjeta(
