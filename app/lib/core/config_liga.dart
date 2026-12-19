@@ -78,7 +78,9 @@ class ConfigLiga extends ChangeNotifier {
   /// Reglas que un Pivot cambia en Mi Liga (`reglas_liga`).
   Map<String, dynamic> reglas = const {};
   int get toleranciaMin => (reglas['toleranciaMin'] as num?)?.toInt() ?? 15;
-  int get rectificacionDias => (reglas['rectificacionDias'] as num?)?.toInt() ?? 7;
+
+  /// Fijo en 7 días: ya no es una regla que se cambie (Victor, 18-12-2026).
+  int get rectificacionDias => 7;
   int get eventosMinPersonas => (reglas['eventosMinPersonas'] as num?)?.toInt() ?? 5;
 
   int get cuotaVenceDia => (reglas['cuotaVenceDia'] as num?)?.toInt() ?? 0;

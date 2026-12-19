@@ -2364,7 +2364,7 @@ class _CuotasMesScreenState extends State<CuotasMesScreen> {
   static const _explicacion = {
     'debe': 'Su equipo paga por mes y vino a más entrenamientos que sus clases de gracia, sin pago registrado.',
     'no_vino': 'Su equipo paga por mes, pero no vino a entrenar o está dentro de sus clases de gracia. Todavía no debe.',
-    'sin_cobro': 'Este mes no se cobra para su equipo (Reglas de la liga, Meses y periodos sin cobro).',
+    'sin_cobro': 'Este mes no se cobra para su equipo (Reglas de la liga, Descuentos o periodos sin cobro).',
   };
   static const _porQueDebeAntes = 'Está activx, paga cuota y no tiene pago, exención ni excepción registrada este mes.';
 

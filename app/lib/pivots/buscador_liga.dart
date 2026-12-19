@@ -99,7 +99,7 @@ const entradasLiga = [
   EntradaAjuste('cupon', 'Clase gratis de bienvenida', 'Ajustes · Reglas', 'cupón primera clase gratis nueva persona cancelar', dentro: 'reglas'),
   EntradaAjuste(
     'sinCobro',
-    'Meses y periodos sin cobro',
+    'Descuentos o periodos sin cobro',
     'Ajustes · Reglas',
     'no se cobra gratis vacaciones diciembre descuento porcentaje periodo fechas cuota clases',
     dentro: 'reglas',

@@ -5,7 +5,7 @@ import '../ajustes/componentes.dart' show SubAjustes;
 import '../core/api.dart';
 import '../core/banner_ayuda.dart';
 import '../core/config_liga.dart';
-import '../core/encabezado_seccion.dart' show BotonCrear, TarjetaCrear;
+import '../core/encabezado_seccion.dart' show TarjetaCrear;
 import '../core/esqueleto.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
@@ -141,11 +141,9 @@ class _RecompensasScreenState extends State<RecompensasScreen> {
     final p = context.pivot;
     final reglas = _reglas;
     if (_cargando && reglas == null) {
-      return const SizedBox(
-        key: ValueKey('cargando'),
-        height: 190,
-        child: Esqueleto(forma: FormaEsqueleto.tarjetas),
-      );
+      // Filas como las de verdad (Victor, 18-12-2026: el esqueleto de
+      // tarjetas se veía roto).
+      return const KeyedSubtree(key: ValueKey('cargando'), child: EsqueletoFilas(filas: 2));
     }
     if (_error != null) {
       return KeyedSubtree(
@@ -169,22 +167,12 @@ class _RecompensasScreenState extends State<RecompensasScreen> {
         key: const ValueKey('vacio'),
         child: TarjetaCrear(
           icono: Symbols.emoji_events_rounded,
-          titulo: 'No hay recompensas por asistencia',
-          texto: 'Agrega una para premiar asistir seguido, venir muchas veces en el mes, cumplir tareas o un porcentaje de asistencia.',
-          boton: 'Agregar recompensa',
-          alTocar: _abrirRegla,
+          titulo: 'No hay otras recompensas',
+          texto: 'Con el botón de abajo puedes premiar asistir seguido, venir muchas veces en el mes, cumplir tareas o un porcentaje de asistencia.',
         ),
       );
     }
-    return Column(
-      key: const ValueKey('lista'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final r in reglas) _fila(context, r),
-        const SizedBox(height: 6),
-        BotonCrear(texto: 'Agregar recompensa', alTocar: _abrirRegla),
-      ],
-    );
+    return Column(key: const ValueKey('lista'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final r in reglas) _fila(context, r)]);
   }
 
   @override
@@ -197,8 +185,14 @@ class _RecompensasScreenState extends State<RecompensasScreen> {
       appBar: BarraPivot(
         title: const Text('Recompensas', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
+      // Una lista simple y un botón flotante para agregar (Victor, 18-12-2026).
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _abrirRegla,
+        icon: const Icon(Symbols.add_rounded),
+        label: const Text('Agregar recompensa'),
+      ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
+        padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context) + 72),
         children: [
           const BannerAyuda(
             clave: 'reglas_recompensas',
@@ -211,7 +205,6 @@ class _RecompensasScreenState extends State<RecompensasScreen> {
             ],
           ),
           const SizedBox(height: 4),
-          const _Titulo('POR PAGAR A TIEMPO'),
           Material(
             color: p.tarjeta,
             borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
@@ -239,8 +232,7 @@ class _RecompensasScreenState extends State<RecompensasScreen> {
               onTap: _abrirPago,
             ),
           ),
-          const SizedBox(height: 18),
-          const _Titulo('POR ASISTENCIA, TAREAS Y OTRAS METAS'),
+          const SizedBox(height: 8),
           AnimatedSwitcher(duration: Movimiento.medio, transitionBuilder: Movimiento.fundido, child: _bloqueReglas(context)),
           const SizedBox(height: 24),
         ],

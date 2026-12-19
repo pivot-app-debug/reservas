@@ -422,12 +422,6 @@ class _ReservasReglasScreenState extends State<ReservasReglasScreen> {
     return t.day == 5 ? 'el lunes a las $hora' : (t.day == 4 ? 'el domingo a las $hora' : 'a las $hora de días antes');
   }
 
-  static String _despuesDe21(int h) {
-    final t = DateTime(2026, 1, 5, 21).add(Duration(hours: h));
-    final hora = '${t.hour.toString().padLeft(2, '0')}:00';
-    return t.day == 5 ? 'el lunes a las $hora' : (t.day == 6 ? 'el martes a las $hora' : 'el miércoles a las $hora');
-  }
-
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
@@ -445,13 +439,14 @@ class _ReservasReglasScreenState extends State<ReservasReglasScreen> {
           BannerAyuda(
             clave: 'reglas_reservas_por_clase',
             titulo: '¿Cómo funcionan las reservas por clase?',
-            texto: 'Para quien reserva y paga cada clase. Quien paga por mes no reserva.',
+            texto: 'Para quien reserva y paga cada clase.',
             pasos: [
-              (Symbols.groups_rounded, 'Afecta a los equipos que cobran por clase; su forma de pago se cambia en Cobros de cada equipo.'),
+              (Symbols.groups_rounded, 'Afecta a los equipos que cobran por clase.'),
               (Symbols.event_available_rounded, 'Las clases que se pueden reservar y el cierre de reservas valen para todas las reservas por clase.'),
+              // Más claro y sin plazo para elegir: es automático (Victor, 18-12-2026).
               (
                 Symbols.hourglass_bottom_rounded,
-                'Si nadie aprueba el pago de una reserva, se cierra pasado el tiempo que elijas. Si la persona vino a la clase, queda con deuda; si no vino, solo se cancela.',
+                'Si un pago no se aprueba a tiempo, la reserva se cierra sola después de la clase: quien vino queda debiendo esa clase y quien no vino queda sin reserva.',
               ),
             ],
           ),
@@ -459,7 +454,6 @@ class _ReservasReglasScreenState extends State<ReservasReglasScreen> {
           _SeccionRegla(
             icono: Symbols.groups_rounded,
             titulo: 'A qué equipos afecta',
-            ejemplo: 'Se cambia en Cobros de cada equipo.',
             child: AnimatedSize(
               duration: Movimiento.medio,
               alignment: Alignment.topCenter,
@@ -530,20 +524,6 @@ class _ReservasReglasScreenState extends State<ReservasReglasScreen> {
                   )
                 : null,
           ),
-          _SeccionRegla(
-            icono: Symbols.hourglass_bottom_rounded,
-            titulo: 'Reserva sin aprobar',
-            ejemplo:
-                'Si alguien reserva la clase del lunes de 19:00 a 21:00 y un Pivot no aprueba su pago, la reserva se cierra ${_despuesDe21(_sinAprobar)}. '
-                'Si vino a la clase, queda con deuda; si no vino, solo se cancela.',
-            child: SelectorNumero(
-              valor: _sinAprobar,
-              min: 1,
-              max: 72,
-              etiqueta: _sinAprobar == 1 ? 'hora después de la clase' : 'horas después de la clase',
-              alCambiar: (v) => setState(() => _sinAprobar = v.toInt()),
-            ),
-          ),
           const SizedBox(height: 8),
           FilledButton(onPressed: _cambio && !_guardando ? _guardar : null, child: Text(_guardando ? 'Guardando…' : 'Guardar')),
         ],
@@ -603,15 +583,9 @@ class _ClaseBienvenidaScreenState extends State<ClaseBienvenidaScreen> {
           BannerAyuda(
             clave: 'reglas_clase_bienvenida',
             titulo: '¿Cómo funciona la clase de bienvenida?',
-            texto: 'Una clase sin pagar para quien recién se inscribe, para que pruebe.',
-            pasos: [
-              (
-                Symbols.local_activity_rounded,
-                'Se puede apagar: quien se inscribe paga desde la primera clase, y las clases gratis ya dadas se siguen usando.',
-              ),
-              (Symbols.undo_rounded, 'Si cancela con la anticipación que elijas, recupera la clase para otra; si no, la pierde.'),
-              (Symbols.history_rounded, 'Rige desde que lo guardas; las clases gratis ya dadas no cambian.'),
-            ],
+            // Corto y al punto (Victor, 18-12-2026).
+            texto: 'Quien recién se inscribe puede probar una clase sin pagar. Es una sola vez, con el cupón de bienvenida.',
+            pasos: [(Symbols.undo_rounded, 'Si cancela a tiempo, la recupera para otra clase.'), (Symbols.history_rounded, 'Los cambios rigen desde hoy.')],
           ),
           const SizedBox(height: 4),
           _SeccionRegla(
@@ -653,7 +627,7 @@ class _ClaseBienvenidaScreenState extends State<ClaseBienvenidaScreen> {
 /// Una regla en tarjeta: ícono y título (con interruptor si se puede
 /// apagar), su control y un ejemplo que cambia en vivo.
 class _SeccionRegla extends StatelessWidget {
-  const _SeccionRegla({required this.icono, required this.titulo, required this.ejemplo, this.child, this.interruptor, this.alCambiar});
+  const _SeccionRegla({required this.icono, required this.titulo, this.ejemplo = '', this.child, this.interruptor, this.alCambiar});
   final IconData icono;
   final String titulo, ejemplo;
   final Widget? child;
@@ -692,17 +666,18 @@ class _SeccionRegla extends StatelessWidget {
                 alignment: Alignment.topCenter,
                 child: child == null ? const SizedBox(width: double.infinity) : Padding(padding: const EdgeInsets.only(top: 6), child: child),
               ),
-              const SizedBox(height: 10),
-              AnimatedSwitcher(
-                duration: Movimiento.corto,
-                child: Container(
-                  key: ValueKey(ejemplo),
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-                  child: Text(ejemplo, style: TextStyle(fontSize: 13, height: 1.4, color: p.textoSecundario)),
+              if (ejemplo.isNotEmpty) const SizedBox(height: 10),
+              if (ejemplo.isNotEmpty)
+                AnimatedSwitcher(
+                  duration: Movimiento.corto,
+                  child: Container(
+                    key: ValueKey(ejemplo),
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
+                    child: Text(ejemplo, style: TextStyle(fontSize: 13, height: 1.4, color: p.textoSecundario)),
+                  ),
                 ),
-              ),
             ],
           ),
         ),

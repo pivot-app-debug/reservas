@@ -25,8 +25,11 @@ class BotonRectificacion extends StatelessWidget {
 
   /// Solo eventos terminados con asistencia tomada y dentro de los días que
   /// la liga tiene para pedir una corrección (Victor, 2026-12-15).
-  bool aplica(Evento ev) =>
-      !ev.cancelado && ev.finalizado && ev.asistentes.isNotEmpty && Fechas.diasEntre(ev.fecha, Fechas.hoy()) <= ConfigLiga.de(repo.sesion).rectificacionDias;
+  /// El plazo es fijo, 7 días (Victor, 18-12-2026): después el botón sigue,
+  /// pero dice que ya no se puede.
+  bool aplica(Evento ev) => !ev.cancelado && ev.finalizado && ev.asistentes.isNotEmpty;
+
+  bool get _fueraDePlazo => Fechas.diasEntre(ev.fecha, Fechas.hoy()) > ConfigLiga.de(repo.sesion).rectificacionDias;
 
   EstadoReal? _mio() {
     final yo = (repo.sesion.nombre ?? '').toLowerCase();
@@ -127,6 +130,11 @@ class BotonRectificacion extends StatelessWidget {
     if (d == 'Pendiente' || d == 'Rechazada') {
       _info(context, r!);
     } else if (d != 'Aprobada') {
+      if (_fueraDePlazo) {
+        Avisos(context)
+            .mostrar('Ya no se puede corregir: había que pedirlo dentro de los ${ConfigLiga.de(repo.sesion).rectificacionDias} días después del evento.');
+        return;
+      }
       _pedir(context);
     }
   }

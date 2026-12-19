@@ -152,11 +152,10 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
         Symbols.notifications_rounded,
         'Los avisos siguen esa fecha: uno cuando ya se puede pagar, otro el último día y otro al día siguiente si falta el pago.',
       ),
-      if (premio != null) (Symbols.emoji_events_rounded, 'Quien paga hasta ese día recibe $premio.'),
       (Symbols.payments_rounded, 'El recargo se suma a quien paga después de la fecha límite; cuenta el día en que envía el pago.'),
       (
         Symbols.lightbulb_rounded,
-        'Recomendación: déjalo apagado. Los avisos${premio != null ? ' y la recompensa' : ''} ya motivan a pagar a tiempo. Actívalo solo si muchas personas pagan tarde varios meses seguidos, y avísalo al equipo antes.',
+        'Recomendación: déjalo apagado; los avisos ya motivan a pagar a tiempo. Actívalo solo si muchas personas pagan tarde varios meses seguidos, y avísalo al equipo antes.',
       ),
       (Symbols.history_rounded, 'Un cambio rige desde que lo guardas; los pagos y puntos anteriores no cambian.'),
     ],
@@ -166,8 +165,12 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
   Widget build(BuildContext context) {
     final premio = _recompensa;
     final inicio = _dia + _gracia + 1;
-    final ejemploRecargo = !_recargoActivo
-        ? 'Sin recargo, pagar tarde no cuesta más${premio != null ? ': solo se pierde la recompensa por pagar a tiempo' : ''}.'
+    // Sin hablar de recompensas (Victor, 18-12-2026); con recargo, el
+    // ejemplo de «sin recargo» no se muestra.
+    final ejemploRecargo = !_conRecargo
+        ? 'Sin recargo, pagar tarde no cuesta más.'
+        : !_recargoActivo
+        ? null
         : _mensual
         ? 'Si alguien paga la cuota de noviembre el $inicio de noviembre, se suma $_uno. Si la paga el $inicio de diciembre, se suma dos veces, y así cada mes. '
               'Cuenta el día en que la persona envía el pago.'
@@ -179,11 +182,7 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
       indice: _paso,
       total: 2,
       tituloPaso: ultimo ? 'Recargo' : 'Fecha límite',
-      ayuda: ultimo
-          ? null
-          : premio != null
-          ? 'Elige hasta qué día de cada mes se puede pagar la cuota a tiempo. Quien paga hasta ese día recibe $premio.'
-          : 'Elige hasta qué día de cada mes se puede pagar la cuota a tiempo.',
+      ayuda: ultimo ? null : 'Elige hasta qué día de cada mes se puede pagar la cuota a tiempo.',
       clavePaso: _paso,
       adelante: _adelante,
       alAtras: () => setState(() {
@@ -280,7 +279,11 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
                                 ],
                               ),
                       ),
-                      _Ejemplo(ejemploRecargo),
+                      AnimatedSize(
+                        duration: Movimiento.medio,
+                        curve: Movimiento.curva,
+                        child: ejemploRecargo == null ? const SizedBox(width: double.infinity) : _Ejemplo(ejemploRecargo),
+                      ),
                     ],
                   ),
                 ),
@@ -288,10 +291,6 @@ class _VencimientoScreenState extends State<VencimientoScreen> {
             : [
                 _ayuda(premio),
                 const SizedBox(height: 4),
-                if (premio == null) ...[
-                  const SizedBox(height: 10),
-                  const _Ejemplo('La recompensa por pagar a tiempo está apagada. Se enciende en Reglas, en Recompensas, Por pagar a tiempo.'),
-                ],
                 if (_sinGuardar) ...[
                   const SizedBox(height: 10),
                   _Ejemplo('Todavía no hay una fecha guardada: hoy se usa el día $_porDefecto. Guarda para dejarla fija.'),

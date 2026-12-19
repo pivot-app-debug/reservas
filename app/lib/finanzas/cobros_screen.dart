@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../ajustes/componentes.dart';
 import '../core/banner_ayuda.dart';
 import '../core/config_liga.dart';
+import '../core/dialogo.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
 import '../pivots/buscador_liga.dart';
@@ -45,7 +46,38 @@ class _CobrosScreenState extends State<CobrosScreen> {
     super.dispose();
   }
 
-  Widget _modalidad(BuildContext context, String id, String nombre, num? precio, String aQuien, VoidCallback editar) {
+  /// Qué equipos pagan así, en una ventana (Victor, 18-12-2026: con muchos
+  /// equipos o nombres largos el texto se hacía eterno).
+  Future<void> _verEquipos(String titulo, Set<String> modos) async {
+    final c = ConfigLiga.de(widget.sesion);
+    List<String> nombres = const [];
+    try {
+      final r = await widget.sesion.api.get('getTiers', {'adminToken': widget.sesion.adminToken});
+      final ce = c.reglas['cobroEquipos'];
+      final gracia = c.reglas['graciaClases'];
+      nombres = [
+        for (final t in (r['tiers'] as List? ?? const []))
+          if (() {
+            final n = '${(t as Map)['nombre']}';
+            final guardado = ce is Map && ce[n] is Map ? '${(ce[n] as Map)['modo'] ?? ''}' : '';
+            final modo = guardado.isNotEmpty ? guardado : (n == 'Quindes' || (gracia is Map && gracia.containsKey(n)) ? 'mes' : 'segun_equipamiento');
+            return modos.contains(modo);
+          }())
+            '${(t as Map)['nombre']}',
+      ];
+    } catch (_) {}
+    if (!mounted) return;
+    await mostrarDialogo<void>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text(titulo),
+        content: Text(nombres.isEmpty ? 'Ningún equipo paga así por ahora.' : nombres.join('\n')),
+        actions: [TextButton(onPressed: () => Navigator.of(d).pop(), child: const Text('Listo'))],
+      ),
+    );
+  }
+
+  Widget _modalidad(BuildContext context, String id, String nombre, num? precio, String aQuien, VoidCallback editar, {Set<String> modos = const {}}) {
     final p = context.pivot;
     return Resaltable(
       id: id,
@@ -78,7 +110,20 @@ class _CobrosScreenState extends State<CobrosScreen> {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Text(aQuien, style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(aQuien, style: TextStyle(fontSize: 13, color: p.textoSecundario)),
+                      ),
+                      if (modos.isNotEmpty)
+                        IconButton(
+                          tooltip: 'Qué equipos',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => _verEquipos(nombre, modos),
+                          icon: Icon(Symbols.info_rounded, size: 18, color: p.textoSecundario),
+                        ),
+                    ],
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     'Toca para cambiar el precio',
@@ -130,16 +175,18 @@ class _CobrosScreenState extends State<CobrosScreen> {
               'mensualidad',
               'Mensualidad',
               c.precioMensual,
-              'Quindes, y Mirlxs con equipamiento propio que eligen pagar por mes.',
+              'Algunos equipos cobran por mes.',
               () => precioLiga(context, c, 'Mensualidad', c.precioMensual, 'precioMensual'),
+              modos: const {'mes', 'elige', 'segun_equipamiento'},
             ),
             _modalidad(
               context,
               'clase',
               'Valor por clase',
               c.precioPorClase,
-              'Mirlxs sin equipamiento propio, y Mirlxs con equipamiento propio que eligen pagar por clase.',
+              'Algunos equipos cobran por clase.',
               () => precioLiga(context, c, 'Valor por clase', c.precioPorClase, 'precioPorClase'),
+              modos: const {'clase', 'elige', 'segun_equipamiento'},
             ),
             const SizedBox(height: 8),
             GrupoAjustes(

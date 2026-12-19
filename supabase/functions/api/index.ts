@@ -1501,6 +1501,11 @@ const REGLAS_LIGA_BASE: Record<string, any> = {
 };
 /** Cómo paga un equipo. Sin configurar: Quindes (o un equipo con clases de
  *  gracia) paga por mes; el resto, según su equipamiento (como siempre). */
+/** «A», «A y B», «A, B y C». */
+function _unirLista(l: string[]): string {
+  return l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`;
+}
+
 function _cobroEquipo(reglas: Record<string, any>, equipo: string | null | undefined): { modo: string; precioMensual: number | null; precioClase: number | null } {
   const e = String(equipo ?? '');
   const c = (reglas.cobroEquipos ?? {})[e];
@@ -6155,22 +6160,15 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
   if (!mensualLiga && !pagan.length) {
     cuota.regla = ['La liga no cobra cuota mensual.'];
   } else {
-    const recargoLigaTxt = r.cuotaRecargoTipo === 'porcentaje' && !mensualLiga ? `${recargo} %` : recargoTxt(mensualLiga);
-    cuota.regla = [
-      mensualLiga > 0
-        ? `La cuota mensual es de ${plata(mensualLiga)}${vence ? ` y vence el día ${vence} de cada mes` : ''}.`
-        : 'La liga no tiene cargado un precio general de cuota mensual; cada equipo que cobra por mes tiene su precio en Reglas de equipo.',
-      ...(vence ? [recargo
-        ? (graciaLiga > 0
-          ? `Hay ${plazo(graciaLiga, 'dia')} de gracia después del vencimiento; pasado ese plazo se suma ${recargoLigaTxt} de recargo${recargoMensual ? ', que se repite por cada mes de atraso' : ''}.`
-          : `Después del vencimiento se suma ${recargoLigaTxt} de recargo${recargoMensual ? ', que se repite por cada mes de atraso' : ''}.`)
-        : 'No hay recargo por pagar después del vencimiento.'] : []),
-    ];
-    if (eqs.some((e) => _cobroEquipo(r, e).modo !== 'mes')) {
-      cuota.regla.push('Los equipos que cobran por clase, según su equipamiento o sin cobro no pagan esta cuota mensual; sus condiciones se ven en Reglas de equipo.');
-    }
+    // Solo si se cobra y dónde, sin montos ni vencimientos (Victor,
+    // 18-12-2026); los montos están en cada equipo y en Tu caso.
+    const eqsMes = eqs.filter((e) => ['mes', 'elige'].includes(_cobroEquipo(r, e).modo));
+    cuota.regla = [eqsMes.length
+      ? `Se cobra cuota mensual en ${eqsMes.length === eqs.length ? 'todos los equipos' : _unirLista(eqsMes)}.`
+      : 'Se cobra cuota mensual.'];
     if (gestiona && pagan.length) {
-      const mesClave = `${vAnio}-${String(vMes).padStart(2, '0')}`;
+      // El mes en curso, no el próximo vencimiento (Victor, 18-12-2026).
+      const mesClave = `${y}-${String(mo).padStart(2, '0')}`;
       const est = await _estadosCuotaMes(pagan.map((p: any) => p.username), mesClave);
       const alDia = Object.values(est).filter((e) => e === 'al_dia').length;
       const enRevision = Object.values(est).filter((e) => e === 'en_revision').length;
@@ -6185,8 +6183,7 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
       partes.push(`${faltan} ${faltan === 1 ? 'debe pagar' : 'deben pagar'}`);
       if (enGracia) partes.push(`${enGracia} ${enGracia === 1 ? 'todavía no tiene' : 'todavía no tienen'} que pagar porque aún no ${enGracia === 1 ? 'llega' : 'llegan'} a las clases que obligan a pagar`);
       const detalle = partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}` : partes[0];
-      const diaRecargoLiga = Math.min(ultimoDia(vAnio, vMes), vence + graciaLiga);
-      cuota.liga = [`Para ${mesV}: ${pagan.length} ${pagan.length === 1 ? 'persona paga' : 'personas pagan'} cuota: ${detalle}.${recargo && faltan ? ` Si pagan después del ${diaRecargoLiga} de ${mesV}, se les suma el recargo.` : ''}`];
+      cuota.liga = [`En ${MESES[mo - 1]}, ${pagan.length} ${pagan.length === 1 ? 'persona paga' : 'personas pagan'} cuota: ${detalle}.`];
     }
     cuota.equipos = eqs.map((e) => ({ e, c: precioDe(e) })).filter((x) => x.c.mensual != null && Number(x.c.mensual) !== mensualLiga)
       .map((x) => mensualLiga > 0
@@ -6232,19 +6229,12 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
     return c != null && Number(c) !== claseLiga;
   });
   if (eqsConClase.length > 0) {
-    clase.regla = [claseLiga > 0
-      ? `Las clases sueltas cuestan ${plata(claseLiga)} cada una. Solo se pueden pagar en los equipos que tienen habilitado el pago por clase; en los que cobran solo cuota mensual, las clases están incluidas.`
-      // Sin precio general en la liga: si algún equipo tiene el suyo, se vende
-      // solo en ese equipo (Victor, 2026-12-17).
-      : 'La liga no tiene un precio general de clase: solo los equipos que tienen habilitado el pago por clase lo cobran, con su precio en la tarjeta del equipo.'];
-    if (preciosClasePropios) clase.regla.push('Cada equipo puede tener su precio de clase; se ve en la tarjeta del equipo.');
-    if (mensualLiga > 0 && claseLiga > 0) {
-      const n = Math.ceil(mensualLiga / claseLiga);
-      clase.tuyo = [n <= 1
-        ? `Si vienes a una clase en el mes, pagas ${plata(claseLiga)}. La cuota mensual de ${plata(mensualLiga)} ya conviene desde la primera clase.`
-        : `Si vienes a menos de ${n} clases en el mes, pagas ${plata(claseLiga)} por clase; desde ${n} clases, la cuota mensual de ${plata(mensualLiga)} sale mejor.`];
-    }
+    // Solo si se usan y en qué equipos, sin montos (Victor, 18-12-2026).
+    clase.regla = [`Se pueden pagar clases sueltas en ${eqsConClase.length === eqs.length ? 'todos los equipos' : _unirLista(eqsConClase)}.`];
     // Tu caso según cómo cobra tu equipo, no la marca vieja `paga_cuota` (Victor, 2026-12-11).
+    // Tu caso según tu equipo, también con exención (Victor, 18-12-2026: en
+    // Quindes, que no paga por clase, decía que sí te aplicaba).
+    if (yoFila?.exenta_cuota) clase.noAplica = 'No te aplica: por ahora no pagas cuota ni clases.';
     if (yoFila && !yoFila.exenta_cuota) {
       const mensualMio = Number(precioDe(yoFila.categoria).mensual ?? mensualLiga) || mensualLiga;
       const claseMio = Number(precioDe(yoFila.categoria).clase ?? claseLiga) || claseLiga;
@@ -6265,7 +6255,7 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
       }
     }
   } else {
-    clase.regla = [mensualLiga > 0 || pagan.length ? 'La liga no vende clases sueltas; se entrena con la cuota mensual.' : 'La liga no cobra por clase.'];
+    clase.regla = ['No se usan clases sueltas.'];
   }
   tarjetas.push(clase);
 
@@ -6317,15 +6307,9 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
       return `Para estar en ${t.nombre} hay que ${pide || 'cumplir lo que pide el equipo'}. ${g ? `Quien no cumple tiene ${plazo(g, String(t.gracia_unidad ?? 'mes'))} para ponerse al día sin que lo cambien de equipo; si en ese tiempo tampoco cumple, pasa ${destinoBaja}.` : `Quien no cumple pasa ${destinoBaja}.`}`;
     });
     // Mínimo según lo que hubo (Victor, 2026-12-07).
-    eqT.regla.push('El mínimo se ajusta a lo que de verdad hubo en el período que se evalúa: si hay descanso, se cancelan clases o no hay tareas suficientes, el mínimo baja a lo que hubo y nunca se pide más de eso; si no hubo nada, esa parte no cuenta.');
-    const iniciaCorte = yoFila?.categoria ? 'En tu equipo, los cambios' : 'Los cambios';
-    if (corte.modo === 'auto') {
-      eqT.regla.push(`${iniciaCorte} de equipo se aplican solos cuando la liga recalcula, por ejemplo después de cada entrenamiento; no esperan a una fecha fija. Las asistencias y los puntos que ya contaron no se recalculan.`);
-    } else if (corte.autoAprobar) {
-      eqT.regla.push(`${iniciaCorte} de equipo se revisan el día ${corte.dia} de cada mes: la lista llega a Notificaciones antes; si nadie la revisa, se aplica sola el día ${corte.dia}. Las asistencias y los puntos que ya contaron no se recalculan.`);
-    } else {
-      eqT.regla.push(`${iniciaCorte} de equipo se revisan el día ${corte.dia} de cada mes: la lista llega a Notificaciones y un Pivot la aprueba. Nada cambia solo. Las asistencias y los puntos que ya contaron no se recalculan.`);
-    }
+    // Sin la explicación del mínimo que se ajusta (Victor, 18-12-2026).
+    // Cuándo se aplican los cambios está en su propia sección, Cambios de
+    // equipo (Victor, 18-12-2026).
     if (gestiona) {
       const riesgo = activos.filter((p: any) => p.tier_riesgo_desde).length;
       eqT.liga = [riesgo ? `Hoy ${riesgo} ${riesgo === 1 ? 'persona está en riesgo de bajar de equipo y tiene' : 'personas están en riesgo de bajar de equipo y tienen'} un tiempo para ponerse al día.` : 'Hoy nadie está en riesgo de bajar de equipo.'];
@@ -6403,16 +6387,21 @@ async function reglasLiga(params: Record<string, any>): Promise<Record<string, a
   const aus: any = { id: 'ausencias', titulo: 'Ausencias: viaje, lesión y otras', icono: 'flight' };
   const congelan = Object.entries(r.estados ?? {}).filter(([, e]: any) => e?.congela && e?.activo !== false).map(([k]) => k);
   const requierenAprobacion = Object.entries(r.estados ?? {}).filter(([, e]: any) => e?.congela && e?.activo !== false && e?.aprobacion === true).map(([k]) => k);
-  aus.regla = [congelan.length
-    ? `Si avisas que estarás fuera con un estado que pausa tu equipo (${congelan.join(', ')}), tu equipo queda como está: los días que no vienes no cuentan para bajar de equipo y el mes en que vuelves tampoco.${requierenAprobacion.length ? ` Los estados ${requierenAprobacion.join(', ')} se activan cuando un Pivot los aprueba.` : ''}`
-    : 'Los estados de la liga no pausan tu equipo: las ausencias no cambian tu equipo.'];
+  // Explicado por partes, sin frases largas (Victor, 18-12-2026).
+  aus.regla = congelan.length
+    ? [
+      'Si vas a faltar un tiempo, avisas en la app que estarás fuera y eliges el motivo.',
+      `Con ${congelan.length === 1 ? 'este motivo' : 'estos motivos'} tu equipo queda en pausa: ${_unirLista(congelan.map((x) => x.toLowerCase()))}. Mientras dura, faltar no cuenta para bajar de equipo, y el mes en que vuelves tampoco.`,
+      ...(requierenAprobacion.length ? [`${_unirLista(requierenAprobacion)} ${requierenAprobacion.length === 1 ? 'empieza' : 'empiezan'} cuando un Pivot lo aprueba.`] : []),
+    ]
+    : ['Si vas a faltar, puedes avisar en la app, pero ningún motivo pone tu equipo en pausa: tus requisitos siguen igual.'];
   if (gestiona) {
     const fuera = activos.filter((p: any) => congelan.includes(String(p.estado_miembro))).length;
     aus.liga = [fuera ? `Hoy ${fuera} ${fuera === 1 ? 'persona está fuera' : 'personas están fuera'} con su equipo congelado.` : 'Hoy no hay nadie fuera.'];
   }
   if (yoFila && congelan.includes(String(yoFila.estado_miembro))) aus.tuyo = [`Estás ${yoFila.estado_miembro}. Tu equipo queda como está y el mes en que vuelvas no cuenta para cambiarte de equipo.`];
   else aus.tuyo = [congelan.length
-    ? 'Si te vas a ausentar, avísalo en Asistencia anticipada o en Mi perfil, en Avisar que estarás fuera, y elige el motivo que corresponda. Si el estado pausa tu equipo, esos días no cuentan para bajar de equipo.'
+    ? 'Si te vas a ausentar, avísalo en Asistencia anticipada o en Mi perfil, en Avisar que estarás fuera, y elige el motivo que corresponda. Si el estado pausa tu equipo, esos días no contarán para bajar de equipo.'
     : 'En tu liga ningún estado pausa tu equipo, así que avisar una ausencia no cambia tus requisitos para seguir en tu equipo.'];
   tarjetas.push(aus);
 
@@ -10069,7 +10058,8 @@ async function solicitarRectificacionAsistencia(params: Record<string, any>): Pr
 
 /** Días para revisar una rectificación (Mi Liga → reglas, por defecto 7). */
 async function _diasRectificacion(): Promise<number> {
-  return Number((await _reglasLiga()).rectificacionDias) || 7;
+  // Fijo en 7 días (Victor, 18-12-2026).
+  return 7;
 }
 
 // Mis pedidos de revisión de asistencia de los últimos 60 días, para mostrar

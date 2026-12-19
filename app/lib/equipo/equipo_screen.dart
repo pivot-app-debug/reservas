@@ -1655,7 +1655,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
     EntradaAjuste('equipos', 'Cómo se sube o baja de equipo', 'Reglas de la liga', 'equipos ascenso descenso subir bajar requisitos gracia'),
     EntradaAjuste('ausencias', 'Ausencias, estados y excepciones', 'Reglas de la liga', 'ausencia estado lesión viaje enfermedad excepción no paga mes'),
     EntradaAjuste('deuda', 'Si alguien debe', 'Reglas de la liga', 'cobro cobros deuda debe bloqueo aviso pagar comprobante'),
-    EntradaAjuste('sinCobro', 'Meses y periodos sin cobro', 'Reglas de la liga', 'sin cobro gratis vacaciones descuento periodo fechas cuota'),
+    EntradaAjuste('sinCobro', 'Descuentos o periodos sin cobro', 'Reglas de la liga', 'sin cobro gratis vacaciones descuento periodo fechas cuota'),
     EntradaAjuste('cupon', 'Clase gratis de bienvenida', 'Reglas de la liga', 'cupón primera clase gratis nueva persona cancelar'),
     EntradaAjuste('racha', 'Racha de asistencia', 'Reglas de la liga', 'racha asistencias seguidas puntos extra'),
     EntradaAjuste('tolerancia', 'Llegadas tarde', 'Reglas de la liga', 'tarde minutos tolerancia llegar atraso'),

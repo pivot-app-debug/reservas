@@ -864,7 +864,7 @@ class _HistorialAjustesScreenState extends State<HistorialAjustesScreen> {
     'recompensaPago': 'Recompensa por pagar a tiempo',
     'cobroEquipos': 'Cómo paga cada equipo',
     'porEquipo': 'Reglas propias de cada equipo',
-    'periodosSinCobro': 'Meses y periodos sin cobro',
+    'periodosSinCobro': 'Descuentos o periodos sin cobro',
     'graciaClases': 'Clases de gracia por equipo',
     'curso': 'Curso',
   };
@@ -4377,16 +4377,11 @@ String textoQueCuenta(Map<String, dynamic> r) {
 
 String textoCorteExplicacion(String modo, int dia, int aviso, [bool autoAprobar = true]) {
   final (c, llega) = fechasCorteEquipos(dia, aviso);
-  // Qué pasa y cuándo, y que las asistencias y los puntos ya contados no se
-  // recalculan (Victor, 2026-12-17). El automático no espera una fecha fija:
-  // el cálculo lo aplica en cada recálculo.
-  const noCambia = 'Las asistencias y los puntos que ya contaron no se recalculan.';
-  if (modo == 'auto') {
-    return 'Automático: los cambios se aplican solos cuando la liga recalcula, por ejemplo después de cada entrenamiento; no esperan a una fecha fija.\n\n$noCambia';
-  }
+  // Sin repetir lo del modo ni lo que no se recalcula (Victor, 18-12-2026).
+  if (modo == 'auto') return '';
   return autoAprobar
-      ? 'Revisar antes: el día $dia de cada mes se aplican los cambios que no se revisaron. La lista llega a Notificaciones el ${Fechas.corta(llega)} y tienes hasta el ${Fechas.corta(c)} para revisarla.\n\n$noCambia'
-      : 'Revisar antes: el día $dia de cada mes se revisan los cambios, pero ninguno se aplica hasta que un Pivot lo apruebe. La lista llega a Notificaciones el ${Fechas.corta(llega)}.\n\n$noCambia';
+      ? 'La lista llega a Notificaciones el ${Fechas.corta(llega)} y tienes hasta el ${Fechas.corta(c)} para revisarla. El día $dia se aplica lo que no se revisó.'
+      : 'La lista llega a Notificaciones el ${Fechas.corta(llega)}. Nada se aplica hasta que un Pivot lo apruebe.';
 }
 
 /// Caso real aplicado al usuario para el bloque TU CASO de «Cuándo se aplican los cambios».
@@ -4441,27 +4436,6 @@ String tuCasoCorte(List<Map<String, dynamic>>? tiers, Map<String, dynamic>? miCa
       : 'Próxima revisión de equipos: ${Fechas.corta(c)} (lista en Notificaciones el ${Fechas.corta(llega)}).';
 }
 
-String _textoCorte(List<Map<String, dynamic>>? tiers, String modo, int dia, int aviso, [bool autoAprobar = true]) {
-  final ej = _ejemploCorte(tiers, modo, fechasCorteEquipos(dia, aviso).$1, autoAprobar);
-  final base = textoCorteExplicacion(modo, dia, aviso, autoAprobar);
-  return ej.isEmpty ? base : '$base\n\n$ej';
-}
-
-/// Ejemplo con los requisitos reales de los dos primeros equipos (Victor, 2026-11-14).
-String _ejemploCorte(List<Map<String, dynamic>>? tiers, String modo, DateTime corte, [bool autoAprobar = true]) {
-  final l = tiers;
-  if (l == null || l.length < 2) return '';
-  final arriba = '${l[0]['nombre']}', abajo = '${l[1]['nombre']}';
-  final r = _Regla.de(l[0]);
-  if (r.clases == 0 && r.puntos == 0) return '';
-  final cuando = modo == 'auto'
-      ? 'pasa a $arriba cuando la liga recalcula'
-      : autoAprobar
-      ? 'aparece en la lista y, si no se revisa, pasa a $arriba el ${Fechas.corta(corte)}'
-      : 'aparece en la lista y un Pivot decide si pasa a $arriba';
-  return 'Ejemplo: si alguien de $abajo logra ${r.texto} durante ${r.subir} ${r.subir == 1 ? 'mes' : 'meses seguidos'}, $cuando.';
-}
-
 /// Editor de "Cuándo se aplican los cambios" (de la liga o de un equipo).
 /// Se abre desde Equipos y desde los ajustes de cada equipo (Victor,
 /// 2026-11-16: antes este llevaba a la pantalla vieja). Con `equipo`, lee y
@@ -4498,50 +4472,75 @@ Future<Map<String, dynamic>?> editarCorteEquipos(
   var heredar = false;
   final ok = await abrirSubseccion(
     context,
-    titulo: eq.isEmpty ? 'Cuándo se aplican los cambios de la liga' : 'Cuándo se aplican los cambios de $eq',
+    // Título corto para la barra (Victor, 18-12-2026).
+    titulo: eq.isEmpty ? 'Cambios de equipo' : 'Cambios en $eq',
     contenido: (set) => [
       for (final (k, t, d, i) in const [
         (
           'revisar',
           'Revisar antes',
-          'La lista llega a Notificaciones antes de la revisión; un Pivot la aprueba o la deja como está. Si nadie la revisa, se puede aplicar sola o esperar, según el interruptor de abajo.',
+          'Un Pivot la aprueba o la deja como está. Si nadie la revisa, se puede aplicar sola o esperar.',
           Symbols.fact_check_rounded,
         ),
         ('auto', 'Automático', 'Se aplican solos cuando la liga recalcula, sin revisión.', Symbols.bolt_rounded),
       ])
         OpcionAsistente(icono: i, titulo: t, texto: d, activa: modo == k, alTocar: () => set(() => modo = k)),
-      if (modo == 'revisar') ...[
-        const SizedBox(height: 8),
-        Text(
-          'Día de revisión (de cada mes)',
-          style: TextStyle(fontWeight: FontWeight.w700, color: context.pivot.texto),
+      // Entra y sale con fundido, sin corte (Victor, 18-12-2026); con chips y
+      // sin la nota de abajo: lo elegido ya se explica.
+      AnimatedSize(
+        duration: Movimiento.medio,
+        curve: Movimiento.curva,
+        alignment: Alignment.topCenter,
+        child: AnimatedSwitcher(
+          duration: Movimiento.medio,
+          transitionBuilder: Movimiento.fundido,
+          child: modo != 'revisar'
+              ? const SizedBox(key: ValueKey('auto'), width: double.infinity)
+              : Column(
+                  key: const ValueKey('revisar'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 12),
+                    Text(
+                      'Día del mes en que se revisa',
+                      style: TextStyle(fontWeight: FontWeight.w700, color: context.pivot.texto),
+                    ),
+                    const SizedBox(height: 8),
+                    ChipsValor(
+                      valor: dia,
+                      min: 1,
+                      max: 28,
+                      unidad: 'de cada mes',
+                      opciones: const [1, 5, 10, 15, 20, 28],
+                      centrado: false,
+                      alCambiar: (v) => set(() => dia = v.toInt()),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Cuántos días antes llega la lista',
+                      style: TextStyle(fontWeight: FontWeight.w700, color: context.pivot.texto),
+                    ),
+                    const SizedBox(height: 8),
+                    ChipsValor(
+                      valor: aviso,
+                      min: 1,
+                      max: 20,
+                      unidad: aviso == 1 ? 'día' : 'días',
+                      opciones: const [1, 2, 3, 5, 7, 14],
+                      centrado: false,
+                      alCambiar: (v) => set(() => aviso = v.toInt()),
+                    ),
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('Si nadie la revisa en $aviso ${aviso == 1 ? 'día' : 'días'}, se aplica sola'),
+                      value: auto,
+                      onChanged: (v) => set(() => auto = v),
+                    ),
+                  ],
+                ),
         ),
-        const SizedBox(height: 6),
-        SelectorNumero(valor: dia, min: 1, max: 28, etiqueta: 'día', alCambiar: (v) => set(() => dia = v.toInt())),
-        const SizedBox(height: 12),
-        Text(
-          'Días para revisar la lista',
-          style: TextStyle(fontWeight: FontWeight.w700, color: context.pivot.texto),
-        ),
-        const SizedBox(height: 6),
-        SelectorNumero(
-          valor: aviso,
-          min: 1,
-          max: 20,
-          etiqueta: aviso == 1 ? 'día antes de la revisión' : 'días antes de la revisión',
-          alCambiar: (v) => set(() => aviso = v.toInt()),
-        ),
-        // Aprobar solo si nadie revisa (Victor, 2026-11-16).
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Si nadie la revisa, se aplica sola'),
-          subtitle: Text(auto ? 'El día de revisión se aplica lo que no se revisó.' : 'Manual: cada cambio espera a que un Pivot lo apruebe.'),
-          value: auto,
-          onChanged: (v) => set(() => auto = v),
-        ),
-      ],
-      const SizedBox(height: 12),
-      _Nota(texto: eq.isEmpty ? _textoCorte(tiers, modo, dia, aviso, auto) : 'Solo para $eq. ${_textoCorte(tiers, modo, dia, aviso, auto)}'),
+      ),
       // Un equipo puede volver a la configuración de la liga (Victor, 2026-12-09).
       if (eq.isNotEmpty) ...[
         const SizedBox(height: 12),
@@ -4608,21 +4607,8 @@ Future<bool> editarPuntosEquipo(BuildContext context, Sesion s, String equipo) a
     context,
     titulo: 'Puntos por asistencia',
     contenido: (set) => [
-      // Una sola tarjeta informativa arriba, en vez de las notas sueltas
-      // (Victor, 2026-12-11).
-      BannerAyuda(
-        clave: 'reglas_puntos_asistencia',
-        titulo: '¿Cuántos puntos da venir a entrenar?',
-        texto: 'Elige cuántos puntos suma cada clase en $equipo y desde cuándo rigen. Los puntos ya ganados nunca cambian.',
-        pasos: [
-          (Symbols.event_available_rounded, 'Cada clase a tiempo suma los puntos que elijas. Llegar tarde solo suma si el interruptor está encendido.'),
-          (Symbols.event_rounded, 'El cambio empieza el día que elijas, desde mañana o después; hasta entonces rige la regla de hoy.'),
-          (Symbols.history_rounded, 'Rige solo para $equipo. Los puntos ya ganados nunca cambian.'),
-        ],
-      ),
+      // Sin la tarjeta informativa ni «Hoy: …» (Victor, 18-12-2026).
       const SizedBox(height: 4),
-      Text('Hoy: ${textoPuntosVersion(actual)}.', style: TextStyle(color: context.pivot.textoSecundario)),
-      const SizedBox(height: 12),
       Text(
         'Por clase a tiempo',
         style: TextStyle(fontWeight: FontWeight.w700, color: context.pivot.texto),
@@ -4637,16 +4623,23 @@ Future<bool> editarPuntosEquipo(BuildContext context, Sesion s, String equipo) a
       ),
       if (tardeCuenta) SelectorNumero(valor: tarde, min: 0, max: 10, paso: 0.5, decimales: true, etiqueta: 'puntos', alCambiar: (v) => set(() => tarde = v)),
       const SizedBox(height: 12),
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Symbols.event_rounded),
-        title: Text('Empieza el ${Fechas.corta(desde)}'),
-        subtitle: const Text('Desde mañana o después.'),
-        trailing: const Icon(Symbols.edit_calendar_rounded),
-        onTap: () async {
-          final f = await elegirFecha(context: context, firstDate: manana, lastDate: manana.add(const Duration(days: 730)), initialDate: desde);
-          if (f != null) set(() => desde = f);
-        },
+      // «Empieza el …» como pill (Victor, 18-12-2026).
+      Row(
+        children: [
+          Text(
+            'Empieza',
+            style: TextStyle(fontWeight: FontWeight.w700, color: context.pivot.texto),
+          ),
+          const SizedBox(width: 10),
+          ActionChip(
+            avatar: const Icon(Symbols.event_rounded, size: 18),
+            label: Text(Fechas.corta(desde)),
+            onPressed: () async {
+              final f = await elegirFecha(context: context, firstDate: manana, lastDate: manana.add(const Duration(days: 730)), initialDate: desde);
+              if (f != null) set(() => desde = f);
+            },
+          ),
+        ],
       ),
     ],
   );
