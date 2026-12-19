@@ -4,6 +4,8 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-18
+- **Reglas:** la pantalla principal son secciones como en Mi perfil (Dinero, Participación, Equipos, Personas), cada una con cuántas reglas tiene activas y apagadas. Al tocar una se abre con las mismas tarjetas de siempre. El interruptor de cada tema (puntos, cambios de equipo, equipo técnico) está dentro de su sección y pide confirmación antes de cambiar. El resumen antes de cada evento pasó a Asistencia y Cambios de equipo al grupo Equipos. Los filtros quedan solo para afinar una búsqueda.
+- **Contenidos > Habilidades:** con más de 3 grupos se ven los 3 primeros y Ver todos los grupos, con buscador.
 - **Habilidades:** cada persona ve los grupos de su equipo y los que ya tienen alguna habilidad evaluada. Un grupo nuevo se abre cuando el equipo técnico le evalúa algo de ese grupo. Quien evalúa ve todos los grupos.
 - **Nueva evaluación, paso 2:** arriba solo lo que le falta a la persona; los grupos que ya domina quedan en Ver habilidades dominadas. El buscador queda fijo y el difuminado va debajo.
 - **Resumen:** un solo esqueleto al cargar, y Tus ingresos aparece junto con el resto.

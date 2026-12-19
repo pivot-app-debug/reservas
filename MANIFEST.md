@@ -4,6 +4,10 @@
 
 Referencia del estado actual de la arquitectura. El historial de cambios vive en `CHANGELOG.md` — este archivo describe solo cómo es el proyecto hoy.
 
+## Reglas por secciones (2026-12-18)
+- `reglas_liga_screen.dart`: `_indice` (GrupoAjustes + FilaAjuste por `_gruposIndice`), `_abrirSeccion` abre `_SeccionReglas` (subsección que se rearma con `_rev`, que sube en cada `setState`), `_contenidoSeccion`, `_interruptorTema` (SwitchListTile que llama a `_alternarPiramide`, con `repasarCambio`). `_abrirTemaDeTarjeta` para buscador y avisos. Sin `_bloquePiramide`, `_listaLiga`. Filtros solo al buscar o en las reglas de un equipo.
+- `habilidades_screen.dart`: `_verTodosGrupos` / `_qGrupo`: con más de 3 grupos, 3 primeros + Ver todos con buscador.
+
 ## Ajustes de la noche (2026-12-18)
 - `getFichaDeportiva`: grupos del equipo + los que tienen alguna evaluación; `todas: 'true'` (coach o Pivot) devuelve todos, lo usa `HabilidadesEvaluarScreen`. `NivelesCoach.paraPersona` igual.
 - `HabilidadesEvaluarScreen`: grupos dominados (todo en Sí) tras «Ver habilidades dominadas (N)»; parámetro `consulta` para un buscador de afuera (Nueva evaluación).

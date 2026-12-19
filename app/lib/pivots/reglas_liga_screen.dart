@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../ajustes/componentes.dart' show SubAjustes;
+import '../ajustes/componentes.dart' show SubAjustes, GrupoAjustes, FilaAjuste;
+import '../core/espacio_barra.dart' show aireAbajo;
 import '../core/api.dart';
 import '../core/aviso_sin_conexion.dart';
 import '../core/banner_ayuda.dart';
@@ -56,6 +57,16 @@ class ReglasLigaScreen extends StatefulWidget {
 class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerProviderStateMixin {
   List<Map<String, dynamic>>? _t;
 
+  /// Avisa a la subsección abierta que algo cambió (Victor, 18-12-2026: cada
+  /// sección de Reglas se abre aparte y tiene que verse al día).
+  final _rev = ValueNotifier<int>(0);
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _rev.value++;
+  }
+
   List<Map<String, dynamic>> _usadas = const [];
   String _mesPasado = '';
   String _busca = '';
@@ -80,6 +91,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
 
   @override
   void dispose() {
+    _rev.dispose();
     ReglasDeEquipo.abrioRegla.removeListener(_cerrarCorte);
     _scrollEquipos.dispose();
     _buscador.dispose();
@@ -386,38 +398,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       ..add('cobros');
   });
 
-  Widget _bloquePiramide(BuildContext context) {
-    final p = context.pivot;
-    final c = ConfigLiga.de(s);
-    final puedeFinanzas = s.tieneArea('finanzas');
-    final puedeEquipo = s.tieneArea('equipo');
-    return Material(
-      color: p.tarjeta,
-      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (final (_, nombre, que, clave, on) in _piramide(c))
-            clave == null
-                ? ListTile(
-                    title: Text(nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text(on ? 'Al menos un equipo cobra.' : 'Ningún equipo cobra.'),
-                    trailing: on || !puedeFinanzas ? null : TextButton(onPressed: _irACobros, child: const Text('Configurar')),
-                  )
-                // Sin switch (Victor, 18-12-2026: daba miedo tocarlo): dice si se
-                // usa y Cambiar abre el repaso con lo que pasa antes de guardar.
-                : ListTile(
-                    title: Text(nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text(on ? 'Se usa. $que' : 'No se usa en tu liga.', style: TextStyle(height: 1.35, color: p.textoSecundario)),
-                    trailing: !puedeEquipo
-                        ? null
-                        : TextButton(onPressed: _guardandoPiramide ? null : () => _alternarPiramide(clave, !on), child: Text(on ? 'Apagar' : 'Activar')),
-                  ),
-        ],
-      ),
-    );
-  }
-
   /// En lugar de las tarjetas de un tema apagado: qué es y cómo se activa.
   Widget _tarjetaApagada(BuildContext context, String tema) {
     final p = context.pivot;
@@ -427,7 +407,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: PivotExpresivo.informativa(p), borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
       child: Text(
-        '${x.$2}: sin configurar. ${x.$3} ${x.$4 == null ? 'Para activarlo, configura cómo paga cada equipo.' : 'Se activa arriba, en Lo que usa tu liga.'}',
+        '${x.$2}: sin configurar. ${x.$3} ${x.$4 == null ? 'Para activarlo, configura cómo paga cada equipo.' : 'Se activa con el interruptor de arriba.'}',
         style: TextStyle(height: 1.4, color: p.sobreSuave),
       ),
     );
@@ -926,7 +906,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     if (t == null) return;
     final id = '${t['id']}';
     setState(() => _resaltada = id);
-    await _abrirTarjeta(id);
+    _abrirTemaDeTarjeta(id);
   }
 
   Future<void> _cargar() async {
@@ -1399,7 +1379,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       _filtros.clear();
       _validarSeccion();
     });
-    _abrirTarjeta(id);
+    _abrirTemaDeTarjeta(id);
   }
 
   /// Abre las reglas de un equipo desde la búsqueda con la regla pedida
@@ -1593,7 +1573,9 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
             }),
             onLimpiar: _cerrarBusqueda,
             // Mismo botón de filtros que el resto de la app (Victor, 2026-12-16).
-            accion: BotonFiltros(activos: _hayFiltrosReglas, alTocar: _abrirFiltrosReglas),
+            // Sin filtros en la lista: las secciones ya ordenan todo (Victor,
+            // 18-12-2026). Siguen para afinar una búsqueda.
+            accion: _buscando || (_gestiona && _vistaElegida != '__liga__') ? BotonFiltros(activos: _hayFiltrosReglas, alTocar: _abrirFiltrosReglas) : null,
           ),
           actions: [
             if (_gestiona)
@@ -1622,21 +1604,248 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
                       ))
               : buscandoActivo
               ? _resultadosBusqueda(context, l)
-              : !_gestiona
-              ? _listaLiga(context, l)
+              // Secciones como en Mi perfil (Victor, 18-12-2026); las reglas de
+              // un equipo, cuando se abre desde ese equipo, siguen igual.
+              : !_gestiona || _vistaElegida == '__liga__'
+              ? _indice(context, l)
               : _vistaGestion(context, l),
         ),
       ),
     );
   }
 
-  Widget _listaLiga(BuildContext context, List<Map<String, dynamic>> l) =>
-      ListenableBuilder(key: const ValueKey('l'), listenable: ConfigLiga.de(s), builder: (context, _) => _listaLigaCuerpo(context, l));
+  // ─── Secciones como en Mi perfil (Victor, 18-12-2026) ───────────────────
 
-  Widget _listaLigaCuerpo(BuildContext context, List<Map<String, dynamic>> l) => RefreshIndicator(
-    onRefresh: _cargar,
-    child: ListView(padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 32), children: _contenidoLiga(context, l)),
+  /// Grupos de la pantalla principal y sus secciones. Lo que antes quedaba
+  /// suelto entra en una: el resumen antes de cada evento en Asistencia y
+  /// cuándo se aplican los cambios en Equipos.
+  static const _gruposIndice = <(String, List<String>)>[
+    ('DINERO', ['tema_cuotas']),
+    ('PARTICIPACIÓN', ['tema_puntos', 'tema_asistencia', 'tema_viajes']),
+    ('EQUIPOS', ['tema_equipos', 'cambios', 'equipos']),
+    ('PERSONAS', ['tema_tecnico', 'tema_cuentas']),
+    ('MÁS', ['tema_otros']),
+  ];
+
+  static IconData _iconoSeccion(String clave) => switch (clave) {
+    'tema_cuotas' => Symbols.payments_rounded,
+    'tema_puntos' => Symbols.star_outline_rounded,
+    'tema_asistencia' => Symbols.event_available_rounded,
+    'tema_viajes' => Symbols.flight_takeoff_rounded,
+    'tema_equipos' => Symbols.groups_rounded,
+    'cambios' => Symbols.swap_vert_rounded,
+    'equipos' => Symbols.shield_person_rounded,
+    'tema_tecnico' => Symbols.sports_rounded,
+    'tema_cuentas' => Symbols.lock_rounded,
+    'usadas' => Symbols.trending_up_rounded,
+    _ => Symbols.rule_rounded,
+  };
+
+  String _tituloSeccion(String clave) => switch (clave) {
+    'tema_equipos' => 'Equipos y requisitos',
+    'cambios' => 'Cambios de equipo',
+    'equipos' => _equipos.length == 1 ? 'Reglas de ${_equipos.first['nombre']}' : 'Reglas de cada equipo',
+    'usadas' => 'Reglas más usadas en $_mesPasado',
+    _ => _temas.firstWhere((x) => x.$1 == clave, orElse: () => (clave, clave, const <String>{})).$2,
+  };
+
+  /// Las tarjetas de la liga que ve quien mira: sin filtros, y quien no
+  /// gestiona no ve las desactivadas.
+  List<Map<String, dynamic>> _cartasVisibles(List<Map<String, dynamic>> l) =>
+      [...l, ..._locales(ConfigLiga.de(s))].where((t) => _gestiona || _estadoDe(t) != false).toList();
+
+  /// Debajo del nombre de cada sección: cuántas activas y apagadas, o si el
+  /// tema no se usa.
+  String? _resumenSeccion(String clave, List<Map<String, dynamic>> cards) {
+    final c = ConfigLiga.de(s);
+    if (clave == 'cambios') return 'Cuándo se aplican los cambios de la liga';
+    if (clave == 'equipos') return _equipos.map((e) => '${e['nombre']}').join(', ');
+    if (clave == 'usadas') return '${_usadas.length} ${_usadas.length == 1 ? 'regla' : 'reglas'}';
+    if (_temasApagados(c).contains(clave)) return 'No se usa en tu liga';
+    final del = _cartasDelTema(cards, clave);
+    final estados = [for (final t in del) _estadoDe(t)].whereType<bool>().toList();
+    final on = estados.where((x) => x).length;
+    final off = estados.length - on;
+    final partes = [
+      if (del.length - estados.length + on > 0) '${del.length - estados.length + on} ${del.length - estados.length + on == 1 ? 'activa' : 'activas'}',
+      if (off > 0 && _gestiona) '$off ${off == 1 ? 'apagada' : 'apagadas'}',
+    ];
+    return partes.join(' · ');
+  }
+
+  bool _haySeccion(String clave, List<Map<String, dynamic>> cards) {
+    if (clave == 'cambios') return _gestiona;
+    if (clave == 'equipos') return _gestiona && _equipos.isNotEmpty;
+    if (clave == 'usadas') return _gestiona && _usadas.isNotEmpty;
+    final enPiramide = _gestiona && _piramide(ConfigLiga.de(s)).any((x) => x.$1 == clave);
+    return enPiramide || _cartasDelTema(cards, clave).isNotEmpty;
+  }
+
+  Widget _indice(BuildContext context, List<Map<String, dynamic>> l) => ListenableBuilder(
+    key: const ValueKey('indice'),
+    listenable: ConfigLiga.de(s),
+    builder: (context, _) {
+      final cards = _cartasVisibles(l);
+      Widget fila(String clave) => FilaAjuste(
+        key: ValueKey('seccion-$clave'),
+        icono: _iconoSeccion(clave),
+        titulo: _tituloSeccion(clave),
+        valor: _resumenSeccion(clave, cards),
+        alTocar: () => _abrirSeccion(clave),
+      );
+      return RefreshIndicator(
+        onRefresh: _cargar,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
+          children: [
+            if (_viendoGuardado) ...[const AvisoGuardado(), const SizedBox(height: 10)],
+            if (!_gestiona)
+              const BannerAyuda(
+                clave: 'ayuda_reglas_de_la_liga',
+                titulo: '¿Qué reglas tiene la liga?',
+                texto: 'Entra a cada sección: cada tarjeta dice la regla y cómo te afecta.',
+              ),
+            if (_haySeccion('usadas', cards)) GrupoAjustes(filas: [fila('usadas')]),
+            for (final (titulo, claves) in _gruposIndice)
+              if (claves.any((k) => _haySeccion(k, cards)))
+                GrupoAjustes(
+                  titulo: titulo,
+                  filas: [
+                    for (final k in claves)
+                      if (_haySeccion(k, cards)) fila(k),
+                  ],
+                ),
+          ],
+        ),
+      );
+    },
   );
+
+  /// Abre una sección en su subsección, con las mismas tarjetas de siempre.
+  Future<void> _abrirSeccion(String clave) => SubAjustes.abrir<void>(
+    context,
+    _SeccionReglas(titulo: _tituloSeccion(clave), cambios: Listenable.merge([_rev, ConfigLiga.de(s)]), hijos: (c) => _contenidoSeccion(c, clave)),
+  );
+
+  /// Abre la sección de una tarjeta y la deja abierta (buscador, avisos).
+  void _abrirTemaDeTarjeta(String id) {
+    final t = [...?_t, ..._locales(ConfigLiga.de(s))].where((x) => '${x['id']}' == id).firstOrNull;
+    if (t == null) return;
+    _abrirSeccion(_temaDe(t));
+    Future<void>.delayed(Movimiento.largo, () {
+      if (mounted) _abrirTarjeta(id);
+    });
+  }
+
+  /// Interruptor de un tema, dentro de su sección (Victor, 18-12-2026): al
+  /// tocarlo sale el repaso de lo que cambia y recién al confirmar se mueve.
+  Widget _interruptorTema(BuildContext context, (String, String, String, String?, bool) x) {
+    final p = context.pivot;
+    final (_, nombre, que, clave, on) = x;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: p.tarjeta,
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        clipBehavior: Clip.antiAlias,
+        child: clave == null
+            ? ListTile(
+                title: Text(nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(on ? 'Al menos un equipo cobra.' : 'Ningún equipo cobra. $que', style: TextStyle(height: 1.35, color: p.textoSecundario)),
+                trailing: on || !s.tieneArea('finanzas')
+                    ? null
+                    : TextButton(
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                          _irACobros();
+                        },
+                        child: const Text('Configurar'),
+                      ),
+              )
+            : SwitchListTile(
+                value: on,
+                title: Text('Usar ${nombre.toLowerCase()}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(on ? que : 'No se usa en tu liga.', style: TextStyle(height: 1.35, color: p.textoSecundario)),
+                onChanged: !s.tieneArea('equipo') || _guardandoPiramide ? null : (v) => _alternarPiramide(clave, v),
+              ),
+      ),
+    );
+  }
+
+  List<Widget> _contenidoSeccion(BuildContext context, String clave) {
+    final p = context.pivot;
+    final c = ConfigLiga.de(s);
+    final cards = _cartasVisibles(_t ?? const []);
+    return [
+      if (_viendoGuardado) ...[const AvisoGuardado(), const SizedBox(height: 10)],
+      if (_gestiona)
+        for (final x in _piramide(c))
+          if (x.$1 == clave) _interruptorTema(context, x),
+      if (clave.startsWith('tema_'))
+        if (_temasApagados(c).contains(clave)) ...[
+          if (_gestiona) _tarjetaApagada(context, clave),
+        ] else
+          for (final t in _cartasDelTema(cards, clave)) _tarjeta(context, t),
+      if (clave == 'tema_asistencia' && s.tieneArea('asistencia')) ...[_tituloLista(context, 'AVISOS'), _resumenEvento(context)],
+      if (clave == 'cambios')
+        Padding(
+          key: _kCorteLiga,
+          padding: const EdgeInsets.only(top: 2),
+          child: _tarjetaCorte(context, titulo: 'Cuándo se aplican los cambios de la liga', corte: _corte, equipo: null),
+        ),
+      if (clave == 'equipos') ...[
+        if (_equipos.length == 1)
+          ReglasDeEquipo(sesion: s, nombre: '${_equipos.first['nombre']}')
+        else
+          GrupoAjustes(
+            filas: [
+              for (final e in _equipos)
+                FilaAjuste(
+                  icono: Symbols.groups_rounded,
+                  titulo: '${e['nombre']}',
+                  alTocar: () => SubAjustes.abrir<void>(
+                    context,
+                    _SeccionReglas(
+                      titulo: 'Reglas de ${e['nombre']}',
+                      cambios: _rev,
+                      hijos: (c2) => [
+                        ReglasDeEquipo(sesion: s, nombre: '${e['nombre']}'),
+                        _tituloLista(c2, 'CAMBIOS DE EQUIPO'),
+                        _tarjetaCorte(
+                          c2,
+                          titulo: 'Cuándo se aplican los cambios de ${e['nombre']}',
+                          corte: _cortePorEquipo['${e['nombre']}'] ?? _corte,
+                          equipo: '${e['nombre']}',
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+      ],
+      if (clave == 'usadas')
+        Material(
+          color: p.tarjeta,
+          borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (final u in _usadas.take(5))
+                ExpansionTile(
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  title: Text('${u['regla']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text('${u['veces']} ${u['veces'] == 1 ? 'vez' : 'veces'}'),
+                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                  children: [Text('Se aplicó a: ${(u['quienes'] as List? ?? const []).join(', ')}', style: TextStyle(height: 1.4, color: p.textoSecundario))],
+                ),
+            ],
+          ),
+        ),
+    ];
+  }
 
   /// Tarjetas de las reglas de la liga y sus accesos, sin el ListView propio:
   /// así se ven igual en la vista con selector (Toda la liga) para Pivots.
@@ -1655,11 +1864,6 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       if (lista.isNotEmpty) porTema[clave] = lista;
     }
     return [
-      if (_gestiona && _seccionReglas == null && _busca.trim().isEmpty && _estadoReglas == _EstadoReglas.todas) ...[
-        _tituloLista(context, 'LO QUE USA TU LIGA', arriba: 4),
-        _bloquePiramide(context),
-        const SizedBox(height: 16),
-      ],
       // Sin conexión: se está viendo la última respuesta guardada de las reglas
       // (Victor, 2026-12-11).
       if (_viendoGuardado) ...[const AvisoGuardado(), const SizedBox(height: 10)],
@@ -2262,4 +2466,25 @@ class _ChipsSeccionDosFilas extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Una sección de Reglas en su subsección (Victor, 18-12-2026). Se rearma
+/// cuando cambia algo en la pantalla de Reglas.
+class _SeccionReglas extends StatelessWidget {
+  const _SeccionReglas({required this.titulo, required this.cambios, required this.hijos});
+  final String titulo;
+  final Listenable cambios;
+  final List<Widget> Function(BuildContext) hijos;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    extendBodyBehindAppBar: true,
+    appBar: BarraPivot(
+      title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
+    ),
+    body: ListenableBuilder(
+      listenable: cambios,
+      builder: (context, _) => ListView(padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)), children: hijos(context)),
+    ),
+  );
 }

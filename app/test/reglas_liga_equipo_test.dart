@@ -162,35 +162,20 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('al cambiar de un tema de la liga a un equipo se limpia la sección y se ven sus reglas', (t) async {
+  testWidgets('desde la pantalla principal, Reglas de cada equipo abre las de un equipo', (t) async {
     await abrir(t);
-    expect(find.text('CUOTAS Y PAGOS'), findsOneWidget);
-
-    // Se filtra la liga por un tema.
-    await abrirFiltros(t);
-    expect(find.text('SECCIÓN'), findsOneWidget);
-    final cuotas = find.widgetWithText(FilterChip, 'Cuotas y pagos');
-    await t.ensureVisible(cuotas);
-    await t.pumpAndSettle();
-    await t.tap(cuotas);
-    await t.pumpAndSettle();
-    await listo(t);
-    expect(find.text('CUOTAS Y PAGOS'), findsOneWidget);
-    expect(find.text('Cuota y pagos'), findsOneWidget);
-    expect(find.text('PUNTOS Y RECOMPENSAS'), findsNothing);
-
-    // Se cambia a un equipo: el tema de la liga no puede seguir escondiendo
-    // las reglas del equipo.
-    await abrirFiltros(t);
-    await t.tap(find.widgetWithText(ListTile, 'Quindes'));
-    await t.pumpAndSettle();
-    expect(find.text('PARTE DE LAS REGLAS DE QUINDES'), findsOneWidget);
-    expect(find.text('ESTADO'), findsNothing);
-    await listo(t);
-    expect(find.byType(ReglasDeEquipo), findsOneWidget);
+    // Secciones como en Mi perfil, sin títulos por tema (Victor, 18-12-2026).
     expect(find.text('CUOTAS Y PAGOS'), findsNothing);
-    expect(find.text('Cuota y pagos'), findsNothing);
+    final fila = find.text('Reglas de cada equipo');
+    await t.ensureVisible(fila);
+    await t.pumpAndSettle();
+    await t.tap(fila);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Quindes').last);
+    await t.pumpAndSettle();
     expect(find.byType(ReglasDeEquipo), findsOneWidget);
+    expect(t.widget<ReglasDeEquipo>(find.byType(ReglasDeEquipo)).nombre, 'Quindes');
+    expect(find.text('CAMBIOS DE EQUIPO'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -222,11 +207,9 @@ void main() {
     await t.tap(find.widgetWithText(ListTile, 'Cuota y pagos'));
     await t.pumpAndSettle();
 
-    // Vuelve a Toda la liga, con el tema de la tarjeta visible y la tarjeta
-    // abierta.
+    // Vuelve a la liga y abre la sección de la tarjeta, con la tarjeta
+    // abierta (Victor, 18-12-2026).
     expect(find.byType(ReglasDeEquipo), findsNothing);
-    expect(find.byType(ReglasDeEquipo), findsNothing);
-    expect(find.text('CUOTAS Y PAGOS'), findsOneWidget);
     expect(find.text('Cuota y pagos'), findsOneWidget);
     expect(find.text('Cambiar'), findsOneWidget);
     expect(t.takeException(), isNull);

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'equipo_modelos.dart';
 import 'equipo_repo.dart';
 
+import '../core/campo_busqueda.dart';
 import '../core/encabezado_seccion.dart' show BotonCrear;
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -134,6 +135,12 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
   List<Map<String, dynamic>>? _l;
   final Set<String> _abiertos = {};
 
+  /// Con más de 3 grupos se ven los 3 primeros y «Ver todos», con buscador
+  /// (mockup de Contenidos, Victor 18-12-2026).
+  bool _verTodosGrupos = false;
+  final _buscaGrupo = TextEditingController();
+  String _qGrupo = '';
+
   /// Campo abierto para escribir: «hab:nivel\u0001subgrupo», «sub:nivel» o «nivel».
   String? _escribiendo;
   final _campo = TextEditingController();
@@ -221,6 +228,7 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     if (widget.sliver) HabilidadesEnLinea.anadirFlotante.value = null;
     _posicion?.removeListener(_avisarAnadir);
     _campo.dispose();
+    _buscaGrupo.dispose();
     _foco.dispose();
     super.dispose();
   }
@@ -823,6 +831,47 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     }
 
     final niveles = NivelesCoach.lista;
+    final muchos = niveles.length > 3;
+    final qg = _qGrupo.trim().toLowerCase();
+    // Los 3 primeros, más el que esté abierto; con «Ver todos», todos los que
+    // coinciden con la búsqueda.
+    final mostrados = !muchos
+        ? niveles
+        : !_verTodosGrupos
+        ? [
+            for (final (i, n) in niveles.indexed)
+              if (i < 3 || _abiertos.contains(n.clave)) n,
+          ]
+        : niveles.where((n) => qg.isEmpty || n.nombre.toLowerCase().contains(qg)).toList();
+    Widget buscadorGrupos() => AnimatedSize(
+      duration: Movimiento.medio,
+      curve: Movimiento.curva,
+      child: muchos && _verTodosGrupos
+          ? Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: CampoBusqueda(
+                controller: _buscaGrupo,
+                hint: 'Buscar grupo',
+                onChanged: (v) => setState(() => _qGrupo = v),
+                onLimpiar: () => setState(() => _qGrupo = ''),
+              ),
+            )
+          : const SizedBox(width: double.infinity),
+    );
+    Widget verTodos() => !muchos
+        ? const SizedBox.shrink()
+        : Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => setState(() {
+                _verTodosGrupos = !_verTodosGrupos;
+                _buscaGrupo.clear();
+                _qGrupo = '';
+              }),
+              icon: Icon(_verTodosGrupos ? Symbols.expand_less_rounded : Symbols.expand_more_rounded),
+              label: Text(_verTodosGrupos ? 'Ver menos' : 'Ver todos los grupos (${niveles.length})'),
+            ),
+          );
     Widget habilidad(Map<String, dynamic> h, int indice) {
       final roles = [for (final r in (h['roles'] as List? ?? const [])) '$r'];
       final fila = Padding(
@@ -1206,12 +1255,18 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
     if (widget.sliver) {
       return SliverMainAxisGroup(
         slivers: [
-          for (final (i, nv) in niveles.indexed) ...[
-            nivelCard(i, nv),
+          SliverToBoxAdapter(
+            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: buscadorGrupos()),
+          ),
+          for (final nv in mostrados) ...[
+            nivelCard(niveles.indexOf(nv), nv),
             // Marca el final del grupo abierto: de ahí para abajo el botón
             // flotante dice «Añadir grupo».
             if (_abiertos.contains(nv.clave)) SliverToBoxAdapter(child: SizedBox(key: _kFinGrupo, height: 0)),
           ],
+          SliverToBoxAdapter(
+            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: verTodos()),
+          ),
           // Sin botón «Añadir grupo» abajo (Victor, 2026-12-11 noche): lo hace
           // el botón flotante. Aquí solo aparece el campo para escribirlo.
           SliverToBoxAdapter(
@@ -1239,7 +1294,9 @@ class _ListaHabilidadesState extends State<_ListaHabilidades> {
         ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: hijos)
         : ListView(padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)), children: hijos);
     return lista([
-      for (final (i, nv) in niveles.indexed) nivelCard(i, nv),
+      buscadorGrupos(),
+      for (final nv in mostrados) nivelCard(niveles.indexOf(nv), nv),
+      verTodos(),
       AnimatedSize(
         duration: Movimiento.corto,
         curve: Movimiento.curva,
