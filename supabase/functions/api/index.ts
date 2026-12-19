@@ -1768,7 +1768,10 @@ async function adminReglasLiga(params: Record<string, any>): Promise<Record<stri
         const eq = String(k).trim().slice(0, 60);
         if (!eq) continue;
         if (v == null) { delete c[eq]; continue; }
-        c[eq] = { modo: modos.includes(String(v.modo)) ? String(v.modo) : 'segun_equipamiento', precioMensual: precio(v.precioMensual), precioClase: precio(v.precioClase) };
+        // modoAntes: cómo cobraba antes de apagar los cobros desde Reglas, para
+        // volver a prenderlos igual (Victor, 18-12-2026).
+        const modoAntes = String(v.modoAntes ?? '');
+        c[eq] = { modo: modos.includes(String(v.modo)) ? String(v.modo) : 'segun_equipamiento', precioMensual: precio(v.precioMensual), precioClase: precio(v.precioClase), ...(modos.includes(modoAntes) && modoAntes !== 'sin_cobro' ? { modoAntes } : {}) };
       }
       r.cobroEquipos = c;
     }

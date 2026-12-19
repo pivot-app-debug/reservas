@@ -228,7 +228,13 @@ Future<void> numeroLiga(BuildContext context, ConfigLiga c, String titulo, Strin
 
 /// Repaso antes de guardar una regla (Victor, 2026-12-04; claude/reglas-en-tarjetas.md):
 /// qué cambia (en frases, sin flechas) y qué pasa de inmediato. true = guardar.
-Future<bool> repasarCambio(BuildContext context, {required List<String> cambia, required String efecto}) async {
+Future<bool> repasarCambio(
+  BuildContext context, {
+  required List<String> cambia,
+  required String efecto,
+  String titulo = 'Antes de guardar',
+  String boton = 'Guardar',
+}) async {
   final ok = await abrirHoja<bool>(
     context,
     builder: (h) {
@@ -260,7 +266,7 @@ Future<bool> repasarCambio(BuildContext context, {required List<String> cambia, 
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('Antes de guardar', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              Text(titulo, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               const SizedBox(height: 12),
               bloque('QUÉ CAMBIA', cambia),
               bloque('QUÉ PASA DE INMEDIATO', [efecto]),
@@ -268,7 +274,7 @@ Future<bool> repasarCambio(BuildContext context, {required List<String> cambia, 
               FilledButton(
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                 onPressed: () => Navigator.of(h).pop(true),
-                child: const Text('Guardar'),
+                child: Text(boton),
               ),
               TextButton(onPressed: () => Navigator.of(h).pop(false), child: const Text('Revisar de nuevo')),
             ],

@@ -173,9 +173,14 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Quindes').last);
     await t.pumpAndSettle();
+    // Adentro, sus reglas en secciones como la pantalla principal (Victor, 18-12-2026).
+    expect(find.text('Cobros y pagos'), findsOneWidget);
+    expect(find.text('Cambios de equipo'), findsOneWidget);
+    await t.tap(find.text('Cobros y pagos'));
+    await t.pumpAndSettle();
     expect(find.byType(ReglasDeEquipo), findsOneWidget);
     expect(t.widget<ReglasDeEquipo>(find.byType(ReglasDeEquipo)).nombre, 'Quindes');
-    expect(find.text('CAMBIOS DE EQUIPO'), findsOneWidget);
+    expect(t.widget<ReglasDeEquipo>(find.byType(ReglasDeEquipo)).filtrosTipo, {'cobros'});
     expect(t.takeException(), isNull);
   });
 

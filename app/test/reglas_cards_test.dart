@@ -191,28 +191,15 @@ void main() {
     expect(find.text('Nueva recompensa'), findsOneWidget);
   });
 
-  testWidgets('una regla larga se corta y se abre con Ver más', (t) async {
+  testWidgets('sola en su sección, la tarjeta se ve abierta, completa y sin Ver más', (t) async {
     await abrir(t, alto: 5000);
     await seccion(t, 'Equipos y requisitos');
     final largo = find.textContaining('Para estar en Quindes');
-    await t.ensureVisible(largo);
-    await t.pumpAndSettle();
-    expect(t.widget<Text>(largo).maxLines, 5);
-    final expandible = find.ancestor(of: largo, matching: find.byType(TextoExpandible));
-    expect(find.descendant(of: expandible, matching: find.text('Ver más')), findsOneWidget);
-
-    await t.tap(find.descendant(of: expandible, matching: find.text('Ver más')));
-    await t.pumpAndSettle();
+    expect(largo, findsOneWidget);
     expect(t.widget<Text>(largo).maxLines, isNull);
-    expect(find.descendant(of: expandible, matching: find.text('Ver menos')), findsOneWidget);
-    // Abrir el texto no abre la tarjeta (Victor, 2026-12-17).
-    expect(find.text('Cambiar'), findsNothing);
-
-    await t.tap(find.descendant(of: expandible, matching: find.text('Ver menos')));
-    await t.pumpAndSettle();
-    expect(t.widget<Text>(largo).maxLines, 5);
-    expect(find.descendant(of: expandible, matching: find.text('Ver más')), findsOneWidget);
-    expect(find.text('Cambiar'), findsNothing);
+    expect(find.text('Ver más'), findsNothing);
+    // Abierta sin tocarla (Victor, 18-12-2026).
+    expect(find.text('Cambiar'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
