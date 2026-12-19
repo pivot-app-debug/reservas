@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
 import '../ajustes/componentes.dart' show SubAjustes, GrupoAjustes, FilaAjuste;
 import '../core/espacio_barra.dart' show aireAbajo;
 import '../core/api.dart';
@@ -324,17 +325,11 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
     ),
     ('tema_puntos', 'Puntos', 'Cada asistencia suma puntos. Sirven para dar recompensas y ver quién viene más.', 'usaPuntos', c.reglas['usaPuntos'] != false),
     if (_equipos.length > 1)
-      (
-        'tema_equipos',
-        'Cambios de equipo',
-        'Cada equipo pide un mínimo de clases al mes. Pivot revisa la asistencia, propone los cambios y un Pivot los aprueba.',
-        'cambiosEquipoActivo',
-        c.reglas['cambiosEquipoActivo'] != false,
-      ),
+      ('tema_equipos', 'Cambios de equipo', 'Cada equipo pide un mínimo de clases al mes.', 'cambiosEquipoActivo', c.reglas['cambiosEquipoActivo'] != false),
     (
       'tema_tecnico',
       'Equipo técnico',
-      'Entrenadores que arman los entrenamientos y siguen el avance de cada persona. Si cobran, se puede repartir un pago por entrenamiento.',
+      'Quienes arman los entrenamientos y siguen el avance de cada persona. Si cobran, se les puede pagar desde Finanzas.',
       'coachActivo',
       c.reglas['coachActivo'] != false,
     ),
@@ -644,7 +639,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
         ? 'No, es voluntario.'
         : liga['modo'] == 'fijo'
         ? 'Sí, ${c.moneda} ${liga['monto'] ?? 0} por cada entrenamiento dado.'
-        : 'Sí, el ${liga['porcentaje'] ?? 25} % de lo que se cobra cada mes, repartido por entrenamiento dado.';
+        // General: el porcentaje es de todo lo que se cobra (Victor, 18-12-2026).
+        : 'Sí, el ${liga['porcentaje'] ?? 25} % de lo que se cobra, repartido por entrenamiento dado.';
     return [
       {
         'id': 'deuda',
@@ -1083,7 +1079,7 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       if (eq == null || !mounted) return;
       final i = clave.indexOf(':');
       final resaltar = i < 0 ? null : clave.substring(i + 1);
-      final tipo = resaltar == 'puntos por asistencia' ? 'asistencia' : (resaltar == 'qué pide' ? 'equipos' : null);
+      final tipo = resaltar == 'puntos por asistencia' ? 'asistencia' : (resaltar == 'qué pide' ? 'requisitos' : null);
       await SubAjustes.abrir<void>(
         context,
         _SeccionReglas(
@@ -1760,6 +1756,8 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
   }
 
   bool _haySeccion(String clave, List<Map<String, dynamic>> cards) {
+    // Con Finanzas apagadas no hay reglas de dinero (Victor, 18-12-2026).
+    if (clave == 'tema_cuotas' && !FuncionesLiga.finanzas(s)) return false;
     if (clave == 'cambios') return _gestiona;
     if (clave == 'equipos') return _gestiona && _equipos.isNotEmpty;
     if (clave == 'usadas') return _gestiona && _usadas.isNotEmpty;
@@ -1843,10 +1841,12 @@ class _ReglasLigaScreenState extends State<ReglasLigaScreen> with SingleTickerPr
       hijos: (c) => [
         GrupoAjustes(
           filas: [
-            for (final (tipo, titulo, icono) in const [
-              ('cobros', 'Cobros y pagos', Symbols.payments_rounded),
+            // Requisitos y equipamiento separados (Victor, 18-12-2026).
+            for (final (tipo, titulo, icono) in [
+              if (_equipos.any((e) => '${e['nombre']}' == nombre && e['es_default'] != true)) ('requisitos', 'Requisitos del equipo', Symbols.verified_rounded),
+              if (FuncionesLiga.finanzas(s)) ('cobros', 'Cobros y pagos', Symbols.payments_rounded),
               ('asistencia', 'Puntos y asistencia', Symbols.event_available_rounded),
-              ('equipos', 'Requisitos y equipamiento', Symbols.inventory_2_rounded),
+              ('equipamiento', 'Equipamiento', Symbols.inventory_2_rounded),
             ])
               FilaAjuste(
                 icono: icono,

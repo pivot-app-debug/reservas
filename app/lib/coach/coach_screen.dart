@@ -5169,8 +5169,8 @@ class _PorRolState extends State<_PorRol> {
               // 18-12-2026).
               SizedBox(
                 height: 48,
+                // Sin salirse de la tarjeta (Victor, 18-12-2026).
                 child: BordesDifuminados(
-                  sangria: 14,
                   child: ListView(
                     scrollDirection: Axis.horizontal,
                     children: [

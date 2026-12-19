@@ -17,7 +17,7 @@ class _ApiReglas extends Api {
   final reglas = <String, dynamic>{
     'cuponBienvenida': false,
     'racha': {'cada': 3, 'puntos': 2},
-    'finanzasActiva': false,
+    'finanzasActiva': true,
   };
   final recompensas = <Map<String, dynamic>>[
     {
@@ -158,8 +158,8 @@ void main() {
     expect(find.byType(FloatingActionButton), findsNothing);
     expect(find.text('Crear regla'), findsNothing);
     await seccion(t, 'Cuotas y pagos');
-    expect(find.text('Meses y periodos sin cobro'), findsOneWidget);
-    expect(find.text('No hay meses ni periodos sin cobro por ahora.'), findsOneWidget);
+    expect(find.text('Descuentos o periodos sin cobro'), findsOneWidget);
+    expect(find.text('No hay descuentos ni periodos sin cobro por ahora.'), findsOneWidget);
   });
 
   testWidgets('Recompensas abre la pantalla con todas y el editor que ya existe', (t) async {
@@ -206,10 +206,10 @@ void main() {
   testWidgets('Meses y periodos sin cobro abre su pantalla propia', (t) async {
     await abrir(t);
     await seccion(t, 'Cuotas y pagos');
-    await t.tap(find.text('Meses y periodos sin cobro'));
+    await t.tap(find.text('Descuentos o periodos sin cobro'));
     await t.pumpAndSettle();
     await t.tap(find.text('Cambiar'));
     await t.pumpAndSettle();
-    expect(find.text('Meses y periodos sin cobro'), findsWidgets);
+    expect(find.text('Descuentos o periodos sin cobro'), findsWidgets);
   });
 }

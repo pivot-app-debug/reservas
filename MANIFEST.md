@@ -4,6 +4,13 @@
 
 Referencia del estado actual de la arquitectura. El historial de cambios vive en `CHANGELOG.md` — este archivo describe solo cómo es el proyecto hoy.
 
+## Reglas cerradas (2026-12-18, noche 2)
+- `core/selector_plazo.dart`: `ChipsValor` (chips + Otro); `SelectorNumero`/`SelectorPlazo` lo usan.
+- `FuncionesLiga.inventario`, `FuncionesLiga.alternarConRepaso` (Finanzas/Inventario con `repasarCambio`); servidor acepta `inventarioActivo`. Con Finanzas apagadas no hay `tema_cuotas` ni Cobros por equipo; con Inventario apagado no hay préstamo.
+- `CobroEquipoScreen` rediseñado (filas Cómo paga / Mensualidad / Valor por clase / Clases de gracia). Reglas de equipo: tipos `requisitos`, `cobros`, `asistencia`, `equipamiento`.
+- `ConfigLiga.rectificacionDias` fijo en 7 (servidor igual); `BotonRectificacion` avisa fuera de plazo.
+- `PerfilLigaScreen` = Equipo técnico (`preguntasPerfilLiga(conFinanzas: false)`).
+
 ## Personas y ajustes de Reglas (2026-12-18, noche)
 - Pestaña Personas (antes Evaluar) en `entrenamiento_screen.dart`; `_todaLaLiga` en `coach_screen.dart`. `tienePestanaPersonas(s)` en `estadisticas_bloque.dart`: con ella, `verLaLiga` es false (Resumen solo Yo).
 - `FichaDeportivaScreen` de otra persona: FAB Evaluar (`abrirNuevaEvaluacion(persona:)`, empieza en habilidades) + FAB chico Nota.

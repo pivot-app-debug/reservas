@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../pivots/editores_liga.dart' show repasarCambio;
+
 import '../core/api.dart';
 import '../core/config_liga.dart';
 import '../core/tema.dart';
@@ -20,6 +22,44 @@ class FuncionesLiga {
 
   static bool finanzas(Sesion s) => ConfigLiga.de(s).reglas['finanzasActiva'] != false;
   static bool coach(Sesion s) => ConfigLiga.de(s).reglas['coachActivo'] != false;
+
+  /// Inventario de la liga (Victor, 18-12-2026): apagado se oculta con sus
+  /// reglas de préstamo.
+  static bool inventario(Sesion s) => ConfigLiga.de(s).reglas['inventarioActivo'] != false;
+
+  /// Interruptor con la hoja de confirmar y qué cambia (Victor, 18-12-2026).
+  static Future<void> alternarConRepaso(BuildContext context, Sesion s, {required String clave, required String nombre, required bool valor}) async {
+    final (cambia, efecto) = switch (clave) {
+      'finanzasActiva' =>
+        valor
+            ? (
+                ['Vuelven Finanzas, los cobros y sus reglas: cuotas, clases sueltas, fecha límite, recompensas por pagar y pago al equipo técnico.'],
+                'Lo que ya estaba registrado sigue igual.',
+              )
+            : (
+                [
+                  'Se ocultan Finanzas y todas las reglas con dinero: cuotas, clases sueltas, fecha límite, recompensas por pagar y pago al equipo técnico.',
+                  'Nadie ve cobros ni recordatorios de pago.',
+                ],
+                'No se borra nada: al activar de nuevo vuelve todo como estaba.',
+              ),
+      _ =>
+        valor
+            ? (['Vuelven el Inventario y sus reglas de préstamo en cada equipo.'], 'Lo que ya estaba registrado sigue igual.')
+            : (
+                ['Se ocultan el Inventario y sus reglas de préstamo, también en las reglas de cada equipo.', 'Nadie puede pedir equipamiento prestado.'],
+                'No se borra nada: al activar de nuevo vuelve todo como estaba.',
+              ),
+    };
+    final ok = await repasarCambio(
+      context,
+      cambia: cambia,
+      efecto: efecto,
+      titulo: valor ? 'Antes de activar' : 'Antes de desactivar',
+      boton: valor ? 'Activar $nombre' : 'Desactivar $nombre',
+    );
+    if (ok && context.mounted) await cambiar(context, s, clave, valor);
+  }
 
   /// Secciones que se prenden por liga (beta, Victor 13-12-2026): Progreso
   /// está prendido salvo que la liga lo apague (las ligas nuevas nacen con

@@ -305,7 +305,7 @@ void main() {
       'Fondos de viaje para el personal de liga',
       'Premios para el personal de liga',
       'Cuota del personal de liga',
-      'Meses y periodos sin cobro',
+      'Descuentos o periodos sin cobro',
       'Finanzas de la liga',
       'Equipo técnico de la liga',
       'Reglas propias de cada equipo',

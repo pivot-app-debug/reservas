@@ -18,7 +18,7 @@ class _ApiEquipo extends Api {
   final reglas = <String, dynamic>{
     'cuponBienvenida': false,
     'racha': {'cada': 3, 'puntos': 2},
-    'finanzasActiva': false,
+    'finanzasActiva': true,
   };
   final tiers = <Map<String, dynamic>>[
     {

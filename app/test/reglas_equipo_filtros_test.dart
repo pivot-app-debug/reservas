@@ -159,25 +159,26 @@ void main() {
 
     expect(find.text('COBROS Y PAGOS'), findsOneWidget);
     expect(find.text('REQUISITOS DEL EQUIPO'), findsNothing);
-    expect(find.text('EQUIPAMIENTO Y CURSOS'), findsNothing);
+    expect(find.text('EQUIPAMIENTO'), findsNothing);
     expect(find.text('PUNTOS Y ASISTENCIA'), findsNothing);
     expect(find.text('¿Cómo se paga en Quindes?'), findsWidgets);
 
     filtros.value = {'equipos'};
     await t.pumpAndSettle();
     expect(find.text('REQUISITOS DEL EQUIPO'), findsOneWidget);
-    expect(find.text('EQUIPAMIENTO Y CURSOS'), findsOneWidget);
+    expect(find.text('EQUIPAMIENTO'), findsOneWidget);
     expect(find.text('COBROS Y PAGOS'), findsNothing);
     expect(find.text('PUNTOS Y ASISTENCIA'), findsNothing);
     expect(find.text('¿Qué pide para seguir en Quindes?'), findsOneWidget);
     expect(find.text('¿Pide equipamiento propio?'), findsOneWidget);
-    expect(find.text('¿Pide tener un curso aprobado?'), findsOneWidget);
+    // Sin el requisito de curso (Victor, 18-12-2026).
+    expect(find.text('¿Pide tener un curso aprobado?'), findsNothing);
 
     filtros.value = {'asistencia'};
     await t.pumpAndSettle();
     expect(find.text('PUNTOS Y ASISTENCIA'), findsOneWidget);
     expect(find.text('REQUISITOS DEL EQUIPO'), findsNothing);
-    expect(find.text('EQUIPAMIENTO Y CURSOS'), findsNothing);
+    expect(find.text('EQUIPAMIENTO'), findsNothing);
     expect(find.text('COBROS Y PAGOS'), findsNothing);
     expect(find.text('¿Venir a entrenar suma puntos?'), findsOneWidget);
     expect(find.text('¿Qué cuenta como clase?'), findsOneWidget);
@@ -188,7 +189,7 @@ void main() {
     expect(find.text('REQUISITOS DEL EQUIPO'), findsOneWidget);
     expect(find.text('COBROS Y PAGOS'), findsOneWidget);
     expect(find.text('PUNTOS Y ASISTENCIA'), findsOneWidget);
-    expect(find.text('EQUIPAMIENTO Y CURSOS'), findsOneWidget);
+    expect(find.text('EQUIPAMIENTO'), findsOneWidget);
     expect(find.text('DE TODA LA LIGA'), findsNothing);
     expect(t.takeException(), isNull);
   });
@@ -267,7 +268,7 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(find.text('REQUISITOS DEL EQUIPO'), findsOneWidget);
-    expect(find.text('EQUIPAMIENTO Y CURSOS'), findsOneWidget);
+    expect(find.text('EQUIPAMIENTO'), findsOneWidget);
     expect(find.text('COBROS Y PAGOS'), findsNothing);
     expect(find.text('¿Pide equipamiento propio?'), findsOneWidget);
 
@@ -278,7 +279,7 @@ void main() {
     expect(find.text('¿Qué pide para seguir en Quindes?'), findsNothing);
     expect(find.text('¿Pide equipamiento propio?'), findsNothing);
     expect(find.text('¿Pide tener un curso aprobado?'), findsNothing);
-    expect(find.text('EQUIPAMIENTO Y CURSOS'), findsOneWidget);
+    expect(find.text('EQUIPAMIENTO'), findsOneWidget);
     expect(find.text('COBROS Y PAGOS'), findsNothing);
     expect(find.text('REQUISITOS DEL EQUIPO'), findsNothing);
     expect(t.takeException(), isNull);

@@ -7,10 +7,10 @@ import 'movimiento.dart';
 
 /// Avance ondulado del estilo expresivo (Victor, 2026-12-10): la parte hecha
 /// es una onda en [color] y lo que falta, una línea recta en [fondo].
-/// [valor] va de 0 a 1. Más fina y suave, con un punto al final de lo que
-/// falta, como el avance de la música (Victor, 18-12-2026).
+/// [valor] va de 0 a 1. Onda suave y larga, con el grosor de antes y un
+/// punto al final de lo que falta (Victor, 18-12-2026).
 class OndaAvance extends StatefulWidget {
-  const OndaAvance({super.key, required this.valor, required this.color, required this.fondo, this.alto = 12, this.grosor = 3.5});
+  const OndaAvance({super.key, required this.valor, required this.color, required this.fondo, this.alto = 16, this.grosor = 5});
   final double valor;
   final Color color, fondo;
   final double alto, grosor;
@@ -95,7 +95,7 @@ class _Onda extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final medio = size.height / 2;
     // Una onda baja y larga: se mueve suave, sin saltar.
-    final amp = math.min(2.6, math.max(0.0, medio - grosor / 2 - 1)) * amplitud;
+    final amp = math.min(3.2, math.max(0.0, medio - grosor / 2 - 1)) * amplitud;
     final pincel = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = grosor

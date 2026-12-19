@@ -90,13 +90,14 @@ List<Widget> preguntasPerfilLiga(
   bool futuro = false,
   bool conPago = true,
   bool hayCobros = true,
+  bool conFinanzas = true,
 }) {
   // Sin cobros no hay un porcentaje de lo cobrado: queda el monto fijo de la caja.
   if (!hayCobros && x.pagoTecnico == 'porcentaje') x.pagoTecnico = null;
   String? siguiente() {
     if (x.equipoTecnico == null) return 'tecnico';
     if (x.equipoTecnico! && conPago && (x.pagoTecnico == null || (x.pagoTecnico == 'fijo' && x.montoNumero == null))) return 'tecnico';
-    if (x.finanzas == null) return 'finanzas';
+    if (conFinanzas && x.finanzas == null) return 'finanzas';
     return null;
   }
 
@@ -213,28 +214,29 @@ List<Widget> preguntasPerfilLiga(
           ]),
       ],
     ),
-    pregunta(
-      'finanzas',
-      futuro ? '¿Llevarán las cuentas de la liga en Pivot?' : '¿Llevan las cuentas de la liga en Pivot?',
-      'Ingresos, gastos, saldos y cierre del año.',
-      x.finanzas == null ? null : (x.finanzas! ? 'Sí, en Pivot' : 'No, aparte'),
-      [
-        op(
-          Symbols.account_balance_wallet_rounded,
-          'Sí, en Pivot',
-          'Se activa Finanzas para los Pivots de esa área.',
-          x.finanzas == true,
-          () => x.finanzas = true,
-        ),
-        op(
-          Symbols.do_not_disturb_on_rounded,
-          futuro ? 'No, las llevaremos aparte' : 'No, las llevamos aparte',
-          'Las cuotas y los pagos se registran igual.',
-          x.finanzas == false,
-          () => x.finanzas = false,
-        ),
-      ],
-    ),
+    if (conFinanzas)
+      pregunta(
+        'finanzas',
+        futuro ? '¿Llevarán las cuentas de la liga en Pivot?' : '¿Llevan las cuentas de la liga en Pivot?',
+        'Ingresos, gastos, saldos y cierre del año.',
+        x.finanzas == null ? null : (x.finanzas! ? 'Sí, en Pivot' : 'No, aparte'),
+        [
+          op(
+            Symbols.account_balance_wallet_rounded,
+            'Sí, en Pivot',
+            'Se activa Finanzas para los Pivots de esa área.',
+            x.finanzas == true,
+            () => x.finanzas = true,
+          ),
+          op(
+            Symbols.do_not_disturb_on_rounded,
+            futuro ? 'No, las llevaremos aparte' : 'No, las llevamos aparte',
+            'Las cuotas y los pagos se registran igual.',
+            x.finanzas == false,
+            () => x.finanzas = false,
+          ),
+        ],
+      ),
   ];
 }
 
@@ -386,6 +388,8 @@ class _PerfilLigaScreenState extends State<PerfilLigaScreen> {
   }
 
   Future<void> _guardar() async {
+    // Las cuentas ya no se preguntan aquí: se deja lo que está (Victor, 18-12-2026).
+    _x.finanzas ??= ConfigLiga.de(s).reglas['finanzasActiva'] != false;
     final f = _x.falta();
     if (f != null) return setState(() => _error = f);
     setState(() {
@@ -428,21 +432,30 @@ class _PerfilLigaScreenState extends State<PerfilLigaScreen> {
   @override
   Widget build(BuildContext context) {
     final p = context.pivot;
-    final preguntas = preguntasPerfilLiga(_x, simbolo: ConfigLiga.de(s).moneda, conPago: _regla != null, alCambiar: () => setState(() => _error = null));
+    // Solo el equipo técnico, desplegado: lo de las cuentas lo decide Finanzas
+    // activada o no (Victor, 18-12-2026).
+    _x.abierta ??= 'tecnico';
+    final preguntas = preguntasPerfilLiga(
+      _x,
+      simbolo: ConfigLiga.de(s).moneda,
+      conPago: _regla != null,
+      conFinanzas: false,
+      alCambiar: () => setState(() => _error = null),
+    );
     // Guardar aparece abajo solo con cambios y se avisa al salir sin guardar (Victor, 2026-12-05).
     return ProtegerCambios(
       hayCambios: _hayCambios,
       child: Scaffold(
         // El contenido pasa por detrás de la barra (Victor, 2026-12-11).
         extendBodyBehindAppBar: true,
-        appBar: BarraPivot(title: const Text('Perfil de la liga')),
+        appBar: BarraPivot(title: const Text('Equipo técnico')),
         bottomNavigationBar: BotonGuardarCambios(hayCambios: _hayCambios, guardando: _guardando, alGuardar: _guardar),
         body: SafeArea(
           top: false,
           child: AnimatedSwitcher(
             duration: duracionAsistente,
             child: _cargando
-                ? const Esqueleto(arriba: 8)
+                ? Esqueleto(arriba: aireArriba(context) + 8)
                 : ListView(
                     key: const ValueKey('l'),
                     padding: EdgeInsets.fromLTRB(20, aireArriba(context), 20, 32),

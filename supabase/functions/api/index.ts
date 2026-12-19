@@ -1685,7 +1685,7 @@ async function adminReglasLiga(params: Record<string, any>): Promise<Record<stri
       if (Number.isFinite(n)) r[k] = Math.min(max, Math.max(min, n));
     };
     // Herramientas de la liga (Victor, 2026-11-19): activar o desactivar Finanzas y Coach.
-    for (const k of ['finanzasActiva', 'coachActivo', 'progresoActivo', 'partidosActivo', 'reglamentoActivo', 'usaPuntos', 'cambiosEquipoActivo', 'prestaEquipamiento']) if (reglasNuevas[k] !== undefined) r[k] = reglasNuevas[k] !== false && reglasNuevas[k] !== 'false';
+    for (const k of ['finanzasActiva', 'coachActivo', 'progresoActivo', 'partidosActivo', 'reglamentoActivo', 'usaPuntos', 'cambiosEquipoActivo', 'prestaEquipamiento', 'inventarioActivo']) if (reglasNuevas[k] !== undefined) r[k] = reglasNuevas[k] !== false && reglasNuevas[k] !== 'false';
     // Personal de liga: que gane puntos y que reciba fondos de viaje (Victor,
     // 2026-12-10). Se guardan como periodos desde el día en que se activa, así
     // nunca cambian puntos ya ganados ni fondos ya armados.

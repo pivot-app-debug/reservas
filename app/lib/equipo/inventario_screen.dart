@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
+
 import '../core/banner_ayuda.dart';
 
 import '../core/sincroniza.dart';
@@ -80,6 +82,8 @@ class InventarioScreen extends StatefulWidget {
   /// para Pivots siempre; para el resto, si tiene un préstamo activo propio o
   /// si su equipo presta equipamiento. Si no se pudo cargar, se deja visible.
   static Future<bool> visiblePara(Sesion sesion, {bool forzar = false}) async {
+    // Apagado por la liga: nadie lo ve (Victor, 18-12-2026).
+    if (!FuncionesLiga.inventario(sesion)) return false;
     if (sesion.esAdmin && sesion.adminToken != null) return true;
     final repo = await LoQueTienesDeLaLiga.cargar(sesion, forzar: forzar);
     return repo?.visible ?? true;

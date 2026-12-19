@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
-import '../finanzas/pago_coaches_screen.dart';
+import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
 
 import '../core/banner_ayuda.dart';
 import '../core/campo_busqueda.dart';
@@ -46,8 +46,7 @@ import '../core/texto_expandible.dart';
 import '../finanzas/tesoreria_repo.dart';
 import '../finanzas/tesoreria_screen.dart' show FondosViajeScreen;
 import 'reglas_liga_screen.dart' show ReglasLigaScreen;
-import 'recompensas_screen.dart' show RecompensasPagoScreen, textoRecompensa;
-import 'vencimiento_screen.dart' show VencimientoScreen;
+import 'recompensas_screen.dart' show textoRecompensa;
 import '../core/movimiento.dart';
 import '../core/filtros.dart';
 import '../core/hoja_vidrio.dart';
@@ -1903,7 +1902,6 @@ class _EquipoScreenState extends State<_EquipoScreen> {
 
   /// Premios por asistir que aplican a este equipo (racha, % de asistencia…),
   /// para explicarlos en su desplegable (Victor, 2026-11-27).
-  List<Map<String, dynamic>> _premios = const [];
 
   @override
   void initState() {
@@ -1913,7 +1911,6 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     _programarDesplazamiento();
     if (!widget.soloLectura) _cargarReglas();
     _cargarPrestamo();
-    _cargarPremios();
   }
 
   /// Al cambiar de equipo en Reglas se reusa la misma pantalla (Victor,
@@ -1928,14 +1925,12 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     if (cambioEquipo) {
       t = Map.of(ahora);
       _rl = null;
-      _premios = const [];
       _hayPrestamo = false;
       _abiertaTarjeta.value = null;
       _q = widget.buscar;
       _ctlQ.text = widget.buscar ?? '';
       if (!widget.soloLectura) _cargarReglas();
       _cargarPrestamo();
-      _cargarPremios();
     }
     if (oldWidget.resaltar != widget.resaltar) _programarDesplazamiento();
     if (oldWidget.buscar != widget.buscar && !cambioEquipo) {
@@ -1959,14 +1954,6 @@ class _EquipoScreenState extends State<_EquipoScreen> {
       final r = await _reglasDeLiga(s);
       if (mounted && equipo == _nombre) setState(() => _rl = r);
     } catch (_) {}
-  }
-
-  void _cargarPremios() {
-    final equipo = _nombre;
-    s.api.get('getRecompensasEquipo', {'equipo': equipo}).then((r) {
-      if (!mounted || equipo != _nombre || r['exito'] != true) return;
-      setState(() => _premios = [for (final x in (r['reglas'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)]);
-    }, onError: (_) {});
   }
 
   /// Hay una regla de préstamo que toca a este equipo (Victor, 2026-12-10):
@@ -2076,43 +2063,6 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     return mio ? 'Estás en $_nombre: $detalle' : 'Estás en $miEquipo. En $_nombre: $detalle';
   }
 
-  String _tuCasoPagoTecnico() {
-    if (s.esCoach) return 'Formas parte del equipo técnico: los entrenamientos de $_nombre que des cuentan para este pago.';
-    return 'No estás en el equipo técnico, así que este pago no te aplica directamente.';
-  }
-
-  String _tuCasoFechaLimite(ConfigLiga c) {
-    final d = s.datos;
-    final miEquipo = '${widget.miCaso?['equipo'] ?? d['categoria'] ?? ''}';
-    // Con las claves reales y solo si paga cuota mensual (Victor, 2026-12-10).
-    if (d['personalLiga'] == true || _exenta || (miEquipo == _nombre && !_pagaMensualEn(c, miEquipo))) {
-      return 'No pagas cuota mensual, así que la fecha límite no te aplica.';
-    }
-    if (!_pagaMensualEn(c, miEquipo)) return 'Estás en $miEquipo. En $_nombre no pagarías cuota mensual, así que la fecha límite no te aplicaría.';
-    final e = ConfigEquipo(c, _nombre);
-    final dia = e.diaFechaLimite;
-    final rec = e.cuotaRecargo > 0
-        ? ' Después de los ${e.cuotaGraciaDias} días de gracia se suma un recargo${e.recargoMensual ? ', que se repite por cada mes de atraso' : ''}.'
-        : '';
-    final txt = dia <= 0 ? 'en $_nombre la cuota no tiene fecha límite fija.' : 'tu cuota vence el día $dia de cada mes.$rec';
-    return miEquipo == _nombre ? 'Estás en $_nombre: $txt' : 'Estás en $miEquipo. En $_nombre: $txt';
-  }
-
-  String _tuCasoPremioPago(ConfigLiga c, int dia, String textoPremioPago, Map<String, dynamic> recompensa) {
-    final d = s.datos;
-    final miEquipo = '${widget.miCaso?['equipo'] ?? d['categoria'] ?? ''}';
-    // Con las claves reales y solo si paga cuota mensual (Victor, 2026-12-10).
-    if (d['personalLiga'] == true || _exenta || (miEquipo == _nombre && !_pagaMensualEn(c, miEquipo))) {
-      return 'No pagas cuota mensual, así que este premio no te aplica.';
-    }
-    if (!_pagaMensualEn(c, miEquipo)) return 'Estás en $miEquipo. En $_nombre no pagarías cuota mensual, así que este premio no te aplicaría.';
-    final hay = recompensa['activa'] != false && textoPremioPago.isNotEmpty;
-    final txt = !hay
-        ? 'por ahora $_nombre no da premio por pagar a tiempo.'
-        : (dia > 0 ? 'si pagas tu cuota hasta el día $dia, recibes $textoPremioPago al aprobarse el pago.' : 'si pagas a tiempo, recibes $textoPremioPago.');
-    return miEquipo == _nombre ? 'Estás en $_nombre: $txt' : 'Estás en $miEquipo. En $_nombre: $txt';
-  }
-
   String _tuCasoEquipamientoPropio(String propio) {
     final d = s.datos;
     if (d['personalLiga'] == true) return 'Eres personal de liga: no necesitas cumplir requisitos de equipo.';
@@ -2129,20 +2079,6 @@ class _EquipoScreenState extends State<_EquipoScreen> {
       return 'Hoy usas equipamiento de la liga. Un permiso de uso vigente exime de este requisito; sin permiso, no cumples este requisito de $_nombre ($propio). Si pasas a usar equipamiento propio en Mi perfil, ya lo cumplirías.';
     }
     return 'Ya usas tu propio equipamiento ($propio), así que cumples este requisito para estar en $_nombre.';
-  }
-
-  String _tuCasoCurso() {
-    final d = s.datos;
-    if (d['personalLiga'] == true) return 'Eres personal de liga: no necesitas cursos para estar en un equipo.';
-    final req = (t['requisitos'] as Map?) ?? const {};
-    final cursoId = '${req['cursoId'] ?? ''}'.trim();
-    final cursoNombre = '${req['cursoNombre'] ?? 'el curso requerido'}';
-    if (cursoId.isEmpty) return '$_nombre no exige tener ningún curso aprobado.';
-    final yoPersona = widget.gente.where((x) => x.nombre.toLowerCase() == (s.nombre ?? '').toLowerCase()).firstOrNull;
-    if (yoPersona != null && yoPersona.cursosAprobados.contains(cursoId)) {
-      return 'Ya aprobaste $cursoNombre, así que cumples este requisito para $_nombre.';
-    }
-    return 'Aún no tienes aprobado $cursoNombre. Cuando se abra una edición, puedes inscribirte desde Calendario, en Cursos.';
   }
 
   String _tuCasoPrestamo() {
@@ -2284,7 +2220,6 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     final conGracia = modo == 'mes';
     final g = c.graciaClases(_nombre);
     final propio = _unirY(_propioNombres(t));
-    final curso = '${(t['requisitos'] as Map?)?['cursoNombre'] ?? ''}'.trim();
     Future<void> abrir(Widget w) async {
       await SubAjustes.abrir(context, w);
       if (mounted) setState(() {});
@@ -2308,7 +2243,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
     final filtros = widget.embebido ? widget.filtrosTipo : const <String>{};
     bool ver(String tipo) => filtros.isEmpty || filtros.contains(tipo);
     return [
-      if (ver('cobros')) ...[
+      if (ver('cobros') && FuncionesLiga.finanzas(s)) ...[
         const SizedBox(height: 8),
         const _Seccion('COBROS Y PAGOS'),
         // Una sola tarjeta informativa por subsección (Victor, 2026-12-11):
@@ -2369,66 +2304,8 @@ class _EquipoScreenState extends State<_EquipoScreen> {
               if (mounted) setState(() {});
             },
           ),
-        // Pago a coaches por equipo (Victor, 2026-11-26).
-        if (!widget.soloLectura && s.tieneArea('finanzas'))
-          _Fila(
-            icono: Symbols.sports_rounded,
-            clave: 'Pago al equipo técnico',
-            titulo: q ? '¿Cómo se le paga al equipo técnico?' : 'Pago al equipo técnico',
-            // Sin cobro no hay de dónde sacar un porcentaje (Victor, 2026-12-10).
-            texto: modo == 'sin_cobro'
-                ? 'Se puede pagar un monto por entrenamiento; el equipo no paga cuota mensual'
-                : 'Un monto por entrenamiento o un porcentaje de lo que se cobra cada mes',
-            tuCaso: q ? _tuCasoPagoTecnico() : null,
-            alTocar: () => abrir(PagoCoachesScreen(sesion: s, equipo: _nombre)),
-          ),
-        // Reglas propias del equipo (Victor, 2026-11-17): fecha límite y recompensa.
-        if (porMes) ...[
-          _Fila(
-            icono: Symbols.event_busy_rounded,
-            clave: 'Fecha límite de pago',
-            titulo: q ? '¿Tiene su propia fecha límite de pago?' : 'Fecha límite de pago',
-            texto: () {
-              final pr = ConfigEquipo.propias(c, _nombre), e = ConfigEquipo(c, _nombre);
-              if (q) {
-                return pr.containsKey('cuotaVenceDia')
-                    ? si(true, 'la cuota se paga hasta el día ${e.diaFechaLimite}')
-                    : si(false, 'usa la de la liga: hasta el día ${e.diaFechaLimite}');
-              }
-              return 'Día ${e.diaFechaLimite} · ${pr.containsKey('cuotaVenceDia') ? 'solo para este equipo' : 'igual que en la liga'}';
-            }(),
-            tuCaso: q ? _tuCasoFechaLimite(c) : null,
-            alTocar: () => _reglaPropia(context, c, 'Fecha límite de pago', const [
-              'cuotaVenceDia',
-              'cuotaGraciaDias',
-              'cuotaRecargo',
-              'cuotaRecargoTipo',
-              'cuotaRecargoModo',
-            ], () => VencimientoScreen(config: ConfigEquipo(c, _nombre))),
-          ),
-          _Fila(
-            icono: Symbols.workspace_premium_rounded,
-            clave: 'Recompensa por pagar a tiempo',
-            titulo: q ? '¿Hay premio por pagar a tiempo?' : 'Recompensa por pagar a tiempo',
-            texto: () {
-              final pr = ConfigEquipo.propias(c, _nombre), r = _sinClaseGratis(ConfigEquipo(c, _nombre).recompensaPago, modo), t = textoRecompensa(r);
-              if (q) {
-                final hay = r['activa'] != false && t.isNotEmpty;
-                final donde = pr.containsKey('recompensaPago') ? 'solo en este equipo' : 'igual que en la liga';
-                if (hay) return si(true, 'recibe $t ($donde)');
-                return pr.containsKey('recompensaPago')
-                    ? 'No: este equipo tiene su propia regla y no da premio por pagar a tiempo.'
-                    : 'No: este equipo sigue la regla de la liga y no da premio por pagar a tiempo.';
-              }
-              final que = r['activa'] == false || t.isEmpty ? 'Sin recompensa' : 'Recibe $t';
-              return '$que · ${pr.containsKey('recompensaPago') ? 'solo para este equipo' : 'igual que en la liga'}';
-            }(),
-            tuCaso: q ? _tuCasoPremioPago(c, dia, textoPremioPago, recompensa) : null,
-            alTocar: () => _reglaPropia(context, c, 'Recompensa por pagar a tiempo', const [
-              'recompensaPago',
-            ], () => RecompensasPagoScreen(config: ConfigEquipo(c, _nombre))),
-          ),
-        ],
+        // Pago al equipo técnico, fecha límite y premio por pagar a tiempo son
+        // solo de la liga (Victor, 18-12-2026).
       ],
       if (ver('asistencia')) ...[
         const SizedBox(height: 8),
@@ -2438,9 +2315,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
         BannerAyuda(
           clave: 'equipo_puntos_$_nombre',
           titulo: '¿Cómo se ganan puntos y premios en $_nombre?',
-          texto: _premios.isEmpty
-              ? 'En $_nombre se suman puntos por asistir y por hacer tareas.'
-              : 'En $_nombre se suman puntos por asistir y por hacer tareas, y hay premios por asistir.',
+          texto: 'En $_nombre se suman puntos por asistir y por hacer tareas.',
           pasos: [
             (
               Symbols.event_available_rounded,
@@ -2450,12 +2325,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
             ),
             // Las tareas suman en cualquier equipo (QA 2026-11-27).
             (Symbols.task_alt_rounded, 'Tareas: cada tarea terminada y aprobada suma los puntos que indica.'),
-            if (_premios.isEmpty) (Symbols.emoji_events_rounded, 'Premios: por ahora no hay premios por asistencia en este equipo.'),
-            for (final x in _premios)
-              (
-                Symbols.local_fire_department_rounded,
-                '${x['nombre']}: por ${x['condicionTexto']}, ${x['premioTexto']}${x['deLaLiga'] == true ? ' (de toda la liga)' : ''}.',
-              ),
+            // Las recompensas están en Reglas, Puntos y recompensas (Victor, 18-12-2026).
           ],
         ),
         _Fila(
@@ -2493,21 +2363,20 @@ class _EquipoScreenState extends State<_EquipoScreen> {
           },
         ),
       ],
-      if (ver('equipos')) ...[
+      if (ver('equipamiento') || ver('equipos')) ...[
         const SizedBox(height: 8),
-        const _Seccion('EQUIPAMIENTO Y CURSOS'),
+        const _Seccion('EQUIPAMIENTO'),
         // Una sola tarjeta informativa por subsección (Victor, 2026-12-11).
         BannerAyuda(
           clave: 'equipo_equipamiento_$_nombre',
           titulo: '¿Qué equipamiento necesita $_nombre?',
           texto:
-              '$_nombre puede pedir equipamiento propio y un curso aprobado. Si falta algo, se puede pedir un préstamo o un permiso de uso a la liga según las reglas del Inventario; un permiso de uso aprobado exime del requisito mientras esté vigente.',
+              '$_nombre puede pedir equipamiento propio. Si falta algo, se puede pedir un préstamo o un permiso de uso a la liga según las reglas del Inventario.',
           pasos: [
             (
               Symbols.roller_skating_rounded,
               propio.isEmpty ? 'Equipamiento propio: no se pide, se puede usar el de la liga.' : 'Equipamiento propio: pide tener $propio.',
             ),
-            (Symbols.school_rounded, curso.isEmpty ? 'Curso aprobado: no se pide.' : 'Curso aprobado: pide tener $curso.'),
             (Symbols.handshake_rounded, 'Préstamo: según las reglas del Inventario.'),
           ],
         ),
@@ -2516,9 +2385,8 @@ class _EquipoScreenState extends State<_EquipoScreen> {
             icono: Symbols.roller_skating_rounded,
             clave: 'Equipamiento propio',
             titulo: q ? '¿Pide equipamiento propio?' : 'Equipamiento propio',
-            texto: q
-                ? (propio.isEmpty ? si(false, 'se puede usar el de la liga') : si(true, propio))
-                : (propio.isEmpty ? 'No pide equipamiento propio' : 'Pide propio: $propio'),
+            // Sin subtítulo (Victor, 18-12-2026).
+            texto: '',
             tuCaso: q ? _tuCasoEquipamientoPropio(propio) : null,
             alTocar: () async {
               if (await editarEquipamientoPropio(context, s, t) && mounted) {
@@ -2528,29 +2396,10 @@ class _EquipoScreenState extends State<_EquipoScreen> {
               }
             },
           ),
-        // Requisito "tener aprobado tal curso" (Victor, 2026-11-26).
-        if (!_piso)
-          _Fila(
-            icono: Symbols.school_rounded,
-            clave: 'Curso aprobado',
-            titulo: q ? '¿Pide tener un curso aprobado?' : 'Curso aprobado',
-            texto: '${(t['requisitos'] as Map?)?['cursoId'] ?? ''}'.isEmpty
-                ? (q ? si(false, '') : 'No pide un curso')
-                : q
-                ? si(true, '${(t['requisitos'] as Map?)?['cursoNombre'] ?? 'un curso'}')
-                : 'Pide tener aprobado ${(t['requisitos'] as Map?)?['cursoNombre'] ?? 'un curso'}',
-            tuCaso: q ? _tuCasoCurso() : null,
-            alTocar: () async {
-              if (await editarCursoRequerido(context, s, t) && mounted) {
-                final r = await s.api.get('getTiers', {'adminToken': s.adminToken});
-                final nuevo = (r['tiers'] as List? ?? const []).whereType<Map>().where((x) => x['id'] == t['id']);
-                if (mounted && nuevo.isNotEmpty) setState(() => t = Map<String, dynamic>.from(nuevo.first));
-              }
-            },
-          ),
+        // Sin el requisito de curso aprobado (Victor, 18-12-2026).
         // Solo con una regla de préstamo creada; quien edita el equipo la ve
         // siempre para poder crearla (Victor, 2026-12-10).
-        if (_hayPrestamo || (!q && !widget.soloLectura))
+        if (FuncionesLiga.inventario(s) && (_hayPrestamo || (!q && !widget.soloLectura)))
           _Fila(
             icono: Symbols.handshake_rounded,
             clave: 'Préstamo de equipamiento',
@@ -2618,57 +2467,6 @@ class _EquipoScreenState extends State<_EquipoScreen> {
           ),
       ],
     ];
-  }
-
-  /// "Igual que en la liga" o "Solo para este equipo" (Victor, 2026-11-17).
-  Future<void> _reglaPropia(BuildContext context, ConfigLiga c, String titulo, List<String> claves, Widget Function() pantalla) async {
-    final propia = ConfigEquipo.propias(c, _nombre).keys.any(claves.contains);
-    final v = await abrirHoja<bool>(
-      context,
-      builder: (h) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-              child: Text(titulo, style: Theme.of(h).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text(
-                'Cada equipo puede usar la de la liga o tener la suya. Rige desde que se guarda; los pagos y puntos anteriores no cambian.',
-                style: TextStyle(fontSize: 13.5, color: h.pivot.textoSecundario),
-              ),
-            ),
-            for (final (op, t, sub) in [
-              (false, 'Igual que en la liga', 'Si la liga la cambia, cambia aquí también'),
-              (true, 'Solo para $_nombre', 'Se elige aparte para este equipo'),
-            ])
-              ListTile(
-                title: Text(t),
-                subtitle: Text(sub),
-                trailing: op == propia ? Icon(Symbols.check_rounded, color: h.pivot.marcaTexto) : null,
-                onTap: () => Navigator.of(h).pop(op),
-              ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
-    if (v == null || !context.mounted) return;
-    if (v) {
-      await SubAjustes.abrir(context, pantalla());
-    } else if (propia) {
-      final m = Avisos(context);
-      try {
-        await ConfigEquipo(c, _nombre).igualQueLaLiga(claves);
-        m.mostrar('Listo: usa lo de la liga desde ahora.');
-      } catch (e) {
-        m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
-      }
-    }
-    if (mounted) setState(() {});
   }
 
   String get _inicial => '${widget.tiers.firstWhere((x) => x['es_default'] == true, orElse: () => widget.tiers.last)['nombre']}';
@@ -2962,7 +2760,7 @@ class _EquipoScreenState extends State<_EquipoScreen> {
             children: [
               // Los requisitos del equipo van primero y también responden al
               // filtro Equipos de Reglas (Victor, 2026-12-17).
-              if (!_piso && (widget.filtrosTipo.isEmpty || widget.filtrosTipo.contains('equipos'))) ...[
+              if (!_piso && (widget.filtrosTipo.isEmpty || widget.filtrosTipo.contains('equipos') || widget.filtrosTipo.contains('requisitos'))) ...[
                 const SizedBox(height: 8),
                 const _Seccion('REQUISITOS DEL EQUIPO'),
                 _Fila(
@@ -4704,21 +4502,37 @@ Future<bool> editarQueCuentaEquipo(BuildContext context, Sesion s, String equipo
         value: todo,
         onChanged: (v) => set(() => todo = v),
       ),
-      if (!todo)
-        for (final x in tiposEvento)
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(x == 'Externa' ? 'Entrenar con otros equipos' : x),
-            value: sel.contains(x),
-            onChanged: (v) => set(() => v == true ? sel.add(x) : sel.remove(x)),
-          ),
+      // Las opciones se despliegan con animación (Victor, 18-12-2026).
+      AnimatedSize(
+        duration: Movimiento.medio,
+        curve: Movimiento.curva,
+        alignment: Alignment.topCenter,
+        child: AnimatedSwitcher(
+          duration: Movimiento.medio,
+          transitionBuilder: Movimiento.fundido,
+          child: todo
+              ? const SizedBox(key: ValueKey('todo'), width: double.infinity)
+              : Column(
+                  key: const ValueKey('tipos'),
+                  children: [
+                    for (final x in tiposEvento)
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(x == 'Externa' ? 'Entrenar con otros equipos' : x),
+                        value: sel.contains(x),
+                        onChanged: (v) => set(() => v == true ? sel.add(x) : sel.remove(x)),
+                      ),
+                  ],
+                ),
+        ),
+      ),
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
-        title: const Text('Las llegadas tarde suman para el equipo'),
+        title: const Text('Llegar tarde cuenta como clase'),
         subtitle: Text(
           tarde
-              ? 'Si alguien llega tarde, ese evento cuenta igual para los requisitos mínimos.'
-              : 'Si alguien llega tarde, ese evento no cuenta para los requisitos mínimos. Los puntos por llegar tarde no cambian.',
+              ? 'Quien llega tarde suma esa clase para seguir en el equipo.'
+              : 'Quien llega tarde no suma esa clase para seguir en el equipo. Sus puntos no cambian.',
         ),
         value: tarde,
         onChanged: (v) => set(() => tarde = v),

@@ -9,19 +9,16 @@ void main() {
     expect(textoPuntosVersion({'aTiempo': 0, 'tarde': 0, 'tardeCuenta': true}), 'no suma puntos por asistencia');
   });
 
-  test('el corte automático no promete un día fijo y la revisión respeta autoAprobar', () {
-    final auto = textoCorteExplicacion('auto', 1, 7);
-    expect(auto, contains('cuando la liga recalcula'));
-    expect(auto, isNot(contains('día 1')));
-    expect(auto, contains('Las asistencias y los puntos que ya contaron no se recalculan'));
-    expect(auto, isNot(contains('Lo ya cobrado')));
+  // Sin repetir el modo ni lo que no se recalcula (Victor, 18-12-2026).
+  test('el corte automático no agrega texto y la revisión respeta autoAprobar', () {
+    expect(textoCorteExplicacion('auto', 1, 7), isEmpty);
 
     final revisarAuto = textoCorteExplicacion('revisar', 1, 7, true);
-    expect(revisarAuto, contains('se aplican los cambios que no se revisaron'));
-    expect(revisarAuto, contains('Las asistencias y los puntos que ya contaron no se recalculan'));
+    expect(revisarAuto, contains('se aplica lo que no se revisó'));
+    expect(revisarAuto, isNot(contains('no se recalculan')));
 
     final revisarManual = textoCorteExplicacion('revisar', 1, 7, false);
     expect(revisarManual, contains('hasta que un Pivot lo apruebe'));
-    expect(revisarManual, isNot(contains('se aplican los cambios que no se revisaron')));
+    expect(revisarManual, isNot(contains('se aplica lo que no se revisó')));
   });
 }

@@ -6,17 +6,15 @@ import '../core/banner_ayuda.dart';
 import '../core/config_liga.dart';
 import '../core/tema.dart';
 import '../core/vidrio.dart';
-import 'editores_liga.dart' show plataLiga, numeroLiga, repasarCambio;
+import 'editores_liga.dart' show plataLiga, numeroLiga, repasarCambio, editarGracia;
 import '../core/moneda.dart';
 import '../core/selector_plazo.dart';
-import '../equipo/equipo_modelos.dart';
-import '../equipo/equipo_repo.dart';
-import '../eventos/widgets_comunes.dart' show AvatarPersona;
 import '../core/movimiento.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/flotante.dart';
+import '../core/hoja_vidrio.dart';
 import '../core/dialogo.dart';
 import '../core/esqueleto.dart';
 import '../core/espacio_barra.dart';
@@ -80,34 +78,6 @@ class _CobroEquipoScreenState extends State<CobroEquipoScreen> {
   late final _mes = TextEditingController(text: _propioMes ? '${_orig['precioMensual']}' : '');
   late final _clase = TextEditingController(text: _propioClase ? '${_orig['precioClase']}' : '');
   bool _guardando = false;
-  late final EquipoRepo _equipo = EquipoRepo.de(widget.config.sesion)..cargar();
-  final _cambiando = <String>{};
-
-  /// Pasa a pagar cuota a alguien de la lista de quienes no pagan.
-  Future<void> _cobrarA(Integrante x) async {
-    final ok = await mostrarDialogo<bool>(
-      context: context,
-      builder: (d) => AlertDialog(
-        title: Text('¿${x.nombreMostrar} paga cuota?'),
-        content: const Text('Desde ahora se le pedirá la cuota como al resto del equipo.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(d).pop(false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.of(d).pop(true), child: const Text('Paga cuota')),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-    final m = Avisos(context);
-    setState(() => _cambiando.add(x.username));
-    try {
-      await _equipo.cambiarPagaCuota(x, true);
-      m.mostrar('${x.nombreMostrar} ahora paga cuota');
-    } catch (e) {
-      m.mostrar(e is ApiException ? e.message : 'No se pudo guardar. Revisa tu conexión.', error: true);
-    } finally {
-      if (mounted) setState(() => _cambiando.remove(x.username));
-    }
-  }
 
   @override
   void dispose() {
@@ -172,46 +142,61 @@ class _CobroEquipoScreenState extends State<CobroEquipoScreen> {
     }
   }
 
-  Widget _precio(String titulo, bool valor, ValueChanged<bool> alCambiar, TextEditingController t, num? deLaLiga) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 10, bottom: 8),
-          child: DropdownButtonFormField<bool>(
-            initialValue: valor,
-            decoration: InputDecoration(labelText: titulo),
-            items: [
-              DropdownMenuItem(value: false, child: Text('Igual que en la liga (${plataLiga(deLaLiga)})')),
-              const DropdownMenuItem(value: true, child: Text('Personalizado')),
-            ],
-            onChanged: (v) => alCambiar(v ?? false),
-          ),
+  /// Cómo paga, en una hoja simple (Victor, 18-12-2026).
+  Future<void> _elegirModo() async {
+    final p = context.pivot;
+    final v = await abrirHoja<String>(
+      context,
+      builder: (h) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text('¿Cómo paga ${widget.equipo}?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            ),
+            for (final e in modosCobro.entries)
+              ListTile(
+                leading: Icon(e.key == _modo ? Symbols.radio_button_checked_rounded : Symbols.radio_button_unchecked_rounded, color: p.marcaTexto),
+                title: Text(e.value.$1),
+                subtitle: Text(e.value.$2),
+                onTap: () => Navigator.of(h).pop(e.key),
+              ),
+            const SizedBox(height: 8),
+          ],
         ),
-        AnimatedSize(
-          duration: Movimiento.medio,
-          curve: Movimiento.curva,
-          alignment: Alignment.topCenter,
-          child: valor
-              ? Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: TextField(
-                    controller: t,
-                    autofocus: true,
-                    onChanged: (_) => setState(() {}),
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-                    decoration: InputDecoration(
-                      labelText: 'Monto',
-                      prefixText: '${Moneda.s} ',
-                      errorText: _n(t) == null && t.text.isNotEmpty ? 'Escribe un monto' : null,
-                    ),
-                  ),
-                )
-              : const SizedBox(width: double.infinity),
-        ),
-      ],
+      ),
     );
+    if (v != null && mounted) setState(() => _modo = v);
+  }
+
+  /// Solo el monto, en una ventana; vacío = el de la liga.
+  Future<void> _editarMonto(String titulo, TextEditingController t, num? deLaLiga, ValueChanged<bool> propio) async {
+    final ctl = TextEditingController(text: t.text);
+    final r = await mostrarDialogo<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text(titulo),
+        content: TextField(
+          controller: ctl,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+          decoration: InputDecoration(prefixText: '${Moneda.s} ', helperText: 'Vacío: igual que en la liga (${plataLiga(deLaLiga)})'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(d).pop(), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.of(d).pop(ctl.text.trim()), child: const Text('Listo')),
+        ],
+      ),
+    );
+    ctl.dispose();
+    if (r == null || !mounted) return;
+    setState(() {
+      t.text = r;
+      propio(r.isNotEmpty && num.tryParse(r.replaceAll(',', '.')) != null);
+    });
   }
 
   @override
@@ -220,139 +205,68 @@ class _CobroEquipoScreenState extends State<CobroEquipoScreen> {
     final c = widget.config;
     final cobra = _modo != 'sin_cobro';
     final valido = (!_propioMes || _n(_mes) != null) && (!_propioClase || _n(_clase) != null);
+    final g = c.graciaClases(widget.equipo);
+    Widget fila({required IconData icono, required String titulo, required String valor, required VoidCallback alTocar}) => ListTile(
+      leading: Icon(icono, color: p.marcaTexto),
+      title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: Text(valor),
+      trailing: const Icon(Symbols.chevron_right_rounded),
+      onTap: alTocar,
+    );
+    // Rediseño (Victor, 18-12-2026): cómo paga, el monto y la clase de gracia,
+    // cada uno en una fila; sin «No pagan cuota». Fecha límite y premio son de
+    // la liga.
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: BarraPivot(
-        title: const Text('Cobros', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: Text('Cobros de ${widget.equipo}', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
         children: [
-          // Una sola tarjeta informativa arriba, en vez de párrafos sueltos
-          // (Victor, 2026-12-11).
-          BannerAyuda(
-            clave: 'reglas_cobro_equipo',
-            titulo: '¿Cómo se cobra en este equipo?',
-            texto: 'Elige cómo paga el equipo. A las personas exentas o sin cobro de cuota no se les exige pagar.',
-            pasos: [
-              (Symbols.payments_rounded, 'Cada modo dice a quién aplica: por mes, por clase, según su equipamiento o sin cobro.'),
-              (Symbols.receipt_long_rounded, 'Un cambio rige para los pagos que se hagan desde ahora; los anteriores no cambian.'),
-              (Symbols.directions_run_rounded, 'Quien viene sin reserva a una clase que debía pagar queda con deuda.'),
-            ],
-          ),
-          const SizedBox(height: 4),
-          for (final e in modosCobro.entries)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Material(
-                color: _modo == e.key ? PivotExpresivo.activo(p) : p.tarjeta,
-                borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                  onTap: () => setState(() => _modo = e.key),
-                  child: AnimatedContainer(
-                    duration: Movimiento.corto,
-                    padding: const EdgeInsets.all(14),
-                    // Lo elegido en el tono activo, sin borde (DISENO.md 0).
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          e.value.$1,
-                          style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(e.value.$2, style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario)),
-                      ],
+          Material(
+            color: p.tarjeta,
+            borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+            clipBehavior: Clip.antiAlias,
+            child: AnimatedSize(
+              duration: Movimiento.medio,
+              curve: Movimiento.curva,
+              alignment: Alignment.topCenter,
+              child: Column(
+                children: [
+                  fila(icono: Symbols.payments_rounded, titulo: 'Cómo paga', valor: modosCobro[_modo]?.$1 ?? _modo, alTocar: _elegirModo),
+                  if (cobra && _modo != 'clase')
+                    fila(
+                      icono: Symbols.calendar_month_rounded,
+                      titulo: 'Mensualidad',
+                      valor: _propioMes && _n(_mes) != null ? plataLiga(_n(_mes)) : 'Igual que en la liga (${plataLiga(c.precioMensual)})',
+                      alTocar: () => _editarMonto('Mensualidad', _mes, c.precioMensual, (v) => _propioMes = v),
                     ),
-                  ),
-                ),
+                  if (cobra && _modo != 'mes')
+                    fila(
+                      icono: Symbols.confirmation_number_rounded,
+                      titulo: 'Valor por clase',
+                      valor: _propioClase && _n(_clase) != null ? plataLiga(_n(_clase)) : 'Igual que en la liga (${plataLiga(c.precioPorClase)})',
+                      alTocar: () => _editarMonto('Valor por clase', _clase, c.precioPorClase, (v) => _propioClase = v),
+                    ),
+                  if (_modo == 'mes')
+                    fila(
+                      icono: Symbols.redeem_rounded,
+                      titulo: 'Clases de gracia',
+                      valor: g == null || g == 0 ? 'No usa: paga antes de marcar Asistiré' : '$g ${g == 1 ? 'clase' : 'clases'} al mes antes de pagar',
+                      alTocar: () async {
+                        await editarGracia(context, c.sesion, c, soloEquipo: widget.equipo);
+                        if (mounted) setState(() {});
+                      },
+                    ),
+                ],
               ),
             ),
-          AnimatedSize(
-            duration: Movimiento.medio,
-            curve: Movimiento.curva,
-            alignment: Alignment.topCenter,
-            child: !cobra
-                ? const SizedBox(width: double.infinity)
-                : Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Material(
-                      color: p.tarjeta,
-                      borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (_modo != 'clase') _precio('Mensualidad', _propioMes, (v) => setState(() => _propioMes = v), _mes, c.precioMensual),
-                            if (_modo != 'mes') _precio('Valor por clase', _propioClase, (v) => setState(() => _propioClase = v), _clase, c.precioPorClase),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
           ),
           const SizedBox(height: 16),
           FilledButton(onPressed: !_guardando && valido ? _guardar : null, child: Text(_guardando ? 'Guardando…' : 'Guardar')),
-          const SizedBox(height: 28),
-          _noPagan(context),
         ],
       ),
-    );
-  }
-
-  /// Quienes del equipo no pagan cuota (exentos), para revisarlos en un
-  /// solo lugar y pasarlos a pagar si algo está mal (Victor, 2026-11-16).
-  Widget _noPagan(BuildContext context) {
-    final p = context.pivot;
-    return ListenableBuilder(
-      listenable: _equipo,
-      builder: (context, _) {
-        final l = [
-          for (final x in _equipo.personas ?? const <Integrante>[])
-            if (x.categoria == widget.equipo && x.exentaCuota) x,
-        ]..sort((a, b) => a.nombreMostrar.toLowerCase().compareTo(b.nombreMostrar.toLowerCase()));
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-              child: Text('NO PAGAN CUOTA', style: PivotEstilos.tituloSeccion(p)),
-            ),
-            Material(
-              color: p.tarjeta,
-              borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
-              child: AnimatedSize(
-                duration: Movimiento.medio,
-                curve: Movimiento.curva,
-                alignment: Alignment.topCenter,
-                child: _equipo.personas == null
-                    ? const Padding(padding: EdgeInsets.all(8), child: EsqueletoFilas(filas: 2))
-                    : l.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(textoNoPaganCuota(widget.config, widget.equipo), style: TextStyle(color: p.textoSecundario)),
-                      )
-                    : Column(
-                        children: [
-                          for (final x in l)
-                            ListTile(
-                              leading: AvatarPersona(nombre: x.nombreMostrar, foto: x.foto, tamano: 36),
-                              title: Text(x.nombreMostrar, style: const TextStyle(fontWeight: FontWeight.w600)),
-                              subtitle: Text(x.estado.isEmpty || x.estado == 'Activx' ? 'Sin cobro de cuota' : 'Sin cobro de cuota · ${x.estado}'),
-                              trailing: _cambiando.contains(x.username)
-                                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                                  : TextButton(onPressed: () => _cobrarA(x), child: const Text('Cobrar')),
-                            ),
-                        ],
-                      ),
-              ),
-            ),
-          ],
-        );
-      },
     );
   }
 }
