@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/campo_busqueda.dart';
+
 import '../ajustes/componentes.dart' show SubAjustes;
 import '../core/config_liga.dart';
 import '../core/movimiento.dart';
@@ -134,6 +136,15 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
 
   bool get _laLiga => ModoResumen.laLiga.value;
 
+  /// La liga (mockup de Resumen, Victor 18-12-2026): buscador y grupos de 3
+  /// personas con «Ver las N».
+  final _buscaLiga = TextEditingController();
+  String _qLiga = '';
+  final Set<String> _gruposCompletos = {};
+
+  /// Yo / La liga dentro de la tarjeta de estadísticas.
+  bool get _enTarjeta => widget.conSelector;
+
   @override
   void initState() {
     super.initState();
@@ -149,6 +160,7 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
   void dispose() {
     _repo.removeListener(_refrescar);
     ModoResumen.laLiga.removeListener(_refrescar);
+    _buscaLiga.dispose();
     super.dispose();
   }
 
@@ -167,7 +179,7 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
     final yo = todas == null
         ? null
         : (todas.where((p) => _repo.esYo(p)).firstOrNull ?? todas.where((p) => p.username.toLowerCase() == (_s.nombre ?? '').toLowerCase()).firstOrNull);
-    return Column(
+    final bloque = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Sin título (Victor, 2026-12-09): el bloque se explica solo con el
@@ -177,21 +189,22 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (verSelector && widget.conSelector) ...[
-              // Más grande y a un costado, como Mes / Año en las estadísticas
-              // completas (Victor, notas del doc).
+            if (_enTarjeta) ...[
+              // Yo / La liga dentro de la tarjeta, junto a su título (mockup
+              // de Resumen, Victor 18-12-2026).
               Row(
-                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  GrupoConectado<bool>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: false, label: Text('Yo')),
-                      ButtonSegment(value: true, label: Text('La liga')),
-                    ],
-                    selected: {_laLiga},
-                    onSelectionChanged: (v) => ModoResumen.laLiga.value = v.first,
-                  ),
+                  Expanded(child: Text('ESTADÍSTICAS', style: PivotEstilos.tituloSeccion(pal))),
+                  if (verSelector)
+                    GrupoConectado<bool>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(value: false, label: Text('Yo')),
+                        ButtonSegment(value: true, label: Text('La liga')),
+                      ],
+                      selected: {_laLiga},
+                      onSelectionChanged: (v) => ModoResumen.laLiga.value = v.first,
+                    ),
                 ],
               ),
               const SizedBox(height: 10),
@@ -209,7 +222,9 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
                 transitionBuilder: Movimiento.fundido,
                 child: KeyedSubtree(
                   key: ValueKey(_laLiga && verSelector),
-                  child: _laLiga && verSelector
+                  child: _laLiga && verSelector && _enTarjeta
+                      ? _contenidoLiga(context, todas ?? const [])
+                      : _laLiga && verSelector
                       ? Material(
                           color: pal.tarjeta,
                           borderRadius: BorderRadius.circular(PivotRadios.grande),
@@ -223,6 +238,13 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
           ],
         ),
       ],
+    );
+    if (!_enTarjeta) return bloque;
+    return Material(
+      color: pal.tarjeta,
+      borderRadius: BorderRadius.circular(PivotRadios.grande),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 8), child: bloque),
     );
   }
 
@@ -262,9 +284,12 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  'Ver mis estadísticas completas',
-                  style: TextStyle(fontWeight: FontWeight.w700, color: pal.marcaTexto),
+                Flexible(
+                  child: Text(
+                    'Ver mis estadísticas completas',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontWeight: FontWeight.w700, color: pal.marcaTexto),
+                  ),
                 ),
                 Icon(Symbols.chevron_right_rounded, size: 20, color: pal.marcaTexto),
               ],
@@ -298,18 +323,43 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
     ordenar(tecnico);
     ordenar(personal);
     final filas = <Widget>[];
-    void grupo(String titulo, List<Integrante> l) {
+    final q = _qLiga.trim().toLowerCase();
+    // Cada grupo muestra 3 personas y «Ver las N»; buscando, todas las que
+    // coinciden (mockup de Resumen, Victor 18-12-2026).
+    void grupo(String titulo, List<Integrante> todasDelGrupo) {
+      final l = q.isEmpty ? todasDelGrupo : todasDelGrupo.where((p) => p.nombreMostrar.toLowerCase().contains(q)).toList();
       if (l.isEmpty) return;
+      final completo = q.isNotEmpty || _gruposCompletos.contains(titulo) || l.length <= 3;
       if (filas.isNotEmpty) filas.add(const SizedBox(height: 10));
       filas.add(
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 2),
-          child: Text(titulo.toUpperCase(), style: PivotEstilos.tituloSeccion(pal)),
+          child: Text('${titulo.toUpperCase()} · ${l.length}', style: PivotEstilos.tituloSeccion(pal)),
         ),
       );
-      for (final (i, p) in l.indexed) {
-        if (i > 0) filas.add(const SizedBox(height: 4));
-        filas.add(_filaPersona(p));
+      filas.add(
+        AnimatedSize(
+          duration: Movimiento.medio,
+          curve: Movimiento.curva,
+          alignment: Alignment.topCenter,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, p) in (completo ? l : l.take(3)).indexed) ...[if (i > 0) const SizedBox(height: 4), _filaPersona(p)],
+            ],
+          ),
+        ),
+      );
+      if (l.length > 3 && q.isEmpty) {
+        filas.add(
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => setState(() => _gruposCompletos.contains(titulo) ? _gruposCompletos.remove(titulo) : _gruposCompletos.add(titulo)),
+              child: Text(_gruposCompletos.contains(titulo) ? 'Ver menos' : 'Ver las ${l.length}'),
+            ),
+          ),
+        );
       }
     }
 
@@ -319,8 +369,27 @@ class _EstadisticasBloqueState extends State<EstadisticasBloque> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (visibles.length > 3)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: CampoBusqueda(
+              controller: _buscaLiga,
+              hint: 'Buscar persona',
+              onChanged: (v) => setState(() => _qLiga = v),
+              onLimpiar: () => setState(() => _qLiga = ''),
+            ),
+          ),
         // Sin el texto «Todas las personas de la liga…» (Victor, notas del doc).
-        if (filas.isEmpty)
+        if (filas.isEmpty && q.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Text(
+              'No hay nadie con ese nombre',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: pal.textoSecundario),
+            ),
+          )
+        else if (filas.isEmpty)
           TarjetaCrear(
             icono: Symbols.groups_rounded,
             seccion: 'entrenamientos',
@@ -415,7 +484,8 @@ class _Dato extends StatelessWidget {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
-        decoration: BoxDecoration(color: pal.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 2)),
+        // Dentro de la tarjeta de estadísticas, con el tono secundario.
+        decoration: BoxDecoration(color: PivotExpresivo.secundaria(pal), borderRadius: BorderRadius.circular(PivotRadios.tarjeta - 2)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

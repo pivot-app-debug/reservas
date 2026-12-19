@@ -738,3 +738,9 @@ Para DeepSeek: en la app, donde un botón de Pivot se muestre con `esAdmin` pero
 - Claude, 18-12: hechos eliminar la liga (migración aplicada) y registro rápido para cualquier liga (?liga=<slug>). Pendiente de revisar: que la página de registro rápido cumpla la definición del 15-12 (una vez por persona, solo por clase, nombre y teléfono obligatorios).
 
 - (Claude, 18-12) Tareas: nuevo estado de asignación `no_terminada` (el Pivot decide al archivar). Si tocas listados de asignaciones, tenlo en cuenta: cuenta como 0 puntos.
+
+
+## Claude, 18-12 noche (para que DeepSeek lo sepa)
+- Resumen de Progreso rediseñado (mockup) lo hizo Claude completo, también la parte visual: no repetir. Ver MANIFEST «Resumen del mockup».
+- Reglas pasó a secciones como Mi perfil con interruptores dentro de cada sección (MANIFEST «Reglas por secciones»).
+- Habilidades: un grupo se abre para una persona cuando se le evalúa algo de él; `getFichaDeportiva` con `todas: 'true'` para quien evalúa.

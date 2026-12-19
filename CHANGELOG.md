@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-18
+- **Resumen (mockup):** Yo / La liga va dentro de la tarjeta de Estadísticas, junto a su título. En La liga hay buscador y cada grupo (Jugadores, Equipo técnico, Personal de liga) muestra 3 personas con Ver las N. Tus roles: pills grandes con el rol principal primero (con estrella), Te faltan N habilidades de X con su barra, Elegir rol principal (se guarda en tu ficha) y Ver historial por rol. El feedback tiene Ver todo tu feedback a la vista.
 - **Reglas:** la pantalla principal son secciones como en Mi perfil (Dinero, Participación, Equipos, Personas), cada una con cuántas reglas tiene activas y apagadas. Al tocar una se abre con las mismas tarjetas de siempre. El interruptor de cada tema (puntos, cambios de equipo, equipo técnico) está dentro de su sección y pide confirmación antes de cambiar. El resumen antes de cada evento pasó a Asistencia y Cambios de equipo al grupo Equipos. Los filtros quedan solo para afinar una búsqueda.
 - **Contenidos > Habilidades:** con más de 3 grupos se ven los 3 primeros y Ver todos los grupos, con buscador.
 - **Habilidades:** cada persona ve los grupos de su equipo y los que ya tienen alguna habilidad evaluada. Un grupo nuevo se abre cuando el equipo técnico le evalúa algo de ese grupo. Quien evalúa ve todos los grupos.

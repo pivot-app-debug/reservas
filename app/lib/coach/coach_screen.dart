@@ -2510,7 +2510,15 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                   // Por rol (Victor, 2026-12-10): solo con los roles reales de
                   // su ficha y si alguno tiene habilidades logradas; sin roles,
                   // no se muestra (Victor, 2026-12-11).
-                  _PorRol(habs: habs, rolesPersona: _rolesPersona, abierto: _abiertoProgreso == 'rol', alAbrir: () => _alternar('rol')),
+                  _PorRol(
+                    habs: habs,
+                    rolesPersona: _rolesPersona,
+                    sesion: widget.username == null || widget.username == s.nombre ? s : null,
+                    alCambiarRoles: () async {
+                      await EquipoRepo.de(s).cargar(forzar: true);
+                      await _cargarRoles();
+                    },
+                  ),
                   // Por niveles de la liga (Victor, 2026-11-27): un nivel completo es
                   // un logro y sus habilidades se pliegan; también cada grupo completo.
                   // Sin el título «Logros» (Victor, notas del doc).
@@ -3502,25 +3510,29 @@ class _TuFeedbackState extends State<_TuFeedback> {
                       ),
                       subtitle: Text('${texto(u)}\n${pie(u)}', style: TextStyle(height: 1.35, color: p.textoSecundario)),
                     ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: () => SubAjustes.abrir<void>(
-                        context,
-                        Scaffold(
-                          extendBodyBehindAppBar: true,
-                          appBar: BarraPivot(title: const Text('Historial de feedback')),
-                          body: ListView(
-                            padding: EdgeInsets.fromLTRB(16, aireArriba(context) + 4, 16, 16),
-                            children: [for (final t in widget.feedback) _TarjetaTema(t: t)],
-                          ),
-                        ),
-                      ),
-                      icon: const Icon(Symbols.history_rounded),
-                      label: const Text('Ver historial de feedback'),
+                ],
+              ),
+            ),
+          ),
+          // A la vista, sin abrir la tarjeta (mockup de Resumen, Victor 18-12-2026).
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 0, 6, 4),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => SubAjustes.abrir<void>(
+                  context,
+                  Scaffold(
+                    extendBodyBehindAppBar: true,
+                    appBar: BarraPivot(title: const Text('Historial de feedback')),
+                    body: ListView(
+                      padding: EdgeInsets.fromLTRB(16, aireArriba(context) + 4, 16, 16),
+                      children: [for (final t in widget.feedback) _TarjetaTema(t: t)],
                     ),
                   ),
-                ],
+                ),
+                icon: const Icon(Symbols.history_rounded),
+                label: Text(widget.esPropia ? 'Ver todo tu feedback' : 'Ver todo el feedback'),
               ),
             ),
           ),
@@ -5012,39 +5024,94 @@ class _TodosLosLogros extends StatelessWidget {
 /// alguno tiene habilidades logradas; sin roles, no se muestra (Victor,
 /// 2026-12-11). Arriba lo último logrado; al abrirla, el avance de cada rol y
 /// «Ver historial por rol».
-class _PorRol extends StatelessWidget {
-  const _PorRol({required this.habs, required this.rolesPersona, required this.abierto, required this.alAbrir});
+/// Por rol, rediseñado (mockup de Resumen, Victor 18-12-2026): pills grandes
+/// de sus roles con el principal primero, «Te faltan N habilidades de X» con
+/// su barra y, en la propia ficha, elegir el rol principal (es el primero de
+/// sus roles en la ficha, así no hace falta otro dato en el servidor).
+class _PorRol extends StatefulWidget {
+  const _PorRol({required this.habs, required this.rolesPersona, this.sesion, this.alCambiarRoles});
   final List<Map<String, dynamic>> habs;
 
-  /// Roles reales de la persona (`Integrante.roles`). Si está vacío no hay
-  /// progreso por rol.
+  /// Roles reales de la persona (`Integrante.roles`), el principal primero.
+  /// Si está vacío no hay progreso por rol.
   final List<String> rolesPersona;
-  final bool abierto;
-  final VoidCallback alAbrir;
+
+  /// Solo en la propia ficha: para guardar el rol principal.
+  final Sesion? sesion;
+  final VoidCallback? alCambiarRoles;
+
+  @override
+  State<_PorRol> createState() => _PorRolState();
+}
+
+class _PorRolState extends State<_PorRol> {
+  String? _visto;
+  bool _guardando = false;
 
   static List<String> _rolesDe(Map<String, dynamic> h) => [for (final r in (h['roles'] as List? ?? const [])) '$r'.trim()]..removeWhere((r) => r.isEmpty);
 
-  /// Los roles de la ficha (sin repetir) y, por rol, las habilidades que le
-  /// aplican: las que no tienen roles son para todas las personas. Un rol sin
-  /// habilidades logradas no se muestra (Victor, 2026-12-11).
+  /// Los roles de la ficha (sin repetir, en su orden) con las habilidades que
+  /// les aplican: las que no tienen roles son para todas las personas. Un rol
+  /// sin habilidades no se muestra.
   Map<String, List<Map<String, dynamic>>> _porRol() {
     final mios = <String>[];
-    for (final r in rolesPersona) {
+    for (final r in widget.rolesPersona) {
       final n = r.trim();
-      if (n.isEmpty) continue;
-      if (mios.any((x) => x.toLowerCase() == n.toLowerCase())) continue;
+      if (n.isEmpty || mios.any((x) => x.toLowerCase() == n.toLowerCase())) continue;
       mios.add(n);
     }
     if (mios.isEmpty) return const {};
     final m = <String, List<Map<String, dynamic>>>{for (final r in mios) r: <Map<String, dynamic>>[]};
-    for (final h in habs) {
+    for (final h in widget.habs) {
       final deHabilidad = _rolesDe(h);
       for (final r in mios) {
         if (deHabilidad.isEmpty || deHabilidad.any((x) => x.toLowerCase() == r.toLowerCase())) m[r]!.add(h);
       }
     }
-    m.removeWhere((_, hs) => !hs.any((h) => h['nivel'] == 'logrado'));
+    m.removeWhere((_, hs) => hs.isEmpty);
     return m;
+  }
+
+  Future<void> _elegirPrincipal(List<String> roles) async {
+    final s = widget.sesion;
+    if (s == null) return;
+    final elegido = await abrirHoja<String>(
+      context,
+      builder: (h) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 4),
+              child: Text('Tu rol principal', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text('Va primero en tu progreso y en tu ficha.', style: TextStyle(color: h.pivot.textoSecundario)),
+            ),
+            for (final r in roles)
+              ListTile(
+                leading: Icon(r == roles.first ? Symbols.radio_button_checked_rounded : Symbols.radio_button_unchecked_rounded),
+                title: Text(r),
+                onTap: () => Navigator.of(h).pop(r),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (elegido == null || elegido == roles.first || !mounted) return;
+    // Todos sus roles de la ficha, con el elegido primero.
+    final todos = [elegido, ...widget.rolesPersona.where((x) => x.trim().toLowerCase() != elegido.toLowerCase())];
+    setState(() => _guardando = true);
+    final ok = await guardarConAviso(context, () => s.guardarDatos({'roles': todos.join(',')}), ok: 'Tu rol principal es $elegido');
+    if (!mounted) return;
+    setState(() {
+      _guardando = false;
+      if (ok) _visto = elegido;
+    });
+    if (ok) widget.alCambiarRoles?.call();
   }
 
   @override
@@ -5052,149 +5119,111 @@ class _PorRol extends StatelessWidget {
     final roles = _porRol();
     if (roles.isEmpty) return const SizedBox.shrink();
     final p = context.pivot;
-    final (degradado, sobre) = PivotPaleta.seccion('entrenamientos', Theme.of(context).brightness);
+    final lista = roles.keys.toList();
+    final visto = lista.contains(_visto) ? _visto! : lista.first;
+    final habsRol = roles[visto]!;
+    final total = habsRol.length;
+    final hechas = habsRol.where((h) => h['nivel'] == 'logrado').length;
+    final faltan = total - hechas;
     final logradas = [
       for (final e in roles.entries)
         for (final h in e.value)
           if (h['nivel'] == 'logrado') (rol: e.key, h: h),
     ]..sort((a, b) => '${b.h['fecha'] ?? ''}'.compareTo('${a.h['fecha'] ?? ''}'));
-    final ult = logradas.first;
-    final fecha = DateTime.tryParse('${ult.h['fecha'] ?? ''}')?.toLocal();
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Material(
         color: p.tarjeta,
         borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
         clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            InkWell(
-              onTap: alAbrir,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(gradient: degradado, borderRadius: BorderRadius.circular(PivotRadios.chip + 2)),
-                      child: Icon(Symbols.sports_rounded, color: sobre),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('TUS ROLES', style: PivotEstilos.tituloSeccion(p)),
+              const SizedBox(height: 10),
+              // Pills grandes, el principal primero y con su estrella.
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (i, r) in lista.indexed)
+                    ChoiceChip(
+                      key: ValueKey('rol-$r'),
+                      showCheckmark: false,
+                      avatar: i == 0 ? Icon(Symbols.star_rounded, size: 18, color: r == visto ? PivotExpresivo.sobreActivo(p) : p.marcaTexto) : null,
+                      label: Text(r, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      selected: r == visto,
+                      onSelected: (_) => setState(() => _visto = r),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Por rol',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.marcaTexto),
-                          ),
-                          Text(
-                            ult.rol,
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
-                          ),
-                          Text(
-                            'Lograste ${ult.h['nombre']}',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(height: 1.35, color: p.texto),
-                          ),
-                          if (fecha != null) Text(Fechas.corta(fecha), style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
-                        ],
-                      ),
-                    ),
-                    AnimatedRotation(
-                      turns: abierto ? 0.5 : 0,
-                      duration: Movimiento.medio,
-                      child: Icon(Symbols.expand_more_rounded, color: p.textoSecundario),
-                    ),
-                  ],
-                ),
+                ],
               ),
-            ),
-            Plegable(
-              abierto: abierto,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+              const SizedBox(height: 14),
+              AnimatedSwitcher(
+                duration: Movimiento.medio,
+                transitionBuilder: Movimiento.fundido,
                 child: Column(
+                  key: ValueKey('avance-$visto-$hechas'),
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final e in roles.entries) _AvanceRol(rol: e.key, habs: e.value),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        onPressed: () => SubAjustes.abrir<void>(
-                          context,
-                          Scaffold(
-                            extendBodyBehindAppBar: true,
-                            appBar: BarraPivot(title: const Text('Historial por rol')),
-                            body: ListView(
-                              padding: EdgeInsets.fromLTRB(16, aireArriba(context) + 4, 16, 16),
-                              children: [
-                                for (final x in logradas)
-                                  ListTile(
-                                    contentPadding: EdgeInsets.zero,
-                                    title: Text(
-                                      '${x.h['nombre']}',
-                                      style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
-                                    ),
-                                    subtitle: Text(
-                                      [x.rol, if (DateTime.tryParse('${x.h['fecha'] ?? ''}') case final f?) Fechas.corta(f.toLocal())].join(' · '),
-                                      style: TextStyle(color: p.textoSecundario),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        icon: const Icon(Symbols.history_rounded),
-                        label: const Text('Ver historial por rol'),
-                      ),
+                    Text(
+                      faltan == 0
+                          ? 'Dominas todas las habilidades de $visto'
+                          : 'Te ${faltan == 1 ? 'falta 1 habilidad' : 'faltan $faltan habilidades'} de $visto',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
                     ),
+                    const SizedBox(height: 8),
+                    OndaAvance(valor: total == 0 ? 0 : hechas / total, color: p.marca, fondo: PivotExpresivo.secundaria(p)),
+                    const SizedBox(height: 4),
+                    Text('$hechas de $total logradas', style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
                   ],
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AvanceRol extends StatelessWidget {
-  const _AvanceRol({required this.rol, required this.habs});
-  final String rol;
-  final List<Map<String, dynamic>> habs;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.pivot;
-    final total = habs.length;
-    final logradas = habs.where((h) => h['nivel'] == 'logrado').length;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  rol,
-                  style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
-                ),
-              ),
-              Text(
-                '$logradas de $total logradas',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.textoSecundario),
+              Wrap(
+                spacing: 4,
+                children: [
+                  if (widget.sesion != null && lista.length > 1)
+                    TextButton.icon(
+                      onPressed: _guardando ? null : () => _elegirPrincipal(lista),
+                      icon: const Icon(Symbols.star_rounded),
+                      label: const Text('Elegir rol principal'),
+                    ),
+                  if (logradas.isNotEmpty)
+                    TextButton.icon(
+                      onPressed: () => SubAjustes.abrir<void>(
+                        context,
+                        Scaffold(
+                          extendBodyBehindAppBar: true,
+                          appBar: BarraPivot(title: const Text('Historial por rol')),
+                          body: ListView(
+                            padding: EdgeInsets.fromLTRB(16, aireArriba(context) + 4, 16, 16),
+                            children: [
+                              for (final x in logradas)
+                                ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text(
+                                    '${x.h['nombre']}',
+                                    style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                                  ),
+                                  subtitle: Text(
+                                    [x.rol, if (DateTime.tryParse('${x.h['fecha'] ?? ''}') case final f?) Fechas.corta(f.toLocal())].join(' · '),
+                                    style: TextStyle(color: p.textoSecundario),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      icon: const Icon(Symbols.history_rounded),
+                      label: const Text('Ver historial por rol'),
+                    ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          OndaAvance(valor: logradas / total, color: p.marca, fondo: PivotExpresivo.secundaria(p)),
-        ],
+        ),
       ),
     );
   }

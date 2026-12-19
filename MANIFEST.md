@@ -4,6 +4,11 @@
 
 Referencia del estado actual de la arquitectura. El historial de cambios vive en `CHANGELOG.md` — este archivo describe solo cómo es el proyecto hoy.
 
+## Resumen del mockup (2026-12-18)
+- `EstadisticasBloque(conSelector: true)`: tarjeta propia con título ESTADÍSTICAS y Yo / La liga a la derecha; La liga con `CampoBusqueda` y grupos de 3 (`_gruposCompletos`, Ver las N). `_Dato` en tono secundario.
+- `_PorRol` (StatefulWidget): pills `ChoiceChip` de roles, el primero de `Integrante.roles` es el principal; «Te faltan N habilidades de X» con `OndaAvance`; `_elegirPrincipal` guarda `roles` reordenados con `Sesion.guardarDatos`. Sin `_AvanceRol`.
+- `_TuFeedback`: «Ver todo tu feedback» fuera del plegable.
+
 ## Reglas por secciones (2026-12-18)
 - `reglas_liga_screen.dart`: `_indice` (GrupoAjustes + FilaAjuste por `_gruposIndice`), `_abrirSeccion` abre `_SeccionReglas` (subsección que se rearma con `_rev`, que sube en cada `setState`), `_contenidoSeccion`, `_interruptorTema` (SwitchListTile que llama a `_alternarPiramide`, con `repasarCambio`). `_abrirTemaDeTarjeta` para buscador y avisos. Sin `_bloquePiramide`, `_listaLiga`. Filtros solo al buscar o en las reglas de un equipo.
 - `habilidades_screen.dart`: `_verTodosGrupos` / `_qGrupo`: con más de 3 grupos, 3 primeros + Ver todos con buscador.
