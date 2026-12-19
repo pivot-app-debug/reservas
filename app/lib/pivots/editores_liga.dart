@@ -557,25 +557,91 @@ Future<bool?> abrirSubseccion(
           appBar: BarraPivot(
             title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
+          floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+          floatingActionButton: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              onPressed: () => Navigator.of(h).pop(true),
+              child: Text(boton),
+            ),
+          ),
           body: SafeArea(
             top: false,
             bottom: false,
             child: ListView(
-              // El contenido arranca debajo de la barra (Victor, 2026-12-11).
-              padding: EdgeInsets.fromLTRB(16, aireArriba(h), 16, aireAbajo(h) + MediaQuery.viewInsetsOf(h).bottom),
-              children: [
-                ...contenido(set),
-                const SizedBox(height: 20),
-                FilledButton(
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                  onPressed: () => Navigator.of(h).pop(true),
-                  child: Text(boton),
-                ),
-              ],
+              // El contenido arranca debajo de la barra (Victor, 2026-12-11);
+              // Guardar queda fijo abajo (Victor, 18-12-2026).
+              padding: EdgeInsets.fromLTRB(16, aireArriba(h), 16, aireAbajo(h) + 80 + MediaQuery.viewInsetsOf(h).bottom),
+              children: contenido(set),
             ),
           ),
         ),
       ),
     ),
   );
+}
+
+/// Un ajuste en su tarjeta (Victor, 18-12-2026, como en el mockup): título,
+/// una línea que explica y el control debajo, alineado a la izquierda.
+/// [derecha] va al lado del título (un interruptor, una fecha).
+class TarjetaAjuste extends StatelessWidget {
+  const TarjetaAjuste({super.key, required this.titulo, this.detalle, this.child, this.derecha});
+  final String titulo;
+  final String? detalle;
+  final Widget? child, derecha;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pivot;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: p.tarjeta,
+        borderRadius: BorderRadius.circular(PivotRadios.tarjeta),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          titulo,
+                          style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
+                        ),
+                        if (detalle != null) ...[
+                          const SizedBox(height: 2),
+                          AnimatedSwitcher(
+                            duration: Movimiento.medio,
+                            transitionBuilder: Movimiento.fundido,
+                            child: Text(
+                              detalle!,
+                              key: ValueKey(detalle),
+                              style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  ?derecha,
+                ],
+              ),
+              AnimatedSize(
+                duration: Movimiento.medio,
+                curve: Movimiento.curva,
+                alignment: Alignment.topCenter,
+                child: child == null ? const SizedBox(width: double.infinity) : Padding(padding: const EdgeInsets.only(top: 12), child: child),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

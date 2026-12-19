@@ -4405,39 +4405,49 @@ Future<bool> editarPuntosEquipo(BuildContext context, Sesion s, String equipo) a
     context,
     titulo: 'Puntos por asistencia',
     contenido: (set) => [
-      // Sin la tarjeta informativa ni «Hoy: …» (Victor, 18-12-2026).
-      const SizedBox(height: 4),
-      Text(
-        'Por clase a tiempo',
-        style: TextStyle(fontWeight: FontWeight.w700, color: context.pivot.texto),
+      // Cada ajuste en su tarjeta, chips a la izquierda (Victor, 18-12-2026).
+      TarjetaAjuste(
+        titulo: 'Llegar a tiempo',
+        detalle: 'Puntos por cada clase a la que llega a horario.',
+        child: ChipsValor(
+          valor: aTiempo,
+          min: 0,
+          max: 10,
+          paso: 0.5,
+          decimales: true,
+          unidad: 'puntos',
+          opciones: const [0, 0.5, 1, 2, 3],
+          alCambiar: (v) => set(() => aTiempo = v),
+        ),
       ),
-      SelectorNumero(valor: aTiempo, min: 0, max: 10, paso: 0.5, decimales: true, etiqueta: 'puntos', alCambiar: (v) => set(() => aTiempo = v)),
-      const SizedBox(height: 8),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text('Llegar tarde suma puntos'),
-        value: tardeCuenta,
-        onChanged: (v) => set(() => tardeCuenta = v),
+      TarjetaAjuste(
+        titulo: 'Llegar tarde suma puntos',
+        detalle: tardeCuenta ? 'Puntos por cada clase a la que llega tarde.' : 'Llegar tarde no suma puntos.',
+        derecha: Switch(value: tardeCuenta, onChanged: (v) => set(() => tardeCuenta = v)),
+        child: tardeCuenta
+            ? ChipsValor(
+                valor: tarde,
+                min: 0,
+                max: 10,
+                paso: 0.5,
+                decimales: true,
+                unidad: 'puntos',
+                opciones: const [0, 0.5, 1, 2, 3],
+                alCambiar: (v) => set(() => tarde = v),
+              )
+            : null,
       ),
-      if (tardeCuenta) SelectorNumero(valor: tarde, min: 0, max: 10, paso: 0.5, decimales: true, etiqueta: 'puntos', alCambiar: (v) => set(() => tarde = v)),
-      const SizedBox(height: 12),
-      // «Empieza el …» como pill (Victor, 18-12-2026).
-      Row(
-        children: [
-          Text(
-            'Empieza',
-            style: TextStyle(fontWeight: FontWeight.w700, color: context.pivot.texto),
-          ),
-          const SizedBox(width: 10),
-          ActionChip(
-            avatar: const Icon(Symbols.event_rounded, size: 18),
-            label: Text(Fechas.corta(desde)),
-            onPressed: () async {
-              final f = await elegirFecha(context: context, firstDate: manana, lastDate: manana.add(const Duration(days: 730)), initialDate: desde);
-              if (f != null) set(() => desde = f);
-            },
-          ),
-        ],
+      TarjetaAjuste(
+        titulo: 'Empieza',
+        detalle: 'Desde mañana o después. Los puntos ya ganados no cambian.',
+        derecha: ActionChip(
+          avatar: const Icon(Symbols.event_rounded, size: 18),
+          label: Text(Fechas.corta(desde)),
+          onPressed: () async {
+            final f = await elegirFecha(context: context, firstDate: manana, lastDate: manana.add(const Duration(days: 730)), initialDate: desde);
+            if (f != null) set(() => desde = f);
+          },
+        ),
       ),
     ],
   );

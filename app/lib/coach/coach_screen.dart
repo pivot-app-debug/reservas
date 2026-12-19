@@ -1304,94 +1304,14 @@ class _CoachScreenState extends State<CoachScreen> with TickerProviderStateMixin
   String? _fNivel, _fEquipo;
   bool _fVienen = false;
 
-  /// Toda la liga en Evaluar (Victor, 18-12-2026): buscador, por equipo de a 3
-  /// con «Ver las N» y el filtro «sin evaluar hace más de un mes».
+  /// Personas, rediseño (Victor, 18-12-2026): un buscador y un solo botón de
+  /// filtros arriba que valen para toda la pantalla; Sugeridas (3) y Todas por
+  /// equipo, con la misma fila para todo el mundo. Quien fue evaluada hace
+  /// poco lleva su pill en la fila.
   final _buscaPersonas = TextEditingController();
   String _qPersonas = '';
   bool _fSinEvaluarMes = false;
   final Set<String> _equiposCompletos = {};
-
-  List<Widget> _todaLaLiga(BuildContext context, List<Map<String, dynamic>> todas) {
-    final p = context.pivot;
-    final q = _qPersonas.trim().toLowerCase();
-    final l = todas.where((x) {
-      if (q.isNotEmpty && !'${x['nombre']}'.toLowerCase().contains(q)) return false;
-      if (_fSinEvaluarMes && _diasDesde(x) <= 30) return false;
-      return true;
-    }).toList();
-    final porEquipo = <String, List<Map<String, dynamic>>>{};
-    for (final x in l) {
-      (porEquipo['${x['equipo'] ?? ''}'.isEmpty ? 'Sin equipo' : '${x['equipo']}'] ??= []).add(x);
-    }
-    final equipos = porEquipo.keys.toList()..sort((a, b) => porEquipo[b]!.length.compareTo(porEquipo[a]!.length));
-    String sub(Map<String, dynamic> x) {
-      final d = _diasDesde(x);
-      final a = (x['asistencias30'] as num?)?.toInt() ?? 0;
-      return [
-        d >= 9999 ? 'Sin evaluaciones' : (d == 0 ? 'Evaluación hoy' : (d == 1 ? 'Evaluación ayer' : 'Evaluación hace $d días')),
-        '$a ${a == 1 ? 'asistencia' : 'asistencias'} en 30 días',
-      ].join(' · ');
-    }
-
-    Widget fila(Map<String, dynamic> x) => ListTile(
-      key: ValueKey('persona-${x['username']}'),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-      leading: AvatarPersona(nombre: '${x['nombre']}', foto: '${x['foto'] ?? ''}', tamano: 40),
-      title: Text('${x['nombre']}', maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(sub(x), style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
-      trailing: Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
-      onTap: () => _abrirFicha(x),
-    );
-    return [
-      _titulo(context, 'TODA LA LIGA'),
-      CampoBusqueda(
-        controller: _buscaPersonas,
-        hint: 'Buscar persona',
-        onChanged: (v) => setState(() => _qPersonas = v),
-        onLimpiar: () => setState(() => _qPersonas = ''),
-      ),
-      const SizedBox(height: 8),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: ChipFiltro(texto: 'Sin evaluar hace más de un mes', elegido: _fSinEvaluarMes, alTocar: (v) => setState(() => _fSinEvaluarMes = v)),
-      ),
-      const SizedBox(height: 4),
-      AnimatedSize(
-        duration: Movimiento.medio,
-        curve: Movimiento.curva,
-        alignment: Alignment.topCenter,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (l.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 20),
-                child: Text(
-                  'No hay nadie con esos filtros',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: p.textoSecundario),
-                ),
-              ),
-            for (final e in equipos) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 12, 4, 2),
-                child: Text('${e.toUpperCase()} · ${porEquipo[e]!.length}', style: PivotEstilos.tituloSeccion(p)),
-              ),
-              for (final x in (q.isNotEmpty || _equiposCompletos.contains(e) ? porEquipo[e]! : porEquipo[e]!.take(3))) fila(x),
-              if (q.isEmpty && porEquipo[e]!.length > 3)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: () => setState(() => _equiposCompletos.contains(e) ? _equiposCompletos.remove(e) : _equiposCompletos.add(e)),
-                    child: Text(_equiposCompletos.contains(e) ? 'Ver menos' : 'Ver las ${porEquipo[e]!.length}'),
-                  ),
-                ),
-            ],
-          ],
-        ),
-      ),
-    ];
-  }
 
   /// ¿La persona está aprendiendo [nivel]? Es decir, su nivel es el anterior.
   bool _aprendiendo(Map<String, dynamic> x, String nivel) {
@@ -1424,195 +1344,206 @@ class _CoachScreenState extends State<CoachScreen> with TickerProviderStateMixin
       _abrir(FichaDeportivaScreen(sesion: s, username: '${x['username']}', nombre: '${x['nombre']}')).then((_) => _cargar());
 
   /// Sugeridas (5, una por una), filtros compactos y «Evaluadas hace poco».
+  bool get _hayFiltrosPersonas => _fNivel != null || _fEquipo != null || _fVienen || _fSinEvaluarMes;
+
+  Future<void> _filtrosPersonas(List<String> equipos) async {
+    await abrirHoja<void>(
+      context,
+      builder: (h) => StatefulBuilder(
+        builder: (h, set) {
+          void cambiar(VoidCallback f) {
+            setState(f);
+            set(() {});
+          }
+
+          return HojaFiltros(
+            hayFiltros: _hayFiltrosPersonas,
+            alQuitar: () => cambiar(() {
+              _fNivel = null;
+              _fEquipo = null;
+              _fVienen = false;
+              _fSinEvaluarMes = false;
+            }),
+            alListo: () => Navigator.of(h).pop(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (equipos.length > 1) ...[
+                  const TituloFiltro('EQUIPO'),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: ChipsFiltro(
+                      children: [
+                        for (final e in equipos)
+                          ChipFiltro(texto: e, elegido: _fEquipo == e, alTocar: (_) => cambiar(() => _fEquipo = _fEquipo == e ? null : e)),
+                      ],
+                    ),
+                  ),
+                ],
+                if (NivelesCoach.lista.isNotEmpty) ...[
+                  const TituloFiltro('APRENDIENDO'),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: ChipsFiltro(
+                      children: [
+                        for (final n in NivelesCoach.lista)
+                          ChipFiltro(
+                            texto: n.nombre,
+                            elegido: _fNivel == n.clave,
+                            alTocar: (_) => cambiar(() => _fNivel = _fNivel == n.clave ? null : n.clave),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+                const TituloFiltro('OTROS'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: ChipsFiltro(
+                    children: [
+                      ChipFiltro(texto: 'Vienen seguido', elegido: _fVienen, alTocar: (_) => cambiar(() => _fVienen = !_fVienen)),
+                      ChipFiltro(
+                        texto: 'Sin evaluar hace más de un mes',
+                        elegido: _fSinEvaluarMes,
+                        alTocar: (_) => cambiar(() => _fSinEvaluarMes = !_fSinEvaluarMes),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  /// La misma fila para todo el mundo: foto, nombre, última evaluación y
+  /// asistencias; quien fue evaluada hace poco, con su pill.
+  Widget _filaPersona(BuildContext context, Map<String, dynamic> x) {
+    final p = context.pivot;
+    final d = _diasDesde(x);
+    final a = (x['asistencias30'] as num?)?.toInt() ?? 0;
+    return ListTile(
+      key: ValueKey('persona-${x['username']}'),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+      leading: AvatarPersona(nombre: '${x['nombre']}', foto: '${x['foto'] ?? ''}', tamano: 40),
+      title: Row(
+        children: [
+          Flexible(child: Text('${x['nombre']}', maxLines: 1, overflow: TextOverflow.ellipsis)),
+          if (d <= 14) ...[
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(color: PivotExpresivo.secundaria(p), borderRadius: BorderRadius.circular(PivotRadios.chip)),
+              child: Text(
+                d == 0 ? 'Evaluada hoy' : (d == 1 ? 'Evaluada ayer' : 'Evaluada hace $d días'),
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: p.textoSecundario),
+              ),
+            ),
+          ],
+        ],
+      ),
+      subtitle: Text(
+        [if (d > 14) d >= 9999 ? 'Sin evaluaciones' : 'Evaluación hace $d días', '$a ${a == 1 ? 'asistencia' : 'asistencias'} en 30 días'].join(' · '),
+        style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
+      ),
+      trailing: Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
+      onTap: () => _abrirFicha(x),
+    );
+  }
+
   List<Widget> _evaluar(BuildContext context) {
     final p = context.pivot;
     final todas = _jugadorxs.where((x) => x['estado'] == 'Activx' || x['estado'] == null).where((x) => x['username'] != s.nombre).toList();
+    final q = _qPersonas.trim().toLowerCase();
+    // Los filtros y el buscador valen para toda la pantalla.
     final filtradas = todas.where((x) {
-      // El nivel de una persona es el último que domina: para evaluar «Habilidades
-      // básicas» se sugiere a quien todavía está aprendiéndolas (Victor, 2026-12-05).
+      if (q.isNotEmpty && !'${x['nombre']}'.toLowerCase().contains(q)) return false;
+      // Para «aprendiendo X» se sugiere a quien todavía lo está aprendiendo (Victor, 2026-12-05).
       if (_fNivel != null && !_aprendiendo(x, _fNivel!)) return false;
       if (_fEquipo != null && x['equipo'] != _fEquipo) return false;
       if (_fVienen && ((x['asistencias30'] as num?) ?? 0) < 4) return false;
+      if (_fSinEvaluarMes && _diasDesde(x) <= 30) return false;
       return true;
     }).toList();
-    // Primero quien hace más tiempo no se evalúa y viene seguido.
-    final sugeridas = [...filtradas]
-      ..sort((a, b) {
-        final d = _diasDesde(b).compareTo(_diasDesde(a));
-        return d != 0 ? d : ((b['asistencias30'] as num?) ?? 0).compareTo((a['asistencias30'] as num?) ?? 0);
-      });
-    // Solo se sugiere a quien vino en los últimos 30 días: sin venir no hay
-    // qué evaluar (Victor, 2026-12-06). De quien no viene se encarga el aviso
-    // de ausencias.
-    final top = sugeridas.where((x) => _diasDesde(x) > 14 && ((x['asistencias30'] as num?) ?? 0) > 0).take(5).toList();
-    final recientes = todas.where((x) => _diasDesde(x) <= 14).toList()..sort((a, b) => _diasDesde(a).compareTo(_diasDesde(b)));
-    // Grupos en una fila que se desliza, primero los que tienen más gente (QA 2026-12-04).
+    // Sugeridas: quien vino en los últimos 30 días y no se evalúa hace más de
+    // 2 semanas, primero quien hace más tiempo (Victor, 2026-12-06).
+    final sugeridas =
+        (filtradas.where((x) => _diasDesde(x) > 14 && ((x['asistencias30'] as num?) ?? 0) > 0).toList()..sort((a, b) {
+              final d = _diasDesde(b).compareTo(_diasDesde(a));
+              return d != 0 ? d : ((b['asistencias30'] as num?) ?? 0).compareTo((a['asistencias30'] as num?) ?? 0);
+            }))
+            .take(3)
+            .toList();
     final cuantos = <String, int>{};
     for (final x in todas) {
       final e = '${x['equipo'] ?? ''}';
       if (e.isNotEmpty) cuantos[e] = (cuantos[e] ?? 0) + 1;
     }
-    final equipos = cuantos.keys.toList()..sort((a, b) => cuantos[b]!.compareTo(cuantos[a]!));
-    String cuando(Map<String, dynamic> x) {
-      final d = _diasDesde(x);
-      return d >= 9999
-          ? 'Sin evaluaciones todavía'
-          : (d == 0 ? 'Última evaluación: hoy' : (d == 1 ? 'Última evaluación: ayer' : 'Última evaluación: hace $d días'));
+    final equiposTodos = cuantos.keys.toList()..sort((a, b) => cuantos[b]!.compareTo(cuantos[a]!));
+    final porEquipo = <String, List<Map<String, dynamic>>>{};
+    for (final x in filtradas) {
+      (porEquipo['${x['equipo'] ?? ''}'.isEmpty ? 'Sin equipo' : '${x['equipo']}'] ??= []).add(x);
     }
-
-    Widget chip(String t, bool sel, VoidCallback f) => Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: ChipFiltro(texto: t, elegido: sel, alTocar: (_) => setState(f)),
-    );
-    // Con menos de 3 personas para sugerir, los filtros sobran (Victor, 2026-12-06).
-    final candidatas = todas.where((x) => _diasDesde(x) > 14 && ((x['asistencias30'] as num?) ?? 0) > 0).length;
-    final conFiltros = candidatas >= 3 || _fNivel != null || _fEquipo != null || _fVienen;
-    // Nadie por evaluar y sin filtros puestos: solo la tarjeta, sin título (Victor, 2026-12-06).
-    // Si hay tarjetas arriba en Por evaluar (ej. «Hoy · Entrenamiento»), no se muestra.
-    final sinNadie = candidatas == 0 && _fNivel == null && _fEquipo == null && !_fVienen;
-    // Sin nadie por evaluar no se muestra nada (Victor, 18-12-2026: la
-    // tarjeta ocupaba espacio).
-    if (sinNadie) {
-      return [..._recientesEvaluadas(context, recientes), ..._todaLaLiga(context, todas)];
+    for (final l in porEquipo.values) {
+      l.sort((a, b) => '${a['nombre']}'.toLowerCase().compareTo('${b['nombre']}'.toLowerCase()));
     }
+    final equipos = porEquipo.keys.toList()..sort((a, b) => porEquipo[b]!.length.compareTo(porEquipo[a]!.length));
     return [
-      _titulo(context, 'SUGERIDAS PARA EVALUAR'),
-      if (conFiltros) ...[
-        SizedBox(
-          height: 40,
-          child: BordesDifuminados(
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                for (final n in NivelesCoach.lista) chip(n.nombre, _fNivel == n.clave, () => _fNivel = _fNivel == n.clave ? null : n.clave),
-                for (final e in equipos) chip(e, _fEquipo == e, () => _fEquipo = _fEquipo == e ? null : e),
-                chip('Vienen seguido', _fVienen, () => _fVienen = !_fVienen),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-      ],
-      AnimatedSwitcher(
+      CampoBusqueda(
+        controller: _buscaPersonas,
+        hint: 'Buscar persona',
+        onChanged: (v) => setState(() => _qPersonas = v),
+        onLimpiar: () => setState(() => _qPersonas = ''),
+        accion: BotonFiltros(activos: _hayFiltrosPersonas, alTocar: () => _filtrosPersonas(equiposTodos)),
+      ),
+      AnimatedSize(
         duration: Movimiento.medio,
-        child: top.isEmpty
-            ? Padding(
-                key: const ValueKey('vacio'),
-                padding: const EdgeInsets.symmetric(vertical: 24),
+        curve: Movimiento.curva,
+        alignment: Alignment.topCenter,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (q.isEmpty && sugeridas.isNotEmpty) ...[_titulo(context, 'SUGERIDAS PARA EVALUAR'), for (final x in sugeridas) _filaPersona(context, x)],
+            if (filtradas.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 28),
                 child: Column(
                   children: [
-                    Text(
-                      'No hay resultados con esos filtros',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: p.textoSecundario),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Se sugieren personas que no se evalúan hace más de 2 semanas.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: p.textoSecundario),
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton(
-                      onPressed: () => setState(() {
-                        _fNivel = null;
-                        _fEquipo = null;
-                        _fVienen = false;
-                      }),
-                      child: const Text('Quitar filtros'),
-                    ),
+                    Text(q.isEmpty ? 'No hay nadie con esos filtros' : 'No hay nadie con ese nombre', style: TextStyle(color: p.textoSecundario)),
+                    if (_hayFiltrosPersonas) ...[
+                      const SizedBox(height: 12),
+                      OutlinedButton(
+                        onPressed: () => setState(() {
+                          _fNivel = null;
+                          _fEquipo = null;
+                          _fVienen = false;
+                          _fSinEvaluarMes = false;
+                        }),
+                        child: const Text('Quitar filtros'),
+                      ),
+                    ],
                   ],
                 ),
-              )
-            : SizedBox(
-                key: ValueKey('carrusel-${top.length}-$_fNivel-$_fEquipo-$_fVienen'),
-                height: 170,
-                child: BordesDifuminados(
-                  child: PageView(
-                    controller: PageController(viewportFraction: 0.86),
-                    padEnds: false,
-                    children: [
-                      for (final x in top)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 10),
-                          child: Material(
-                            color: p.tarjeta,
-                            borderRadius: BorderRadius.circular(PivotRadios.tarjeta + 4),
-                            clipBehavior: Clip.antiAlias,
-                            child: InkWell(
-                              onTap: () => _abrirFicha(x),
-                              child: Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        AvatarPersona(nombre: '${x['nombre']}', foto: '${x['foto'] ?? ''}', tamano: 48),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                '${x['nombre']}',
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.texto),
-                                              ),
-                                              Text(
-                                                ['${x['equipo'] ?? ''}', NivelesCoach.nombre('${x['nivel'] ?? ''}')].where((t) => t.isNotEmpty).join(' · '),
-                                                style: TextStyle(color: p.textoSecundario),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const Spacer(),
-                                    Text(
-                                      cuando(x),
-                                      style: TextStyle(fontWeight: FontWeight.w700, color: p.marcaTexto),
-                                    ),
-                                    Text(
-                                      '${x['asistencias30'] ?? 0} asistencias en 30 días · ${x['logradas'] ?? 0} habilidades logradas',
-                                      style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
+              ),
+            for (final e in equipos) ...[
+              _titulo(context, '${e.toUpperCase()} · ${porEquipo[e]!.length}'),
+              for (final x in (q.isNotEmpty || _equiposCompletos.contains(e) ? porEquipo[e]! : porEquipo[e]!.take(5))) _filaPersona(context, x),
+              if (q.isEmpty && porEquipo[e]!.length > 5)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => setState(() => _equiposCompletos.contains(e) ? _equiposCompletos.remove(e) : _equiposCompletos.add(e)),
+                    child: Text(_equiposCompletos.contains(e) ? 'Ver menos' : 'Ver las ${porEquipo[e]!.length}'),
                   ),
                 ),
-              ),
+            ],
+          ],
+        ),
       ),
-      ..._recientesEvaluadas(context, recientes),
-      ..._todaLaLiga(context, todas),
-    ];
-  }
-
-  List<Widget> _recientesEvaluadas(BuildContext context, List<Map<String, dynamic>> recientes) {
-    String cuando(Map<String, dynamic> x) {
-      final d = _diasDesde(x);
-      return d == 0 ? 'Última evaluación: hoy' : (d == 1 ? 'Última evaluación: ayer' : 'Última evaluación: hace $d días');
-    }
-
-    return [
-      if (recientes.isNotEmpty) ...[
-        _titulo(context, 'EVALUADAS HACE POCO'),
-        for (final x in recientes)
-          ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-            leading: AvatarPersona(nombre: '${x['nombre']}', foto: '${x['foto'] ?? ''}', tamano: 40),
-            title: Text('${x['nombre']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text('${cuando(x)} · ${NivelesCoach.nombre('${x['nivel'] ?? ''}')}'),
-            trailing: const Icon(Symbols.chevron_right_rounded),
-            onTap: () => _abrirFicha(x),
-          ),
-      ],
     ];
   }
 

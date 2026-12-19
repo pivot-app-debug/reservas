@@ -55,7 +55,7 @@ class ChipsValor extends StatelessWidget {
     this.unidad,
     this.decimales = false,
     this.opciones,
-    this.centrado = true,
+    this.centrado = false,
   });
   final num valor, min, max, paso;
 
@@ -64,6 +64,25 @@ class ChipsValor extends StatelessWidget {
   final bool decimales, centrado;
   final List<num>? opciones;
   final void Function(num) alCambiar;
+
+  /// «1 punto», «1 día»: la unidad en singular cuando el valor es 1.
+  static String singular(String u) {
+    const m = {
+      'puntos': 'punto',
+      'días': 'día',
+      'clases': 'clase',
+      'minutos': 'minuto',
+      'horas': 'hora',
+      'semanas': 'semana',
+      'meses': 'mes',
+      'años': 'año',
+      'veces': 'vez',
+      'personas': 'persona',
+    };
+    final partes = u.split(' ');
+    final primera = m[partes.first];
+    return primera == null ? u : [primera, ...partes.skip(1)].join(' ');
+  }
 
   String _texto(num v) => decimales ? (v % 1 == 0 ? v.toInt().toString() : v.toStringAsFixed(1).replaceAll('.', ',')) : '${v.toInt()}';
 

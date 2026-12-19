@@ -4,6 +4,10 @@
 
 Referencia del estado actual de la arquitectura. El historial de cambios vive en `CHANGELOG.md` — este archivo describe solo cómo es el proyecto hoy.
 
+## Personas y tarjetas de ajuste (2026-12-18, noche 3)
+- `coach_screen.dart` `_evaluar`: `CampoBusqueda` + `BotonFiltros` (`_filtrosPersonas`, `HojaFiltros`), Sugeridas (3) y por equipo con `_filaPersona`. Sin carrusel de sugeridas ni `_recientesEvaluadas`/`_todaLaLiga`.
+- `editores_liga.dart`: `TarjetaAjuste`; `abrirSubseccion` con Guardar fijo abajo. `ChipsValor` alineado a la izquierda y en singular con 1.
+
 ## Reglas cerradas (2026-12-18, noche 2)
 - `core/selector_plazo.dart`: `ChipsValor` (chips + Otro); `SelectorNumero`/`SelectorPlazo` lo usan.
 - `FuncionesLiga.inventario`, `FuncionesLiga.alternarConRepaso` (Finanzas/Inventario con `repasarCambio`); servidor acepta `inventarioActivo`. Con Finanzas apagadas no hay `tema_cuotas` ni Cobros por equipo; con Inventario apagado no hay préstamo.
