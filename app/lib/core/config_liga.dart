@@ -47,6 +47,11 @@ class ConfigLiga extends ChangeNotifier {
   /// con candado. Hasta que llega la configuración se asume Pro para no
   /// mostrar candados de más.
   bool pro = true;
+
+  /// Hasta cuándo dura Pro (null = sin vencimiento) y si la liga ya usó la
+  /// prueba gratis de 30 días (Victor, 19-12-2026).
+  DateTime? proHasta;
+  bool pruebaUsada = false;
   String zonaHoraria = 'America/Guayaquil';
   String moneda = r'$';
 
@@ -194,6 +199,8 @@ class ConfigLiga extends ChangeNotifier {
     ciudad = '${r['ciudad'] ?? ciudad}'.trim();
     ligaSlug = '${r['ligaSlug'] ?? ligaSlug}'.trim();
     if (r['plan'] != null) pro = r['plan'] == 'pro';
+    if (r.containsKey('planHasta')) proHasta = DateTime.tryParse('${r['planHasta'] ?? ''}')?.toLocal();
+    if (r.containsKey('pruebaPro')) pruebaUsada = r['pruebaPro'] != null;
     zonaHoraria = '${r['zonaHoraria'] ?? zonaHoraria}';
     moneda = Moneda.s = '${r['moneda'] ?? moneda}';
     monedaCodigo = '${r['monedaCodigo'] ?? monedaCodigo}';

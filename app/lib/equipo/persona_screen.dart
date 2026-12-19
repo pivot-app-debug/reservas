@@ -908,7 +908,7 @@ class _AdministracionState extends State<_Administracion> {
                       leading: Icon(f.icono, color: pal.marcaTexto),
                       title: Text(f == FuncionPro.roles ? 'Personal de liga y equipo técnico' : 'Nombrar Pivot'),
                       trailing: const EtiquetaPro(),
-                      onTap: () => abrirCandadoPro(context, f),
+                      onTap: () => abrirCandadoPro(context, f, sesion: repo.sesion),
                     ),
                 // Personal de liga junto a Nombrar Pivot (Victor, 2026-12-09).
                 if (esPro(repo.sesion))

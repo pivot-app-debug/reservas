@@ -321,7 +321,9 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
           label: 'Progreso',
         ),
         // Sin Pro, el Pivot ve Progreso con candado (Victor, 19-12-2026).
-        esPro(widget.sesion) ? EntrenamientoScreen(sesion: widget.sesion, eventos: widget.repo) : const PantallaPro(funcion: FuncionPro.progreso),
+        esPro(widget.sesion)
+            ? EntrenamientoScreen(sesion: widget.sesion, eventos: widget.repo)
+            : PantallaPro(funcion: FuncionPro.progreso, sesion: widget.sesion),
       ),
       (
         // Equipo pasó a Liga (Victor, 2026-11-22): Comunidad, Redes, Inventario y Finanzas.
@@ -359,7 +361,7 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
     // la barra muestra solo las pestañas visibles y traduce su posición.
     final reales = [
       for (var i = 0; i < destinos.length; i++)
-        if (i != 1 || (FuncionesLiga.progreso(widget.sesion) && (esPro(widget.sesion) || widget.sesion.esAdmin))) i,
+        if (i != 1 || (!esPro(widget.sesion) || FuncionesLiga.progreso(widget.sesion))) i,
     ];
     if (!reales.contains(_indice)) _indice = 0;
     final indice = _indice.clamp(0, destinos.length - 1);

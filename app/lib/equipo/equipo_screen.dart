@@ -1,6 +1,7 @@
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/plan_pro.dart';
+import '../ajustes/bienvenida_pro.dart';
 
 import '../finanzas/tesoreria_repo.dart' show TesoreriaRepo, plata;
 import '../liga/perfil_liga.dart' show recordarPerfilLiga;
@@ -765,14 +766,24 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
               // El interruptor vive dentro de cada sección (Victor, 19-12-2026);
               // los Pivots entran aunque esté apagado para volver a activarlo.
               // Sin Pro, el Pivot las ve con candado (Victor, 19-12-2026).
-              if (!esPro(s) && _pivot) ...[
+              // Funciones Pro: la bienvenida para prender lo que la liga use
+              // (Victor, 19-12-2026).
+              if (esPro(s) && _pivot)
+                FilaAjuste(
+                  icono: Symbols.workspace_premium_rounded,
+                  titulo: 'Funciones Pro',
+                  valor: textoVencePro(s),
+                  alTocar: () => SubAjustes.abrir<void>(context, BienvenidaProScreen(sesion: s)),
+                ),
+              // Todo el mundo ve lo Pro con candado (Victor, 19-12-2026).
+              if (!esPro(s)) ...[
                 for (final f in const [FuncionPro.inventario, FuncionPro.finanzas, FuncionPro.reglas])
                   FilaAjuste(
                     icono: f.icono,
                     titulo: f.titulo,
                     valor: 'Disponible en Pro',
                     derecha: const EtiquetaPro(),
-                    alTocar: () => abrirCandadoPro(context, f),
+                    alTocar: () => abrirCandadoPro(context, f, sesion: s),
                   ),
               ],
               if (esPro(s) && (_inventarioVisible || _pivot))

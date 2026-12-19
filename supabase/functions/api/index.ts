@@ -424,6 +424,21 @@ function _esAccionPro(a: string, sub?: unknown): boolean {
   const area = AREA_DE_ACCION[a];
   return !!area && AREAS_PRO.has(area) && !/^(adminGet|get)/.test(a);
 }
+/** Prueba gratis de Pro por 30 días, una vez por liga (Victor, 19-12-2026). */
+async function activarPruebaPro(params: Record<string, any>): Promise<Record<string, any>> {
+  if (!(await _validarAdminToken(String(params.adminToken ?? '')))) return { exito: false, error: 'Solo un Pivot puede activar la prueba.' };
+  const liga = _ligaEnCurso();
+  const { data } = await supabaseServicio.from('ligas').select('plan, plan_hasta, prueba_pro_en').eq('id', liga).maybeSingle();
+  if (!data) return { exito: false, error: 'No se encontró la liga.' };
+  if (await _ligaEsPro(liga)) return { exito: false, error: 'Tu liga ya tiene Pro.' };
+  if (data.prueba_pro_en) return { exito: false, error: 'Tu liga ya usó la prueba de Pro.' };
+  const ahora = new Date();
+  const hasta = new Date(ahora.getTime() + 30 * 24 * 3600 * 1000);
+  const { error } = await supabaseServicio.from('ligas').update({ plan: 'pro', plan_hasta: hasta.toISOString(), prueba_pro_en: ahora.toISOString() }).eq('id', liga);
+  if (error) return { exito: false, error: 'No se pudo activar la prueba.' };
+  return { exito: true, planHasta: hasta.toISOString() };
+}
+
 /** La liga en curso tiene Pro vigente. */
 async function _ligaEsPro(liga = _ligaEnCurso()): Promise<boolean> {
   const { data } = await supabaseServicio.from('ligas').select('plan, plan_hasta').eq('id', liga).maybeSingle();
@@ -2199,7 +2214,7 @@ async function getConfigLiga(params: Record<string, any>): Promise<Record<string
   const formasPago = await _formasPago();
     // Deporte de la liga: la app usa palabras de ese deporte (Victor, 2026-11-17).
   const liga = _ligaEnCurso();
-  const { data: filaLiga } = await supabaseServicio.from('ligas').select('nombre, deporte, logo, ciudad, slug, plan, plan_hasta').eq('id', liga).maybeSingle();
+  const { data: filaLiga } = await supabaseServicio.from('ligas').select('nombre, deporte, logo, ciudad, slug, plan, plan_hasta, prueba_pro_en').eq('id', liga).maybeSingle();
   // Plan de la liga (Victor, 19-12-2026): la app pone candados con esto.
   const pro = filaLiga?.plan === 'pro' && (!filaLiga.plan_hasta || new Date(filaLiga.plan_hasta).getTime() > Date.now());
   const deporte = filaLiga?.deporte ?? 'roller_derby';
@@ -2208,7 +2223,7 @@ async function getConfigLiga(params: Record<string, any>): Promise<Record<string
   const logos = await _logosDeLigas([liga], { [liga]: filaLiga?.logo ?? null });
   // El propio: el que guarda la app o, si nunca se guardó, el de la creación.
   const propia = (extra ?? []).find((r: any) => r.key === 'logo_liga');
-  return { exito: true, ...(await _configLiga()), ...(await getPreciosClases()), reglas: await _reglasLiga(), logo: propia ? String(propia.value ?? '') : String(filaLiga?.logo ?? ''), logoEquipo: v('logo_liga_equipo'), logoLiga: logos[liga] ?? '', nombreLiga: String(v('nombre_liga')).trim() || String(filaLiga?.nombre ?? ''), formasPago, deporte, ciudad: filaLiga?.ciudad ?? '', ligaSlug: filaLiga?.slug ?? '', plan: pro ? 'pro' : 'gratis' };
+  return { exito: true, ...(await _configLiga()), ...(await getPreciosClases()), reglas: await _reglasLiga(), logo: propia ? String(propia.value ?? '') : String(filaLiga?.logo ?? ''), logoEquipo: v('logo_liga_equipo'), logoLiga: logos[liga] ?? '', nombreLiga: String(v('nombre_liga')).trim() || String(filaLiga?.nombre ?? ''), formasPago, deporte, ciudad: filaLiga?.ciudad ?? '', ligaSlug: filaLiga?.slug ?? '', plan: pro ? 'pro' : 'gratis', planHasta: filaLiga?.plan_hasta ?? null, pruebaPro: filaLiga?.prueba_pro_en ?? null };
 }
 
 async function adminGuardarConfigLiga(params: Record<string, any>): Promise<Record<string, any>> {
@@ -18492,6 +18507,7 @@ async function _rutear(req: Request, paramsPre: Record<string, any>): Promise<Re
       case 'getAdministradorxs':              return json(await getAdministradorxs(params));
             case 'getConfigEquipo':                 return json(await getConfigEquipo(params));
                   case 'getConfigLiga':                   return json(await getConfigLiga(params));
+      case 'activarPruebaPro':                return json(await activarPruebaPro(params));
       case 'getMiBandeja':                    return json(await getMiBandeja(params));
       case 'adminDatosCategorias':            return json(await adminDatosCategorias(params));
       case 'adminGuardarConfigLiga':          return json(await adminGuardarConfigLiga(params));

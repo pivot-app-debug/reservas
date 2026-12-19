@@ -4,6 +4,8 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-19
+- **Prueba gratis de Pro:** el Pivot de una liga gratis puede probar Pro 30 días, una vez por liga, desde cualquier candado o pantalla Pro. Al activarla se abre Bienvenida a Pro con todas las funciones para prender una por una (Reglas, Finanzas, Inventario, Progreso, más equipos y Pivots) y las que ya quedan activas. Después se vuelve a abrir desde Liga, en Funciones Pro.
+- **Candados para todo el mundo:** las personas que no son Pivot también ven lo Pro con candado (por ejemplo, asistencia anticipada). Su hoja dice que un Pivot de la liga lo puede activar; la del Pivot ofrece la prueba gratis o, si ya se usó, dice que la suscripción todavía no está disponible.
 - **Plan gratis y Pro:** toda liga nueva empieza gratis: un equipo, un Pivot, hasta 15 personas, solo entrenamientos y tomar asistencia. Lo demás es Pro y el Pivot lo ve con candado; al tocarlo, una hoja corta explica de qué va (Reglas, Finanzas, Inventario, Progreso, Tareas, más equipos, más Pivots, otros tipos de evento, asistencia anticipada, personal de liga y equipo técnico). Quindes y la liga de prueba quedan en Pro sin vencimiento.
 - **Crear liga:** el asistente quedó en Tu cuenta, Tu liga, Tu equipo (uno solo), Resumen y Tu perfil. Roles: solo los de jugador, sin editar.
 - **Descuentos:** la barra dice solo Descuentos.

@@ -986,7 +986,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                             2,
                             esPro(repo.sesion)
                                 ? TareasScreen(key: _kTareasPestana, repo: _tareas, embebida: true)
-                                : const PantallaPro(funcion: FuncionPro.tareas),
+                                : PantallaPro(funcion: FuncionPro.tareas, sesion: repo.sesion),
                           ),
                         ),
                     ],

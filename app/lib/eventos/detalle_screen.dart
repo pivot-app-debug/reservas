@@ -629,25 +629,23 @@ class _DetalleScreenState extends State<DetalleScreen> {
                     transitionBuilder: Movimiento.plegable,
                     layoutBuilder: (actual, previos) => Stack(alignment: Alignment.topCenter, children: [...previos, ?actual]),
                     // Sin Pro no hay asistencia anticipada: no se responde antes
-                    // (Victor, 19-12-2026). El Pivot ve el candado.
+                    // y todo el mundo ve el candado (Victor, 19-12-2026).
                     child: !esPro(repo.sesion)
-                        ? (repo.sesion.esAdmin
-                              ? Padding(
-                                  key: const ValueKey('anticipada-pro'),
-                                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                                  child: GrupoAjustes(
-                                    filas: [
-                                      FilaAjuste(
-                                        icono: FuncionPro.anticipada.icono,
-                                        titulo: FuncionPro.anticipada.titulo,
-                                        valor: 'Disponible en Pro',
-                                        derecha: const EtiquetaPro(),
-                                        alTocar: () => abrirCandadoPro(context, FuncionPro.anticipada),
-                                      ),
-                                    ],
-                                  ),
-                                )
-                              : const SizedBox(key: ValueKey('sin-anticipada'), width: double.infinity))
+                        ? Padding(
+                            key: const ValueKey('anticipada-pro'),
+                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                            child: GrupoAjustes(
+                              filas: [
+                                FilaAjuste(
+                                  icono: FuncionPro.anticipada.icono,
+                                  titulo: FuncionPro.anticipada.titulo,
+                                  valor: 'Disponible en Pro',
+                                  derecha: const EtiquetaPro(),
+                                  alTocar: () => abrirCandadoPro(context, FuncionPro.anticipada, sesion: repo.sesion),
+                                ),
+                              ],
+                            ),
+                          )
                         : conPostulacion.contains(ev.id) && Deporte.esDerby
                         ? const SizedBox(key: ValueKey('sin-postulacion'), width: double.infinity)
                         : KeyedSubtree(key: _kRespuesta, child: _tuAsistencia(context, ev)),

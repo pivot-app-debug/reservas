@@ -7,6 +7,9 @@ Referencia del estado actual de la arquitectura. El historial de cambios vive en
 ## Plan gratis y Pro (2026-12-19)
 - Base: `ligas.plan` ('gratis'|'pro') y `ligas.plan_hasta` (null = sin vencimiento). `liga_es_pro(uuid)` y el trigger `limite_plan_gratis` en `config_tiers` (1 equipo), `admins` (1 Pivot), `equipo` (15 personas activas) y `venues` (solo `tipo_icono` Entrenamiento). Mensaje con prefijo `PRO:`; `ApiException` lo quita.
 - Servidor: `_ligaEsPro()`, `_esAccionPro(accion, sub)` antes del switch (áreas finanzas, inventario, sociales y tareas salvo lecturas; `ACCIONES_PRO` y `ACCIONES_PRO_CON_LECTURA` solo con sub-acción que cambia algo). `getConfigLiga` devuelve `plan`. `crearLiga` guarda un solo equipo.
+- Prueba: `ligas.prueba_pro_en`; acción `activarPruebaPro` (Pivot, liga sin Pro y sin prueba usada) pone plan pro con `plan_hasta` a 30 días. `getConfigLiga` devuelve `planHasta` y `pruebaPro`; `ConfigLiga.proHasta` y `pruebaUsada`.
+- `ajustes/bienvenida_pro.dart`: `BienvenidaProScreen` (interruptores de `finanzasActiva`, `inventarioActivo`, `progresoActivo`; atajos a Reglas, Equipos y Pivots). Se abre al activar la prueba y desde la fila Funciones Pro de Más sobre la liga.
+- Candados visibles para todo el mundo; `abrirCandadoPro(context, f, sesion:)` y `PantallaPro(funcion, sesion)` cambian el texto según quién mira.
 - Para dar Pro a una liga (beta): `update ligas set plan='pro', plan_hasta=null where slug='...'`.
 - App: `core/plan_pro.dart` (`FuncionPro`, `esPro`, `bloqueadoPro`, `abrirCandadoPro`, `EtiquetaPro`, `PantallaPro`); `ConfigLiga.pro`. Candados en Más sobre la liga, Progreso (solo Pivots), Tareas, tipos de evento, Social, Nuevo equipo, persona (personal, técnico, Pivot) y Tu asistencia del evento (sin Pro no hay anticipada).
 - `crear_liga_screen.dart`: `_pasos` = cuenta, básico, equipos, resumen y perfil; los pasos Pro siguen en el código para un asistente de Pro.
