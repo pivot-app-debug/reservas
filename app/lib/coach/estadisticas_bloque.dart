@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
 import '../core/campo_busqueda.dart';
 
 import '../ajustes/componentes.dart' show SubAjustes;
@@ -25,7 +26,11 @@ import '../core/tabs_flotantes.dart';
 /// - Equipo técnico: sí, con la lista recortada.
 /// - Personal de liga: sí.
 /// Si no hay permiso no se muestra el modo ni el selector: solo «Yo».
-bool verLaLiga(Sesion s) => s.esAdmin || s.esCoach || s.datos['personalLiga'] == true;
+bool verLaLiga(Sesion s) => !tienePestanaPersonas(s) && (s.esAdmin || s.esCoach || s.datos['personalLiga'] == true);
+
+/// Quien tiene la pestaña de las personas en Progreso (equipo técnico) ve a
+/// la liga ahí, y su Resumen queda solo para sí (Victor, 18-12-2026).
+bool tienePestanaPersonas(Sesion s) => s.esCoach && FuncionesLiga.coach(s);
 
 /// Personas que entran en «La liga», según el rol de quien mira
 /// (Victor, 2026-12-09). Es puro y se prueba en

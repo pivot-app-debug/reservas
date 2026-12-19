@@ -4,6 +4,14 @@
 
 Referencia del estado actual de la arquitectura. El historial de cambios vive en `CHANGELOG.md` — este archivo describe solo cómo es el proyecto hoy.
 
+## Personas y ajustes de Reglas (2026-12-18, noche)
+- Pestaña Personas (antes Evaluar) en `entrenamiento_screen.dart`; `_todaLaLiga` en `coach_screen.dart`. `tienePestanaPersonas(s)` en `estadisticas_bloque.dart`: con ella, `verLaLiga` es false (Resumen solo Yo).
+- `FichaDeportivaScreen` de otra persona: FAB Evaluar (`abrirNuevaEvaluacion(persona:)`, empieza en habilidades) + FAB chico Nota.
+- `EnLoQueTrabajas(deOtra:)` y `_queFalta`. `_filaHab` sin pills de rol (`_pillRol` quitado).
+- `coach/historial_filtrable.dart`: `HistorialFiltrable` (buscador, fechas, grupo). Sin `_TarjetaTema`.
+- Contenidos: `_abajoEnLista` decide al abrir con el alto medido si las secciones de abajo van en la lista.
+- Reglas: `_alternarCobros` (guarda `modoAntes` en `cobroEquipos`; el servidor lo conserva), `repasarCambio(titulo:, boton:)`, `_tarjeta(unica:)`, `_tarjetaCorte(siempreAbierta:)`, `_vistazoEquipo`, `_abrirEquipo`.
+
 ## Resumen del mockup (2026-12-18)
 - `EstadisticasBloque(conSelector: true)`: tarjeta propia con título ESTADÍSTICAS y Yo / La liga a la derecha; La liga con `CampoBusqueda` y grupos de 3 (`_gruposCompletos`, Ver las N). `_Dato` en tono secundario.
 - `_PorRol` (StatefulWidget): pills `ChoiceChip` de roles, el primero de `Integrante.roles` es el principal; «Te faltan N habilidades de X» con `OndaAvance`; `_elegirPrincipal` guarda `roles` reordenados con `Sesion.guardarDatos`. Sin `_AvanceRol`.

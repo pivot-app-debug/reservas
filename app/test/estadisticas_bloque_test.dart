@@ -49,7 +49,8 @@ void main() {
 
   test('El equipo técnico no ve personal de liga ni a quien no juega', () {
     final s = _s(coach: true);
-    expect(verLaLiga(s), isTrue);
+    // Con la pestaña Personas, la liga se ve ahí y no en Resumen (Victor, 18-12-2026).
+    expect(verLaLiga(s), !tienePestanaPersonas(s));
     expect(nombres(s), ['ana', 'bruno']);
   });
 

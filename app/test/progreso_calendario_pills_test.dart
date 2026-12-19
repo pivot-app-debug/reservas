@@ -53,7 +53,7 @@ void main() {
     );
     await esperar();
     expect(t.widget<TabsFlotantes>(find.byType(TabsFlotantes).first).indice, 0);
-    await comprobar('Evaluar', 1);
+    await comprobar('Personas', 1);
 
     // Calendario: Calendario, Novedades, Tareas.
     await t.pumpWidget(const SizedBox());

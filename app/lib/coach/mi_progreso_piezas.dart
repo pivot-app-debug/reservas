@@ -387,7 +387,11 @@ String? faltaParaNivel(List<Map<String, dynamic>> habs, Set<String> logros) {
 /// todavía no completas, de todos los niveles, en una sola tarjeta. Cada uno
 /// con lo que falta a la vista y lo logrado plegado.
 class EnLoQueTrabajas extends StatelessWidget {
-  const EnLoQueTrabajas({super.key, required this.habs, required this.completos, required this.fila, this.abierto = true, this.alAbrir});
+  const EnLoQueTrabajas({super.key, required this.habs, required this.completos, required this.fila, this.abierto = true, this.alAbrir, this.deOtra = false});
+
+  /// El progreso de otra persona: «Está trabajando» y «Le faltan» (Victor,
+  /// 18-12-2026).
+  final bool deOtra;
 
   /// Abierta o plegada, como los logros (uno a la vez; Victor, 2026-12-06).
   final bool abierto;
@@ -465,7 +469,9 @@ class EnLoQueTrabajas extends StatelessWidget {
                                   const SizedBox(width: 6),
                                 ],
                                 Text(
-                                  grupos.isEmpty ? 'Completaste todos los niveles' : 'Estás trabajando',
+                                  grupos.isEmpty
+                                      ? (deOtra ? 'Completó todos los niveles' : 'Completaste todos los niveles')
+                                      : (deOtra ? 'Está trabajando' : 'Estás trabajando'),
                                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: PivotExpresivo.sobreActivo(p)),
                                 ),
                               ],
@@ -483,10 +489,8 @@ class EnLoQueTrabajas extends StatelessWidget {
                               const SizedBox(height: 14),
                               OndaAvance(valor: avance, color: p.marca, fondo: PivotExpresivo.secundaria(p)),
                               const SizedBox(height: 8),
-                              Text(
-                                faltan == 1 ? 'Te falta 1 habilidad' : 'Te faltan $faltan habilidades',
-                                style: TextStyle(fontSize: 12.5, color: p.textoSecundario),
-                              ),
+                              // Cuáles faltan, no solo cuántas (Victor, 18-12-2026).
+                              Text(_queFalta(grupos, faltan, total), style: TextStyle(fontSize: 13, height: 1.35, color: p.textoSecundario)),
                             ],
                           ],
                         ),
@@ -522,6 +526,22 @@ class EnLoQueTrabajas extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+extension on EnLoQueTrabajas {
+  /// «Te faltan 3 de 4 en Elementos: Fuego, Agua y Aire» (Victor, 18-12-2026).
+  String _queFalta(List<(String, String, List<Map<String, dynamic>>)> grupos, int faltan, int total) {
+    final pendientes = [
+      for (final (_, _, hs) in grupos)
+        for (final h in hs)
+          if (h['nivel'] != 'logrado') '${h['nombre']}',
+    ];
+    final quien = deOtra ? (faltan == 1 ? 'Le falta' : 'Le faltan') : (faltan == 1 ? 'Te falta' : 'Te faltan');
+    final donde = grupos.length == 1 ? ' en ${grupos.first.$1}' : '';
+    final nombres = pendientes.length <= 3 ? pendientes : [...pendientes.take(3), '${pendientes.length - 3} más'];
+    final lista = nombres.length < 2 ? nombres.join() : '${nombres.sublist(0, nombres.length - 1).join(', ')} y ${nombres.last}';
+    return '$quien $faltan de $total$donde: $lista';
   }
 }
 

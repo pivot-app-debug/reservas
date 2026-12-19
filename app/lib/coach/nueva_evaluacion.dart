@@ -22,20 +22,25 @@ Future<bool> abrirNuevaEvaluacion(
   required Sesion sesion,
   required List<Map<String, dynamic>> personas,
   required Set<String> sugeridas,
+  Map<String, dynamic>? persona,
 }) async {
   final r = await Navigator.of(context).push<bool>(
     MaterialPageRoute(
-      builder: (_) => NuevaEvaluacionScreen(sesion: sesion, personas: personas, sugeridas: sugeridas),
+      builder: (_) => NuevaEvaluacionScreen(sesion: sesion, personas: personas, sugeridas: sugeridas, persona: persona),
     ),
   );
   return r == true;
 }
 
 class NuevaEvaluacionScreen extends StatefulWidget {
-  const NuevaEvaluacionScreen({super.key, required this.sesion, required this.personas, required this.sugeridas});
+  const NuevaEvaluacionScreen({super.key, required this.sesion, required this.personas, required this.sugeridas, this.persona});
   final Sesion sesion;
   final List<Map<String, dynamic>> personas;
   final Set<String> sugeridas;
+
+  /// Ya elegida (desde la página de la persona): empieza en sus habilidades
+  /// y Atrás sale (Victor, 18-12-2026).
+  final Map<String, dynamic>? persona;
 
   @override
   State<NuevaEvaluacionScreen> createState() => _NuevaEvaluacionScreenState();
@@ -43,10 +48,11 @@ class NuevaEvaluacionScreen extends StatefulWidget {
 
 class _NuevaEvaluacionScreenState extends State<NuevaEvaluacionScreen> {
   Sesion get s => widget.sesion;
-  int _paso = 0;
+  late int _paso = widget.persona == null ? 0 : 1;
   bool _adelante = true, _guardando = false;
   String _buscar = '', _buscarHab = '';
-  Map<String, dynamic>? _persona;
+  late Map<String, dynamic>? _persona = widget.persona;
+  int get _primerPaso => widget.persona == null ? 0 : 1;
   Map<String, String> _cambios = {};
   int? _nota;
   String _visible = 'jugadorx,';
@@ -128,13 +134,13 @@ class _NuevaEvaluacionScreenState extends State<NuevaEvaluacionScreen> {
       ),
       1 => Asistente(
         titulo: 'Nueva evaluación',
-        indice: 1,
-        total: 3,
+        indice: 1 - _primerPaso,
+        total: 3 - _primerPaso,
         tituloPaso: 'Habilidades',
         ayuda: 'Marca cada habilidad de $nombre: no, en proceso o sí.',
         clavePaso: 'habs-$_u',
         adelante: _adelante,
-        alAtras: () => _ir(0),
+        alAtras: () => widget.persona == null ? _ir(0) : Navigator.of(context).pop(),
         textoBoton: 'Continuar',
         alContinuar: () => _ir(2),
         // El buscador queda fijo y el difuminado va debajo de él, como en el
@@ -176,8 +182,8 @@ class _NuevaEvaluacionScreenState extends State<NuevaEvaluacionScreen> {
       ),
       _ => Asistente(
         titulo: 'Nueva evaluación',
-        indice: 2,
-        total: 3,
+        indice: 2 - _primerPaso,
+        total: 3 - _primerPaso,
         tituloPaso: 'Feedback',
         ayuda: 'Opcional: una nota y un comentario para $nombre.',
         clavePaso: 'feedback',

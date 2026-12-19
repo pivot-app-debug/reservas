@@ -28,6 +28,7 @@ import '../eventos/widgets_comunes.dart';
 import '../eventos/detalle_screen.dart' show DetalleScreen;
 import 'por_evaluar.dart';
 import 'nueva_evaluacion.dart';
+import 'historial_filtrable.dart';
 import 'tus_ingresos.dart' show TusIngresosTarjeta;
 import 'mi_progreso_piezas.dart';
 import 'armar_plan_screen.dart';
@@ -390,6 +391,7 @@ class _CoachScreenState extends State<CoachScreen> with TickerProviderStateMixin
     widget.herramienta?.removeListener(_abrirHerramienta);
     contenidosAbierto.removeListener(_acomodarContenidos);
     _acomodo.dispose();
+    _buscaPersonas.dispose();
     super.dispose();
   }
 
@@ -413,6 +415,13 @@ class _CoachScreenState extends State<CoachScreen> with TickerProviderStateMixin
   /// esté abriendo o cerrando. Sirve para saber hasta dónde va a poder moverse
   /// la lista cuando el contenido nuevo termine de abrirse (Victor, 2026-12-17).
   final _altosContenido = <String, double>{};
+
+  /// Si el contenido de la sección abierta entra en la pantalla, las de abajo
+  /// van pegadas después y no fijas sobre la barra (Victor, 18-12-2026: con
+  /// poco contenido quedaba mucho espacio vacío). Se decide al abrir, con el
+  /// alto medido la vez anterior, para que no cambie mientras se ve.
+  String? _decididaPara;
+  bool _abajoEnLista = false;
 
   /// Cajas del contenido (caja normal y sliver de Habilidades) para saber
   /// cuánto ocupan ahora mismo y calcular el final de la lista (Victor,
@@ -623,13 +632,25 @@ class _CoachScreenState extends State<CoachScreen> with TickerProviderStateMixin
         // y el de la sección abierta se apilan fijos arriba; los de abajo
         // quedan fijos sobre la barra de abajo. Sin ninguna abierta, todos en
         // la lista.
-        final abajo = iAbierta < 0 ? const <SeccionContenidos>[] : secciones.sublist(iAbierta + 1);
+        if (_decididaPara != abierta) {
+          _decididaPara = abierta;
+          final medido = iAbierta < 0 ? null : _altosContenido[abierta];
+          final libre =
+              MediaQuery.sizeOf(context).height -
+              arribaContenidoProgreso(context) -
+              (iAbierta + 1) * (altoTarjetaContenidos + 10) -
+              (secciones.length - iAbierta - 1) * (altoTarjetaContenidos + 8) -
+              aireAbajo(context) -
+              120;
+          _abajoEnLista = medido != null && medido < libre;
+        }
+        final abajo = iAbierta < 0 || _abajoEnLista ? const <SeccionContenidos>[] : secciones.sublist(iAbierta + 1);
         // Cerrada: las secciones que estaban debajo de la última abierta
         // vuelven a la lista después del contenido, para que el contenido no
         // se corra mientras se pliega (Victor, 2026-12-17).
         final ancla = iAbierta >= 0 ? iAbierta : (_anclaContenidos >= 0 && _anclaContenidos < secciones.length ? _anclaContenidos : secciones.length - 1);
         final arriba = secciones.sublist(0, ancla + 1);
-        final despues = iAbierta < 0 ? secciones.sublist(ancla + 1) : const <SeccionContenidos>[];
+        final despues = iAbierta < 0 || _abajoEnLista ? secciones.sublist(ancla + 1) : const <SeccionContenidos>[];
         // Lo que ocupan los encabezados fijos de arriba.
         final altoArriba = iAbierta < 0 ? 0.0 : iAbierta * (altoTarjetaContenidos + 10) + altoEncabezadoContenidos;
         final altoAbajo = abajo.length * (altoTarjetaContenidos + 8);
@@ -1283,6 +1304,95 @@ class _CoachScreenState extends State<CoachScreen> with TickerProviderStateMixin
   String? _fNivel, _fEquipo;
   bool _fVienen = false;
 
+  /// Toda la liga en Evaluar (Victor, 18-12-2026): buscador, por equipo de a 3
+  /// con «Ver las N» y el filtro «sin evaluar hace más de un mes».
+  final _buscaPersonas = TextEditingController();
+  String _qPersonas = '';
+  bool _fSinEvaluarMes = false;
+  final Set<String> _equiposCompletos = {};
+
+  List<Widget> _todaLaLiga(BuildContext context, List<Map<String, dynamic>> todas) {
+    final p = context.pivot;
+    final q = _qPersonas.trim().toLowerCase();
+    final l = todas.where((x) {
+      if (q.isNotEmpty && !'${x['nombre']}'.toLowerCase().contains(q)) return false;
+      if (_fSinEvaluarMes && _diasDesde(x) <= 30) return false;
+      return true;
+    }).toList();
+    final porEquipo = <String, List<Map<String, dynamic>>>{};
+    for (final x in l) {
+      (porEquipo['${x['equipo'] ?? ''}'.isEmpty ? 'Sin equipo' : '${x['equipo']}'] ??= []).add(x);
+    }
+    final equipos = porEquipo.keys.toList()..sort((a, b) => porEquipo[b]!.length.compareTo(porEquipo[a]!.length));
+    String sub(Map<String, dynamic> x) {
+      final d = _diasDesde(x);
+      final a = (x['asistencias30'] as num?)?.toInt() ?? 0;
+      return [
+        d >= 9999 ? 'Sin evaluaciones' : (d == 0 ? 'Evaluación hoy' : (d == 1 ? 'Evaluación ayer' : 'Evaluación hace $d días')),
+        '$a ${a == 1 ? 'asistencia' : 'asistencias'} en 30 días',
+      ].join(' · ');
+    }
+
+    Widget fila(Map<String, dynamic> x) => ListTile(
+      key: ValueKey('persona-${x['username']}'),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+      leading: AvatarPersona(nombre: '${x['nombre']}', foto: '${x['foto'] ?? ''}', tamano: 40),
+      title: Text('${x['nombre']}', maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(sub(x), style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
+      trailing: Icon(Symbols.chevron_right_rounded, color: p.textoSecundario),
+      onTap: () => _abrirFicha(x),
+    );
+    return [
+      _titulo(context, 'TODA LA LIGA'),
+      CampoBusqueda(
+        controller: _buscaPersonas,
+        hint: 'Buscar persona',
+        onChanged: (v) => setState(() => _qPersonas = v),
+        onLimpiar: () => setState(() => _qPersonas = ''),
+      ),
+      const SizedBox(height: 8),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: ChipFiltro(texto: 'Sin evaluar hace más de un mes', elegido: _fSinEvaluarMes, alTocar: (v) => setState(() => _fSinEvaluarMes = v)),
+      ),
+      const SizedBox(height: 4),
+      AnimatedSize(
+        duration: Movimiento.medio,
+        curve: Movimiento.curva,
+        alignment: Alignment.topCenter,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (l.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Text(
+                  'No hay nadie con esos filtros',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: p.textoSecundario),
+                ),
+              ),
+            for (final e in equipos) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 12, 4, 2),
+                child: Text('${e.toUpperCase()} · ${porEquipo[e]!.length}', style: PivotEstilos.tituloSeccion(p)),
+              ),
+              for (final x in (q.isNotEmpty || _equiposCompletos.contains(e) ? porEquipo[e]! : porEquipo[e]!.take(3))) fila(x),
+              if (q.isEmpty && porEquipo[e]!.length > 3)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => setState(() => _equiposCompletos.contains(e) ? _equiposCompletos.remove(e) : _equiposCompletos.add(e)),
+                    child: Text(_equiposCompletos.contains(e) ? 'Ver menos' : 'Ver las ${porEquipo[e]!.length}'),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+    ];
+  }
+
   /// ¿La persona está aprendiendo [nivel]? Es decir, su nivel es el anterior.
   bool _aprendiendo(Map<String, dynamic> x, String nivel) {
     final claves = NivelesCoach.lista.map((n) => n.clave).toList();
@@ -1360,28 +1470,10 @@ class _CoachScreenState extends State<CoachScreen> with TickerProviderStateMixin
     // Nadie por evaluar y sin filtros puestos: solo la tarjeta, sin título (Victor, 2026-12-06).
     // Si hay tarjetas arriba en Por evaluar (ej. «Hoy · Entrenamiento»), no se muestra.
     final sinNadie = candidatas == 0 && _fNivel == null && _fEquipo == null && !_fVienen;
+    // Sin nadie por evaluar no se muestra nada (Victor, 18-12-2026: la
+    // tarjeta ocupaba espacio).
     if (sinNadie) {
-      return [
-        ValueListenableBuilder<bool>(
-          valueListenable: TarjetasPorEvaluar.hayPendientes,
-          builder: (_, hayPorEvaluar, _) => AnimatedSize(
-            duration: Movimiento.medio,
-            curve: Movimiento.curva,
-            alignment: Alignment.topCenter,
-            child: hayPorEvaluar
-                ? const SizedBox(width: double.infinity)
-                : Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: TarjetaCrear(
-                      icono: Symbols.check_circle_outline_rounded,
-                      titulo: 'Nadie por evaluar por ahora',
-                      texto: 'Cuando alguien que viene a entrenar lleve más de 2 semanas sin evaluarse, aparece aquí.',
-                    ),
-                  ),
-          ),
-        ),
-        ..._recientesEvaluadas(context, recientes),
-      ];
+      return [..._recientesEvaluadas(context, recientes), ..._todaLaLiga(context, todas)];
     }
     return [
       _titulo(context, 'SUGERIDAS PARA EVALUAR'),
@@ -1498,6 +1590,7 @@ class _CoachScreenState extends State<CoachScreen> with TickerProviderStateMixin
               ),
       ),
       ..._recientesEvaluadas(context, recientes),
+      ..._todaLaLiga(context, todas),
     ];
   }
 
@@ -2284,39 +2377,14 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
   String? _abiertoProgreso = 'trabajando';
   void _alternar(String k) => setState(() => _abiertoProgreso = _abiertoProgreso == k ? null : k);
 
-  /// Pill chico con el rol de una habilidad (Victor, 2026-12-10): solo cuando
-  /// el servidor manda `roles` para esa habilidad.
-  Widget _pillRol(BuildContext context, String rol) {
-    final p = context.pivot;
-    return Container(
-      // Más legible, como las pills de la app (Victor, 2026-12-15).
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: p.suave, borderRadius: BorderRadius.circular(PivotRadios.chip)),
-      child: Text(
-        rol,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.sobreSuave),
-      ),
-    );
-  }
-
   /// Las habilidades de un nivel, por grupo.
   /// Habilidades de un nivel por grupo. Con [logros], un grupo completo es un
   /// logro plegado (Victor, 2026-11-27); dentro de un nivel completo, no.
   Widget _filaHab(BuildContext context, Map<String, dynamic> h) {
-    final roles = [for (final r in (h['roles'] as List? ?? const [])) '$r'.trim()]..removeWhere((r) => r.isEmpty);
     final fecha = h['fecha'] == null ? null : 'Desde el ${Fechas.corta(DateTime.parse('${h['fecha']}').toLocal())}';
-    // El rol va como un pill chico debajo del nombre (Victor, 2026-12-10): sin
-    // tarjetas ni secciones nuevas.
-    final pie = roles.isEmpty && fecha == null
-        ? null
-        : Wrap(
-            spacing: 4,
-            runSpacing: 2,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [for (final rol in roles) _pillRol(context, rol), if (fecha != null) Text(fecha)],
-          );
+    // Sin los roles al lado de cada habilidad (Victor, 18-12-2026): con muchos
+    // roles se rompía y se confundía con el estado.
+    final pie = fecha == null ? null : Text(fecha);
     return ListTile(
       contentPadding: EdgeInsets.zero,
       dense: true,
@@ -2434,7 +2502,6 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pivot;
     final d = _d;
     final habs = [for (final h in (d?['habilidades'] as List? ?? const [])) Map<String, dynamic>.from(h as Map)];
     final logros = {for (final x in (d?['logros'] as List? ?? const [])) '${(x as Map)['clave']}': '${x['fecha'] ?? ''}'};
@@ -2455,9 +2522,35 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
       // persona: crear y editar habilidades es en Contenidos, no acá
       // (Victor, 2026-12-11).
       appBar: widget.embebida ? null : barraCoach(widget.username == null ? 'Mi progreso' : 'Progreso de ${widget.nombre ?? 'la persona'}'),
-      floatingActionButton: _puedeEditar
+      // En la página de otra persona: Evaluar (abre la evaluación ya en sus
+      // habilidades) y la nota como botón chico (Victor, 18-12-2026).
+      floatingActionButton: !_puedeEditar
+          ? null
+          : widget.username == null || widget.username == s.nombre
           ? FloatingActionButton.extended(onPressed: _nuevaNota, icon: const Icon(Symbols.mic_none_rounded), label: const Text('Nota'))
-          : null,
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                FloatingActionButton.small(heroTag: 'nota-persona', tooltip: 'Nota', onPressed: _nuevaNota, child: const Icon(Symbols.mic_none_rounded)),
+                const SizedBox(height: 10),
+                FloatingActionButton.extended(
+                  heroTag: 'evaluar-persona',
+                  onPressed: () async {
+                    final ok = await abrirNuevaEvaluacion(
+                      context,
+                      sesion: s,
+                      personas: const [],
+                      sugeridas: const {},
+                      persona: {'username': widget.username, 'nombre': widget.nombre ?? widget.username},
+                    );
+                    if (ok) await _cargar();
+                  },
+                  icon: const Icon(Symbols.fact_check_rounded),
+                  label: const Text('Evaluar'),
+                ),
+              ],
+            ),
       body: AnimatedSwitcher(
         duration: Movimiento.medio,
         child: d == null
@@ -2488,20 +2581,13 @@ class _FichaDeportivaScreenState extends State<FichaDeportivaScreen> {
                   // Todos los grupos en curso en una sola tarjeta (Victor,
                   // 2026-12-06), arriba de todo como en el mockup (2026-12-11).
                   EnLoQueTrabajas(
+                    deOtra: widget.username != null && widget.username != s.nombre,
                     habs: habs,
                     completos: logros,
                     fila: (h) => _filaHab(context, h),
                     abierto: _abiertoProgreso == 'trabajando',
                     alAbrir: () => _alternar('trabajando'),
                   ),
-                  if (_puedeEditar)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        'Toca una habilidad para marcar cómo va. Cada cambio queda en su historial.',
-                        style: TextStyle(fontSize: 13, color: p.textoSecundario),
-                      ),
-                    ),
                   if (widget.embebida && widget.username == null) ...[const SizedBox(height: 12), EstadisticasBloque(sesion: s, conSelector: true)],
                   // Curva de los últimos meses y por qué avanzas lento, en lugar de
                   // la barra y las asistencias (Victor, 2026-12-05).
@@ -3522,13 +3608,20 @@ class _TuFeedbackState extends State<_TuFeedback> {
               child: TextButton.icon(
                 onPressed: () => SubAjustes.abrir<void>(
                   context,
-                  Scaffold(
-                    extendBodyBehindAppBar: true,
-                    appBar: BarraPivot(title: const Text('Historial de feedback')),
-                    body: ListView(
-                      padding: EdgeInsets.fromLTRB(16, aireArriba(context) + 4, 16, 16),
-                      children: [for (final t in widget.feedback) _TarjetaTema(t: t)],
-                    ),
+                  // Con buscador, fechas y filtro por tema (Victor, 18-12-2026).
+                  HistorialFiltrable(
+                    titulo: 'Historial de feedback',
+                    etiquetaGrupo: 'Tema',
+                    items: [
+                      for (final u in items)
+                        (
+                          titulo: '${u['tema']}',
+                          detalle: '${texto(u)}\n${pie(u)}',
+                          fecha: DateTime.tryParse('${u['fecha']}'),
+                          grupo: '${u['tema']}',
+                          cuerpo: null,
+                        ),
+                    ],
                   ),
                 ),
                 icon: const Icon(Symbols.history_rounded),
@@ -3631,78 +3724,6 @@ class _Curva extends CustomPainter {
   bool shouldRepaint(_Curva o) => o.v != v || o.color != color;
 }
 
-class _TarjetaTema extends StatelessWidget {
-  const _TarjetaTema({required this.t});
-  final Map<String, dynamic> t;
-  @override
-  Widget build(BuildContext context) {
-    final p = context.pivot;
-    final items = [for (final x in (t['items'] as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
-    final notas = [
-      for (final x in items)
-        if (x['nota'] != null) (x['nota'] as num).toInt(),
-    ];
-    String? tendencia;
-    if (notas.length >= 2) {
-      final d = notas.last - notas[notas.length - 2];
-      tendencia = d == 0 ? 'igual que la vez anterior' : (d > 0 ? 'mejoró ${d > 0 ? '+$d' : '$d'}' : 'bajó $d');
-    }
-    // Todo el historial del tema, de la más nueva a la más vieja (Victor,
-    // 2026-12-16): antes solo se mostraba la última entrada.
-    final entradas = [...items]..sort((a, b) => '${a['fecha']}'.compareTo('${b['fecha']}'));
-    String pieDe(Map<String, dynamic> x) {
-      final fecha = DateTime.tryParse('${x['fecha'] ?? ''}');
-      return [if ('${x['coachNombre'] ?? ''}'.trim().isNotEmpty) '${x['coachNombre']}', if (fecha != null) Fechas.corta(fecha)].join(' · ');
-    }
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: p.tarjeta, borderRadius: BorderRadius.circular(PivotRadios.tarjeta)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${t['tema']}',
-                  style: TextStyle(fontWeight: FontWeight.w800, color: p.texto),
-                ),
-              ),
-              if (notas.isNotEmpty)
-                Text(
-                  '${notas.last}/10',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.marcaTexto),
-                ),
-            ],
-          ),
-          if (tendencia != null) Text('${notas.length} notas · $tendencia', style: TextStyle(fontSize: 13, color: p.textoSecundario)),
-          for (final x in entradas.reversed) ...[
-            const SizedBox(height: 8),
-            if (x['nota'] != null)
-              Text(
-                '${(x['nota'] as num).toInt()}/10',
-                style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
-              ),
-            if ('${x['comentario'] ?? ''}'.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Text('"${x['comentario']}"', style: TextStyle(height: 1.35, color: p.texto)),
-              ),
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(pieDe(x), style: TextStyle(fontSize: 12.5, color: p.textoSecundario)),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Crear o editar una prueba en tres pasos: qué se mide, a quiénes y quién
-/// ve los resultados. Devuelve lo que se guarda (mismos campos que antes).
 class _AsistentePrueba extends StatefulWidget {
   const _AsistentePrueba({required this.prueba, required this.jugadorxs});
   final Map<String, dynamic>? prueba;
@@ -5143,22 +5164,32 @@ class _PorRolState extends State<_PorRol> {
             children: [
               Text('TUS ROLES', style: PivotEstilos.tituloSeccion(p)),
               const SizedBox(height: 10),
-              // Pills grandes, el principal primero y con su estrella.
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final (i, r) in lista.indexed)
-                    ChoiceChip(
-                      key: ValueKey('rol-$r'),
-                      showCheckmark: false,
-                      avatar: i == 0 ? Icon(Symbols.star_rounded, size: 18, color: r == visto ? PivotExpresivo.sobreActivo(p) : p.marcaTexto) : null,
-                      label: Text(r, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                      selected: r == visto,
-                      onSelected: (_) => setState(() => _visto = r),
-                    ),
-                ],
+              // Pills grandes, el principal primero y con su estrella. Con
+              // muchos roles se deslizan de lado, con difuminado (Victor,
+              // 18-12-2026).
+              SizedBox(
+                height: 48,
+                child: BordesDifuminados(
+                  sangria: 14,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      for (final (i, r) in lista.indexed)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            key: ValueKey('rol-$r'),
+                            showCheckmark: false,
+                            avatar: i == 0 ? Icon(Symbols.star_rounded, size: 18, color: r == visto ? PivotExpresivo.sobreActivo(p) : p.marcaTexto) : null,
+                            label: Text(r, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            selected: r == visto,
+                            onSelected: (_) => setState(() => _visto = r),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
               const SizedBox(height: 14),
               AnimatedSwitcher(
@@ -5188,32 +5219,27 @@ class _PorRolState extends State<_PorRol> {
                     TextButton.icon(
                       onPressed: _guardando ? null : () => _elegirPrincipal(lista),
                       icon: const Icon(Symbols.star_rounded),
-                      label: const Text('Elegir rol principal'),
+                      // Ya hay uno: el primero de sus roles (Victor, 18-12-2026).
+                      label: const Text('Cambiar rol principal'),
                     ),
                   if (logradas.isNotEmpty)
                     TextButton.icon(
                       onPressed: () => SubAjustes.abrir<void>(
                         context,
-                        Scaffold(
-                          extendBodyBehindAppBar: true,
-                          appBar: BarraPivot(title: const Text('Historial por rol')),
-                          body: ListView(
-                            padding: EdgeInsets.fromLTRB(16, aireArriba(context) + 4, 16, 16),
-                            children: [
-                              for (final x in logradas)
-                                ListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  title: Text(
-                                    '${x.h['nombre']}',
-                                    style: TextStyle(fontWeight: FontWeight.w700, color: p.texto),
-                                  ),
-                                  subtitle: Text(
-                                    [x.rol, if (DateTime.tryParse('${x.h['fecha'] ?? ''}') case final f?) Fechas.corta(f.toLocal())].join(' · '),
-                                    style: TextStyle(color: p.textoSecundario),
-                                  ),
-                                ),
-                            ],
-                          ),
+                        // Con buscador, fechas y filtro por rol (Victor, 18-12-2026).
+                        HistorialFiltrable(
+                          titulo: 'Historial por rol',
+                          etiquetaGrupo: 'Rol',
+                          items: [
+                            for (final x in logradas)
+                              (
+                                titulo: '${x.h['nombre']}',
+                                detalle: [x.rol, if (DateTime.tryParse('${x.h['fecha'] ?? ''}') case final f?) Fechas.corta(f.toLocal())].join(' · '),
+                                fecha: DateTime.tryParse('${x.h['fecha'] ?? ''}')?.toLocal(),
+                                grupo: x.rol,
+                                cuerpo: null,
+                              ),
+                          ],
                         ),
                       ),
                       icon: const Icon(Symbols.history_rounded),
