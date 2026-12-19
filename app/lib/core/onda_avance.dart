@@ -7,9 +7,10 @@ import 'movimiento.dart';
 
 /// Avance ondulado del estilo expresivo (Victor, 2026-12-10): la parte hecha
 /// es una onda en [color] y lo que falta, una línea recta en [fondo].
-/// [valor] va de 0 a 1.
+/// [valor] va de 0 a 1. Más fina y suave, con un punto al final de lo que
+/// falta, como el avance de la música (Victor, 18-12-2026).
 class OndaAvance extends StatefulWidget {
-  const OndaAvance({super.key, required this.valor, required this.color, required this.fondo, this.alto = 16, this.grosor = 5});
+  const OndaAvance({super.key, required this.valor, required this.color, required this.fondo, this.alto = 12, this.grosor = 3.5});
   final double valor;
   final Color color, fondo;
   final double alto, grosor;
@@ -93,7 +94,8 @@ class _Onda extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final medio = size.height / 2;
-    final amp = math.max(0.0, medio - grosor / 2 - 1) * amplitud;
+    // Una onda baja y larga: se mueve suave, sin saltar.
+    final amp = math.min(2.6, math.max(0.0, medio - grosor / 2 - 1)) * amplitud;
     final pincel = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = grosor
@@ -104,10 +106,12 @@ class _Onda extends CustomPainter {
     final hueco = v > 0 && v < 1 ? grosor * 2.4 : 0.0;
     if (corte + hueco < fin) {
       canvas.drawLine(Offset(math.min(fin, corte + hueco), medio), Offset(fin, medio), pincel..color = fondo);
+      // El punto que marca el final.
+      canvas.drawCircle(Offset(fin, medio), grosor * 0.75, Paint()..color = color);
     }
     if (v <= 0) return;
     final onda = Path()..moveTo(inicio, medio - amp * math.sin(-fase * 2 * math.pi));
-    const largo = 20.0; // largo de cada onda completa
+    const largo = 30.0; // largo de cada onda completa
     for (double x = inicio; x <= corte; x += 1) {
       onda.lineTo(x, medio - amp * math.sin(((x - inicio) / largo - fase) * 2 * math.pi));
     }

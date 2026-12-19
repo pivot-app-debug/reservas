@@ -2140,7 +2140,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
     if (faltan.isEmpty) {
       return TextSpan(
         children: [
-          const TextSpan(text: 'Va a sobrar comida, sobre todo en '),
+          const TextSpan(text: 'Puede sobrar comida, sobre todo en '),
           n(sobran.first, amarillo),
           const TextSpan(text: '. Quien todavía no prepara lo suyo podría llevar menos de eso.'),
         ],
@@ -2160,7 +2160,7 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
       children: [
         const TextSpan(text: 'Falta '),
         n(faltan.first, rojo),
-        const TextSpan(text: ' y sobra '),
+        const TextSpan(text: ' y puede sobrar '),
         n(sobran.first, amarillo),
         const TextSpan(text: '. Quien lleva '),
         n(sobran.first, amarillo),
@@ -2184,7 +2184,8 @@ class _ListaQueLlevaState extends State<_ListaQueLleva> {
     final texto = switch (grupo) {
       0 => r >= 0.8 ? 'Casi listo' : 'Falta',
       1 => 'Sugerido',
-      2 => 'Sobra',
+      // Sin afirmar que va a sobrar (Victor, 18-12-2026).
+      2 => 'Bastante',
       _ => 'Listo',
     };
     return InkWell(
