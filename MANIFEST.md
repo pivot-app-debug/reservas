@@ -4,6 +4,12 @@
 
 Referencia del estado actual de la arquitectura. El historial de cambios vive en `CHANGELOG.md` — este archivo describe solo cómo es el proyecto hoy.
 
+## Desplegables y Pro, tanda 2 (2026-12-19)
+- `core/mantener_vivo.dart` (`MantenerVivo`): las tres pestañas de Progreso (`coach_screen` TabBarView) quedan vivas.
+- `SeccionesFijas` y `_contenidos`: sin alto medido, `_abajoEnLista` arranca en true y `revisar` (post-frame, hasta 20 cuadros) lo pasa a false si el contenido no entra.
+- `FuncionPro` suma salud, identidad, privacidad, whatsapp y avisos. Servidor: `getComunidad` oculta WhatsApp sin Pro y `adminGuardarComunidad` lo rechaza y conserva los guardados; `adminEnviarAviso` y escrituras de `adminAvisosProgramados` son Pro.
+- `TarjetaFuncionActiva` se quitó: los interruptores viven en `BienvenidaProScreen`.
+
 ## Plan gratis y Pro (2026-12-19)
 - Base: `ligas.plan` ('gratis'|'pro') y `ligas.plan_hasta` (null = sin vencimiento). `liga_es_pro(uuid)` y el trigger `limite_plan_gratis` en `config_tiers` (1 equipo), `admins` (1 Pivot), `equipo` (15 personas activas) y `venues` (solo `tipo_icono` Entrenamiento). Mensaje con prefijo `PRO:`; `ApiException` lo quita.
 - Servidor: `_ligaEsPro()`, `_esAccionPro(accion, sub)` antes del switch (áreas finanzas, inventario, sociales y tareas salvo lecturas; `ACCIONES_PRO` y `ACCIONES_PRO_CON_LECTURA` solo con sub-acción que cambia algo). `getConfigLiga` devuelve `plan`. `crearLiga` guarda un solo equipo.

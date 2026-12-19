@@ -263,7 +263,12 @@ class _FichaState extends State<_Ficha> {
     final botones = <Widget>[
       if (!yo && tel.isNotEmpty)
         // Con la app que use la liga (Ajustes de la liga → Canal de comunicación).
-        _Accion(icono: canal.icono, texto: canal.nombreCanalCorto, alTocar: () => canal.escribir(completo)),
+        // Botón rápido de mensajería: solo con Pro (Victor, 19-12-2026).
+        _Accion(
+          icono: canal.icono,
+          texto: canal.nombreCanalCorto,
+          alTocar: () => esPro(repo.sesion) ? canal.escribir(completo) : abrirCandadoPro(context, FuncionPro.whatsapp, sesion: repo.sesion),
+        ),
       if (!yo && tel.isNotEmpty) _Accion(icono: Symbols.call_rounded, texto: 'Llamar', alTocar: () => launchUrl(Uri.parse('tel:$completo'))),
       // En Equipo, Emergencia está siempre disponible para admins (Victor, 2026-11-07).
       if (repo.esAdmin && !yo && !kIsWeb)
@@ -1558,7 +1563,8 @@ class _ContactoPivotsState extends State<_ContactoPivots> {
                     if (completo.isNotEmpty)
                       TextButton.icon(
                         style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                        onPressed: () => canal.escribir(completo),
+                        onPressed: () =>
+                            esPro(widget.repo.sesion) ? canal.escribir(completo) : abrirCandadoPro(context, FuncionPro.whatsapp, sesion: widget.repo.sesion),
                         icon: Icon(canal.icono, size: 18),
                         label: Text(canal.nombreCanalCorto),
                       ),

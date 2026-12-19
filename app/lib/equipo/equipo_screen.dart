@@ -763,23 +763,24 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                     : (_enlaces == 0 ? 'Grupos y redes de la liga' : (_enlaces == 1 ? '1 grupo o red' : '$_enlaces grupos y redes')),
                 alTocar: () => _abrirAtajo(PestanaLiga.redes),
               ),
-              // El interruptor vive dentro de cada sección (Victor, 19-12-2026);
-              // los Pivots entran aunque esté apagado para volver a activarlo.
+              // Se prenden y apagan en Funciones Pro (Victor, 19-12-2026).
               // Sin Pro, el Pivot las ve con candado (Victor, 19-12-2026).
               // Funciones Pro: la bienvenida para prender lo que la liga use
               // (Victor, 19-12-2026).
               if (esPro(s) && _pivot)
                 FilaAjuste(
                   icono: Symbols.workspace_premium_rounded,
+                  seccion: 'recaudacion',
                   titulo: 'Funciones Pro',
                   valor: textoVencePro(s),
                   alTocar: () => SubAjustes.abrir<void>(context, BienvenidaProScreen(sesion: s)),
                 ),
               // Todo el mundo ve lo Pro con candado (Victor, 19-12-2026).
               if (!esPro(s)) ...[
-                for (final f in const [FuncionPro.inventario, FuncionPro.finanzas, FuncionPro.reglas])
+                for (final (f, sec) in const [(FuncionPro.inventario, 'mantenimiento'), (FuncionPro.finanzas, 'reservas'), (FuncionPro.reglas, 'organizacion')])
                   FilaAjuste(
                     icono: f.icono,
+                    seccion: sec,
                     titulo: f.titulo,
                     valor: 'Disponible en Pro',
                     derecha: const EtiquetaPro(),
@@ -793,7 +794,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                   titulo: 'Inventario',
                   valor: FuncionesLiga.inventario(s) ? 'Equipamiento y préstamos de la liga' : 'Desactivado',
                   pendiente: _avisos.inventario,
-                  alTocar: FuncionesLiga.inventario(s) || _pivot ? () => _abrirAtajo(PestanaLiga.inventario) : null,
+                  alTocar: FuncionesLiga.inventario(s) ? () => _abrirAtajo(PestanaLiga.inventario) : null,
                 ),
               if (esPro(s) && (_conFinanzas || _pivot))
                 FilaAjuste(
@@ -803,7 +804,7 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                   valor: !FuncionesLiga.finanzas(s)
                       ? 'Desactivadas'
                       : (_totalCuentas == null ? 'Cuentas, cuotas y movimientos' : '${plata(_totalCuentas!)} en cuentas'),
-                  alTocar: (FuncionesLiga.finanzas(s) && _conFinanzas) || _pivot ? () => _abrirAtajo(PestanaLiga.finanzas) : null,
+                  alTocar: FuncionesLiga.finanzas(s) && _conFinanzas ? () => _abrirAtajo(PestanaLiga.finanzas) : null,
                 ),
               if (esPro(s))
                 FilaAjuste(
@@ -1531,7 +1532,10 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
       // Emergencia solo para quien fue marcadx hoy a tiempo o tarde (Victor, 2026-11-07).
       emergencia: !kIsWeb && repo.esAdmin && x.presenteHoy && !repo.esYo(x) ? () => EmergenciaScreen.abrir(context, repo, x) : null,
       archivar: repo.esAdmin && x.inactivx && !repo.esYo(x) ? () => _archivar(x) : null,
-      whatsapp: whatsapp == null ? null : () => abrirEnlace(context, whatsapp),
+      // Escribir por WhatsApp: solo con Pro (Victor, 19-12-2026).
+      whatsapp: whatsapp == null
+          ? null
+          : () => esPro(repo.sesion) ? abrirEnlace(context, whatsapp) : abrirCandadoPro(context, FuncionPro.whatsapp, sesion: repo.sesion),
     );
   }
 

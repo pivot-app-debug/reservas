@@ -1,3 +1,5 @@
+import '../core/mantener_vivo.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -642,7 +644,26 @@ class _CoachScreenState extends State<CoachScreen> with TickerProviderStateMixin
               (secciones.length - iAbierta - 1) * (altoTarjetaContenidos + 8) -
               aireAbajo(context) -
               120;
-          _abajoEnLista = medido != null && medido < libre;
+          // Sin medir todavía (primera vez que se abre): en la lista. Si al
+          // medir resulta largo, se fijan abajo; los de la lista ya estaban
+          // fuera de la vista, así que no hay salto (Victor, 19-12-2026: antes
+          // arrancaban fijos abajo y saltaban a la lista, dejando un hueco).
+          _abajoEnLista = medido == null || medido < libre;
+          if (medido == null && iAbierta >= 0) {
+            // Se mide cuando el contenido termina de armarse (unos cuadros).
+            var intentos = 0;
+            void revisar(Duration _) {
+              final alto = _altosContenido[abierta];
+              if (!mounted || contenidosAbierto.value != abierta) return;
+              if (alto == null) {
+                if (++intentos < 20) WidgetsBinding.instance.addPostFrameCallback(revisar);
+                return;
+              }
+              if (alto >= libre) setState(() => _abajoEnLista = false);
+            }
+
+            WidgetsBinding.instance.addPostFrameCallback(revisar);
+          }
         }
         final abajo = iAbierta < 0 || _abajoEnLista ? const <SeccionContenidos>[] : secciones.sublist(iAbierta + 1);
         // Cerrada: las secciones que estaban debajo de la última abierta
@@ -896,66 +917,73 @@ class _CoachScreenState extends State<CoachScreen> with TickerProviderStateMixin
               listenable: widget.eventos,
               builder: (context, _) {
                 if (widget.pestanas) {
+                  // Cada pestaña queda viva al cambiar: al volver no se arma de
+                  // nuevo ni da un tirón (Victor, 19-12-2026).
                   return TabBarView(
                     children: [
                       // Mi progreso completo en su pestaña; los entrenamientos y el equipo
                       // técnico pasan a Contenidos (Victor, 2026-12-05).
-                      widget.miProgreso ??
-                          _lista(context, key: const PageStorageKey('mi-progreso'), [
-                            // Las estadísticas abren el Resumen también cuando no
-                            // hay ficha propia (personal de liga, Victor, 2026-12-09).
-                            // Yo / La liga arriba de todo (Victor, Pulir nuevo
-                            // diseño): en La liga se esconde lo propio.
-                            SelectorResumen(sesion: s),
-                            EstadisticasBloque(sesion: s),
-                            if (widget.encabezado != null) SoloYo(sesion: s, child: widget.encabezado!),
-                            ..._proximo(context),
-                            ..._sinFecha(context),
-                          ]),
+                      MantenerVivo(
+                        child:
+                            widget.miProgreso ??
+                            _lista(context, key: const PageStorageKey('mi-progreso'), [
+                              // Las estadísticas abren el Resumen también cuando no
+                              // hay ficha propia (personal de liga, Victor, 2026-12-09).
+                              // Yo / La liga arriba de todo (Victor, Pulir nuevo
+                              // diseño): en La liga se esconde lo propio.
+                              SelectorResumen(sesion: s),
+                              EstadisticasBloque(sesion: s),
+                              if (widget.encabezado != null) SoloYo(sesion: s, child: widget.encabezado!),
+                              ..._proximo(context),
+                              ..._sinFecha(context),
+                            ]),
+                      ),
                       // Botón flotante «Nueva evaluación» (Victor, 18-12-2026).
                       if (_d == null)
                         Esqueleto(arriba: arribaContenidoProgreso(context))
                       else
-                        Stack(
-                          children: [
-                            Positioned.fill(
-                              child: _lista(context, key: const PageStorageKey('evaluar'), [
-                                // Cómo se evalúa (Victor, 2026-12-05).
-                                BannerAyuda(
-                                  clave: 'ayuda.evaluar',
-                                  titulo: '¿Cómo se evalúa?',
-                                  texto: 'Se evalúa persona por persona. Pivot te sugiere a quién evaluar primero: quienes vienen seguido y hace tiempo no tienen evaluación.',
-                                  pasos: [
-                                    (Symbols.person_search_rounded, 'Toca a una persona (o búscala con los filtros de nivel y equipo).'),
-                                    (Symbols.fact_check_rounded, 'Marca cada habilidad de su nivel como lograda, en proceso o todavía no.'),
-                                    (
-                                      Symbols.notifications_active_rounded,
-                                      'La persona ve el cambio en Mi progreso y recibe un aviso cuando completa un grupo.',
-                                    ),
-                                  ],
-                                ),
-                                TarjetasPorEvaluar(sesion: s, pegado: true),
-                                ..._evaluar(context),
-                                // Aire para que el botón flotante no tape lo último.
-                                const SizedBox(height: 72),
-                              ]),
-                            ),
-                            Positioned(
-                              right: 16,
-                              bottom: MediaQuery.paddingOf(context).bottom + 8,
-                              child: FloatingActionButton.extended(
-                                heroTag: 'nueva-evaluacion',
-                                onPressed: _nuevaEvaluacion,
-                                icon: const Icon(Symbols.add_rounded),
-                                label: const Text('Nueva evaluación'),
+                        MantenerVivo(
+                          child: Stack(
+                            children: [
+                              Positioned.fill(
+                                child: _lista(context, key: const PageStorageKey('evaluar'), [
+                                  // Cómo se evalúa (Victor, 2026-12-05).
+                                  BannerAyuda(
+                                    clave: 'ayuda.evaluar',
+                                    titulo: '¿Cómo se evalúa?',
+                                    texto: 'Se evalúa persona por persona. Pivot te sugiere a quién evaluar primero: quienes vienen seguido y hace tiempo no tienen evaluación.',
+                                    pasos: [
+                                      (Symbols.person_search_rounded, 'Toca a una persona (o búscala con los filtros de nivel y equipo).'),
+                                      (Symbols.fact_check_rounded, 'Marca cada habilidad de su nivel como lograda, en proceso o todavía no.'),
+                                      (
+                                        Symbols.notifications_active_rounded,
+                                        'La persona ve el cambio en Mi progreso y recibe un aviso cuando completa un grupo.',
+                                      ),
+                                    ],
+                                  ),
+                                  TarjetasPorEvaluar(sesion: s, pegado: true),
+                                  ..._evaluar(context),
+                                  // Aire para que el botón flotante no tape lo último.
+                                  const SizedBox(height: 72),
+                                ]),
                               ),
-                            ),
-                          ],
+                              Positioned(
+                                right: 16,
+                                bottom: MediaQuery.paddingOf(context).bottom + 8,
+                                child: FloatingActionButton.extended(
+                                  heroTag: 'nueva-evaluacion',
+                                  onPressed: _nuevaEvaluacion,
+                                  icon: const Icon(Symbols.add_rounded),
+                                  label: const Text('Nueva evaluación'),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       // Reglamento arriba de todo, y las secciones con su
                       // encabezado fijo (QA Victor, 2026-12-04; encabezados
                       // fijos, Victor, 2026-12-10).
-                      if (_d == null) Esqueleto(arriba: arribaContenidoProgreso(context)) else _contenidos(context),
+                      if (_d == null) Esqueleto(arriba: arribaContenidoProgreso(context)) else MantenerVivo(child: _contenidos(context)),
                     ],
                   );
                 }

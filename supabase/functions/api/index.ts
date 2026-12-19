@@ -412,11 +412,11 @@ const AREAS_PIVOT = ['finanzas', 'asistencia', 'equipo', 'salud', 'inventario', 
  *  15 personas, entrenamientos y tomar asistencia; nada más. */
 const AREAS_PRO = new Set(['finanzas', 'inventario', 'sociales', 'tareas']);
 const ACCIONES_PRO = new Set([
-  'adminReglasLiga', 'adminSetTierModo', 'pedirPrestamo', 'responderPrestamo', 'marcarAsistenciaUsuario', 'coachGuardar', 'coachFeedbackEvento',
+  'adminEnviarAviso', 'adminReglasLiga', 'adminSetTierModo', 'pedirPrestamo', 'responderPrestamo', 'marcarAsistenciaUsuario', 'coachGuardar', 'coachFeedbackEvento',
   'coachMarcarAsistencia', 'crearTareaPropia', 'crearSolicitudPago',
 ]);
 /** Acciones con varias sub-acciones: solo se bloquea lo que cambia algo. */
-const ACCIONES_PRO_CON_LECTURA = new Set(['adminRolesEquipo', 'adminCoaches', 'adminPersonalLiga', 'adminCambiosEquipo', 'adminRecompensas', 'adminEncuentro', 'adminCursos', 'coachPruebas']);
+const ACCIONES_PRO_CON_LECTURA = new Set(['adminAvisosProgramados', 'adminRolesEquipo', 'adminCoaches', 'adminPersonalLiga', 'adminCambiosEquipo', 'adminRecompensas', 'adminEncuentro', 'adminCursos', 'coachPruebas']);
 const SUBACCIONES_LECTURA = new Set(['listar', 'leer', 'ver', 'misAreas', 'enlace', 'estado']);
 function _esAccionPro(a: string, sub?: unknown): boolean {
   if (ACCIONES_PRO.has(a)) return true;
@@ -4931,7 +4931,10 @@ async function getComunidad(params: Record<string, any>): Promise<Record<string,
   const { data } = await supabase.from('config_app').select('value').eq('key', 'comunidad').maybeSingle();
   let enlaces: any[] = [];
   try { const l = JSON.parse(String(data?.value ?? '[]')); if (Array.isArray(l)) enlaces = l; } catch (_) { /* vacío */ }
-  return { exito: true, enlaces };
+  // Grupos de WhatsApp: solo con Pro (Victor, 19-12-2026). No se borran.
+  const pro = await _ligaEsPro();
+  if (!pro) enlaces = enlaces.filter((e: any) => e?.red !== 'whatsapp' && !/whatsapp\.com|wa\.me/i.test(String(e?.url ?? '')));
+  return { exito: true, enlaces, pro };
 }
 
 async function adminGuardarComunidad(params: Record<string, any>): Promise<Record<string, any>> {
@@ -4952,6 +4955,16 @@ async function adminGuardarComunidad(params: Record<string, any>): Promise<Recor
     if (red !== 'correo' && url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
     if (!nombre || !url) return { exito: false, error: 'Cada enlace necesita nombre y dirección.' };
     limpia.push({ red, nombre, url });
+  }
+  // Sin Pro no se agregan grupos de WhatsApp; los que había se conservan
+  // ocultos hasta volver a Pro (Victor, 19-12-2026).
+  if (!(await _ligaEsPro())) {
+    if (limpia.some((e) => e.red === 'whatsapp' || /whatsapp\.com|wa\.me/i.test(e.url))) return { exito: false, pro: true, error: 'Los grupos de WhatsApp son de Pro.' };
+    const { data: previo } = await supabase.from('config_app').select('value').eq('key', 'comunidad').maybeSingle();
+    try {
+      const l = JSON.parse(String(previo?.value ?? '[]'));
+      if (Array.isArray(l)) limpia.push(...l.filter((e: any) => e?.red === 'whatsapp' || /whatsapp\.com|wa\.me/i.test(String(e?.url ?? ''))));
+    } catch (_) { /* vacío */ }
   }
   const { error } = await supabase.from('config_app').upsert({ key: 'comunidad', value: JSON.stringify(limpia) }, { onConflict: 'liga_id,key' });
   if (error) return { exito: false, error: 'No se pudo guardar.' };

@@ -53,6 +53,7 @@ void main() {
           child: Builder(
             builder: (ctx) {
               tabs = DefaultTabController.of(ctx);
+              _tabs = tabs;
               return Scaffold(
                 body: CoachScreen(
                   sesion: s,
@@ -193,7 +194,51 @@ void main() {
     expect(scroll.position.pixels, closeTo(reposoHabilidades, 0.01), reason: 'la vista se corrigió después de volver');
     await cerrar(t);
   });
+
+  testWidgets('Contenidos: al cambiar de pestaña y volver, la vista queda donde estaba, sin tirón', (t) async {
+    t.view.physicalSize = const Size(520, 990);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final scroll = await abrirContenidos(t, conHabilidades: const ['basica', 'avanzada'], idSesion: 'pestanas');
+    await t.tap(find.text('Habilidades básicas'));
+    await t.pumpAndSettle();
+    scroll.position.jumpTo(600);
+    await t.pumpAndSettle();
+    final px = scroll.position.pixels;
+    final fila = find.text('Habilidad basica 1 0');
+    final antes = t.getRect(fila.first).top;
+    _tabs!.animateTo(0);
+    await t.pumpAndSettle();
+    _tabs!.animateTo(2);
+    for (var k = 0; k < 15; k++) {
+      await t.pump(const Duration(milliseconds: 30));
+      final h = find.text('Habilidades');
+      if (h.evaluate().isEmpty) continue;
+      expect(t.getRect(h.first).top, closeTo(84, 1), reason: 'el encabezado se movió al volver ($k)');
+    }
+    await t.pumpAndSettle();
+    expect(scroll.position.pixels, closeTo(px, 0.5));
+    expect(t.getRect(fila.first).top, closeTo(antes, 0.5));
+    await cerrar(t);
+  });
+
+  testWidgets('Contenidos: con poco contenido, las secciones de abajo quedan justo después, sin quedar fijas abajo', (t) async {
+    t.view.physicalSize = const Size(520, 990);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final scroll = await abrirContenidos(t, conHabilidades: const [], idSesion: 'corto');
+    await t.tap(find.text('Pruebas'));
+    await t.pumpAndSettle();
+    expect(scroll.position.maxScrollExtent, 0, reason: 'sobra espacio para desplazar');
+    final pruebas = t.getRect(find.text('Pruebas').first).top;
+    final cursos = t.getRect(find.text('Cursos').first).top;
+    expect(cursos, greaterThan(pruebas));
+    expect(cursos, lessThan(990 - 140), reason: 'Cursos quedó fijo abajo en vez de seguir a lo abierto');
+    await cerrar(t);
+  });
 }
+
+TabController? _tabs;
 
 class _ApiContenidos extends Api {
   _ApiContenidos({required this.niveles, required this.habilidades});

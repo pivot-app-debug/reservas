@@ -26,7 +26,12 @@ enum FuncionPro {
   eventos(Symbols.event_rounded, 'Más tipos de evento', 'Partidos, torneos, reuniones y eventos sociales, además de los entrenamientos.'),
   anticipada(Symbols.event_available_rounded, 'Asistencia anticipada', 'Cada persona avisa antes si va a ir, así la liga sabe con cuántas personas cuenta.'),
   roles(Symbols.badge_rounded, 'Equipo técnico y personal de liga', 'Nombra al equipo técnico y al personal de liga, y usa los roles que tu liga necesite.'),
-  tareas(Symbols.task_alt_rounded, 'Tareas', 'Reparte las tareas de la liga y sigue quién hace qué.');
+  tareas(Symbols.task_alt_rounded, 'Tareas', 'Reparte las tareas de la liga y sigue quién hace qué.'),
+  salud(Symbols.emergency_rounded, 'Salud y emergencia', 'Contactos de emergencia, seguro y ficha médica, para que la liga sepa qué hacer si pasa algo.'),
+  identidad(Symbols.badge_rounded, 'Identidad y dirección', 'Documento y dirección de cada persona, guardados para trámites de la liga.'),
+  privacidad(Symbols.lock_rounded, 'Privacidad', 'Cada persona elige qué datos suyos ve el resto del equipo.'),
+  whatsapp(Symbols.chat_rounded, 'WhatsApp', 'Botones para escribir por WhatsApp y grupos de WhatsApp en Comunidad.'),
+  avisos(Symbols.campaign_rounded, 'Notificaciones a la liga', 'Manda avisos a toda la liga desde Comunidad.');
 
   const FuncionPro(this.icono, this.titulo, this.texto);
   final IconData icono;

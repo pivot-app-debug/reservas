@@ -216,7 +216,24 @@ class _SeccionesFijasState extends State<SeccionesFijas> with TickerProviderStat
               (secs.length - i - 1) * (SeccionesFijas.altoTarjeta + 8) -
               MediaQuery.paddingOf(context).bottom -
               120;
-          _abajoEnLista = medido != null && medido < libre;
+          // Sin medir todavía: en la lista, y si resulta largo se fijan abajo
+          // después (igual que Contenidos, Victor 19-12-2026).
+          _abajoEnLista = medido == null || medido < libre;
+          if (medido == null && i >= 0) {
+            // Se mide cuando el contenido termina de armarse (unos cuadros).
+            var intentos = 0;
+            void revisar(Duration _) {
+              final alto = _altosContenido[abierta];
+              if (!mounted || widget.abierta.value != abierta) return;
+              if (alto == null) {
+                if (++intentos < 20) WidgetsBinding.instance.addPostFrameCallback(revisar);
+                return;
+              }
+              if (alto >= libre) setState(() => _abajoEnLista = false);
+            }
+
+            WidgetsBinding.instance.addPostFrameCallback(revisar);
+          }
         }
         final despues = i < 0 || _abajoEnLista ? secs.sublist(ancla + 1) : const <SeccionFija>[];
         final abajo = i < 0 || _abajoEnLista ? const <SeccionFija>[] : secs.sublist(i + 1);

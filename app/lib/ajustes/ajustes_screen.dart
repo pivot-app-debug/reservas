@@ -1,3 +1,5 @@
+import '../core/plan_pro.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -297,6 +299,8 @@ class _AjustesScreenState extends State<AjustesScreen> {
           // Excepción de cuota solo para quien paga cuota mensual (Victor, 2026-11-12);
           // por el cobro de su equipo, no por la categoría (Victor, 2026-12-10).
           final pagaCuota = _muestraExcepcion;
+          // Sin Pro: salud, identidad y privacidad con candado (Victor, 19-12-2026).
+          final pro = esPro(sesion);
           return ListView(
             controller: _scroll,
             padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, 40 + MediaQuery.paddingOf(context).bottom),
@@ -392,17 +396,21 @@ class _AjustesScreenState extends State<AjustesScreen> {
                       icono: Symbols.emergency_rounded,
                       seccion: 'salud',
                       titulo: 'Salud y emergencia',
-                      valor: 'Contactos, seguro y ficha médica',
-                      pendiente: falta('Contacto de emergencia') || falta('Ficha de salud'),
-                      alTocar: () => SubAjustes.abrir(context, SaludEmergenciaScreen(sesion: sesion)),
+                      valor: pro ? 'Contactos, seguro y ficha médica' : 'Disponible en Pro',
+                      pendiente: pro && (falta('Contacto de emergencia') || falta('Ficha de salud')),
+                      derecha: pro ? null : const EtiquetaPro(),
+                      alTocar: () =>
+                          pro ? SubAjustes.abrir(context, SaludEmergenciaScreen(sesion: sesion)) : abrirCandadoPro(context, FuncionPro.salud, sesion: sesion),
                     ),
                     FilaAjuste(
                       icono: Symbols.badge_rounded,
                       seccion: 'identidad',
                       titulo: 'Identidad y dirección',
-                      valor: 'Documento y dónde vives',
-                      pendiente: falta('Identidad legal') || falta('Dirección'),
-                      alTocar: () => SubAjustes.abrir(context, IdentidadScreen(sesion: sesion)),
+                      valor: pro ? 'Documento y dónde vives' : 'Disponible en Pro',
+                      pendiente: pro && (falta('Identidad legal') || falta('Dirección')),
+                      derecha: pro ? null : const EtiquetaPro(),
+                      alTocar: () =>
+                          pro ? SubAjustes.abrir(context, IdentidadScreen(sesion: sesion)) : abrirCandadoPro(context, FuncionPro.identidad, sesion: sesion),
                     ),
                   ],
                 ),
@@ -414,9 +422,11 @@ class _AjustesScreenState extends State<AjustesScreen> {
                       icono: Symbols.lock_rounded,
                       seccion: 'privacidad',
                       titulo: 'Privacidad',
-                      valor: 'Qué ve el resto del equipo',
-                      pendiente: falta('Opciones de privacidad') || falta('Fecha de nacimiento'),
-                      alTocar: () => SubAjustes.abrir(context, PrivacidadScreen(sesion: sesion)),
+                      valor: pro ? 'Qué ve el resto del equipo' : 'Disponible en Pro',
+                      pendiente: pro && (falta('Opciones de privacidad') || falta('Fecha de nacimiento')),
+                      derecha: pro ? null : const EtiquetaPro(),
+                      alTocar: () =>
+                          pro ? SubAjustes.abrir(context, PrivacidadScreen(sesion: sesion)) : abrirCandadoPro(context, FuncionPro.privacidad, sesion: sesion),
                     ),
                   if (conFicha)
                     FilaAjuste(

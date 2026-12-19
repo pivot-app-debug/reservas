@@ -1,3 +1,5 @@
+import '../core/plan_pro.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -206,6 +208,9 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
   Future<void> _editar([int? i]) async {
     final r = await mostrarHojaEnlace(context, actual: i == null ? null : repo.enlaces[i]);
     if (r == null || !mounted) return;
+    // Grupos de WhatsApp: solo con Pro (Victor, 19-12-2026).
+    if (r.red == 'whatsapp' && await bloqueadoPro(context, repo.sesion, FuncionPro.whatsapp)) return;
+    if (!mounted) return;
     final nueva = [...repo.enlaces];
     i == null ? nueva.add(r) : nueva[i] = r;
     await _guardar(nueva);
@@ -425,9 +430,11 @@ class _ComunidadScreenState extends State<ComunidadScreen> {
                           ListTile(
                             leading: Icon(Symbols.campaign_rounded, color: p.marcaTexto),
                             title: const Text('Avisos al equipo'),
-                            subtitle: const Text('Enviar ahora o programar'),
-                            trailing: const Icon(Symbols.chevron_right_rounded),
-                            onTap: () => SubAjustes.abrir<void>(context, AvisosScreen(sesion: repo.sesion)),
+                            subtitle: Text(esPro(repo.sesion) ? 'Enviar ahora o programar' : 'Disponible en Pro'),
+                            trailing: esPro(repo.sesion) ? const Icon(Symbols.chevron_right_rounded) : const EtiquetaPro(),
+                            onTap: () => esPro(repo.sesion)
+                                ? SubAjustes.abrir<void>(context, AvisosScreen(sesion: repo.sesion))
+                                : abrirCandadoPro(context, FuncionPro.avisos, sesion: repo.sesion),
                           ),
                         ],
                       ],

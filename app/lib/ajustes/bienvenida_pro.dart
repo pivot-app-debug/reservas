@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/config_liga.dart';
 import '../core/espacio_barra.dart';
+import '../core/fechas.dart';
 import '../core/flotante.dart';
 import '../core/plan_pro.dart';
 import '../core/tema.dart';
@@ -18,6 +18,21 @@ import 'herramientas_liga.dart';
 /// Bienvenida a Pro (Victor, 19-12-2026): apenas se activa Pro, el Pivot ve
 /// todas las funciones y prende una por una lo que la liga necesita. También
 /// se abre desde Más sobre la liga, en Funciones Pro.
+/// Título de la tarjeta de la suscripción.
+String _titulo(Sesion s) {
+  final c = ConfigLiga.de(s);
+  return c.pruebaUsada && c.proHasta != null ? 'Prueba gratis de Pro activa' : 'Suscripción Pro activa';
+}
+
+/// Cuándo se renueva o termina; de por vida, nada.
+String? _detalle(Sesion s) {
+  final c = ConfigLiga.de(s);
+  final h = c.proHasta;
+  if (h == null) return null;
+  final f = '${h.day} de ${Fechas.mes(h)} de ${h.year}';
+  return c.pruebaUsada ? 'Termina el $f.' : 'Se renovará el $f.';
+}
+
 class BienvenidaProScreen extends StatelessWidget {
   const BienvenidaProScreen({super.key, required this.sesion, this.recienActivado = false});
   final Sesion sesion;
@@ -34,10 +49,14 @@ class BienvenidaProScreen extends StatelessWidget {
       body: ListenableBuilder(
         listenable: ConfigLiga.de(sesion),
         builder: (context, _) {
-          Widget interruptor(String clave, {bool porDefecto = true}) {
-            final v = ConfigLiga.de(sesion).reglas[clave];
-            final activa = porDefecto ? v != false : v == true;
-            return Switch(value: activa, onChanged: (x) => FuncionesLiga.cambiar(context, sesion, clave, x));
+          Widget interruptor(String clave, String nombre) {
+            final activa = ConfigLiga.de(sesion).reglas[clave] != false;
+            return Switch(
+              value: activa,
+              onChanged: (x) => clave == 'progresoActivo'
+                  ? FuncionesLiga.cambiar(context, sesion, clave, x)
+                  : FuncionesLiga.alternarConRepaso(context, sesion, clave: clave, nombre: nombre, valor: x),
+            );
           }
 
           Widget abrir(String texto, Widget pantalla) => TextButton(onPressed: () => SubAjustes.abrir<void>(context, pantalla), child: Text(texto));
@@ -47,34 +66,15 @@ class BienvenidaProScreen extends StatelessWidget {
           return ListView(
             padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
             children: [
-              Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: Row(
-                  children: [
-                    Icon(Symbols.workspace_premium_rounded, size: 32, color: p.marcaTexto),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(textoVencePro(sesion), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Activa lo que tu liga necesita, de a una función. Lo puedes cambiar cuando quieras desde aquí.',
-                            style: TextStyle(height: 1.35, color: p.textoSecundario),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              // Solo el estado de la suscripción (Victor, 19-12-2026).
+              TarjetaAjuste(titulo: _titulo(sesion), detalle: _detalle(sesion)),
+              const SizedBox(height: 6),
               Text('PARA ACTIVAR', style: PivotEstilos.tituloSeccion(p)),
               const SizedBox(height: 8),
               tarjeta(FuncionPro.reglas, derecha: abrir('Armar', ReglasLigaScreen(sesion: sesion))),
-              tarjeta(FuncionPro.finanzas, derecha: interruptor('finanzasActiva')),
-              tarjeta(FuncionPro.inventario, derecha: interruptor('inventarioActivo')),
-              tarjeta(FuncionPro.progreso, derecha: interruptor('progresoActivo')),
+              tarjeta(FuncionPro.finanzas, derecha: interruptor('finanzasActiva', 'Finanzas')),
+              tarjeta(FuncionPro.inventario, derecha: interruptor('inventarioActivo', 'Inventario')),
+              tarjeta(FuncionPro.progreso, derecha: interruptor('progresoActivo', 'Progreso')),
               tarjeta(FuncionPro.equipos, derecha: abrir('Agregar', CategoriasScreen(sesion: sesion))),
               tarjeta(FuncionPro.pivots, derecha: abrir('Nombrar', PivotsScreen(sesion: sesion))),
               const SizedBox(height: 10),

@@ -4,6 +4,11 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-19
+- **Progreso y Tareas, desplegables:** al cambiar de pestaña en Progreso y volver, todo queda donde estaba (antes se armaba de nuevo y la vista daba un tirón). La primera vez que se abre una sección, las de abajo arrancan justo después del contenido; si resulta largo, pasan a fijarse abajo sin moverse nada a la vista (antes arrancaban fijas abajo y saltaban). Igual en Tareas y en Contenidos, con pruebas que lo controlan.
+- **Progreso:** la pestaña Personas ahora se llama Evaluaciones, con otro ícono.
+- **Funciones Pro:** ícono como las demás filas; arriba una tarjeta Suscripción Pro activa con la fecha de renovación (o la de fin de la prueba; de por vida, sin fecha). Finanzas e Inventario se prenden y apagan solo desde aquí (con confirmación); se quitaron sus tarjetas de adentro.
+- **Mi perfil sin Pro:** Salud y emergencia, Identidad y dirección y Privacidad con candado.
+- **Comunidad sin Pro:** redes sociales y directorio de ligas, sí; grupos de WhatsApp, botones para escribir por WhatsApp y avisos a la liga, con candado. Los grupos que ya había no se borran: vuelven al tener Pro.
 - **Prueba gratis de Pro:** el Pivot de una liga gratis puede probar Pro 30 días, una vez por liga, desde cualquier candado o pantalla Pro. Al activarla se abre Bienvenida a Pro con todas las funciones para prender una por una (Reglas, Finanzas, Inventario, Progreso, más equipos y Pivots) y las que ya quedan activas. Después se vuelve a abrir desde Liga, en Funciones Pro.
 - **Candados para todo el mundo:** las personas que no son Pivot también ven lo Pro con candado (por ejemplo, asistencia anticipada). Su hoja dice que un Pivot de la liga lo puede activar; la del Pivot ofrece la prueba gratis o, si ya se usó, dice que la suscripción todavía no está disponible.
 - **Plan gratis y Pro:** toda liga nueva empieza gratis: un equipo, un Pivot, hasta 15 personas, solo entrenamientos y tomar asistencia. Lo demás es Pro y el Pivot lo ve con candado; al tocarlo, una hoja corta explica de qué va (Reglas, Finanzas, Inventario, Progreso, Tareas, más equipos, más Pivots, otros tipos de evento, asistencia anticipada, personal de liga y equipo técnico). Quindes y la liga de prueba quedan en Pro sin vencimiento.

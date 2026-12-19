@@ -658,7 +658,7 @@ class _PillsProgreso extends StatelessWidget {
   // con ícono lleno y nombre, las otras solo el ícono.
   static const _tabs = [
     TabFlotante(icono: Symbols.space_dashboard_rounded, texto: 'Resumen'),
-    TabFlotante(icono: Symbols.groups_rounded, texto: 'Personas'),
+    TabFlotante(icono: Symbols.fact_check_rounded, texto: 'Evaluaciones'),
     TabFlotante(icono: Symbols.library_books_rounded, texto: 'Contenidos'),
   ];
 

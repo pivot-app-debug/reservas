@@ -1,7 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
-import '../ajustes/herramientas_liga.dart' show FuncionesLiga, TarjetaFuncionActiva;
+import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
 
 import '../core/banner_ayuda.dart';
 
@@ -361,15 +361,6 @@ class _InventarioScreenState extends State<InventarioScreen> {
         child: ListView(
           padding: EdgeInsets.fromLTRB(16, aireArriba(context), 16, aireAbajo(context)),
           children: [
-            // Interruptor del Inventario aquí dentro (Victor, 19-12-2026).
-            if (_pivot)
-              TarjetaFuncionActiva(
-                sesion: widget.sesion,
-                clave: 'inventarioActivo',
-                nombre: 'Inventario',
-                texto: 'Equipamiento y préstamos visibles para la liga.',
-                alCambiar: () => setState(() {}),
-              ),
             if (FuncionesLiga.inventario(widget.sesion)) ...[
               // Desplegable informativo (Victor, QA 2026-11-26).
               _ayuda(),
