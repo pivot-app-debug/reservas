@@ -1,3 +1,4 @@
+import 'core/vista_previa_pro.dart';
 import 'core/plan_pro.dart';
 import 'pivots/bandeja_repo.dart' show BandejaRepo;
 
@@ -323,7 +324,11 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
         // Sin Pro, el Pivot ve Progreso con candado (Victor, 19-12-2026).
         esPro(widget.sesion)
             ? EntrenamientoScreen(sesion: widget.sesion, eventos: widget.repo)
-            : PantallaPro(funcion: FuncionPro.progreso, sesion: widget.sesion),
+            : VistaPreviaPro(
+                sesion: widget.sesion,
+                funcion: FuncionPro.progreso,
+                construir: (d) => EntrenamientoScreen(sesion: d, eventos: EventosRepo(d)),
+              ),
       ),
       (
         // Equipo pasó a Liga (Victor, 2026-11-22): Comunidad, Redes, Inventario y Finanzas.

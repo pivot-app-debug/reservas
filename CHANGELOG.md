@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-19
+- **Vista previa de Pro:** sin Pro, Progreso (con Evaluaciones y Contenidos), Finanzas e Inventario se ven completos con datos de ejemplo y con blur. Se puede recorrer todo, pero nada se guarda: cualquier cambio avisa que es una vista previa. Abajo, una tarjeta Vista previa de X abre la explicación y la prueba gratis.
 - **Progreso y Tareas, desplegables:** al cambiar de pestaña en Progreso y volver, todo queda donde estaba (antes se armaba de nuevo y la vista daba un tirón). La primera vez que se abre una sección, las de abajo arrancan justo después del contenido; si resulta largo, pasan a fijarse abajo sin moverse nada a la vista (antes arrancaban fijas abajo y saltaban). Igual en Tareas y en Contenidos, con pruebas que lo controlan.
 - **Progreso:** la pestaña Personas ahora se llama Evaluaciones, con otro ícono.
 - **Funciones Pro:** ícono como las demás filas; arriba una tarjeta Suscripción Pro activa con la fecha de renovación (o la de fin de la prueba; de por vida, sin fecha). Finanzas e Inventario se prenden y apagan solo desde aquí (con confirmación); se quitaron sus tarjetas de adentro.

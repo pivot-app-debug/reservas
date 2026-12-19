@@ -4,6 +4,10 @@
 
 Referencia del estado actual de la arquitectura. El historial de cambios vive en `CHANGELOG.md` — este archivo describe solo cómo es el proyecto hoy.
 
+## Vista previa de Pro (2026-12-19)
+- `core/vista_previa_pro.dart`: `VistaPreviaPro(sesion, funcion, construir)` arma la pantalla real con `sesionDemo(real)` (misma persona, `ApiDemo`), con `ImageFiltered` (blur 3) y una tarjeta fija abajo. `ApiDemo` lee `_DatosDemo` (getCoach, getHabilidades, getFichaDeportiva, coachPruebas, getTiers, adminTesoreria resumen, getInventario) y cualquier escritura devuelve `exito:false` o lanza `ApiException`.
+- Usada en la pestaña Progreso (`inicio_shell.dart`) y en Finanzas e Inventario con candado (Más sobre la liga). Datos nuevos de ejemplo: agregarlos en `_DatosDemo` y en `_leer`.
+
 ## Desplegables y Pro, tanda 2 (2026-12-19)
 - `core/mantener_vivo.dart` (`MantenerVivo`): las tres pestañas de Progreso (`coach_screen` TabBarView) quedan vivas.
 - `SeccionesFijas` y `_contenidos`: sin alto medido, `_abajoEnLista` arranca en true y `revisar` (post-frame, hasta 20 cuadros) lo pasa a false si el contenido no entra.

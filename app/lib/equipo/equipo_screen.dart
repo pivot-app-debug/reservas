@@ -1,3 +1,5 @@
+import '../core/vista_previa_pro.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/plan_pro.dart';
@@ -784,7 +786,27 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
                     titulo: f.titulo,
                     valor: 'Disponible en Pro',
                     derecha: const EtiquetaPro(),
-                    alTocar: () => abrirCandadoPro(context, f, sesion: s),
+                    // Finanzas e Inventario: vista previa con datos de ejemplo
+                    // (Victor, 19-12-2026); Reglas, la hoja del candado.
+                    alTocar: () => switch (f) {
+                      FuncionPro.finanzas => SubAjustes.abrir<void>(
+                        context,
+                        VistaPreviaPro(
+                          sesion: s,
+                          funcion: f,
+                          construir: (d) => TesoreriaScreen(sesion: d),
+                        ),
+                      ),
+                      FuncionPro.inventario => SubAjustes.abrir<void>(
+                        context,
+                        VistaPreviaPro(
+                          sesion: s,
+                          funcion: f,
+                          construir: (d) => InventarioScreen(sesion: d),
+                        ),
+                      ),
+                      _ => abrirCandadoPro(context, f, sesion: s),
+                    },
                   ),
               ],
               if (esPro(s) && (_inventarioVisible || _pivot))
