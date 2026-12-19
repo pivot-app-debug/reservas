@@ -75,9 +75,12 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
   String _actual = '';
   GlobalKey<NavigatorState> _nav(String i) => _navs[i] ??= GlobalKey<NavigatorState>(debugLabel: 'pestana-$i');
 
-  Widget _pestana(String i, Widget pagina) => NavigatorPopHandler(
+  /// Llave de cada pestaña: la de Progreso depende del plan.
+  String _idPestana(String label) => label == 'Progreso' && !esPro(widget.sesion) ? 'Progreso-vista-previa' : label;
+
+  Widget _pestana(String i, Widget pagina, {required bool enabled}) => NavigatorPopHandler(
     // Solo la pestaña visible responde al botón o gesto de atrás.
-    enabled: i == _actual,
+    enabled: enabled,
 
     onPopWithResult: (_) => _nav(i).currentState?.maybePop(),
     child: Navigator(
@@ -89,7 +92,7 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
 
   /// Vuelve al inicio de la pestaña actual (si había entrado a una subsección).
   bool _alInicioDePestana() {
-    final n = _nav(_actual).currentState;
+    final n = _nav(_idPestana(_actual)).currentState;
     if (n == null || !n.canPop()) return false;
     n.popUntil((r) => r.isFirst);
     return true;
@@ -209,7 +212,7 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
     if (hecho || _historial.isEmpty) return;
     // Si la pestaña tiene una subsección abierta, atrás la cierra (lo maneja
     // su propio Navigator).
-    if (_nav(_actual).currentState?.canPop() ?? false) return;
+    if (_nav(_idPestana(_actual)).currentState?.canPop() ?? false) return;
     ocultarToast();
     setState(() => _indice = _historial.removeLast());
   }
@@ -373,7 +376,7 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
     _actual = destinos[indice].$1.label;
     // La pestaña que se ve es la que miran los recordatorios para no salir
     // encima de un asistente abierto (Victor, 2026-12-13).
-    Navegacion.navPestana = _nav(_actual);
+    Navegacion.navPestana = _nav(_idPestana(_actual));
     if (Navegacion.pestanaActual.value != _actual) {
       WidgetsBinding.instance.addPostFrameCallback((_) => Navegacion.pestanaActual.value = _actual);
     }
@@ -406,9 +409,15 @@ class _InicioShellState extends State<InicioShell> with WidgetsBindingObserver {
                   children: [
                     for (final d in destinos)
                       if (_visitadas.contains(d.$1.label))
+                        // Progreso cambia de pantalla al tener o perder Pro
+                        // (Victor, 19-12-2026): otra llave arma su Navigator
+                        // de nuevo con la pantalla que corresponde.
                         KeyedSubtree(
-                          key: ValueKey(d.$1.label),
-                          child: CapaPestana(activa: d.$1.label == _actual, child: _pestana(d.$1.label, d.$2)),
+                          key: ValueKey(_idPestana(d.$1.label)),
+                          child: CapaPestana(
+                            activa: d.$1.label == _actual,
+                            child: _pestana(_idPestana(d.$1.label), d.$2, enabled: d.$1.label == _actual),
+                          ),
                         ),
                   ],
                 ),

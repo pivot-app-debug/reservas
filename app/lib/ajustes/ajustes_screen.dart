@@ -287,11 +287,11 @@ class _AjustesScreenState extends State<AjustesScreen> {
         ),
       ),
       body: ListenableBuilder(
-        listenable: Listenable.merge([sesion, eventos, transparenciaActiva]),
+        listenable: Listenable.merge([sesion, eventos, transparenciaActiva, ConfigLiga.de(sesion)]),
         builder: (context, _) {
           final d = sesion.datos;
           final conFicha = d.isNotEmpty; // admins "puros" no tienen fila en Equipo
-          final faltan = DatosPendientes.calcular(d).map((x) => x.titulo).toSet();
+          final faltan = DatosPendientes.calcular(d, pro: esPro(sesion)).map((x) => x.titulo).toSet();
           bool falta(String t) => conFicha && faltan.contains(t);
           final c = eventos.cuota;
           final pagos = PagosScreen.tieneAlgo(c);
@@ -316,7 +316,9 @@ class _AjustesScreenState extends State<AjustesScreen> {
 
               GrupoAjustes(
                 filas: [
-                  if (pagos)
+                  // Pagos y cuota son de Finanzas (Pro): sin Pro no se muestran
+                  // (Victor, 19-12-2026).
+                  if (pagos && pro)
                     FilaAjuste(
                       icono: Symbols.receipt_long_rounded,
                       seccion: 'reservas',
@@ -325,7 +327,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
                       pendiente: debe,
                       alTocar: () => SubAjustes.abrir(context, PagosScreen(repo: eventos)),
                     ),
-                  if (conFicha && pagaCuota)
+                  if (conFicha && pagaCuota && pro)
                     FilaAjuste(
                       icono: Symbols.volunteer_activism_rounded,
                       seccion: 'cuota',
@@ -339,7 +341,16 @@ class _AjustesScreenState extends State<AjustesScreen> {
                   // 2026-12-16). Al cerrarlo vuelve a Mi perfil; si la liga
                   // pide aprobación, queda como pedido para un Pivot en
                   // Notificaciones.
-                  if (conFicha)
+                  if (conFicha && !pro)
+                    FilaAjuste(
+                      icono: Symbols.event_busy_rounded,
+                      seccion: 'salud',
+                      titulo: 'Avisar que estarás fuera',
+                      valor: 'Disponible en Pro',
+                      derecha: const EtiquetaPro(),
+                      alTocar: () => abrirCandadoPro(context, FuncionPro.anticipada, sesion: sesion),
+                    ),
+                  if (conFicha && pro)
                     FilaAjuste(
                       icono: Symbols.event_busy_rounded,
                       seccion: 'salud',
@@ -359,7 +370,8 @@ class _AjustesScreenState extends State<AjustesScreen> {
                   // liga solo presta en casos excepcionales la fila pide
                   // directo el equipamiento de emergencia; si no presta, no se
                   // muestra (Victor, 2026-12-17).
-                  if (conFicha && _muestraEquipamiento)
+                  // Equipamiento de la liga: Inventario (Pro).
+                  if (conFicha && _muestraEquipamiento && pro)
                     FilaAjuste(
                       icono: _filaEmergencia ? Symbols.inventory_2_rounded : Symbols.roller_skating_rounded,
                       seccion: 'equipamiento',
@@ -437,7 +449,8 @@ class _AjustesScreenState extends State<AjustesScreen> {
                       alTocar: () => SubAjustes.abrir(context, NotificacionesScreen(sesion: sesion)),
                     ),
                   // Dejar de ser entrenadorx está solo en Entreno (Victor, 2026-11-27).
-                  if (conFicha && sesion.coachEstado != 'aprobado') FilaSerCoach(sesion: sesion),
+                  // Equipo técnico: Pro (Victor, 19-12-2026).
+                  if (conFicha && sesion.coachEstado != 'aprobado' && pro) FilaSerCoach(sesion: sesion),
                   FilaAjuste(
                     icono: Symbols.manage_accounts_rounded,
                     seccion: 'cuenta',

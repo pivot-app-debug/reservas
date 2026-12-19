@@ -1,3 +1,4 @@
+import 'plan_pro.dart';
 import 'deporte.dart';
 
 import 'package:flutter/material.dart';
@@ -33,25 +34,26 @@ class DatosPendientes {
 
   static bool _vacio(Object? v) => (v ?? '').toString().trim().isEmpty;
 
-  static List<DatoPendiente> calcular(Map<String, dynamic> d) {
+  /// Sin Pro no se piden salud, privacidad ni identidad: son de Pro (Victor, 19-12-2026).
+  static List<DatoPendiente> calcular(Map<String, dynamic> d, {bool pro = true}) {
     bool algunoVacio(List<String> campos) => campos.any((c) => _vacio(d[c]));
     return [
-      if (algunoVacio(['emerg1Nombre', 'emerg1Telefono']))
+      if (pro && algunoVacio(['emerg1Nombre', 'emerg1Telefono']))
         const DatoPendiente('contactos', Symbols.contact_phone_rounded, 'Contacto de emergencia', 'A quién avisar si te pasa algo en un entrenamiento.'),
-      if (algunoVacio(['atencionMedica', 'alergias', 'medicamentos']))
+      if (pro && algunoVacio(['atencionMedica', 'alergias', 'medicamentos']))
         const DatoPendiente(
           'salud',
           Symbols.medical_information_rounded,
           'Ficha de salud',
           'Tu seguro, alergias, enfermedades y medicamentos, por si necesitas atención.',
         ),
-      if (_vacio(d['fechaNacimiento']))
+      if (pro && _vacio(d['fechaNacimiento']))
         const DatoPendiente('privacidad', Symbols.cake_rounded, 'Fecha de nacimiento', 'Para tu ficha y, si quieres, para saludarte en tu cumpleaños.'),
-      if (d['permisosConfigurados'] != true)
+      if (pro && d['permisosConfigurados'] != true)
         const DatoPendiente('privacidad', Symbols.lock_outline_rounded, 'Opciones de privacidad', 'Qué datos tuyos ve el resto del equipo.'),
-      if (algunoVacio(['nombreLegal', 'tipoDocumento', 'numeroDocumento']))
+      if (pro && algunoVacio(['nombreLegal', 'tipoDocumento', 'numeroDocumento']))
         const DatoPendiente('identidad', Symbols.badge_rounded, 'Identidad legal', 'Nombre y documento, necesarios para un seguro o una emergencia.'),
-      if (algunoVacio(['callePrincipal', 'sector', 'canton']))
+      if (pro && algunoVacio(['callePrincipal', 'sector', 'canton']))
         const DatoPendiente('identidad', Symbols.home_rounded, 'Dirección', 'Dónde vives, por si hay que acompañarte o avisar.'),
       // Datos básicos que ve el resto del equipo (Victor, 2026-11-07).
       if (_vacio(d['fotoPerfil']))
@@ -70,7 +72,7 @@ class DatosPendientes {
   /// [abrir] lleva a la pantalla de Ajustes que completa el dato elegido.
   static Future<void> recordarSiCorresponde(BuildContext context, Sesion sesion, {required void Function(String clave) abrir}) async {
     if (_mostradoEnSesion || !sesion.activa || sesion.datos.isEmpty) return;
-    if (calcular(sesion.datos).isEmpty) return;
+    if (calcular(sesion.datos, pro: esPro(sesion)).isEmpty) return;
     final prefs = await SharedPreferences.getInstance();
     final hasta = prefs.getInt(_prefPosponer) ?? 0;
     if (!context.mounted || DateTime.now().millisecondsSinceEpoch < hasta) return;
@@ -80,7 +82,7 @@ class DatosPendientes {
     await Navegacion.esperarInicio(context);
     if (!context.mounted || !sesion.activa) return;
     // Pudo completar algún dato mientras estaba en la otra pantalla.
-    final faltan = calcular(sesion.datos);
+    final faltan = calcular(sesion.datos, pro: esPro(sesion));
     if (faltan.isEmpty) return;
     _mostradoEnSesion = true;
     final r = await abrirHoja<String>(context, builder: (_) => _HojaDatos(faltan: faltan));

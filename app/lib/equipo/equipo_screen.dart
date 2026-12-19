@@ -1359,6 +1359,9 @@ class _EquipoScreenState extends State<EquipoScreen> with TickerProviderStateMix
 
   /// Crear un equipo con el botón flotante (Victor, 2026-12-11: volvió el FAB).
   Future<void> _crearEquipo() async {
+    // Un solo equipo sin Pro (Victor, 19-12-2026).
+    if (await bloqueadoPro(context, repo.sesion, FuncionPro.equipos)) return;
+    if (!mounted) return;
     await SubAjustes.abrir(context, NuevoEquipoScreen(sesion: repo.sesion));
     // Recargar el repo trae también los equipos con su logo (Victor,
     // 2026-12-10: antes había una carga aparte de equipos en la pantalla).

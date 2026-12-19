@@ -1,3 +1,4 @@
+import '../core/config_liga.dart';
 import '../core/plan_pro.dart';
 import '../ajustes/herramientas_liga.dart' show FuncionesLiga;
 
@@ -238,6 +239,8 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
   void initState() {
     super.initState();
     repo.cargar();
+    // Al cambiar el plan, el calendario se vuelve a armar (Victor, 19-12-2026).
+    ConfigLiga.de(repo.sesion).addListener(_alCambiarPlan);
     // Ruletas del amigo secreto por girar: punto en Novedades (Victor, 2026-12-05).
     repo.addListener(_revisarRuletas);
     RuletasPendientes.ids.addListener(_alCambiarRuletas);
@@ -360,8 +363,13 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
     _irA(hoy);
   }
 
+  void _alCambiarPlan() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    ConfigLiga.de(repo.sesion).removeListener(_alCambiarPlan);
     repo.removeListener(_revisarRuletas);
     RuletasPendientes.ids.removeListener(_alCambiarRuletas);
     RuletasPendientes.preguntas.removeListener(_alCambiarRuletas);
@@ -503,7 +511,8 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
       for (final a in repo.aniversarios) _Item.cumple(a),
       for (final t in repo.temporadas) _Item.temporada(t),
     ],
-    if (_vista != _Vista.eventos) ..._itemsTareas(),
+    // Tareas es Pro: sin Pro no salen en el calendario (Victor, 19-12-2026).
+    if (_vista != _Vista.eventos && esPro(repo.sesion)) ..._itemsTareas(),
   ];
 
   /// Mis tareas en su fecha (las atrasadas van arriba, fuera de la lista) y
@@ -1746,7 +1755,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
   /// que están para tomar. Qué se muestra se elige en el botón de filtros.
   Widget _cabeceraTareas(BuildContext context) {
     final p = context.pivot;
-    final atrasadas = _vista == _Vista.eventos ? const <MiTarea>[] : _tareas.mias.where(_atrasada).toList();
+    final atrasadas = _vista == _Vista.eventos || !esPro(repo.sesion) ? const <MiTarea>[] : _tareas.mias.where(_atrasada).toList();
     final libres = _tareas.disponibles;
     final maxPts = libres.fold<int>(0, (a, t) => t.puntos > a ? t.puntos : a);
     return Column(
@@ -1796,7 +1805,7 @@ class _TimelineScreenState extends State<TimelineScreen> with TickerProviderStat
                   padding: const EdgeInsets.fromLTRB(24, 4, 16, 0),
                   child: Text('y ${atrasadas.length - 2} atrasadas más', style: TextStyle(fontSize: 12.5, color: p.marcaTexto)),
                 ),
-              if (_vista != _Vista.eventos && libres.isNotEmpty)
+              if (_vista != _Vista.eventos && esPro(repo.sesion) && libres.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
                   child: _vista == _Vista.tareas
@@ -2162,7 +2171,8 @@ class _TarjetaEvento extends StatelessWidget {
     // Solo hora y lugar: el día ya está en el encabezado del calendario
     // (Victor, 19-12-2026).
     final hora = ev.enCurso ? 'En curso · ${ev.rangoHorario}' : ev.rangoHorario;
-    final pedirRespuesta = !apagado && ev.miEstado == null && repo.motivoSinRespuesta(ev) == null;
+    // Sin Pro no hay asistencia anticipada: no se pide respuesta (Victor, 19-12-2026).
+    final pedirRespuesta = esPro(repo.sesion) && !apagado && ev.miEstado == null && repo.motivoSinRespuesta(ev) == null;
     // Después de empezar se muestran quienes asistieron de verdad (si ya se tomó asistencia).
     final reales = ev.yaEmpezo && ev.asistentes.isNotEmpty;
     // Mi asistencia real en eventos que ya terminaron y tienen la lista tomada.

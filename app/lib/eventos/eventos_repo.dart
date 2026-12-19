@@ -106,6 +106,27 @@ class EventosRepo extends ChangeNotifier {
 
   DateTime? get hastaCargado => _hasta;
 
+  /// Al cerrar sesión no queda nada de la cuenta anterior: ni en memoria ni
+  /// en la copia guardada del teléfono (Victor, 19-12-2026: al entrar con
+  /// otra cuenta se veían eventos de la liga anterior).
+  Future<void> olvidar() async {
+    eventos = [];
+    cumples = [];
+    temporadas = [];
+    error = null;
+    _cargadoEn = null;
+    _desde = null;
+    _hasta = null;
+    _lugares = null;
+    _queLlevar = null;
+    _queLlevarEn = null;
+    _cuota = null;
+    notifyListeners();
+    try {
+      await (await SharedPreferences.getInstance()).remove(_prefCache);
+    } catch (_) {}
+  }
+
   Future<void> cargar({bool forzar = false}) async {
     if (cargando) return;
     if (!forzar && _cargadoEn != null && DateTime.now().difference(_cargadoEn!) < const Duration(minutes: 2)) return;

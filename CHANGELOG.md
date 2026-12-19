@@ -4,6 +4,7 @@ Historial de cambios del proyecto, reorganizado por área a partir del MANIFEST.
 
 
 ## 2026-12-19
+- **QA en la web, primera ronda (arreglos):** al cerrar sesión ya no quedan los eventos de la cuenta anterior (se veían al entrar con otra cuenta sin recargar). Progreso, Tareas, el calendario y Mi perfil se actualizan apenas cambia el plan (antes había que recargar). Sin Pro: el calendario no pide «¿Vas a ir?» ni muestra tareas; Crear un equipo en Liga abre el candado; en Mi perfil no salen pagos ni excepción de cuota, equipamiento ni Quiero sumarme al equipo técnico, y Avisar que estarás fuera tiene candado; Completa tu perfil ya no pide datos de Pro.
 - **Vista previa de Pro:** sin Pro, Progreso (con Evaluaciones y Contenidos), Finanzas e Inventario se ven completos con datos de ejemplo y con blur. Se puede recorrer todo, pero nada se guarda: cualquier cambio avisa que es una vista previa. Abajo, una tarjeta Vista previa de X abre la explicación y la prueba gratis.
 - **Progreso y Tareas, desplegables:** al cambiar de pestaña en Progreso y volver, todo queda donde estaba (antes se armaba de nuevo y la vista daba un tirón). La primera vez que se abre una sección, las de abajo arrancan justo después del contenido; si resulta largo, pasan a fijarse abajo sin moverse nada a la vista (antes arrancaban fijas abajo y saltaban). Igual en Tareas y en Contenidos, con pruebas que lo controlan.
 - **Progreso:** la pestaña Personas ahora se llama Evaluaciones, con otro ícono.

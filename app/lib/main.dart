@@ -242,6 +242,8 @@ class _RaizState extends State<_Raiz> {
       // Al cerrar sesión no queda ningún aviso de la sesión anterior (Victor, 2026-12-16).
       ocultarToast();
       _registradoPara = null;
+      // Ni los eventos de esa cuenta (Victor, 19-12-2026).
+      _repo.olvidar();
     }
   }
 
